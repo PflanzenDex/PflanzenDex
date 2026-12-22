@@ -1353,6 +1353,17 @@
     "title": "Kosten"
   },
   {
+    "id": "collection-view-equipment-sheet-items-unpriced",
+    "account": "test2",
+    "path": "/collection?view=equipment&sheet=items&tab=unpriced",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
+    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "title": "Ohne Preis"
+  },
+  {
     "id": "collection-view-equipment-sheet-needs",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=needs",

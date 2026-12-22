@@ -1,5 +1,7 @@
+import { useLocation } from "react-router";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import table from "../../flows.de.json";
 import { functionName, isShownLocked, lockAddress, lockSentence } from "../model/unlock-texts";
 import type { UnlockEntry } from "../model/unlock-api";
@@ -37,10 +39,12 @@ export function LockedRows(props: { only?: readonly string[] }) {
  */
 function LockedRow(props: { entry: UnlockEntry }) {
   const { entry: e } = props;
+  const { pathname, search } = useLocation();
   const sentence = lockSentence(e);
   return (
     <GroupedRow
       to={lockAddress(e.id)}
+      linkState={lockPageState(pathname + search)}
       title={functionName(e.id)}
       {...(sentence ? { meta: sentence } : {})}
     />

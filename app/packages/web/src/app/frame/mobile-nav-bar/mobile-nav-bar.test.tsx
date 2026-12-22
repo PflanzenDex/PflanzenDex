@@ -477,3 +477,38 @@ describe("US-QS-32 a tap on the selected destination (SG-NAV-03, owner answer Q0
     expect(isActivePath("/today", "/")).toBe(false);
   });
 });
+
+describe("US-QS-32 a lock view keeps the destination it was opened from selected (issue 1949, Q-161, SG-NAV-06)", () => {
+  const current = () =>
+    bar()
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.textContent);
+
+  it.each([
+    ["/account/functions?sheet=fn-swapping", "Konto"],
+    ["/collection?view=plants", "Sammlung"],
+    ["/today/locked", "Heute"],
+    ["/friends", "Freunde"],
+  ])("US-QS-32 opened from %s, the lock view keeps %s selected", (lockOrigin, label) => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/unlock/swapping", state: { lockOrigin } }]}>
+        <MobileNavBar items={navItems({})} />
+      </MemoryRouter>,
+    );
+    expect(current()).toEqual([label]);
+  });
+
+  it.each([
+    ["a direct link", undefined],
+    ["a state with another origin", { lockOrigin: "https://example.org/collection" }],
+    ["a protocol-relative origin", { lockOrigin: "//example.org/collection" }],
+  ])("US-QS-32 with %s the lock view belongs to Heute", (_, state) => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/unlock/swapping", state }]}>
+        <MobileNavBar items={navItems({})} />
+      </MemoryRouter>,
+    );
+    expect(current()).toEqual(["Heute"]);
+  });
+});

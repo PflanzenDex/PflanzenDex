@@ -30,12 +30,17 @@ function defectBadge(status: EquipmentRow["status"]) {
 
 /**
  * One record as an object row (name, kind, zone or pot size, state); the record opens as a page of its own, `/collection/device/<id>`
- * (US-EQU-01, US-QS-32). The list of the devices is a layer, so the link replaces its entry: Back from the page lands on the
- * equipment, not on the layer (SG-NAV-05). Items have no photo: the drawn placeholder stands in the thumbnail. A retirement leads the
+ * (US-EQU-01, US-QS-32). The list of the devices is a layer, so by default the link replaces its entry: Back from the page lands
+ * on the equipment, not on the layer (SG-NAV-05). The list of the records without a price keeps its entry (`replace` false), so
+ * Back returns to it (US-EQU-09). Items have no photo: the drawn placeholder stands in the thumbnail. A retirement leads the
  * meta line ("Ausgemustert · Lampe · …"), so it is never the part that truncates (P-10); a defect is the row's one trailing badge.
  */
-export function ItemRow(props: { item: EquipmentRow; zone: string | undefined }) {
-  const { item, zone } = props;
+export function ItemRow(props: {
+  item: EquipmentRow;
+  zone: string | undefined;
+  replace?: boolean;
+}) {
+  const { item, zone, replace = true } = props;
   const facts = [
     item.status === RETIRED_STATUS ? STATUS_LABELS.retired : null,
     TYPE_LABELS[item.type],
@@ -51,7 +56,7 @@ export function ItemRow(props: { item: EquipmentRow; zone: string | undefined })
       id={`row-device-${item.id}`}
       to={deviceAddress(item.id)}
       linkState={pushedState()}
-      replace
+      replace={replace}
       title={item.name}
       meta={facts.join(" · ")}
       trailing={defectBadge(item.status)}

@@ -17,7 +17,7 @@ export type EmptyStateAction = { label: string } & (
       replace?: undefined;
     }
   | { href: string; onClick?: undefined; to?: undefined; replace?: undefined }
-  | { to: string; replace?: boolean; onClick?: undefined; href?: undefined }
+  | { to: string; replace?: boolean; state?: unknown; onClick?: undefined; href?: undefined }
 );
 
 export type EmptyStateProps = {
@@ -72,7 +72,7 @@ function ActionControl({ action, variant }: { action: EmptyStateAction; variant:
   if (action.to !== undefined)
     return (
       <Button asChild variant={variant}>
-        <Link to={action.to} replace={action.replace === true}>
+        <Link to={action.to} replace={action.replace === true} state={action.state}>
           {action.label}
         </Link>
       </Button>

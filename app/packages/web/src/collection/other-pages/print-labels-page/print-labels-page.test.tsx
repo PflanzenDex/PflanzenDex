@@ -329,6 +329,193 @@ describe("US-QS-32 the print format is a segmented control with a preselected ch
   });
 });
 
+/**
+ * A list the server pages: `size` plants a page, the cursor is the index of the next one. A page given in `failAfter` (by
+ * its cursor) answers an error, so a test can fail the pages behind the first one.
+ */
+function pagedServer(cards: SpecimenCard[], size: number, failAfter?: string) {
+  const fetchMock = vi.fn<typeof fetch>(async (url) => {
+    const at = new URL(String(url));
+    if (at.pathname === "/species/s1") return json(200, species(null));
+    if (at.pathname !== "/specimens/cards") return json(404, { error: { code: "x", text: "x" } });
+    const after = at.searchParams.get("after");
+    if (after !== null && after === failAfter)
+      return json(500, { error: { code: "internal", text: "x" } });
+    const from = Number(after ?? "0");
+    // The page size the client asks for wins (the loader of all plants asks for 200).
+    const limit = Math.min(size, Number(at.searchParams.get("limit") ?? String(size)));
+    const next = from + limit < cards.length ? String(from + limit) : null;
+    return json(200, { cards: cards.slice(from, from + limit), total: cards.length, next });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+/** An observer that never sees the end of the list, so only the first page is loaded by scrolling. */
+const stayAtTheTop = () =>
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+
+const plants = (count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    card({ id: `e${i + 1}`, name: `Pflanze ${String(i + 1).padStart(2, "0")}` }),
+  );
+
+const allBox = () =>
+  screen.findByRole("checkbox", { name: "Alle auswählen" }) as Promise<HTMLInputElement>;
+
+const row = (name: RegExp) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+
+/** A paged server that holds back the read of all plants (it asks for 200 a page) until `release` is called. */
+function heldServer(cards: SpecimenCard[], size: number) {
+  const paged = pagedServer(cards, size);
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url, init) => {
+      if (new URL(String(url)).searchParams.get("limit") === "200") await held;
+      return paged(url, init);
+    }),
+  );
+  return () => release();
+}
+
+describe("US-BES-17 Alle auswählen picks every active plant", () => {
+  it("US-BES-17 Alle auswählen is the first row of the picker", async () => {
+    server([card()], { s1: species(null) });
+    show();
+    const all = await allBox();
+    const first = await screen.findByRole("checkbox", { name: /Aloe vera/ });
+    expect(all.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(all.closest('[role="grid"]')).toBeNull();
+  });
+
+  it("US-BES-17 it picks also the plants of pages that are not loaded yet, and the button counts them all", async () => {
+    stayAtTheTop();
+    const fetchMock = pagedServer(plants(5), 3);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("checkbox", { name: /Pflanze 03/ });
+    expect(screen.queryByRole("checkbox", { name: /Pflanze 04/ })).toBeNull();
+    await user.click(await allBox());
+    expect(await screen.findByRole("button", { name: "5\u00a0Etiketten drucken" })).toBeTruthy();
+    expect((await allBox()).checked).toBe(true);
+    expect(labelsOf()).toHaveLength(5);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("after="))).toBe(true);
+  });
+
+  it("US-BES-17 unticking Alle auswählen clears the choice", async () => {
+    server([card(), card({ id: "e2", name: "Hoya" })], { s1: species(null) });
+    const user = userEvent.setup();
+    show();
+    await user.click(await allBox());
+    expect(await screen.findByRole("button", { name: "2\u00a0Etiketten drucken" })).toBeTruthy();
+    await user.click(await allBox());
+    expect(printButton().textContent).toBe("Etiketten drucken");
+    expect(printButton().disabled).toBe(true);
+    expect(screen.queryByRole("region", { name: "Etiketten zum Drucken" })).toBeNull();
+    expect((screen.getByRole("checkbox", { name: /Hoya/ }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+  });
+
+  it("US-BES-17 taking one plant out again unticks Alle auswählen", async () => {
+    server([card(), card({ id: "e2", name: "Hoya" })], { s1: species(null) });
+    const user = userEvent.setup();
+    show();
+    await user.click(await allBox());
+    await screen.findByRole("button", { name: "2\u00a0Etiketten drucken" });
+    await pick(user, /Hoya/);
+    expect((await allBox()).checked).toBe(false);
+    expect(screen.getByRole("button", { name: "1\u00a0Etikett drucken" })).toBeTruthy();
+  });
+
+  it("US-BES-17 while it reads the other plants no plant row takes a tick, so the answer overwrites none", async () => {
+    stayAtTheTop();
+    const release = heldServer(plants(5), 3);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("checkbox", { name: /Pflanze 03/ });
+    await user.click(await allBox());
+    expect(row(/Pflanze 02/).disabled).toBe(true);
+    await user.click(row(/Pflanze 02/));
+    expect(row(/Pflanze 02/).checked).toBe(false);
+    release();
+    expect(await screen.findByRole("button", { name: "5\u00a0Etiketten drucken" })).toBeTruthy();
+    expect(row(/Pflanze 02/).disabled).toBe(false);
+  });
+
+  it("US-BES-17 a failed load says so and picks nothing (P-10)", async () => {
+    stayAtTheTop();
+    pagedServer(plants(5), 3, "3");
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("checkbox", { name: /Pflanze 01/ });
+    await pick(user, /Pflanze 02/);
+    await user.click(await allBox());
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Nicht alle Pflanzen konnten geladen werden",
+    );
+    expect((await allBox()).checked).toBe(false);
+    expect(row(/Pflanze 01/).disabled).toBe(false);
+    // Only the plant the keeper picked before stays picked; no other was added.
+    expect(screen.getByRole("button", { name: "1\u00a0Etikett drucken" })).toBeTruthy();
+    expect(labelsOf()).toHaveLength(1);
+  });
+});
+
+describe("US-BES-17 a sample label of the chosen format stands above the list", () => {
+  const sample = () => screen.findByRole("figure", { name: "Beispieletikett" });
+
+  it("US-BES-17 it shows a real plant, the first of the list at first, above the list, and follows the format", async () => {
+    server([card(), card({ id: "e2", name: "Hoya" })], { s1: species(null) });
+    const user = userEvent.setup();
+    show();
+    const figure = await sample();
+    const label = within(figure).getByRole("article");
+    expect(label.textContent).toContain("Aloe vera");
+    expect(label.dataset.format).toBe("sheet");
+    expect(label.querySelector("svg path")).not.toBeNull();
+    const list = screen.getByRole("grid", { name: "Pflanzen" });
+    expect(figure.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await chooseFormat(user, "Einzeletikett");
+    expect(within(await sample()).getByRole("article").dataset.format).toBe("single");
+  });
+
+  it("US-BES-17 it shows the first chosen plant once one is chosen, with its cultivar", async () => {
+    server([card(), card({ id: "e2", name: "Hoya", speciesId: "s2" })], {
+      s1: species(null),
+      s2: species("Krimson Queen", "s2"),
+    });
+    const user = userEvent.setup();
+    show();
+    await pick(user, /Hoya/);
+    await within(await sample()).findByText("'Krimson Queen'");
+    await pick(user, /Aloe vera/);
+    expect(within(await sample()).getByRole("article").textContent).toContain("Hoya");
+    await pick(user, /Hoya/);
+    expect(within(await sample()).getByRole("article").textContent).toContain("Aloe vera");
+  });
+
+  it("US-BES-17 it never prints twice: it is no part of the print region and is hidden in print", async () => {
+    server([card()], { s1: species(null) });
+    const user = userEvent.setup();
+    show();
+    await pick(user, /Aloe vera/);
+    const figure = await sample();
+    expect(figure.closest("[data-print-labels]")).toBeNull();
+    expect(figure.className).toContain("print:hidden");
+    expect(labelsOf()).toHaveLength(1);
+  });
+});
+
 describe("US-QS-14 issue 1697 · the plants to print show their shaped skeleton once", () => {
   it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
     expectOneLoadingStatus(<PrintLabelsSkeleton label={table["loading"]} />, table["loading"]));

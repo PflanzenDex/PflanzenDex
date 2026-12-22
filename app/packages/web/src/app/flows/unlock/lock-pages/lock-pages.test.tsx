@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { UNKNOWN_SHEET_HOLD_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
@@ -98,5 +98,44 @@ describe("US-ONB-05 · US-QS-32 the layer address of a locked function shows its
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Jetzt freischalten" })).toBeNull();
+  }, 15_000);
+});
+
+/** The address the router shows and the state of its entry. */
+let shown: { pathname: string; state: unknown } | null = null;
+function Entry() {
+  const { pathname, state } = useLocation();
+  shown = { pathname, state: state as unknown };
+  return null;
+}
+
+describe("US-QS-32 the way from a lock line to the lock page (issue 1949, Q-161)", () => {
+  it("US-QS-32 the link to the lock page names the address it was opened from, the layer included", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        response(200, { functions: [entry("anniversaries", "locked")] }),
+      ),
+    );
+    render(
+      <MemoryRouter initialEntries={["/today?sheet=anniversaries"]}>
+        <Entry />
+        <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+          <LockNotices>
+            <LayerHost>
+              <h1>Heute</h1>
+            </LayerHost>
+          </LockNotices>
+        </UnlocksProvider>
+      </MemoryRouter>,
+    );
+    const link = await screen.findByRole(
+      "link",
+      { name: "Jetzt freischalten" },
+      { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
+    );
+    fireEvent.click(link);
+    expect(shown?.pathname).toBe("/unlock/anniversaries");
+    expect(shown?.state).toEqual({ pagePushed: true, lockOrigin: "/today?sheet=anniversaries" });
   }, 15_000);
 });
