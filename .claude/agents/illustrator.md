@@ -1,6 +1,6 @@
 ---
 name: illustrator
-description: Designs and draws the app's illustrations as SVG (the empty-state motifs of US-QS-31, the drawn photo placeholder of SG-PHOTO-02) from a brief and the style guide, and returns them with a rendered contact sheet. Use only for drawing work; the wiring into views, tests and gates go to the implementer (CLAUDE.md "Agent sessions and models", owner decision 2026-11-20, issue 2361).
+description: Designs and draws the app's illustrations as SVG (the empty-state motifs of US-QS-31, the drawn photo placeholder of SG-PHOTO-02) from a brief and the style guide, and returns them with a rendered contact sheet. Use only for drawing work; the wiring into views, tests and gates go to the implementer.
 model: fable
 effort: high
 tools: Bash, Read, Write, Edit, Glob, Grep

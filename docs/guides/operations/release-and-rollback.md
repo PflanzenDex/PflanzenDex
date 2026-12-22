@@ -202,7 +202,7 @@ The folder is a one-off. Remove it in a later pull request once every host that 
 
 ## Data state of a release (US-DEV-06, FR-DEV-07)
 
-The release notes end with a section "Data state": the approved species of the catalog with the time of the reading, and the taxonomy tree with the time of its last build, its resolved species and its errors (species the build could not resolve). The values are in the production database, which the release workflow on GitHub cannot reach. So the reading is part of the release preparation (release checklist, step 4c), and the release workflow only prints it.
+The release notes end with a section "Data state": the approved species of the catalog with the time of the reading, and the taxonomy tree with the time of its last build, its resolved species and its errors (species the build could not resolve). The values are in the production database, which the release workflow on GitHub cannot reach. So the reading is part of the release preparation (release checklist, step 8), and the release workflow only prints it.
 
 Read the database from a machine that reaches the host's daemon (as in "Filling the catalog"):
 
@@ -222,10 +222,10 @@ SQL
 ```
 
 1. Save the one line the query prints as `docs/records/data-state.json` and format it: `cd app && pnpm exec prettier --write ../docs/records/data-state.json`. `tree` is `null` while no build has stored a tree.
-2. Commit it as `docs(dev): data state <date> (US-DEV-06)` on a branch from `dev` and merge it into `dev` through a pull request (as the news release, step 7b). It must be in `dev` before the release pull request.
+2. Commit it as `docs(dev): data state <date> (US-DEV-06)` on a branch from `dev` and merge it into `dev` through a pull request (as the news release, step 12). It must be in `dev` before the release pull request.
 3. `make release-dry-run BRANCH=dev` prints the section with the version and the notes (step 7).
 
-A reading that is missing, not valid JSON or not in this shape makes the section say "unknown" with the reason (`tools/release/data-state-notes.mjs`); the release is not stopped by it, and the step 4c answer in the pull request then says so. The reading date is printed, so an old reading shows as old. Open: the catalog's number of errors has no source yet, so it is not printed (US-DEV-06, FR-DEV-07).
+A reading that is missing, not valid JSON or not in this shape makes the section say "unknown" with the reason (`tools/release/data-state-notes.mjs`); the release is not stopped by it, and the step 8 answer in the pull request then says so. The reading date is printed, so an old reading shows as old. Open: the catalog's number of errors has no source yet, so it is not printed (US-DEV-06, FR-DEV-07).
 
 ## Hotfix path (E-13)
 

@@ -378,7 +378,7 @@ IDs are never renumbered.
 
 - **Symptom:** The ticket lead reports to the orchestrator while its implementer still runs; the implementer's later commits go unreviewed, the PR stays a draft, or the work is lost when the session ends.
 - **Cause:** `ticket-lead.md` said to start the implementer "in the background". A background subagent's result arrives as a later notification, and the lead's turn ended (and handed back) before it came.
-- **Fix:** A ticket lead starts its implementer and every specialist with `run_in_background: false` and never hands back while a subagent of its own runs (`.claude/agents/ticket-lead.md`, step 1).
+- **Fix:** A ticket lead waits for the report of its implementer and of every specialist and never hands back while a subagent of its own runs (`.claude/agents/ticket-lead.md`, step 1).
 - **Can it become a gate?** No: whether a subagent still runs is not visible to a check after the hand-back; the agent definition carries the rule.
 - **Source:** Three incidents on 2026-11-20 (issues #2322, #2318), issue #2363.
 

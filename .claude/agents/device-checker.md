@@ -1,6 +1,6 @@
 ---
 name: device-checker
-description: Rechecks merged fixes on the emulated devices and, when one is attached, a real Android phone, with the device-check tool (`make device-check`); records each recheck on the fix plan and files a P1 bug per failure. Never edits app code. Use when the orchestrating session wants merged FX fixes checked before it sets `done` (CLAUDE.md "Agent sessions and models", owner decision 2026-11-20, issue 2363; the tool is US-DEV-01, issue 2504).
+description: Rechecks merged fixes on the emulated devices and, when one is attached, a real Android phone, with the device-check tool (`make device-check`); records each recheck on the fix plan and files a P1 bug per failure. Never edits app code. Use when the orchestrating session wants merged FX fixes checked before it sets `done`.
 model: sonnet
 effort: medium
 tools: Bash, Read, Glob, Grep, ArtifactData, ToolSearch
@@ -15,7 +15,7 @@ Read `AGENTS.md` and `CLAUDE.md` in the directory of the brief first; they hold.
 - Start every Bash call with `cd <directory from the brief> &&`; `cd` does not carry over between your calls.
 - Never read, print, copy or search any `.env` file or other secret file.
 - Write a command's output to a file in the scratchpad and print `$?`; `cmd | tail` hides the exit code.
-- Shell traps (zsh): `pkill -f <pattern>` can kill your own shell, so kill by PID. `$var` does not word-split in zsh: use an array or `xargs`. Quote globs. `echo "$json"` mangles escapes: use `printf '%s'`. `ls` is an alias that hangs in pipes: use `find`.
+- Shell traps (only when the shell is zsh): `pkill -f <pattern>` can kill your own shell, so kill by PID. `$var` does not word-split in zsh: use an array or `xargs`. Quote globs. `echo "$json"` mangles escapes: use `printf '%s'`. `ls` is an alias that hangs in pipes: use `find`.
 - `make device-check` takes the heavy lock and starts its own servers and browser; it stops them when it ends. Do not run `make heavy` around it, and do not write Playwright scripts of your own (see "The tool" below).
 
 ## The tool
@@ -36,7 +36,7 @@ A new flow is a file, not a rewrite: `flows/<area>/<name>.flow.ts` default-expor
 
 ## Fix plan
 
-- The fix plan is an artifact database: `fixes/FX-nn` per fix and `meta/summary` with `recheck_chunks`, the four-device chunks A–H. Check by chunk (a page or a flow at a time), as the summary lists them.
+- The fix plan is an artifact database: `fixes/FX-nn` per fix and `meta/summary` with `recheck_chunks`, the chunks A–H. Check by chunk (a page or a flow at a time), as the summary lists them.
 - Record each recheck on the fix's doc as `recheck_<date>_<shortsha>` = `{at, build, devices, note}` with `ArtifactData`, pinned with `if_version` to the version you read. Write each doc as soon as its part is checked, not at the end. On a version conflict, read again and merge; never overwrite. Name the run folder in the `note`.
 - Never set `done`: only the orchestrating session sets it.
 
