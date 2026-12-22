@@ -3,6 +3,7 @@ import { Link, useLocation, type LinkProps } from "react-router";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
 import { isPlainClick, useTabSwitch } from "@/shared/platform/routing/tab-stack/tab-stack";
+import { barAddress } from "../../lock-origin";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
 
 /**
@@ -72,9 +73,10 @@ export function ReselectLink({
   className: (state: ReselectState) => string;
   children: ReactNode | ((state: ReselectState) => ReactNode);
 }) {
-  const { pathname, search } = useLocation();
+  const { pathname, search, state: entryState } = useLocation();
   const switchTab = useTabSwitch();
-  const state: ReselectState = { isActive: isCurrent(pathname, item) };
+  // A lock view keeps the destination it was opened from selected (SG-NAV-06).
+  const state: ReselectState = { isActive: isCurrent(barAddress(pathname, entryState), item) };
   // A destination that is switched off leads where it can be switched on; `href` still decides which tab is current.
   const target = item.leadsTo ?? item.href;
   return (

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { UNLOCK_FUNCTIONS } from "@pflanzendex/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { navItems, PATHS } from "../../../../shared/patterns/navigation/navigation/navigation";
@@ -51,7 +51,7 @@ const many = allIds.map((id) => entry(id, "open"));
 const LOCKED_IN_FEW = ["friends", "swapping", "ai_access"];
 const few = allIds.map((id) => entry(id, LOCKED_IN_FEW.includes(id) ? "locked" : "open"));
 
-function show(functions: unknown[], status = 200) {
+function show(functions: unknown[], status = 200, beside?: React.ReactNode) {
   const posts: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -68,6 +68,7 @@ function show(functions: unknown[], status = 200) {
     <MemoryRouter>
       <UnlocksProvider api="http://api.test" token={async () => "tok"}>
         <FunctionOverview api="http://api.test" token={async () => "tok"} />
+        {beside}
       </UnlocksProvider>
     </MemoryRouter>,
   );
@@ -572,4 +573,23 @@ describe("US-QS-14 issue 1697 · the functions show their shaped skeleton once",
       <FunctionOverviewSkeleton label={table["loading"]} />,
       table["loading"],
     ));
+});
+
+/** The history state of the address the router shows. */
+let entryState: unknown = null;
+function EntryState() {
+  entryState = useLocation().state as unknown;
+  return null;
+}
+
+describe("US-QS-32 the way from a function to its lock page (issue 1949, Q-161)", () => {
+  it("US-QS-32 the link to the lock page names the address of the layer it stands in", async () => {
+    show(few, 200, <EntryState />);
+    await openFunction("Tauschbörse");
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("link", { name: "Tauschbörse ansehen" }));
+    const state = entryState as { pagePushed?: boolean; lockOrigin?: string };
+    expect(state.pagePushed).toBe(true);
+    expect(state.lockOrigin).toMatch(/^\/\?.*swapping/);
+  });
 });

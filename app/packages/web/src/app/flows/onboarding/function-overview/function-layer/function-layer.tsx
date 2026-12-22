@@ -1,8 +1,9 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { UnlockEntry } from "../../../unlock/model/unlock-api";
@@ -138,6 +139,7 @@ export function FunctionLayer(props: {
   onKeeper: (feature: string, enabled: boolean, name: string) => void;
 }) {
   const { entry, write } = props;
+  const { pathname, search } = useLocation();
   const name = functionName(entry.id);
   const state = overviewState(entry);
   const off = state === "ausgeschaltet" || state === "betreiberAus";
@@ -177,6 +179,7 @@ export function FunctionLayer(props: {
           <Button asChild variant="plain" size="sm" className="-ml-3 self-start">
             <Link
               to={locked ? lockAddress(entry.id) : functionAddress(entry.id)}
+              state={locked ? lockPageState(pathname + search) : undefined}
               aria-label={locked ? t("link.lookAria", { name }) : t("link.openAria", { name })}
             >
               {locked ? t("link.look", { name }) : t("link.open", { name })}

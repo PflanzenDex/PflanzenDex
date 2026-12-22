@@ -1,9 +1,11 @@
 import { useCallback, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import type { TodayItem, TodayTarget } from "@pflanzendex/core";
 import {
   SheetNoticeContext,
   type SheetNotice,
 } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
+import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FUNCTION_PURPOSES } from "../../onboarding/function-overview/function-layer/function-purposes";
 import { UnlockPage } from "../unlock-page/unlock-page";
@@ -81,6 +83,8 @@ const LAYER_FUNCTION: Readonly<Record<string, string>> = { news: "friends" };
  * belongs to "Freunde"); the frame asks this lookup before it says "unknown".
  */
 export function LockNotices({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  const from = pathname + search;
   const { entries } = useUnlocks();
   const lookup = useCallback(
     (sheet: string): SheetNotice | null => {
@@ -93,10 +97,10 @@ export function LockNotices({ children }: { children: ReactNode }) {
       return {
         title: lockLine(entry),
         ...(purpose ? { description: purpose } : {}),
-        action: { label: t("unlock"), to: lockAddress(entry.id) },
+        action: { label: t("unlock"), to: lockAddress(entry.id), state: lockPageState(from) },
       };
     },
-    [entries],
+    [entries, from],
   );
   return <SheetNoticeContext.Provider value={lookup}>{children}</SheetNoticeContext.Provider>;
 }

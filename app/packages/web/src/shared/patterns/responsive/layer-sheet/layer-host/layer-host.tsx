@@ -69,7 +69,7 @@ function useLayerRegistry(parent: LayerRegistry["register"] | undefined): LayerR
 export type SheetNotice = {
   title: string;
   description?: string;
-  action: { label: string; to: string };
+  action: { label: string; to: string; state?: unknown };
 };
 
 /**
