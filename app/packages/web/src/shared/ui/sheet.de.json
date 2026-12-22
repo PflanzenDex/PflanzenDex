@@ -4,7 +4,7 @@
   "sheet.retry": "Erneut versuchen",
   "sheet.close": "Schließen",
   "sheet.full": "Vollbild",
-  "sheet.half": "Halbe Höhe",
+  "sheet.partial": "Teilhöhe",
   "sheet.handle": "Höhe ändern",
   "sheet.announce": "{title}, {height}"
 }

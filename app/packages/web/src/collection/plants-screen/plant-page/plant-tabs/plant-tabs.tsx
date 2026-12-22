@@ -74,6 +74,7 @@ export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>
       <PlantOverview
         card={card}
         access={p.photoAccess}
+        note={note("first_plant_saved")}
         growth={opensPage && growthLine ? <GrowthLink>{growthLine}</GrowthLink> : growthLine}
         facts={<RepotFacts card={card} access={p.photoAccess} />}
         onTreat={() => tab.choose("pflege")}

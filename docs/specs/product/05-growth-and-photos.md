@@ -135,7 +135,7 @@ Acceptance criteria (web):
 
 - Given the page "Verlauf" of a plant, when the keeper taps a measurement row or a point of the growth chart, then a sheet opens with "Bearbeiten" and "Löschen" for that measurement.
 - Given that sheet, when the keeper chooses "Bearbeiten", then a form opens with the value and the date of the measurement, filled in. Saving the form sends `measurement.correct`; a refusal shows the German text of its code and keeps the input (P-10).
-- Given that sheet, when the keeper chooses "Löschen", then the measurement is deleted at once, without a question (SG-SHEET-06). For 8 s (`UNDO_MS`, starting value and assumption) its row turns in place into "Gelöscht · Rückgängig", the same pattern as "Gegossen heute · Rückgängig" (SG-FEED-03).
+- Given that sheet, when the keeper chooses "Löschen", then the measurement is deleted at once, without a question (SG-SHEET-06). For 8 s (`UNDO_MS`, starting value and assumption) its row turns in place into "Gelöscht · Rückgängig", the same pattern as "Erledigt · Rückgängig" (SG-FEED-03).
 - Given that undo row, when the keeper chooses "Rückgängig", then the web sends the snapshot of the delete to `measurement.restore`, and the row comes back with its values and its photo. A refused undo shows the German text of its code in place (P-10).
 - Given the web shows a text of this story, then the text comes from the message tables only.
 

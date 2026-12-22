@@ -20,13 +20,17 @@ import { keepNumbers } from "./keep-numbers";
 
 const t = texts(table);
 
-/** A fact is a label and a value; only a word longer than the column breaks (F-0228, US-QS-32). */
+/**
+ * A fact is a term in the secondary colour and its value in Body, 4 px apart (SG-LIST-12); only a word longer than the
+ * column breaks (F-0228, US-QS-32). The wrapper holds the pair while the pairs stand apart, and it dissolves in the wide
+ * layout, where term and value are the two columns of one row.
+ */
 function Fact(props: { label: string; value: string }) {
   return (
-    <>
-      <dt>{props.label}</dt>
-      <dd className="m-0 [overflow-wrap:break-word]">{props.value}</dd>
-    </>
+    <div className="flex min-w-0 flex-col gap-1 @min-[24rem]:contents">
+      <dt className="text-muted-foreground">{props.label}</dt>
+      <dd className="m-0 text-base [overflow-wrap:break-word]">{props.value}</dd>
+    </div>
   );
 }
 
@@ -92,17 +96,21 @@ export function ItemCard(props: {
           <Badge variant="warning">{STATUS_LABELS.defective}</Badge>
         ) : null}
       </p>
-      <dl className="m-0 mt-2 grid grid-cols-1 gap-x-3 gap-y-1 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
-        {facts.map(([label, value]) => (
-          <Fact key={label} label={label} value={value} />
-        ))}
-      </dl>
+      {/* The blocks of the card are 12 px apart; a disclosure row has that distance in its own 44 px (SG-SHAPE-07). A list
+          without facts is not there: its margin would add to the gap (SG-SHAPE-09). */}
+      {facts.length > 0 ? (
+        <dl className="m-0 mt-3 grid grid-cols-1 items-baseline gap-x-3 gap-y-3 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
+          {facts.map(([label, value]) => (
+            <Fact key={label} label={label} value={value} />
+          ))}
+        </dl>
+      ) : null}
       {unknown.length > 0 ? (
-        <p className="m-0 mt-1 text-sm text-muted-foreground">
+        <p className="m-0 mt-3 text-sm text-muted-foreground">
           {t("item.unknown", { list: unknown.join(", ") })}
         </p>
       ) : null}
-      {item.note ? <p className="mt-2 break-words text-sm">{item.note}</p> : null}
+      {item.note ? <p className="mt-3 break-words text-sm">{item.note}</p> : null}
       <Supply item={item} actions={props.supply} />
       <Maintenance item={item} actions={props.maintenance} />
       {social && <Sharing item={item} actions={props.sharing} />}

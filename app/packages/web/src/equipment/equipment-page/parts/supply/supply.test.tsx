@@ -188,3 +188,47 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new level shows under the con
     expect(announce).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("US-QS-15 SG-SHAPE-07 SG-SHAPE-09 the distances of a consumable (issue 3073, W-08 to W-10)", () => {
+  const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
+
+  /** The result line under the segmented control. */
+  const lineOf = () => screen.getByRole("group", { name: "Vorrat von Neem" }).nextElementSibling;
+
+  it("US-QS-15 SG-SHAPE-09 the reserved line takes the place of the gap to the next block: nothing else stands there", () => {
+    render(<Supply item={consumable({ type: "Substrate" })} actions={actions()} />);
+    const line = lineOf();
+    expect(classesOf(line).filter((c) => /^-?m[tby]-/.test(c))).toEqual([]);
+    expect(line?.nextElementSibling).toBeNull();
+    const root = line?.parentElement?.parentElement;
+    expect(classesOf(root)).toContain("mt-3");
+    expect(classesOf(root).filter((c) => c.startsWith("gap-"))).toEqual([]);
+  });
+
+  it("US-QS-15 SG-TOUCH-01 the line lies above its neighbours, so they do not take taps from its undo", () => {
+    render(<Supply item={consumable()} actions={actions()} />);
+    const column = lineOf()?.parentElement;
+    expect(column?.lastElementChild).toBe(lineOf());
+    expect(classesOf(column)).toEqual(
+      expect.arrayContaining(["[&>:last-child]:relative", "[&>:last-child]:z-10"]),
+    );
+  });
+
+  it("US-QS-15 the disclosure row of a plant agent takes no margin and keeps 12 px when open", () => {
+    render(<Supply item={consumable()} actions={actions()} />);
+    const details = lineOf()?.parentElement?.nextElementSibling;
+    expect(details?.tagName).toBe("DETAILS");
+    expect(classesOf(details)).toContain("open:mb-3");
+    expect(classesOf(details).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+  });
+
+  it("US-QS-15 the fields of the link form are 12 px apart; the button follows the help's disclosure row without a margin", () => {
+    render(<Supply item={consumable()} actions={actions()} />);
+    const form = screen.getByRole("form", { name: "Verknüpfung für Neem", hidden: true });
+    expect(classesOf(form)).toContain("gap-3");
+    expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const save = screen.getByRole("button", { name: "Verknüpfung sichern", hidden: true });
+    expect(classesOf(save.parentElement).filter((c) => /^(gap|mt)-/.test(c))).toEqual([]);
+    expect(classesOf(save.previousElementSibling)).toContain("[&>details[open]]:mb-3");
+  });
+});

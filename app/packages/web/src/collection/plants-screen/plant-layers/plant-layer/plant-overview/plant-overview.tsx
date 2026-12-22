@@ -20,34 +20,24 @@ import { NotesRow } from "../plant-notes/plant-notes";
 
 const t = texts(table);
 
-/** The facts of the chips that a tab can leave out because it states them itself (Q14: each fact once per view). */
-const FACTS = ["zone", "location"] as const;
-type Fact = (typeof FACTS)[number];
-
 /**
- * Light zone, location and the open treatment as text chips (P-08: unknown reads as such). A long chip wraps inside its
- * pill, so the row keeps the "Mehr" button inside the window at 200 % text (NFR-13, issue 1228).
+ * Light zone, location and the open treatment as text chips (P-08: unknown reads as such), the first block of "Überblick"
+ * (SG-SHEET-08, issue 3069). A long chip wraps inside its pill, so it stays inside the window at 200 % text (NFR-13,
+ * issue 1228).
  */
-export function Chips({ card, omit = [] }: { card: SpecimenCard; omit?: readonly Fact[] }) {
-  const shown = (fact: Fact) => !omit.includes(fact);
-  // Without a chip left (the tab names zone and location itself, and no treatment is open) no empty list stands there.
-  if (omit.length >= FACTS.length && !card.treatment) return null;
+function Chips({ card }: { card: SpecimenCard }) {
   return (
-    <ul aria-label={t("chips.label")} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-      {shown("zone") ? (
-        <li>
-          <Badge variant="outline" className="whitespace-normal">
-            {card.lightZone ? zoneLabel(card.lightZone) : t("chips.zoneUnknown")}
-          </Badge>
-        </li>
-      ) : null}
-      {shown("location") ? (
-        <li>
-          <Badge variant="outline" className="whitespace-normal">
-            {card.location ?? t("chips.locationUnknown")}
-          </Badge>
-        </li>
-      ) : null}
+    <ul aria-label={t("chips.label")} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      <li>
+        <Badge variant="outline" className="whitespace-normal">
+          {card.lightZone ? zoneLabel(card.lightZone) : t("chips.zoneUnknown")}
+        </Badge>
+      </li>
+      <li>
+        <Badge variant="outline" className="whitespace-normal">
+          {card.location ?? t("chips.locationUnknown")}
+        </Badge>
+      </li>
       {card.treatment ? (
         <li>
           <Badge variant="warning" className="whitespace-normal">
@@ -75,14 +65,16 @@ function factsLine(card: SpecimenCard): string {
 }
 
 /**
- * "Überblick" (US-QS-23): fits the layer without scroll on a phone. The latest photo as a thumbnail beside the last
- * measurement, the growth trend of the own history (a slot of `care`, P-08), the state and the open treatment; "Behandeln" and
- * "Notizen" are neutral rows with the chevron. The quick actions "Messen", "Gießen" and "Foto" stand under the title of the layer, not here
- * (`QuickActions`, owner decision 2026-11-22, issue 2424), and so does the result of "Gießen", in a line under the row (issue 2536): the "Art · Status" line below is a plain line again.
+ * "Überblick" (US-QS-23): fits the page without scroll on a phone. The chips and the calm note of the first plant, then the
+ * latest photo as a thumbnail beside the last measurement, the growth trend of the own history (a slot of `care`, P-08), the
+ * open treatment, "Behandeln", the species and status line and the row "Notizen". The quick actions "Messen", "Gießen" and
+ * "Foto" stand under the title of the page, above the tabs, not here (`QuickActions`, owner decision 2026-11-22, issue 2424).
  */
 export function PlantOverview(props: {
   card: SpecimenCard;
   access: PhotoAccess;
+  /** The calm note of the first plant (US-ONB-07), under the chips; it is absent most of the time and takes no place then. */
+  note?: ReactNode;
   /** The growth trend; without it the overview says "unbekannt". */
   growth?: ReactNode;
   /** Recorded facts of other areas, read only (the repot facts); they stay while the area's keeper switch is off (US-ONB-09). */
@@ -93,7 +85,9 @@ export function PlantOverview(props: {
   const { card } = props;
   return (
     // The column is exactly as wide as the layer (NFR-13): an `auto` track would grow to the widest row at 200 % text.
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <Chips card={card} />
+      {props.note}
       {/* The last measurement sits beside the photo; when its longest word no longer fits there, it moves below the photo. */}
       <div className="flex flex-wrap gap-3">
         <Photo card={card} access={props.access} compact />
@@ -105,7 +99,7 @@ export function PlantOverview(props: {
       {card.lastMeasurement
         ? (props.growth ?? <Quiet>{t("overview.growth", { value: UNKNOWN })}</Quiet>)
         : null}
-      <div className="grid gap-1.5 text-sm">
+      <div className="grid gap-2 text-sm">
         <Treatment card={card} />
       </div>
       {/* Recorded facts of other areas (the repot facts) stay here whether their keeper switch is on or off: facts stay, advice goes (P-12, US-ONB-09). */}

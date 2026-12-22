@@ -40,9 +40,9 @@ export const Open: Story = { render: () => <FilterSheet /> };
 // The state while the chunk of the sheet is on its way (NFR-12, QG-U5): the centred status panel.
 export const Loading: Story = { render: () => <SheetLoading /> };
 
-// A content that is longer than half the visible window: the sheet opens at half height with a handle and a toggle, and the
-// content scrolls inside it under the fixed title (US-QS-15). The one picture of the heights (P-V).
-export const HalfHeight: Story = {
+// A content that is longer than 3/4 of the visible window: the sheet opens at 3/4 with a handle, and the content scrolls
+// inside it under the fixed title (US-QS-15, SG-SHEET-02). The one picture of the heights (P-V).
+export const TwoHeights: Story = {
   render: () => (
     <Sheet defaultOpen>
       <SheetContent title="Pflegehinweise">

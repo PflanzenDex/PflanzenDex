@@ -37,7 +37,7 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
     <FormRoot
       onSubmit={submit}
       aria-label={t("share.form", { name: item.name })}
-      className="mt-2 flex flex-col gap-2 text-sm"
+      className="flex flex-col gap-3 text-sm"
     >
       <label className="flex min-w-0 flex-col gap-1">
         {t("share.audience")}
@@ -56,11 +56,16 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
           />
         </label>
       ) : null}
-      {/* One line at 14 px (SG-COPY-05, SG-TYPE-03); the full list and the withdrawal sit behind Mehr erfahren. */}
-      <MoreHelp more={t("share.more")}>{t("share.help")}</MoreHelp>
-      <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
-        {t("share.save")}
-      </Button>
+      {/* The button follows the disclosure row of the help without a margin: the row has 12 px of its own (SG-SHAPE-07). */}
+      <div className="flex flex-col">
+        {/* One line at 14 px (SG-COPY-05, SG-TYPE-03); the full list and the withdrawal sit behind Mehr erfahren. */}
+        <MoreHelp className="[&>details[open]]:mb-3" more={t("share.more")}>
+          {t("share.help")}
+        </MoreHelp>
+        <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
+          {t("share.save")}
+        </Button>
+      </div>
     </FormRoot>
   );
 }

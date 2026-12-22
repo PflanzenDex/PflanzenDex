@@ -63,6 +63,55 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(onTreat).toHaveBeenCalledOnce();
   });
 
+  it("US-QS-32 · US-QS-23 the chips open the overview, then the calm note, then the photo: the page puts nothing between the row and the tabs (owner decision 2026-12-22)", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={CARD}
+          access={ACCESS}
+          note={<p role="note">Miss sie.</p>}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const chips = screen.getByRole("list", { name: "Auf einen Blick" });
+    expect(chips.parentElement?.firstElementChild).toBe(chips);
+    expect(chips.nextElementSibling).toBe(screen.getByRole("note"));
+    expect(within(chips).getByText("Zone 3")).toBeTruthy();
+    expect(within(chips).getByText("Regal Süd")).toBeTruthy();
+  });
+
+  it("US-QS-23 · P-08 an unknown zone and location read unbekannt in the chips, and an open treatment has its own chip", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{
+            ...CARD,
+            lightZone: null,
+            lightZoneSource: null,
+            location: null,
+            treatment: { reason: "Neem", dueDate: { kind: "soon", days: 2, text: "in 2 Tg." } },
+          }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const chips = screen.getByRole("list", { name: "Auf einen Blick" });
+    expect(within(chips).getByText("Zone unbekannt")).toBeTruthy();
+    expect(within(chips).getByText("Standort unbekannt")).toBeTruthy();
+    expect(within(chips).getByText("Behandeln")).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-SHAPE-07 the blocks of the overview stand 12 px apart and the chips 8 px: no gap off the scale (J0-10)", () => {
+    overview();
+    const chips = screen.getByRole("list", { name: "Auf einen Blick" });
+    expect(chips.className.split(" ")).toContain("gap-2");
+    const column = chips.parentElement as HTMLElement;
+    expect(column.className.split(" ")).toContain("gap-3");
+    expect(column.innerHTML).not.toMatch(/gap-1\.5/);
+  });
+
   it("US-QS-23 · issue 2424 the overview holds no quick action: Messen, Gießen and Foto stand under the title of the layer", () => {
     overview();
     for (const name of [/^Messen/, /^Gießen/, /^Foto/])

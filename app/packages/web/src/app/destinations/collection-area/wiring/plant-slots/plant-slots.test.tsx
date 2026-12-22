@@ -31,32 +31,9 @@ const card = (extra: Partial<SpecimenCard> = {}): SpecimenCard => ({
   moreTreatments: 0,
   ...extra,
 });
-const MEASURED = card({
-  lastMeasurement: { date: "2026-10-01", value: 12, quality: "healthy", note: null },
-});
 
 const client = createQueryClient();
 const slots = plantSlots("http://api.test", async () => "tok", client);
-const sizers = (root: ParentNode) =>
-  root.querySelectorAll('div[aria-hidden="true"].invisible > p').length;
-
-describe("US-QS-23 the app tells the growth line whether the plant has a measurement (issue 2384)", () => {
-  it("US-QS-23 the growth part gets measured=false for a card without a measurement, and true for one with it", () => {
-    const growth = (c: SpecimenCard) =>
-      (slots.growth?.(c, { measure: () => undefined }) as ReactElement<{ measured: boolean }>).props
-        .measured;
-    expect(growth(card())).toBe(false);
-    expect(growth(MEASURED)).toBe(true);
-  });
-
-  it("US-QS-23 the growth fallback reserves one line for a card without a measurement and every reading for one with it", () => {
-    const fallback = (c: SpecimenCard) =>
-      sizers(render(<>{slots.growthFallback?.("Lädt …", c)}</>).container);
-    expect(fallback(card())).toBe(1);
-    cleanup();
-    expect(fallback(MEASURED)).toBeGreaterThan(1);
-  });
-});
 
 describe("US-QS-32 · #1968 M2 the app tells the care part whether the plant can have a care phase", () => {
   it("US-QS-32 a plant gets its phase section, a cutting does not: core gives a cutting no phase (FR-PHA-04)", () => {

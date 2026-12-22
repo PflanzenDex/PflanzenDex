@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { SegmentedOption } from "../segmented-control";
 
-// When two or three segments stack (issue 2232): the measurement and its hidden one-line copy of the labels.
+// How two or three segments fit (issues 2232 and 3074): the measurement and its hidden one-line copy of the labels.
 
 /**
  * Whether every segment of a row fits its equal column (issue 2232): the group's inner width less the gaps, split by the
@@ -22,15 +22,19 @@ export function rowFits(m: {
 
 const px = (v: string) => Number.parseFloat(v) || 0;
 
+/** How two or three segments show: one row of the full labels, one row of the short ones, or one column. */
+export type SegmentFit = "row" | "short" | "stacked";
+
 /**
  * Measures, before the first paint and again on every size change (text size, fonts, rotation), whether two or three
- * segments fit one row. The widths come from a hidden copy of the labels on one line in the selected (semibold) weight,
- * because the visible labels wrap once the segments stack and then no longer show their one-line width.
+ * segments fit one row, first with their full labels, then with their short ones (without the count, SG-CTRL-01). The
+ * widths come from hidden copies of the labels on one line in the selected (semibold) weight, because the visible labels
+ * wrap once the segments stack and then no longer show their one-line width.
  */
 export function useStacked(active: boolean, labels: string) {
   const group = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
-  const [stacked, setStacked] = useState(false);
+  const [fit, setFit] = useState<SegmentFit>("row");
   useLayoutEffect(() => {
     const g = group.current;
     const p = probe.current;
@@ -45,10 +49,16 @@ export function useStacked(active: boolean, labels: string) {
           px(bs.borderLeftWidth) +
           px(bs.borderRightWidth)
         : 0;
-      const widest = Math.max(0, ...Array.from(p.children, (c) => c.getBoundingClientRect().width));
       const inner = g.clientWidth - px(gs.paddingLeft) - px(gs.paddingRight);
-      const count = p.children.length;
-      setStacked(!rowFits({ inner, gap: px(gs.columnGap), widest, chrome, count }));
+      const copies = Array.from(p.children);
+      const full = copies.filter((c) => !c.hasAttribute("data-short"));
+      const short = copies.filter((c) => c.hasAttribute("data-short"));
+      const fits = (row: Element[]) => {
+        const widest = Math.max(0, ...row.map((c) => c.getBoundingClientRect().width));
+        const count = row.length;
+        return rowFits({ inner, gap: px(gs.columnGap), widest, chrome, count });
+      };
+      setFit(fits(full) ? "row" : short.length > 0 && fits(short) ? "short" : "stacked");
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -57,7 +67,7 @@ export function useStacked(active: boolean, labels: string) {
     observer.observe(p);
     return () => observer.disconnect();
   }, [active, labels]);
-  return { group, probe, stacked };
+  return { group, probe, fit };
 }
 
 /**
@@ -70,24 +80,31 @@ export function LabelProbe<V extends string>(props: {
   alerts?: Readonly<Partial<Record<V, string | undefined>>> | undefined;
 }) {
   const { options, alerts } = props;
+  const short = options.some((o) => o.shortLabel !== undefined);
+  const copy = (o: SegmentedOption<V>, label: string, isShort: boolean) => (
+    <span
+      key={`${o.value}${isShort ? "-short" : ""}`}
+      className="inline-flex gap-1"
+      data-short={isShort ? "" : undefined}
+    >
+      <span data-label={label} className="before:content-[attr(data-label)]" />
+      {alerts?.[o.value] ? <span className="inline-block size-4" /> : null}
+      {o.keyHint ? (
+        <span
+          data-label={o.keyHint.visible}
+          className="hidden font-mono text-xs font-normal before:content-[attr(data-label)] md:inline"
+        />
+      ) : null}
+    </span>
+  );
   return (
     <div
       ref={props.probeRef}
       aria-hidden="true"
       className="pointer-events-none invisible absolute top-0 left-0 flex h-0 w-max overflow-hidden text-sm font-semibold whitespace-nowrap"
     >
-      {options.map((o) => (
-        <span key={o.value} className="inline-flex gap-1">
-          <span data-label={o.label} className="before:content-[attr(data-label)]" />
-          {alerts?.[o.value] ? <span className="inline-block size-4" /> : null}
-          {o.keyHint ? (
-            <span
-              data-label={o.keyHint.visible}
-              className="hidden font-mono text-xs font-normal before:content-[attr(data-label)] md:inline"
-            />
-          ) : null}
-        </span>
-      ))}
+      {options.map((o) => copy(o, o.label, false))}
+      {short ? options.map((o) => copy(o, o.shortLabel ?? o.label, true)) : null}
     </div>
   );
 }
