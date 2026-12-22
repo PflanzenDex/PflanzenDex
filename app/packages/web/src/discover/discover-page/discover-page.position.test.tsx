@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { todayLocal } from "@/shared/data";
@@ -94,7 +94,8 @@ describe("US-ENT-01 the deck reopens at the card last seen (issue 2067)", () => 
     await screen.findByRole("heading", { name: "Aloe vera" });
     await userEvent.click(screen.getByRole("button", { name: "Später" }));
     await screen.findByRole("heading", { name: "Hoya carnosa" });
-    expect(readDeckPosition("acc-1", TODAY())).toBe("Hoya carnosa");
+    // The record is written in an effect that may run after the heading shows: wait for it (issue 3085).
+    await waitFor(() => expect(readDeckPosition("acc-1", TODAY())).toBe("Hoya carnosa"));
     first.unmount();
     visit("acc-1");
     expect(await screen.findByText("Karte 3 von 3")).toBeTruthy();
@@ -150,7 +151,10 @@ describe("US-ENT-01 the deck reopens at the card last seen (issue 2067)", () => 
       await userEvent.click(screen.getByRole("button", { name: "Kein Interesse" }));
     }
     await screen.findByRole("heading", { name: "Für heute durch" });
-    expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toBeNull();
+    // The record is dropped in an effect that may run after the heading shows: wait for it (issue 3085).
+    await waitFor(() =>
+      expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toBeNull(),
+    );
     first.unmount();
     visit("acc-1");
     expect(await screen.findByText("Karte 1 von 3")).toBeTruthy();
