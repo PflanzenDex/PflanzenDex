@@ -46,7 +46,7 @@ export function ExchangeRouteSkeleton() {
         fallback
         title={t("exchange.title")}
         back={{ label: t("exchange.back"), to: "/friends" }}
-        action={<ActionBlock className="h-12 w-52 shrink-0" />}
+        action={<ActionBlock className="h-12 w-52 shrink-0 page-bar:h-9" />}
       >
         <ActionBlock className="h-12 w-52" />
         <p className="hidden text-muted-foreground md:block">{t("exchange.privacy")}</p>

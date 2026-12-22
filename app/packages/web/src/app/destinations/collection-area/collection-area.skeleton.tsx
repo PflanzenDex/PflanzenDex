@@ -71,8 +71,8 @@ function HeaderBlock({ className }: { className: string }) {
 
 /** The room of the wishlist's two bar actions, "+" and "Mehr" (SG-HEAD-05, US-WUN-03): 44 px each, as the loaded header. */
 const WISHLIST_BAR = [
-  <HeaderBlock key="new" className="h-11 w-11 shrink-0" />,
-  <HeaderBlock key="more" className="h-11 w-11 shrink-0" />,
+  <HeaderBlock key="new" className="h-11 w-11 shrink-0 page-bar:h-9" />,
+  <HeaderBlock key="more" className="h-11 w-11 shrink-0 page-bar:h-9" />,
 ] as const;
 
 /**
@@ -93,7 +93,9 @@ export function CollectionRouteSkeleton({ shape }: { shape: SammlungShape }) {
             large
             fallback
             title={t("title")}
-            {...(arranged ? { action: <HeaderBlock className="h-11 w-24 shrink-0" /> } : {})}
+            {...(arranged
+              ? { action: <HeaderBlock className="h-11 w-24 shrink-0 page-bar:h-9" /> }
+              : {})}
             {...(shape.view === MODE.wishlist ? { actions: WISHLIST_BAR } : {})}
           />
           {/* The count line of `SammlungHeader` (F-0018): its box at once, its bar after the delay. */}
