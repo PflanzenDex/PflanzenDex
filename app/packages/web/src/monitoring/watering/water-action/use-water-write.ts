@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useUndo } from "@/shared/feedback/undo-row/use-undo";
 import { useSay } from "@/shared/platform/announcer/use-say";
@@ -7,11 +7,13 @@ import {
   todayLocal,
   entityKey,
   useInvalidate,
+  useQueryClient,
   useWriteAction,
   type WriteOptions,
 } from "../../../shared/data";
 import { summaryDate } from "@/shared/lib/format";
 import { madeEntries, markWatered, unwaterPlants } from "../../api/reminders-api";
+import { lastWateredKey } from "./use-last-watered";
 import table from "./water-action.de.json";
 
 const t = texts(table);
@@ -44,6 +46,20 @@ async function sendUndo(
 }
 
 /**
+ * Reads the watering data again after a write. The first read of the plant's latest watering may still be on its way: with
+ * no data yet, the invalidation would hand out that same request, whose answer may be from before the write. So it is
+ * cancelled first.
+ */
+function useReadAgain(specimenId: string) {
+  const client = useQueryClient();
+  const reload = useInvalidate(["monitoring", "watering"]);
+  return useCallback(
+    () => void client.cancelQueries({ queryKey: lastWateredKey(specimenId) }).then(reload),
+    [client, reload, specimenId],
+  );
+}
+
+/**
  * "Gießen" of one plant with its undo (US-QS-32). A write that made the entry holds its result with the undo for the undo
  * window (`held`); a write without an entry (it was there already) says "Zuletzt gegossen: heute" in the live region, no
  * toast (SG-FEED-01). The line in "Überblick" is not drawn from the answer: it shows the server's value, which every
@@ -57,7 +73,7 @@ export function useWaterWrite(
   specimen: { id: string; name: string },
 ) {
   const say = useSay();
-  const again = useInvalidate(["monitoring", "watering"]);
+  const again = useReadAgain(specimen.id);
   const undo = useUndo<string>();
   const answer = useRef<Answer>({ made: false, day: null, removed: 0 });
   const write = useWriteAction(token, again, (_message, kind) => {

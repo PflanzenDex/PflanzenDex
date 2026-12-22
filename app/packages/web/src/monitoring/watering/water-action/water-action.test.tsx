@@ -568,6 +568,57 @@ describe("US-MON-05 · US-QS-32 'Zuletzt gegossen' stands from the opening of th
     expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
     expect(fetchFn.mock.calls.filter(([url]) => pathOf(url) === READ)).toHaveLength(3);
   });
+
+  /** Lets what is on its way arrive. */
+  const settle = () => act(() => new Promise<void>((done) => void setTimeout(done, 0)));
+
+  /** A server that holds every read of the line until the test answers it with what the server held when it looked. */
+  const heldReads = () => {
+    const server = newEntry();
+    const reads: ((lastWateredOn: string | null) => void)[] = [];
+    const fetchFn = vi.fn<typeof fetch>((url, init) =>
+      pathOf(url) === READ
+        ? new Promise<Response>((done) => {
+            reads.push((lastWateredOn) => done(Response.json({ lastWateredOn })));
+          })
+        : server(url, init),
+    );
+    /** Answers the reads asked so far, the older ones first. */
+    const answer = async (...held: (string | null)[]) => {
+      reads.forEach((read, i) => read(held[i] ?? null));
+      await settle();
+    };
+    return { fetchFn, answer };
+  };
+
+  it("US-MON-05 a 'Gießen' answered while the first read is on its way does not leave the older answer", async () => {
+    freeze();
+    const { fetchFn, answer } = heldReads();
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    await userEvent.click(waterButton());
+    await undoButton();
+    await settle();
+    // The first read looked before the write, a later one after it.
+    await answer(null, "2026-11-20");
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: heute"));
+  });
+
+  it("US-MON-05 a 'Rückgängig' answered while a read is still on its way does not leave the watered day", async () => {
+    freeze();
+    const { fetchFn, answer } = heldReads();
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    await userEvent.click(waterButton());
+    const undo = await undoButton();
+    await settle();
+    await userEvent.click(undo);
+    await screen.findByRole("button", { name: WATER });
+    await settle();
+    // Every read before the last looked between the write and the undo, the last one after the undo.
+    await answer("2026-11-20", "2026-11-20", null);
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: unbekannt"));
+  });
 });
 
 describe("US-QS-32 · SG-BTN-01 the watering button of a plant is tinted, not outlined (FX-39 sweep 3)", () => {
