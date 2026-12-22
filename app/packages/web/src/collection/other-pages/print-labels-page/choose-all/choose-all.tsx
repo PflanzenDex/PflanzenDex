@@ -23,7 +23,8 @@ async function readAll(api: string, token: Token): Promise<Response<SpecimenCard
 
 /**
  * The row is ticked while every plant of the list is chosen. A tick reads the pages that are not loaded yet first; a
- * failed read says so and chooses nothing (P-10).
+ * failed read says so and chooses nothing (P-10). The host takes no other choice while `reading`, for the answer would
+ * overwrite it.
  */
 export function ChooseAll(props: {
   api: string;
@@ -31,19 +32,21 @@ export function ChooseAll(props: {
   list: CardPages;
   chosen: readonly SpecimenCard[];
   onChoose: (cards: readonly SpecimenCard[]) => void;
+  reading: boolean;
+  onReading: (reading: boolean) => void;
 }) {
-  const { api, token, list, chosen, onChoose } = props;
-  const [load, setLoad] = useState<{ pending: boolean; error?: ApiError }>({ pending: false });
+  const { api, token, list, chosen, onChoose, reading, onReading } = props;
+  const [error, setError] = useState<ApiError>();
   const all = list.total !== undefined && list.total > 0 && chosen.length >= list.total;
 
   async function toggle() {
-    setLoad({ pending: false });
+    setError(undefined);
     if (all) return onChoose([]);
     if (!list.hasMore) return onChoose(list.cards);
-    setLoad({ pending: true });
+    onReading(true);
     const answer = await readAll(api, token);
-    if (!answer.ok) return setLoad({ pending: false, error: answer.error });
-    setLoad({ pending: false });
+    onReading(false);
+    if (!answer.ok) return setError(answer.error);
     onChoose(answer.value);
   }
 
@@ -54,18 +57,18 @@ export function ChooseAll(props: {
           plain
           title={ui("all")}
           checked={all}
-          disabled={load.pending}
+          disabled={reading}
           onChange={() => void toggle()}
         />
       </ul>
-      {load.pending ? (
+      {reading ? (
         <p role="status" className="text-sm text-muted-foreground">
           {ui("loading")}
         </p>
       ) : null}
-      {load.error ? (
+      {error ? (
         <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
-          {ui("failed")} {refusalText(load.error)}
+          {ui("failed")} {refusalText(error)}
         </p>
       ) : null}
     </div>

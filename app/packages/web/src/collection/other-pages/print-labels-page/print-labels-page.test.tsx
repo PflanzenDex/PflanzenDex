@@ -370,6 +370,23 @@ const plants = (count: number) =>
 const allBox = () =>
   screen.findByRole("checkbox", { name: "Alle auswählen" }) as Promise<HTMLInputElement>;
 
+const row = (name: RegExp) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+
+/** A paged server that holds back the read of all plants (it asks for 200 a page) until `release` is called. */
+function heldServer(cards: SpecimenCard[], size: number) {
+  const paged = pagedServer(cards, size);
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url, init) => {
+      if (new URL(String(url)).searchParams.get("limit") === "200") await held;
+      return paged(url, init);
+    }),
+  );
+  return () => release();
+}
+
 describe("US-BES-17 Alle auswählen picks every active plant", () => {
   it("US-BES-17 Alle auswählen is the first row of the picker", async () => {
     server([card()], { s1: species(null) });
@@ -420,6 +437,21 @@ describe("US-BES-17 Alle auswählen picks every active plant", () => {
     expect(screen.getByRole("button", { name: "1\u00a0Etikett drucken" })).toBeTruthy();
   });
 
+  it("US-BES-17 while it reads the other plants no plant row takes a tick, so the answer overwrites none", async () => {
+    stayAtTheTop();
+    const release = heldServer(plants(5), 3);
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("checkbox", { name: /Pflanze 03/ });
+    await user.click(await allBox());
+    expect(row(/Pflanze 02/).disabled).toBe(true);
+    await user.click(row(/Pflanze 02/));
+    expect(row(/Pflanze 02/).checked).toBe(false);
+    release();
+    expect(await screen.findByRole("button", { name: "5\u00a0Etiketten drucken" })).toBeTruthy();
+    expect(row(/Pflanze 02/).disabled).toBe(false);
+  });
+
   it("US-BES-17 a failed load says so and picks nothing (P-10)", async () => {
     stayAtTheTop();
     pagedServer(plants(5), 3, "3");
@@ -432,6 +464,7 @@ describe("US-BES-17 Alle auswählen picks every active plant", () => {
       "Nicht alle Pflanzen konnten geladen werden",
     );
     expect((await allBox()).checked).toBe(false);
+    expect(row(/Pflanze 01/).disabled).toBe(false);
     // Only the plant the keeper picked before stays picked; no other was added.
     expect(screen.getByRole("button", { name: "1\u00a0Etikett drucken" })).toBeTruthy();
     expect(labelsOf()).toHaveLength(1);

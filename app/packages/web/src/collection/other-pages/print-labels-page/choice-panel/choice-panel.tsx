@@ -1,5 +1,6 @@
 // The choice on the label page (US-BES-17): the format, one sample label, the plants in pages as check rows and the
 // print button with the next step.
+import { useState } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
@@ -72,6 +73,8 @@ export function ChoicePanel(props: {
 }) {
   const { list, rows, chosen, onToggle, format, onFormat, cultivars } = props;
   const ready = chosen.length > 0 && cultivars.status === "ready";
+  // While "Alle auswählen" reads the other plants, no row takes a tick: the answer replaces the choice.
+  const [reading, setReading] = useState(false);
   return (
     // min-h-0: the list takes the free height and scrolls in its box, the print button stays below it; at a larger text size
     // the list keeps its minimum and the frame scrolls (issue 1113).
@@ -87,6 +90,8 @@ export function ChoicePanel(props: {
         list={list}
         chosen={chosen}
         onChoose={props.onChoose}
+        reading={reading}
+        onReading={setReading}
       />
       <ScrollEntries
         items={list.cards}
@@ -101,6 +106,7 @@ export function ChoicePanel(props: {
             title={card.name}
             meta={card.location ?? ui("unknownLocation")}
             checked={chosen.some((c) => c.id === card.id)}
+            disabled={reading}
             onChange={() => onToggle(card)}
           />
         )}
