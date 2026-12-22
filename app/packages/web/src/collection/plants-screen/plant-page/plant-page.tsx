@@ -4,11 +4,7 @@ import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import {
-  PLANT_LOCATION_TAB,
-  PLANT_SUBPAGE_PARAM,
-  PLANT_TAB_PARAM,
-} from "@/shared/patterns/navigation/navigation/navigation";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ErrorNotice } from "../../specimens/cards/parts/parts";
@@ -20,7 +16,6 @@ import {
 } from "../plant-layers/plant-layer/plant-care-tab/plant-care-tab";
 import { careProfileLayerId } from "../plant-layers/plant-layer/plant-care-tab/care-profile-layer-id";
 import { NotesPage } from "../plant-layers/plant-layer/plant-notes/plant-notes";
-import { Chips } from "../plant-layers/plant-layer/plant-overview/plant-overview";
 import { QuickActions } from "../plant-layers/plant-layer/plant-overview/quick-actions/quick-actions";
 import { Slot } from "../plant-layers/plant-layer/plant-layer.slot";
 import { moreItems, plantTabs, type PlantPageProps } from "./plant-tabs/plant-tabs";
@@ -48,9 +43,9 @@ type Back = { label: string; onBack: () => void };
 
 /**
  * One plant as a page of the Sammlung (US-QS-23, US-QS-32, SG-NAV-04, FX-41.2): the name as its one heading with the chevron
- * back to the list, the menu "Mehr" in the bar, the quick actions "Messen", "Gießen" and "Foto" at its top (SG-SHEET-08), the
- * chips and the tabs "Überblick", "Verlauf", "Pflege" and "Standort". The tab is in the address. The calm notes (US-ONB-07)
- * stand under the quick actions and first in "Verlauf".
+ * back to the list, the menu "Mehr" in the bar, the quick actions "Messen", "Gießen" and "Foto" at its top and directly under
+ * them the tabs "Überblick", "Verlauf", "Pflege" and "Standort" (SG-SHEET-08), so the control has one place on every tab. The
+ * tab is in the address. The chips and the calm notes (US-ONB-07) stand inside the tabs that they belong to (issue 3069).
  */
 function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   const { card, note, back } = props;
@@ -77,8 +72,6 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
             <Slot render={water} part="water" card={card} measure={() => measure?.(card)} />
           ) : undefined
         }
-        // The calm note of the first plant belongs to the overview; the row of actions stays on every tab.
-        note={tab.tab === "ueberblick" ? note("first_plant_saved") : null}
       />
       {archive.refusal ? (
         <ErrorNotice>
@@ -86,11 +79,6 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
           <p>{refusalText(archive.refusal)}</p>
         </ErrorNotice>
       ) : null}
-      {/* The tab Standort states zone and location itself, so its chips leave them out (Q14, issue 1967, F-0196). */}
-      <Chips
-        card={card}
-        omit={tab.tab === PLANT_LOCATION_TAB[PLANT_TAB_PARAM] ? ["zone", "location"] : []}
-      />
       <Tabs
         label={layers("tabs.label")}
         wrap

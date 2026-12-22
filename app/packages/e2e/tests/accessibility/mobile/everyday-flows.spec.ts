@@ -116,7 +116,7 @@ async function measureWithPhoto(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/collection\/plant\//);
 }
 
-/** 2. Water the plant: the button "Gießen" of its layer "Überblick" writes today's entry (US-MON-05, US-QS-23). */
+/** 2. Water the plant: "Gießen" writes today's entry and reads "Rückgängig" in place for 8 s (US-MON-05, issue 3069). */
 async function waterPlant(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Sammlung", exact: true }).click();
   await openFirstPlant(page);
@@ -125,12 +125,12 @@ async function waterPlant(page: Page): Promise<void> {
   await expectQuickActionsAtTop(page, water, "water: Gießen");
   const places = await settledPlaces(page);
   await water.click();
-  // The result stands in a line under the row (issue 2536); it stays 8 s, no toast opens (SG-FEED-03). The focus stays on "Gießen".
-  await expect(page.getByRole("button", { name: /^Rückgängig: / })).toBeVisible();
-  await expect(water, "the undo took the focus").toBeFocused();
-  expect(await placesOf(page), "the undo row scrolled or moved the quick actions").toEqual(places);
-  await expectUndoInPlace(page, "Gegossen heute", /^Rückgängig: /);
-  // The same day again makes no entry: "Zuletzt gegossen: heute" takes the same line.
+  const undo = page.getByRole("button", { name: /^Rückgängig: / });
+  await expect(undo).toBeVisible();
+  await expect(undo, "the button lost the focus").toBeFocused();
+  expect(await placesOf(page), "the undo scrolled or moved the quick actions").toEqual(places);
+  await expect(water, "the button reads Gießen again after 8 s").toBeVisible({ timeout: 12_000 });
+  await expect(water).toBeFocused();
   await water.click();
   await expect(page.locator("p").filter({ hasText: "Zuletzt gegossen: heute" })).toBeVisible();
   expect(await placesOf(page), "the line 'Zuletzt gegossen' scrolled or moved").toEqual(places);

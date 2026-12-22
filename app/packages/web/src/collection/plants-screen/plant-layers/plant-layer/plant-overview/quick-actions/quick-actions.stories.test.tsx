@@ -12,9 +12,9 @@ import {
 } from "@/shared/ui/sheet.test-helpers";
 import * as stories from "./quick-actions.stories";
 
-// US-QS-15 · issue 2536: the play of the result under the row runs in jsdom with the layout of a phone (360 x 640 px, as the
-// plays of the sheet heights), so it checks the order of the page, the focus, the live region, the scroll position and the
-// height; the browser run (`make sb-test`, the conformance) judges the real boxes.
+// US-QS-15 · issue 3069: the play of the undo in the place of "Gießen" runs in jsdom with the layout of a phone (360 x 640 px, as
+// the plays of the sheet heights), so it checks the order of the page, the focus, the live region and the names; the browser
+// run (`make sb-test`, the conformance) judges the real boxes.
 setProjectAnnotations([preview]);
 
 const catalog = composeStories(stories);
@@ -39,9 +39,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("US-QS-15 · the plays of the result of Gießen run in jsdom", () => {
+describe("US-QS-15 · the plays of the undo of Gießen run in jsdom", () => {
   for (const [name, Story] of Object.entries(catalog))
-    it(`US-QS-15 · issue 2536 · play ${name} passes`, async () => {
+    it(`US-QS-15 · issue 3069 · play ${name} passes`, async () => {
       await Story.run();
     });
 });

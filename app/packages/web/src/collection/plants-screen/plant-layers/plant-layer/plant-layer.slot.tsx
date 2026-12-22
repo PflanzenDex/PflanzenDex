@@ -36,9 +36,9 @@ function slotFallback(
 }
 
 /**
- * The line directly below the quick actions that holds a result of "Gießen" (`SlotContext.resultHost`, SG-FEED-05, issues
- * 2462, 2536, 2734): the quick actions provide it around the part, the slot hands it on; `null` outside them and until it has
- * mounted. It keeps the height of one text line while it is empty, so the result moves nothing.
+ * The place directly below the quick actions for what the button "Gießen" cannot say (`SlotContext.resultHost`, SG-FEED-05,
+ * issues 2462, 2536, 2734, 3069): the quick actions provide it around the part, the slot hands it on; `null` outside them and
+ * until it has mounted. It takes no height while it is empty (SG-SHAPE-09).
  */
 export const ResultHost = createContext<HTMLElement | null>(null);
 
