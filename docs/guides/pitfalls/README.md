@@ -397,3 +397,11 @@ IDs are never renumbered.
 - **Fix:** A row of a flex list that clips its content carries `shrink-0` (`ScrollEntries` sets it on every row and placeholder since PR #2367). When the room is shorter than one whole row, the frame scrolls or the layout gives the room back; never let the row shrink.
 - **Can it become a gate?** Partly: a measurement that every row of a list is at least its `scrollHeight` could join the one-screen gate; until R1 a new gate needs a finding that asks for it (E-30).
 - **Source:** Issues #2315 and #2316 (US-QS-32), PR #2367; earlier local fixes #2272 and #2293.
+
+## PF-049 A web module that acts on import is silently left out of the build
+
+- **Symptom:** A new module under `app/packages/web/src` that registers, patches or listens when it is imported works in the dev server and in vitest, but does nothing in the built app.
+- **Cause:** `app/packages/web/package.json` declares `"sideEffects": ["**/*.css"]` (issue #2470, ADR 0019), so the bundler drops a module whose exports nothing uses, also one imported bare (`import "./x"`). Vitest does not read the field.
+- **Fix:** Export a function and call it from an entry (`app/main.tsx`, `sw.ts`), as `restoreMotion()` is; do not rely on an import for an effect. A file that must act on import is added to `sideEffects`.
+- **Can it become a gate?** Yes: a check that refuses bare non-CSS imports and top-level calls outside the entries; until R1 a new gate needs a finding (E-30).
+- **Source:** Issue #2470, PR #3113.

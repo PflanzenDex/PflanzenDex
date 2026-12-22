@@ -30,3 +30,13 @@ The ticket for freeing room (#2470) measured the entry chunk. The sheets, achiev
 - PR #2474 can merge once this PR is merged and `dev` is merged into its branch.
 - The goal of 125 kB stays and is reported in every PR. `dev` is about 15 kB above it.
 - QG-U6 in `18-architecture-and-quality-gates.md`, DS-08 and `app/tools/check/delivery/supply/README.md` name 142 kB and point here.
+
+## Note 2026-12-22 (issue #2470, PR #3113): measured savings
+
+This note changes no decision. Measured on the branch after `dev` was merged in (no rebase), with `pnpm run build` and `bundle-budget` (gzip level 9, as the gate counts it). On `dev` the entry chunk is 124.2 kB and the initial JavaScript 142.0 kB, at the limit. With `"sideEffects": ["**/*.css"]` in `app/packages/web/package.json` the entry chunk is 119.8 kB and the initial JavaScript 137.5 kB, 4.5 kB under the limit. The flag tells the bundler that no module of `web/src` has an effect when imported, except the stylesheets. A module whose exports nothing uses is then left out, and code the first screen does not need moves into lazy chunks. The start page still loads the same first-load modules (the entry, the oidc library and the runtime; the `modulepreload` list of `index.html` is unchanged apart from hashes).
+
+Checked before the flag was set: every top-level statement of `web/src` that runs when a module loads belongs to the entry or the service worker. The only ones are `app/main.tsx`, `shared/platform/device/service-worker/sw.ts`, `displayName` assignments and a `throw` on a missing root. The service worker keeps its `install`, `activate` and `fetch` handlers and lists every hashed asset. `packages/core` gets no flag: no core module with an effect is in the first load. Its code loads through one dynamic import.
+
+Import edits that put concrete `shared/data` paths in the entry (eight edits, entry 120.1 kB) were tried and withdrawn. `shared/data` is entered only through its index (DS-42), and the flag gives more with the barrel kept. The `react-router` question of decision 3 is answered too: no server-only module (`server-runtime`, `dom/server`, RSC) reaches the entry.
+
+The freed amount is above the 2 kB of decision 3, so the owner can decide the ceiling in its own PR. The aim of 132 kB of the issue is not reached: about 5.5 kB remain above it (137.5 kB). That rest is structural: `react-dom`, `react-router`, the `QueryClient` of `@tanstack/query-core` and the first-paint code of our own packages are needed at start. The flag has one risk, a new module that acts on import: see PF-049.

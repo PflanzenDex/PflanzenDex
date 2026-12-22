@@ -2,6 +2,9 @@
   "name": "@pflanzendex/web",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "description": "Mobile-first PWA (React, Vite); imports core only through its public interface",
   "scripts": {
     "dev": "vite",
