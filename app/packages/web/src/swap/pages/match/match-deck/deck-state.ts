@@ -151,7 +151,8 @@ export function deckReducer(s: DeckState, a: DeckAction): DeckState {
     case "gone":
       return next(s, a.notice, null);
     case "refused":
-      return { ...s, error: a.error, last: null };
+      // The notice that lies over the card leaves with its "Rückgängig", so nothing appears above the card (issue 3072).
+      return { ...s, error: a.error, last: null, notice: hasAnswerUndo(s) ? null : s.notice };
     case "undo":
       return undo(s);
     case "reconsider":

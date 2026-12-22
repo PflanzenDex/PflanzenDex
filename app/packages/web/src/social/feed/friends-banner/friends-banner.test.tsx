@@ -28,10 +28,28 @@ const banner = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+/** The requests the fake answers (`requests`) and the answers it has not finished (`answers`), see `settleAnswers`. */
+let requests = 0;
+const answers = new Set<Promise<unknown>>();
+
+/** Stubs `fetch` with `answer`; each answer stays in `answers` until it settles, so `afterEach` can wait for it (issue 3125). */
+function stubFetch(answer: typeof fetch) {
+  const fetchFn = vi.fn<typeof fetch>((url, init) => {
+    requests += 1;
+    const pending = answer(url, init);
+    answers.add(pending);
+    const done = () => answers.delete(pending);
+    void pending.then(done, done);
+    return pending;
+  });
+  vi.stubGlobal("fetch", fetchFn);
+  return fetchFn;
+}
+
 function server(initial: unknown) {
   let current = initial;
   const posts: unknown[] = [];
-  const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
+  const fetchFn = stubFetch(async (url, init) => {
     const path = new URL(String(url)).pathname;
     if (init?.method === "POST" && path === "/feed/seen") {
       posts.push(JSON.parse(String(init.body)));
@@ -40,17 +58,29 @@ function server(initial: unknown) {
     }
     return path === "/feed/banner" ? response(200, current) : response(404, {});
   });
-  vi.stubGlobal("fetch", fetchFn);
   return { posts, fetchFn };
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await settleAnswers();
   vi.unstubAllGlobals();
   vi.useRealTimers();
   setProfileTimeZone(null);
   setMarkFailure(null);
 });
+
+/**
+ * `cleanup()` closes an open banner, and the close sends its mark in a microtask, after the hooks have run. The fake must
+ * answer that mark before it is removed: the real fetch would refuse it some milliseconds later and set the failure after the
+ * reset below, and the next test would show the alert (issue 3125). Rounds of a macrotask go on while requests keep coming.
+ */
+async function settleAnswers(): Promise<void> {
+  const seen = requests;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await Promise.allSettled([...answers]);
+  if (requests !== seen) await settleAnswers();
+}
 
 /** Freezes the clock (Date only) at the given instant, so "Stand" is relative to a known day (US-QS-32). */
 const clockAt = (iso: string) => {
@@ -124,10 +154,7 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
   });
 
   it("US-SOZ-06 a failed load says so on the page Freunde and stays quiet on the start page (P-10)", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () => response(500, {})),
-    );
+    stubFetch(async () => response(500, {}));
     const { unmount } = render(<FriendsBanner api="http://api" token={token} />);
     expect(await screen.findByText(/konnten gerade nicht geladen werden/)).toBeTruthy();
     unmount();
@@ -136,15 +163,12 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
   });
 
   it("US-QS-32 SG-COPY-06 SG-FEED-01 a refused mark on close says the German text of its error code as an alert at the news, not a generic sentence and no toast", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url, init) => {
-        const path = new URL(String(url)).pathname;
-        if (init?.method === "POST" && path === "/feed/seen")
-          return response(403, { error: { code: "access.denied", text: "raw server text" } });
-        return path === "/feed/banner" ? response(200, banner()) : response(404, {});
-      }),
-    );
+    stubFetch(async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      if (init?.method === "POST" && path === "/feed/seen")
+        return response(403, { error: { code: "access.denied", text: "raw server text" } });
+      return path === "/feed/banner" ? response(200, banner()) : response(404, {});
+    });
     const view = render(<FriendsBanner api="http://api" token={token} />);
     await screen.findByRole("region", { name: /Neu bei Freunden/ });
     // The banner closes with its host and the mark fails after it: the news show the alert when they show again.
@@ -216,12 +240,9 @@ describe("US-QS-32 FR-SOZ-03 'Stand' of the banner: only an older copy says so, 
     // The loaded copy is older than the stale time, so the view asks again; the network is down and the copy stays on screen.
     const client = createQueryClient();
     client.setQueryData(["social", "banner"], banner(), { updatedAt: 0 });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () => {
-        throw new TypeError("Failed to fetch");
-      }),
-    );
+    stubFetch(async () => {
+      throw new TypeError("Failed to fetch");
+    });
     render(
       <QueryClientProvider client={client}>
         <FriendsBanner api="http://api" token={token} />
