@@ -14,6 +14,3 @@ export const toTarget = (value: string): SensorTarget => {
     locationId: kind === "location" && id ? id : null,
   };
 };
-
-/** What a pick of the list hands over: the choice as `specimen:<id>`, `location:<id>` or empty for none, and its name as the list shows it. */
-export type Choice = { value: string; name: string };

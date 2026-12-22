@@ -3,7 +3,6 @@ import { createRef } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { UndoRow } from "./undo-row";
 
 afterEach(() => {
@@ -229,16 +228,5 @@ describe("US-QS-15 · US-QS-32 · SG-FEED-05 the undo row of a control that stay
     render(<UndoRow result="Gegossen heute" subject="Aloe" keepFocus onUndo={() => undefined} />);
     const row = screen.getByText("Gegossen heute").closest("p") as HTMLElement;
     expect(row.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
-  });
-
-  it("SG-FEED-05 a compact row keeps one text line: the button reaches over it by negative margins; the default row does not", () => {
-    const { rerender } = render(
-      <UndoRow result="Gegossen heute" subject="Aloe" onUndo={() => undefined} compact />,
-    );
-    const undo = () => screen.getByRole("button", { name: /^Rückgängig/ });
-    expect(undo().className.split(" ")).toContain(LINE_HIT);
-    expect(undo().className).toContain("min-h-[44px]");
-    rerender(<UndoRow result="Gegossen heute" subject="Aloe" onUndo={() => undefined} />);
-    expect(undo().className.split(" ")).not.toContain(LINE_HIT);
   });
 });

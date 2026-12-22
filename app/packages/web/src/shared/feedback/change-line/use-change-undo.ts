@@ -8,9 +8,8 @@ interface Before<V> {
   readonly n: number;
 }
 
-/** The held result of one item: its text, the count that replays the highlight, and the undo. */
+/** The held change of one item: the count that replays the highlight, and the undo. */
 export interface ChangeResult {
-  readonly text: string;
   readonly n: number;
   readonly onUndo: () => void;
 }
@@ -18,8 +17,8 @@ export interface ChangeResult {
 /**
  * The changes of single items that show in place with their undo (SG-FEED-01, SG-FEED-03, SG-FEED-04, US-QS-32): a control
  * that saves one value of an item (a lamp's state, the supply of a consumable) holds the value from before for the undo
- * window, its `ChangeLine` shows "<result> · Rückgängig", and the shared live region says the result once. The write
- * itself stays with the caller and must be quiet, so the result is heard once (SG-FEED-02).
+ * window, its `ChangeLine` shows "Rückgängig" at the end of the label row, and the shared live region says the result once.
+ * The write itself stays with the caller and must be quiet, so the result is heard once (SG-FEED-02).
  */
 export function useChangeUndo<V>() {
   const undo = useUndo<Before<V>>();
@@ -27,12 +26,12 @@ export function useChangeUndo<V>() {
   const count = useRef(0);
   const { hold: holdEntries, release, held } = undo;
 
-  /** Holds the change of the item `key` after the server saved it: its line shows `result`, the live region says `said`. */
+  /** Holds the change of the item `key` after the server saved it: its row offers the undo, the live region says `said`. */
   const hold = useCallback(
-    (key: string, before: V, text: { result: string; said: string }) => {
+    (key: string, before: V, said: string) => {
       count.current += 1;
       const item = { value: before, n: count.current };
-      holdEntries([{ key, group: key, item, index: 0, undoable: true }], text.result, text.said);
+      holdEntries([{ key, group: key, item, index: 0, undoable: true }], said);
     },
     [holdEntries],
   );
@@ -50,7 +49,6 @@ export function useChangeUndo<V>() {
     const entry = held.find((h) => h.key === key);
     if (!entry) return null;
     return {
-      text: entry.result,
       n: entry.item.n,
       onUndo: () => {
         release(key);
