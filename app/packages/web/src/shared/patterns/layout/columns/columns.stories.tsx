@@ -33,12 +33,12 @@ const parts = (names: string[]) =>
 const four = parts(["Name", "Standort", "Lichtzone", "Höhe"]);
 
 /** One column under each other on a phone. */
-const stacked: Story["play"] = ({ canvasElement }) =>
+const stacked: NonNullable<Story["play"]> = ({ canvasElement }) =>
   checkColumn(blocksOf(canvasElement), 12, "the parts");
 
 /** `count` parts to a line, 12 px apart both ways. */
 const inColumns =
-  (count: number): Story["play"] =>
+  (count: number): NonNullable<Story["play"]> =>
   ({ canvasElement }) => {
     const blocks = blocksOf(canvasElement);
     checkPerLine(blocks, count, "the parts");

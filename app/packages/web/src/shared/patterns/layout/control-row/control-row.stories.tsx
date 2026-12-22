@@ -157,7 +157,7 @@ export const Baselines: Story = {
     align: "baseline",
     children: (
       <>
-        <span data-block className="text-2xl">
+        <span data-block className="text-xl">
           12
         </span>
         <span data-block className="text-sm">
