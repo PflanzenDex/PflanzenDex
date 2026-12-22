@@ -28,7 +28,8 @@ export const ACCOUNT_TOOLS: readonly McpTool[] = [
     title: "Daily status",
     description:
       "What is due today for the keeper's plants, prioritized, from the same function as the app's 'Today' view. " +
-      "Phrase it, do not add or drop items; every item says what to do.",
+      "Phrase it, do not add or drop items; every item says what to do. A `buffer_low` item may carry " +
+      "`discoverZone`, a light zone for which the app's 'Discover' view has species the keeper has not decided yet.",
     operation: "status",
     inputSchema: object({ timeZone: TIME_ZONE }),
     readOnly: true,

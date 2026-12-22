@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render as plainRender, screen, within } from "@testing-library/react";
+import { cleanup, render as plainRender, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -518,5 +518,34 @@ describe("US-QS-32 · F-0099 a task never points into a function that the page c
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} withheld={() => true} />);
     expect(await screen.findByText("Heute steht nichts an")).toBeTruthy();
     expect(screen.queryByText(/Nachschub/)).toBeNull();
+  });
+});
+
+describe("US-WUN-02 Heute follows a decision made in Discover", () => {
+  it("US-WUN-02 US-ENT-07 reads its list again when it is opened again, so a zone without an undecided species loses Entdecken", async () => {
+    const buffer = {
+      ...item("buffer_low", "wishlist", "z3", "Zone 3 braucht Nachschub.", "Erfasse einen Wunsch."),
+      specimenId: null,
+      specimenName: null,
+    };
+    let undecided = true;
+    fakeServer(() =>
+      response(200, {
+        date: "2026-10-03",
+        upcoming: 0,
+        items: [undecided ? { ...buffer, discoverZone: 3 } : buffer],
+      }),
+    );
+    const page = <TodayPage api="http://api" token={token} onOpen={vi.fn()} />;
+    const view = render(page);
+    expect(await screen.findByRole("link", { name: "Entdecken für Zone 3" })).toBeTruthy();
+    // The keeper decides the last species of the zone in Discover: Heute is gone meanwhile and comes back afterwards.
+    view.rerender(<MemoryRouter>{null}</MemoryRouter>);
+    undecided = false;
+    view.rerender(<MemoryRouter>{page}</MemoryRouter>);
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Entdecken für Zone 3" })).toBeNull(),
+    );
+    expect(screen.getByRole("link", { name: /^Nachschub/ })).toBeTruthy();
   });
 });

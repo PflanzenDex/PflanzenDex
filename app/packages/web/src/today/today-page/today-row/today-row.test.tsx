@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { TodayItem } from "@pflanzendex/core";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
+import { FeaturesProvider } from "@/shared/data";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
@@ -343,5 +344,64 @@ describe("US-QS-32 · F-0072 · F-0024 the text of a task is whole, and each fac
     );
     expect(screen.getByRole("link").textContent).toContain("Zone\u00a02 braucht");
     expect(screen.getByRole("link").textContent).toContain("1\u00a0offener");
+  });
+});
+
+/** A buffer warning without an undecided species; `BUFFER` has one, so Discover has something to show. */
+const BUFFER_ALONE = item({
+  id: "buffer:z4",
+  kind: "buffer_low",
+  specimenId: null,
+  specimenName: null,
+  text: "Zone 4 braucht Nachschub (1 offener Kandidat).",
+  target: "wishlist",
+});
+const BUFFER: TodayItem = { ...BUFFER_ALONE, discoverZone: 4 };
+
+const inList = (ui: React.ReactNode) => wrap(<GroupedList>{ui}</GroupedList>);
+
+describe("US-WUN-02 US-ENT-07 a buffer warning with an undecided species offers Entdecken beside its row", () => {
+  it("US-WUN-02 the action is named for its zone and opens Discover filtered to it; the row still opens the wishlist", () => {
+    render(inList(<TodayRow item={BUFFER} />));
+    const discover = screen.getByRole("link", { name: "Entdecken für Zone 4" });
+    expect(discover.textContent).toBe("Entdecken");
+    expect(discover.getAttribute("href")).toBe("/discover?view=suggestions&zone=4");
+    const row = screen.getByRole("link", { name: /^Nachschub\s+Zone\s+4 braucht Nachschub/ });
+    expect(row.getAttribute("href")).toBe("/collection?view=wishlist");
+    // Two targets side by side, neither inside the other, and the action is the row's one trailing element (SG-LIST-03).
+    expect(row.contains(discover)).toBe(false);
+    expect(discover.closest("a[href='/collection?view=wishlist']")).toBeNull();
+    expect(row.querySelector("svg")).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("US-WUN-02 a row of the further tasks offers the same action and is no list item of its own", () => {
+    render(wrap(<TodayRow item={BUFFER} bare />));
+    expect(screen.getByRole("link", { name: "Entdecken für Zone 4" }).getAttribute("href")).toBe(
+      "/discover?view=suggestions&zone=4",
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+
+  it("US-WUN-02 without an undecided species the row has the action to the wishlist only, with its chevron (P-08)", () => {
+    render(inList(<TodayRow item={BUFFER_ALONE} />));
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("/collection?view=wishlist");
+    expect(links[0]?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("US-WUN-02 US-ONB-09 no action while the keeper has switched the suggestions off (P-12)", () => {
+    for (const off of ["discover", "wishlist"]) {
+      render(
+        <FeaturesProvider features={{ [off]: false }}>
+          {inList(<TodayRow item={BUFFER} />)}
+        </FeaturesProvider>,
+      );
+      expect(screen.queryByRole("link", { name: "Entdecken für Zone 4" })).toBeNull();
+      expect(screen.getAllByRole("link")).toHaveLength(1);
+      cleanup();
+    }
   });
 });
