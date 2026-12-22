@@ -32,8 +32,9 @@ export function GrowthLines({ growth }: { growth: GrowthTrend }) {
 
 /**
  * The place of the growth line, one text line high before there is something to read (DS-54) and as high as its content after:
- * no room is held for a longer reading, so a short one leaves no empty lines (SG-SHAPE-09, issue 3069).
+ * no room is held for a longer reading, so a short one leaves no empty lines (SG-SHAPE-09, issue 3069). Where a host gives it
+ * more room than its content needs (`GrowthLink`), the content stands in the middle.
  */
 export function GrowthFrame({ children }: { children?: ReactNode }) {
-  return <div className="min-h-5 min-w-0">{children}</div>;
+  return <div className="flex min-h-5 min-w-0 flex-col justify-center">{children}</div>;
 }

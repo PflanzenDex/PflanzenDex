@@ -47,7 +47,8 @@ export function HistoryRow() {
 /**
  * The growth line of "Überblick" as the opener of the same page (US-QS-32): the line stays as the care module words it, and a
  * chevron at its trailing edge says that it opens a view (SG-TOUCH-02). The link is at least 44 px high (SG-TOUCH-01), and a
- * line that is lower stands in its middle, as the chevron does (issue 3069).
+ * line that is lower stands in its middle, as the chevron does (issue 3069). The line gets 40 px of those, two text lines, from
+ * the start: a reading of two lines that arrives after the one-line wait moves nothing (US-QS-32, DS-54).
  */
 export function GrowthLink(props: { children: ReactNode }) {
   const link = useHistoryLink();
@@ -57,7 +58,7 @@ export function GrowthLink(props: { children: ReactNode }) {
       state={link.state}
       className="flex min-h-11 items-center justify-between gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="min-w-0 flex-1">{props.children}</span>
+      <span className="grid min-h-10 min-w-0 flex-1 grid-cols-1">{props.children}</span>
       <RowChevron />
     </Link>
   );

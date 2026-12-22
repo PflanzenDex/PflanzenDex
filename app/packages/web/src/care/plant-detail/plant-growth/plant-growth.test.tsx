@@ -36,7 +36,10 @@ const frameOf = (container: HTMLElement) => container.firstElementChild as HTMLE
 
 /** The frame holds one line of room and no hidden copy of a reading that would take height (SG-SHAPE-09, DS-54). */
 function expectOneLineFrame(frame: HTMLElement) {
-  expect(frame.className.split(" ")).toContain("min-h-5");
+  // It centres what it holds, so it stands in the middle of the room the growth link gives it.
+  expect(frame.className.split(" ")).toEqual(
+    expect.arrayContaining(["min-h-5", "flex-col", "justify-center"]),
+  );
   expect(frame.querySelectorAll('[aria-hidden="true"].invisible')).toHaveLength(0);
 }
 
@@ -101,5 +104,7 @@ describe("US-QS-32 · SG-SHAPE-09 the growth line takes the height of its readin
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(status.textContent).toContain("Lädt …");
     expectOneLineFrame(status.lastElementChild as HTMLElement);
+    // The status hands the height of its host on to the frame.
+    expect(status.className.split(" ")).toContain("grid");
   });
 });

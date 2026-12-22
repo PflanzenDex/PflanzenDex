@@ -10,7 +10,7 @@ import { GrowthFrame } from "./growth-frame/growth-frame";
 export function PlantGrowthSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton before={<GrowthFrame />}>
-      <SkeletonGroup label={label} className="min-w-0">
+      <SkeletonGroup label={label} className="grid min-w-0">
         <GrowthFrame>
           <Skeleton className="h-5 w-3/4" />
         </GrowthFrame>
