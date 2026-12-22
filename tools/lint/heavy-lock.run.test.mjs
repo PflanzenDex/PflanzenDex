@@ -30,7 +30,8 @@ after(() => {
 });
 
 // The environment of a call: none of the caller's heavy-job variables leak in (CI skips the lock, and an owner, a target or a
-// hold time of the caller's own make would change the call), unless the test names one.
+// hold time of the caller's own make would change the call), unless the test names one. RUN and MAKEFLAGS carry the command of a
+// `make heavy RUN="..."` that runs these tests into every make they start (issue 3108).
 const HEAVY_VARIABLES = [
   "CI",
   "PFLANZENDEX_HEAVY_OWNER",
@@ -38,6 +39,8 @@ const HEAVY_VARIABLES = [
   "HEAVY_LOCK_WAIT",
   "HEAVY_LOCK_MAX_HOLD",
   "RAW_RUN",
+  "RUN",
+  "MAKEFLAGS",
 ];
 function envOf(extra) {
   const env = { ...process.env, ...extra };
