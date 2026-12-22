@@ -63,6 +63,8 @@ function server(initial: Partial<Server> = {}): Server {
       switch (pathname) {
         case "/watering/due":
           return json(200, { due: state.due });
+        case "/specimens/s1/watering":
+          return json(200, { lastWateredOn: null });
         case "/treatments":
           return json(200, { treatments: state.treatments });
         case "/specimens/hints":

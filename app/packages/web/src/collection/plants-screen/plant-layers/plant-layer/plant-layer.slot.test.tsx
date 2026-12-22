@@ -137,6 +137,17 @@ describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result und
 });
 
 describe("US-QS-32 · US-MON-05 the water slot gets the place in 'Überblick' for 'Zuletzt gegossen' (issue 3110)", () => {
+  it("US-MON-05 · US-QS-32 the label stands in that place from the first paint, while the part of 'Gießen' still loads (issue 3124)", async () => {
+    setViewportWidth(360);
+    show({ water: () => <Pending /> });
+    const line = await screen.findByText(table["slot.lastWatered"], { selector: "p" });
+    const host = line.parentElement as HTMLElement;
+    expect((host.parentElement as HTMLElement).textContent).toContain("12,5\u00a0cm");
+    expect(screen.getByRole("button", { name: "Gießen" }).getAttribute("aria-busy")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: "Verlauf" }));
+    expect(screen.queryByText(table["slot.lastWatered"])).toBeNull();
+  });
+
   it("US-QS-32 · US-MON-05 the line stands beside the photo under the last measurement, on no other tab, and again after the way back", async () => {
     setViewportWidth(360);
     show({

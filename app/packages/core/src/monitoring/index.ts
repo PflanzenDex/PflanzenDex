@@ -68,5 +68,7 @@ export type {
   WateringDue,
   WateringPlanned,
 } from "./watering/watering";
+export { wateringOf } from "./watering/watering-of";
+export type { WateringReadDependencies, WateringView } from "./watering/watering-of";
 export { monitoringUnwater } from "./watering/unwater";
 export type { UnwateredDependencies, UnwaterResult } from "./watering/unwater";

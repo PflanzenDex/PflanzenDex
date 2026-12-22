@@ -96,6 +96,7 @@ function stubCollection(saves: string[] = []) {
         return response(201, savedRow);
       }
       if (path === "/specimens/e1/measurements") return response(200, emptyView);
+      if (path === "/specimens/e1/watering") return response(200, { lastWateredOn: null });
       return answerCardRead(new URL(String(url)), [card as SpecimenCard]) ?? response(404, {});
     }),
   );

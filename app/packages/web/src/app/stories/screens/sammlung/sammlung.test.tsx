@@ -54,6 +54,10 @@ describe("US-QS-14 · page story Sammlung", () => {
     await userEvent.click(await screen.findByRole("link", { name: /^Aloe\b/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Aloe" })).toBeTruthy();
     expect(await screen.findByText(/Letzte Messung: 24 cm/)).toBeTruthy();
+    // US-MON-05 (issue 3124): the line stands on the page from its opening, here with no watering on record.
+    expect(
+      await screen.findByText("Zuletzt gegossen: unbekannt", {}, { timeout: 5_000 }),
+    ).toBeTruthy();
     expect(screen.queryByText(/Nicht vorhanden/)).toBeNull();
   });
 });

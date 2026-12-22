@@ -150,14 +150,16 @@ export function loadSelfTests(): void {
     for (const c of exempt) expect(SCREENS.find((s) => s.id === c.screen)?.path).toBe("/today");
   });
 
-  test("US-QS-32 only the repot facts of a plant fill in in place, for one plant with repot data and one without", () => {
+  test("US-QS-32 · US-MON-05 only the facts of a plant (last watering, repot) fill in in place, for one plant with data and one without", () => {
     const inPlace = LOAD_CASES.filter((c) => c.inPlace);
     expect(inPlace.map((c) => c.screen)).toEqual([
       "collection-plant-layer",
       "collection-plant-layer-hint",
     ]);
     expect(inPlace.map((c) => c.answer !== undefined)).toEqual([true, false]);
-    for (const c of inPlace) expect(c.held.test("/specimens/e1/repot-plan")).toBe(true);
+    for (const c of inPlace)
+      for (const read of ["repot-plan", "watering"])
+        expect(c.held.test(`/specimens/e1/${read}`)).toBe(true);
   });
 
   test("US-QS-32 a sheet counts the shifts of its own boxes, a page all of them", () => {
