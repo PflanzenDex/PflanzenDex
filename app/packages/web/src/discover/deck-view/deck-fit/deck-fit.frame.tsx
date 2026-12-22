@@ -36,7 +36,7 @@ const PICTURE =
 const SOURCE = "https://de.wikipedia.org/wiki/Aloe_vera";
 
 /** The bars of the app on a phone of 360 px, which this frame does not build: the page title with the tabs, and the tab bar. */
-const ABOVE_DECK_PX = 172;
+const ABOVE_DECK = "h-36";
 const TAB_BAR = "58px";
 
 /** The deck of three cards: the names of the story, or the default of a scientific name, a short German one and another scientific name. */
@@ -98,7 +98,7 @@ function PageFrame(props: {
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]">
           <div className="mx-auto w-full max-w-180">
             <div className="flex min-w-0 flex-col">
-              {props.app === true && <div aria-hidden="true" style={{ height: ABOVE_DECK_PX }} />}
+              {props.app === true && <div aria-hidden="true" className={ABOVE_DECK} />}
               <section className="flex min-w-0 flex-col">{props.children}</section>
             </div>
           </div>

@@ -46,13 +46,24 @@ const LONG: MatchCard = {
 const LONGEST: MatchCard = {
   ...CARD,
   speciesGerman: "Mexikanische Zwerg-Palmlilie Rotblatt Sorten Xl",
+  mode: "give_away",
+  reasons: [
+    {
+      kind: "both_ways",
+      giverName: OWNER,
+      offerId: "o3",
+      specimenId: "s3",
+      speciesLatin: "Aloe vera",
+      speciesGerman: "Echte Aloe",
+    },
+  ],
   health: { treatmentOpen: true, lastTreated: null },
   imageUrl:
     "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'/%3E",
   imageSourceUrl: "https://de.wikipedia.org/wiki/Aloe_vera",
 };
 /** The bars of the app on a phone, which this frame does not build: the top bar with the title, and the tab bar. */
-const TOP_BAR_PX = 45;
+const TOP_BAR = "h-[45px]";
 const TAB_BAR = "58px";
 
 const never = <T,>() => new Promise<T>(() => undefined);
@@ -86,7 +97,7 @@ function PageFrame(props: { children: ReactNode; app?: boolean | undefined }) {
       className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground lg:flex-row"
     >
       <div className="flex min-w-0 flex-1 flex-col">
-        {props.app === true && <div aria-hidden="true" style={{ height: TOP_BAR_PX }} />}
+        {props.app === true && <div aria-hidden="true" className={TOP_BAR} />}
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]">
           <div className="mx-auto w-full max-w-180">
             <div className="flex min-w-0 flex-col">
