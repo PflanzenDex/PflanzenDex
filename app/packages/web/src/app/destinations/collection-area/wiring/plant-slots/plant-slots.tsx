@@ -53,13 +53,15 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
         phase={card.status === PLANT_STATUS}
       />
     ),
-    // "Gießen" turns into "Rückgängig" in its place; what it cannot say goes under the quick actions (SG-FEED-05, issue 3069).
+    // "Gießen" turns into "Rückgängig" in its place; a refusal goes under the quick actions and "Zuletzt gegossen" into
+    // "Überblick" (SG-FEED-05, issues 3069, 3110).
     water: (card, ctx) => (
       <WaterAction
         api={api}
         token={token}
         specimen={{ id: card.id, name: card.name }}
         resultHost={ctx.resultHost ?? null}
+        lastHost={ctx.lastHost ?? null}
       />
     ),
   };

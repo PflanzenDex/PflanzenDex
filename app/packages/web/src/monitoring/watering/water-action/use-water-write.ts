@@ -45,8 +45,8 @@ async function sendUndo(
 
 /**
  * "Gießen" of one plant with its undo (US-QS-32). A write that made the entry holds its result with the undo for the undo
- * window (`held`); a write without an entry (it was there already) says "Zuletzt gegossen: heute" in place and in the live
- * region, no toast (SG-FEED-01); `last` is that day. The undo takes the entry back through `monitoring.unwater`, for the day
+ * window (`held`); a write without an entry (it was there already) says "Zuletzt gegossen: heute" in the live region, and the
+ * page draws it where it offers a place, no toast (SG-FEED-01); `last` is that day. The undo takes the entry back through `monitoring.unwater`, for the day
  * the write used (its answer), and says so when nothing was left to remove. A refusal is not said: the button shows it in
  * place from `write.error` and `restore.error` (US-QS-32, P-10).
  */

@@ -13,6 +13,8 @@ export interface Snapshot {
   buttons: string[];
   /** The boxes of the view's elements down to depth 5 (class, top below the view, height): the shape a skeleton must copy. */
   tree: string[];
+  /** The elements of a case that fills in its values in place (`LoadCase.inPlace`): their text and box, or none. */
+  places: (Box & { text: string })[];
 }
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -21,10 +23,28 @@ async function boxOf(page: Page, selector: string): Promise<Box | null> {
   return (await found.count()) > 0 ? found.boundingBox() : null;
 }
 
-export async function snapshot(page: Page, at: string, sheet: boolean): Promise<Snapshot> {
+async function placesOf(page: Page, blocks: string | undefined): Promise<Snapshot["places"]> {
+  if (blocks === undefined) return [];
+  return page.locator(blocks).evaluateAll((all) =>
+    all.map((el) => {
+      const r = el.getBoundingClientRect();
+      const [x, y, width, height] = [r.x, r.y, r.width, r.height].map(Math.round) as number[];
+      const text = (el.textContent ?? "").trim().replace(/\s+/g, " ");
+      return { x: x ?? 0, y: y ?? 0, width: width ?? 0, height: height ?? 0, text };
+    }),
+  );
+}
+
+export async function snapshot(
+  page: Page,
+  at: string,
+  sheet: boolean,
+  blocks?: string,
+): Promise<Snapshot> {
   const root = sheet ? '[role="dialog"]' : "main";
   return {
     at,
+    places: await placesOf(page, blocks),
     skeletons: await page.locator(`${root} ${SKELETON}`).count(),
     line: await page.evaluate(
       (selector) => document.querySelector(selector)?.textContent?.trim() ?? "",
