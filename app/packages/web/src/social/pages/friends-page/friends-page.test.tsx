@@ -6,7 +6,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { EXCHANGE_PATH, accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { EQUIPMENT_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/device-address";
 import { WISHLIST_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/wish-address";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
@@ -22,7 +22,13 @@ import { FriendRequestsPage } from "../friend-requests-page/friend-requests-page
 import { FriendsHelpPage } from "../friends-help-page/friends-help-page";
 import { FriendsNewsListPage } from "../friends-news-page/friends-news-page";
 import { SharingPage } from "../sharing-page/sharing-page";
-import { neverSharedNames, sharedFieldNames } from "../../parts/shared-fields/shared-fields";
+import {
+  neverSharedNames,
+  sharedFieldNames,
+  sharedLine,
+  SHARED_OTHER,
+  type SharedKind,
+} from "../../parts/shared-fields/shared-fields";
 import { FriendsPage } from "./friends-page";
 
 beforeAll(() => {
@@ -1027,15 +1033,15 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Freunde findest du nur über einen Link oder Code, den du außerhalb der App weitergibst. Wer ihn nutzt, schickt dir eine Anfrage. Erst wenn du sie annimmst, seid ihr befreundet.",
+        "Freunde findest du nur über einen Link oder Code, den du außerhalb der App weitergibst. Wer ihn nutzt, schickt dir eine Anfrage. Erst wenn du sie annimmst, seid ihr befreundet. Dabei seht ihr den Anzeigenamen voneinander.",
       ),
     ).toBeTruthy();
-    const sees = screen.getByRole("region", { name: "Freunde sehen" });
+    const sees = screen.getByRole("region", { name: "Freunde sehen von geteilten Pflanzen" });
     expect(
       within(sees)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(sharedFieldNames());
+    ).toEqual([...sharedFieldNames(), "Foto, wenn du es freigibst"]);
     const never = screen.getByRole("region", { name: "Freunde sehen nie" });
     expect(
       within(never)
@@ -1047,10 +1053,28 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       screen.getByText("Ein Zurückziehen gilt, sobald dein Freund die Seite neu lädt."),
     ).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Abruf|;/);
-    // "Alles privat" is a link to the setting, not a word to find (F-0254).
+    // "Alles privat" is a link to the setting, not a word to find (F-0254), and lands on its switch (F-0373).
     expect(screen.getByRole("link", { name: "Alles privat" }).getAttribute("href")).toBe(
-      "/account/settings",
+      "/account/settings?sheet=privacy",
     );
+  });
+
+  it("US-SOZ-04 the help page lists every kind of data a friend can see: a row for each kind of share with what friends see of it (P-05, issue 2960)", async () => {
+    fakeServer();
+    show("help");
+    const list = await screen.findByRole("region", { name: "Freunde sehen, wenn du es teilst" });
+    const rows = within(list).getAllByRole("listitem");
+    // One row for each kind of `SHARED_OTHER`: a new kind without a row of its own fails here.
+    const kinds = Object.keys(SHARED_OTHER) as SharedKind[];
+    expect(rows).toHaveLength(kinds.length);
+    kinds.forEach((kind, i) => expect(rows[i]?.textContent).toContain(sharedLine(kind)));
+    expect(rows.map((li) => li.textContent?.replace(/Freunde sehen: .*$/, "").trim())).toEqual([
+      "Geräte",
+      "Gesuchte Wünsche",
+      "Angebote",
+    ]);
+    // A read page: the rows lead nowhere.
+    expect(within(list).queryAllByRole("link")).toEqual([]);
   });
 
   it("US-QS-20 · US-QS-15 the friends are one scrolling list: every friend, a counted heading, no pages at a tablet width either", async () => {
@@ -1258,13 +1282,13 @@ describe("US-QS-32 the page 'Was Freunde sehen' lists the plants, the other shar
     }
   });
 
-  it("US-QS-32 F-0373 while 'Alles privat' is on the page says so with the way to the setting, and the plants stay switchable but dimmed", async () => {
+  it("US-SOZ-04 US-QS-32 F-0373 while 'Alles privat' is on the page says so with the way to its switch, and the plants stay switchable but dimmed", async () => {
     fakeServer({ everythingPrivate: true });
     show("sharing");
     const note = await screen.findAllByText(/Alles privat/);
     expect(note.length).toBeGreaterThan(0);
     const link = screen.getAllByRole("link", { name: /Zu den Einstellungen/ })[0] as HTMLElement;
-    expect(link.getAttribute("href")).toBe(accountAddress("settings"));
+    expect(link.getAttribute("href")).toBe("/account/settings?sheet=privacy");
     const box = await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" });
     expect(box.getAttribute("aria-disabled")).not.toBe("true");
     expect(box.closest("li")?.querySelector(".opacity-50")).not.toBeNull();

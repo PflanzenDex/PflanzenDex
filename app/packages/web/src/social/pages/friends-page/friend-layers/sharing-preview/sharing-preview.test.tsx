@@ -190,12 +190,12 @@ describe("US-SOZ-04 PV-7 the preview 'So sehen Freunde dich'", () => {
     expect(within(card).getByText(/Fangdatum unbekannt/)).toBeTruthy();
   });
 
-  it("US-SOZ-04 PV-5 'Everything private' says so, with the way to the switch, and shows no specimen", async () => {
+  it("US-SOZ-04 PV-5 'Everything private' says so, with the way to the switch (F-0373), and shows no specimen", async () => {
     server({ everythingPrivate: true, specimens: [] });
     show();
     expect(await screen.findByText("Alles privat ist an: Freunde sehen nichts.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zu den Einstellungen" }).getAttribute("href")).toBe(
-      "/account/settings",
+      "/account/settings?sheet=privacy",
     );
     expect(screen.queryByText(/Du teilst noch nichts/)).toBeNull();
   });
