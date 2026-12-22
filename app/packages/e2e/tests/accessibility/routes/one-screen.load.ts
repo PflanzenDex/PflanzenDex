@@ -60,10 +60,28 @@ function expectQuietLine(screen: Screen, result: HeldLoad): void {
   expect(wait, `${screen.id}: the quiet line comes at 1 s`).toBeLessThan(LOADING_LINE_MS + 1000);
 }
 
+// A view that fills its values in place (`inPlace`, issue 3109): the labels stand while the data is held, and every block
+// keeps its place and height when the data arrives. The width of a line may grow with its value.
+function expectInPlace(screen: Screen, load: NonNullable<LoadCase["inPlace"]>, result: HeldLoad) {
+  const [open, , loaded] = result.snapshots as [Snapshot, Snapshot, Snapshot];
+  const places = (s: Snapshot) => s.places.map(({ x, y, height }) => ({ x, y, height }));
+  const held = open.places.map((p) => p.text).join(" ");
+  for (const label of load.labels)
+    expect(held, `${screen.id}: the label stands while its value is held`).toContain(label);
+  expect(places(loaded), `${screen.id}: a block moved when the value arrived`).toEqual(
+    places(open),
+  );
+}
+
 // What a held load must show (US-QS-32): the skeleton at once for a sheet, the quiet line 1 s after the skeleton (not on a destination
 // page, `noLine`), the skeleton gone with the data, and no layout shift from the opening of the view on.
 function expectLoad(screen: Screen, load: LoadCase, result: HeldLoad): void {
   const [open, slow, loaded] = result.snapshots as [Snapshot, Snapshot, Snapshot];
+  expect(
+    describeShifts(shiftsOfView(result.shifts, result.detail, result.sheet)),
+    `${screen.id}: layout shift`,
+  ).toEqual([]);
+  if (load.inPlace) return expectInPlace(screen, load.inPlace, result);
   expect(open.skeletons, `${screen.id}: no skeleton while its data is held`).toBeGreaterThan(0);
   expect(slow.skeletons, `${screen.id}: the skeleton stays after 1 s`).toBeGreaterThan(0);
   if (!load.noLine) expectQuietLine(screen, result);
@@ -73,10 +91,6 @@ function expectLoad(screen: Screen, load: LoadCase, result: HeldLoad): void {
       `${screen.id}: the skeleton of a sheet shows at once, before the delay of a part`,
     ).toBeLessThan(SKELETON_DELAY_MS - 50);
   expect(loaded.skeletons, `${screen.id}: the skeleton goes with the data`).toBe(0);
-  expect(
-    describeShifts(shiftsOfView(result.shifts, result.detail, result.sheet)),
-    `${screen.id}: layout shift`,
-  ).toEqual([]);
 }
 
 /** The phones of the load check: the devices of a blank DEVICE, without the on-request tablet (issue 2937). */
@@ -134,6 +148,16 @@ export function loadSelfTests(): void {
     const exempt = LOAD_CASES.filter((c) => c.noLine);
     expect(exempt.map((c) => c.screen)).toEqual(["today-new-keeper", "today-hint"]);
     for (const c of exempt) expect(SCREENS.find((s) => s.id === c.screen)?.path).toBe("/today");
+  });
+
+  test("US-QS-32 only the repot facts of a plant fill in in place, for one plant with repot data and one without", () => {
+    const inPlace = LOAD_CASES.filter((c) => c.inPlace);
+    expect(inPlace.map((c) => c.screen)).toEqual([
+      "collection-plant-layer",
+      "collection-plant-layer-hint",
+    ]);
+    expect(inPlace.map((c) => c.answer !== undefined)).toEqual([true, false]);
+    for (const c of inPlace) expect(c.held.test("/specimens/e1/repot-plan")).toBe(true);
   });
 
   test("US-QS-32 a sheet counts the shifts of its own boxes, a page all of them", () => {
