@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { NavNote } from "@/shared/patterns/navigation/nav-note/nav-note";
 import {
   EXCHANGE_PATH,
   MATCH_PATH,
@@ -96,27 +95,41 @@ export function CountedRows(props: {
   );
 }
 
+/** The lock of the exchange as its rows say it (US-ONB-05): what the function is for and what is missing, one sentence each. */
+export type ExchangeLock = { purpose?: string | undefined; condition: string };
+
+/** The two sentences of a locked row (SG-STATE-04): what it does, then the condition. */
+const lockLines = (purpose: string | undefined, condition: string) => ({
+  ...(purpose ? { body: purpose } : {}),
+  ...(condition ? { meta: condition } : {}),
+});
+
 /**
  * The rows of the exchange (US-QS-20): the open offers of friends and the offers that match the wishlist. While the exchange
- * is locked the address shows the lock page (US-ONB-05) and the row carries the text mark `swapMark` instead of a count.
+ * is locked the address shows the lock page (US-ONB-05); each row then says what it is for and the condition of `lock`
+ * instead of a count.
  */
 export function ExchangeRows(props: {
   offers: Count | undefined;
   matching: Count | undefined;
-  swapMark?: string | undefined;
+  lock?: ExchangeLock | undefined;
 }) {
-  const mark = props.swapMark ? <NavNote text={props.swapMark} /> : undefined;
+  const { lock } = props;
   return (
     <GroupedList>
       <GroupedRow
         to={EXCHANGE_PATH}
         title={tx("friendsPage.exchange")}
-        meta={mark ?? countMeta(props.offers, offersMeta)}
+        {...(lock
+          ? lockLines(lock.purpose, lock.condition)
+          : { meta: countMeta(props.offers, offersMeta) })}
       />
       <GroupedRow
         to={MATCH_PATH}
         title={tx("friendsPage.match")}
-        meta={mark ?? countMeta(props.matching, matchMeta)}
+        {...(lock
+          ? lockLines(tx("friendsPage.match.purpose"), lock.condition)
+          : { meta: countMeta(props.matching, matchMeta) })}
       />
     </GroupedList>
   );

@@ -3,6 +3,8 @@ import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 export const FriendsPage = lazyPage(() =>
   import("./pages/friends-page/friends-page").then((m) => ({ default: m.FriendsPage })),
 );
+// What the rows of the locked exchange say (US-ONB-05): the app passes it in; a type, so nothing loads with it.
+export type { ExchangeLock } from "./pages/friends-page/friends-rows/friends-rows";
 // The pages below "Freunde": the requests, the news, what friends see and the help (US-QS-32, HIG: a list is a pushed page).
 export const FriendRequestsPage = lazyPage(() =>
   import("./pages/friend-requests-page/friend-requests-page").then((m) => ({

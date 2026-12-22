@@ -16,6 +16,7 @@ import { functionEmpty, functionName } from "../../unlock/model/unlock-texts";
 import { UNLOCKS_KEY, useUnlocks } from "../../unlock/model/unlocks/unlocks";
 import table from "./function-overview.de.json";
 import { FunctionLayer, overviewState, STATE_WORD } from "./function-layer/function-layer";
+import { purposeOf } from "./function-layer/function-purposes";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
 import { useKeptLines } from "./kept-data/kept-data";
 import { withOperatorOff } from "./operator-off";
@@ -80,7 +81,7 @@ function useOverviewWrites(api: string, token: Token) {
 /**
  * The fixed overview "Was die App kann" (US-ONB-06, section "Funktionen" of "Konto"): every function with its state, one
  * sentence about its use and a link; the same list for style `few` and `many` and in the order of the navigation. Each row
- * names the function and its state and opens its layer; the list is in pages (US-QS-15). What the operator switched off is
+ * names the function, says in that sentence what it does (US-ONB-05) and its state, and opens its layer; the list is in pages (US-QS-15). What the operator switched off is
  * not listed, but "Freunde", whose tab stays in the bar (`withOperatorOff`). The keeper's switches sit in the layers (US-ONB-09): switching on or off is a write, and the lock
  * states are refreshed at once, so navigation and "Heute" follow. A failure stays visible with a retry (P-10); without
  * locked functions it says "Alles ist offen." and names the next step (P-09).
@@ -121,6 +122,7 @@ function Overview(props: { api: string; token: Token }) {
                 <LayerOpenRow
                   id={functionLayerId(e.id)}
                   title={functionName(e.id)}
+                  body={purposeOf(e.id)}
                   value={STATE_WORD[overviewState(e)]}
                 />
                 {kept.has(e.id) && (

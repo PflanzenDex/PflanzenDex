@@ -10,6 +10,7 @@ import {
   FriendsNewsListPage,
   FriendsPage,
   SharingPage,
+  type ExchangeLock,
 } from "@/social";
 import {
   FRIENDS_PAGES,
@@ -106,10 +107,10 @@ export function socialRoutes(
   api: string,
   token: Token,
   lockPage: (id: string) => ReactNode | undefined,
-  /** The text mark of a function that is not open yet ("Bald", "Noch gesperrt"), by function id (US-ONB-05). */
-  lockMarkOf: (id: string) => string | undefined = () => undefined,
+  /** What a row says about a function that is not open yet, by function id: its purpose and the condition (US-ONB-05). */
+  lockOf: (id: string) => ExchangeLock | undefined = () => undefined,
 ) {
-  const swapMark = lockMarkOf("swapping");
+  const swapLock = lockOf("swapping");
   const page = (id: string, open: ReactNode) => lockPage(id) ?? open;
   return [
     ...exchangeRoutes(api, token, page),
@@ -129,7 +130,7 @@ export function socialRoutes(
             page={FriendsPage}
             api={api}
             token={token}
-            {...(swapMark ? { swapMark } : {})}
+            {...(swapLock ? { swapLock } : {})}
           />,
         )}
       />

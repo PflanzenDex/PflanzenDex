@@ -183,7 +183,7 @@ export function AppRoutes(props: {
           {/* A scanned pot label opens its plant (US-BES-17); the id is opaque and the page asks the server as the keeper. */}
           <Route path="/label/:id" element={<PotLabelPage api={api} token={s.token} />} />
           {collectionSubRoutes(api, s.token, locks)}
-          {roles.friends !== false && socialRoutes(api, s.token, locks.page, locks.mark)}
+          {roles.friends !== false && socialRoutes(api, s.token, locks.page, locks.lock)}
           <Route path={PATHS.today} element={today} />
           {todaySectionRoutes(today)}
           {legacyRoutes()}

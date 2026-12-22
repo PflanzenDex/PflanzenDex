@@ -37,3 +37,17 @@ describe("US-QS-15 · US-QS-17 the focus ring of a row that opens a layer stays 
     expect(cls).not.toContain("rounded-pill");
   });
 });
+
+describe("US-QS-32 · SG-LIST-04 a row that opens a layer may say what it is for", () => {
+  it("US-QS-32 name, body and value read in this order; the body wraps and is never cut", () => {
+    render(
+      <MemoryRouter>
+        <LayerOpenRow id="fn-light" title="Licht" body="Lege Zonen an." value="offen" />
+      </MemoryRouter>,
+    );
+    const row = screen.getByRole("button");
+    expect(row.textContent).toBe("Licht Lege Zonen an. offen");
+    const body = screen.getByText("Lege Zonen an.");
+    expect(body.className).not.toMatch(/truncate|line-clamp|whitespace-nowrap|text-muted/);
+  });
+});
