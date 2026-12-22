@@ -154,3 +154,21 @@ describe("US-QS-32 dates of a device in its operation list", () => {
     expect(valueOf("Zuletzt geprüft")).toBe("heute");
   });
 });
+
+describe("US-QS-15 SG-SHAPE-07 the maintenance disclosure (issue 3073)", () => {
+  const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
+
+  it("US-QS-15 its row takes no margin, keeps 12 px when open, and the fields inside are 12 px apart", () => {
+    render(<Maintenance item={device()} actions={actions()} />);
+    const details = screen.getByText("Betrieb und Wartung").closest("details");
+    expect(classesOf(details)).toContain("open:mb-3");
+    expect(classesOf(details).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const content = details?.querySelector("summary")?.nextElementSibling;
+    expect(classesOf(content)).toContain("gap-3");
+    expect(classesOf(content).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const form = details?.querySelector("form");
+    expect(classesOf(form)).toContain("gap-3");
+    expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    expect(classesOf(form?.firstElementChild)).toContain("gap-3");
+  });
+});

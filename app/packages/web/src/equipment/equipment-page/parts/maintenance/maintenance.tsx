@@ -93,9 +93,9 @@ function MaintenanceForm(props: { item: EquipmentRow; actions: MaintenanceAction
     <FormRoot
       onSubmit={submit}
       aria-label={ui("upkeep.formLabel", { name: item.name })}
-      className="mt-2 flex flex-col gap-2"
+      className="flex flex-col gap-3"
     >
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <label className={LABEL}>
           {ui("upkeep.sinceOptional")}
           <DateField value={since} onChange={(e) => setSince(e.target.value)} />
@@ -139,9 +139,10 @@ export function Maintenance(props: { item: EquipmentRow; actions: MaintenanceAct
   const { item, actions } = props;
   if (item.status === null) return null;
   return (
-    <details className="mt-2 text-sm">
+    // The row takes no margin, it has 12 px of its own (SG-SHAPE-07); an open one ends in a button and keeps 12 px below.
+    <details className="text-sm open:mb-3">
       <DisclosureSummary>{ui("upkeep.summary")}</DisclosureSummary>
-      <div className="mt-2 flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <Values item={item} />
         <Button
           type="button"
