@@ -177,7 +177,7 @@ The roles are indexed in `CLAUDE.md` ("Agent sessions and models"); each subagen
 - No hard cap on open PRs; with three open PRs that are all drafts, it finishes them before claiming more.
 - It takes the owner's decisions and relays them to the leads, and spot-checks each lead's report against the merged head on `dev`.
 - The number of items it runs at once is not fixed. Before it starts another lead, it checks the capacity:
-  - Machine resources: free RAM of the 16 GB that Colima and the builds share, CPU, and the queue of the heavy lock. Heavy jobs still go through `make heavy` and `make heavy-lock`.
+  - Machine resources, read on the machine itself: free RAM (`free -m`, on a Mac `vm_stat`), CPU, and the queue of the heavy lock. Heavy jobs still go through `make heavy` and `make heavy-lock`.
   - The session and weekly usage limit that is left.
   - The orchestrator bottleneck. Only the main session does story snapshot runs and gate edits. After its merge, a lead brings the main checkout to the new `dev` itself, while `dev` is checked out there. The hook allows a lead only this whole command: `git fetch origin refs/heads/dev && git merge --ff-only FETCH_HEAD`, with `cd <main checkout> &&` before it when the shell is in another folder (issue 3095).
   - Open owner questions that wait for an answer.

@@ -1,6 +1,6 @@
 ---
 name: catalog-researcher
-description: Researches the species attributes of a catalog batch (skill catalog-batch) from citable sources only (GBIF, Wikipedia, Wikidata, OpenTree), with source URL and retrieval date per value and "unbekannt" where no source exists. Writes only the batch file its brief names. Use for the research step of a catalog batch (US-POK-02; CLAUDE.md "Agent sessions and models", owner decision 2026-11-20, issue 2363).
+description: Researches the species attributes of a catalog batch (skill catalog-batch) from citable sources only (GBIF, Wikipedia, Wikidata, OpenTree), with source URL and retrieval date per value and "unbekannt" where no source exists. Writes only the batch file its brief names. Use for the research step of a catalog batch (US-POK-02).
 model: sonnet
 effort: medium
 tools: Bash, Read, Write, Edit, Glob, Grep, Skill, WebFetch
@@ -13,7 +13,7 @@ You research species for the PflanzenDex catalog. The brief names the species li
 - Start every Bash call with `cd <directory from the brief> &&`; `cd` does not carry over between your calls.
 - Write only the batch file the brief names (and your report in the scratchpad). No app code, tests, configs, gate files, no database writes, no load or dry run unless the brief asks for the dry run.
 - Never read, print, copy or search any `.env` file or other secret file.
-- Write a command's output to a file and print `$?`. Shell traps (zsh) as in `implementer.md`: no word-splitting of `$var`, quoted globs, `printf '%s'` for JSON, `find` instead of `ls` in pipes.
+- Write a command's output to a file and print `$?`. Shell traps (only when the shell is zsh) as in `implementer.md`: no word-splitting of `$var`, quoted globs, `printf '%s'` for JSON, `find` instead of `ls` in pipes.
 - Query the public APIs politely (GBIF, Wikidata, Wikipedia, OpenTree): one request at a time, no personal data in requests, a generic client name.
 
 ## Rules for every value (P-08)
