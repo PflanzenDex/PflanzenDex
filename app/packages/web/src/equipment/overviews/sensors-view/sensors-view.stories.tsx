@@ -174,10 +174,14 @@ async function pickWithKeys(canvas: HTMLElement): Promise<void> {
   aloe.click();
   await waitUntil(() => document.querySelector("[role=dialog]") === null, "the list closes");
   await waitUntil(() => document.activeElement === row, "the focus is back on the row");
-  await waitUntil(
-    () => canvas.textContent?.includes("Zugeordnet: Aloe · Rückgängig") === true,
-    "the row says the result with its undo",
-  );
+  const undoOf = () => canvas.querySelector<HTMLElement>("button[aria-label^='Rückgängig']");
+  await waitUntil(() => undoOf() !== null, "the card offers its undo");
+  const undo = must(undoOf(), "the undo");
+  if (!hasLayout(undo)) return;
+  // The button stands at the end of the name row, above the row it undoes, and covers none of it (issue 3119).
+  const box = undo.getBoundingClientRect();
+  check(box.height >= 44 && box.width >= 44, "the undo is below 44 px");
+  check(box.bottom <= row.getBoundingClientRect().top + 0.5, "the undo covers the row");
 }
 
 export const PickWithTheKeyboard: Story = {

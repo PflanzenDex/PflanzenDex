@@ -278,8 +278,7 @@ describe("US-EQU-01 equipment page", () => {
     // The new state shows in the row of the lamp with its undo, and the live region says it once (SG-FEED-02, SG-FEED-03,
     // F-0160, US-QS-32): no toast, no box in the layer.
     const layer = screen.getByRole("dialog", { name: "Lampen und Zonen" });
-    expect(await within(layer).findByText("Zustand: Defekt")).toBeTruthy();
-    expect(within(layer).getByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
+    expect(await within(layer).findByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
     await vi.waitFor(() => expect(said()).toBe("Zustand von „Lampe Regal“ ist jetzt „Defekt“."));
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     expect(screen.queryByText(/gesichert/)).toBeNull();
@@ -760,7 +759,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(within(wishes).queryByRole("alert")).toBeNull();
   });
 
-  it("US-QS-32 · F-0160 an assigned sensor says 'Zugeordnet: <Pflanze>' at its row, the live region says it once, and no later sheet repeats it", async () => {
+  it("US-QS-32 · F-0160 an assigned sensor offers its undo at its row, the live region says the assignment once, and no later sheet repeats it", async () => {
     const sensors = {
       sensors: [{ id: "s1", name: "Bodenfeuchte-Sensor", status: "active", target: null }],
       specimens: [{ id: "p1", name: "Gummibaum – Wohnzimmer Fenster" }],
@@ -784,10 +783,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Gummibaum – Wohnzimmer Fenster" }),
     );
-    expect(
-      await within(layer).findByText("Zugeordnet: Gummibaum – Wohnzimmer Fenster"),
-    ).toBeTruthy();
-    // The row offers its undo; the live region says the result once (SG-FEED-02, SG-FEED-03).
+    // The card offers its undo; the live region says the result once (SG-FEED-02, SG-FEED-03).
     expect(await within(layer).findByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
     await vi.waitFor(() => expect(said()).toBe("Zuordnung von „Bodenfeuchte-Sensor“ gesichert."));
     fireEvent.keyDown(layer, { key: "Escape" });
@@ -889,7 +885,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(JSON.parse(String(posts[1]?.[1]?.body))).toEqual({ status: "active" });
   });
 
-  it("US-EQU-05 · US-QS-32 a supply change offers Rückgängig under its control which restores the previous level (P-10)", async () => {
+  it("US-EQU-05 · US-QS-32 a supply change offers Rückgängig in the row of 'Vorrat' which restores the previous level (P-10)", async () => {
     const substrate = item({
       id: "s1",
       type: "Substrate",
@@ -908,8 +904,8 @@ describe("US-QS-22 the equipment fits one screen", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Wird knapp" }));
     const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
-    // The line under the control carries the result, and the live region says it once (SG-FEED-02, SG-FEED-04).
-    expect(undo.closest("p")?.textContent).toBe("Vorrat: Wird knapp · Rückgängig");
+    // Only the button shows; the live region says the result once (SG-FEED-02, SG-FEED-04).
+    expect(undo.textContent).toBe("Rückgängig");
     await vi.waitFor(() => expect(said()).toBe("Vorrat von „Kokos“ ist jetzt „Wird knapp“."));
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     fireEvent.click(undo);

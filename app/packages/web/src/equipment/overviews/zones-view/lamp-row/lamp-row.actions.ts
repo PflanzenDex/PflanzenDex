@@ -9,7 +9,7 @@ export interface LampActions {
   busy: boolean;
 }
 
-/** What the rows of the lamps use: the state is changed with its held result shown at the row (US-QS-32). */
+/** What the rows of the lamps use: the state is changed with its undo offered at the row (US-QS-32). */
 export interface LampRowActions {
   busy: boolean;
   onZone: (lamp: Lamp, lightZoneId: string) => void;

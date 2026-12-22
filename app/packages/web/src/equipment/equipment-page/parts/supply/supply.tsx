@@ -14,6 +14,7 @@ import {
   type SegmentedOption,
 } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { cn } from "@/shared/lib/utils";
 import table from "../../../equipment.de.json";
 
 const t = texts(table);
@@ -66,8 +67,10 @@ function LinkForm(props: { item: EquipmentRow; actions: SupplyActions }) {
 /**
  * The supply of a consumable (US-EQU-05): one tap sets it to available, low or empty. A consumable that is low or empty
  * is a need that "Was fehlt?" derives (US-EQU-07). A plant agent can be linked to the text of a treatment. A device has
- * no supply. A saved level shows under the control as "Vorrat: <Stufe> · Rückgängig" for the undo window (`ChangeLine`,
- * SG-FEED-03, US-QS-32): the live region says it once, and the undo writes the level from before through the same operation.
+ * no supply. After a saved level "Rückgängig" shows at the end of the row of "Vorrat" for the undo window (`ChangeLine`,
+ * SG-FEED-03, US-QS-32): the control shows the level, the live region says it once, and the undo writes the level from before
+ * through the same operation. Nothing is reserved below the control: the next block follows 12 px later, or the disclosure row
+ * of a plant agent directly (SG-SHAPE-07, SG-SHAPE-09).
  */
 export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
   const { item, actions } = props;
@@ -77,16 +80,25 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
     const before = item.supply;
     if (before === null || level === before) return;
     if (!(await actions.onSupply(item, level))) return;
-    changes.hold(item.id, before, {
-      result: t("supply.result", { level: SUPPLY_LABELS[level] }),
-      said: t("supply.said", { name: item.name, level: SUPPLY_LABELS[level] }),
-    });
+    changes.hold(
+      item.id,
+      before,
+      t("supply.said", { name: item.name, level: SUPPLY_LABELS[level] }),
+    );
   };
+  const agent = item.type === EQUIPMENT_TYPE_PLANT_AGENT;
   return (
-    <div className="mt-3 flex flex-col text-sm">
-      {/* The line lies above the control and the block below: the 44 px of its undo hang over both (SG-TOUCH-01). */}
-      <div className="flex flex-col gap-1 [&>:last-child]:relative [&>:last-child]:z-10">
-        <p className="font-semibold">{t("supply.label")}</p>
+    <div className={cn("mt-3 flex flex-col text-sm", !agent && "not-last:mb-3")}>
+      <ChangeLine
+        result={changes.resultOf(
+          item.id,
+          (before) => actions.onSupply(item, before),
+          t("supply.undone", { name: item.name }),
+        )}
+        subject={t("supply.undoSubject", { name: item.name })}
+        busy={actions.busy}
+        label={<p className="font-semibold">{t("supply.label")}</p>}
+      >
         <SegmentedControl
           label={t("supply.group", { name: item.name })}
           options={LEVEL_OPTIONS}
@@ -94,19 +106,8 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
           disabled={actions.busy}
           onChange={(level) => void change(level)}
         />
-        {/* The line's room is reserved, one text line, and takes the place of the gap to the next block (SG-SHAPE-09):
-            nothing moves when the result comes (SG-FEED-05). */}
-        <ChangeLine
-          result={changes.resultOf(
-            item.id,
-            (before) => actions.onSupply(item, before),
-            t("supply.undone", { name: item.name }),
-          )}
-          subject={t("supply.undoSubject", { name: item.name })}
-          busy={actions.busy}
-        />
-      </div>
-      {item.type === EQUIPMENT_TYPE_PLANT_AGENT ? (
+      </ChangeLine>
+      {agent ? (
         <details className="open:mb-3">
           <DisclosureSummary>
             {item.agentLink

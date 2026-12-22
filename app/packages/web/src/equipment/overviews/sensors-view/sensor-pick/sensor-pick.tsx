@@ -4,7 +4,6 @@ import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/r
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../equipment.de.json";
-import type { Choice } from "../sensor-target";
 import { PickBody } from "./pick-body/pick-body";
 
 const ui = texts(table);
@@ -25,7 +24,8 @@ export function SensorPick(props: {
   /** A write runs: the entries are `aria-disabled` and a pick does nothing. */
   busy: boolean;
   onOpenChange: (open: boolean) => void;
-  onPick: (choice: Choice) => void;
+  /** The pick as `specimen:<id>`, `location:<id>` or empty for none. */
+  onPick: (value: string) => void;
   returnFocusTo: RefObject<HTMLElement | null>;
 }) {
   const [kept, setKept] = useState(false);
