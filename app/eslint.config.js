@@ -12,6 +12,7 @@ import { constantsConfigs } from "./tools/check/code/constants/constants-config.
 import pluginQuery from "@tanstack/eslint-plugin-query";
 import reactHooks from "eslint-plugin-react-hooks";
 import storybook from "eslint-plugin-storybook";
+import { layoutDistanceConfig } from "./tools/check/code/design-system/eslint-layout-distances.mjs";
 
 // Files with `MAX_LINES_IGNORE: <reason>` in their first 5 lines are exempt from max-lines (US-QG-03).
 // Thresholds live once in quality-limits.json (FR-QG-16); per-area overrides are merged over `default`.
@@ -133,6 +134,9 @@ export default defineConfig([
     plugins: { "ui-text": uiText },
     rules: { "ui-text/no-literal-text": "error" },
   },
+  // Pages set no distance between blocks; the layout parts do (SG-SHAPE-07, issue 3121). hooks-baseline.json lists what
+  // is left to convert: a temporary work list, not exceptions.
+  layoutDistanceConfig(uiTextIgnores),
   ...constantsConfigs,
   ...(maxLinesIgnored.length ? [{ files: maxLinesIgnored, rules: { "max-lines": "off" } }] : []),
   ...(complexityIgnored.length
@@ -150,7 +154,8 @@ export default defineConfig([
       ]
     : []),
   // Hooks (issue 2512, US-QG-01): the two classic rules for web sources. The React Compiler rules stay off (owner decision
-  // 2026-11-19); the exhaustive-deps hits are in config/gates/baselines/hooks-baseline.json.
+  // 2026-11-19); the exhaustive-deps hits are in config/gates/baselines/hooks-baseline.json,
+  // the ESLint suppressions file that also holds the layout distances.
   {
     files: ["packages/web/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },

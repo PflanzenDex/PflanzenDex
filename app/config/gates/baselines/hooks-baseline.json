@@ -1,12 +1,1770 @@
 {
+  "packages/web/src/account/invitation-page/invitation-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/account/operator/deletion-section/deletion-parts/deletion-parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/account/operator/deletion-section/deletion-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/account/operator/introduction-section/introduction-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/account/operator/invitation-list/invitation-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/account/operator/operator-cost/operator-cost.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/operator/operator-numbers/operator-numbers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 9
+    }
+  },
+  "packages/web/src/account/operator/operator-page/operator-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/operator/operator-page/operator-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/operator/operator-parts/invitation-form/invitation-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/operator/operator-parts/new-code/new-code.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/account/operator/operator-parts/operator-parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/account/profile-page/profile-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/account/settings-fields/settings-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/settings-page/groups/form-groups/form-groups.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
   "packages/web/src/account/settings-page/groups/profile-saver.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
+  "packages/web/src/account/settings-page/groups/switch-groups/choice-row/choice-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/settings-page/groups/switch-groups/switch-groups.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
   "packages/web/src/account/settings-page/keeper-style/keeper-style.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
+    }
+  },
+  "packages/web/src/account/settings-page/keeper-style/style-parts/style-parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/account/settings-page/settings-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/account/settings-page/settings-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/account/settings-page/use-settings-layers/use-settings-layers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/views/auth-frame/auth-frame.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/account/views/views.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/achievements/anniversaries/anniversaries.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/achievements/anniversaries/anniversary-tile/anniversary-tile.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/achievements/calm-mode/calm-mode.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/achievements/care-rhythm/care-rhythm.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/achievements/care-rhythm/rhythm-pauses/rhythm-pauses.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 9
+    }
+  },
+  "packages/web/src/achievements/news-banner/news-banner.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/achievements/overview/overview.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/achievements/overview/state-section/state-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/achievements/year-in-review/year-in-review.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/achievements/year-in-review/year-in-review.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/ai/ai-section/ai-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/clients-section/clients-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/clients-section/clients-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/ai/clients-section/how-to/how-to.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/ai/drafts-section/drafts-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/drafts-section/drafts-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/ai/log-section/log-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/log-section/log-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/tasks-section/new-task/new-task.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/ai/tasks-section/tasks-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/ai/tasks-section/tasks-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/app/destinations/account-area/account-area.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/app/destinations/account-area/account-area.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/app/destinations/account-area/account-index/account-index.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/account-area/account-sections/account-sections.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/destinations/account-area/whats-new/whats-new-hint/whats-new-dialog/whats-new-dialog.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/account-area/whats-new/whats-new-hint/whats-new-hint.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/account-area/whats-new/whats-new-page/news-area/news-area.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/account-area/whats-new/whats-new-page/news-text/news-text.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/account-area/whats-new/whats-new-page/whats-new-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/destinations/area-parts/area-section/area-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/area-parts/simple-routes/route-fallback/operator-route-skeleton/operator-route-skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/area-parts/simple-routes/route-fallback/route-skeletons/route-skeletons.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/destinations/collection-area/collection-area.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/destinations/collection-area/collection-area.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/collection-area/sammlung-header/sammlung-header.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/destinations/discover-area/discover-area.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/discover-area/discover-body/discover-body.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/discover-area/discover-body/species-page/species-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/app/destinations/today-area/today-area.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/today-area/today-area.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/destinations/today-area/today-overview/tiles/tiles.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/destinations/today-area/watering-view/today-filter/today-filter.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/app/flows/add-plant/add-plant.flow.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/flows/add-plant/add-plant.long-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/onboarding/function-overview/function-layer/function-layer.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/onboarding/function-overview/function-overview.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/onboarding/function-overview/function-overview.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/app/flows/onboarding/onboarding-wizard/created-step/created-step.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/flows/onboarding/onboarding-wizard/onboarding-wizard.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/flows/onboarding/onboarding-wizard/save-step/save-step.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/flows/onboarding/onboarding-wizard/species-step/species-step.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/flows/onboarding/onboarding-wizard/where-question/where-question.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/app/flows/onboarding/today-intro/first-plant-guide/guide-end-note/guide-end-note.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/onboarding/today-intro/hint/hint-note/gesture-chips/gesture-chips.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/onboarding/today-intro/hint/hint-note/hint-note.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/flows/onboarding/today-intro/no-plant-state/no-plant-state.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/flows/unlock/locked-rows/locked-rows.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/unlock/unlock-page/card-classes.ts": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/unlock/unlock-page/lock-card/lock-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/flows/unlock/unlock-page/unlock-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/frame/app-shell/top-banner/top-banner.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/frame/app/signed-in-frame/signed-in-frame.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/app/frame/app/start-frame/start-frame.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/app/frame/side-nav/side-nav.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/care/measure/measure-form/form-parts/form-parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/measure/measure-form/measure-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/measure/measure-page/measure-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/measure/measure-page/measure-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/measure/measurement-header/growth-chart/growth-chart.parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/care/measure/measurement-header/growth-chart/growth-chart.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/care/measure/measurement-header/measurement-header.frame.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/measure/measurement-header/measurement-header.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/care/phases/care-phases-page/care-phases-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/phases/care-phases-page/care-phases-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/phases/phases-list/entry/card-entry/card-entry.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/care/phases/phases-list/entry/entry.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/care/phases/phases-list/phases-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/care/phases/phases-paged/phases-paged.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-course/plant-course.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-care/open-row/open-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-care/plant-care.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-growth-page/plant-growth-page.row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-growth-page/plant-growth-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-growth-page/plant-growth-page.view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-growth-page/reading-edit/reading-form/reading-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-growth-page/reading-edit/reading-sheet/reading-sheet.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-growth/growth-frame/growth-frame.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-history/plant-history.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-phase/phase-row/phase-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/care/plant-detail/plant-phase/plant-phase.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-leaves/leaf-form/leaf-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-leaves/leaf-list/leaf-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-leaves/leaf-row/leaf-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/care/plant-leaves/plant-leaves.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/plant-leaves/plant-leaves.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/care/shared/notices/notices.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/care/treatments/open-treatments/open-treatments.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/treatments/open-treatments/open-treatments.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/treatments/open-treatments/treatment-row/treatment-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/care/treatments/planning/plan-layer/plan-form/plan-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/care/treatments/planning/plan-layer/specimen-picker/specimen-picker.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/care/treatments/treatment-form/treatment-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/care/treatments/treatment-history/treatment-history.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/treatments/treatment-history/treatment-history.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/care/treatments/treatments-page/treatments-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/care/treatments/treatments-page/treatments-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/catalog/profile-view/profile-card.ts": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/catalog/profile-view/profile-view.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 8
+    }
+  },
+  "packages/web/src/catalog/profile-view/profile-view.tabs.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/catalog/profile-view/profile-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/catalog/proposal/more-details/more-details.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/catalog/proposal/proposal-form/proposal-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/catalog/proposal/required-fields/required-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/catalog/review/review-case/case-decide/case-decide.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/catalog/review/review-case/case-decided/case-decided.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/catalog/review/review-case/case-sections/case-sections.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/catalog/review/review-case/case-skeleton/case-skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/catalog/review/review-case/take-back/take-back.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/catalog/review/review-page/review-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/catalog/search-view/quick-filter-chips/quick-filter-chips.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/catalog/search-view/search-filters/search-filters.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/catalog/search-view/search-view.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/catalog/search-view/search-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/catalog/shared/rejection-reason/rejection-reason.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/catalog/species-page/species-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/archived/archive-reason-select/archive-reason-select.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/archived/archived-list/archived-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/archived/archived-plant/archived-plant.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/collection/care-profile-page/care-profile-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/care-profile/care-profile-list/care-profile-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/care-profile/sections/care-profile-card/care-profile-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/care-profile/sections/care-profile-card/profile-fields/profile-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/care-profile/sections/care-profile-fields/care-profile-row/care-profile-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/care-profile/sections/care-profile-fields/month-day/month-day.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/care-profile/sections/care-profile-sections/care-profile-sections.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/care-profile/sections/kept-profile-card/kept-profile-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/collection-page/collection-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/collection/collection-page/create-with-siblings/create-with-siblings.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/insights/distribution-view/distribution-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/insights/distribution-view/zone-rows/zone-rows.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/catch-date/catch-date-field/catch-date-field.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/locate/light-zone-form/light-zone-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/locate/locate-control/locate-control.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/collection/markers/marker/marker-fields/marker-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/marker/marker-form/marker-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/repot/repot-form/repot-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/markers/repot/repot-plan/free-pots/free-pots.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/repot/repot-plan/observations/observations.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/repot/repot-plan/plan-lines/plan-lines.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/collection/markers/repot/repot-plan/pot-step/pot-form/pot-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/repot/repot-plan/repot-facts/repot-facts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/markers/repot/repot-plan/repot-plan.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/other-pages/hints-page/hint-card/hint-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/other-pages/hints-page/hints-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/other-pages/hints-page/hints-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/other-pages/import-page/views/choose-step/choose-step.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/collection/other-pages/import-page/views/failure-note/failure-note.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/other-pages/import-page/views/preview-step/marker-answers/marker-answers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/collection/other-pages/import-page/views/preview-step/preview-row/preview-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/other-pages/import-page/views/preview-step/preview-row/row-fix/row-fix.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/collection/other-pages/import-page/views/preview-step/preview-step.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/collection/other-pages/import-page/views/result-step/result-step.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/collection/other-pages/pot-label-page/pot-label-page.archived.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/other-pages/pot-label-page/pot-label-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/other-pages/pot-label-page/pot-label-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/other-pages/print-labels-page/choice-panel/choice-panel.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/collection/other-pages/print-labels-page/choose-all/choose-all.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/other-pages/print-labels-page/label-sheet/label-sheet.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/other-pages/print-labels-page/print-labels-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/profile-section/profile-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-layer.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 7
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-layer.slot.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-location/plant-location.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-notes/notes-form/notes-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-overview/plant-overview.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-overview/quick-actions/quick-actions.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/plants-screen/plants-screen.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/specimens/cards/parts/parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 10
+    }
+  },
+  "packages/web/src/collection/specimens/create/create-form/create-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/discover/deck-view/deck-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/discover/discover-page/discover-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/discover/suggestion-card/attribute-view/attribute-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/discover/suggestion-card/suggestion-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/discover/suggestion-card/suggestion-details/suggestion-details.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/equipment/equipment-form/equipment-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/equipment/equipment-form/pot-fields/pot-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/equipment/equipment-page/equipment-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/equipment/equipment-page/equipment-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/equipment/equipment-page/equipment-screen/equipment-body/equipment-body.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/equipment/equipment-page/equipment-screen/item-card/item-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 8
+    }
+  },
+  "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/equipment/equipment-page/parts/maintenance/maintenance.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 7
+    }
+  },
+  "packages/web/src/equipment/equipment-page/parts/sharing/sharing.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/equipment/equipment-page/parts/supply/supply.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/equipment/lamp-light/data-form/data-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/equipment/lamp-light/lamp-light.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/equipment/lamp-light/limit-form/limit-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/equipment/lamp-light/limit-section/limit-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/equipment/lamp-light/measure-form/measure-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/equipment/overviews/costs-view/costs-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/equipment/overviews/needs-view/needs-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/equipment/overviews/needs-view/recommendations-view/recommendations-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/equipment/overviews/sensors-view/sensor-card/sensor-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/equipment/overviews/sensors-view/sensor-pick/pick-body/pick-body.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/equipment/overviews/sensors-view/sensors-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/equipment/overviews/wishes-view/wish-form/wish-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/equipment/overviews/wishes-view/wishes-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/equipment/overviews/zones-view/lamp-row/lamp-controls/lamp-controls.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/equipment/overviews/zones-view/lamp-row/lamp-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/equipment/overviews/zones-view/zones-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/light-page/light-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/shared/ui/form/form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/shared/ui/message/message.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-overview-view/light-overview-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-view/light-layers/light-layers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/light/views/light-view/light-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-view/list-column/list-column.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-view/manage-lists/manage-lists.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/light/views/rules-view/rules-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/light/zones/derivation-view/derivation-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/zones/location-layer/location-layer.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/zones/zone-layer/zone-layer.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/zones/zone-layer/zone-used-by/zone-used-by.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/inbox/inbox.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/inbox/inbox.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/monitoring/reminders-section/reminders-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/settings/pause-rows/pause-rows.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/monitoring/settings/settings-form/settings-form.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/monitoring/settings/settings-form/settings-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/monitoring/settings/settings-form/time-fields/time-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 7
+    }
+  },
+  "packages/web/src/monitoring/settings/subscriptions/subscriptions.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/settings/subscriptions/subscriptions.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/monitoring/watering/water-action/water-action.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/watering/watering-list/watering-list.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/monitoring/watering/watering-list/watering-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/pokedex/caught/newly-caught/newly-caught.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/pokedex/collector-rank/collector-rank.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/pokedex/milestones/milestones.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/pokedex/pokedex-browse/pokedex-browse.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/pokedex/pokedex-cards/collector-card/collector-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/pokedex/pokedex-cards/collector-card/collector-details/collector-details.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/pokedex/pokedex-cards/collector-card/sources-row/sources-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/pokedex/pokedex-cards/collector-cards/collector-cards.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/pokedex/pokedex-cards/pokedex-cards.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/pokedex/pokedex-controls/pokedex-controls.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/pokedex/pokedex-detail/pokedex-detail.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/pokedex/pokedex-page/pokedex-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 8
+    }
+  },
+  "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/pokedex/pokedex-page/unidentified/unidentified.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/privacy/deletion-alert/deletion-alert.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/privacy/deletion-notice/deletion-notice.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/social/feed/feed-block/feed-block.filters.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/social/feed/feed-block/feed-block.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/feed/feed-block/feed-block.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/feed/friends-banner/friends-banner.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/feed/friends-news/friends-news.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/social/feed/friends-news/friends-news.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/feed/requests-notice/requests-notice.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/pages/friend-collection/friend-collection.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/pages/friend-collection/friend-equipment/friend-equipment.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/pages/friend-collection/friend-equipment/friend-equipment.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/social/pages/friend-collection/parts/cards/friend-cards/friend-cards.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/pages/friends-help-page/friends-help-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/pages/friends-page/friend-layers/sharing-preview/sharing-preview.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/social/pages/friends-page/friends-page-content/friends-page-content.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/social/pages/friends-page/friends-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/pages/friends-subpage/friends-subpage.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/pages/sharing-page/sharing-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/social/parts/code-form/code-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/social/parts/friend-list/friend-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/parts/invite-card/invite-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/parts/invite-link/invite-link.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/social/parts/request-list/request-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/social/parts/sharing-panel/sharing-panel.bulk.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/social/parts/sharing-panel/sharing-panel.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/pages/exchange/exchange.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/pages/exchange/exchange.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/swap/pages/friend-offer-page/friend-offer-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/swap/pages/match-help/match-help.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/pages/match/match-card/match-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/swap/pages/match/match-card/match-details/match-details.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/swap/pages/match/match-deck/answer-lists/answer-lists.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/swap/pages/match/match-deck/deck-end/deck-end.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/pages/match/match-deck/deck-fit/deck-fit.frame.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/swap/pages/match/match-deck/match-actions/match-actions.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/swap/pages/match/match-deck/match-deck.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/swap/pages/match/match.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/pages/offer-page/offer-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/swap/pages/request-page/request-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/friend-offers/filters/filters.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/swap/parts/friend-offers/friend-offers.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/friend-offers/friend-offers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/friend-offers/request-form/request-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/swap/parts/offer-form/offer-fields/offer-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/swap/parts/offer-form/offer-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/swap/parts/offer-form/offer-notices/offer-notices.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/offer-list/offer-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/swap-history/swap-history.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/swap-history/swap-history.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/swap-requests/handover-box/handover-box.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/swap/parts/swap-requests/reason-form/reason-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/swap/parts/swap-requests/requester-actions/requester-actions.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/swap/parts/swap-requests/swap-card/swap-card.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/swap/parts/swap-requests/swap-requests.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/swap/parts/swap-requests/swap-requests.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/today/today-page/today-list/today-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/today/today-page/today-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/today/today-page/today-row/today-row.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/today/today-page/today-skeleton/today-skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/wishlist/actions/actions.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 7
+    }
+  },
+  "packages/web/src/wishlist/hints/duplicate-wishes/duplicate-wishes.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/wishlist/history/bought-list/bought-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/wishlist/wish-form/field-groups/field-groups.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/wishlist/wish-form/species-pick/species-pick.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 6
+    }
+  },
+  "packages/web/src/wishlist/wish-form/wish-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/wishlist/wish-page/picture/picture.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/wishlist/wish-page/wish-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/wishlist/wishlist-page/parts/body/body.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/wishlist/wishlist-page/parts/candidates/candidates.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/wishlist/wishlist-page/parts/frame/frame.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/wishlist/wishlist-page/parts/nachschub/nachschub.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/wishlist/wishlist-page/wishlist-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
     }
   }
 }
