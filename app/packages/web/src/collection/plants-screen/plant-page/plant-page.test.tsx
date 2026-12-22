@@ -175,7 +175,7 @@ describe("US-QS-32 · FX-41.2 a plant is a pushed page of the Sammlung on every 
     ]);
   });
 
-  it("US-QS-32 · #1967 F-0196 · Q14 on the tab Standort the location and the zone stand once, as its own rows: the head chips of both are left out there", async () => {
+  it("US-QS-32 · US-QS-23 the chips stand inside the tab Überblick only: the other tabs have no chip row, and Standort says location and zone as its own rows (owner decision 2026-12-22)", async () => {
     setViewportWidth(360);
     show(
       [
@@ -184,26 +184,15 @@ describe("US-QS-32 · FX-41.2 a plant is a pushed page of the Sammlung on every 
         }),
       ],
       { locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
-      `${PLANT}?tab=standort`,
     );
     const chips = await screen.findByRole("list", { name: "Auf einen Blick" });
-    expect(within(chips).queryByText("Zone 3")).toBeNull();
-    expect(within(chips).queryByText("Regal Süd")).toBeNull();
-    // The open treatment is no fact of this tab: its chip stays.
-    expect(within(chips).getByText("Behandeln")).toBeTruthy();
+    expect(screen.getByRole("tabpanel").contains(chips)).toBe(true);
+    for (const tab of ["Verlauf", "Pflege", "Standort"]) {
+      await userEvent.click(screen.getByRole("tab", { name: tab }));
+      expect(screen.queryByRole("list", { name: "Auf einen Blick" }), tab).toBeNull();
+    }
     expect(screen.getByText("Lichtzone: Zone 3 (vom Standort)")).toBeTruthy();
     expect((screen.getByLabelText("Standort für „Aloe“") as HTMLSelectElement).value).toBe("s1");
-  });
-
-  it("US-QS-32 · #1967 F-0196 without an open treatment the tab Standort has no chip row at all", async () => {
-    setViewportWidth(360);
-    show(
-      [card()],
-      { locations: [{ id: "s1", name: "Regal Süd" } as never], onLocate: vi.fn() },
-      `${PLANT}?tab=standort`,
-    );
-    await screen.findByLabelText("Standort für „Aloe“");
-    expect(screen.queryByRole("list", { name: "Auf einen Blick" })).toBeNull();
   });
 
   it("US-QS-23 · P-08 an unknown zone and location read unbekannt in the chips", async () => {
@@ -332,7 +321,7 @@ describe("US-QS-23 Überblick", () => {
 });
 
 describe("US-QS-32 · SG-SHEET-08 the quick actions Messen, Gießen and Foto stand at the top of the page", () => {
-  it("US-QS-32 the row stands under the title, before the chips and the tabs; only Messen is filled", async () => {
+  it("US-QS-32 · SG-SHEET-08 the row stands under the title and the tabs follow it directly, the chips come inside the overview; only Messen is filled (owner decision 2026-12-22)", async () => {
     setViewportWidth(360);
     const onMeasure = vi.fn();
     show([card()], { onMeasure });
@@ -340,8 +329,12 @@ describe("US-QS-32 · SG-SHEET-08 the quick actions Messen, Gießen and Foto sta
     const follows = (a: Element, b: Element) =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     expect(follows(screen.getByRole("heading", { level: 1, name: "Aloe" }), row)).toBe(true);
-    expect(follows(row, screen.getByRole("list", { name: "Auf einen Blick" }))).toBe(true);
-    expect(follows(row, screen.getByRole("tablist"))).toBe(true);
+    const tablist = screen.getByRole("tablist");
+    expect(follows(row, tablist)).toBe(true);
+    // Nothing stands between the quick actions and the tabs: the next element of the block of the row is the block of the tabs.
+    const rowBlock = row.parentElement as HTMLElement;
+    expect(rowBlock.nextElementSibling?.contains(tablist)).toBe(true);
+    expect(follows(tablist, screen.getByRole("list", { name: "Auf einen Blick" }))).toBe(true);
     const buttons = within(row).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(["Messen", "Gießen", "Foto"]);
     expect(buttons.filter((b) => b.className.includes("bg-primary"))).toHaveLength(1);

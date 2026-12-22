@@ -1,20 +1,20 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../../../support/fixtures";
 
-// Where the quick actions of the plant layer stand (US-QS-15, SG-FEED-05, issues 2536 and 2535), for everyday-flows.spec.ts: the
-// result of "Gießen" moves nothing of them, so the spec compares their places before and after the press.
+// Where the quick actions of the plant page stand (US-QS-15, SG-FEED-05, issues 2536, 2535 and 3069), for
+// everyday-flows.spec.ts: the result of "Gießen" moves nothing of them, so the spec compares their places before and after the
+// press.
 
 /** What the result of "Gießen" moves nothing of: the scroll position and the quick-action buttons (SG-FEED-05, issue 2536). */
 export const placesOf = (page: Page) =>
   page.getByRole("group", { name: "Schnellaktionen" }).evaluate((row) => {
-    const region = row.closest("[data-layer-body]")?.querySelector("[data-scroll-region]");
     const box = (e: Element) => `${e.textContent}@${JSON.stringify(e.getBoundingClientRect())}`;
-    return [region?.scrollTop, ...[...row.querySelectorAll("button")].map(box)];
+    return [window.scrollY, ...[...row.querySelectorAll("button")].map(box)];
   });
 
 /**
- * The places of the quick actions once the layer has come up and holds still. The layer slides in for about 320 ms from below
- * the window, so a read taken on the way (the row at 728 px, outside a window of 640 px) is no place to compare with (issue 2535).
+ * The places of the quick actions once the page holds still: a read taken while the page still comes in is no place to
+ * compare with (issue 2535).
  */
 export async function settledPlaces(page: Page): Promise<unknown[]> {
   const row = page.getByRole("group", { name: "Schnellaktionen" });
@@ -40,9 +40,9 @@ export async function settledPlaces(page: Page): Promise<unknown[]> {
 }
 
 /**
- * The quick actions stand at the top of the plant (SG-SHEET-08, owner decision): they are the pinned part of the layer, right
- * under its top bar and above the scroll region of its content, at half height and at full height. This replaces the rule "a main
- * action lies in the lower half of the window" for them: the layer's own top is where a keeper looks for them.
+ * The quick actions stand at the top of the plant (SG-SHEET-08, owner decision): right under the header of the page, and the
+ * tabs 24 px below them (issue 3069). This replaces the rule "a main action lies in the lower half of the window" for them:
+ * the top of the page is where a keeper looks for them.
  */
 export async function expectQuickActionsAtTop(
   page: Page,
@@ -51,24 +51,17 @@ export async function expectQuickActionsAtTop(
 ): Promise<void> {
   await settledPlaces(page);
   const at = await action.evaluate((el) => {
-    const layer = el.closest("[role=dialog], aside");
-    const bar = layer?.querySelector("[data-top-bar]")?.getBoundingClientRect();
-    const scroll = layer
-      ?.querySelector("[data-layer-body] > [data-scroll-region]")
-      ?.getBoundingClientRect();
+    const header = document.querySelector("[data-page-header]")?.getBoundingClientRect();
+    const tabs = document.querySelector("[role=tablist]")?.getBoundingClientRect();
     const box = el.getBoundingClientRect();
     return {
-      pinned: el.closest("[data-sheet-pinned]") !== null,
-      belowBar: bar ? box.top - bar.bottom : null,
-      aboveContent: scroll ? scroll.top - box.bottom : null,
+      belowHeader: header ? box.top - header.bottom : null,
+      aboveTabs: tabs ? tabs.top - box.bottom : null,
     };
   });
-  expect(at.pinned, `${what}: the quick actions are the pinned part of the layer`).toBe(true);
-  expect(at.belowBar, `${what}: the quick actions stand right under the top bar`).not.toBeNull();
-  expect(at.belowBar ?? Number.NaN).toBeGreaterThanOrEqual(0);
-  expect(at.belowBar ?? Number.NaN).toBeLessThan(48);
-  expect(
-    at.aboveContent ?? Number.NaN,
-    `${what}: the content scrolls below them`,
-  ).toBeGreaterThanOrEqual(-1);
+  const below = `${what}: the quick actions stand right under the header`;
+  expect(at.belowHeader, below).not.toBeNull();
+  expect(at.belowHeader ?? Number.NaN, below).toBeGreaterThanOrEqual(0);
+  expect(at.belowHeader ?? Number.NaN, below).toBeLessThan(48);
+  expect(at.aboveTabs ?? Number.NaN, `${what}: the tabs stand 24 px below them`).toBeCloseTo(24, 0);
 }

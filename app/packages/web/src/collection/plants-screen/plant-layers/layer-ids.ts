@@ -62,11 +62,11 @@ export type Handlers = {
 };
 
 /**
- * What a slot may ask the plant page for: measure (the sheet "Messen" opens above the page), and the place where a result of
- * its own may stand. `resultHost` is the line directly below the quick actions of the page (issue 2536); a slot draws its result
- * into it (a portal) instead of adding a line to the row, so no button moves (SG-FEED-05, issues 2462, 2536, 2734). The line
- * keeps one text line of height while it is empty, so the result is in view without a scroll, and the slot's button keeps the
- * focus. It is `null` until the quick actions have mounted it and for every part outside them.
+ * What a slot may ask the plant page for: measure (the sheet "Messen" opens above the page), and the place where a message of
+ * its own may stand. `resultHost` is the place directly below the quick actions of the page (issue 2536); a slot draws what its
+ * button cannot say into it (a portal) instead of adding a line to the row, so no button moves (SG-FEED-05, issues 2462, 2536,
+ * 2734, 3069). It takes no height while it is empty (SG-SHAPE-09). It is `null` until the quick actions have mounted it and for
+ * every part outside them.
  */
 export type SlotContext = { measure: () => void; resultHost?: HTMLElement | null };
 export type SlotRender = (card: SpecimenCard, context: SlotContext) => ReactNode;

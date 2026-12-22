@@ -198,7 +198,7 @@ describe("US-ONB-07 · US-QS-32 the plant layer places its calm hint", () => {
     expect(asked.at(-1)).toEqual([]);
   });
 
-  it("US-ONB-07 · US-QS-32 the note of first_plant_saved stands under the quick actions (and their empty result line), which hold Messen", async () => {
+  it("US-ONB-07 · US-QS-32 the note of first_plant_saved stands in the overview after the chips; the quick actions above the tabs hold Messen", async () => {
     setViewportWidth(360);
     show([card()], {
       onMeasure: vi.fn(),
@@ -208,9 +208,11 @@ describe("US-ONB-07 · US-QS-32 the plant layer places its calm hint", () => {
     const row = within(layer).getByRole("group", { name: "Schnellaktionen" });
     expect(row.contains(within(layer).getByRole("button", { name: "Messen: Aloe" }))).toBe(true);
     const note = within(layer).getByText("NOTE first_plant_saved");
-    // The line for the result of "Gießen" (issue 2536) is empty here and hidden: the note follows it.
-    expect(row.nextElementSibling?.childNodes).toHaveLength(0);
-    expect(row.nextElementSibling?.nextElementSibling).toBe(note);
+    // It is part of the panel, not a block between the row and the tabs (owner decision 2026-12-22).
+    expect(within(layer).getByRole("tabpanel").contains(note)).toBe(true);
+    expect(note.previousElementSibling).toBe(
+      within(layer).getByRole("list", { name: "Auf einen Blick" }),
+    );
     expect(within(layer).queryByText("NOTE first_measurement")).toBeNull();
   });
 
@@ -278,7 +280,7 @@ describe("US-ONB-07 · US-QS-32 the plant layer places its calm hint", () => {
     show([card()], { onMeasure: vi.fn(), slots: SLOTS });
     const layer = await open();
     const row = within(layer).getByRole("group", { name: "Schnellaktionen" });
-    // Only the empty line for the result of "Gießen" follows the row (issue 2536).
+    // Only the empty box for what "Gießen" says follows the row (issue 2536).
     expect(row.nextElementSibling?.childNodes).toHaveLength(0);
     expect(row.nextElementSibling?.nextElementSibling).toBeNull();
     await userEvent.click(within(layer).getByRole("tab", { name: "Verlauf" }));

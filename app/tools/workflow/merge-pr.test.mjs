@@ -124,7 +124,10 @@ test("US-QG-07: a PR that changes a threshold or an exception list is refused, a
     assert.match(found[0], /gate files/, f);
     assert.ok(found[0].includes(`app/config/gates/${f}`), f);
   }
-  const shrink = { ...ok, files: [{ path: "app/config/gates/baselines/ui-text-baseline.json" }] };
+  const shrink = {
+    ...ok,
+    files: [{ path: "app/config/gates/baselines/scroll-markers-baseline.json" }],
+  };
   assert.deepEqual(problems(shrink, known), []);
 });
 
@@ -182,7 +185,7 @@ test("US-DEV-02: other checks and a missing ci-status run do not count as green"
 });
 
 // Baseline growth (US-QG-07): the versions come from the merge base and the head; the test injects them.
-const UI = "app/config/gates/baselines/ui-text-baseline.json";
+const UI = "app/config/gates/baselines/scroll-markers-baseline.json";
 const ui = (count) =>
   JSON.stringify(
     { maxTotal: count, entries: [{ file: "app/packages/web/src/a.tsx", count }] },
@@ -206,7 +209,10 @@ test("US-QG-07: a PR that grows a baseline is refused, and the refusal names the
   const pr = withBaseline(UI);
   const found = problems(pr, known, baselineChanges(pr, versions(ui(2), ui(3))));
   assert.equal(found.length, 1);
-  assert.match(found[0], /baseline grows: app\/config\/gates\/baselines\/ui-text-baseline\.json/);
+  assert.match(
+    found[0],
+    /baseline grows: app\/config\/gates\/baselines\/scroll-markers-baseline\.json/,
+  );
   assert.match(found[0], /count rose from 2 to 3/);
 });
 
@@ -220,7 +226,7 @@ test("US-QG-07: a PR that adds a baseline file is refused, the file named", () =
   const found = problems(pr, known, baselineChanges(pr, versions(null, ui(1))));
   assert.match(
     found[0],
-    /baseline grows: app\/config\/gates\/baselines\/ui-text-baseline\.json \(a new baseline file\)/,
+    /baseline grows: app\/config\/gates\/baselines\/scroll-markers-baseline\.json \(a new baseline file\)/,
   );
 });
 
@@ -261,7 +267,7 @@ test("US-QG-07: a version that cannot be fetched refuses the PR and names the fi
   assert.equal(found.length, 1);
   assert.match(
     found[0],
-    /baseline app\/config\/gates\/baselines\/ui-text-baseline\.json: a version cannot be read \(HTTP 500\)/,
+    /baseline app\/config\/gates\/baselines\/scroll-markers-baseline\.json: a version cannot be read \(HTTP 500\)/,
   );
 });
 
@@ -274,7 +280,7 @@ test("US-QG-07: a merge base that cannot be found refuses every changed baseline
     readAt: () => ui(1),
     namedAtHead: () => true,
   });
-  assert.match(problems(pr, known, changes)[0], /ui-text-baseline\.json.*no such commit/);
+  assert.match(problems(pr, known, changes)[0], /scroll-markers-baseline\.json.*no such commit/);
 });
 
 test("US-QG-07: baseline versions are read at the merge base and at the head, and no other file is read", () => {

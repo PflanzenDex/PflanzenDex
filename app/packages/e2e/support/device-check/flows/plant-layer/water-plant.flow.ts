@@ -3,18 +3,18 @@ import { boolCheck, focusCheck, heightCheck, liveCheck, stillCheck, toastCheck }
 import { boxesOf, focusOf, liveTextsOf, pageHeightOf, toastCountOf } from "../../check.page";
 import { defineFlow } from "../../flow";
 
-// SG-FEED-05 (issue 2462): "Gießen" in the plant layer writes its result into the line of the overview that has its place, so
-// the controls around it do not move under the finger, and the result is announced (SG-FEED-04, no toast for a success).
+// SG-FEED-05 (issues 2462, 3069): "Gießen" on the page of a plant turns into "Rückgängig" in its own place for 8 s, so the
+// controls around it do not move under the finger, and the result is announced (SG-FEED-04, no toast for a success).
 
-// What the plant layer says after "Gießen" (SG-FEED-04, SG-FEED-05): "Gegossen heute" when the write made the entry (its undo row
-// says it once, for 8 s), "Zuletzt gegossen: heute" when the plant was entered earlier today (the write made none). The button is
-// always shown, so the flow cannot tell the two cases apart before the click: it accepts either and checks the one it got.
-// "als gegossen eingetragen" is the text of the pot-label page; the plant layer does not say it.
+// What the page of a plant says after "Gießen" (SG-FEED-04, SG-FEED-05): "Gegossen heute. Rückgängig möglich." when the write made
+// the entry, "Zuletzt gegossen: heute" when the plant was entered earlier today (the write made none). The button is always shown,
+// so the flow cannot tell the two cases apart before the click: it accepts either and checks the one it got.
+// "als gegossen eingetragen" is the text of the pot-label page; the page of a plant does not say it.
 const SAID = ["Gegossen heute", "Zuletzt gegossen: heute"] as const;
 
 export default defineFlow({
   name: "water-plant",
-  title: "Gießen in the plant layer: nothing moves (SG-FEED-05, issue 2462)",
+  title: "Gießen on the page of a plant: nothing moves (SG-FEED-05, issues 2462, 3069)",
   screen: "collection-plant-overview",
   async run(ctx) {
     const { page } = ctx;
@@ -23,6 +23,8 @@ export default defineFlow({
     ctx.check(boolCheck("water: the Gießen button is shown", shown, shown ? "shown" : "not shown"));
     if (!shown) return;
     const others = {
+      // The button itself by its place: its name turns from "Gießen" to "Rückgängig", its box stays.
+      giessen: page.getByRole("group", { name: "Schnellaktionen" }).getByRole("button").nth(1),
       messen: page.getByRole("button", { name: /^Messen: / }),
       foto: page.getByRole("button", { name: /^Foto: / }),
       behandeln: page.getByRole("button", { name: "Behandeln", exact: true }),
