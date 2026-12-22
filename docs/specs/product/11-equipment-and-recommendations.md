@@ -55,6 +55,7 @@ Acceptance criteria:
 
 - Measurement log per lamp device: `{Date, Lux, Distance_cm, Method}`; one entry makes it "measured".
 - The display separates **manufacturer value** and **measured** (last measurement with date); without a measurement "not measured".
+- The opened lamp shows the manufacturer value, the measurement and the ceiling of its zone first, above "Zustand" and "Lichtzone"; the history, the form to measure and the manufacturer's data follow below the fields. A lamp that the light view does not know shows its values as "unbekannt" (P-08), so their rows have their place from the first paint (SG-FEED-05; owner decision 2026-12-22, issue 3119).
 - If the last measurement deviates from the zone ceiling by more than a configurable share (default open, **to be set by the keeper**), "Check zone" appears.
 - Fulfills FR-LIC-06.
 

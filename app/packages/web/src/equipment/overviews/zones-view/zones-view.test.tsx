@@ -204,12 +204,62 @@ describe("US-QS-32 · issue 1939 · F-0151 each lamp stands once, under the zone
     expect(screen.getAllByText("Neue Lampe")).toHaveLength(1);
   });
 
-  it("US-QS-32 · F-0151 a lamp without a light record (the view is still loading) shows its state and zone and no light values", () => {
+  it("US-QS-15 · SG-FEED-05 · P-08 a lamp without a light record keeps the place of its values: they read 'unbekannt'", () => {
     render(<Sheet light={NO_LIGHT} />);
     const row = screen.getByText("Growbox").closest("li") as HTMLElement;
+    const text = plain(row.textContent);
+    expect(text).toContain("Herstellerangabeunbekannt");
+    expect(text).toContain("Gemessenunbekannt");
+    expect(text).toContain("Obergrenze der Zoneunbekannt");
+    // The line of the power keeps its place too: the fields do not move when the record comes.
+    expect(row.querySelector("summary")?.textContent).toContain("Leistung unbekannt");
     expect(within(row).getByLabelText("Zustand")).toBeTruthy();
-    expect(row.textContent).not.toContain("Herstellerangabe");
     expect(within(row).queryByRole("form")).toBeNull();
+  });
+
+  it("US-QS-15 · SG-FEED-05 · P-08 a lamp without a light record and without a zone names no ceiling of a zone", () => {
+    const noZone: ZoneEquipmentView = {
+      zones: [],
+      unassigned: [{ id: "l5", name: "Lose Lampe", status: "active" }],
+    };
+    render(<Sheet view={noZone} light={NO_LIGHT} />);
+    const text = plain(screen.getByText("Lose Lampe").closest("li")?.textContent ?? "");
+    expect(text).toContain("Gemessenunbekannt");
+    expect(text).not.toContain("Obergrenze der Zone");
+  });
+
+  it("US-QS-15 · US-EQU-03 an opened lamp shows its values first, then the fields, then the history and the forms", () => {
+    const measured = (id: string, measuredOn: string) => ({
+      id,
+      equipmentId: "l1",
+      measuredOn,
+      lux: 6000,
+      distanceCm: null,
+      method: null,
+    });
+    const two = [measured("m2", "2026-10-02"), measured("m1", "2026-10-01")];
+    render(
+      <Sheet
+        light={{ limit: null, lamps: [lampLight({ last: two[0] ?? null, measurements: two })] }}
+      />,
+    );
+    const row = screen.getByText("Growbox").closest("li") as HTMLElement;
+    const inOrder = [
+      within(row).getByText("Herstellerangabe"),
+      within(row).getByText("Gemessen"),
+      within(row).getByText("Obergrenze der Zone"),
+      within(row).getByLabelText("Zustand"),
+      within(row).getByLabelText("Lichtzone"),
+      within(row).getByText("Alle Messungen (2)"),
+      within(row).getByRole("form", { name: "Messung für Growbox" }),
+      within(row).getByRole("form", { name: "Herstellerangabe für Growbox" }),
+    ];
+    inOrder.slice(1).forEach((element, i) => {
+      const before = inOrder[i] as HTMLElement;
+      expect(before.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
   });
 });
 

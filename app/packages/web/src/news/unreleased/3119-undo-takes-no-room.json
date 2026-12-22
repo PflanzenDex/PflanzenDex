@@ -1,5 +1,5 @@
 {
-  "line": "Ausrüstung: Unter „Vorrat“, „Zustand“ und bei einem Sensor bleibt keine leere Zeile mehr frei. Nach einer Änderung steht „Rückgängig“ kurz am Ende der Zeile mit dem Namen.",
+  "line": "Ausrüstung: Unter „Vorrat“, „Zustand“ und bei einem Sensor bleibt keine leere Zeile mehr frei. Nach einer Änderung steht „Rückgängig“ kurz am Ende der Zeile mit dem Namen. Eine geöffnete Lampe zeigt zuerst ihre Werte und darunter die Felder.",
   "area": "Sammlung",
   "kind": "fix"
 }
