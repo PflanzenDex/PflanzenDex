@@ -16,7 +16,7 @@ import { openPlant, plantPage } from "../../../../specimens/tests/plants-test-he
 import { filledIn, isTinted } from "@/shared/ui/button.roles";
 import { answerCardRead } from "../../../../specimens/tests/cards-fake";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { expectQuietLoadingLine } from "@/shared/ui/skeleton.loading-contract";
+import { expectQuietLoadingLine } from "@/shared/testing/quiet-loading-line";
 import { NotesSkeleton } from "./plant-notes.skeleton";
 
 // US-BES-18: the private notes of a specimen, through the page of the plant, the page of the notes and the sheet with

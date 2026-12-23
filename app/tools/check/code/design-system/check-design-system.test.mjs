@@ -149,6 +149,68 @@ describe("design system gate (docs/guides/reference/design-system.md section 6)"
     ]);
   });
 
+  // The import rules only: the keys of DS-01, DS-02 and DS-42 for these files.
+  const importKeys = (files) =>
+    [...scan(web({ "package.json": stack, ...files })).keys()]
+      .filter((key) => /^DS-(?:01|02|42)\|/.test(key))
+      .sort();
+
+  it("QG-U4 issue 3128: a relative path into another module is a deep import like @/", () => {
+    const keys = importKeys({
+      "src/care/deep.tsx": 'import { a } from "../light/zones/zone";\n',
+      "src/care/log/data.tsx": 'import { a } from "../../shared/data/api";\n',
+      "src/care/log/lazy.tsx": 'const a = () => import("../../light/zones/zone");\n',
+      "src/care/log/index-of.tsx":
+        'import { a } from "../../light";\nimport { b } from "../../shared/data/index";\n',
+      "src/care/log/own.tsx": 'import { a } from "../plan/plan";\nimport { b } from "./row";\n',
+      "src/care/log/own-alias.tsx": 'import { a } from "@/care/plan/plan";\n',
+    });
+    assert.deepEqual(keys, [
+      "DS-42|care/deep.tsx",
+      "DS-42|care/log/data.tsx",
+      "DS-42|care/log/lazy.tsx",
+      "DS-42|care/log/own-alias.tsx",
+    ]);
+  });
+
+  it("QG-U4 issue 3128: ui and patterns stay below the modules on relative paths too", () => {
+    const keys = importKeys({
+      "src/shared/ui/x.tsx": 'import { a } from "../../care";\n',
+      "src/shared/ui/up.tsx": 'import { a } from "../patterns/y";\n',
+      "src/shared/ui/ok.tsx": 'import { a } from "../lib/utils";\n',
+      "src/shared/patterns/y.tsx": 'import { a } from "../../care";\n',
+    });
+    assert.deepEqual(keys, [
+      "DS-01|shared/ui/up.tsx",
+      "DS-01|shared/ui/x.tsx",
+      "DS-02|shared/patterns/y.tsx",
+    ]);
+  });
+
+  it("QG-U4 issue 3128: a .ts file is checked for its imports, and for nothing else", () => {
+    const files = {
+      "src/care/use-send.ts": 'import { a } from "@/light/zones/zone";\n',
+      "src/care/use-key.ts": '"use client";\nexport const a = () => localStorage.getItem("k");\n',
+      "src/care/use-send.test.ts": 'import { a } from "@/light/zones/zone";\n',
+      "src/shared/ui/x.ts": 'import { a } from "@/care";\n',
+      "src/shared/lib/utils.ts": "",
+    };
+    const keys = [...scan(web({ "package.json": stack, ...files })).keys()].sort();
+    assert.deepEqual(keys, ["DS-01|shared/ui/x.ts", "DS-42|care/use-send.ts"]);
+  });
+
+  it("QG-U4 issue 3128: the layer of shared/data names its files, and news holds texts only", () => {
+    const keys = importKeys({
+      "src/shared/request/use-request.ts": 'import { a } from "@/shared/data/api";\n',
+      "src/shared/platform/outbox.ts": 'import { a } from "@/shared/data/api";\n',
+      "src/shared/testing/setup.tsx": 'import { a } from "../data/api";\n',
+      "src/shared/lib/format.ts": 'import { a } from "@/shared/data/api";\n',
+      "src/shared/platform/zone.ts": 'import { a } from "@/light/zones/zone";\n',
+      "src/account/news.ts": 'import a from "@/news/news.de.json";\n',
+    });
+    assert.deepEqual(keys, ["DS-42|shared/lib/format.ts", "DS-42|shared/platform/zone.ts"]);
+  });
+
   it("flags SPA-irrelevant directives and device APIs outside shared/platform/ (DS-07, DS-10)", () => {
     const dir = web({
       "package.json": stack,
