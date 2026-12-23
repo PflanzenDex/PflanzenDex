@@ -97,7 +97,7 @@ describe("US-EQU-06 sensors and their place", () => {
     const list = container.querySelector("ul") as HTMLElement;
     expect(list.parentElement?.className.split(" ")).toContain("@container");
     expect(list.className.split(" ")).toEqual(
-      expect.arrayContaining(["@md:grid-cols-2", "@3xl:grid-cols-3"]),
+      expect.arrayContaining(["@lg:grid-cols-2", "@3xl:grid-cols-3"]),
     );
     // A viewport breakpoint would split the card of a pane at 1024 px: no sm:, md:, lg: or xl: on the grid.
     expect(list.className.split(" ").filter((c) => /^(sm|md|lg|xl):/.test(c))).toEqual([]);

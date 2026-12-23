@@ -1027,11 +1027,6 @@
       "count": 4
     }
   },
-  "packages/web/src/equipment/equipment-page/equipment-screen/item-card/item-card.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
   "packages/web/src/light/light-page/light-page.skeleton.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1

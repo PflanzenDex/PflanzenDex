@@ -17,22 +17,23 @@ import { Maintenance, type MaintenanceActions } from "../../parts/maintenance/ma
 import { Supply, type SupplyActions } from "../../parts/supply/supply";
 import { Sharing, type SharingActions } from "../../parts/sharing/sharing";
 import { keepNumbers } from "./keep-numbers";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
 /**
- * A fact is a term in the secondary colour and its value in Body, 4 px apart (SG-LIST-12); only a word longer than the
- * column breaks (F-0228, US-QS-32). The wrapper holds the pair while the pairs stand apart, and it dissolves in the wide
- * layout, where term and value are the two columns of one row.
+ * A fact is a term in the secondary colour and its value in Body (SG-LIST-12); only a word longer than the column breaks
+ * (F-0228, US-QS-32). `Columns kind="facts"` around the facts sets the arrangement.
  */
 function Fact(props: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 @min-[24rem]:contents">
+    <TextPair>
       <dt className="text-muted-foreground">{props.label}</dt>
       <dd className="m-0 text-base [overflow-wrap:break-word]">{props.value}</dd>
-    </div>
+    </TextPair>
   );
 }
 
@@ -102,19 +103,22 @@ export function ItemCard(props: {
   const facts = [...(all.filter(([, v]) => v) as [string, string][]), ...potRows(item)];
   const unknown = all.filter(([, v]) => !v).map(([l]) => l);
   return (
-    // The facts stack, label over value, in a box narrower than 24 rem (a phone): beside a label column of 150 px a value like
-    // "Beispiel GmbH Grow 100" broke over three lines (the same rule as FactGrid, F-0228 and F-0105, US-QS-32).
+    // The card is the box that its parts measure, as `SegmentedControl` in `Supply` does.
     <div className="@container min-w-0 rounded-lg border border-border p-3">
       {/* The blocks of the card are 12 px apart (SG-SHAPE-07). A list without facts is not there: its gap would show twice
           (SG-SHAPE-09). */}
       <Stack>
         <KindLine item={item} />
         {facts.length > 0 ? (
-          <dl className="m-0 grid grid-cols-1 items-baseline gap-x-3 gap-y-3 text-sm @min-[24rem]:grid-cols-[auto_minmax(0,1fr)]">
-            {facts.map(([label, value]) => (
-              <Fact key={label} label={label} value={value} />
-            ))}
-          </dl>
+          // The facts stack, label over value, in a box narrower than 24 rem (a phone): beside a label column of 150 px a value
+          // like "Beispiel GmbH Grow 100" broke over three lines (as FactGrid, F-0228 and F-0105, US-QS-32).
+          <div className="text-sm">
+            <Columns kind="facts" as="dl">
+              {facts.map(([label, value]) => (
+                <Fact key={label} label={label} value={value} />
+              ))}
+            </Columns>
+          </div>
         ) : null}
         {unknown.length > 0 ? (
           <p className="m-0 text-sm text-muted-foreground">
