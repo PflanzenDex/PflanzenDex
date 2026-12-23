@@ -13,6 +13,8 @@ import { useFirstPlant } from "../onboarding/onboarding-wizard/use-first-plant";
 import { PlaceField, usePlaces } from "./place-field/place-field";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./add-plant.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -57,11 +59,11 @@ function StepLinks(props: { f: Plant; species: Species | null }) {
   const { f, species } = props;
   if (f.index === 0 || !species) return null;
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
+    <ControlRow stack>
       <Button type="button" variant="plain" onClick={() => f.setIndex(0)}>
         {ui("back")}
       </Button>
-    </div>
+    </ControlRow>
   );
 }
 
@@ -126,19 +128,21 @@ export function Flow(
   }, [created]);
   const species = f.index === 1 ? f.species : null;
   return (
-    <div className="flex flex-col gap-3" ref={f.box}>
-      {/* Not a live region: the focused heading of the step says "Schritt n von m" once (US-ACC-03, issue 1612). */}
-      <p className="m-0 text-sm font-semibold">
-        {ui("step", {
-          n: f.index + 1,
-          total: FIRST_PLANT_STEPS.length,
-          title: FIRST_PLANT_STEPS[f.index]?.title ?? "",
-        })}
-      </p>
-      <StepBody {...props} f={f} species={species} places={places} />
-      <StepLinks f={f} species={species} />
-      <StepBar f={f} species={species} />
-      {species ? null : <ImportEntry />}
+    <div ref={f.box}>
+      <Stack>
+        {/* Not a live region: the focused heading of the step says "Schritt n von m" once (US-ACC-03, issue 1612). */}
+        <p className="m-0 text-sm font-semibold">
+          {ui("step", {
+            n: f.index + 1,
+            total: FIRST_PLANT_STEPS.length,
+            title: FIRST_PLANT_STEPS[f.index]?.title ?? "",
+          })}
+        </p>
+        <StepBody {...props} f={f} species={species} places={places} />
+        <StepLinks f={f} species={species} />
+        <StepBar f={f} species={species} />
+        {species ? null : <ImportEntry />}
+      </Stack>
     </div>
   );
 }

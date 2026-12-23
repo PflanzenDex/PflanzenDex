@@ -9,6 +9,7 @@ import { Label } from "@/shared/ui/label";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./species-step.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -125,11 +126,11 @@ function SearchStatus(props: {
       <p role="status" className="m-0 text-sm">
         {ui("noHit", { query: props.query })}
       </p>
-      <div className="flex flex-col items-start gap-2">
+      <Stack dense align="start">
         <Button type="button" variant="secondary" onClick={props.onCatalog}>
           {ui("propose")}
         </Button>
-      </div>
+      </Stack>
     </>
   );
 }
@@ -168,26 +169,28 @@ export function SpeciesStep(props: {
     props.onPick(r.value);
   };
   return (
-    <section className="flex flex-col gap-3">
-      <StepHeading title={props.title} stepLabel={props.stepLabel} hidden={props.headingHidden} />
-      <Label htmlFor="first-plant-search">{ui("label")}</Label>
-      <SearchInput
-        id="first-plant-search"
-        placeholder={ui("placeholder")}
-        autoComplete="off"
-        value={text}
-        onChange={(e) => props.onText(e.target.value)}
-        onClear={() => props.onText("")}
-      />
-      <p className="m-0 text-sm text-muted-foreground">{ui("help")}</p>
-      {alert && <p role="alert">{alert}</p>}
-      <SearchStatus
-        noHit={noHit}
-        query={text.trim()}
-        hits={hits.length}
-        onCatalog={props.onCatalog}
-      />
-      <HitList hits={hits} onPick={(id) => void pick(id)} />
+    <section>
+      <Stack>
+        <StepHeading title={props.title} stepLabel={props.stepLabel} hidden={props.headingHidden} />
+        <Label htmlFor="first-plant-search">{ui("label")}</Label>
+        <SearchInput
+          id="first-plant-search"
+          placeholder={ui("placeholder")}
+          autoComplete="off"
+          value={text}
+          onChange={(e) => props.onText(e.target.value)}
+          onClear={() => props.onText("")}
+        />
+        <p className="m-0 text-sm text-muted-foreground">{ui("help")}</p>
+        {alert && <p role="alert">{alert}</p>}
+        <SearchStatus
+          noHit={noHit}
+          query={text.trim()}
+          hits={hits.length}
+          onCatalog={props.onCatalog}
+        />
+        <HitList hits={hits} onPick={(id) => void pick(id)} />
+      </Stack>
     </section>
   );
 }
