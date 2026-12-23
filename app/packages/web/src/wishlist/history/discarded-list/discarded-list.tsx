@@ -42,7 +42,6 @@ export function DiscardedList(props: {
             access={props.access}
             action={
               <ReopenButton
-                flush
                 wish={{ id: w.id, name: w.name, title: w.title }}
                 onReopen={props.onReopen}
                 busy={props.busy}

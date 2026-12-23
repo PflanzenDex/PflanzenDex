@@ -11,6 +11,7 @@ import { germanNameOf } from "@/shared/species-name/species-name";
 import { Chips, catchDateText } from "../pokedex-cards/pokedex-cards";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../pokedex-page/pokedex-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -89,29 +90,31 @@ export function SpeciesDetail(props: { species: CaughtSpecies; plants?: PlantsSo
   const plantsAddress = usePlantsAddress(c, props.plants);
   return (
     <section
-      className="grid min-w-0 gap-3 break-words [&_p]:m-0"
+      className="min-w-0 break-words [&_p]:m-0"
       aria-label={ui("detail.label", { species: c.species })}
     >
-      <div className="grid min-h-24 place-items-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
-        {ui("detail.noImage")}
-      </div>
-      {/* The sheet title is the German name, or the scientific name when there is none: the body names the species only once more, in italics (US-QS-32). */}
-      {germanNameOf(c.species, c.germanName) !== null && (
-        <p className="text-sm text-muted-foreground">
-          <i>{c.species}</i>
-        </p>
-      )}
-      <GroupedList>
-        <GroupedRow title={ui("detail.genus")} trailing={c.genus} />
-        <GroupedRow title={ui("detail.family")} trailing={family(c)} />
-        <GroupedRow
-          title={ui("detail.caughtOn")}
-          trailing={catchDateText(c.caughtDate) ?? ui("detail.unknown")}
-        />
-        <GroupedRow title={ui("detail.plants")} trailing={c.specimenCount} to={plantsAddress} />
-      </GroupedList>
-      <Chips chips={c.chips} />
-      <Source source={c.source} />
+      <Stack>
+        <div className="grid min-h-24 place-items-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
+          {ui("detail.noImage")}
+        </div>
+        {/* The sheet title is the German name, or the scientific name when there is none: the body names the species only once more, in italics (US-QS-32). */}
+        {germanNameOf(c.species, c.germanName) !== null && (
+          <p className="text-sm text-muted-foreground">
+            <i>{c.species}</i>
+          </p>
+        )}
+        <GroupedList>
+          <GroupedRow title={ui("detail.genus")} trailing={c.genus} />
+          <GroupedRow title={ui("detail.family")} trailing={family(c)} />
+          <GroupedRow
+            title={ui("detail.caughtOn")}
+            trailing={catchDateText(c.caughtDate) ?? ui("detail.unknown")}
+          />
+          <GroupedRow title={ui("detail.plants")} trailing={c.specimenCount} to={plantsAddress} />
+        </GroupedList>
+        <Chips chips={c.chips} />
+        <Source source={c.source} />
+      </Stack>
     </section>
   );
 }

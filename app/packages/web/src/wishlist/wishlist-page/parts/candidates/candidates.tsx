@@ -14,6 +14,7 @@ import table from "../../../wishlist.de.json";
 import { WishRow } from "../../rows/wish-row/wish-row";
 import { NEW_WISH_LAYER } from "../../layers/wishlist-layers/wishlist-layers";
 import { Nachschub } from "../nachschub/nachschub";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -81,14 +82,16 @@ function WithoutZone(props: Rows & { items: readonly Candidate[]; end: number })
   const heading = useId();
   const { items } = props;
   return (
-    <section aria-labelledby={heading} className="flex min-w-0 flex-col gap-2">
-      <h2 id={heading} className="m-0 text-base font-semibold [overflow-wrap:anywhere]">
-        {t(items.length === 1 ? "unknown.label.one" : "unknown.label.other", {
-          count: String(items.length),
-        })}
-      </h2>
-      <p className="m-0 text-sm text-muted-foreground">{t("unknown.line")}</p>
-      <Rows {...props} label={t("unknown.label.other", { count: String(items.length) })} />
+    <section aria-labelledby={heading} className="min-w-0">
+      <Stack dense>
+        <h2 id={heading} className="m-0 text-base font-semibold [overflow-wrap:anywhere]">
+          {t(items.length === 1 ? "unknown.label.one" : "unknown.label.other", {
+            count: String(items.length),
+          })}
+        </h2>
+        <p className="m-0 text-sm text-muted-foreground">{t("unknown.line")}</p>
+        <Rows {...props} label={t("unknown.label.other", { count: String(items.length) })} />
+      </Stack>
     </section>
   );
 }

@@ -11,6 +11,7 @@ import { isPlainHttps } from "../../schemas";
 import { SourceCredit } from "../source-credit/source-credit";
 import { LargePicture } from "./large-picture/large-picture";
 import table from "../../wishlist.de.json";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -103,7 +104,7 @@ export function Picture(props: {
   if (!image || !isPlainHttps(image.url))
     return <span className={placeholder}>{t("picture.none")}</span>;
   return (
-    <figure className="m-0 grid gap-1">
+    <TextPair as="figure">
       <span className={placeholder}>
         <a
           href={image.url}
@@ -130,6 +131,6 @@ export function Picture(props: {
           {t("picture.store")}
         </Button>
       )}
-    </figure>
+    </TextPair>
   );
 }
