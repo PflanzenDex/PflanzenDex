@@ -100,6 +100,12 @@ describe("US-QS-32 · SG-CTRL-02 a list in which the keeper chooses several entr
     expect(screen.getByText("Bad").className).toContain("break-words");
   });
 
+  it("US-QS-15 · SG-TYPE-05 the check mark is 24 px at any text size, so the name keeps the room at 200 % text", () => {
+    render(<Choice />);
+    const row = screen.getByRole("checkbox", { name: /Aloe/ }).closest("label") as HTMLElement;
+    expect(markOf(row)?.getAttribute("class")).toContain("size-[24px]");
+  });
+
   it("US-QS-32 · SG-TOUCH-01 the row is at least 44 px high and the focus ring of its box lies inside the row", () => {
     render(<Choice />);
     const box = screen.getByRole("checkbox", { name: /Aloe/ });

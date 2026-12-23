@@ -13,6 +13,7 @@ import {
   type useDeletionAction,
 } from "../deletion-card/use-deletion-action/use-deletion-action";
 import table from "../deletion-card/deletion-card.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const t = texts(table);
 
@@ -28,9 +29,7 @@ function More() {
       <DisclosureSummary className="inline-flex w-auto gap-2 text-primary underline underline-offset-2">
         {t("alert.more")}
       </DisclosureSummary>
-      <div className="mt-1">
-        <WhatHappens />
-      </div>
+      <WhatHappens />
     </details>
   );
 }
@@ -69,7 +68,7 @@ export function DeletionAlert(props: {
             {failureText(act.error)}
           </p>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        <ControlRow justify="end">
           <Button
             ref={cancel}
             type="button"
@@ -89,7 +88,7 @@ export function DeletionAlert(props: {
           >
             {act.running ? t("alert.running") : keepTogether(t("alert.confirm"))}
           </Button>
-        </div>
+        </ControlRow>
       </DialogContent>
     </Dialog>
   );

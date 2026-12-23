@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "arum": an arrow leaf on its stalk and a spathe that hoods its spadix. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path d="M241 398.7C235 326.7 216.3 274.1 184.3 230.1A7 7 0 0 1 195.7 221.9C227.7 265.9 253 325.3 259 397.3A9 9 0 0 1 241 398.7Z"/>
+  <path transform="translate(190 230) rotate(20) scale(0.8)" d="M0 0C-6 -22 -30 -58 -54 -54C-82 -48 -86 0 -74 40C-62 92 -22 136 0 172C22 136 62 92 74 40C86 0 82 -48 54 -54C30 -58 6 -22 0 0Z"/>
+  <path d="M253.1 396.9C259.1 348.9 279.6 311.2 297.6 287.2A8 8 0 0 1 310.4 296.8C292.4 320.8 276.9 351.1 270.9 399.1A9 9 0 0 1 253.1 396.9Z"/>
+  <path transform="translate(304 284) rotate(8) scale(0.78)" d="M0 26C-38 24 -70 -8 -54 -80C-44 -48 -30 -26 -28 0L28 0C30 -58 46 -106 42 -150C38 -190 22 -220 4 -242C84 -204 134 -112 102 -40C86 -4 44 24 0 26Z"/>
+  <rect transform="translate(304 284) rotate(8) scale(0.78)" x="-13" y="-122" width="26" height="136" rx="13"/>
+</svg>

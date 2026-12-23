@@ -19,6 +19,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { OCCASIONS, type Occasion } from "../api/account-api";
 import { formatLux, parseLux, type ProfileFields as Fields } from "../schemas";
 import table from "./settings-fields.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const ui = texts(table);
 
@@ -94,7 +95,7 @@ export function ThresholdsField({ control }: FieldProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>{label}</FormLabel>
-              <div className="flex items-center gap-2">
+              <ControlRow nowrap>
                 <FormControl>
                   <Input
                     {...field}
@@ -109,7 +110,7 @@ export function ThresholdsField({ control }: FieldProps) {
                   />
                 </FormControl>
                 <span className="whitespace-nowrap">{ui("thresholds.unit")}</span>
-              </div>
+              </ControlRow>
               <FormMessage />
             </FormItem>
           )}

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import { MEASURED, requestPath } from "../../src/query-count-endpoints.ts";
+import type { SeedIds } from "../../src/query-count-seed-test-helpers.ts";
 import { Harness, type Counts } from "../harness.ts";
 import { seedAccount, seedTaxa } from "../seed.ts";
 
@@ -88,16 +89,17 @@ async function measure(
   return row;
 }
 
-/** A specimen and its species of the seeded keeper, for the routes with a path parameter. */
-async function seededIds(h: Harness, sub: string) {
-  const { rows } = await h.admin.query<{ specimen: string; species: string }>(
-    `select s.id as specimen, s.species_id as species from specimen s
-       join account a on a.id = s.account_id where a.subject = $1 order by s.created_at limit 1`,
+/** A specimen, its species, its location and that light zone of the seeded keeper, for the routes with a path parameter. */
+async function seededIds(h: Harness, sub: string): Promise<SeedIds> {
+  const { rows } = await h.admin.query<Omit<SeedIds, "friend">>(
+    `select s.id as specimen, s.species_id as species, l.id as location, l.light_zone_id as zone
+       from specimen s join account a on a.id = s.account_id join location l on l.id = s.location_id
+       where a.subject = $1 order by s.created_at limit 1`,
     [sub],
   );
   const first = rows[0];
-  if (!first) throw new Error(`no seeded specimen for ${sub}`);
-  return { specimen: first.specimen, species: first.species, friend: "" };
+  if (!first) throw new Error(`no seeded specimen with a location for ${sub}`);
+  return { ...first, friend: "" };
 }
 
 async function main(): Promise<void> {

@@ -6,6 +6,7 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import type { DeletionEntry } from "../../../api/access-api";
 import { BUSY_LOOK } from "@/shared/lib/utils";
 import table from "../deletion-section.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -52,24 +53,26 @@ function IdentityRow(props: {
   const { entry, running, onMark } = props;
   const id = entry.entryId ?? "";
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <DeletionLine entry={entry} />
-      <span className="text-sm [overflow-wrap:anywhere]">
-        {t("identity.subject", { subject: entry.subject ?? "" })}
-      </span>
-      <Button
-        type="button"
-        size="touch"
-        aria-label={t("identity.markFor", { subject: entry.subject ?? "" })}
-        aria-disabled={running || undefined}
-        aria-busy={running || undefined}
-        className={BUSY_LOOK}
-        onClick={() => {
-          if (!running) onMark(id);
-        }}
-      >
-        {t("identity.mark")}
-      </Button>
+    <div className="rounded-lg border border-border p-3">
+      <Stack dense>
+        <DeletionLine entry={entry} />
+        <span className="text-sm [overflow-wrap:anywhere]">
+          {t("identity.subject", { subject: entry.subject ?? "" })}
+        </span>
+        <Button
+          type="button"
+          size="touch"
+          aria-label={t("identity.markFor", { subject: entry.subject ?? "" })}
+          aria-disabled={running || undefined}
+          aria-busy={running || undefined}
+          className={BUSY_LOOK}
+          onClick={() => {
+            if (!running) onMark(id);
+          }}
+        >
+          {t("identity.mark")}
+        </Button>
+      </Stack>
     </div>
   );
 }
@@ -82,7 +85,7 @@ export function IdentityList(props: {
 }) {
   if (props.entries.length === 0) return <EmptySection text={t("identity.none.line")} />;
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <p className="text-sm text-muted-foreground">{t("identity.description")}</p>
       <ScrollEntries
         items={props.entries}
@@ -91,6 +94,6 @@ export function IdentityList(props: {
         getKey={(e) => e.entryId ?? e.requestedAt}
         renderItem={(e) => <IdentityRow entry={e} running={props.running} onMark={props.onMark} />}
       />
-    </div>
+    </Stack>
   );
 }

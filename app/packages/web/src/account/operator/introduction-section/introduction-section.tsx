@@ -9,6 +9,7 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { keepTogether, withUnit } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./introduction-section.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -119,7 +120,7 @@ function Figures(props: { figures: IntroductionFigures }) {
           }
         />
       </GroupedList>
-      <MoreHelp className="mt-3" more={keepTogether(t("figures.help", { min: f.minAccounts }))}>
+      <MoreHelp more={keepTogether(t("figures.help", { min: f.minAccounts }))}>
         {keepTogether(
           t("figures.counted", {
             days: f.windowDays,
@@ -140,16 +141,18 @@ export function IntroductionSection(props: { api: string; token: Token }) {
   const { api, token } = props;
   const load = useCallback((t: string) => loadIntroduction(api, t), [api]);
   return (
-    <section aria-label={t("layer.label")} className="@container flex flex-col gap-3">
-      <LoadFrame
-        queryKey={["account", "operator", "introduction"]}
-        token={token}
-        load={load}
-        loadingText={t("loading")}
-        loadingStatus={<p role="status">{t("loading")}</p>}
-      >
-        {(figures: IntroductionFigures) => <Figures figures={figures} />}
-      </LoadFrame>
+    <section aria-label={t("layer.label")} className="@container">
+      <Stack>
+        <LoadFrame
+          queryKey={["account", "operator", "introduction"]}
+          token={token}
+          load={load}
+          loadingText={t("loading")}
+          loadingStatus={<p role="status">{t("loading")}</p>}
+        >
+          {(figures: IntroductionFigures) => <Figures figures={figures} />}
+        </LoadFrame>
+      </Stack>
     </section>
   );
 }

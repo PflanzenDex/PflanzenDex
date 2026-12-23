@@ -34,6 +34,13 @@ describe("US-QS-32 ObjectRow: the name wraps to two lines, the meta wraps too (S
     expect(name.className).not.toMatch(/\bline-clamp-1\b/);
   });
 
+  it("US-QS-15 · SG-TYPE-05 the clamp is off in a name column under 7 rem, so a name is not cut at 200 % text", () => {
+    render(wrap(<ObjectRow to="/plant/s1" title="Echte Aloe – Zweiter Ableger" />));
+    const name = screen.getByText("Echte Aloe – Zweiter Ableger");
+    expect(name.className.split(" ")).toContain("@max-[7rem]:line-clamp-none");
+    expect(name.parentElement?.className.split(" ")).toContain("@container");
+  });
+
   it("US-QS-32 the name hyphenates at German syllables, so a long word breaks as 'Schmetterlings-orchidee' (issue 2366)", () => {
     render(wrap(<ObjectRow to="/plant/s1" title="Schmetterlingsorchidee" meta="Phalaenopsis" />));
     const name = screen.getByText("Schmetterlingsorchidee");

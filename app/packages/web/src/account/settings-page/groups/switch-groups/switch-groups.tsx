@@ -16,6 +16,8 @@ import { Banner } from "@/shared/patterns/states/banner/banner";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { OCCASION_TEXT, visibleOccasions } from "../../../settings-fields/settings-fields";
 import type { ProfileSaver } from "../profile-saver";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -42,8 +44,7 @@ function useSwitchSave(saver: ProfileSaver, onSaved?: (profile: AccountProfile) 
   return { change, errorOf, error: failed?.error ?? null };
 }
 function Feedback(props: { error: ApiError | null }) {
-  if (props.error) return <Banner variant="error">{refusalText(props.error)}</Banner>;
-  return null;
+  return props.error ? <Banner variant="error">{refusalText(props.error)}</Banner> : null;
 }
 
 const OCCASION_HELP: Record<Occasion, string> = {
@@ -118,7 +119,7 @@ export function PrivacyGroup({ saver }: { saver: ProfileSaver }) {
   ];
   return (
     <NetworkSlot>
-      <div className="flex min-w-0 flex-col gap-4">
+      <PageSections>
         <GroupedList>
           {rows.map((r) => (
             <SwitchRow
@@ -137,7 +138,7 @@ export function PrivacyGroup({ saver }: { saver: ProfileSaver }) {
         <GroupedList>
           <GroupedRow to={friendsPageAddress("sharing")} title={t("privacy.sharing")} />
         </GroupedList>
-      </div>
+      </PageSections>
     </NetworkSlot>
   );
 }
@@ -149,15 +150,14 @@ const CHOICES: readonly Choice<KeyboardShortcutMode>[] = [
 ];
 
 /**
- * Group "Tastenkürzel" (US-QS-11): one choice of three. Einzeltasten (the starting value), Alt and Umschalt with the key,
- * or none. The choice saves at once and takes effect at once; the help says that all of it is also reachable with
- * buttons.
+ * Group "Tastenkürzel" (US-QS-11): one choice of three, Einzeltasten (the starting value), Alt and Umschalt with the key,
+ * or none. It saves and takes effect at once; the help says that all of it is also reachable with buttons.
  */
 export function ShortcutsGroup({ saver }: { saver: ProfileSaver }) {
   const shortcuts = useShortcuts();
   const { error, change } = useSwitchSave(saver, (p) => shortcuts.setMode(p.keyboardShortcuts));
   return (
-    <div className="flex flex-col gap-1">
+    <TextPair>
       <ChoiceRow
         name="keyboardShortcuts"
         label={t("shortcuts.label")}
@@ -168,7 +168,7 @@ export function ShortcutsGroup({ saver }: { saver: ProfileSaver }) {
         onPick={(keyboardShortcuts) => void change("keyboardShortcuts", { keyboardShortcuts })}
       />
       <Feedback error={error} />
-    </div>
+    </TextPair>
   );
 }
 
@@ -184,7 +184,7 @@ const MOTION_CHOICES: readonly Choice<MotionSetting>[] = [
 export function MotionGroup({ saver }: { saver: ProfileSaver }) {
   const { error, change } = useSwitchSave(saver, (p) => applyMotion(p.motion));
   return (
-    <div className="flex flex-col gap-1">
+    <TextPair>
       <ChoiceRow
         name="motion"
         label={t("motion.label")}
@@ -195,6 +195,6 @@ export function MotionGroup({ saver }: { saver: ProfileSaver }) {
         onPick={(motion) => void change("motion", { motion })}
       />
       <Feedback error={error} />
-    </div>
+    </TextPair>
   );
 }

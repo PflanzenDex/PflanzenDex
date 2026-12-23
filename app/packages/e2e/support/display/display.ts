@@ -1,20 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { TestAccount } from "../account";
-import { SCREENS } from "./one-screen/register";
 
 // Helpers for the adaptable display checks (US-QS-12), measured in the real browser.
-/**
- * The views every account can open, derived from the register of the one-screen gate (issue 1137): destinations that need
- * no click and no query and are routes of their own (the role-bound review and operator views and the lock pages are not).
- */
-export const VIEWS: readonly string[] = SCREENS.filter(
-  (s) =>
-    s.account === "test2" &&
-    !s.steps &&
-    !s.path.includes("?") &&
-    !s.route &&
-    !s.path.startsWith("/review"),
-).map((s) => s.path);
+export { VIEWS } from "./views";
 
 /** WCAG 1.4.12: the text spacing a user may set. */
 export const TEXT_SPACING_CSS = `

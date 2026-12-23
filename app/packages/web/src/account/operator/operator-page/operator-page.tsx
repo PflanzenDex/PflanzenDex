@@ -15,6 +15,7 @@ import { LayerNotice } from "./layer-notice/layer-notice";
 import { OPERATOR_KEY, useOperatorActions, type Actions, type Token } from "./operator-actions";
 import { useOperatorUndo, type OperatorUndo } from "./use-operator-undo";
 import table from "./operator-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 const count = plurals(table);
@@ -67,7 +68,7 @@ function CodesSheet(props: { api: string; token: Token; actions: Actions; undo: 
   const { actions } = props;
   return (
     <LayerSheet id="einladungscodes" title={ui("codes.title")}>
-      <div className="flex flex-col gap-3">
+      <Stack>
         <LayerNotice notice={actions.notice} scope="codes" />
         <InvitationsArea
           api={props.api}
@@ -77,7 +78,7 @@ function CodesSheet(props: { api: string; token: Token; actions: Actions; undo: 
           undo={props.undo}
           onCreate={actions.create}
         />
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }

@@ -13,3 +13,14 @@ export function quietFrom(key: string): void {
 export function takeQuiet(key: string): boolean {
   return quiet.delete(key);
 }
+
+/**
+ * History state of a view change whose result the live region already says, such as the page of a new plant after its save
+ * (US-QS-10, SG-FEED-04): the focus still moves to the heading, but no title is said over the words of the save.
+ */
+export const RESULT_SAID = { resultSaid: true } as const;
+
+/** The arrival is a push that brings its own words; a Back or Forward onto the entry says the title again (US-QS-09). */
+export function saidAlready(state: unknown, type: string): boolean {
+  return type === "PUSH" && (state as { resultSaid?: boolean } | null)?.resultSaid === true;
+}

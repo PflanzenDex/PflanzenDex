@@ -24,6 +24,7 @@ import { controlValue } from "../groups/switch-groups/control-value";
 import { KeeperStyleSection } from "../keeper-style/keeper-style";
 import { loadKeeperStyle } from "../keeper-style/keeper-style-api";
 import table from "../settings-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -59,10 +60,10 @@ export type Layers = Record<
 /** The layer "Bedienung": the shortcuts only where there is a keyboard (Q16, SG-SYS-05), the motion everywhere. */
 function ControlBody(props: { saver: ProfileSaver; keyboard: boolean }) {
   return (
-    <div className="flex flex-col gap-3">
+    <Stack>
       {props.keyboard ? <ShortcutsGroup saver={props.saver} /> : null}
       <MotionGroup saver={props.saver} />
-    </div>
+    </Stack>
   );
 }
 
