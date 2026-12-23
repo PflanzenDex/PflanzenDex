@@ -13,6 +13,9 @@ import {
 } from "@pflanzendex/core";
 import table from "./milestones.de.json";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const ui = texts(table);
 
@@ -47,30 +50,32 @@ export function MilestonesOpener(props: {
 function Open(props: { milestone: Milestone }) {
   const m = props.milestone;
   return (
-    <div className="grid gap-1 rounded-lg border p-3">
-      <span className="font-semibold">{label(m)}</span>
-      <div
-        role="progressbar"
-        aria-label={ui("progressOf", { name: label(m) })}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round((m.current / m.target) * 100)}
-        className="h-2 overflow-hidden rounded bg-muted"
-      >
-        <span
-          className="block h-full w-[calc(var(--value)*1%)] bg-primary"
-          style={{ "--value": (m.current / m.target) * 100 } as CSSProperties}
-        />
-      </div>
-      <span>
-        {ui("remainingLead", { remaining: m.remaining })}{" "}
-        {m.missing.map((s, i) => (
-          <Fragment key={s.latin}>
-            {i > 0 ? ", " : null}
-            <SpeciesNameInline scientific={s.latin} german={s.german} />
-          </Fragment>
-        ))}
-      </span>
+    <div className="rounded-lg border p-3">
+      <TextPair>
+        <span className="font-semibold">{label(m)}</span>
+        <div
+          role="progressbar"
+          aria-label={ui("progressOf", { name: label(m) })}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round((m.current / m.target) * 100)}
+          className="h-2 overflow-hidden rounded bg-muted"
+        >
+          <span
+            className="block h-full w-[calc(var(--value)*1%)] bg-primary"
+            style={{ "--value": (m.current / m.target) * 100 } as CSSProperties}
+          />
+        </div>
+        <span>
+          {ui("remainingLead", { remaining: m.remaining })}{" "}
+          {m.missing.map((s, i) => (
+            <Fragment key={s.latin}>
+              {i > 0 ? ", " : null}
+              <SpeciesNameInline scientific={s.latin} german={s.german} />
+            </Fragment>
+          ))}
+        </span>
+      </TextPair>
     </div>
   );
 }
@@ -87,36 +92,44 @@ export function Milestones(props: {
   if (!props.tree) return <p className="text-sm">{ui("needTree")}</p>;
   const { open, reached } = overviewOf(props.caught, props.tree);
   return (
-    <section aria-label={ui("sectionLabel")} className="grid gap-3">
-      {open.length > 0 ? (
-        <ScrollEntries
-          items={open}
-          pageSize={PAGE_SIZE}
-          label={ui("openList")}
-          getKey={(m) => m.id}
-          renderItem={(m) => <Open milestone={m} />}
-        />
-      ) : (
-        <p>{ui("none")}</p>
-      )}
-      {reached.length > 0 && (
-        <details>
-          <DisclosureSummary>
-            {reached.length === 1 ? ui("reachedOne") : ui("reachedMany", { count: reached.length })}
-          </DisclosureSummary>
-          <ul className="grid gap-1 pt-2">
-            {reached.map((m) => (
-              // The date is the trailing value of its row, in the form of the keeper's dates (US-QS-32, SG-FMT-01).
-              <li key={m.id} className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0">{label(m)}</span>
-                {m.reachedOn && (
-                  <span className="shrink-0 tabular-nums">{dateText(m.reachedOn)}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+    <section aria-label={ui("sectionLabel")}>
+      <Stack>
+        {open.length > 0 ? (
+          <ScrollEntries
+            items={open}
+            pageSize={PAGE_SIZE}
+            label={ui("openList")}
+            getKey={(m) => m.id}
+            renderItem={(m) => <Open milestone={m} />}
+          />
+        ) : (
+          <p>{ui("none")}</p>
+        )}
+        {reached.length > 0 && (
+          <details>
+            <DisclosureSummary>
+              {reached.length === 1
+                ? ui("reachedOne")
+                : ui("reachedMany", { count: reached.length })}
+            </DisclosureSummary>
+            <div className="pt-2">
+              <TextPair as="ul">
+                {reached.map((m) => (
+                  // The date is the trailing value of its row, in the form of the keeper's dates (US-QS-32, SG-FMT-01).
+                  <li key={m.id}>
+                    <ControlRow nowrap justify="split" align="baseline">
+                      <span className="min-w-0">{label(m)}</span>
+                      {m.reachedOn && (
+                        <span className="shrink-0 tabular-nums">{dateText(m.reachedOn)}</span>
+                      )}
+                    </ControlRow>
+                  </li>
+                ))}
+              </TextPair>
+            </div>
+          </details>
+        )}
+      </Stack>
     </section>
   );
 }

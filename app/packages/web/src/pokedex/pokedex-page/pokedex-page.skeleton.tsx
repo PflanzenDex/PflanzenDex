@@ -1,6 +1,9 @@
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 /**
  * Placeholder with the layout of the species page on a phone: the row of search and "Filter", then a page of object rows in
@@ -8,12 +11,14 @@ import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-ro
  */
 export function PokedexPageSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-end gap-2">
-        <Skeleton className="h-11 min-w-0 flex-1" />
-        <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
-      </div>
-      <ObjectRowsSkeleton rows={4} />
+    <SkeletonGroup label={label} className="min-w-0">
+      <Stack dense>
+        <ControlRow nowrap align="bottom">
+          <Skeleton className="h-11 min-w-0 flex-1" />
+          <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
+        </ControlRow>
+        <ObjectRowsSkeleton rows={4} />
+      </Stack>
     </SkeletonGroup>
   );
 }
@@ -34,21 +39,21 @@ function BarSkeleton() {
  */
 export function ProgressSkeleton({ label, openers }: { label: string; openers: number }) {
   return (
-    <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-      <div
-        aria-hidden="true"
-        data-skeleton="rank-card"
-        className="mb-3 grid gap-1 rounded-lg border p-3"
-      >
-        <SkeletonLine loadingLine className="w-1/3 text-base font-semibold" />
-        <SkeletonLine className="w-2/3" />
-        <BarSkeleton />
-        <SkeletonLine className="w-1/2" />
-        <SkeletonLine className="w-3/5" />
-      </div>
-      {Array.from({ length: openers }, (_, i) => (
-        <Skeleton key={i} data-skeleton="opener" className="h-11 w-full rounded-full" />
-      ))}
+    <SkeletonGroup label={label} className="min-w-0">
+      <Stack>
+        <div aria-hidden="true" data-skeleton="rank-card" className="rounded-lg border p-3">
+          <TextPair>
+            <SkeletonLine loadingLine className="w-1/3 text-base font-semibold" />
+            <SkeletonLine className="w-2/3" />
+            <BarSkeleton />
+            <SkeletonLine className="w-1/2" />
+            <SkeletonLine className="w-3/5" />
+          </TextPair>
+        </div>
+        {Array.from({ length: openers }, (_, i) => (
+          <Skeleton key={i} data-skeleton="opener" className="h-11 w-full rounded-full" />
+        ))}
+      </Stack>
     </SkeletonGroup>
   );
 }
@@ -59,22 +64,24 @@ export function ProgressSkeleton({ label, openers }: { label: string; openers: n
  */
 export function MilestonesSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="grid min-w-0 gap-3">
-      <div className="flex min-w-0 flex-col gap-2">
+    <SkeletonGroup label={label} className="min-w-0">
+      <Stack dense>
         {[0, 1].map((i) => (
           <div
             key={i}
             aria-hidden="true"
             data-skeleton="milestone"
-            className="grid gap-1 rounded-lg border p-3"
+            className="rounded-lg border p-3"
           >
-            <SkeletonLine loadingLine={i === 0} className="w-2/3 font-semibold" />
-            <BarSkeleton />
-            <SkeletonLine className="w-full" />
-            <SkeletonLine className="w-1/2" />
+            <TextPair>
+              <SkeletonLine loadingLine={i === 0} className="w-2/3 font-semibold" />
+              <BarSkeleton />
+              <SkeletonLine className="w-full" />
+              <SkeletonLine className="w-1/2" />
+            </TextPair>
           </div>
         ))}
-      </div>
+      </Stack>
     </SkeletonGroup>
   );
 }
