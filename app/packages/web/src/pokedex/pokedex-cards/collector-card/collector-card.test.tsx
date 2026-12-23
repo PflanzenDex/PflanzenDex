@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { CollectorCard as Card } from "@pflanzendex/core";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -45,6 +45,11 @@ const card = (extra: Partial<Card> = {}): Card => ({
   appRarity: null,
   ...extra,
 });
+/** A caught card: only a caught card shows its photo on the front (US-POK-01). */
+const CAUGHT = {
+  state: "caught",
+  caughtDate: { date: "2026-03-12", source: "caught_at" },
+} as const;
 /** The card in a router: "Mehr" pushes a page, so the card needs the address (US-QS-32). */
 const ui = (c: Card) => (
   <MemoryRouter>
@@ -161,18 +166,46 @@ describe("US-POK-01 collector card", () => {
     expect(sheet.getByText("Keine Beschreibung vorhanden.")).toBeTruthy();
   });
 
-  it("US-POK-01 links the image from its source, with the license in the credit under it", () => {
-    show(card());
+  it("US-POK-01 a caught card links the image from its source, with the license in the credit under it", () => {
+    show(card(CAUGHT));
     expect(screen.getByRole("img").getAttribute("src")).toBe("https://upload.example/ficus.jpg");
     const link = screen.getByRole("link", { name: /^Bild: Wikipedia/ });
     expect(link.getAttribute("href")).toBe("https://de.wikipedia.org/wiki/Ficus_benjamina");
     expect(link.textContent).toContain("CC BY-SA");
   });
 
-  it("US-POK-01 without an image the drawn placeholder stands in and without source there is no link on the front", () => {
-    show(card({ imageUrl: null, sourceUrl: null }));
+  it("US-POK-01 an uncaught card shows the family silhouette instead of the photo, with no image, credit or link on its front", () => {
+    const { container } = show(card({ family: "Cactaceae" }));
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
+    expect(figureOf(container).querySelector("figcaption")).toBeNull();
+    const silhouette = boxOf(container).querySelector("[data-motif]") as HTMLElement;
+    expect(silhouette.getAttribute("data-motif")).toBe("cactus");
+    expect(silhouette.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText(/noch nicht gefangen/)).toBeTruthy();
+  });
+
+  it("US-POK-01 a caught card without a picture, or with one that fails to load, shows the family silhouette", () => {
+    const { container } = show(card({ ...CAUGHT, family: "Araceae", imageUrl: null }));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(boxOf(container).querySelector("[data-motif]")?.getAttribute("data-motif")).toBe("arum");
+    cleanup();
+    const failed = show(card({ ...CAUGHT, family: "Arecaceae" }));
+    fireEvent.error(screen.getByRole("img"));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(boxOf(failed.container).querySelector("[data-motif]")?.getAttribute("data-motif")).toBe(
+      "palm",
+    );
+  });
+
+  it("US-POK-01 an unlisted family and an unknown family show the sprout", () => {
+    for (const family of ["Moraceae", null]) {
+      const { container } = show(card({ family }));
+      expect(boxOf(container).querySelector("[data-motif]")?.getAttribute("data-motif")).toBe(
+        "sprout",
+      );
+      cleanup();
+    }
   });
 
   it("US-POK-01 a species-poor genus gets the badge in the details, a caught one also the rarity frame on the card", () => {
@@ -281,7 +314,7 @@ describe("US-QS-06 sources and licenses on the collector card (FR-POK-07)", () =
   });
 
   it("US-QS-06 a Wikipedia image without a known source link also names source and license", () => {
-    show(card({ summary: null, sourceUrl: null }));
+    show(card({ ...CAUGHT, summary: null, sourceUrl: null }));
     expect(screen.getByText("Bild: Wikipedia (CC BY-SA), Link unbekannt")).toBeTruthy();
   });
 
@@ -479,7 +512,7 @@ const boxOf = (container: HTMLElement) => figureOf(container).firstElementChild 
 
 describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 box (F-0133)", () => {
   it("US-QS-32 · SG-PHOTO-01 a card with a picture shows it in the shared 4:3 box, not as a 128 px strip", () => {
-    const { container } = show(card());
+    const { container } = show(card(CAUGHT));
     const img = screen.getByRole("img", { name: "Bild von Ficus benjamina" });
     expect(img.getAttribute("src")).toBe("https://upload.example/ficus.jpg");
     expect(boxOf(container).className).toContain("aspect-[4/3]");
@@ -487,7 +520,7 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
     expect(container.innerHTML).not.toContain("h-32");
   });
 
-  it("US-QS-32 · SG-PHOTO-02 a card without a picture keeps the same 4:3 box with the drawn placeholder, no emoji", () => {
+  it("US-QS-32 · SG-PHOTO-02 a card without a picture keeps the same 4:3 box with the drawn silhouette, no emoji", () => {
     const { container } = show(card({ imageUrl: null, sourceUrl: null }));
     expect(container.querySelector("img")).toBeNull();
     expect(boxOf(container).className).toContain("aspect-[4/3]");
@@ -512,13 +545,12 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
     expect(boxOf(container).className).not.toContain("mx-auto");
   });
 
-  it("US-QS-32 · Q-91 an uncaught card keeps its picture in grey, a caught one shows it in colour", () => {
+  it("US-POK-01 no picture is shown in grey: an uncaught card has no photo, a caught one shows it in colour", () => {
     const { container, rerender } = show(card());
-    expect(figureOf(container).parentElement?.className).toContain("[&_img]:grayscale");
-    rerender(
-      ui(card({ state: "caught", caughtDate: { date: "2026-03-05", source: "caught_at" } })),
-    );
-    expect(figureOf(container).parentElement?.className ?? "").not.toContain("grayscale");
+    expect(container.innerHTML).not.toContain("grayscale");
+    rerender(ui(card(CAUGHT)));
+    expect(screen.getByRole("img")).toBeTruthy();
+    expect(container.innerHTML).not.toContain("grayscale");
   });
 
   it("US-QS-32 · SG-TYPE-04 the catch badge may wrap inside the card at large text (no nowrap, never wider than the card)", () => {
@@ -531,7 +563,7 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
 
 describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the picture (F-0135)", () => {
   it("US-QS-32 · SG-PHOTO-03 the credit is the caption right after the box, before the number, and its link leads to the Wikipedia page", () => {
-    const { container } = show(card());
+    const { container } = show(card(CAUGHT));
     const caption = figureOf(container).querySelector("figcaption") as HTMLElement;
     expect(caption.textContent).toBe("Bild: Wikipedia (CC BY-SA)");
     expect(caption.previousElementSibling).toBe(boxOf(container));
@@ -544,13 +576,13 @@ describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the pic
   });
 
   it("US-QS-32 · SG-TOUCH-01 the credit link is a 44 px target", () => {
-    const { container } = show(card());
+    const { container } = show(card(CAUGHT));
     const link = figureOf(container).querySelector("figcaption a") as HTMLElement;
     expect(link.className).toContain("min-h-11");
   });
 
   it("US-QS-32 · SG-PHOTO-03 a picture without a known page names source and license under it, without a link", () => {
-    const { container } = show(card({ sourceUrl: null }));
+    const { container } = show(card({ ...CAUGHT, sourceUrl: null }));
     expect(figureOf(container).querySelector("figcaption")?.textContent).toBe(
       "Bild: Wikipedia (CC BY-SA), Link unbekannt",
     );
@@ -558,8 +590,37 @@ describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the pic
   });
 
   it("US-QS-32 · SG-PHOTO-03 a card without a picture has no picture credit, because there is no outside picture to credit", () => {
-    const { container } = show(card({ imageUrl: null }));
+    const { container } = show(card({ ...CAUGHT, imageUrl: null }));
     expect(figureOf(container).querySelector("figcaption")).toBeNull();
+  });
+});
+
+describe("US-POK-01 the page of 'Mehr' shows the photo of an uncaught card", () => {
+  const details = (c: Card) => render(<CollectorDetails card={c} />);
+
+  it("US-POK-01 an uncaught card with a Wikipedia picture shows it in colour with its credit directly under it", () => {
+    const { container } = details(card());
+    const img = screen.getByRole("img", { name: "Bild von Ficus benjamina" });
+    expect(img.getAttribute("src")).toBe("https://upload.example/ficus.jpg");
+    const caption = figureOf(container).querySelector("figcaption") as HTMLElement;
+    expect(caption.textContent).toBe("Bild: Wikipedia (CC BY-SA)");
+    expect(caption.previousElementSibling).toBe(boxOf(container));
+    expect(caption.querySelector("a")?.getAttribute("href")).toBe(
+      "https://de.wikipedia.org/wiki/Ficus_benjamina",
+    );
+    expect(container.innerHTML).not.toContain("grayscale");
+  });
+
+  it("US-POK-01 an uncaught card without a picture has no picture and no picture credit on the page", () => {
+    const { container } = details(card({ imageUrl: null }));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(figureOf(container)).toBeNull();
+  });
+
+  it("US-POK-01 a caught card has no picture on the page, its front shows it", () => {
+    const { container } = details(card(CAUGHT));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(figureOf(container)).toBeNull();
   });
 });
 
