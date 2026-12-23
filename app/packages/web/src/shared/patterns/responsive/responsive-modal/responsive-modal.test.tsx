@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type RefObject } from "react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { useInLayer } from "@/shared/ui/layer-scope";
 import { ResponsiveModal } from "./responsive-modal";
@@ -20,12 +20,13 @@ function Counter() {
   return <button onClick={() => setN(n + 1)}>Zähler {n}</button>;
 }
 
-function Example() {
+function Example(props: { onExited?: () => void }) {
   return (
     <ResponsiveModal
       trigger={<button>Öffnen</button>}
       title="Pflanze bearbeiten"
       description="Ändere die Angaben"
+      {...(props.onExited ? { onExited: props.onExited } : {})}
     >
       <Counter />
     </ResponsiveModal>
@@ -127,6 +128,64 @@ describe("ResponsiveModal (US-QS-07, DS-23)", () => {
     await screen.findByRole("dialog");
     await userEvent.keyboard("{Escape}");
     expect(document.activeElement).toBe(trigger);
+  });
+});
+
+describe("US-QS-15 · F7 onExited runs once after each close, never at the mount", () => {
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-15 · F7 a modal mounted closed does not call onExited; after one open and close it is called once (%s)",
+    async (_kind, width) => {
+      setViewportWidth(width);
+      const onExited = vi.fn();
+      render(<Example onExited={onExited} />);
+      await act(async () => undefined);
+      expect(onExited).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+      await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });
+      expect(onExited).not.toHaveBeenCalled();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await act(async () => undefined);
+      expect(onExited).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-15 · F7 a close before the container has mounted calls onExited once (%s)",
+    async (_kind, width) => {
+      setViewportWidth(width);
+      const onExited = vi.fn();
+      const controlled = (open: boolean) => (
+        <ResponsiveModal title="Filter" open={open} onExited={onExited}>
+          <button>Anwenden</button>
+        </ResponsiveModal>
+      );
+      // The code of the container is still loading when the modal opens and closes: no container has mounted yet.
+      const { rerender } = render(controlled(false));
+      rerender(controlled(true));
+      rerender(controlled(false));
+      await act(async () => undefined);
+      await act(async () => undefined);
+      expect(onExited).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("US-QS-15 · F7 a viewport switch while open is no close: onExited waits for the close", async () => {
+    setViewportWidth(360);
+    const onExited = vi.fn();
+    render(<Example onExited={onExited} />);
+    await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });
+    act(() => setViewportWidth(1024));
+    await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });
+    await act(async () => undefined);
+    expect(onExited).not.toHaveBeenCalled();
   });
 });
 
