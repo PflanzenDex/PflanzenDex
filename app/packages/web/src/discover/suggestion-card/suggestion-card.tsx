@@ -6,6 +6,9 @@ import { CardFacts } from "@/shared/patterns/display/card/card-facts/card-facts"
 import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
 import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { cn } from "@/shared/lib/utils";
+import { LINE_HIT } from "@/shared/feedback/line-hit";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { WikipediaSource } from "@/pokedex";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -36,7 +39,7 @@ function Picture({ s }: { s: Suggestion }) {
             label={t("card.pictureCredit")}
             sourceUrl={s.sourceUrl}
             shown
-            className="-my-3 inline-flex min-h-11 items-center text-muted-foreground"
+            className={cn(LINE_HIT, "inline-flex min-h-11 items-center text-muted-foreground")}
           />
         ) : undefined
       }
@@ -77,42 +80,44 @@ export function SuggestionCard(props: {
     <article
       aria-labelledby={titleId}
       className={cn(
-        "mx-auto flex w-full min-w-0 max-w-md touch-pan-y flex-col gap-2 break-words",
+        "mx-auto w-full min-w-0 max-w-md touch-pan-y break-words",
         "rounded-card border border-border bg-card p-3 text-card-foreground",
         // The content sets the height: no size container, so the chips and the text lie inside the card (issue F2, 360 x 640).
         fill ? "min-h-[15.5rem] flex-none" : "flex-none",
       )}
     >
-      <Picture s={s} />
-      {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-2">
-        <div className="min-w-0 flex-[1_1_12rem]">
-          <h2
-            id={titleId}
-            ref={props.titleRef}
-            tabIndex={-1}
-            className="m-0 scroll-mb-24 text-base font-semibold"
-          >
-            {s.species}
-          </h2>
-          <p className="m-0 text-base">{s.germanName ?? t("card.germanNameUnknown")}</p>
-        </div>
-        {props.preview ? (
-          <MoreButton name={s.species} />
-        ) : (
-          <MoreButton
-            name={s.species}
-            onClick={(event) => {
-              // A tap does not focus a button in every browser (Safari): the focus is on this button when the page opens, so
-              // Back returns it here (RouteFocus, SG-NAV-08).
-              event.currentTarget.focus();
-              props.onMore?.();
-              openPage("discover", "card", s.species);
-            }}
-          />
-        )}
-      </div>
-      <CardFacts lightZone={s.lightZone} difficulty={s.difficulty} />
+      <Stack dense>
+        <Picture s={s} />
+        {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
+        <ControlRow justify="split" align="top">
+          <div className="min-w-0 flex-[1_1_12rem]">
+            <h2
+              id={titleId}
+              ref={props.titleRef}
+              tabIndex={-1}
+              className="m-0 scroll-mb-24 text-base font-semibold"
+            >
+              {s.species}
+            </h2>
+            <p className="m-0 text-base">{s.germanName ?? t("card.germanNameUnknown")}</p>
+          </div>
+          {props.preview ? (
+            <MoreButton name={s.species} />
+          ) : (
+            <MoreButton
+              name={s.species}
+              onClick={(event) => {
+                // A tap does not focus a button in every browser (Safari): the focus is on this button when the page opens,
+                // so Back returns it here (RouteFocus, SG-NAV-08).
+                event.currentTarget.focus();
+                props.onMore?.();
+                openPage("discover", "card", s.species);
+              }}
+            />
+          )}
+        </ControlRow>
+        <CardFacts lightZone={s.lightZone} difficulty={s.difficulty} />
+      </Stack>
     </article>
   );
 }

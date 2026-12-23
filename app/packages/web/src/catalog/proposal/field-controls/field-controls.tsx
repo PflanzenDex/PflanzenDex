@@ -26,11 +26,11 @@ type Base = {
   required?: boolean;
   /** An optional field says "(optional)" after its label (SG-FORM-01, F-0245). */
   optional?: boolean;
-  /** Spans both columns from `md` up. */
+  /** Spans both columns of the form. */
   wide?: boolean;
 };
 
-const item = (wide?: boolean) => cn(wide && "md:col-span-2");
+const item = (wide?: boolean) => cn(wide && "@md:col-span-2");
 
 /** One labelled text field of the proposal form with its help and message (DS-47). */
 export function TextField(props: Base & Omit<InputProps, "name" | "value" | "onChange" | "ref">) {

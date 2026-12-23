@@ -73,7 +73,6 @@ export function ProfileTabs({ species }: { species: Species }) {
   return (
     <Tabs
       className="flex min-w-0 flex-col"
-      panelClassName="mt-1"
       wrap
       label={t("tabs.label")}
       tabs={[
