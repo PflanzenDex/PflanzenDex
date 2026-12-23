@@ -32,7 +32,7 @@ while it is missing, empty or malformed (US-DEV-05); this comment alone counts a
 - [ ] Input validated, no secrets in code, access and tenant isolation checked (P-04)
 - [ ] Module boundaries respected, no magic strings
 - [ ] View, flow or control changed? Tested keyboard-only and with axe (FR-QG-10 item 11, US-QG-02: keyboard, focus, axe only): say here how (Tab path, focus visible, Escape), and `make a11y-routes` shows no new finding (FR-QG-24, US-QS-08 to US-QS-12, playbook `accessibility-check`)
-- [ ] `feat:`/`fix:` PR: a new fragment `app/packages/web/src/news/unreleased/<issue>-<slug>.json` with a short German `line` ("Neu in dieser Version"), or `[skip-changelog]` in the title/description for internal changes (QG-U3). Never edit `news.de.json`: the release moves the lines there.
+- [ ] `feat:`/`fix:` PR: a new fragment `app/packages/web/src/news/unreleased/<issue>-<slug>.json` with a German `title`, one German sentence as `line`, `area` and `kind` ("Neu in dieser Version"), or `[skip-changelog]` in the title/description for internal changes (QG-U3). Never edit `news.de.json`: the release moves the lines there.
 - [ ] Spec status and counters in `docs/specs/product/readme.md` updated in this PR
 - [ ] New API routes and core operations named in `docs/guides/reference/app.md`, new shared UI components in the inventory of `docs/guides/reference/design-system.md` (`make reference-check`, US-QG-10)
 - [ ] This PR fixes a failure that a gate or check caught? Then the Evidence of the principle it guards gets a line `Caught: YYYY-MM-DD, PR #<n>, <what it caught>` in this PR (US-QG-06, `docs/guides/principles/readme.md`)
