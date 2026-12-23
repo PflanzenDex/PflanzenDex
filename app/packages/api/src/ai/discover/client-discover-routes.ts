@@ -22,9 +22,11 @@ const bad = (field: string) =>
 
 /**
  * Discover for the AI client (US-ENT-08, AI token): `GET /mcp/discover/suggestions?timeZone=&deck=&zone=` returns the
- * deck of the view (read right); with `limit` (1 to 10) or `cursor` it returns one page of the day's stream instead
- * (US-ENT-12), with the same checks; `POST /mcp/discover/decisions` `{species, decision, timeZone}` is "Yes"/"No"/"Later":
- * with the right "write" it runs `discover.decide` at once, with "create drafts" it arrives as a draft (KI-R3, KI-R8).
+ * deck of the view (read right); with `limit` (1 to 10) or `hold` (the Latin names of the held cards, repeated) it
+ * returns one page of the stack instead (US-ENT-12), with the same checks; `POST /mcp/discover/decisions`
+ * `{species, decision, timeZone}` is "Yes"/"No"/"Later": with the right "write" it runs `discover.decide` at once (a
+ * "Later" stores the postponement), with "create drafts" a Yes or No arrives as a draft and a Later writes nothing
+ * (KI-R3, KI-R8).
  */
 export function clientDiscoverRoutes(
   guard: ClientGuardOptions,
@@ -38,7 +40,7 @@ export function clientDiscoverRoutes(
     const stream = streamRequestOf({
       deck: c.req.query("deck"),
       limit: c.req.query("limit"),
-      cursor: c.req.query("cursor"),
+      hold: c.req.queries("hold"),
     });
     const deck = Number(c.req.query("deck") ?? "1");
     const zoneQuery = c.req.query("zone");

@@ -45,10 +45,13 @@ const cards = async (sub: string) => {
 };
 const species = async (sub: string) => (await cards(sub)).map((s) => s.species);
 
+// The first deck of two loads is compared over the whole catalog: a parallel shared file that inserts a taxon in between
+// would change it, so this file takes the taxon lock exclusively (see `holdTaxonLock`); the hook may wait for the others.
+const TAXON_LOCK_WAIT_MS = 300_000;
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
-  releaseTaxa = await holdTaxonLock(admin);
+  releaseTaxa = await holdTaxonLock(admin, "exclusive");
   await migrate(pool);
   app = createApp({ reviewer: verifier, pool });
   for (const latinName of [wished, open])
@@ -57,7 +60,7 @@ beforeAll(async () => {
        values ($1, 'resolved', $1, $2, 'Testaceae', 'ent1', now())`,
       [latinName, genus],
     );
-});
+}, TAXON_LOCK_WAIT_MS);
 afterAll(async () => {
   try {
     await admin.query("delete from taxon where genus = $1", [genus]);
@@ -195,11 +198,11 @@ describe("US-ENT-04 decisions through the API", () => {
     expect(await species(keeper)).not.toContain(target);
   });
 
-  it("US-ENT-04 No keeps the species as a discarded wish, Later writes nothing", async () => {
+  it("US-ENT-04 No keeps the species as a discarded wish; Later writes no wish, only a postponement (US-ENT-12)", async () => {
     const no = await decideAs(keeper, { species: `${genus} offen`, decision: "no" });
     expect(await no.json()).toEqual({ decision: "no", saved: true });
     const skip = await decideAs(keeper, { species: later, decision: "later" });
-    expect(await skip.json()).toEqual({ decision: "later", saved: false });
+    expect(await skip.json()).toEqual({ decision: "later", saved: true });
     const names = (await wishesOf(keeper)).rows.map((r) => [r.name, r.status]);
     expect(names).toContainEqual([`${genus} offen`, "discarded"]);
     expect(names.map(([n]) => n)).not.toContain(later);

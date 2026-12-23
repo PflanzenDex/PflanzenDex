@@ -7,23 +7,22 @@ export {
   candidatesFor,
   candidatesOf,
   deckOf,
-  decodeCursor,
-  encodeCursor,
   STREAM_DEFAULT_LIMIT,
+  STREAM_HOLD_MAX,
+  STREAM_HOLD_NAME_MAX,
   STREAM_MAX_LIMIT,
   streamRequestOf,
   suggestions,
   suggestionStream,
 } from "./suggestions";
 export type {
-  DecidedToday,
-  StreamCursor,
   StreamDependencies,
   StreamOptions,
   StreamQuery,
   StreamRequest,
   SuggestionPage,
 } from "./suggestions";
+export type { Postponement, PostponementStore } from "./postponement";
 export { discoverDecide, discoverDecideSchema, discoverUndo, discoverUndoSchema } from "./decide";
 export type {
   DecideDependencies,

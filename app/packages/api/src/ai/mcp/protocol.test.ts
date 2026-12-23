@@ -147,18 +147,21 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
     expect(() => toolRight({ ...tool("get_session"), operation: "manage_connections" })).toThrow();
   });
 
-  it("US-ENT-08 get_discover_suggestions takes the optional limit and cursor; timeZone stays the only required argument", () => {
+  it("US-ENT-08 get_discover_suggestions takes the optional limit and hold; timeZone stays the only required argument", () => {
     const t = tool("get_discover_suggestions");
     const s = t.inputSchema as { properties: Record<string, unknown>; required?: string[] };
     expect(Object.keys(s.properties)).toEqual(
-      expect.arrayContaining(["timeZone", "deck", "zone", "limit", "cursor"]),
+      expect.arrayContaining(["timeZone", "deck", "zone", "limit", "hold"]),
     );
     expect(s.required).toEqual(["timeZone"]);
     expect(
-      checkArguments(t, { timeZone: "Europe/Berlin", limit: 3, cursor: "2026-12-23.-.3" }),
+      checkArguments(t, { timeZone: "Europe/Berlin", limit: 3, hold: ["Stackus art1"] }),
     ).toEqual([]);
     expect(checkArguments(t, { timeZone: "Europe/Berlin", limit: "3" })).toEqual([
       { field: "limit", problem: "must be integer" },
+    ]);
+    expect(checkArguments(t, { timeZone: "Europe/Berlin", hold: "Stackus art1" })).toEqual([
+      { field: "hold", problem: "must be array" },
     ]);
   });
 
@@ -196,9 +199,11 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
       req("get_discover_suggestions", {
         timeZone: "Europe/Berlin",
         limit: 3,
-        cursor: "2026-12-23.-.3",
+        hold: ["Stackus art1", "Stackus art2"],
       }).path,
-    ).toBe("/mcp/discover/suggestions?timeZone=Europe%2FBerlin&limit=3&cursor=2026-12-23.-.3");
+    ).toBe(
+      "/mcp/discover/suggestions?timeZone=Europe%2FBerlin&limit=3&hold=Stackus+art1&hold=Stackus+art2",
+    );
     expect(req("claim_task", { taskId: "../x" }).path).toBe("/mcp/tasks/..%2Fx/claim");
     expect(
       req("decide_discover_suggestion", {

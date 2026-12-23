@@ -3,15 +3,13 @@ export { candidatesFor, candidatesOf, suggestions } from "./suggestions";
 export { deckOf } from "./deck";
 export {
   STREAM_DEFAULT_LIMIT,
+  STREAM_HOLD_MAX,
+  STREAM_HOLD_NAME_MAX,
   STREAM_MAX_LIMIT,
-  decodeCursor,
-  encodeCursor,
   streamRequestOf,
   suggestionStream,
 } from "./stream";
 export type {
-  DecidedToday,
-  StreamCursor,
   StreamDependencies,
   StreamOptions,
   StreamQuery,

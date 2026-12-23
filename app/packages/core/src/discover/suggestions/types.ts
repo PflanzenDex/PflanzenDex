@@ -48,17 +48,11 @@ export interface Suggestion {
 
 /**
  * Why there is nothing to suggest, and what to do next (P-09). The two `zone_` reasons belong to a deck filtered to one
- * light zone (US-ENT-07): the catalog has no species of the zone, or the account decided all of them. `stream_end` says
- * that the continuous stack (US-ENT-12) has shown every card of its two rounds while candidates are left.
+ * light zone (US-ENT-07): the catalog has no species of the zone, or the account decided all of them.
  */
 export interface NoSuggestions {
   readonly reason:
-    | "catalog_empty"
-    | "all_decided"
-    | "deck_exhausted"
-    | "zone_catalog_empty"
-    | "zone_all_decided"
-    | "stream_end";
+    "catalog_empty" | "all_decided" | "deck_exhausted" | "zone_catalog_empty" | "zone_all_decided";
   readonly text: string;
   readonly nextAction: string;
 }

@@ -38,19 +38,22 @@ export const RESEARCH_TOOLS: readonly McpTool[] = [
           minimum: 1,
           maximum: 10,
           description:
-            "With limit or cursor: one page of the day's continuous stream (1 to 10 cards, default 3) instead of a deck.",
+            "With limit or hold: one page of the continuous stack (1 to 10 cards, default 3) instead of a deck.",
         },
-        cursor: str(
-          "nextCursor of the last stream page; leave it out for the first page of the day.",
-          { minLength: 1, maxLength: 64 },
-        ),
+        hold: {
+          type: "array",
+          maxItems: 30,
+          items: { type: "string", minLength: 1, maxLength: 200 },
+          description:
+            "With limit or hold: the Latin names of the cards you still hold, in stack order (at most 30). A held card is not handed out again.",
+        },
       },
       ["timeZone"],
     ),
     readOnly: true,
     request: (a) => ({
       method: "GET",
-      path: query("/mcp/discover/suggestions", a, ["timeZone", "deck", "zone", "limit", "cursor"]),
+      path: query("/mcp/discover/suggestions", a, ["timeZone", "deck", "zone", "limit", "hold"]),
     }),
   },
   {
