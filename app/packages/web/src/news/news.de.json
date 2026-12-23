@@ -3223,7 +3223,7 @@
         },
         {
           "title": "Wünsche bleiben erhalten",
-          "line": "Für den neuen Hinweis „Wünsche ohne passende Zone“ wird nichts gelöscht.",
+          "line": "Der neue Hinweis „Wünsche ohne passende Zone“ löscht keinen deiner Wünsche.",
           "area": "Sammlung",
           "kind": "fix"
         },
