@@ -49,7 +49,8 @@ export function ExchangeRouteSkeleton() {
         fallback
         title={t("exchange.title")}
         back={{ label: t("exchange.back"), to: "/friends" }}
-        action={<ActionBlock className="h-12 w-52 shrink-0 page-bar:h-9" />}
+        // The room of the loaded "+" (44 px box, its fill 36 px in the bar, SG-BTN-07), so the title keeps its width.
+        action={<ActionBlock className="size-11 shrink-0 page-bar:py-1" />}
       >
         <ActionBlock className="h-12 w-52" />
         <p className="hidden text-muted-foreground md:block">{t("exchange.privacy")}</p>
