@@ -12,8 +12,17 @@ import { metaParts } from "./row-parts.meta";
  * spaces, and `break-word` lets one word wider than the column break as the last resort only. `text-pretty` keeps a single
  * word from standing alone on the last line of such a part. The meta line of a settings row (the `list` variant) keeps the
  * same parts whole (`metaParts`, SG-TYPE-05, issue 2640); it keeps its own wrap rule, `anywhere`, and its title no clamp.
+ *
+ * A name column narrower than 7 rem means a large text size (the column of a phone row is 9 rem and more at 100 %): the clamp is
+ * off there, because at 200 % text nothing primary is cut (SG-TYPE-05). The column is the size container (`objectColumn`).
  */
-export const OBJECT_TITLE = "line-clamp-2 hyphens-auto";
+export const OBJECT_TITLE = "line-clamp-2 hyphens-auto @max-[7rem]:line-clamp-none";
+/**
+ * The text column of an object row. Its own width decides about the clamp of the name (`OBJECT_TITLE`), so it is a size
+ * container; beside a `value` the row is asked instead (`VALUE_ROW`).
+ */
+const objectColumn = (object: boolean, withValue: boolean) =>
+  object && cn("basis-[96px]", !withValue && "@container");
 export const OBJECT_META = "text-pretty [overflow-wrap:break-word]";
 /**
  * The meta line of a settings row breaks at German syllables first, so "überfällig" wraps as "überfäl-lig" and not inside a
@@ -118,7 +127,7 @@ export function RowContent(props: RowContentProps) {
       <span
         className={cn(
           "flex min-w-0 flex-1 flex-col gap-0.5",
-          props.object && "basis-[96px]",
+          objectColumn(props.object, props.value !== undefined),
           props.value !== undefined && COLUMN_WITH_VALUE,
         )}
       >

@@ -5,7 +5,7 @@
  * skeleton of its route (issue 1727) share it, so the fallback has the card's size before the page is there.
  */
 export const PROFILE_CARD =
-  "flex min-h-0 min-w-0 flex-1 flex-col gap-4 rounded-2xl border border-border bg-card px-[max(8px,calc(24px_-_0.5rem))] py-[max(8px,calc(24px_-_0.5rem))] text-card-foreground md:p-7";
+  "flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card px-[max(8px,calc(24px_-_0.5rem))] py-[max(8px,calc(24px_-_0.5rem))] text-card-foreground md:p-7";
 
 /**
  * The card of the profile in the side pane (US-QS-32, DS-59): no padding of its own, because its two parts keep their own, the
@@ -26,4 +26,4 @@ export const PANE_BAR = "shrink-0 border-b border-border px-5 py-2";
  * The region under the bar: the one scroll view of the pane (SG-LIST-02, DS-61). Its children keep their height. The
  * profile makes it a `PaneRegion`, which scrolls when they do not fit and carries the marker; the skeleton clips it.
  */
-export const PANE_BODY = "flex min-h-0 min-w-0 flex-1 flex-col gap-2 px-7 pb-7 pt-4";
+export const PANE_BODY = "flex min-h-0 min-w-0 flex-1 flex-col px-7 pb-7 pt-4";

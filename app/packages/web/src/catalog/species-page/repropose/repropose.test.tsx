@@ -143,6 +143,7 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     expect(filledIn(article).map((b) => b.textContent)).toEqual(["Erneut vorschlagen"]);
     expect(again.getAttribute("aria-haspopup")).toBe("dialog");
     expect(again.getAttribute("aria-expanded")).toBe("false");
+    expect(again.className).toContain("min-w-min"); // NFR-13: never narrower than its longest word
   });
 
   it("US-BES-10 · Q-166 the chip 'Zurückgewiesen' stays and the reason is a neutral block under the title, not an amber hint (SG-COLOR-04)", async () => {

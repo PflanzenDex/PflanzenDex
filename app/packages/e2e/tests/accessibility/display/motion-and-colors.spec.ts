@@ -57,38 +57,40 @@ test.describe("US-QS-12 adaptable display: reduced motion", () => {
   });
 });
 
+// The two colour settings open every view in a test of its own (issue 3160): the register grows with the app, and one test
+// for all views ran out of its minute. A failure names its view in the test title.
 test.describe("US-QS-12 adaptable display: forced colors", () => {
   test.use({ forcedColors: "active" });
+  test.skip(({ isMobile }) => isMobile, "Windows contrast themes are a desktop setting");
 
-  test("US-QS-12 in forced colors focus indicator, control borders and status texts stay visible (1.4.11, 2.4.7)", async ({
-    page,
-    account,
-  }, info) => {
-    test.skip(info.project.name !== "desktop", "Windows contrast themes are a desktop setting");
-    await signInToApp(page, account);
-    for (const view of VIEWS) {
+  for (const view of VIEWS) {
+    test(`US-QS-12 in forced colors focus indicator, control borders and status texts stay visible on ${view} (1.4.11, 2.4.7)`, async ({
+      page,
+      account,
+    }) => {
+      await signInToApp(page, account);
       await openView(page, view);
       // Box shadows (the focus ring) are dropped in forced colors, so the outline must carry the focus.
-      expect(await stopsWithoutFocusIndicator(page, false), view).toEqual([]);
-      expect(await controlsWithoutBoundary(page), view).toEqual([]);
-      expect(await unreadableStatusTexts(page), view).toEqual([]);
-    }
-  });
+      expect(await stopsWithoutFocusIndicator(page, false)).toEqual([]);
+      expect(await controlsWithoutBoundary(page)).toEqual([]);
+      expect(await unreadableStatusTexts(page)).toEqual([]);
+    });
+  }
 });
 
 test.describe("US-QS-12 adaptable display: dark scheme", () => {
   test.use({ colorScheme: "dark" });
 
-  test("US-QS-12 in the dark scheme focus indicator and status texts stay visible (1.4.11, 2.4.7)", async ({
-    page,
-    account,
-  }) => {
-    // The contrast of ring, field boundary and texts in dark is computed by style-contrast.test.ts (DS-20).
-    await signInToApp(page, account);
-    for (const view of VIEWS) {
+  for (const view of VIEWS) {
+    test(`US-QS-12 in the dark scheme focus indicator and status texts stay visible on ${view} (1.4.11, 2.4.7)`, async ({
+      page,
+      account,
+    }) => {
+      // The contrast of ring, field boundary and texts in dark is computed by style-contrast.test.ts (DS-20).
+      await signInToApp(page, account);
       await openView(page, view);
-      expect(await stopsWithoutFocusIndicator(page, true), view).toEqual([]);
-      expect(await unreadableStatusTexts(page), view).toEqual([]);
-    }
-  });
+      expect(await stopsWithoutFocusIndicator(page, true)).toEqual([]);
+      expect(await unreadableStatusTexts(page)).toEqual([]);
+    });
+  }
 });

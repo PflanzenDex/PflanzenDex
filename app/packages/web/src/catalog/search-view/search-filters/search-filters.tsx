@@ -5,6 +5,8 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { dropPageParts, PAGE_PARAM } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DIFFICULTY } from "../../shared/text";
 import table from "../search-view.de.json";
 
@@ -82,7 +84,7 @@ export function FilterChips(props: { filters: Filters; quick?: boolean; onChange
   if (filters.own) chips.push({ name: t("chip.own"), remove: () => onChange({ own: false }) });
   if (chips.length === 0) return null;
   return (
-    <ul aria-label={t("chips.label")} className="m-0 flex list-none flex-wrap gap-2 p-0">
+    <ControlRow as="ul" label={t("chips.label")}>
       {chips.map((chip) => (
         <li key={chip.name}>
           <Button
@@ -96,7 +98,7 @@ export function FilterChips(props: { filters: Filters; quick?: boolean; onChange
           </Button>
         </li>
       ))}
-    </ul>
+    </ControlRow>
   );
 }
 
@@ -125,19 +127,21 @@ export function FiltersLayer(props: { filters: Filters; quick: boolean; onChange
   const change = (patch: Partial<Filters>) => props.onChange(patch, { keepFocus: true });
   return (
     <LayerSheet id={FILTERS_LAYER} title={t("filter")} primaryAction={<Done />} editsStored>
-      <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {t("filters.difficulty")}
-          <Select
-            value={props.filters.difficulty === null ? "" : String(props.filters.difficulty)}
-            onChange={(e) => change({ difficulty: difficultyOf(e.target.value || null) })}
-          >
-            {CHOICES.map((c) => (
-              <option key={c.label} value={c.value === null ? "" : String(c.value)}>
-                {c.label}
-              </option>
-            ))}
-          </Select>
+      <Stack>
+        <label className="text-sm font-semibold">
+          <Stack as="span" dense>
+            {t("filters.difficulty")}
+            <Select
+              value={props.filters.difficulty === null ? "" : String(props.filters.difficulty)}
+              onChange={(e) => change({ difficulty: difficultyOf(e.target.value || null) })}
+            >
+              {CHOICES.map((c) => (
+                <option key={c.label} value={c.value === null ? "" : String(c.value)}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+          </Stack>
         </label>
         <Checkbox checked={props.filters.own} onChange={(e) => change({ own: e.target.checked })}>
           {t("chip.own")}
@@ -150,7 +154,7 @@ export function FiltersLayer(props: { filters: Filters; quick: boolean; onChange
             {t("quick.uncaught")}
           </Checkbox>
         )}
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }

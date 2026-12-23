@@ -2,6 +2,7 @@ import type { AttributeSource, SuggestionAttributes } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import table from "../../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -63,9 +64,9 @@ export function attributeRows(a: SuggestionAttributes): [string, string][] {
 export function AttributeSources({ sources }: { sources: readonly AttributeSource[] }) {
   if (sources.length === 0) return null;
   return (
-    <ul aria-label={t("attributes.sourcesLabel")} className="m-0 grid list-none gap-1 p-0 text-sm">
+    <TextPair as="ul" label={t("attributes.sourcesLabel")}>
       {sources.map((a) => (
-        <li key={a.field} className="text-muted-foreground">
+        <li key={a.field} className="text-sm text-muted-foreground">
           {t("attributes.sourceField", { field: FIELD_NAME[a.field] })}{" "}
           <a href={a.url} target="_blank" rel="noopener noreferrer" className="underline">
             {SOURCE[a.source]}
@@ -73,6 +74,6 @@ export function AttributeSources({ sources }: { sources: readonly AttributeSourc
           {t("attributes.sourceMeta", { license: a.license, date: dateText(a.retrievedAt) })}
         </li>
       ))}
-    </ul>
+    </TextPair>
   );
 }

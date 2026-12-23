@@ -32,17 +32,19 @@ test.describe("US-ACC-01 sign-in", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
       await expect(index).toBeVisible();
     }
-    // The index shows name and e-mail in its profile row (US-QS-17); the greeting is in "Profil".
+    // The index shows name and e-mail in its profile row (US-QS-17).
     await expect(index.getByText(account.displayName, { exact: true })).toBeVisible();
     await expect(index.getByText(account.email, { exact: true })).toBeVisible();
     await axeReport(page, info, "account");
     // Only the profile row shows the e-mail; "Einstellungen" shows the name as its value.
     await index.getByRole("link", { name: account.email }).click();
     await expect(page).toHaveURL(/\/account\/profile$/);
-    await expect(page.getByText(`Hallo, ${account.displayName}`)).toBeVisible();
-    // On a wide screen the index shows the e-mail too: check the e-mail in the profile card.
-    const card = page.locator("dl").filter({ hasText: `Hallo, ${account.displayName}` });
-    await expect(card.getByText(account.email, { exact: true })).toBeVisible();
+    // "Profil" shows its facts as plain rows, without a greeting (US-ACC-02, US-QS-32). On a wide screen the index shows name
+    // and e-mail too, so each fact is read in its own row, named by its label.
+    const fact = (label: string) =>
+      page.getByRole("listitem").filter({ has: page.getByText(label, { exact: true }) });
+    await expect(fact("Anzeigename").getByText(account.displayName, { exact: true })).toBeVisible();
+    await expect(fact("E-Mail").getByText(account.email, { exact: true })).toBeVisible();
     await page.reload();
     // After reloading the app is back on Heute, without signing in again at the sign-in service.
     await expect(page.locator("#inhalt")).toBeVisible();

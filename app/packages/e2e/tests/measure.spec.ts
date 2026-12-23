@@ -124,7 +124,8 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
   test("US-WAC-01 an invalid input is rejected and writes nothing", async ({ page, account }) => {
     await signIn(page, account);
-    await withSpecimen(page, "Aloe polyphylla");
+    // A species of its own, as above: a retry on the same database would find "Aloe polyphylla" and be refused (409).
+    await withSpecimen(page, uniqueLatin("Aloe"));
     await openFirstPlant(page);
     await page.getByRole("button", { name: /^Messen: / }).click();
     const form = page.getByRole("form", { name: "Messung erfassen" });

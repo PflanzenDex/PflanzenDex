@@ -3,6 +3,8 @@ import { DECISION_STATUS_REJECTED, type Species } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import { profileHints } from "./profile-hints";
@@ -16,16 +18,6 @@ const t = texts(table);
 
 /** The level of the species name: the one h1 of a page of its own, an h2 in the pane beside a list (DS-59). */
 const headingOf = (embedded: boolean | undefined): "h1" | "h2" => (embedded ? "h2" : "h1");
-
-/**
- * The header of the profile flows in the page (US-QS-32, SG-LIST-02): the page is the one scroll view, so the header has its
- * natural height and the action bar follows it in the flow.
- */
-const HEADER = "flex min-w-0 flex-col gap-2";
-
-/** The facts under the actions. In the pane they keep their height; on a page of their own they fill the rest of the column. */
-const FACTS = "flex min-w-0 flex-col gap-2";
-const FACTS_FILL = "flex min-h-0 min-w-0 flex-1 flex-col gap-2";
 
 type ProfileProps = {
   species: Species;
@@ -48,40 +40,48 @@ type ProfileProps = {
 /** The photo slot and the status of the species, and the reason of a rejection (P-10). */
 function Identity({ species }: { species: Species }) {
   return (
-    <>
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
+    <Stack dense>
+      <ControlRow>
         <PhotoSlot />
         <Badge variant="outline" className="self-start">
           {STATUS[species.reviewStatus]}
         </Badge>
-      </div>
+      </ControlRow>
       {species.reviewStatus === DECISION_STATUS_REJECTED && species.reviewReason ? (
         <RejectionReason reason={species.reviewReason} />
       ) : null}
-    </>
+    </Stack>
   );
 }
 
-/** Each action takes at least the width of its longest word, so the row stacks when the words no longer fit side by side (issue 1217). */
+/**
+ * Each action takes at least the width of its longest word (`min-w-min flex-1` on each button, also on `repropose` and
+ * `extra`), so the row stacks when the words no longer fit side by side (issue 1217).
+ */
 function Actions(props: ProfileProps) {
   if (!props.onChoose && !props.repropose && !props.extra) return null;
   return (
-    <div className="flex shrink-0 flex-wrap gap-2 bg-background [&>*]:min-w-min [&>*]:flex-1">
-      {props.repropose}
-      {props.onChoose && (
-        <Button type="button" size="touch" onClick={props.onChoose}>
-          {t("choose")}
-        </Button>
-      )}
-      {props.extra}
+    <div className="shrink-0 bg-background">
+      <ControlRow>
+        {props.repropose}
+        {props.onChoose && (
+          <Button type="button" size="touch" className="min-w-min flex-1" onClick={props.onChoose}>
+            {t("choose")}
+          </Button>
+        )}
+        {props.extra}
+      </ControlRow>
     </div>
   );
 }
 
-/** The hints of what is missing (P-09) and the facts in their tabs. */
-function Facts({ species, className }: { species: Species; className: string }) {
+/**
+ * The hints of what is missing (P-09) and the facts in their tabs. In the pane they keep their height; on a page of their
+ * own they fill the rest of the column (`fill`).
+ */
+function Facts({ species, fill }: { species: Species; fill?: boolean }) {
   return (
-    <div className={className}>
+    <Stack fill={fill === true}>
       {profileHints(species).map((h) => (
         <p
           key={h.text}
@@ -91,7 +91,7 @@ function Facts({ species, className }: { species: Species; className: string }) 
         </p>
       ))}
       <ProfileTabs species={species} />
-    </div>
+    </Stack>
   );
 }
 
@@ -131,22 +131,26 @@ export function SpeciesProfile(props: ProfileProps) {
           <Heading {...props} bar />
         </div>
         <PaneRegion data-pane-body="" className={PANE_BODY}>
-          {props.notice}
-          <Identity species={species} />
-          <Actions {...props} />
-          <Facts species={species} className={FACTS} />
+          <Stack>
+            {props.notice}
+            <Identity species={species} />
+            <Actions {...props} />
+            <Facts species={species} />
+          </Stack>
         </PaneRegion>
       </article>
     );
   }
   return (
-    <article aria-labelledby="species-title" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <div className={HEADER}>
-        <Heading {...props} bar={false} />
-        <Identity species={species} />
-      </div>
-      <Actions {...props} />
-      <Facts species={species} className={FACTS_FILL} />
+    <article aria-labelledby="species-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Stack fill>
+        <Stack dense>
+          <Heading {...props} bar={false} />
+          <Identity species={species} />
+        </Stack>
+        <Actions {...props} />
+        <Facts species={species} fill />
+      </Stack>
     </article>
   );
 }

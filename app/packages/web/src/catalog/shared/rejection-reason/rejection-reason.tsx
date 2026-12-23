@@ -1,4 +1,5 @@
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { cn } from "@/shared/lib/utils";
 import table from "./rejection-reason.de.json";
 
@@ -14,14 +15,13 @@ export const REASON_LABEL = t("label");
  */
 export function RejectionReason(props: { reason: string; className?: string }) {
   return (
-    <dl
-      className={cn(
-        "m-0 flex min-w-0 flex-col gap-0.5 rounded-lg border border-border p-3",
-        props.className,
-      )}
-    >
-      <dt className="text-sm text-muted-foreground">{REASON_LABEL}</dt>
-      <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">{props.reason}</dd>
+    <dl className={cn("m-0 min-w-0 rounded-lg border border-border p-3", props.className)}>
+      <TextPair>
+        <dt className="text-sm text-muted-foreground">{REASON_LABEL}</dt>
+        <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">
+          {props.reason}
+        </dd>
+      </TextPair>
     </dl>
   );
 }
