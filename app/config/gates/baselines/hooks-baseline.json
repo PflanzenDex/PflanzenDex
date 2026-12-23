@@ -719,7 +719,7 @@
   },
   "packages/web/src/discover/suggestion-card/suggestion-details/suggestion-details.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 3
+      "count": 1
     }
   },
   "packages/web/src/equipment/equipment-form/equipment-form.tsx": {

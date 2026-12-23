@@ -1,6 +1,7 @@
 import type { Suggestion } from "@pflanzendex/core";
 import { WikipediaSource } from "@/pokedex";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AttributeSources, attributeRows } from "../attribute-view/attribute-view";
@@ -39,16 +40,18 @@ function Description({ s }: { s: Suggestion }) {
 /** The attributes of DM-ENT-01; a value the catalog does not know reads "unbekannt" (P-08, FR-ENT-04). */
 function Attributes({ s }: { s: Suggestion }) {
   return (
-    <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-      {attributeRows(s.attributes).flatMap(([name, value]) => [
-        <dt key={`${name}-t`} className="text-muted-foreground">
-          {name}
-        </dt>,
-        <dd key={`${name}-d`} className="m-0">
-          {value}
-        </dd>,
-      ])}
-    </dl>
+    <div className="text-sm">
+      <Columns kind="terms" as="dl">
+        {attributeRows(s.attributes).flatMap(([name, value]) => [
+          <dt key={`${name}-t`} className="text-muted-foreground">
+            {name}
+          </dt>,
+          <dd key={`${name}-d`} className="m-0">
+            {value}
+          </dd>,
+        ])}
+      </Columns>
+    </div>
   );
 }
 
