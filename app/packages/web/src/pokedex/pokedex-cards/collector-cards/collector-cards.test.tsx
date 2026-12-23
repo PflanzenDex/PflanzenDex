@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CollectorCards } from "./collector-cards";
-import { expectQuietLoadingLine } from "@/shared/ui/skeleton.loading-contract";
+import { expectQuietLoadingLine } from "@/shared/testing/quiet-loading-line";
 import table from "./collector-cards.de.json";
 import { CollectorCardsSkeleton } from "./collector-cards.skeleton";
 

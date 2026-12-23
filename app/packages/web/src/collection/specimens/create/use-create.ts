@@ -2,13 +2,13 @@ import { useCallback, useState } from "react";
 import type { LightZone, Species, Specimen } from "@pflanzendex/core";
 import {
   createKey,
+  describeConflict,
   REFERENCE_STALE_TIME,
   releaseRepeatKey,
   useRequest,
   useRepeatKey,
 } from "../../../shared/data";
 import { ZONES_KEY, loadZones } from "../../../light";
-import { describeConflict } from "@/shared/data/write-action/conflict/describe-saved";
 import type { ApiError } from "../../../shared/data";
 import type { CreateInput } from "./create-input";
 import { useKeepPlant } from "./create-keep/use-keep-plant";
