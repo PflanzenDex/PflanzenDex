@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../collection/specimens/tests/plants-test-helpers";
 import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
+import { recentSearchesKey } from "@/shared/platform/browser/recent-searches/forget-recent-searches";
+import { writeRecentSearches } from "@/shared/platform/browser/recent-searches/recent-searches";
 
 // The sign-in service is a foreign system: UserManager is replaced, app and modules run for real.
 const mgr = vi.hoisted(() => ({
@@ -712,6 +714,20 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(await within(sheet).findByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
+  });
+
+  it("US-ENT-13 the catalog of the signed-in account lists its own recent searches, not those of another account", async () => {
+    fakeServer();
+    writeRecentSearches(account.id, ["Aloe"]);
+    writeRecentSearches("2", ["Hoya"]);
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp();
+    await userEvent.click(await findTab("Entdecken"));
+    await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
+    expect(await screen.findByRole("button", { name: "Aloe" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hoya" })).toBeNull();
+    window.localStorage.removeItem(recentSearchesKey(account.id));
+    window.localStorage.removeItem(recentSearchesKey("2"));
   });
 
   /** The species mode of the Sammlung: its row opens the layer of the species, and "Zum Artprofil" opens the page (US-POK-09). */

@@ -3,6 +3,11 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { AccountIdProvider } from "@/shared/data";
+import {
+  readRecentSearches,
+  writeRecentSearches,
+} from "@/shared/platform/browser/recent-searches/recent-searches";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PrivacySection } from "./privacy-section";
 
@@ -337,5 +342,54 @@ describe("US-ACC-04 · Q-153 deleting the account in one alert", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/Eingabe/);
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Löschung zurücknehmen/ })).toBeNull();
+  });
+});
+
+describe("US-ENT-13 the recent searches and the account deletion", () => {
+  const confirmDeletion = async () => {
+    await userEvent.click(await deleteRow());
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Konto in 7\sTagen löschen$/ }),
+    );
+  };
+  const inAccount = () => {
+    writeRecentSearches("acc-1", ["Aloe"]);
+    writeRecentSearches("acc-2", ["Hoya"]);
+    render(
+      <MemoryRouter>
+        <LayerHost>
+          <AccountIdProvider account="acc-1">
+            <PrivacySection api="http://api" token={token} />
+          </AccountIdProvider>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+  };
+  afterEach(() => window.localStorage.clear());
+
+  it("US-ENT-13 an accepted request drops the list of this account at once; taking it back does not restore it", async () => {
+    fakeServer();
+    inAccount();
+    await confirmDeletion();
+    const withdraw = await screen.findByRole("button", { name: /^Löschung zurücknehmen/ });
+    expect(readRecentSearches("acc-1")).toEqual([]);
+    expect(readRecentSearches("acc-2")).toEqual(["Hoya"]);
+    await userEvent.click(withdraw);
+    expect(await screen.findByText(/Die Löschung ist zurückgenommen/)).toBeTruthy();
+    expect(readRecentSearches("acc-1")).toEqual([]);
+  });
+
+  it("US-ENT-13 a failed request keeps the list", async () => {
+    fakeServer();
+    inAccount();
+    await deleteRow();
+    vi.mocked(fetch).mockImplementation(async (_url, init) =>
+      init?.method === "POST"
+        ? json(400, { error: { code: "input.invalid", text: "x" } })
+        : json(200, { requested: false }),
+    );
+    await confirmDeletion();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(readRecentSearches("acc-1")).toEqual(["Aloe"]);
   });
 });
