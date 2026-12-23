@@ -1,4 +1,5 @@
 import { PageTitle } from "@/shared/patterns/navigation/page-header/page-title/page-title";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -15,10 +16,10 @@ const t = texts(table);
  */
 export function TodaySkeleton() {
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <Stack dense fill>
       <PageTitle title={t("page.title")} large />
       <TodaySkeletonBody />
-    </div>
+    </Stack>
   );
 }
 
@@ -29,7 +30,7 @@ export function TodaySkeleton() {
 export function NowSkeleton(props: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={props.label} className="flex min-w-0 flex-col gap-2">
+      <SkeletonGroup label={props.label} className="min-w-0">
         <Skeleton className="h-24 w-full rounded-card" />
       </SkeletonGroup>
     </DelayedSkeleton>

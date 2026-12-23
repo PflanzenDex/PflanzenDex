@@ -709,22 +709,7 @@
       "count": 1
     }
   },
-  "packages/web/src/today/today-page/today-list/today-list.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 5
-    }
-  },
   "packages/web/src/today/today-page/today-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/today/today-page/today-row/today-row.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/today/today-page/today-skeleton/today-skeleton.tsx": {
     "layout/no-hand-set-distance": {
       "count": 2
     }

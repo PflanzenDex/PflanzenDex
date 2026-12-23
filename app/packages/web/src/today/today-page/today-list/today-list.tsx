@@ -3,6 +3,7 @@ import { summaryDate } from "@/shared/lib/format";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
@@ -85,19 +86,20 @@ export function FurtherTasks(props: { list: TodayList }) {
  */
 function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode }) {
   return (
-    <section
-      aria-label={t("tasks.region")}
-      className="mt-4 flex min-w-0 flex-col gap-2 empty:hidden"
-    >
-      {props.lead}
-      {props.rows && (
-        <section aria-labelledby="tasks-title" className="flex min-w-0 flex-col gap-2">
-          <h2 id="tasks-title" className="text-base font-semibold">
-            {t("tasks.title")}
-          </h2>
-          <FurtherTasks list={props.list} />
-        </section>
-      )}
+    <section aria-label={t("tasks.region")} className="min-w-0 has-[>:empty]:hidden">
+      <Stack dense>
+        {props.lead}
+        {props.rows && (
+          <section aria-labelledby="tasks-title" className="min-w-0">
+            <Stack dense>
+              <h2 id="tasks-title" className="text-base font-semibold">
+                {t("tasks.title")}
+              </h2>
+              <FurtherTasks list={props.list} />
+            </Stack>
+          </section>
+        )}
+      </Stack>
     </section>
   );
 }
@@ -110,33 +112,35 @@ export function Below(props: { list: TodayList; lead?: ReactNode }) {
   const { list } = props;
   const [first] = list.items;
   const rest = list.items.slice(1).filter((item) => !isTreatment(item));
-  return (
-    <>
-      {props.lead !== undefined ? (
-        <TasksRegion list={list} rows={rest.length > 0} lead={props.lead} />
-      ) : (
-        rest.length > 0 && (
-          // No min-h-0: when the page has no free height left (200 % text, `main` scrolls), the section keeps one row and
-          // the list instead of collapsing to nothing below the next line.
-          <section
-            aria-labelledby="tasks-title"
-            className="mt-4 flex min-w-0 flex-1 flex-col gap-2"
-          >
+  const tasks =
+    props.lead !== undefined ? (
+      <TasksRegion list={list} rows={rest.length > 0} lead={props.lead} />
+    ) : (
+      rest.length > 0 && (
+        // No min-h-0: when the page has no free height left (200 % text, `main` scrolls), the section keeps one row and
+        // the list instead of collapsing to nothing below the next line.
+        <section aria-labelledby="tasks-title" className="flex min-w-0 flex-1 flex-col">
+          <Stack dense>
             <h2 id="tasks-title" className="text-base font-semibold">
               {t("tasks.title")}
             </h2>
             <FurtherTasks list={list} />
-          </section>
-        )
-      )}
-      {first && list.upcoming > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {rest.length > 0
-            ? plural.counted("later.short", list.upcoming)
-            : laterText(list.upcoming)}
-        </p>
-      )}
-    </>
+          </Stack>
+        </section>
+      )
+    );
+  const later = first && list.upcoming > 0 && (
+    <p className="text-sm text-muted-foreground">
+      {rest.length > 0 ? plural.counted("later.short", list.upcoming) : laterText(list.upcoming)}
+    </p>
+  );
+  if (!later) return tasks || null;
+  // The count of the later treatments belongs to the tasks: it stands 8 px below them.
+  return (
+    <Stack dense>
+      {tasks}
+      {later}
+    </Stack>
   );
 }
 
