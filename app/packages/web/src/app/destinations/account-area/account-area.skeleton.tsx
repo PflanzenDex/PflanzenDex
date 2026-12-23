@@ -6,6 +6,8 @@ import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { SECTIONS } from "./account-model/account-model";
 import table from "./account-area.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -25,10 +27,10 @@ function FormBlocks() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="grid gap-2">
+        <Stack key={i} dense>
           <Skeleton className="h-4 w-1/3" />
           <Skeleton className="h-12 w-full" />
-        </div>
+        </Stack>
       ))}
       <Skeleton className="h-12 w-40" />
     </>
@@ -76,8 +78,10 @@ export function AccountSectionSkeleton({
   const kind = KIND[section];
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-        {kind === "form" ? <FormBlocks /> : kind === "cards" ? <CardBlocks /> : <RowBlocks />}
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack>
+          {kind === "form" ? <FormBlocks /> : kind === "cards" ? <CardBlocks /> : <RowBlocks />}
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );
@@ -95,19 +99,21 @@ export function AccountRouteSkeleton({
   const known = section === undefined || section === "unknown" ? undefined : section;
   const info = known === undefined ? undefined : SECTIONS.find((s) => s.key === known);
   return (
-    <div className="flex min-w-0 flex-col gap-3 lg:gap-6">
+    <PageSections>
       <PageHeader large fallback title={t("title")} />
       {known === undefined || info === undefined ? (
         <DelayedSkeleton>
-          <SkeletonGroup label={t("index.loading")} className="flex min-w-0 flex-col gap-2">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-control" />
-            ))}
+          <SkeletonGroup label={t("index.loading")} className="min-w-0">
+            <Stack dense>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-14 w-full rounded-control" />
+              ))}
+            </Stack>
           </SkeletonGroup>
         </DelayedSkeleton>
       ) : (
         <AccountSectionSkeleton section={known} label={info.loading} />
       )}
-    </div>
+    </PageSections>
   );
 }

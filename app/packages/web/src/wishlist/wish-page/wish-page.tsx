@@ -12,6 +12,8 @@ import { Picture, StoredPicture } from "./picture/picture";
 import { SourceCredit, sourceLineOf } from "./source-credit/source-credit";
 import { ZoneRow } from "./zone-row/zone-row";
 import table from "../wishlist.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -60,10 +62,10 @@ function Illustration(props: {
   if (!image) return null;
   if (image.stored && isPlainHttps(image.url))
     return (
-      <div className="grid min-w-0 justify-items-start gap-1">
+      <TextPair align="start">
         <StoredPicture c={c} access={access} sourceLine={sourceLineOf(image)} />
         <SourceCredit image={image} />
-      </div>
+      </TextPair>
     );
   return <Picture c={c} onStoreImage={props.onStoreImage} busy={props.busy} />;
 }
@@ -115,7 +117,7 @@ export function WishPage(props: {
       <p className="m-0 text-sm text-muted-foreground">{c.priority.text}</p>
       {props.duplicate}
       <LazyFriendsSwitch {...props.access} wishId={c.id} title={c.title} />
-      <div className="flex flex-wrap gap-2">
+      <ControlRow>
         <Button
           type="button"
           variant="tinted"
@@ -134,7 +136,7 @@ export function WishPage(props: {
         >
           {t("wish.discard")}
         </Button>
-      </div>
+      </ControlRow>
     </FullView>
   );
 }

@@ -7,6 +7,8 @@ import { useFeature } from "@/shared/data";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import table from "../../../wishlist.de.json";
 import { NEW_WISH_LAYER, ZONE_PARAM } from "../../layers/wishlist-layers/wishlist-layers";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -58,37 +60,39 @@ export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   return (
     <section
       aria-labelledby={heading}
-      className="grid gap-2 rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
+      className="rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
     >
-      <h2 id={heading} className="m-0 text-base font-semibold">
-        {t("nachschub.label")}
-      </h2>
-      {groups.map((g) => (
-        <p key={g.open} className="m-0">
-          {lineOf(g.open, g.zones)}
-        </p>
-      ))}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="tinted"
-          size="touch"
-          aria-haspopup="dialog"
-          onClick={(event) => openLayer(event.currentTarget, { [ZONE_PARAM]: first.zoneId })}
-        >
-          {t("nachschub.add")}
-        </Button>
-        {discoverZone !== null ? (
-          <Button asChild variant="plain" size="touch">
-            <Link
-              to={`/discover?view=suggestions&zone=${discoverZone}`}
-              aria-label={t("nachschub.discoverLabel", { zones: zonesText([discoverZone]) })}
-            >
-              {t("nachschub.discover")}
-            </Link>
+      <Stack dense>
+        <h2 id={heading} className="m-0 text-base font-semibold">
+          {t("nachschub.label")}
+        </h2>
+        {groups.map((g) => (
+          <p key={g.open} className="m-0">
+            {lineOf(g.open, g.zones)}
+          </p>
+        ))}
+        <ControlRow>
+          <Button
+            type="button"
+            variant="tinted"
+            size="touch"
+            aria-haspopup="dialog"
+            onClick={(event) => openLayer(event.currentTarget, { [ZONE_PARAM]: first.zoneId })}
+          >
+            {t("nachschub.add")}
           </Button>
-        ) : null}
-      </div>
+          {discoverZone !== null ? (
+            <Button asChild variant="plain" size="touch">
+              <Link
+                to={`/discover?view=suggestions&zone=${discoverZone}`}
+                aria-label={t("nachschub.discoverLabel", { zones: zonesText([discoverZone]) })}
+              >
+                {t("nachschub.discover")}
+              </Link>
+            </Button>
+          ) : null}
+        </ControlRow>
+      </Stack>
     </section>
   );
 }

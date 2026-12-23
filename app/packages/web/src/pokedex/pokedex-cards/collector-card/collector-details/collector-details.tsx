@@ -14,6 +14,9 @@ import table from "../collector-card.de.json";
 import { CollectorPicture } from "../collector-picture/collector-picture";
 import { appRarityLine, rarityLines, type CardLine } from "../rarity-note/rarity-note";
 import { SourcesRow } from "../sources-row/sources-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -45,27 +48,31 @@ function Lines({ all }: { all: readonly CardLine[] }) {
   const known = all.filter((l) => !l.unknown);
   const folded = all.filter((l) => l.unknown);
   return (
-    <div className="grid min-w-0 gap-1">
+    <TextPair>
       {known.map((l) => (
         <Fragment key={l.key}>{l.node}</Fragment>
       ))}
       {folded.length > 0 ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-          <details className="min-w-0">
-            <DisclosureSummary className="inline-flex w-auto gap-2 rounded-sm tabular-nums">
-              {missingText(folded.length)}
-            </DisclosureSummary>
-            <span className="grid gap-1 pb-1 text-foreground">
-              {folded.map((l) => (
-                <Fragment key={l.key}>{l.node}</Fragment>
-              ))}
-            </span>
-          </details>
-          <span aria-hidden="true">·</span>
-          <FoldNext />
+        <div className="text-sm text-muted-foreground">
+          <MetaLine>
+            <details className="min-w-0">
+              <DisclosureSummary className="inline-flex w-auto gap-2 rounded-sm tabular-nums">
+                {missingText(folded.length)}
+              </DisclosureSummary>
+              <span className="block pb-1 text-foreground">
+                <TextPair as="span">
+                  {folded.map((l) => (
+                    <Fragment key={l.key}>{l.node}</Fragment>
+                  ))}
+                </TextPair>
+              </span>
+            </details>
+            <span aria-hidden="true">·</span>
+            <FoldNext />
+          </MetaLine>
         </div>
       ) : null}
-    </div>
+    </TextPair>
   );
 }
 
@@ -79,7 +86,7 @@ function Lines({ all }: { all: readonly CardLine[] }) {
 export function CollectorDetails({ card: c }: { card: Card }) {
   const german = germanNameOf(c.species, c.germanName);
   return (
-    <div className="grid min-w-0 gap-4">
+    <PageSections>
       {german !== null && <p className={cn("m-0 text-sm italic", SCIENTIFIC)}>{c.species}</p>}
       {c.state === "missing" && c.imageUrl !== null && (
         <CollectorPicture card={c} src={c.imageUrl} />
@@ -101,6 +108,6 @@ export function CollectorDetails({ card: c }: { card: Card }) {
         )}
       </CardSection>
       <SourcesRow card={c} />
-    </div>
+    </PageSections>
   );
 }

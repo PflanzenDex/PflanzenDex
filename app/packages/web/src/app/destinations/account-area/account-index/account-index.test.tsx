@@ -156,7 +156,7 @@ describe("US-QS-32 · SG-SHAPE-03 · issue 2053 the index of Konto is a set of g
     fakeServer();
     show();
     await screen.findByRole("link", { name: /^Erfolge/ });
-    const sections = [...index().querySelectorAll(":scope > section")];
+    const sections = [...index().querySelectorAll(":scope > div > section")];
     const labels = sections.map((s) => s.querySelector("h2")?.textContent ?? "");
     expect(labels).toEqual(["", "Konto", "Daten", "App", ""]);
     expect(names(group("Konto"))).toEqual([
@@ -176,8 +176,9 @@ describe("US-QS-32 · SG-SHAPE-03 · issue 2053 the index of Konto is a set of g
 
   it("US-QS-32 · SG-SHAPE-07 the groups stand 24 px apart, the rows of a group joined by hairlines", () => {
     show();
-    expect(index().className).toContain("gap-6");
-    expect(index().className).toContain("flex-col");
+    const sections = index().firstElementChild;
+    expect(sections?.className).toContain("gap-6");
+    expect(sections?.className).toContain("flex-col");
     const row = within(index()).getByRole("link", { name: /Lena/ }).closest("li");
     expect(row?.className).toContain("before:bg-border");
   });
@@ -188,7 +189,7 @@ describe("US-QS-32 · SG-SHAPE-03 · issue 2053 the index of Konto is a set of g
     const button = await screen.findByRole("button", { name: "Abmelden" });
     expect(button.querySelector("svg")).toBeNull();
     expect(screen.getByText("Abmelden").className).toContain("text-destructive");
-    const sections = [...index().querySelectorAll(":scope > section")];
+    const sections = [...index().querySelectorAll(":scope > div > section")];
     const last = sections.at(-1) as HTMLElement;
     expect(last.contains(button)).toBe(true);
     expect(within(last).queryAllByRole("link")).toHaveLength(0);
@@ -479,7 +480,7 @@ describe("US-QS-32 the rows of the roles: Prüfliste and Betreiber are rows of K
     show({ roles: { reviewer: true, operator: true } });
     const verwaltung = await screen.findByRole("region", { name: "Verwaltung" });
     expect(names(verwaltung)).toEqual(["Prüfliste", "Betreiber"]);
-    const order = [...index().querySelectorAll(":scope > section")];
+    const order = [...index().querySelectorAll(":scope > div > section")];
     expect(order.indexOf(group("Daten"))).toBeLessThan(order.indexOf(verwaltung));
     expect(order.indexOf(verwaltung)).toBeLessThan(order.indexOf(group("App")));
   });

@@ -8,6 +8,7 @@ import type { CaughtSpecies } from "@pflanzendex/core";
 import { catchDateText } from "./collector-card/catch-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card/collector-card.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const ui = texts(table);
 
@@ -15,7 +16,7 @@ const ui = texts(table);
 export function Chips(props: { chips: readonly string[] }) {
   if (props.chips.length === 0) return null;
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={ui("chips.label")}>
+    <ControlRow as="ul" label={ui("chips.label")}>
       {props.chips.map((chip) => (
         <li
           key={chip}
@@ -24,7 +25,7 @@ export function Chips(props: { chips: readonly string[] }) {
           {chip}
         </li>
       ))}
-    </ul>
+    </ControlRow>
   );
 }
 

@@ -3,6 +3,11 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AccountIdProvider } from "@/shared/data";
+import {
+  readRecentSearches,
+  writeRecentSearches,
+} from "@/shared/platform/browser/recent-searches/recent-searches";
 import { SpeciesStep, type SpeciesLookup } from "./species-step";
 
 afterEach(cleanup);
@@ -183,5 +188,46 @@ describe("US-QS-32 · F-0181 the suggestions of the first plant are rows of one 
     const heading = screen.getByRole("heading", { level: 2, name: "Schritt 1 von 2: Art wählen" });
     expect(heading.className).toContain("sr-only");
     expect(screen.queryByText(/Welche Pflanze/)).toBeNull();
+  });
+});
+
+describe("US-ENT-13 the recent searches of the plant search of the introduction", () => {
+  afterEach(() => window.localStorage.clear());
+
+  const inAccount = () =>
+    render(
+      <AccountIdProvider account="acc-1">
+        <StepWithHits />
+      </AccountIdProvider>,
+    );
+
+  it("US-ENT-13 shows the list under the empty field and hides it while the field holds text", async () => {
+    writeRecentSearches("acc-1", ["Aloe"]);
+    inAccount();
+    expect(screen.getByRole("heading", { name: "Zuletzt gesucht", level: 3 })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Aloe" }));
+    expect((screen.getByLabelText("Art") as HTMLInputElement).value).toBe("Aloe");
+    expect(screen.queryByRole("heading", { name: "Zuletzt gesucht" })).toBeNull();
+  });
+
+  it("US-ENT-13 choosing a hit counts as opening it: the query is saved", async () => {
+    inAccount();
+    await userEvent.type(screen.getByLabelText("Art"), "Monstera");
+    await userEvent.click(await screen.findByRole("button", { name: /Fensterblatt/ }));
+    await vi.waitFor(() => expect(readRecentSearches("acc-1")).toEqual(["Monstera"]));
+  });
+
+  it("US-ENT-13 a hit whose species cannot be loaded is not opened: nothing is saved", async () => {
+    render(
+      <AccountIdProvider account="acc-1">
+        <StepWithHits
+          load={() => Promise.resolve({ ok: false, error: { code: "species.not_found" } })}
+        />
+      </AccountIdProvider>,
+    );
+    await userEvent.type(screen.getByLabelText("Art"), "Monstera");
+    await userEvent.click(await screen.findByRole("button", { name: /Fensterblatt/ }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(readRecentSearches("acc-1")).toEqual([]);
   });
 });

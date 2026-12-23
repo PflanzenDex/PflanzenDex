@@ -5,6 +5,7 @@ import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../pokedex-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -24,7 +25,7 @@ export function Unidentified(props: { specimens: readonly UnidentifiedSpecimen[]
   const actions = new Set(props.specimens.map((s) => s.nextAction));
   const common = actions.size === 1 ? ([...actions][0] ?? null) : null;
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       <p className="text-sm">
         {common === null ? ui("uncountedExplain") : `${ui("uncountedExplain")} ${common}`}
       </p>
@@ -42,6 +43,6 @@ export function Unidentified(props: { specimens: readonly UnidentifiedSpecimen[]
           />
         )}
       />
-    </div>
+    </Stack>
   );
 }

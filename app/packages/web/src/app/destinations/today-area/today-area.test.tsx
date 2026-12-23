@@ -379,7 +379,7 @@ describe("US-QS-18 Heute fits one screen", () => {
     await waitFor(() => expect(entry.textContent).toContain("nicht geladen"));
   });
 
-  it("US-QS-18 the category tiles stand three in a row while a label fits and stack when the text is larger (issue 1019)", async () => {
+  it("US-QS-18 as many category tiles stand in a row as their labels fit, and they stack when the text is larger (issue 1019)", async () => {
     fakeServer({ items: [todayItem] });
     show();
     const list = await screen.findByRole("list", { name: "Themen" });

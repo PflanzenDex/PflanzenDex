@@ -14,6 +14,7 @@ import {
 } from "../wish-fields/wish-fields";
 import type { WishFields } from "../../schemas";
 import table from "../../wishlist.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -98,12 +99,12 @@ export function FieldGroups(props: {
   return (
     <>
       {choice.kind === "own" ? (
-        <div className="flex flex-col gap-1">
+        <Stack dense>
           <NameField control={form.control} />
           <Button type="button" variant="plain" className="self-start" onClick={drop}>
             {ui("pick.change")}
           </Button>
-        </div>
+        </Stack>
       ) : (
         <SpeciesPick
           {...props.access}

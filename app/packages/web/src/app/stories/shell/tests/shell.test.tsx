@@ -148,7 +148,7 @@ describe("SideNav, sidebar (US-QS-14, DS-25, DS-44)", () => {
     at("/", <SideNav items={list} />);
     expect(sidebar().className).toContain("h-dvh");
     expect(sidebar().className).toContain("overflow-hidden");
-    const region = sidebar().querySelector("div");
+    const region = sidebar().querySelector("[data-scroll-region]");
     expect(region?.className).toContain("overflow-y-auto");
     expect(region?.className).toContain("scroll-py-3");
     const divider = within(sidebar()).getByRole("separator");

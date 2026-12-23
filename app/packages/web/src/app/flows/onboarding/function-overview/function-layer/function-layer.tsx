@@ -17,6 +17,7 @@ import { useWriteAction } from "../../../../../shared/data";
 import { functionLayerId } from "../../../../../shared/patterns/navigation/navigation/navigation";
 import table from "../function-overview.de.json";
 import { FUNCTION_PURPOSES } from "./function-purposes";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 // The layer of one function of the overview (US-ONB-06, US-QS-15, US-ONB-09): its sentence, its way, its link and, for a
 // feature outside the core, the keeper's switch. The texts come from the overview's message table.
@@ -161,7 +162,7 @@ export function FunctionLayer(props: {
         ) : undefined
       }
     >
-      <div className="flex min-w-0 flex-col gap-3">
+      <Stack>
         <p className="m-0">{FUNCTION_PURPOSES[entry.id]}</p>
         <SwitchPart
           entry={entry}
@@ -187,7 +188,7 @@ export function FunctionLayer(props: {
           </Button>
         )}
         <WriteNotes {...write} />
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }

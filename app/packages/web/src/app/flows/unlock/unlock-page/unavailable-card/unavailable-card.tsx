@@ -7,6 +7,7 @@ import { PATHS, accountAddress } from "@/shared/patterns/navigation/navigation/n
 import { useUnlocks } from "../../model/unlocks/unlocks";
 import { ALERT, CARD } from "../card-classes";
 import table from "../unlock-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { UnlockSkeleton } from "../unlock-page.skeleton";
 
 const ui = texts(table);
@@ -18,14 +19,16 @@ export function UnavailableCard(props: { status: "pending" | "error" | "unknown"
   if (props.status === "error")
     return (
       <div className={CARD}>
-        <p role="alert" className={ALERT}>
-          {errorText(errorCode)}
-        </p>
-        <div>
-          <Button type="button" onClick={retry}>
-            {ui("retry")}
-          </Button>
-        </div>
+        <Stack>
+          <p role="alert" className={ALERT}>
+            {errorText(errorCode)}
+          </p>
+          <div>
+            <Button type="button" onClick={retry}>
+              {ui("retry")}
+            </Button>
+          </div>
+        </Stack>
       </div>
     );
   return (
