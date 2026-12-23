@@ -10,6 +10,7 @@ import {
   lightZoneUsersOf,
   ZONE_DEFAULT,
   zoneLabel,
+  zoneNameAfterZone,
   locationUpdate,
   locationSetUp,
 } from "./index";
@@ -441,6 +442,14 @@ describe("US-LIC-05 renaming changes no assignment (id instead of text)", () => 
 });
 
 describe("US-QS-24 zone labels", () => {
+  it("US-EQU-03 after the word Zone in a sentence the name is the label without its leading Zone", () => {
+    expect(zoneNameAfterZone("Zone 3")).toBe("3");
+    expect(zoneNameAfterZone("Lampe 2")).toBe("2");
+    expect(zoneNameAfterZone("Lampe 1")).toBe("1 · Stecklingslicht");
+    expect(zoneNameAfterZone("Regal")).toBe("Regal");
+    expect(zoneNameAfterZone("Zone Fensterbank")).toBe("Fensterbank");
+  });
+
   it("US-QS-24 default-style names read Zone n, the lowest one names its role", () => {
     expect(zoneLabel("Lampe 2")).toBe("Zone 2");
     expect(zoneLabel("Zone 3")).toBe("Zone 3");

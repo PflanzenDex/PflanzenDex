@@ -64,6 +64,9 @@ describe("US-LIC-06 · Q-103 devices of a daylight zone", () => {
     expect(view.zones[1]).toMatchObject({ specimens: 4, note: null });
     expect(view.zones[1]?.lamps).toHaveLength(1);
     expect(view.zones[2]?.note).toMatchObject({ kind: "no_active_lamp" });
+    expect(view.zones[2]?.note?.text).toBe(
+      "Die Lichtzone 3 hat 2 Pflanzen, aber keine aktive Lampe.",
+    );
   });
 
   it("US-LIC-06 an active lamp over an empty daylight zone is still a hint, and the lamp stays listed", async () => {
@@ -74,6 +77,10 @@ describe("US-LIC-06 · Q-103 devices of a daylight zone", () => {
       "anna",
     );
     expect(view.zones[1]?.note).toMatchObject({ kind: "unused_capacity" });
+    // An own zone name stays as typed: "Lichtzone Fenster", never "Lichtzone Zone Fenster".
+    expect(view.zones[1]?.note?.text).toBe(
+      "Die Lampe der Lichtzone Fenster leuchtet für keine Pflanze.",
+    );
     expect(view.zones[1]?.lamps).toEqual([{ id: equipmentId(1), name: "A", status: "active" }]);
   });
 });
