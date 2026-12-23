@@ -372,7 +372,10 @@ describe("US-WUN-04 the stored image of a wish", () => {
       ),
     );
     render({ c: mockCandidate({ image: image(true) }) });
-    expect(await screen.findByText(/gibt es bei Wikimedia Commons nicht/)).toBeTruthy();
+    const error = await screen.findByText(/gibt es bei Wikimedia Commons nicht/);
+    // The error takes the box of the picture, so nothing moves (SG-PHOTO-01).
+    expect(error.className).toContain("aspect-[4/3]");
+    expect(error.className).toContain("w-32");
   });
 
   it("NFR-12 the page asks the API for the 256 px thumbnail of its stored image, not the full copy", async () => {
@@ -501,10 +504,12 @@ describe("US-WUN-06 a stored picture opens large from the page", () => {
     expect(requested(fetchFn).filter((url) => url === FULL)).toHaveLength(1);
   });
 
-  it("the picture is 128 px wide (starting value, assumption) and sits above the facts", async () => {
+  it("US-WUN-06 · SG-PHOTO-01 the picture is a 128 x 96 px box (4:3; size a starting value, assumption) and sits above the facts", async () => {
     stored();
     const picture = await screen.findByRole("button", { name: PICTURE });
     expect(picture.className).toContain("w-32");
+    expect(picture.className).toContain("aspect-[4/3]");
+    expect(picture.className).not.toContain("aspect-square");
     const facts = screen.getByRole("list");
     expect(picture.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

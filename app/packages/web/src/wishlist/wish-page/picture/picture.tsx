@@ -18,10 +18,10 @@ const t = texts(table);
 const placeholder = "grid min-h-18 place-items-center rounded-lg bg-muted text-muted-foreground";
 
 /**
- * The small picture next to the title (US-WUN-06): 128 CSS px wide, a square box so the card does not jump when the
- * picture arrives (starting value, assumption). The 256 px thumbnail stays sharp at that size.
+ * The small picture next to the title (US-WUN-06): a 4:3 box of 128 x 96 CSS px in every state, so the page does not jump
+ * when the picture arrives (SG-PHOTO-01; size a starting value, assumption). The 256 px thumbnail stays sharp at that size.
  */
-const PICTURE_BOX = "aspect-square w-32 shrink-0 rounded-lg";
+const PICTURE_BOX = "aspect-[4/3] w-32 shrink-0 rounded-lg";
 
 /** The loading status in the box: the box keeps its size at once; the status inside shows after the delay (DS-57, issue 1726). */
 function PictureLoading() {
