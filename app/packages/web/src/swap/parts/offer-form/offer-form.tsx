@@ -3,6 +3,7 @@ import { SPECIMEN_STATUS_ARCHIVED } from "@pflanzendex/core";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { FormBar } from "@/shared/ui/form-bar";
 import { errorText } from "@/shared/lib/error-text";
@@ -130,43 +131,47 @@ export function OfferForm(props: {
     );
   return (
     // The layer "Angebot anlegen" already names the form, so the section has no heading of its own (US-QS-24, issue 1032).
-    <section aria-label={t("exchange.offer")} className="flex min-w-0 flex-col gap-3">
-      {s.write.message && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {s.write.message}
-        </p>
-      )}
-      {s.write.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
-          {errorText(s.write.error.code)}
-          <RefusalClose error={s.write.error} />
-        </p>
-      )}
-      <div className="flex max-w-xl flex-col gap-3">
-        <OfferFields specimens={props.specimens} value={s.fields} onChange={s.setFields} />
-        {s.fields.specimenId === "" && (
-          <p className="text-muted-foreground">{t("offerForm.pick")}</p>
-        )}
-        {s.preview.status === "error" && (
-          <p role="alert" className="text-destructive">
-            {t("offerForm.previewFailed")}
+    <section aria-label={t("exchange.offer")} className="min-w-0">
+      <Stack>
+        {s.write.message && (
+          <p role="status" className="rounded-lg border border-border p-3">
+            {s.write.message}
           </p>
         )}
-        {s.fields.specimenId !== "" && <OfferFriendsLine />}
-        {s.p && (
-          <OfferNotices
-            preview={s.p}
-            confirm={s.confirm}
-            busy={s.write.running}
-            onConfirm={s.setConfirm}
-            onShare={s.share}
-          />
+        {s.write.error && (
+          <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+            {errorText(s.write.error.code)}
+            <RefusalClose error={s.write.error} />
+          </p>
         )}
-        {/* The offer stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-        <FormBar onConfirm={() => void s.submit()} disabled={!s.ready || s.write.running}>
-          {t("offerForm.submit")}
-        </FormBar>
-      </div>
+        <div className="max-w-xl">
+          <Stack>
+            <OfferFields specimens={props.specimens} value={s.fields} onChange={s.setFields} />
+            {s.fields.specimenId === "" && (
+              <p className="text-muted-foreground">{t("offerForm.pick")}</p>
+            )}
+            {s.preview.status === "error" && (
+              <p role="alert" className="text-destructive">
+                {t("offerForm.previewFailed")}
+              </p>
+            )}
+            {s.fields.specimenId !== "" && <OfferFriendsLine />}
+            {s.p && (
+              <OfferNotices
+                preview={s.p}
+                confirm={s.confirm}
+                busy={s.write.running}
+                onConfirm={s.setConfirm}
+                onShare={s.share}
+              />
+            )}
+            {/* The offer stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
+            <FormBar onConfirm={() => void s.submit()} disabled={!s.ready || s.write.running}>
+              {t("offerForm.submit")}
+            </FormBar>
+          </Stack>
+        </div>
+      </Stack>
     </section>
   );
 }

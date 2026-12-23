@@ -4,6 +4,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
 import { SensorCard, type Sensor } from "./sensor-card/sensor-card";
 import { toTarget, valueOf, type SensorTarget } from "./sensor-target";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 
 const ui = texts(table);
 
@@ -44,8 +45,8 @@ export function SensorsView(props: { view: SensorView; actions: SensorActions })
     );
   };
   return (
-    <section className="@container flex min-w-0 flex-col">
-      <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 @lg:grid-cols-2 @3xl:grid-cols-3">
+    <section className="min-w-0">
+      <Columns kind="cards" as="ul">
         {view.sensors.map((s) => (
           <SensorCard
             key={s.id}
@@ -60,7 +61,7 @@ export function SensorsView(props: { view: SensorView; actions: SensorActions })
             onAssign={(value) => void assign(s, value)}
           />
         ))}
-      </ul>
+      </Columns>
     </section>
   );
 }

@@ -35,17 +35,24 @@ const row: TreatmentListRow = {
 
 const classesOf = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(" ");
 
+/** The boxes of a row from the card inwards: the line that wraps, the group of check and text, its one line, the text. */
+const boxesOfRow = () => {
+  const card = screen.getByRole("heading", { name: "Birkenfeige" }).closest("[data-swipe-row]");
+  const wrapping = card?.firstElementChild;
+  const group = wrapping?.firstElementChild;
+  const line = group?.firstElementChild;
+  return { wrapping, group, line, text: line?.lastElementChild };
+};
+
 describe("US-QS-32 · US-QS-18 a treatment row keeps its name beside its check, and its undo wraps below (issue 2322, SG-LIST-03)", () => {
   it("US-QS-32 the row may wrap; check and text are one group that keeps 13 rem (rem, so it grows with the text), the check never wraps below the text", () => {
     render(<Row row={row} running={false} onDone={vi.fn()} />);
-    const root = screen.getByRole("heading", { name: "Birkenfeige" }).closest("[data-swipe-row]");
-    expect(classesOf(root)).toContain("flex-wrap");
-    const text = screen.getByRole("heading", { name: "Birkenfeige" }).parentElement;
+    const { wrapping, group, line, text } = boxesOfRow();
+    expect(classesOf(wrapping)).toContain("flex-wrap");
     expect(classesOf(text)).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
-    const group = text?.parentElement;
     expect(classesOf(group)).toEqual(expect.arrayContaining(["min-w-0", "grow", "basis-52"]));
-    expect(classesOf(group)).not.toContain("flex-wrap");
-    expect(group?.firstElementChild).toBe(
+    expect(classesOf(line)).not.toContain("flex-wrap");
+    expect(line?.firstElementChild).toBe(
       screen.getByRole("button", { name: /als erledigt abhaken/ }),
     );
   });
@@ -65,12 +72,9 @@ describe("US-QS-32 · US-QS-18 a treatment row keeps its name beside its check, 
         }}
       />,
     );
-    const root = screen.getByRole("heading", { name: "Birkenfeige" }).closest("[data-swipe-row]");
-    expect(classesOf(root)).toContain("flex-wrap");
-    const text = screen.getByRole("heading", { name: "Birkenfeige" }).parentElement;
-    expect(classesOf(text?.parentElement)).toEqual(
-      expect.arrayContaining(["min-w-0", "grow", "basis-52"]),
-    );
+    const { wrapping, group } = boxesOfRow();
+    expect(classesOf(wrapping)).toContain("flex-wrap");
+    expect(classesOf(group)).toEqual(expect.arrayContaining(["min-w-0", "grow", "basis-52"]));
     const undoBox = screen.getByText("Erledigt").closest("p")?.parentElement;
     expect(classesOf(undoBox)).toEqual(
       expect.arrayContaining(["shrink-0", "ml-auto", "max-w-full"]),

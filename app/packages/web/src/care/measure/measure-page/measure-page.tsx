@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, type ComponentProps } from "react";
 import type { MeasurementView } from "@pflanzendex/core";
 import { useGrowthMoments } from "@/achievements";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { useInvalidate } from "../../../shared/data";
@@ -114,7 +115,7 @@ function MeasureBody(props: MeasurePageProps) {
   // One announcement per save: the confirmation with its growth note (US-QS-08, issue 2323).
   const { growthSince } = useSaveAnnouncement({ saves, confirmed, moments, say });
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       {/* The object's name is the first line of the task (SG-HEAD-01). */}
       <p className="m-0 break-words font-semibold">{specimen.name}</p>
       <LoadFrame
@@ -140,7 +141,7 @@ function MeasureBody(props: MeasurePageProps) {
           />
         )}
       </LoadFrame>
-    </div>
+    </Stack>
   );
 }
 

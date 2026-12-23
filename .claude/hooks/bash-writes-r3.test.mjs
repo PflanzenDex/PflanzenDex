@@ -30,3 +30,37 @@ test("US-QG-07, issue 2554, round 3: a read of a gate file by a script passes, i
   assert.equal(decisionOf(`python3 -c "open('Makefile','r').read()"`), "none");
   assert.equal(decisionOf(`python3 -c "open('Makefile','rb').read()"`), "none");
 });
+
+// Issue 3164: `[` and `[[` are judged like `test`, for a subagent too.
+const subagentDecisionOf = (command) =>
+  bashGateWrite(command, "/repo", isGate, { readScript: () => "", subagent: true })?.decision ??
+  "none";
+
+test("US-QG-07, issue 3164: a bracket test with a variable writes nothing and passes", () => {
+  for (const command of [
+    `[ -f "$t" ]`,
+    `[ "$t" = a ]`,
+    `[ "$a" -lt "$b" ]`,
+    `[[ -f "$t" ]]`,
+    `test -f "$t"`,
+    `[ -f Makefile ] && cat Makefile`,
+    `for f in a b; do if [ -f $f ]; then cat $f; fi; done`,
+    `for i in 1 2; do t=$(cat /sys/temp); [ "$t" -lt 430 ] && break; sleep 30; done`,
+  ])
+    assert.equal(subagentDecisionOf(command), "none", command);
+});
+
+test("US-QG-07, issue 3164: a write behind, inside or named like a bracket test is still refused", () => {
+  for (const command of [
+    `[ -f a ] > Makefile`,
+    `[ -f a ] > "$x"`,
+    `[ -f a ] && cp b Makefile`,
+    `[ -f a ] && cp b "$x"`,
+    `[[ -f a ]] && tee "$x"`,
+    `[ -n "$(tee Makefile)" ]`,
+    `alias [=tee; [ Makefile`,
+    `$x "$y"`,
+    `$(echo tee)[ "$y"`,
+  ])
+    assert.equal(subagentDecisionOf(command), "deny", command);
+});

@@ -12,6 +12,7 @@ import { ExchangeRow } from "../exchange-row/exchange-row";
 import { MODE_TEXT, TYPE_TEXT } from "../offer-form/health-text";
 import { isWaiting, STATUS_TEXT, swapTitle, waitsForKeeper } from "./swap-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 import { SwapRequestsSkeleton } from "./swap-requests.skeleton";
 
@@ -82,22 +83,21 @@ export function SwapRequests(props: { api: string; token: Token }) {
   const { api, token } = props;
   const load = useCallback((tk: string) => loadSwaps(api, tk), [api]);
   return (
-    <section
-      aria-labelledby="swap-requests-title"
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-    >
-      <h2 id="swap-requests-title" className="sr-only">
-        {t("requests.title")}
-      </h2>
-      <LoadFrame
-        queryKey={SWAPS_KEY}
-        token={token}
-        load={load}
-        loadingText={t("requests.loading")}
-        loadingFallback={<SwapRequestsSkeleton label={t("requests.loading")} />}
-      >
-        {(data: SwapOverview) => <Rows data={data} />}
-      </LoadFrame>
+    <section aria-labelledby="swap-requests-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Stack fill>
+        <h2 id="swap-requests-title" className="sr-only">
+          {t("requests.title")}
+        </h2>
+        <LoadFrame
+          queryKey={SWAPS_KEY}
+          token={token}
+          load={load}
+          loadingText={t("requests.loading")}
+          loadingFallback={<SwapRequestsSkeleton label={t("requests.loading")} />}
+        >
+          {(data: SwapOverview) => <Rows data={data} />}
+        </LoadFrame>
+      </Stack>
     </section>
   );
 }

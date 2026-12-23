@@ -63,10 +63,11 @@ export async function routeNeeds(page: Page): Promise<void> {
 }
 
 /**
- * The gap the layer puts between the list of the needs and the recommendations below it: the `gap-4` of their wrapper (1 rem),
- * 32 px at 200 % text (issue 2280). A list is as tall as its rows, so more blank space than that is list height the rows do not use.
+ * The gap the layer puts between the list of the needs and the recommendations below it: the section gap of `PageSections`
+ * (1.5 rem, SG-SHAPE-07), 48 px at 200 % text (issue 2280). A list is as tall as its rows, so more blank space than that is
+ * list height the rows do not use.
  */
-const SECTION_GAP_REM = 1;
+const SECTION_GAP_REM = 1.5;
 
 /** The rows of the needs: every list item of the list, the end marker "Das waren alle n" included. */
 const rowsOf = (page: Page) => page.getByRole("grid", { name: "Fehlt / Nachkaufen" }).locator("li");

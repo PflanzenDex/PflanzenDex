@@ -10,6 +10,7 @@ import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page
 import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/friends-address";
 import { ExchangeRow } from "../exchange-row/exchange-row";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 import { SwapHistorySkeleton } from "./swap-history.skeleton";
 
@@ -64,41 +65,40 @@ export function SwapHistory(props: { api: string; token: Token }) {
   const size = useRowPageSize();
   const load = useCallback((t: string) => loadHistory(api, t), [api]);
   return (
-    <section
-      aria-labelledby="swap-history-title"
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-    >
-      <h2 id="swap-history-title" className="sr-only">
-        {t("history.title")}
-      </h2>
-      <LoadFrame
-        queryKey={KEY}
-        token={token}
-        load={load}
-        loadingText={t("history.loading")}
-        loadingFallback={<SwapHistorySkeleton label={t("history.loading")} />}
-      >
-        {(data: { entries: readonly HistoryEntry[] }) =>
-          data.entries.length === 0 ? (
-            <EmptySection text={t("history.none")} />
-          ) : (
-            <ScrollEntries
-              items={data.entries}
-              pageSize={size}
-              label={t("history.title")}
-              getKey={(e) => e.swapId}
-              listClassName={OBJECT_GROUP}
-              renderItem={(e) => (
-                <ExchangeRow
-                  to={exchangeEntryAddress("requests", e.swapId)}
-                  title={e.species ?? t("history.speciesUnknown")}
-                  meta={historyMeta(e)}
-                />
-              )}
-            />
-          )
-        }
-      </LoadFrame>
+    <section aria-labelledby="swap-history-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Stack fill>
+        <h2 id="swap-history-title" className="sr-only">
+          {t("history.title")}
+        </h2>
+        <LoadFrame
+          queryKey={KEY}
+          token={token}
+          load={load}
+          loadingText={t("history.loading")}
+          loadingFallback={<SwapHistorySkeleton label={t("history.loading")} />}
+        >
+          {(data: { entries: readonly HistoryEntry[] }) =>
+            data.entries.length === 0 ? (
+              <EmptySection text={t("history.none")} />
+            ) : (
+              <ScrollEntries
+                items={data.entries}
+                pageSize={size}
+                label={t("history.title")}
+                getKey={(e) => e.swapId}
+                listClassName={OBJECT_GROUP}
+                renderItem={(e) => (
+                  <ExchangeRow
+                    to={exchangeEntryAddress("requests", e.swapId)}
+                    title={e.species ?? t("history.speciesUnknown")}
+                    meta={historyMeta(e)}
+                  />
+                )}
+              />
+            )
+          }
+        </LoadFrame>
+      </Stack>
     </section>
   );
 }

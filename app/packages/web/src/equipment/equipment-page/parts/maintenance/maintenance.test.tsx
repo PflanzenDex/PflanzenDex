@@ -158,17 +158,18 @@ describe("US-QS-32 dates of a device in its operation list", () => {
 describe("US-QS-15 SG-SHAPE-07 the maintenance disclosure (issue 3073)", () => {
   const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
 
-  it("US-QS-15 its row takes no margin, keeps 12 px when open, and the fields inside are 12 px apart", () => {
+  it("US-QS-15 its row takes no margin and the fields inside are 12 px apart", () => {
     render(<Maintenance item={device()} actions={actions()} />);
     const details = screen.getByText("Betrieb und Wartung").closest("details");
-    expect(classesOf(details)).toContain("open:mb-3");
-    expect(classesOf(details).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    expect(classesOf(details).filter((c) => /m[tby]-/.test(c))).toEqual([]);
     const content = details?.querySelector("summary")?.nextElementSibling;
     expect(classesOf(content)).toContain("gap-3");
     expect(classesOf(content).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
     const form = details?.querySelector("form");
-    expect(classesOf(form)).toContain("gap-3");
     expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
-    expect(classesOf(form?.firstElementChild)).toContain("gap-3");
+    const column = form?.firstElementChild;
+    expect(classesOf(column)).toContain("gap-3");
+    const pair = column?.firstElementChild?.firstElementChild;
+    expect(classesOf(pair)).toEqual(expect.arrayContaining(["grid-cols-2", "gap-3"]));
   });
 });

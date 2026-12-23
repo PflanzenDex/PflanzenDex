@@ -58,7 +58,7 @@ export function PhasesPaged(props: {
     };
   });
   return (
-    <section aria-labelledby="care-phases-title" className="flex min-h-0 flex-1 flex-col gap-3">
+    <section aria-labelledby="care-phases-title" className="flex min-h-0 flex-1 flex-col">
       <GroupSections
         label={ui("list")}
         // The page's section heading "Pflegephasen" is an h2 (sr-only), so the phases are h3 (SG-HEAD-03).

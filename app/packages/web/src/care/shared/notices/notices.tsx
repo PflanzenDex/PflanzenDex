@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { refusalText } from "@/shared/lib/error-text";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Banner, type BannerAction } from "@/shared/patterns/states/banner/banner";
 import type { ApiError } from "../../../shared/data";
 
@@ -37,8 +38,14 @@ export function RefusalAlert(props: {
       {...(action ? { action } : {})}
       {...(dismiss ? { onDismiss: dismiss } : {})}
     >
-      {refusalText(error)}
-      {note ? <p className="mt-2">{note}</p> : null}
+      {note ? (
+        <Stack dense>
+          <p>{refusalText(error)}</p>
+          <p>{note}</p>
+        </Stack>
+      ) : (
+        refusalText(error)
+      )}
     </Banner>
   );
 }
@@ -48,9 +55,6 @@ export const ATTENTION_CLASSES = "border border-warning-border bg-warning text-w
 
 /** Card of one list entry. */
 export const CARD_CLASSES = "min-w-0 rounded-lg border border-border p-3 [overflow-wrap:anywhere]";
-
-/** A list of cards on a phone: one column, no bullets. */
-export const LIST_CLASSES = "m-0 flex list-none flex-col gap-3 p-0";
 
 /** A warning line (deviation, missing location). */
 export const WARNING_CLASSES =
