@@ -7,7 +7,7 @@ import {
   type EquipmentStatus,
   type EquipmentStore,
 } from "../store/types";
-import { zoneLabel } from "../../light";
+import { zoneNameAfterZone } from "../../light";
 
 export interface Lamp {
   readonly id: string;
@@ -58,13 +58,13 @@ function noteFor(zone: LightZone, count: number | null, lamps: readonly Lamp[]):
   if (count > 0 && !active && !zone.daylight)
     return {
       kind: "no_active_lamp",
-      text: `Die Lichtzone ${zoneLabel(zone.name)} hat ${plants(count)}, aber keine aktive Lampe.`,
+      text: `Die Lichtzone ${zoneNameAfterZone(zone.name)} hat ${plants(count)}, aber keine aktive Lampe.`,
       nextAction: "Ordne dieser Zone eine aktive Lampe zu oder erfasse eine neue Lampe.",
     };
   if (count === 0 && active)
     return {
       kind: "unused_capacity",
-      text: `Die Lampe der Lichtzone ${zoneLabel(zone.name)} leuchtet für keine Pflanze.`,
+      text: `Die Lampe der Lichtzone ${zoneNameAfterZone(zone.name)} leuchtet für keine Pflanze.`,
       nextAction:
         "Hier ist Platz: Setze eine Pflanze unter diese Lampe oder wünsche dir eine dafür.",
     };

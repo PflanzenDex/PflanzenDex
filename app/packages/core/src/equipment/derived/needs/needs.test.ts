@@ -152,6 +152,10 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
     });
     expect(list[0]?.reason).toContain("1 Pflanze");
     expect(list[0]?.reason).toContain("1 Wunsch");
+    // The zone is named once: "Lampe 2" reads "Zone 2" and the sentence says "Lichtzone 2", never "Lichtzone Zone 2".
+    expect(list[0]?.reason).toBe(
+      "Die Lichtzone 2 hat 1 Pflanze und 1 Wunsch, aber keine aktive Lampe.",
+    );
   });
 
   it("US-QS-32 F-0153 a zone with plants only and a zone with wishes only each say what they have", async () => {
@@ -165,6 +169,12 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
       kind: "wish_without_lamp",
       cause: "2 Wünsche ohne aktive Lampe",
     });
+    expect(byId.get(`zone:${Z2}`)?.reason).toBe(
+      "Die Lichtzone 2 hat 4 Pflanzen, aber keine aktive Lampe.",
+    );
+    expect(byId.get(`zone:${Z3}`)?.reason).toBe(
+      "2 Wünsche zielen auf die Lichtzone 3, die keine aktive Lampe hat.",
+    );
   });
 
   it("US-EQU-07 a zone with specimens but no active lamp is listed; without specimens it is not", async () => {

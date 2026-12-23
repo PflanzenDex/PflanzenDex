@@ -73,9 +73,11 @@ const noHandSetDistance = {
       distance:
         "{{token}}: a page sets no distance between blocks (SG-SHAPE-07, issue 3121). Drop the class and use a part " +
         "of shared/patterns: PageSections (sections of a page, 24 px), Section (heading and content, 8 px), Stack " +
-        "(fields and parts of a group, 12 px; dense 8 px), ControlRow (buttons and chips, 8 px), TextPair (two lines " +
-        "of one pair, 4 px), GroupedList (rows). An icon and its text are one inline-flex line. If no part fits, " +
-        "change a part in shared/, never one page. The entries in hooks-baseline.json are work left, not exceptions.",
+        "(fields and parts of a group, 12 px; dense 8 px), ControlRow (buttons and chips, 8 px), TextPair (lines of " +
+        "text that belong together, 4 px), MetaLine (values side by side, 8 px across, 4 px between lines), Columns " +
+        "(card, field and term grids), GroupedList (rows). An icon and its text are one inline-flex line. Examples: " +
+        "docs/guides/reference/layout-parts.md. If no part fits, change a part in shared/, never one page. The " +
+        "entries in hooks-baseline.json are work left, not exceptions.",
     },
   },
   create(context) {

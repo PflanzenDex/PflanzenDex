@@ -33,7 +33,8 @@ function* walk(dir) {
   }
 }
 
-const languageOf = (file) => (file.endsWith(".css") ? "css" : file.endsWith(".tsx") ? "tsx" : null);
+// A .ts file has no markup: only the import layers are checked there (issue 3128).
+const languageOf = (file) => /\.(css|tsx|ts)$/.exec(file)?.[1] ?? null;
 const isTest = (file) => /\.test\.[tj]sx?$/.test(file);
 
 // Whole-file rules (DS-31, DS-34, DS-35, DS-36); records the violating lines in `locations`.
@@ -54,7 +55,7 @@ function scanLines(file, language, content, add) {
     for (const rule of RULES) {
       if (rule.languages.includes(language) && rule.test(stripped, file)) add(rule.id, file);
     }
-    if (language === "tsx") for (const id of importViolations(file, stripped)) add(id, file);
+    if (language !== "css") for (const id of importViolations(file, stripped)) add(id, file);
   }
 }
 
@@ -81,7 +82,7 @@ export function scan(webRoot, locations = new Map()) {
     const file = path.relative(src, full).split(path.sep).join("/");
     const content = fs.readFileSync(full, "utf8");
     if (language === "css" && file !== TOKEN_FILE) add("DS-33", file);
-    scanFileRules(file, content, add, locations);
+    if (language !== "ts") scanFileRules(file, content, add, locations);
     scanLines(file, language, content, add);
   }
   scanStack(webRoot, add);
