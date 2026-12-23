@@ -4,6 +4,7 @@ import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { refusalText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
@@ -139,20 +140,22 @@ export function PlantCareTab(props: {
   return (
     // The room under the last section: the end of a scrolled page leaves no control of the tab at the top-left corner of the
     // window, under the back control of the bar, where it would be half hidden (WCAG 2.5.8, axe `target-size`).
-    <div className="grid gap-6 pb-12">
-      {props.care}
-      <div id={ANCHOR.profil} className="scroll-mt-4">
-        <ProfileSection card={props.card} access={props.access} />
-      </div>
-      {repotOffered && props.repot ? (
-        <RepotPlanSection
-          card={props.card}
-          plan={plan}
-          access={props.repot.access}
-          anchorId={ANCHOR.umtopfen}
-          onRepot={props.repot.onRepot}
-        />
-      ) : null}
+    <div className="pb-12">
+      <PageSections>
+        {props.care}
+        <div id={ANCHOR.profil} className="scroll-mt-4">
+          <ProfileSection card={props.card} access={props.access} />
+        </div>
+        {repotOffered && props.repot ? (
+          <RepotPlanSection
+            card={props.card}
+            plan={plan}
+            access={props.repot.access}
+            anchorId={ANCHOR.umtopfen}
+            onRepot={props.repot.onRepot}
+          />
+        ) : null}
+      </PageSections>
     </div>
   );
 }

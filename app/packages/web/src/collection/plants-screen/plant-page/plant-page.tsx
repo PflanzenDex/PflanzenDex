@@ -5,6 +5,8 @@ import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -66,35 +68,39 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
         ? { actions: [<Menu key="more" label={layers("menu.label")} items={items} />] as const }
         : {})}
     >
-      <QuickActions
-        card={card}
-        onMeasure={measure ? () => measure(card) : undefined}
-        onPhoto={measure ? () => measure(card, { photo: true }) : undefined}
-        water={
-          water ? (
-            <Slot
-              render={water}
-              part="water"
-              card={card}
-              measure={() => measure?.(card)}
-              lastHost={lastHost}
-            />
-          ) : undefined
-        }
-      />
-      {archive.refusal ? (
-        <ErrorNotice>
-          <p>{t("archiveFailed")}</p>
-          <p>{refusalText(archive.refusal)}</p>
-        </ErrorNotice>
-      ) : null}
-      <Tabs
-        label={layers("tabs.label")}
-        wrap
-        tabs={plantTabs(props, tab, note, setLastHost)}
-        value={tab.tab}
-        onValueChange={tab.choose}
-      />
+      <PageSections>
+        <QuickActions
+          card={card}
+          onMeasure={measure ? () => measure(card) : undefined}
+          onPhoto={measure ? () => measure(card, { photo: true }) : undefined}
+          water={
+            water ? (
+              <Slot
+                render={water}
+                part="water"
+                card={card}
+                measure={() => measure?.(card)}
+                lastHost={lastHost}
+              />
+            ) : undefined
+          }
+        />
+        <Stack>
+          {archive.refusal ? (
+            <ErrorNotice>
+              <p>{t("archiveFailed")}</p>
+              <p>{refusalText(archive.refusal)}</p>
+            </ErrorNotice>
+          ) : null}
+          <Tabs
+            label={layers("tabs.label")}
+            wrap
+            tabs={plantTabs(props, tab, note, setLastHost)}
+            value={tab.tab}
+            onValueChange={tab.choose}
+          />
+        </Stack>
+      </PageSections>
       {params.get("sheet") === careProfileLayerId(card.id) ? (
         <CareProfileLayer card={card} access={props.photoAccess} />
       ) : null}

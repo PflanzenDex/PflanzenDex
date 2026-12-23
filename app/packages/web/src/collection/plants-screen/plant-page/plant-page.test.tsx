@@ -334,6 +334,8 @@ describe("US-QS-32 · SG-SHEET-08 the quick actions Messen, Gießen and Foto sta
     // Nothing stands between the quick actions and the tabs: the next element of the block of the row is the block of the tabs.
     const rowBlock = row.parentElement as HTMLElement;
     expect(rowBlock.nextElementSibling?.contains(tablist)).toBe(true);
+    // 24 px between the quick actions and the tabs: both are sections of the page (SG-SHAPE-09, US-QS-15).
+    expect(rowBlock.parentElement?.className.split(" ")).toContain("gap-6");
     expect(follows(tablist, screen.getByRole("list", { name: "Auf einen Blick" }))).toBe(true);
     const buttons = within(row).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(["Messen", "Gießen", "Foto"]);

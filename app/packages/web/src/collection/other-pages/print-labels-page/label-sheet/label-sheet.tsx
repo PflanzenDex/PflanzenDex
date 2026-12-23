@@ -1,7 +1,8 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { labelAddress, qrModules } from "../label-code";
 import { cn } from "@/shared/lib/utils";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { QrCode } from "../qr-code/qr-code";
 
 /** A4 sheet of 70 x 37 mm labels, three in a row; the single format is one 62 mm label per page (US-BES-17, starting values, assumption). */
@@ -44,16 +45,16 @@ function PotLabel(props: { plant: LabelPlant; format: LabelFormat; origin: strin
  * hidden in print, so it never prints a second time.
  */
 export function SampleLabel(props: { plant: LabelPlant; format: LabelFormat; label: string }) {
-  const id = useId();
   return (
-    <figure aria-labelledby={id} className="m-0 flex flex-col gap-1 print:hidden">
-      <figcaption id={id} className="text-sm text-muted-foreground">
-        {props.label}
-      </figcaption>
-      <div className="w-fit max-w-full border border-border forced-colors:border-[CanvasText]">
-        <PotLabel plant={props.plant} format={props.format} origin={window.location.origin} />
-      </div>
-    </figure>
+    <div className="print:hidden">
+      {/* The caption stands as the direct child of the figure (HTML-AAM). */}
+      <TextPair as="figure">
+        <figcaption className="text-sm text-muted-foreground">{props.label}</figcaption>
+        <div className="w-fit max-w-full border border-border forced-colors:border-[CanvasText]">
+          <PotLabel plant={props.plant} format={props.format} origin={window.location.origin} />
+        </div>
+      </TextPair>
+    </div>
   );
 }
 

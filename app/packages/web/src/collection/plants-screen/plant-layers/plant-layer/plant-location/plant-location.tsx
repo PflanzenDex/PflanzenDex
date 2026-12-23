@@ -3,17 +3,18 @@ import { Button } from "@/shared/ui/button";
 import { LightNeedAction } from "@/light";
 import type { ApiError } from "@/shared/data";
 import { LocateControl } from "../../../../markers/locate/locate-control/locate-control";
-import { Actions, Quiet } from "../../../../specimens/cards/parts/parts";
+import { Quiet } from "../../../../specimens/cards/parts/parts";
 import { UNKNOWN, zoneText } from "../../../../specimens/model/text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "./plant-location.de.json";
 
 const t = texts(table);
 
 /** A field value of the location: 16 px in the text colour (SG-TYPE-02), not a grey meta line. */
 const FIELD = "text-base text-foreground";
-/** One section of the tab: 8 px between its parts, whatever margin a part brings along (SG-SHAPE-07, issue 3069). */
-const SECTION = "grid gap-2 [&>*]:mt-0";
 
 /**
  * "Standort" (US-QS-23): the location and the light zone with where the zone comes from (unknown reads "unbekannt",
@@ -34,23 +35,23 @@ export function PlantLocation(props: {
   const select = props.locations !== undefined && props.locations.length > 0 && props.onLocate;
   return (
     // Two sections, the light and the location, 24 px apart (SG-SHAPE-07, issue 3069).
-    <div className="grid gap-6">
-      <div className={SECTION}>
+    <PageSections>
+      <Stack dense>
         {select ? null : (
           <Quiet className={FIELD}>{t("location", { value: card.location ?? UNKNOWN })}</Quiet>
         )}
         <Quiet className={FIELD}>{t("zone", { value: zoneText(card) })}</Quiet>
         {card.lightNeedUnknown ? (
-          <Actions>
+          <ControlRow>
             <LightNeedAction
               speciesId={card.speciesId}
               speciesName={card.speciesName ?? card.name}
               tab="collection"
             />
-          </Actions>
+          </ControlRow>
         ) : null}
         {props.onLightZone ? (
-          <Actions>
+          <ControlRow>
             <Button
               type="button"
               variant="tinted"
@@ -59,23 +60,26 @@ export function PlantLocation(props: {
             >
               {t("zone.change")}
             </Button>
-          </Actions>
+          </ControlRow>
         ) : null}
-      </div>
+      </Stack>
       {props.locations && props.onLocate ? (
-        <div className={SECTION}>
-          <LocateControl
-            specimenName={card.name}
-            locations={props.locations}
-            current={card.location}
-            plainLabel
-            variant="tinted"
-            busy={props.busy ?? false}
-            onLocate={props.onLocate}
-            onCreateLocation={props.onManage ?? (() => undefined)}
-          />
+        // The control brings margins of its own along; in this section only the 8 px of the column count.
+        <div className="[&>*>*]:mt-0">
+          <Stack dense>
+            <LocateControl
+              specimenName={card.name}
+              locations={props.locations}
+              current={card.location}
+              plainLabel
+              variant="tinted"
+              busy={props.busy ?? false}
+              onLocate={props.onLocate}
+              onCreateLocation={props.onManage ?? (() => undefined)}
+            />
+          </Stack>
         </div>
       ) : null}
-    </div>
+    </PageSections>
   );
 }

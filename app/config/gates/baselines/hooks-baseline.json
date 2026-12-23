@@ -707,21 +707,6 @@
       "count": 2
     }
   },
-  "packages/web/src/collection/archived/archive-reason-select/archive-reason-select.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/archived/archived-list/archived-list.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/archived/archived-plant/archived-plant.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
   "packages/web/src/collection/care-profile-page/care-profile-page.skeleton.tsx": {
     "layout/no-hand-set-distance": {
       "count": 2
@@ -763,11 +748,6 @@
     }
   },
   "packages/web/src/collection/collection-page/collection-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/collection/collection-page/create-with-siblings/create-with-siblings.skeleton.tsx": {
     "layout/no-hand-set-distance": {
       "count": 2
     }
@@ -844,62 +824,7 @@
   },
   "packages/web/src/collection/other-pages/print-labels-page/label-sheet/label-sheet.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx": {
-    "layout/no-hand-set-distance": {
       "count": 1
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/profile-section/profile-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-layer.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 7
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-layer.slot.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-location/plant-location.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-notes/notes-form/notes-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-overview/plant-overview.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 6
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-overview/quick-actions/quick-actions.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/plants-screen/plants-screen.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
     }
   },
   "packages/web/src/collection/specimens/cards/parts/parts.tsx": {
