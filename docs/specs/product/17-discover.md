@@ -137,7 +137,7 @@ Acceptance criteria:
 - Preferences are derived **live** from the own wishes (`Wishlist`/`Bought` = yes, `Discarded` = no) and not stored as a second copy (NFR-04). Each decision counts from the next cards the server deals (owner decision 2026-12-23; it replaces the rule that today's decisions count only from the next local day).
 - In the deck mode, for each attribute value (family, genus, light zone, difficulty, attributes from DM-ENT-01) the preference factor `(yes + 1) / (no + 1)` applies. Without decisions every factor is 1.
 - In the stream (US-ENT-12) a smoothed **like rate** takes the place of the factor (starting values). Y and N are the Yes and No of the account. The average is G = (Y + 1) / (Y + N + 5). The rate of a family is (its Yes + 4 × G) / (its decisions + 4). The rate of a genus is (its Yes + 2 × the rate of its family) / (its decisions + 2). Without decisions every species has the same rate.
-- In the stream, light zone and difficulty do not change the order (US-ENT-12; lead, to confirm).
+- In the stream, light zone and difficulty do not change the order (US-ENT-12; owner decision 2026-12-23).
 - Wishes from other sources (AI research, manual) count as "yes", because the keeper adopted them deliberately.
 - Example (deck mode): after 5× No for Crassulaceae and 0× Yes the family factor drops to 1/6. Crassulaceae appear much less often, but not never (US-ENT-06).
 - Only the own decisions count; decisions of other users do not flow in (FR-ENT-07).
@@ -183,7 +183,7 @@ Acceptance criteria:
 - If the client adds knowledge about the species, it marks what does not come from the catalog (KI-R5).
 - Discover works completely without AI (FR-KI-05).
 
-Built (assumption, decided by the PO): `GET /mcp/discover/suggestions` (read) and `POST /mcp/discover/decisions` (with "write" at once through `discover.decide`, with "create drafts" as a draft `discover_decision` the keeper adopts; with "write", "Later" stores the postponement of US-ENT-04; what "Later" does with "create drafts" is open question 4). Still open: the marking of the client's own knowledge (KI-R5) and the tool that exposes the undo of US-ENT-04 (`discover.undo` exists, no tool yet). The earlier gap note follows for history. Gap, noted by the PO assistant (US-ENT-08 not started): the operations `suggestions` (`GET /discover/suggestions`) and `decide` (`POST /discover/decisions`) exist and run without AI (FR-KI-05), so the part that needs no AI client is in place. Missing and blocked by the AI access (release R4): the connection of the client (US-KI-07, E-04), the tool definitions that expose both operations to it, the right model "write, otherwise draft" for `decide` (US-KI-09) and the marking of knowledge that does not come from the catalog (KI-R5).
+Built (assumption, decided by the PO): `GET /mcp/discover/suggestions` (read) and `POST /mcp/discover/decisions` (with "write" at once through `discover.decide`, with "create drafts" as a draft `discover_decision` the keeper adopts; with "write", "Later" stores the postponement of US-ENT-04; with "create drafts", "Later" writes nothing and creates no draft; owner decision 2026-12-23). Still open: the marking of the client's own knowledge (KI-R5) and the tool that exposes the undo of US-ENT-04 (`discover.undo` exists, no tool yet). The earlier gap note follows for history. Gap, noted by the PO assistant (US-ENT-08 not started): the operations `suggestions` (`GET /discover/suggestions`) and `decide` (`POST /discover/decisions`) exist and run without AI (FR-KI-05), so the part that needs no AI client is in place. Missing and blocked by the AI access (release R4): the connection of the client (US-KI-07, E-04), the tool definitions that expose both operations to it, the right model "write, otherwise draft" for `decide` (US-KI-09) and the marking of knowledge that does not come from the catalog (KI-R5).
 
 ### US-ENT-09 · Species attributes with source and license per field · 🟨 new
 
@@ -293,7 +293,9 @@ Acceptance criteria (Target, web, third part of issue 2067):
 - Given the stack, then it shows no "Karte n von m" and no "New deck", and a screen reader hears the card and the result of each decision (US-ENT-10).
 - Given the stack has no candidate left, then the end state of US-ENT-01 names the reason and the next action (P-09). No other end exists.
 
-Assumptions (lead, to confirm; revisable): the client holds at most 30 cards. The light zone, the difficulty and the space share no longer weigh the order of the stack; the space reason still shows. A "Später" has no "Rückgängig", because the draw brings the card back. All shares and factors here are starting values. They come from a simulation with assumed tastes of keepers on the seed catalog (909 species), and no use by keepers has confirmed them yet (P-08). They stand in one place in the code.
+Owner decision 2026-12-23: the light zone, the difficulty and the space share do not weigh the order of the stack; taste, new families and chance decide. The card still shows light and difficulty, and the space reason still shows.
+
+Assumptions (lead, to confirm; revisable): the client holds at most 30 cards. A "Später" has no "Rückgängig", because the draw brings the card back. All shares and factors here are starting values. They come from a simulation with assumed tastes of keepers on the seed catalog (909 species), and no use by keepers has confirmed them yet (P-08). They stand in one place in the code.
 
 Draw of a card (starting values):
 
@@ -391,7 +393,6 @@ The postponement is private: friends never see it (P-05, FR-ENT-08). It is part 
 1. **Attributes first:** which fields from DM-ENT-01 are enriched first? Proposal: humidity and toxic to pets, because they prevent the most wrong purchases. Who researches: operator batch, AI with review status, or both?
 2. **Deck size and exploration share:** 10 and 2 as a start; readjust after a few weeks of use?
 3. **Shop/nursery partners** (stage 2/3 in `13-Business-Case.md`) stay out of Discover (FR-ENT-09). Should this be decided anew later?
-4. **"Später" by an AI client with the right "create drafts":** does it create a draft like Yes and No, or write nothing as before? Proposal: write nothing, because a postponement is not worth a review; with the right "write" it is stored (US-ENT-04).
 
 ## Risks
 
