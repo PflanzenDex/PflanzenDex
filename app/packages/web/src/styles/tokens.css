@@ -56,6 +56,19 @@
   }
 }
 
+/*
+ * The top bar of a page (`data-app-bar-slot`, SG-HEAD-01): not the head from `lg`, not the bar of a sheet. A filled button
+ * takes its lower shape there (US-QS-15, SG-BTN-07). Forced colors paint no fill, so the variant is off and the button
+ * keeps its 44 px boundary.
+ */
+@custom-variant page-bar {
+  @media not (forced-colors: active) {
+    [data-app-bar-slot] & {
+      @slot;
+    }
+  }
+}
+
 :root {
   --background: #fafafa;
   --foreground: #18181b;
