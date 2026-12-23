@@ -2,62 +2,18 @@ import { useState } from "react";
 import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
-import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { AnswerInput } from "../../../api/swaps-api";
-import { MODE_TEXT, TYPE_TEXT } from "../../offer-form/health-text";
 import { HandoverBox } from "../handover-box/handover-box";
 import { ReasonForm } from "../reason-form/reason-form";
 import { RequesterActions, type CounterEdit } from "../requester-actions/requester-actions";
-import { CAUSE_TEXT, STATUS_TEXT, isWaiting, swapTitle } from "../swap-text";
+import { STATUS_TEXT, isWaiting, swapTitle } from "../swap-text";
+import { Facts } from "./swap-card.facts";
 import table from "../../../swap.de.json";
 
 const t = texts(table);
-
-/** The counter-offer or proposal lines of a card and, for the giver, when the requester last changed the counter-offer (US-SOZ-10). */
-function CounterLines({ s, who }: { s: SwapSide; who: string }) {
-  const proposalToMe = s.proposal && s.role === "recipient";
-  return (
-    <>
-      {proposalToMe && s.counterText && (
-        <span className="text-sm">{t("swap.proposalFrom", { who, text: s.counterText })}</span>
-      )}
-      {!proposalToMe && s.counterName && (
-        <span className="text-sm">{t("swap.counterOffer", { name: s.counterName })}</span>
-      )}
-      {!proposalToMe && s.counterText && (
-        <span className="text-sm">
-          {t(s.proposal ? "swap.yourProposal" : "swap.offerText", { text: s.counterText })}
-        </span>
-      )}
-      {s.role === "giver" && s.counterChangedOn && !s.proposal && (
-        <span className="text-sm text-muted-foreground">
-          {t("swap.counterChanged", { date: dateText(s.counterChangedOn) })}
-        </span>
-      )}
-    </>
-  );
-}
-
-/** What the card says about the state: the reason of a decline, the cause of an automatic end, the giver's proposal. */
-function Facts({ s }: { s: SwapSide }) {
-  const who = s.otherName ?? t("swap.someone");
-  return (
-    <>
-      <span className="text-sm">
-        {metaParts(`${who} · ${TYPE_TEXT[s.type]} · ${MODE_TEXT[s.mode]}`)}
-      </span>
-      <CounterLines s={s} who={who} />
-      {s.cause && <span className="text-sm text-muted-foreground">{CAUSE_TEXT[s.cause]}.</span>}
-      {s.reason && (
-        <span className="text-sm text-muted-foreground">
-          {t("swap.reason", { reason: s.reason })}
-        </span>
-      )}
-    </>
-  );
-}
 
 type Mode = "decline" | "propose" | "cancel" | null;
 
@@ -69,7 +25,7 @@ function OpenButtons(props: {
 }) {
   const { title } = props;
   return (
-    <div className="flex flex-wrap gap-2">
+    <ControlRow>
       <Button
         type="button"
         className="flex-1"
@@ -97,7 +53,7 @@ function OpenButtons(props: {
       >
         {t("swap.propose")}
       </Button>
-    </div>
+    </ControlRow>
   );
 }
 
@@ -174,26 +130,28 @@ export function SwapCard(props: {
   const { s } = props;
   const waiting = isWaiting(s);
   return (
-    <div className="grid min-w-0 gap-2 break-words">
-      <span className="flex">
-        <Badge variant={waiting ? "default" : "outline"}>{STATUS_TEXT[s.status]}</Badge>
-      </span>
-      <Facts s={s} />
-      {s.role === "recipient" && waiting && (
-        <RequesterActions
+    <div className="min-w-0 break-words">
+      <Stack dense>
+        <span className="flex">
+          <Badge variant={waiting ? "default" : "outline"}>{STATUS_TEXT[s.status]}</Badge>
+        </span>
+        <Facts s={s} />
+        {s.role === "recipient" && waiting && (
+          <RequesterActions
+            s={s}
+            busy={props.busy}
+            counter={props.counter}
+            onWithdraw={() => props.onAnswer({ action: "withdraw" })}
+          />
+        )}
+        <HandoverBox
           s={s}
           busy={props.busy}
-          counter={props.counter}
-          onWithdraw={() => props.onAnswer({ action: "withdraw" })}
+          markerNeeded={props.markerNeeded ?? false}
+          onConfirm={props.onHandover}
         />
-      )}
-      <HandoverBox
-        s={s}
-        busy={props.busy}
-        markerNeeded={props.markerNeeded ?? false}
-        onConfirm={props.onHandover}
-      />
-      {s.role === "giver" && <GiverActions s={s} busy={props.busy} onAnswer={props.onAnswer} />}
+        {s.role === "giver" && <GiverActions s={s} busy={props.busy} onAnswer={props.onAnswer} />}
+      </Stack>
     </div>
   );
 }
