@@ -1,4 +1,5 @@
 {
+  "title": "Umschalter bei Großschrift gestapelt",
   "line": "Bei großer Schrift stehen die Wahlmöglichkeiten eines Umschalters untereinander, statt abgeschnitten zu werden.",
   "area": "Überall",
   "kind": "fix"

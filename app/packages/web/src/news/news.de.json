@@ -6,306 +6,367 @@
       "date": "2026-11-10",
       "lines": [
         {
+          "title": "Schloss-Symbol statt Text",
           "line": "Handy: Ein noch gesperrter Bereich wie „Freunde“ zeigt in der Leiste unten jetzt ein kleines Schloss statt der Worte „Noch gesperrt“. Die Leiste bleibt dadurch einzeilig, und auf Heute liegt nichts mehr darunter.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Kamera und Auswahl am Handy",
           "line": "Foto: Am Handy gibt es neben „Foto wählen“ jetzt „Foto aufnehmen“. Damit öffnet sich direkt die Kamera, zum Beispiel beim Messen.",
           "area": "Überall",
           "kind": "feature"
         },
         {
+          "title": "Untere Knöpfe ganz sichtbar",
           "line": "Handy: Schaltflächen am unteren Rand, zum Beispiel „Zurück“ und „Weiter“ auf Heute, liegen nicht mehr halb unter der Leiste, wenn der Browser bis zum Bildschirmrand zeichnet.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Begriffe überall angeglichen",
           "line": "Namen: Der Bereich heißt jetzt überall „Geräte“. Die KI-Verbindung heißt „eigene Anbindung (MCP)“, der Browser-Tab einer Art „Artprofil“, und der Konto-Abschnitt „Nutzungsdaten“ (vorher „Was wird gemessen?“).",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Kein Einstieg mit Pflanze",
           "line": "Heute: Der Einstieg „Deine erste Pflanze“ erscheint nicht mehr bei einem Konto, das schon eine Pflanze hat. Das gilt auch für eine Pflanze, die außerhalb des Einstiegs angelegt wurde, und wenn die Anzahl beim Öffnen nicht geladen werden konnte.",
           "area": "Heute",
           "kind": "fix"
         },
         {
+          "title": "Ladehinweis blitzt nicht auf",
           "line": "Ein Ladehinweis, der einmal erscheint, bleibt mindestens 300 Millisekunden stehen und blitzt nicht mehr auf.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Platzhalter in Seitenform",
           "line": "Sammlung, Freunde und das Artprofil zeigen beim Laden ihre eigene Form statt eines allgemeinen Platzhalters.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Schnelle Seiten ohne Platzhalter",
           "line": "Schnell geladene Seiten blitzen nicht mehr kurz mit einem Platzhalter auf.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Fristen-Zeile antwortet immer",
           "line": "Die Zeile „Fristen“ im Betreiberbereich öffnet ihr Fenster jetzt auch, während sie noch lädt. Ein Tipp geht dabei nicht mehr verloren.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Aufgaben-Zahl auf dem Symbol",
           "line": "Das Symbol der installierten App zeigt, wie viele Aufgaben heute anstehen: dieselbe Summe wie in „Heute“. Die Zahl steht, sobald du die App öffnest, und ändert sich nach jeder erledigten Aufgabe. Bei Ruhemodus oder ausgeschalteten Erinnerungen steht keine Zahl am Symbol.",
           "area": "Überall",
           "kind": "feature"
         },
         {
+          "title": "Kein grüner Streifen mehr",
           "line": "In der installierten App ist unter der unteren Leiste kein grüner Streifen mehr zu sehen: Statusleiste und Navigation haben die Farbe der Seite. Beim Öffnen eines Fensters wird die Statusleiste mit der Seite abgedunkelt.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Installieren ist unter Konto",
           "line": "Konto bietet jetzt „App installieren“ an: Im Browser öffnet es die Installation, auf dem iPhone und dem iPad zeigt es, wie du die App auf den Home-Bildschirm legst.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Schnellaktionen am App-Symbol",
           "line": "Das Installationsfenster der App zeigt jetzt eine Beschreibung und drei Bildschirmfotos. Langes Drücken auf das App-Symbol bietet „Heute“, „Gießen“ und „Neue Pflanze“ an. „Gießen“ zeigt Heute nur mit den Gießaufgaben, sagt dir, dass der Filter an ist, und „Alle Aufgaben zeigen“ hebt ihn wieder auf.",
           "area": "Überall",
           "kind": "feature"
         },
         {
+          "title": "Neue Version beim nächsten Start",
           "line": "Die installierte App übernimmt eine neue Version beim nächsten Start, nicht während du sie benutzt. Danach zeigt ein Banner auf Heute, was neu ist.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Fokus zurück zum Knopf",
           "line": "Schließt man das Pflegeprofil, kehrt der Fokus zu „Pflegeprofil bearbeiten“ zurück.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "„Gespeichert“ erst mit Foto",
           "line": "Eine Messung mit Foto meldet „Gespeichert“ erst, wenn das Foto gespeichert ist. Solange es hochgeladen wird, steht „Foto wird gespeichert …“ über dem Knopf. Scheitert das Foto, sagt die Meldung, dass die Messung gespeichert ist, das Foto aber nicht.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Ableger-Kennzeichen nicht abgeschnitten",
           "line": "Auf den Kacheln der Pflanzen steht das Kennzeichen, das gleiche Arten unterscheidet (etwa „Ableger“), jetzt in einer eigenen Zeile unter dem Namen und wird nicht mehr abgeschnitten.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Status bis zu neuen Treffern",
           "line": "Die Suche im Katalog zeigt ihren Status, bis die neuen Treffer da sind, statt die alten Treffer ohne Hinweis stehen zu lassen.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Erster Aufruf ohne Pause",
           "line": "Seiten und das Formular „Neue Pflanze“ öffnen beim ersten Aufruf ohne Wartepause.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Offline-Anzeige ohne Verschieben",
           "line": "Der Offline-Hinweis liegt jetzt als Leiste über der unteren Navigation und schiebt die Seite nicht mehr nach unten. Bestätigungen erscheinen als kurze Meldung, ohne die Liste zu verschieben.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Ansichten schließen schneller",
           "line": "Ausgeklappte Ansichten schließen jetzt, wie sie öffnen: ihr Inhalt bleibt beim Ausblenden sichtbar, und die Bewegung dauert 320 ms statt 500 ms.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Seitenwechsel ohne Restbild",
           "line": "Beim Wechsel zwischen den Bereichen blitzt die alte Seite am Ende nicht mehr kurz auf.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Zeilen neben Fenstern lesbar",
           "line": "Erfolge und Sensoren: Neben einem geöffneten Fenster bleiben Zeilen und Karten lesbar.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Anmelden führt dich zurück",
           "line": "Nach dem Anmelden landest du wieder genau dort, wo du warst: auf derselben Seite, mit derselben Ansicht und dem geöffneten Fenster.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Cursor springt zum Feld",
           "line": "Pflanze anlegen: Hast du schon eine Pflanze dieser Art, zeigt der Schritt „Pflanze speichern“ gleich das Feld Kennzeichen. Fehlt es beim Speichern, springt der Cursor dorthin.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Pflanzenformulare mit eigener Adresse",
           "line": "Messen, Kennzeichen ändern und die anderen Formulare einer Pflanze haben jetzt eine Adresse: Zurück schließt sie, ein Neuladen öffnet sie wieder. Hast du etwas eingetragen, fragt die App vor dem Zurück „Eingabe verwerfen?“.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Aufgerufene Seite bleibt erhalten",
           "line": "Nach der Anmeldung öffnet die App wieder die Seite, die du aufgerufen hast, zum Beispiel die Pflanze eines gescannten Etiketts.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Schritt-Zähler für Bildschirmleser",
           "line": "Pflanze anlegen: Ein Bildschirmleser sagt jeden Schritt nur einmal an, mit „Schritt n von 2“ in der Überschrift des Schritts.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Düngung direkt am Etikett",
           "line": "Auf der Seite eines gescannten Topf-Etiketts kannst du jetzt „Gedüngt“ antippen und siehst, wann du die Pflanze zuletzt gedüngt hast.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Protokoll ohne Scrollen",
           "line": "Das Blatt-Protokoll einer Pflanze passt jetzt auch mit vielen Blättern auf einen Bildschirm.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Kein endloses Laden mehr",
           "line": "Antwortet der Server beim Öffnen der App nicht, lädt die App nicht mehr endlos: Nach 15 Sekunden sagt sie, dass das Konto nicht geladen werden konnte, und bietet „Erneut versuchen“ an.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Navigationsnamen bleiben ganz",
           "line": "In der Seitennavigation bleiben Namen wie „Freunde“ neben dem Hinweis „Noch gesperrt“ jetzt ganz.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Fenster ohne Ladeblitz",
           "line": "Fenster öffnen sich jetzt ohne kurz aufblitzende Ladeanzeige. Dauert das Laden länger als 0,3 Sekunden, erscheint die Anzeige „Fenster wird geladen …“, und auf dem Handy verdeckt sie die Navigation nicht mehr.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Öffnet nicht mehr von selbst",
           "line": "Ein Fenster, das noch lädt, lässt sich jetzt mit Escape oder Zurück verlassen und öffnet sich danach nicht mehr von selbst.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Sinnvoller Fokus beim Schließen",
           "line": "Nach dem Schließen der Tastenkürzel-Übersicht bleibt der Fokus jetzt an einer sinnvollen Stelle.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Ziele mit dem Artenbaum",
           "line": "Sammlerrang und Meilensteine zeigen Gesamtzahl, Ordnungen und Ziele, sobald der Baum der Arten aufgebaut ist. Gezählt werden nur Arten im Baum; die Meilensteine öffnen sich aus dem Fortschritt.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Hinweis mit Neuladen-Knopf",
           "line": "Lädt die Anmeldung beim Öffnen der App nicht, sagt die App jetzt, was los ist, und bietet „Seite neu laden“ an, statt ewig zu laden. Ist die Anmeldung beim ersten Öffnen nicht erreichbar, siehst du gleich die Anmeldeseite mit einem Hinweis, was du tun kannst.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Blättern ohne Fokusverlust",
           "line": "Beim Blättern in Messungen, Regeln und weiteren Listen bleibt der Fokus jetzt auf den Blätterknöpfen.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Ausfall der Anmeldung erklärt",
           "line": "Anmelden und „Konto anlegen“: Ist die Anmeldung gerade nicht erreichbar, sagt die App jetzt, was passiert ist und was du tun kannst, statt still stehenzubleiben. Du kannst es direkt noch einmal versuchen.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Fehlgeschlagenes Abmelden erklärt",
           "line": "Abmelden und „Anderes Konto“: Schlägt die Abmeldung fehl, sagt die App jetzt, was passiert ist und was du tun kannst, statt still stehenzubleiben. Du bleibst angemeldet und kannst es noch einmal versuchen.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Formulare melden Ausfall",
           "line": "Das Formular für Geräte und das Wunschformular sagen jetzt, wenn der Server nicht erreichbar ist, statt eines allgemeinen Fehlers.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Zusammenführen statt Doppeleintrag",
           "line": "Eine Art, deren lateinischer Name schon freigegeben ist, lässt sich nicht noch einmal freigeben. Die Prüfliste sagt dir, welche Art es schon gibt, und du kannst den Vorschlag mit ihr zusammenführen.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Großes Bild per Tipp",
           "line": "Wunschliste: Die Karte zeigt jetzt ein kleines, scharfes Bild; ein Tipp öffnet es groß.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Neuerungen nach Version",
           "line": "Neu in PflanzenDéx: Die Liste zeigt zuerst die noch nicht veröffentlichten Neuerungen und danach jede Version mit ihrer Nummer und ihrem Datum.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Pflanzen aus CSV importieren",
           "line": "Neu: Importiere deine Pflanzen aus einer CSV-Datei. Die Vorschau zeigt jede Zeile, bevor etwas angelegt wird.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Notizen nur für dich",
           "line": "Du kannst dir jetzt zu jeder Pflanze private Notizen machen. Sie bleiben nur für dich sichtbar.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Umtopfbedarf und freie Töpfe",
           "line": "Im Tab „Pflege“ einer Pflanze siehst du jetzt, ob sie umgetopft werden sollte und welche Töpfe du frei hast. Töpfe trägst du unter Geräte mit Größe, Material und Abfluss ein.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Neue Blätter festhalten",
           "line": "Neu: Du kannst neue Blätter deiner Pflanzen festhalten, mit einem Tipp oder mit Länge, Breite und Notiz.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "QR-Etiketten für deine Töpfe",
           "line": "Neu: Drucke QR-Etiketten für deine Töpfe. Ein Scan öffnet die Pflanze, und du trägst das Gießen mit einem Tipp ein.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Ausschalten lässt Daten bleiben",
           "line": "Schalter: Ist „Erfolge“ ausgeschaltet, fehlt der Bereich in „Konto“. Ist „Wunschliste“ ausgeschaltet, zeigt „Entdecken“ nur den Katalog, weil die Vorschläge Wünsche anlegen. Deine Daten bleiben in beiden Fällen erhalten.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Laden bei schwachem Netz sichtbar",
           "line": "Fenster zeigen bei langsamer Verbindung jetzt, dass sie laden, statt erst einmal nichts.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Browser-Symbol bleibt scharf",
           "line": "Anmeldeseite: Der Browser-Tab zeigt das Symbol der App, die Pflanze im Topf. Wo der Browser Vektorsymbole unterstützt, bleibt es auch auf hochauflösenden Bildschirmen scharf.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Nebenknöpfe klar erkennbar",
           "line": "Sekundäre Schaltflächen haben jetzt einen gut sichtbaren Rand und heben sich klarer vom Hintergrund ab.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Leisten ohne Überdeckung beim Zoom",
           "line": "Bei sehr niedrigen Fenstern (etwa 400 % Zoom) scrollen die obere Leiste und die untere Navigation jetzt mit dem Inhalt, statt einen großen Teil des Fensters zu verdecken.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Fehlendes Messdatum wird gemeldet",
           "line": "Messung: Ist das Datum einer Messung leer oder gibt es das Datum nicht, speichert die App nichts mehr still für heute. Das Formular sagt dir, welches Datum fehlt.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Pflegephasen-Ansicht bleibt gewählt",
           "line": "Die Sammlung nach Pflegephase öffnet wieder, auch nachdem du die Phase einer Pflanze angesehen hast.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Unbekannt statt Nein",
           "line": "Lichtbedarf: Ist der Lichtbedarf einer Art unbekannt, steht bei der Pflanze, in der Verteilung, im Lichthunger, im Vergleich und im Pflegeprofil jetzt „Lichtbedarf eintragen“. Der Link öffnet das Pflegeprofil der Art an der Lichtzone. Bei einem Vorschlag ohne Angabe zur weichen Blattstruktur ist der Wert unbekannt, nicht mehr „Nein“.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Adresse behält Seite",
           "line": "Listen: Die Adresse einer Liste merkt sich jetzt den ersten Eintrag auf dem Bildschirm statt einer Seitennummer. Dreht sich das Telefon oder ändert sich die Textgröße, bleibt dieser Eintrag oben. Alte Lesezeichen mit einer Seitennummer öffnen die Seite, die sie meinten.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Kern bleibt immer an",
           "line": "Konto → Was die App kann: Du kannst Funktionen ausschalten, die du nicht brauchst, zum Beispiel Wunschliste, Vorschläge entdecken, Geräte, Freunde und Tauschen, KI-Zugang oder Erfolge. Sie verschwinden dann aus der Navigation und aus Heute, und deine Daten bleiben erhalten; der Kern der App bleibt an.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Kürzel einzeln abschaltbar",
           "line": "Tastatur: Mit „?“ siehst du alle Tastenkürzel. Häufige Wege wie Heute, Sammlung, Pokédex und Wunschliste gehen per Taste, und unter Konto → Einstellungen lassen sich die Einzeltasten abschalten oder mit Alt und Umschalt nutzen.",
           "area": "Überall",
           "kind": "feature"
         },
         {
+          "title": "Wechsel zu anderem Konto",
           "line": "Anmelden: Die Anmeldeseite bietet jetzt „Anderes Konto“, und „Konto anlegen“ beendet eine noch offene Anmeldung beim Anmeldedienst, sodass du mit einem anderen Konto nicht mehr auf eine Fehlerseite stößt.",
           "area": "Konto",
           "kind": "fix"
@@ -341,211 +402,253 @@
           "kind": "feature"
         },
         {
+          "title": "Keine Ersetzen-Rückfrage mehr",
           "line": "Fotos: Sendest du ein Foto nach einer ausgebliebenen Antwort noch einmal, bleibt es ein einziges Foto. Die App fragt dann nicht, ob das Foto ersetzt werden soll.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Nächste Karte sofort sichtbar",
           "line": "Entdecken: Ein Ja oder Nein lässt sich jetzt mit „Rückgängig“ zurücknehmen, und die nächste Karte ist darunter schon zu sehen.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Schreibweise mit Akzent",
           "line": "Name: Die App schreibt sich jetzt überall PflanzenDéx, auch beim Anmelden, in Mails und in Benachrichtigungen.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Installieren als eigene App",
           "line": "Installieren: PflanzenDéx lässt sich jetzt auf dem Startbildschirm deines Handys ablegen und öffnet sich dann ohne Browserleiste. Die App hat dafür ein eigenes Symbol: eine Pflanze im Topf in der Markenfarbe.",
           "area": "Überall",
           "kind": "feature"
         },
         {
+          "title": "Erneutes Senden ohne Doppelung",
           "line": "Schlechte Verbindung: Wird eine Eingabe nach einer ausgebliebenen Antwort erneut gesendet, entsteht kein doppelter Eintrag mehr, etwa eine zweite Messung.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Seite für alle Neuerungen",
           "line": "Neu in PflanzenDéx: Unter Konto zeigt die Seite „Neu in PflanzenDéx“, was sich geändert hat, und Heute weist einmal auf neue Einträge hin.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Weiterleitung ohne Fokusverlust",
           "line": "Tastatur: Öffnest du die App über „/“ oder eine alte Adresse, bleibt der Fokus nach der Weiterleitung oben auf der Seite. Die Tab-Taste erreicht zuerst „Zum Inhalt springen“.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "„Am leersten“ und „Erinnerungspause“",
           "line": "Klarere Worte: Die Verteilung auf die Zonen sagt jetzt „am leersten“ und schlägt die Wunschliste vor. Die Einstellungen der Erinnerungen nennen die Pause „Erinnerungspause“.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Ladezeit der Wunschkarten",
           "line": "Wunschbilder: Die Karten der Wunschliste laden jetzt ein kleines Vorschaubild statt des großen Bildes. Das geht schneller und braucht weniger Daten.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Ziehen zeigt Ja, Nein, Später",
           "line": "Entdecken und Tauschen: Die Karten folgen jetzt deinem Finger, neigen sich und zeigen beim Ziehen „Ja“, „Nein“ oder „Später“. Lässt du weit genug los, fliegt die Karte weg, sonst springt sie zurück. Knöpfe und Tastatur wirken genauso.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Wunschbilder als WebP",
           "line": "Fotos und Wunschbilder: Neue Bilder werden im Format WebP gespeichert, das beim Laden weniger Daten braucht.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Kacheln bei großer Schrift",
           "line": "Große Schrift: Die Kacheln der Sammlung stapeln Bild und Text, wenn es eng wird, sodass der Name mehr Platz hat und nichts mehr aus der Kachel ragt. Nach „Erneut versuchen“ steht der Fokus auf der ersten neu geladenen Pflanze.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Fokus wartet nicht aufs Laden",
           "line": "Tastatur: Lädt die Seite noch, während du schon mit der Tab-Taste unterwegs bist, bleibt der Fokus jetzt dort, wo du ihn hingesetzt hast.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Messfoto ohne Verzögerung ersetzt",
           "line": "Fotos: Ersetzt du das Foto einer Messung, zeigt die App das neue Foto sofort. Bisher konnte bis zu einer Stunde das alte Foto stehen bleiben.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Hinweis passt auf kleine Handys",
           "line": "Vorschläge für eine Zone: Gibt es zu wenige passende Arten, passt der Hinweis mit „Art vorschlagen“ jetzt auch auf kleine Handys.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Lange Wörter mit Trennstrich",
           "line": "Große Schrift: Lange Wörter trennen sich jetzt an einer Silbe mit Bindestrich. Mit der Tastatur bleibt der Fokus beim Wechsel zwischen Reitern auf dem Reiter und kehrt nach dem Schließen eines Fensters im Konto zur Zeile zurück.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Kein Überstand bei großer Schrift",
           "line": "Große Schrift: Bei 200 % Textgröße ragen Konto, Erfolge und Geräte nicht mehr zur Seite hinaus. Lange Wörter brechen um, die Kacheln der Geräte stehen untereinander.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Prüfliste und Geräte fürs Handy",
           "line": "Prüfliste und Geräte passen aufs Handy: Ein Vorschlag zeigt seine kurzen Angaben, die Beschreibung und die Entscheidung in drei Reitern. Die drei Vorrats-Schaltflächen eines Verbrauchsmaterials stehen nebeneinander.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Auswahl als Knöpfe oder Feld",
           "line": "Die Gruppen der Sammlung (Standort, Pflegephase, Familie) und die Erfolge brechen nicht mehr zur Seite aus: Passen die Auswahlmöglichkeiten in eine Zeile, ab 768 Pixel Breite auch in zwei Zeilen, stehen sie als Knöpfe nebeneinander, sonst als Auswahlfeld mit denselben Namen und Anzahlen.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Pflanzenverlauf in drei Teilen",
           "line": "Der Verlauf einer Pflanze hat drei Teile: „Überblick“, „Kurve“ und „Messungen“. Er passt auf eine Bildschirmseite, auch auf dem Telefon. Die Messungen blättern nach der freien Höhe, und ihre Fotos sind klein.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Umbruch nur zwischen Wörtern",
           "line": "Der Titel der Tauschbörse und der Sammlung eines Freundes bricht auf kleinen Bildschirmen und bei großer Schrift nicht mehr mitten im Wort um.",
           "area": "Freunde",
           "kind": "fix"
         },
         {
+          "title": "Heute lädt früher",
           "line": "Heute: Die Aufgaben laden schon, während die Anzahl der Pflanzen noch unterwegs ist. Bei langsamer Verbindung erscheint „Heute“ dadurch früher, und ein Wechsel zu „Sammlung“ und zurück lädt die Standorte nicht jedes Mal neu.",
           "area": "Heute",
           "kind": "fix"
         },
         {
+          "title": "Bilder laden erst bei Sicht",
           "line": "Die Fotos in der Sammlung laden schneller: Jede Pflanzenkachel holt nur ein kleines Vorschaubild, und erst wenn sie in Sicht kommt.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Pfeil bleibt neben Titel",
           "line": "Bei großer Schrift bricht eine Überschrift neben dem Zurück-Pfeil nicht mehr mitten im Wort um, zum Beispiel bei „Passende Angebote“.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Knöpfe ohne Herausragen",
           "line": "Bei großer Schrift bleiben „Gießen“ und „Behandeln“ in der Pflanzenansicht innerhalb der Karte und stehen untereinander.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Knopf bleibt auf dem Bild",
           "line": "Bei großer Schrift bleibt der Knopf „Mehr“ in der Pflanzenansicht im Bild.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Prüffall ohne Überlauf",
           "line": "Bei großer Schrift passen die Angaben eines Prüffalls in die Breite.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Seitentitel lesbar neben Zurück",
           "line": "Bei großer Schrift steht der Zurück-Knopf über dem Seitentitel, damit der Titel lesbar bleibt.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Aktionsleiste ohne Verdeckung",
           "line": "Bei großer Schrift verdeckt die Aktionsleiste im Artprofil keinen Inhalt mehr, und ihre Beschriftungen passen in die Knöpfe.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Reiter bleiben lesbar und getrennt",
           "line": "Bei großer Schrift bleiben die Beschriftungen der Reiter in ihrem Feld, statt sich zu überlappen.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Anmeldung nur innen scrollbar",
           "line": "Anmeldung und Freischalten: Mit großer Schrift scrollt nur noch der Inhalt, nicht mehr die ganze Seite.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Pflanzenformulare nur innen scrollen",
           "line": "Pflanzen: Mit großer Schrift scrollt bei „Pflanze anlegen“, bei „Messen“ und bei den Änderungen an einer Pflanze nur noch der Inhalt, nicht mehr die ganze Seite.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Werte stehen unter ihrem Namen",
           "line": "Artprofil: Mit großer Schrift scrollt nur noch der Inhalt, nicht mehr die ganze Seite. Die Angaben zur Art stehen dabei untereinander, der Name über dem Wert, statt den Wert aus der Spalte zu drücken.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Betreiber scrollt nur innen",
           "line": "Betreiber: Mit großer Schrift scrollt nur noch der Inhalt, nicht mehr die ganze Seite.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "„Zum Tausch“-Knopf unter dem Titel",
           "line": "Freunde und Tauschbörse: Mit großer Schrift scrollt nur noch der Inhalt, nicht mehr die ganze Seite. Der Knopf „Zum Tausch anbieten“ rutscht dabei unter den Titel, statt ihn zu zerhacken.",
           "area": "Freunde",
           "kind": "fix"
         },
         {
+          "title": "Feste Breite auf großen Monitoren",
           "line": "Großer Bildschirm: Auf Monitoren breiter als Full HD bleibt die App 1920 Pixel breit und steht in der Mitte, statt sich über die ganze Breite zu ziehen. Meldungen erscheinen am rechten Rand der App.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Lichthunger als kurze Zeilen",
           "line": "Standorte und Lichtzonen: Die Listen der Lichtzonen und Standorte zeigen so viele Zeilen pro Seite, wie Platz haben, auch wenn daneben eine Ebene offen ist. „Lichthunger“ zeigt die Arten als kurze Zeilen in Seiten statt als breite Tabelle; der nächste Schritt für Arten ohne Lux-Bedarf steht einmal darüber.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Tauschbörse auf einem Bildschirm",
           "line": "Freunde: Die Tauschbörse passt jetzt auf jeden Bildschirm und zeigt so viele Karten pro Seite, wie Platz haben. In „Neu bei Freunden“ ist der Hinweis auf neue Pflanzen eine Zeile mit „Okay“, und die Filter öffnest du mit „Filter“.",
           "area": "Freunde",
           "kind": "fix"
         },
         {
+          "title": "Listen passen auf den Bildschirm",
           "line": "Sammlung: Wünsche, „Gekauft“, „Verworfen“, „Bedarf“ und die Sammlerkarten zeigen ihre Einträge in Seiten, die genau auf den Bildschirm passen. Die Geräte-Wünsche wählst du jetzt über „Offen | Gekauft | Verworfen“, und „Geräte-Wunsch erfassen“ öffnet das Formular als eigene Ebene. Auf kleinen Handys zeigt eine Sammlerkarte ein kleineres Bild und fasst unbekannte Angaben in einer Zeile zusammen.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Drehen ohne Ladefehler",
           "line": "Seiten in Listen: Ändert sich Fenstergröße und Schriftgröße gleichzeitig, etwa beim Drehen des Handys mit großer Schrift, zeigt die Sammlung nicht mehr „Die Seite konnte nicht geladen werden.“. Die Liste bleibt dann bei der kleineren Seitengröße, die sicher passt.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Pflegeprofil nutzt volle Breite",
           "line": "Heute und Artprofil: Die Ebene „Weitere Aufgaben“ zeigt so viele Aufgaben pro Seite, wie Platz haben, und „Mein Pflegeprofil“ nutzt auf Tablets und am Computer die ganze Breite der Ebene.",
           "area": "Heute",
           "kind": "fix"
         },
         {
+          "title": "Freunde-Kachel auf Heute",
           "line": "Heute: Neues von Freunden und die noch nicht geöffneten Funktionen sind jetzt Kacheln neben „Behandlungen“, „Gießen“ und „Fehlt noch“; ein Tipp öffnet sie als Ebene. Die Ebenen „Fehlt noch“ und „Weitere Funktionen“ zeigen ihre Einträge in Seiten, die genau auf den Bildschirm passen, statt darin zu scrollen.",
           "area": "Heute",
           "kind": "fix"
@@ -575,16 +678,19 @@
           "kind": "feature"
         },
         {
+          "title": "Sehr große Schrift ohne Blatt",
           "line": "Große Schrift: Im Katalog werden Wörter wie „Schwierigkeit“ nicht mehr mitten im Wort getrennt. Bei sehr großer Schrift lassen die Treffer dafür das Blatt-Symbol weg.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Übersicht bündig mit Titel",
           "line": "Konto: Die Zeilen der Übersicht beginnen jetzt bündig mit der Überschrift „Konto“, auch die erste mit deinem Profil.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Titel schon beim Laden",
           "line": "Laden: Öffnest du „Heute“, „Sammlung“, „Entdecken“ oder „Freunde“ direkt über die Adresse oder lädst die Seite neu, steht die Überschrift schon da, während der Rest noch lädt.",
           "area": "Überall",
           "kind": "fix"
@@ -626,46 +732,55 @@
           "kind": "feature"
         },
         {
+          "title": "Anordnung der Arten unter „Ansicht“",
           "line": "Sammlung: Bei „Arten“ wählst du die Anordnung (Pokédex oder Schwierigkeit) jetzt wie bei „Pflanzen“ über den Knopf „Ansicht“ an derselben Stelle. Bei „Wünsche“ und „Geräte“ bleibt der Platz frei, damit beim Wechseln nichts springt.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Knopf zum Leeren der Suche",
           "line": "Suchfelder: Statt des kleinen blauen Kreuzes des Browsers gibt es jetzt in jedem Suchfeld einen eigenen, gut treffbaren Knopf „Suche leeren“. Er erscheint, sobald du etwas getippt hast, leert das Feld und setzt den Cursor wieder hinein.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Prüfliste und Betreiber gruppiert",
           "line": "Seitenleiste am Computer: „Prüfliste“ und „Betreiber“ stehen unter der Überschrift „Verwaltung“, damit klar ist, wozu sie gehören.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Große Schrift ohne Wortbruch",
           "line": "Große Schrift: Auf „Heute“ und in der Sammlung endet die letzte Zeile jetzt über der Leiste unten, auch ganz unten gescrollt. „Behandlungen“, „Zu Pflegephasen“ und „Dünnste Zone“ werden nicht mehr mitten im Wort getrennt, und die Pflanzen-Karte umschließt ihren Inhalt.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Sechs Kacheln pro Seite",
           "line": "Sammlung → Pflanzen: Auf kleinen Handys stehen die Kacheln wieder in zwei Spalten, sechs auf einer Seite. Lange Namen enden mit „…“; den vollen Namen zeigt die Pflanze, wenn du sie öffnest.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Leiste zeigt notfalls nur Symbole",
           "line": "Große Schrift: Die Leiste unten trennt keine Wörter mehr. Ist die Schrift so groß, dass ein Name nicht mehr in sein Feld passt, zeigt die Leiste nur noch die Symbole; Bildschirmleser nennen die Namen weiter. Bei normaler Schrift bleibt alles wie bisher.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Eine Abmeldestelle mit Rückfrage",
           "line": "Konto: Abmelden geht nur noch über „Abmelden…“ in der Übersicht und fragt immer nach. Das Profil zeigt Name und E-Mail ohne eigene Abmelde-Knöpfe.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Dringendste zuerst mit Anzahl",
           "line": "Heute: Die Behandlungen haben nur noch einen Zugang. Ist eine Behandlung am dringendsten, steht „Behandlungen“ mit der Anzahl und den überfälligen direkt in der Zeile „Jetzt dran“, sonst als Kachel neben „Gießen“ und „Fehlt noch“. Die weiteren Aufgaben stehen jetzt gleich darunter, so viele Zeilen pro Seite, wie Platz haben.",
           "area": "Heute",
           "kind": "fix"
         },
         {
+          "title": "Sofort tippen in der Seitenleiste",
           "line": "Ebenen am Computer: Beginnt eine Ebene mit einem Suchfeld, etwa „Neuer Wunsch“, kannst du auch in der Seitenleiste sofort lostippen.",
           "area": "Überall",
           "kind": "fix"
@@ -743,11 +858,13 @@
           "kind": "fix"
         },
         {
+          "title": "Speichern unten sichtbar",
           "line": "Formulare: Die weniger wichtigen Felder von „Neues Gerät“, „Art vorschlagen“, „Messen“, „Zum Tausch anbieten“ und „Neuer Wunsch“ liegen unter „Mehr Angaben“ und öffnen sich von selbst, wenn dort etwas steht oder fehlt. Der Knopf zum Speichern bleibt unten sichtbar, und die Formulare wiederholen den Titel der Ebene nicht mehr. Bei „Art vorschlagen“ liegt auch der Lichtbedarf unter „Mehr Angaben“.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Blätterleiste bleibt unten fest",
           "line": "Sammlung und Entdecken: Die Listen von Pflanzen, Arten, Artenvergleich und Katalog nutzen die Höhe des Bildschirms. Eine Seite zeigt so viele Einträge, wie ganz darauf passen; die Blätterleiste bleibt unten an derselben Stelle, auch auf der letzten Seite. Ändert sich die Höhe, etwa beim Drehen des Telefons, bleibt der erste Eintrag der Seite sichtbar.",
           "area": "Sammlung",
           "kind": "fix"
@@ -813,11 +930,13 @@
           "kind": "fix"
         },
         {
+          "title": "Sammelhinweis statt Wiederholung",
           "line": "Artenvergleich: Fehlende Angaben stehen nicht mehr als „unbekannt“ in jeder Zeile. Die Liste zeigt bei jeder Art nur die bekannten Werte; eine Angabe, die bei keiner Art bekannt ist, lässt sie weg. Im Vergleich einer Art fasst eine Zeile die fehlenden Angaben zusammen (zum Beispiel „3 Angaben fehlen“); aufgeklappt stehen die Namen dort, daneben führt „Artprofil öffnen“ zur Art.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Offen und freigegeben getrennt",
           "line": "Prüfliste: Betreiber und Prüfer sehen zuerst nur die offenen Vorschläge. Freigegebene Chargen liegen hinter „Freigegeben“. Jeder Vorschlag ist eine Zeile; ein Tipp öffnet ihn mit Angaben und Entscheidung, und die Liste blättert in Seiten. „Keine offenen Vorschläge“ erscheint nur, wenn wirklich nichts offen ist.",
           "area": "Konto",
           "kind": "fix"
@@ -859,31 +978,37 @@
           "kind": "fix"
         },
         {
+          "title": "Messung speichern unten",
           "line": "Pflanze → Pflege und Messen: Die Pflege hat zwei Teile, „Behandlungen“ und „Pflegeprofil“; das Pflegeprofil bearbeitest du in einer eigenen Ebene, auf mehreren Seiten, mit „Speichern“ unten. Bei „Messen“ steht die letzte Messung mit Wert und Datum in einer Zeile, der Verlauf liegt in einer eigenen Ebene, und „Messung speichern“ bleibt unten stehen.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Kontoteile auf einem Bildschirm",
           "line": "Konto: „Erfolge“, „Erinnerungen“, „KI-Clients“, „Was die App kann“ und „Meine Daten“ passen jetzt auf einen Bildschirm. Jeder Teil ist eine Zeile, die sich über der Seite öffnet; lange Listen blättern mit „Zurück“ und „Weiter“. „Konto löschen“ fragt in zwei Schritten nach, und der Knopf für die Bestätigung bleibt unten sichtbar.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Löschen nach Rückfrage",
           "line": "Standorte und Lichtzonen passen auf einen Bildschirm: Lichtzonen und Standorte stehen als kurze Zeilen in zwei Listen (auf dem Handy umschaltbar, am Desktop nebeneinander), „+“ legt etwas Neues an, „Ändern“ öffnet die Bearbeitung. Gelöscht wird nur dort, nach einer Rückfrage. Hinweise sowie Lichthunger und Einstufung öffnen sich in einer Ansicht.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Lux-Schwellen mit Trennzeichen",
           "line": "Konto → Einstellungen → Licht: Die vier Lux-Schwellen stehen jetzt in vier beschrifteten Feldern mit Tausender-Trennzeichen („10.000“) und dem Zusatz „Lux“. „Speichern“ ist sofort aktiv; ein Speichern ohne Änderung sagt, dass nichts zu speichern ist.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Betreiberseite auf einem Bildschirm",
           "line": "Betreiber: Die Seite passt jetzt auf einen Bildschirm. Zahlen, Einstieg, Monatliche Kosten, Registrierung und Einladungscodes stehen untereinander als Zeilen mit ihrem aktuellen Wert. Jede Zeile öffnet sich über der Liste, mit der Eingabe der Kosten und dem Erstellen eines Codes. Die Einladungscodes stehen in Seiten zu je fünf.",
           "area": "Konto",
           "kind": "fix"
         },
         {
+          "title": "Datum, Foto, Monat auf Deutsch",
           "line": "Datum, Foto und Monat sind überall auf Deutsch: Daten erscheinen als TT.MM.JJJJ, statt „Choose File“ steht „Foto wählen“, und der Monat im Betreiberbereich ist eine Auswahl mit deutschen Monatsnamen.",
           "area": "Überall",
           "kind": "fix"
@@ -943,21 +1068,25 @@
           "kind": "fix"
         },
         {
+          "title": "Geräte-Liste mit Zeilen",
           "line": "Geräte: Deine Geräte stehen als Liste mit Zeilen; ein Tipp öffnet das Teil mit allen Angaben. Lampen sind nach Lichtzonen eingeklappt, Kosten und Bedarf blättern seitenweise, und die weniger wichtigen Felder von „Neues Gerät“ liegen unter „Mehr Angaben“.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Soll-Phase und Standort je Karte",
           "line": "Sammlung → Nach Pflegephase: Die Pflanzen stehen jetzt in kompakten Karten mit Soll-Phase, Standort und Soll-Standort in zwei Zeilen und einem Knopf „Jetzt umgestellt“; am Computer stehen sie in zwei Spalten. Mehrere Seiten blätterst du mit „Weiter“.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Filter neben dem Inhalt",
           "line": "Große Bildschirme: Die Fenster „Filter“, „Sammlerkarten“, „Neuer Wunsch“, „Neu bei Freunden“ und die übrigen öffnen sich ab 1024 Pixel jetzt neben dem Inhalt statt unter der Liste, oben bündig mit ihr. Die Liste wird dadurch nicht mehr zusammengedrückt, und die Einstellungen zeigen ihre sechs Gruppen weiter lesbar neben dem Fenster. Auf dem Handy bleibt alles wie bisher.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Kurze Liste, Schalter speichern sofort",
           "line": "Konto → Einstellungen: Die Einstellungen sind jetzt eine kurze Liste mit sechs Gruppen (Profil, Benachrichtigungen, Datenschutz und Empfehlungen, Wie nutzt du die App?, Wunschliste, Licht), jede mit ihrem aktuellen Wert. Eine Gruppe öffnet sich über der Liste; Schalter speichern sofort, Profil, Wunschliste und Licht haben ein eigenes „Speichern“. Zurück schließt die Gruppe wieder.",
           "area": "Konto",
           "kind": "fix"
@@ -1011,11 +1140,13 @@
           "kind": "fix"
         },
         {
+          "title": "Ein Wort pro Sache",
           "line": "Einheitliche Wörter: Die App sagt jetzt für jede Sache nur noch ein Wort: „Sammlung“ statt „Bestand“, „Pflanze“ statt „Exemplar“, „Wunschliste“ für die Liste. Hilfetexte sind eine Zeile lang, der Rest steht hinter „Mehr erfahren“. Zahlen und Einheiten („10 Tage“, „12,5 cm“) brechen nicht mehr auseinander, und Ziffern stehen in Zählungen und Messwerten sauber untereinander.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Zahl auf Freunde-Kacheln",
           "line": "Freunde: Die Kacheln „Tauschbörse“ und „Passende Angebote“ zeigen jetzt die Zahl der offenen Angebote deiner Freunde und der Angebote, die zu deiner Wunschliste passen. Ist „Tauschen“ noch nicht geöffnet, steht dort wie in der Navigation „Noch gesperrt“ oder „Bald“, und die Kachel führt weiter zur Seite, die erklärt, wann es soweit ist. Im ruhigen Modus bleiben die Zahlen ausgeblendet.",
           "area": "Freunde",
           "kind": "fix"
@@ -1195,6 +1326,7 @@
           "kind": "fix"
         },
         {
+          "title": "Zustand und Zone auf Kachel",
           "line": "Sammlung: „Pflanzen“ passt jetzt auf einen Bildschirm: Kacheln mit Foto, Name, Lichtzone und Zustand, zum Blättern mit „Weiter“ oder Wischen. Eine Kachel öffnet die Pflanze mit ihrer Karte, „Ansicht“ die Gruppierung und die Standorte, die Zeile „Dünnste Zone“ die Lichtzonen.",
           "area": "Sammlung",
           "kind": "fix"
@@ -1290,11 +1422,13 @@
           "kind": "feature"
         },
         {
+          "title": "Hintergründe neutral grau",
           "line": "Neue Farben: Hintergründe, Karten und Linien sind jetzt neutral grau statt grünlich. Grün markiert nur noch, was du tun kannst oder gewählt hast: Hauptknöpfe, umrandete Knöpfe, Links, den Fokusrahmen und den gewählten Eintrag in der Navigation. Dadurch fällt der nächste Schritt schneller ins Auge, im hellen wie im dunklen Modus.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Pflegerhythmus auch für Stecklinge",
           "line": "Pflegerhythmus: Messungen an Stecklingen zählen jetzt im Pflegerhythmus unter „Konto“ → „Erfolge“ mit, im selben Abstand wie bei ausgewachsenen Pflanzen. Bisher hat dich die App an die Messung eines Stecklings erinnert, der Rhythmus hat sie aber nicht gezählt.",
           "area": "Konto",
           "kind": "fix"
@@ -1402,11 +1536,13 @@
           "kind": "feature"
         },
         {
+          "title": "Hinweis endet nach 7 Tagen",
           "line": "Einstieg: Hinweise sind ruhig. Nach deiner ersten Pflanze erscheint auf „Heute“ ein kurzer Hinweis, den du mit „Okay“ für immer wegschickst; unbeachtet verschwindet er nach 7 Tagen und kommt nicht wieder. Bei „alles sofort“ und im Ruhemodus gibt es keine Hinweise. Dass du den Einstieg beendet hast, gilt jetzt für dein Konto und nicht mehr nur für ein Gerät.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Stand jeder Funktion sichtbar",
           "line": "Einstieg: Unter „Konto“ → „Was die App kann“ siehst du jederzeit alle Funktionen der App mit ihrem Stand: aktiv, freischaltbar oder noch gesperrt, jeweils mit einem Satz, wofür sie da ist. Bei einer gesperrten Funktion steht, wann sie sich von selbst öffnet, und „Jetzt freischalten“ öffnet sie sofort. Die Liste ist für alle gleich, egal ob du „ein paar Pflanzen“ oder „alles sofort“ gewählt hast.",
           "area": "Konto",
           "kind": "feature"
@@ -1442,11 +1578,13 @@
           "kind": "feature"
         },
         {
+          "title": "Standortfrage nach erster Pflanze",
           "line": "Einstieg: Nach deiner ersten Pflanze fragt die App einmal „Wo steht sie?“. Der Standort „Zuhause“ ist schon angelegt, du wählst ihn oder tippst „Später“. Beides ist in Ordnung, die Pflanze bleibt ohne Standort nutzbar.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Keine Standort-Karte zu Beginn",
           "line": "Einstieg: Neue Konten beginnen jetzt mit der ersten Pflanze statt mit Standorten und Lichtzonen. Du suchst die Art, der Lichtbedarf kommt von der Art und lässt sich ändern, dann speicherst du. Danach sagt dir die App, was als Nächstes dran ist. Die Karten „Du hast noch keinen Standort“ und „keine Lichtzonen“ entfallen.",
           "area": "Heute",
           "kind": "feature"
@@ -1506,16 +1644,19 @@
           "kind": "feature"
         },
         {
+          "title": "Jubiläum mit ersten Fotos",
           "line": "Jubiläen: Auf „Heute“ steht jetzt, wenn eine Pflanze ein halbes Jahr oder länger bei dir ist, zum Beispiel „Aloe“ ist 1 Jahr bei dir, mit dem ersten und dem neuesten Foto. Der Eintrag bleibt bis zum Ende der Woche stehen. Ohne Fangdatum oder bei archivierten Pflanzen erscheint nichts. Im Ruhemodus werden Jubiläen ausgeblendet.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Vier Lux-Werte einstellbar",
           "line": "Licht: Die Schwellen der Positionsempfehlung in „Lichthunger“ lassen sich jetzt unter „Konto“ in den Einstellungen anpassen: vier Lux-Werte von hoch nach niedrig. Ohne eigene Werte gelten die bisherigen Vorgaben (50.000, 15.000, 8.000 und 4.000 Lux; eine Annahme). Falsche Eingaben werden mit einem Hinweis abgelehnt.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Fangdatum im Archiv korrigieren",
           "line": "Archiv: Archivierte Pflanzen zeigen jetzt ihr Fangdatum, und du kannst es dort direkt korrigieren, ohne die Pflanze erst wiederherzustellen. Ein Datum nach dem Archivierungstag wird abgelehnt, und es ändert sich nichts anderes.",
           "area": "Sammlung",
           "kind": "feature"
@@ -1581,6 +1722,7 @@
           "kind": "feature"
         },
         {
+          "title": "Seltenheit mit Quelle und Datum",
           "line": "Seltenheit: Auf den Sammelkarten steht jetzt, wie selten eine Art in der Natur ist, mit der IUCN-Gefährdungskategorie und der Zahl der Fundmeldungen bei GBIF, jeweils mit Quelle und Abrufdatum. Fehlt ein Wert, steht dort „unbekannt“; es wird nichts geschätzt. Bei gefährdeten Arten erscheint ein neutraler Hinweis. Die Seltenheit sortiert, bewertet und belohnt nichts.",
           "area": "Entdecken",
           "kind": "feature"
@@ -1616,16 +1758,19 @@
           "kind": "feature"
         },
         {
+          "title": "Hinweis ohne Benachrichtigung",
           "line": "Erfolgshinweis: Wenn du etwas erreichst, zum Beispiel einen Steckling umtopfst oder eine Kur abschließt, erscheint ein kurzer Hinweis „Erfolg: …“ mit einem Link zu den Erfolgen. Er stört nicht und verlangt keine Bestätigung. Was du verpasst hast, steht unter „Konto“ → „Erfolge“ als „neu“, bis du „Okay“ tippst. Es gibt keine Benachrichtigung; im Ruhemodus erscheint nichts.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Ohne Punkte und ohne Vergleich",
           "line": "Erfolge: Unter „Konto“ findest du jetzt den Abschnitt „Erfolge“. Er zeigt, was du mit deinen Pflanzen schon erreicht hast, etwa die erste Messung mit Foto oder einen bewurzelten Steckling, mit Datum und Pflanze. Was noch fehlt, steht mit dem nächsten Schritt dabei. Es gibt keine Punkte und keinen Vergleich mit anderen; im Ruhemodus ist der Abschnitt ausgeblendet.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Ruhemodus blendet Erfolge aus",
           "line": "Ruhemodus: In deinen Einstellungen gibt es jetzt einen Schalter, der künftige Erfolge, Glückwünsche und Rückblicke ausblendet. Er ist standardmäßig aus. Rang und Meilensteine im Pokédex ändern sich nicht.",
           "area": "Konto",
           "kind": "feature"
@@ -1655,26 +1800,31 @@
           "kind": "feature"
         },
         {
+          "title": "Anschaffung je Art summiert",
           "line": "Kosten: Unter „Geräte“ siehst du die Summe deiner Anschaffungskosten je Art und insgesamt, nur über die Geräte mit eingetragenem Preis. Es steht dabei, für wie viele Teile der Preis fehlt; ohne bekannten Preis steht „unbekannt“ statt 0. Strom- und Ersatzkosten werden nicht geschätzt.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Gekauft öffnet das Formular",
           "line": "Geräte-Wünsche: Unter „Geräte“ kannst du Wünsche für Geräte und Verbrauchsmaterial erfassen, getrennt von deinen Pflanzenwünschen. Mit „Gekauft“ öffnet sich das Formular für das Gerät, Name, Produkt-ID, Art und Preis sind schon ausgefüllt. Ohne Preis bleibt er unbekannt; Puffer und Zonen-Hinweise der Pflanzenwünsche ändern sich nicht.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Knappe Vorräte und leere Zonen",
           "line": "Fehlt / Nachkaufen: Unter „Geräte“ zeigt ein neuer Block, was dir nach deinen eigenen Angaben fehlt: Vorräte, die knapp sind oder leer, Lichtzonen mit Pflanzen aber ohne aktive Lampe, Wünsche für eine Zone ohne Lampe und defekte oder ausgemusterte Geräte ohne Ersatz. Jeder Eintrag nennt den Grund, die Quelle und den nächsten Schritt. Werbung oder Preise gibt es dort nicht.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Sensorzuordnung ohne Messwerte",
           "line": "Sensoren zuordnen: Unter „Geräte“ ordnest du jeden Sensor einer Pflanze oder einem Standort zu, oder keinem von beiden. Messwerte der Sensoren speichert diese Ansicht nicht.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Substrat, Dünger, Pflanzenmittel",
           "line": "Vorrat: Substrat, Dünger und Pflanzenmittel haben unter „Geräte“ einen Vorrat. Mit einem Tipp stellst du ihn auf „Vorhanden“, „Wird knapp“ oder „Leer“. Ein Pflanzenmittel kannst du mit dem Text deiner Behandlungen verknüpfen; der freie Text der Behandlungen bleibt, wie er ist.",
           "area": "Sammlung",
           "kind": "feature"
@@ -1758,6 +1908,7 @@
           "kind": "feature"
         },
         {
+          "title": "Geräte in der Sammlung erfassen",
           "line": "Gerät erfassen: In der Sammlung gibt es den Schalter „Geräte“ mit der neuen Ansicht „Geräte“. Dort legst du Lampen, Zeitschaltuhren, Substrat und anderes Zubehör an. Nötig sind nur Art und Name; Hersteller, Modell, Produkt-ID, Preis, Kaufdatum und Notiz sind freiwillig, und was fehlt, steht als „unbekannt“ da. Jeder Name ist einmalig, und die Geräte bleiben privat.",
           "area": "Sammlung",
           "kind": "feature"
@@ -1781,6 +1932,7 @@
           "kind": "feature"
         },
         {
+          "title": "Ja oder Nein als Entwurf",
           "line": "Entdecken mit dem KI-Client: Dein KI-Client kann dieselben Vorschläge wie die Ansicht „Entdecken“ lesen, mit Reihenfolge und Gründen aus der App. Sagt er „Ja“ oder „Nein“, wird daraus ein Entwurf, den du unter „Konto“ übernimmst; hat er das Recht „Schreiben“, trägt er die Entscheidung gleich ein, mit derselben Wirkung wie dein Wisch. „Später“ schreibt nichts.",
           "area": "Konto",
           "kind": "feature"
@@ -1810,16 +1962,19 @@
           "kind": "feature"
         },
         {
+          "title": "KI beurteilt Messfotos",
           "line": "Foto von der KI beurteilen lassen: Dein KI-Client kann das Foto einer Messung abrufen und dir eine Einschätzung (gesund oder vergeilt) mit kurzer Notiz als Entwurf vorschlagen. Die Beurteilung gilt erst, wenn du den Entwurf unter „Konto“ übernimmst; der Messwert bleibt dabei unverändert.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Artprofile vom KI-Client",
           "line": "Artprofile von der KI: Dein KI-Client kann ein vollständiges Artprofil mit Quelle als Entwurf liefern. Unvollständige Profile oder Angaben ohne Quelle werden abgelehnt. Im Posteingang „Entwürfe“ übernimmst du das Profil; es erscheint dann als Vorschlag, den erst ein Prüfer freigibt.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Entwürfe verfallen nach 14 Tagen",
           "line": "KI-Entwürfe prüfen: Unter „Konto“ gibt es im Abschnitt „KI-Clients“ jetzt den Posteingang „Entwürfe“. Schlägt dein KI-Client etwa einen Wunsch vor, landet er dort mit Quelle und dem Namen des Clients, als noch nicht geprüft. Erst wenn du „Übernehmen“ drückst, entsteht der Wunsch, über dieselbe Prüfung wie im Formular. „Verwerfen“ lässt ihn sichtbar. Offene Entwürfe verfallen nach 14 Tagen.",
           "area": "Konto",
           "kind": "feature"
@@ -1849,11 +2004,13 @@
           "kind": "feature"
         },
         {
+          "title": "Gießen fällig nach Intervall",
           "line": "Gießen ohne Sensor: Unter „Heute“ gibt es den neuen Abschnitt „Gießen“. Er zeigt die Pflanzen, die nach dem Gießintervall dran sind, das du im Pflegeprofil der Art eingetragen hast. „Gegossen“ trägt den heutigen Tag ein, mehrere markierte Pflanzen gehen in einem Schritt. Auch die tägliche Erinnerung nennt sie. Ohne eingetragenes Intervall erinnert die App nicht.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Tageshinweis zum Umstellen",
           "line": "Erinnerung zum Phasenwechsel: Beginnt heute die Ruhe- oder die Wachstumsphase einer Pflanze und steht sie noch am Standort der anderen Phase, steht sie in deiner Erinnerung des Tages und sagt, dass du sie umstellen kannst. Kennt dein Pflegeprofil keinen Zielstandort, kommt keine Erinnerung.",
           "area": "Heute",
           "kind": "feature"
@@ -1895,156 +2052,187 @@
           "kind": "feature"
         },
         {
+          "title": "Entdecken für eine Lichtzone",
           "line": "Entdecken für eine Lichtzone: Meldet die Wunschliste „Nachschub nötig“, öffnet der Knopf „Entdecken für <Zone>“ direkt Vorschläge, die zu dieser Zone passen. Gibt der Katalog für die Zone weniger Arten her als dein Puffer, sagt die Ansicht das und bietet „Art vorschlagen“ an.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Überraschungskarten beim Entdecken",
           "line": "Überraschungen beim Entdecken: In jedem Stapel sind 2 Karten „Mal etwas anderes“: Arten aus einer Ordnung oder Familie, von der du noch keine Art gefangen hast, kleine Gruppen zuerst. Die Karte sagt, warum sie erscheint. Ein erneutes Laden zeigt am selben Tag denselben Stapel, und keine Karte kommt doppelt vor.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Vorschläge lernen von dir",
           "line": "Vorschläge lernen: Hast du Arten einer Gattung oder Familie auf die Wunschliste gesetzt, kommen ähnliche Arten früher dran, und die Karte sagt, warum (zum Beispiel „Du hast 2 Arten der Gattung Ficus auf der Wunschliste“). Verwirfst du viele Arten einer Familie, erscheinen sie seltener, aber nie ganz weg. Nur deine eigenen Entscheidungen zählen.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Ja und Nein per Wischen",
           "line": "Entscheidungen beim Entdecken: „Ja“ legt die Art sofort als Wunsch auf deine Wunschliste, „Nein“ merkt sie dort als verworfen vor, „Später“ speichert nichts. Wischen nach rechts ist „Ja“, nach links „Nein“. Die Entscheidung bleibt privat; eine Art mit Wunsch erscheint nicht noch einmal.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Zone mit wenigsten Pflanzen",
           "line": "Gründe beim Entdecken: Unter einer Vorschlagskarte steht jetzt auch, in welcher Lichtzone bei dir am wenigsten steht. Karten mit mehr solchen Gründen kommen zuerst.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Gleicher Standort wie im Profil",
           "line": "Standort bei der Übergabe: Eine getauschte oder geschenkte Pflanze steht bei dir gleich am Standort, den dein Pflegeprofil für die Art vorsieht. Ohne Pflegeprofil bleibt der Standort unbekannt.",
           "area": "Freunde",
           "kind": "fix"
         },
         {
+          "title": "„Eingetopft“ und „Getauscht“ im Block",
           "line": "Neu bei Freunden: Der Block zeigt jetzt auch „Eingetopft“ (ein freigegebener Steckling wurde eingetopft) und „Getauscht“ (ein Tausch, an dem du beteiligt warst).",
           "area": "Freunde",
           "kind": "fix"
         },
         {
+          "title": "Verlauf auch nach Ende sichtbar",
           "line": "Tauschverlauf: In der Tauschbörse siehst du alle abgeschlossenen und beendeten Tausche mit Datum, Freund und Stand, auch nachdem eine Freundschaft beendet wurde. Eine getauschte Pflanze zeigt auf ihrer Karte, von wem du sie erhalten hast.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Übergabe beidseitig bestätigen",
           "line": "Übergabe bestätigen: Ist ein Tausch zugesagt, bestätigen beide Seiten die Übergabe. Bei einer Pflanze wird sie dann bei dir archiviert, bei einem Steckling oder Ableger bleibt deine Pflanze aktiv. Der Freund bekommt sie in einem Schritt als neue Pflanze oder neuen Steckling. Gelingt etwas nicht, bleibt alles wie es war.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Gegenvorschlag und Rückzug",
           "line": "Tauschanfragen beantworten: In der Tauschbörse siehst du die Anfragen an dich und deine eigenen Anfragen mit ihrem Stand. Du kannst annehmen, ablehnen (auf Wunsch mit Grund), etwas anderes vorschlagen oder eine Zusage zurückziehen. Wird ein Angebot zurückgezogen oder eine Freundschaft beendet, werden offene Anfragen abgebrochen.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Freunde-Angebote mit Wunschhinweis",
           "line": "Angebote von Freunden: In der Tauschbörse siehst du jetzt, was deine Freunde zum Tausch oder Verschenken anbieten, mit Hinweis, wenn dir die Art fehlt oder auf deiner Wunschliste steht. Mit „Anfragen“ bittest du um die Pflanze, auf Wunsch mit einer eigenen Pflanze als Gegenangebot.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Puffer von 0 bis 10",
           "line": "Wunschlisten-Puffer: In den Einstellungen legst du fest, ab wie vielen offenen Wünschen je Zone die Wunschliste warnt (0 bis 10, Vorgabe 2). Die Warnung und „Heute“ nutzen den Wert sofort.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Zonenlücken ohne Löschung",
           "line": "Zonen-Hinweise: Wünsche ohne Zone oder mit dem Stecklingslicht stehen jetzt in einem eigenen Hinweis „Wünsche ohne passende Zone“, mit Grund und nächstem Schritt. Nichts wird dabei gelöscht.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Wunschbild von Commons speichern",
           "line": "Wunschbilder: Bei einem Wunsch mit Bild von Wikimedia Commons kannst du das Bild jetzt bei dir speichern. Es erscheint mit Quelle und Lizenz auf der Karte und bleibt privat.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Format JJJJ-MM-TT angezeigt",
           "line": "Datumsfelder: Zeigt dein Browser statt eines Kalenders ein einfaches Textfeld, steht dort jetzt das erwartete Format „JJJJ-MM-TT“.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Fangdatum nach Mitternacht richtig",
           "line": "Pflanze anlegen: Bleibt das Formular über Mitternacht offen, wird das voreingestellte Fangdatum nicht mehr als „gestern“ gespeichert; ohne deine Änderung gilt der Tag, an dem du speicherst.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Vorwärts bei Arten",
           "line": "Pokédex: Nach „Zurück“ öffnet „Vorwärts“ im Browser die zuletzt geschlossene Art wieder, statt nichts zu tun; kehrst du zu einer geöffneten Art zurück, siehst du sie wieder.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Deine Pflegewerte im Vergleich",
           "line": "Artenvergleich: Hast du für eine Art im Pflegeprofil eine eigene Lichtzone oder eigene Gießabstände eingetragen, zeigt der Vergleich jetzt deine Werte, gekennzeichnet mit „dein Pflegeprofil“.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Nicht lesbare Arten gezählt",
           "line": "Artenvergleich: Fehlt eine Art, weil du sie nicht mehr lesen kannst, sagt die Seite jetzt, wie viele Arten deshalb nicht im Vergleich stehen.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Gespeicherte Nutzungsdaten erklärt",
           "line": "Konto: Der neue Abschnitt „Nutzungsdaten“ sagt dir, welche Nutzungsdaten PflanzenDéx speichert – keine Klickzählung, keine Analysedienste, nur wann du zuletzt aktiv warst – und was Freunde nie sehen.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Vergeilung und Nachschub auf Heute",
           "line": "Heute: Die Liste „Jetzt dran“ zeigt jetzt auch, wenn die letzte Messung einer Pflanze vergeilt/dünn war, und wenn für eine Lichtzone zu wenige Wünsche offen sind („Nachschub“) – jeweils mit dem nächsten Schritt.",
           "area": "Heute",
           "kind": "fix"
         },
         {
+          "title": "Lizenzzeile auf Sammelkarten",
           "line": "Quellen: Zeigen Sammlerkarten oder Vorschläge Text oder Bild aus Wikipedia, nennen sie jetzt immer Quelle und Lizenz (CC BY-SA) – auch dann, wenn der Link zum Artikel fehlt.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Zählung ohne Überlappung",
           "line": "Pokédex: Auf dem Handy berührt die Zahl der gefangenen Arten das Suchfeld darunter nicht mehr.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Eigene Zonen oben, Lichthunger darunter",
           "line": "Licht: Die Seite „Standorte und Lichtzonen“ beginnt wieder mit ihrer Überschrift und deinen Lichtzonen und Standorten; „Lichthunger“ und die Einstufungsregeln stehen darunter zum Nachschlagen.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Pflanzenkarte zeigt ableitbare Lichtzone",
           "line": "Sammlung: Die Karte einer Pflanze zeigt jetzt dieselbe Lichtzone, unter der sie in der Verteilung auf die Lichtzonen zählt, und sagt dazu, woher sie kommt: vom Standort, aus deinem Pflegeprofil, aus dem Lichtbedarf der Art oder als Stecklingslicht. Hat der Standort keine Lichtzone, steht dort nicht mehr „unbekannt“, wenn sich die Zone aus der Art ableiten lässt.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Ruhigeres Design mit Dunkelmodus",
           "line": "Neues Erscheinungsbild: PflanzenDéx wirkt jetzt ruhiger und einheitlicher und hat einen hellen und einen dunklen Modus. Bewegungen und Animationen entfallen, wenn dein Gerät weniger Bewegung wünscht. Hinweise, Meldungen und Ladeanzeigen sehen neu aus und sagen dir klar, was los ist und was du als Nächstes tun kannst.",
           "area": "Überall",
           "kind": "feature"
         },
         {
+          "title": "Klarere Kennzeichnung für Stecklinge",
           "line": "Stecklinge messen: In der Messansicht ist ein Steckling jetzt deutlich als „Steckling“ markiert.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Messfotos nachträglich ersetzbar",
           "line": "Fotos auf der Karte: Die Karte zeigt dein neuestes Foto; Fotos zu Messungen lassen sich nachträglich ergänzen oder ersetzen.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Fotos zu jeder Messung",
           "line": "Fotos beim Messen: Zu jeder Messung kannst du jetzt ein Foto hinzufügen. Es bleibt privat, Ort und Kameradaten werden entfernt, und du siehst es im Verlauf. Dort zeigt auch ein Diagramm deine Messwerte; vergeilte Messungen sind als Raute markiert.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Wuchs nur bei steigendem Trend",
           "line": "Vergeilung: Ist deine letzte Messung als „Vergeilt/dünn“ bewertet, zählt der Wuchs nie als Erfolg – die Ansicht sagt das deutlich, auch wenn die Rate hoch ist. Nur ein steigender Trend bei gesundem Wuchs gilt als Erfolgssignal.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Wachstumsrate je Pflanze",
           "line": "Wachstumsrate: Zu jeder Pflanze siehst du jetzt, wie schnell sie wächst (cm pro Jahr) und ob der Trend steigt oder fällt – verglichen mit deinem eigenen Schnitt, nie mit einem Artdurchschnitt. Fehlen Messungen, steht dort „unbekannt“.",
           "area": "Sammlung",
           "kind": "feature"
@@ -2074,16 +2262,19 @@
           "kind": "feature"
         },
         {
+          "title": "Banner über gefangenen Arten",
           "line": "Pokédex: Hast du seit deinem letzten Besuch neue Arten gefangen, zeigt dir der Pokédex oben „Neu gefangen: …“. Das Banner bleibt, bis du „Okay“ tippst; erst dann merkt sich dein Konto, dass du die Arten gesehen hast. Beim ersten Besuch erscheint es nicht.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Neuer Reiter „Heute“",
           "line": "Heute: Im neuen Reiter „Heute“ siehst du auf einen Blick, was jetzt ansteht: überfällige und heute fällige Behandlungen, Pflanzen, die nicht am Soll-Standort ihrer Pflegephase stehen, und Pflanzen mit fehlenden Angaben. Jeder Eintrag sagt dir den nächsten Schritt und führt dich dorthin; Behandlungen, die erst später fällig sind, werden als Hinweis gezählt. Gibt es nichts zu tun, steht das da.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Hybrid- und Sortennamen abgelehnt",
           "line": "Katalog: Schlägst du eine Art mit Hybridzeichen (zum Beispiel „Citrus x limon“) oder mit einem Zusatz wie „var.“ oder „cv.“ vor, sagt dir das Formular am Namensfeld, warum das nicht in den Katalog gehört und wie du die Art stattdessen einträgst.",
           "area": "Entdecken",
           "kind": "fix"
@@ -2113,11 +2304,13 @@
           "kind": "feature"
         },
         {
+          "title": "Warnung mit offenen Kandidaten",
           "line": "Wunschliste: Wird die Liste offener Wünsche für eine Lichtzone (2 bis 4) knapp, sagt dir die Wunschliste das vorher: „Nachschub nötig: <Zone> (N offene Kandidaten)“. So legst du rechtzeitig neue Wünsche an, bevor die Liste leer ist.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Ergebnisse werden angesagt",
           "line": "Ansagen: Ob du speicherst, löschst oder eine Behandlung abhakst – Bildschirmleser sagen dir das Ergebnis an, ohne dass der Fokus springt. Bist du offline, steht als Text da (und wird angesagt), dass deine Änderung auf dem Gerät wartet und gesendet wird, sobald du wieder online bist; danach erfährst du, dass sie angekommen oder abgelehnt wurde. Der Puffer gilt, bis du die Seite schließt.",
           "area": "Überall",
           "kind": "feature"
@@ -2177,66 +2370,79 @@
           "kind": "feature"
         },
         {
+          "title": "Umbenennen oder löschen nach Rückfrage",
           "line": "Wunschliste: Heißen zwei Wünsche gleich, wenn man Akzente und Groß- und Kleinschreibung ignoriert (zum Beispiel „Café“ und „Cafe“), zeigt die Wunschliste sie jetzt oben unter „Doppelte Namen“ an. Du benennst den älteren oder neueren Wunsch um oder löschst das Doppelte nach einer Rückfrage; danach gilt der Name wieder als eindeutig.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Rangstufen von Keimling bis Botaniker",
           "line": "Pokédex: Oben im Pokédex zeigt dein Sammlerrang („Keimling“ bis „Botaniker“), wie viele Arten du gefangen hast und wie viele noch bis zum nächsten Rang fehlen. Solange der Baum der Arten noch fehlt, stehen Gesamtzahl und Ordnungen als „unbekannt“ da.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Ziele nach Familie und Gattung",
           "line": "Pokédex: Meilensteine zeigen dir, welche Art dir zum nächsten Ziel in einer Familie, Gattung oder bei den Ordnungen fehlt. Sie erscheinen, sobald der Baum der Arten aufgebaut ist.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Fokus nie hinter der Kopfzeile",
           "line": "Tastatur: Die App lässt sich ganz ohne Maus bedienen. Der erste Druck auf die Tab-Taste zeigt „Zum Inhalt springen“ und bringt dich an der Navigation vorbei direkt zum Inhalt. Ein ausgewähltes Element verschwindet nie hinter der Kopfzeile oder der Leiste unten, und das Menü „Mehr“ schließt sich, sobald du ein Ziel wählst.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Windows-Kontrastdesign zeigt Auswahl",
           "line": "Darstellung: Ist auf deinem Gerät „Bewegung reduzieren“ eingestellt, öffnen sich Menüs und Fenster ohne Animation. In den Windows-Kontrastdesigns siehst du jetzt immer, welches Element ausgewählt ist, und Schaltflächen haben einen Rahmen. Auch bei 400 % Zoom, auf schmalen Bildschirmen und im Querformat bleibt alles lesbar, ohne seitliches Scrollen.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Tage bis zum Phasenwechsel",
           "line": "Pflegephasen: Zu jeder Pflanze steht jetzt, wann der nächste Phasenwechsel kommt: „heute“, innerhalb von zwei Wochen „in 5 Tagen (10.10.2026)“, sonst das Datum.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Stufentabelle mit Lux-Werten",
           "line": "Licht: Unter „Einstufungsregeln“ schlägst du nach, wie die Lichtzonen eingestuft werden: deine Stufentabelle mit Lux und PPFD, die Indikatoren für höhere Stufen und die Warnzeichen mit dem nächsten Schritt.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Hilfe bei Gesund und Vergeilt",
           "line": "Wachstum: Beim Messen zeigt „Wie erkennen?“ unter der Auswahl „Gesund“ oder „Vergeilt/dünn“, woran du Vergeilung bei dieser Art erkennst.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Keine Zukunft beim Fangdatum",
           "line": "Pflanzen: Auf der Karte in der Sammlung korrigierst du mit „Fangdatum“ das Fangdatum einer Pflanze auch nachträglich. Es gelten dieselben Regeln wie beim Anlegen: kein Datum in der Zukunft und keines vor 1900. Der Pokédex zeigt danach das neue Datum.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Gekaufte Wünsche bleiben sichtbar",
           "line": "Wunschliste: Mit „Gekauft“ hakst du einen Wunsch ab. Er verschwindet aus den Kandidaten, bleibt aber im neuen Abschnitt „Gekauft“ sichtbar, und die App sagt dir, dass du die Pflanze jetzt anlegst.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Kosten je Nutzer, sonst unbekannt",
           "line": "Betreiber: Im Reiter „Betreiber“ trägst du die echten Hosting-Kosten eines Monats ein (Betrag, Währung, Monat). Die Kosten pro Nutzer sind dieser Betrag geteilt durch die aktiven Nutzer der letzten 30 Tage, auf den Cent gerundet und als „manuell eingetragen“ gekennzeichnet. Ohne eingetragene Kosten oder ohne aktive Nutzer steht dort „unbekannt“ mit dem Grund.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Tabelle nutzt die Breite",
           "line": "Artenvergleich: Beim Wechsel in den Reiter „Artenvergleich“ springt die Navigation nicht mehr; nur die Tabelle nutzt auf breiten Bildschirmen mehr Platz. Mit der Tastatur siehst du deutlich, wenn die Tabelle zum Scrollen ausgewählt ist.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Archiv zeigt Aufgaben statt Einstieg",
           "line": "Heute: Sind alle deine Pflanzen archiviert, zeigt die Seite nicht mehr den Einstieg für neue Konten, sondern die Aufgaben des Tages.",
           "area": "Heute",
           "kind": "fix"
@@ -2344,121 +2550,145 @@
           "kind": "feature"
         },
         {
+          "title": "Früheres Fangdatum eintragen",
           "line": "Pflanzen: Beim Anlegen kannst du ein Fangdatum wählen. Hast du eine Pflanze schon länger, trägst du ein früheres Datum ein; ohne Angabe gilt heute. Ein Datum in der Zukunft wird abgelehnt. Der Pokédex zeigt dann dein echtes Fangdatum.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Artdetails mit Quelle und Link",
           "line": "Pokédex: Ein Tipp auf eine gefangene Art öffnet ihre Details mit deutschem Namen, Gattung, Familie, Pflanzen, Fangdatum und Quelle sowie einem Link zum Artprofil. Bild und Kurztext folgen mit dem Katalogaufbau; bis dahin steht dort „unbekannt“ statt erfundener Angaben.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Artenvergleich für aktive Pflanzen",
           "line": "Arten: Im neuen Reiter „Artenvergleich“ siehst du alle Arten, von denen du eine aktive Pflanze hast, in einer Tabelle mit Lichtzone, Gießregel, Substrat, Schnitt und Erfolgskriterium, die leichtesten zuerst. Was der Katalog nicht kennt, steht als „unbekannt“ da.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Pokédex filtern und sortieren",
           "line": "Pokédex: Du suchst deine gefangenen Arten nach Art, deutschem Namen, Gattung oder Familie, sortierst sie nach Familie (auf- und zuklappbar), Alphabet oder Fangdatum und filterst nach „Alle“ oder „Gefangen“. Fehlende und artenarme Arten folgen mit dem Katalogaufbau; bis dahin steht dort „unbekannt“ statt einer erfundenen Zahl.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Anzeigename und Zeitzone wählbar",
           "line": "Konto: Im neuen Reiter „Einstellungen“ wählst du deinen Anzeigenamen und deine Zeitzone (vom Gerät vorbelegt), schaltest Benachrichtigungen je Anlass ein oder aus und setzt „Alles privat“ und „Keine Empfehlungen“. Pflegephasen und Termine rechnen in deiner Zeitzone.",
           "area": "Konto",
           "kind": "feature"
         },
         {
+          "title": "Fehlende Art als Vorschlag",
           "line": "Arten: Du kannst im Artenkatalog nach Pflanzen suchen, ihr Profil ansehen und eine fehlende Art als Vorschlag anlegen.",
           "area": "Entdecken",
           "kind": "feature"
         },
         {
+          "title": "Lichtzone nach Lux-Bedarf",
           "line": "Licht: Unter „Standorte und Lichtzonen“ ermittelst du, welcher Lichtzone eine Art nach ihrem Lux-Bedarf zugeordnet wird. Stecklingslicht ist nie das Ziel für erwachsene Pflanzen.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Pflanze zur Art anlegen",
           "line": "Sammlung: Zu einer gewählten Art legst du jetzt eine Pflanze an. Der Name entsteht nach der Namensregel, das Fangdatum ist dein heutiges Datum.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Phase aus Zeitraum der Art",
           "line": "Pflegephasen: Du siehst jetzt für jede Pflanze, in welcher Phase sie heute sein sollte (Ruhe- oder Wachstumsphase), berechnet aus dem Zeitraum ihrer Art und deinem heutigen Datum. Der Soll-Standort bleibt noch unbekannt.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Karte zeigt Lichtzone und Status",
           "line": "Sammlung: Jede Pflanze erscheint jetzt als Karte mit Art, Lichtzone, Status und Standort. Die letzte Messung siehst du dort mit Wert, Qualität und Datum; Foto und offene Behandlungen folgen, sobald es sie gibt.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Messung nachträglich eintragen",
           "line": "Wachstum: In der Sammlung erfasst du je Pflanze eine Messung mit Messwert, Qualität und Notiz, auch nachträglich mit einem früheren Datum.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Historie bleibt im Archiv",
           "line": "Sammlung: Eine eingegangene oder abgegebene Pflanze archivierst du mit einem Grund. Sie verschwindet aus Liste und Auswertungen, ihre Historie bleibt, und im Archiv holst du sie jederzeit zurück.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Verteilung mit freiem Platz",
           "line": "Licht: In der Sammlung siehst du jetzt, wie viele Pflanzen in jeder Lichtzone stehen und wo noch Platz ist. Bei Gleichstand nennt die Anzeige alle dünnsten Zonen.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Stecklinge anlegen und eintopfen",
           "line": "Sammlung: Einen Steckling legst du mit dem Häkchen „Das ist ein Steckling“ an. Er steht unter Stecklingslicht und zählt nicht in der Lichtverteilung; mit „Eingetopft“ auf der Karte wird er eine Pflanze.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Nachfrage bei fehlendem Kennzeichen",
           "line": "Sammlung: Mehrere Töpfe derselben Art unterscheidest du mit einem Kennzeichen (zum Beispiel „Klammer“ oder eine Farbe). Ab der dritten Pflanze fragt dich die App nach den fehlenden Kennzeichen, bevor sie speichert, und auf der Karte änderst du ein Kennzeichen jederzeit. Die Historie bleibt dabei bei der Pflanze.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Reiter „Hinweise“ nennt Lücken",
           "line": "Hinweise: Der neue Reiter „Hinweise“ nennt Pflanzen ohne Standort oder an einem Standort ohne Lichtzone und sagt dir, was du dagegen tust. Die Lichtverteilung verweist bei „unbekannter Zone“ dorthin.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Standortwahl ohne Umweg",
           "line": "Hinweise: Eine Pflanze ohne Standort bekommt ihren Standort jetzt direkt im Reiter „Hinweise“; du wählst ihn aus deinen eigenen Standorten.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Mehrere Pflanzen auf einmal umstellen",
           "line": "Pflegephasen: Hast du eine Pflanze an den Soll-Standort gestellt, tippst du „Jetzt umgestellt“, auch für mehrere Pflanzen auf einmal. Solange kein Soll-Standort bekannt ist, erscheint die Schaltfläche nicht.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Katalogwert neben Abweichung",
           "line": "Pflegeprofil: Im neuen Reiter „Pflegeprofil“ siehst du je Art den Katalogwert neben deiner Abweichung und passt Soll-Standorte je Phase, Lichtzone, Ruhephase, Gießintervalle und eigene Hinweise an. Der Katalog bleibt unverändert, mit „Auf Katalog zurücksetzen“ gilt wieder der Katalogwert. Damit erscheint in den Pflegephasen auch „Jetzt umgestellt“.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Abweichung vom Soll markiert",
           "line": "Pflegephasen: Pflanzen, die nicht an ihrem Soll-Standort stehen, stehen jetzt oben und sind als Abweichung markiert. Eine Pflanze ohne Standort zeigt „Standort fehlt“ und sagt, wo du sie setzt; Pflanzen ohne bekannten Soll-Standort zählen nie als Abweichung.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "„Kur planen“ mit drei Terminen",
           "line": "Behandlung: Unter „Behandlung“ planst du Termine für eine oder mehrere Pflanzen mit Grund, Mittel und Datum. Mit „Kur planen“ legst du mehrere Termine im Abstand von einigen Tagen an (voreingestellt 3 Termine, 7 Tage). Den nächsten Termin siehst du auf der Karte in der Sammlung.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Termine mit Fälligkeit in Tagen",
           "line": "Behandlung: Unter „Behandlung“ siehst du alle offenen Termine nach Dringlichkeit, mit Pflanze, Grund, Mittel und Fälligkeit („überfällig seit 2 Tagen“, „heute fällig“, „in 3 Tagen“). Ohne offene Termine sagt dir die Seite, wie du einen planst.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Erledigte Behandlungen je Pflanze",
           "line": "Behandlung: Jeder offene Termin hat jetzt „Erledigt“. Ein Tipp hakt ihn mit dem heutigen Datum ab, er verschwindet aus der Liste und die Karte in der Sammlung zeigt den nächsten Termin. Ein zweiter Tipp, auch auf einem anderen Gerät, ändert nichts. Erledigte Behandlungen siehst du je Pflanze unter „Erledigte Behandlungen“.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Gefangen nur mit aktiver Pflanze",
           "line": "Pokédex: Unter „Pokédex“ siehst du, welche Arten du schon gefangen hast. Eine Art zählt, sobald du eine aktive Pflanze von ihr hast; archivierte zählen nicht. Pflanzen ohne bestimmte Art werden benannt und sagen dir, was zu tun ist.",
           "area": "Entdecken",
           "kind": "feature"
@@ -2494,21 +2724,25 @@
           "kind": "feature"
         },
         {
+          "title": "Lampenabstand als Empfehlung",
           "line": "Licht: Unter „Standorte und Lichtzonen“ siehst du im Abschnitt „Lichthunger“ alle Arten mit aktiver Pflanze nach Lux-Bedarf sortiert, mit Lichtzone und Positionsempfehlung: direkt unter der Lampe, sehr nah, nah, mittlerer Abstand oder weiter weg. Ist die Zone einer Art nicht bekannt, steht dort „unbekannt“.",
           "area": "Sammlung",
           "kind": "feature"
         },
         {
+          "title": "Frühestes Fangdatum je Art",
           "line": "Pokédex: Jede gefangene Art zeigt jetzt ihr Fangdatum: das früheste Datum über alle deine Pflanzen, auch archivierte. Fehlt das Fangdatum, steht das Anlegedatum mit „≈“, sonst „Datum unbekannt“. Das Foto folgt, sobald es Messfotos und Artenbilder gibt.",
           "area": "Entdecken",
           "kind": "fix"
         },
         {
+          "title": "Freundschaft per Einladungscode",
           "line": "Freunde: Unter „Freunde“ erzeugst du einen Einladungscode und gibst ihn weiter, oder gibst einen erhaltenen Code ein. Offene Anfragen kannst du annehmen oder ablehnen; wer abgelehnt wird, sieht nur „Nicht angenommen“. Von Freunden siehst du nur den Namen, ihre Sammlung bleibt privat.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Freundschaft beenden",
           "line": "Freunde: Bei jedem Freund gibt es „Freundschaft beenden“. Die App fragt vorher nach und sagt, was passiert: Ihr seht sofort nichts mehr voneinander, deine eigenen Daten bleiben erhalten, die andere Person wird nicht benachrichtigt.",
           "area": "Freunde",
           "kind": "feature"
@@ -2544,36 +2778,43 @@
           "kind": "feature"
         },
         {
+          "title": "Filter für Freunde-Neuigkeiten",
           "line": "Freunde: Der Block „Neu bei Freunden“ zeigt, welche neuen Arten, Pflanzen und Stecklinge deine Freunde gesammelt haben, die neuesten zuerst. Du siehst nur, was sie freigegeben haben. Du kannst nach Freund und Zeitraum filtern oder nur neue Arten anzeigen; ein unbekanntes Fangdatum steht als „Datum unbekannt“ da.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Zählung neuer Pflanzen bei Freunden",
           "line": "Freunde: Auf „Heute“ steht es als Kachel „Neu bei Freunden“, und unter „Freunde“ meldet ein Hinweis „Freunde haben N neue Pflanzen“, was seit deinem letzten „Okay“ für dich sichtbar wurde. Beim allerersten Öffnen gibt es keinen Hinweis. Der Hinweis nennt nur Freund und Art; ohne Verbindung steht dabei „Stand“ mit dem Datum der angezeigten Daten.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Sammlung eines Freundes prüfen",
           "line": "Freunde: Bei jedem Freund führt „Sammlung ansehen“ zu seinen freigegebenen Arten als Karten, mit „Du hast sie“ oder „Du hast sie nicht“. Mit den Filtern „Ich habe nicht“ und „Wir haben beide“ findest du, was dir fehlt oder was ihr gemeinsam habt; eine Art, die dir fehlt, setzt du mit einem Tipp auf die Wunschliste. Es gibt keine Wertung und keinen Rang.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Anfragen mit Zahl auf Heute",
           "line": "Heute: Wenn jemand dir eine Freundschaftsanfrage geschickt hat, zeigt die Seite „Du hast N offene Freundschaftsanfragen“ mit den Namen und einem Weg zur Antwort. Der Hinweis verschwindet, sobald du alle beantwortet hast. Nachrichten per Push oder E-Mail gibt es noch nicht.",
           "area": "Heute",
           "kind": "feature"
         },
         {
+          "title": "Pflanze zum Tausch anbieten",
           "line": "Tauschbörse: Unter „Freunde“ → „Zur Tauschbörse“ kannst du eine Pflanze zum Tausch oder zum Verschenken anbieten. Sie muss für Freunde freigegeben sein; die App zeigt vorher, was Freunde über den Gesundheitszustand erfahren (offene oder letzte Behandlung, ohne Mittel und Notizen) und weist auf den Artenschutz hin. Ein Angebot kannst du jederzeit zurückziehen.",
           "area": "Freunde",
           "kind": "feature"
         },
         {
+          "title": "Überschrift ohne Rahmen nach Klick",
           "line": "Keine Umrandung mehr bei der Überschrift: Nach dem Antippen oder Klicken einer Schaltfläche oder eines Links sieht die Überschrift der neuen Ansicht keinen Rahmen mehr, der wie ein Eingabefeld aussieht. Wer mit der Tastatur navigiert, sieht den Fokusrahmen weiterhin.",
           "area": "Überall",
           "kind": "fix"
         },
         {
+          "title": "Inhalt neben Fenster breit genug",
           "line": "Große Bildschirme: Neben einem offenen Fenster bleibt der Inhalt jetzt breit genug für Namen und Zahlen, statt auf einen schmalen Streifen zu schrumpfen. „Heute“ ist gleich breit, auch mit einem Jubiläum. „Konto“ zeigt ab 1024 Pixel „Einstellungen“ rechts, statt eines leeren Feldes.",
           "area": "Überall",
           "kind": "fix"
@@ -2621,11 +2862,13 @@
           "kind": "fix"
         },
         {
+          "title": "Hinweis am Feld „Eingetopft am“",
           "line": "Eintopfen: Ein Datum vor dem Fangdatum der Pflanze wird nicht gespeichert. Das Formular zeigt am Feld „Eingetopft am“, dass der Tag vor dem Fangdatum liegt; wähle das Fangdatum oder einen späteren Tag. Ist kein Fangdatum bekannt, nimmt das Formular jeden früheren Tag an.",
           "area": "Sammlung",
           "kind": "fix"
         },
         {
+          "title": "Pflanzenliste füllt den Platz",
           "line": "Sammlung: Wird das Fenster kleiner, etwa beim Drehen des Telefons, zeigt die Pflanzenliste nur noch so viele Kacheln, wie darunter Platz haben. Der Bereich scrollt nicht mehr in sich selbst.",
           "area": "Sammlung",
           "kind": "fix"

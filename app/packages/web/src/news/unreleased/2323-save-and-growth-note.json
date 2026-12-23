@@ -1,4 +1,5 @@
 {
+  "title": "Gesichert mit Hinweis vorlesen",
   "line": "Nach dem Sichern einer Messung sagen Screenreader „Gesichert“ und den Wachstumshinweis zusammen an, statt dass der Hinweis die Bestätigung verdrängt.",
   "area": "Überall",
   "kind": "fix"

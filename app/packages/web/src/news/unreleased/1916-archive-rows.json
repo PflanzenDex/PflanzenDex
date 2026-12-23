@@ -1,4 +1,5 @@
 {
+  "title": "Archivzeilen mit eigener Seite",
   "line": "Archiv: Jede archivierte Pflanze ist eine Zeile mit ihrem Foto, Namen und einer Zeile darunter. Ein Tipp öffnet ihre Seite mit Foto und Verlauf: Dort stellst du sie wieder her, änderst das Fangdatum und nennst den Grund.",
   "area": "Sammlung",
   "kind": "fix"

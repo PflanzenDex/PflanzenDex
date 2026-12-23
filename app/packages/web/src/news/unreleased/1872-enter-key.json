@@ -1,4 +1,5 @@
 {
+  "title": "Nächstes Feld per Eingabetaste",
   "line": "Die Eingabetaste springt jetzt zum nächsten Feld und schickt im letzten ab.",
   "area": "Überall",
   "kind": "feature"

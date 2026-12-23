@@ -1,4 +1,5 @@
 {
+  "title": "Gekauft erst nach dem Sichern",
   "line": "Bei einem Gerätewunsch öffnet „Gekauft“ jetzt zuerst das Formular mit Name, Produkt und Typ. Der Wunsch gilt erst als gekauft, wenn du das Gerät sicherst; mit „Abbrechen“ bleibt er offen.",
   "area": "Sammlung",
   "kind": "fix"

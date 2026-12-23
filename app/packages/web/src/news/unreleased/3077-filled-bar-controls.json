@@ -1,4 +1,5 @@
 {
+  "title": "Knöpfe der oberen Leiste niedriger",
   "line": "Gefüllte Knöpfe in der oberen Leiste, etwa „Ansicht“, „+“ oder „Bearbeiten“, sind jetzt niedriger und haben oben und unten Abstand. Antippen lassen sie sich wie bisher auf der ganzen Höhe.",
   "area": "Überall",
   "kind": "fix"

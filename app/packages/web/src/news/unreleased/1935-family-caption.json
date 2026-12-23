@@ -1,4 +1,5 @@
 {
+  "title": "Familien mit Artenzahl",
   "line": "Arten nach Familie: Über jeder Familie steht jetzt die Zahl deiner Arten, zum Beispiel „Moraceae · 2 Arten“, statt „2 Arten gefangen · Artenzahl unbekannt“. Arten ohne bekannte Familie stehen unter „Familie unbekannt“.",
   "area": "Sammlung",
   "kind": "feature"

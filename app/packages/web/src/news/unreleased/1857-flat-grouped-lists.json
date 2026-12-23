@@ -1,4 +1,5 @@
 {
+  "title": "Flache Karten ohne Schatten",
   "line": "Karten und Zählkacheln liegen jetzt flach auf der Seite, ohne Schatten; die Lichtzonen der Einstufungsregeln nennen ihre Grenzen mit Einheit.",
   "area": "Überall",
   "kind": "fix"

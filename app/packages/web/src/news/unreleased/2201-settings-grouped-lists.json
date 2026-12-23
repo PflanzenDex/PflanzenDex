@@ -1,4 +1,5 @@
 {
+  "title": "Einstellungen in Gruppen mit Wert",
   "line": "Konto: Die Liste ist in Gruppen geordnet, und jede Zeile der Einstellungen zeigt, was gerade eingestellt ist. Das Profil ist eine Seite mit „Bearbeiten“. „Abmelden“ meldet sofort ab, „Auf allen Geräten abmelden“ steht darunter. „Nutzungsdaten“ und „Meine Daten“ sind jetzt die Seite „Daten und Datenschutz“.",
   "area": "Konto",
   "kind": "feature"

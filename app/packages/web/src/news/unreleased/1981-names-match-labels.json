@@ -1,4 +1,5 @@
 {
+  "title": "Screenreader sagen Knopftexte genau",
   "line": "Screenreader und Sprachsteuerung nennen „Foto wählen“ und „Zugeordnet zu“ jetzt so, wie es auf dem Knopf steht, und lesen „Geräte von …“ nur noch einmal vor.",
   "area": "Überall",
   "kind": "fix"

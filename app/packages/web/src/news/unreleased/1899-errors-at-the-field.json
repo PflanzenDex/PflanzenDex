@@ -1,4 +1,5 @@
 {
+  "title": "Fehler stehen direkt am Feld",
   "line": "Fehler stehen jetzt direkt am Feld: sobald du ein Feld verlässt oder sicherst, mit einem Satz, wie du es behebst.",
   "area": "Überall",
   "kind": "fix"
