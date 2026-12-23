@@ -3,6 +3,8 @@ import type { CreatedFriendCode } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { copyText, hasShareSheet, share } from "@/shared/platform/browser/clipboard";
 import { friendLinkFor } from "@/shared/platform/browser/friend-link";
@@ -63,42 +65,44 @@ export function InviteLink(props: { created: CreatedFriendCode }) {
   const canShare = hasShareSheet();
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-lg border-2 border-primary px-3 py-3">
-      <Input
-        ref={field}
-        readOnly
-        aria-label={tx("invite.linkLabel")}
-        value={link}
-        onFocus={(event) => event.currentTarget.select()}
-        className="font-mono text-sm"
-      />
-      <p>
-        <code
-          aria-label={tx("invite.codeLabel")}
-          className="select-all text-xl tracking-widest [overflow-wrap:anywhere]"
-        >
-          {created.code}
-        </code>
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {canShare && (
-          <Button type="button" size="touch" onClick={() => void shareLink()}>
-            {tx("invite.share")}
+    <div className="min-w-0 rounded-lg border-2 border-primary px-3 py-3">
+      <Stack>
+        <Input
+          ref={field}
+          readOnly
+          aria-label={tx("invite.linkLabel")}
+          value={link}
+          onFocus={(event) => event.currentTarget.select()}
+          className="font-mono text-sm"
+        />
+        <p>
+          <code
+            aria-label={tx("invite.codeLabel")}
+            className="select-all text-xl tracking-widest [overflow-wrap:anywhere]"
+          >
+            {created.code}
+          </code>
+        </p>
+        <ControlRow>
+          {canShare && (
+            <Button type="button" size="touch" onClick={() => void shareLink()}>
+              {tx("invite.share")}
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="touch"
+            variant={canShare ? "tinted" : "default"}
+            onClick={() => void copy()}
+          >
+            {notice === "copied" ? tx("invite.copied") : tx("invite.copy")}
           </Button>
-        )}
-        <Button
-          type="button"
-          size="touch"
-          variant={canShare ? "tinted" : "default"}
-          onClick={() => void copy()}
-        >
-          {notice === "copied" ? tx("invite.copied") : tx("invite.copy")}
-        </Button>
-      </div>
-      {notice === "shareFailed" && <p role="alert">{tx("invite.shareFailed")}</p>}
-      {notice === "copyFailed" && <p role="alert">{tx("invite.copyFailed")}</p>}
-      <p>{tx("invite.valid", { date: validUntil(created.expiresAt) })}</p>
-      <p>{tx("invite.nowOnly")}</p>
+        </ControlRow>
+        {notice === "shareFailed" && <p role="alert">{tx("invite.shareFailed")}</p>}
+        {notice === "copyFailed" && <p role="alert">{tx("invite.copyFailed")}</p>}
+        <p>{tx("invite.valid", { date: validUntil(created.expiresAt) })}</p>
+        <p>{tx("invite.nowOnly")}</p>
+      </Stack>
     </div>
   );
 }

@@ -132,6 +132,13 @@ describe("US-QS-32 the bottom bar: selection cue, icons, labels, lock mark (FX-1
     expect(slots.map((l) => l.textContent)).toEqual(items.map((i) => i.label));
   });
 
+  it("US-QS-32 a slot keeps no side room, so a label has the whole slot of a 320 px bar (SG-NAV-07, issue 3177)", () => {
+    renderBar("/p0", items);
+    for (const slot of bar().getAllByRole("link"))
+      // px-0 must be there: without it the px-0.5 of `stackedItem` comes back.
+      expect(classesOf(slot).filter((c) => /^(p|px|pl|pr|ps|pe)-/.test(c))).toEqual(["px-0"]);
+  });
+
   it("US-QS-32 the custom property of a bar is the character count of the longest word of all its labels, so one long word sizes every label (SG-NAV-07, issue 2245, issue 2806)", () => {
     expect(barWordsStyle(["Heute"])).toEqual({ "--bar-word": 5 });
     expect(barWordsStyle(["Heute", "Noch gesperrt"])).toEqual({ "--bar-word": 8 });

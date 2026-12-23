@@ -56,8 +56,11 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
 
   it("NFR-13 · SG-TOUCH-01 the row wraps and the buttons share it, so at 200 % text a button moves to the next row and keeps 44 px", () => {
     render(<QuickActions card={CARD} onMeasure={vi.fn()} onPhoto={vi.fn()} water={<Water />} />);
+    expect(classes(row().firstElementChild as Element)).toEqual(
+      expect.arrayContaining(["flex", "flex-wrap"]),
+    );
     expect(classes(row())).toEqual(
-      expect.arrayContaining(["flex", "flex-wrap", "[&>button]:grow", "[&>button]:basis-1/4"]),
+      expect.arrayContaining(["[&>div>button]:grow", "[&>div>button]:basis-1/4"]),
     );
     for (const button of within(row()).getAllByRole("button")) {
       expect(classes(button), button.textContent ?? "").toContain("min-h-[44px]");
@@ -107,16 +110,15 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
     }
   });
 
-  it("US-QS-32 · SG-SHAPE-09 the row keeps 24 px to what follows: 12 px of the page and 12 px of its own", () => {
+  it("US-QS-32 · SG-SHAPE-09 · US-QS-15 the block sets no distance of its own: the 24 px to what follows are the page's", () => {
     const { container } = render(<QuickActions card={CARD} onMeasure={vi.fn()} />);
     const block = container.firstElementChild as HTMLElement;
-    expect(classes(block)).toContain("mb-3");
-    expect(classes(block)).not.toContain("gap-2");
+    expect(block.getAttribute("class")).toBeNull();
   });
 
   it("US-QS-32 · SG-TOUCH-01 'Gießen' keeps the same width while its label changes: the buttons keep 8 px of side padding, so three equal shares hold the longer word", () => {
     render(<QuickActions card={CARD} onMeasure={vi.fn()} onPhoto={vi.fn()} water={<Water />} />);
-    expect(classes(row())).toContain("[&>button]:px-2");
+    expect(classes(row())).toContain("[&>div>button]:px-2");
   });
 
   it("US-QS-15 · issue 2536 the box is no live region: the shared live region says the result, the line only shows it", () => {

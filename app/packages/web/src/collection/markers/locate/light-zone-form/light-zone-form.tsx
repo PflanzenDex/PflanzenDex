@@ -16,6 +16,7 @@ import { Select } from "@/shared/ui/select";
 import type { ApiError } from "../../../../shared/data";
 import { loadCard } from "../../../specimens/cards/cards-api";
 import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FormBar } from "@/shared/ui/form-bar";
 import { useZones } from "../../../specimens/create/use-create";
@@ -156,21 +157,18 @@ export function LightZoneForm(props: {
         </ErrorNotice>
       )}
       <Form {...form}>
-        <FormRoot
-          id={FORM_ID}
-          onSubmit={submit}
-          aria-label={tx("form")}
-          className="flex max-w-xl flex-col gap-4"
-        >
-          <ZoneSelect control={form.control} zones={zones.items} />
-          {error && (
-            <ErrorNotice>
-              <p>{refusalText(error)}</p>
-            </ErrorNotice>
-          )}
-          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
-            {tx("submit")}
-          </FormBar>
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")} className="max-w-xl">
+          <Stack>
+            <ZoneSelect control={form.control} zones={zones.items} />
+            {error && (
+              <ErrorNotice>
+                <p>{refusalText(error)}</p>
+              </ErrorNotice>
+            )}
+            <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+              {tx("submit")}
+            </FormBar>
+          </Stack>
         </FormRoot>
       </Form>
     </PlantTask>

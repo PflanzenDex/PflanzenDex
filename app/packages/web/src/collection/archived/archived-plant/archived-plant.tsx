@@ -4,6 +4,9 @@ import type { ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -26,7 +29,7 @@ const t = texts(table);
 function Facts(props: { entry: ArchivedEntry; access?: PhotoAccess | undefined }) {
   const { entry, access } = props;
   return (
-    <div className="flex min-w-0 items-start gap-3">
+    <ControlRow nowrap align="top">
       {access ? (
         <Photo
           card={{ id: entry.id, name: entry.name, photo: entry.photo ?? null }}
@@ -34,15 +37,19 @@ function Facts(props: { entry: ArchivedEntry; access?: PhotoAccess | undefined }
           compact
         />
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-        {titleIsSpecies(entry) ? null : <p>{entry.speciesName ?? t("speciesUnknown")}</p>}
-        <p>{t("archivedOn", { date: dateText(entry.archivedAt) })}</p>
-        <p>{reasonText(entry.archivedReason)}</p>
-        <p>
-          {entry.caughtAt ? t("caughtOn", { date: dateText(entry.caughtAt) }) : t("caughtUnknown")}
-        </p>
+      <div className="min-w-0 flex-1 text-sm">
+        <TextPair>
+          {titleIsSpecies(entry) ? null : <p>{entry.speciesName ?? t("speciesUnknown")}</p>}
+          <p>{t("archivedOn", { date: dateText(entry.archivedAt) })}</p>
+          <p>{reasonText(entry.archivedReason)}</p>
+          <p>
+            {entry.caughtAt
+              ? t("caughtOn", { date: dateText(entry.caughtAt) })
+              : t("caughtUnknown")}
+          </p>
+        </TextPair>
       </div>
-    </div>
+    </ControlRow>
   );
 }
 
@@ -50,11 +57,13 @@ function Facts(props: { entry: ArchivedEntry; access?: PhotoAccess | undefined }
 function History({ children }: { children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
-      <h2 id={id} className="text-base font-semibold">
-        {t("history")}
-      </h2>
-      {children}
+    <section aria-labelledby={id} className="min-w-0">
+      <Stack dense>
+        <h2 id={id} className="text-base font-semibold">
+          {t("history")}
+        </h2>
+        {children}
+      </Stack>
     </section>
   );
 }

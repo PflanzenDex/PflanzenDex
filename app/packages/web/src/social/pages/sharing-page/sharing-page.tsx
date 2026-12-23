@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { Link } from "react-router";
 import { PRIVACY_SWITCH_ADDRESS } from "@/account";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { buttonVariants } from "@/shared/ui/button";
 import { hasSwitches } from "../../parts/sharing-panel/sharing-panel";
 import { FriendsSubPage, type Token } from "../friends-subpage/friends-subpage";
@@ -18,14 +20,16 @@ const tx = texts(table);
 /** While "Alles privat" is on: what it means for this page, and the way to the switch (P-09, F-0373). */
 function PausedNote() {
   return (
-    <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-      {tx("preview.everythingPrivate")}
-      <Link
-        to={PRIVACY_SWITCH_ADDRESS}
-        className={buttonVariants({ variant: "plain", size: "sm" })}
-      >
-        {tx("preview.toSettings")}
-      </Link>
+    <p role="status" className="text-sm text-muted-foreground">
+      <ControlRow as="span">
+        {tx("preview.everythingPrivate")}
+        <Link
+          to={PRIVACY_SWITCH_ADDRESS}
+          className={buttonVariants({ variant: "plain", size: "sm" })}
+        >
+          {tx("preview.toSettings")}
+        </Link>
+      </ControlRow>
     </p>
   );
 }
@@ -54,7 +58,7 @@ export function SharingPage(props: { api: string; token: Token }) {
           ? () => switches.current?.querySelector<HTMLElement>('[role="switch"]')?.focus()
           : undefined;
         return (
-          <div className="flex min-w-0 flex-col gap-6">
+          <PageSections>
             {paused && <PausedNote />}
             <div ref={switches}>
               <SharingWithPhotos
@@ -72,7 +76,7 @@ export function SharingPage(props: { api: string; token: Token }) {
               preview={preview}
               {...(onShare ? { onShare } : {})}
             />
-          </div>
+          </PageSections>
         );
       }}
     </FriendsSubPage>

@@ -4,6 +4,7 @@ import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { refusalText } from "@/shared/lib/error-text";
 import { BUSY_LOOK } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../../shared/data";
 import table from "../../social.de.json";
 import { InviteLink } from "../invite-link/invite-link";
@@ -30,30 +31,32 @@ export function InviteCard(props: {
 }) {
   const { created } = props;
   return (
-    <section aria-label={tx("invite.section")} className="flex min-w-0 flex-col gap-3">
-      <p className="text-muted-foreground">{tx("invite.hint")}</p>
-      <div>
-        <Button
-          type="button"
-          size="touch"
-          variant={created ? "tinted" : "default"}
-          aria-disabled={props.running || undefined}
-          className={BUSY_LOOK}
-          onClick={() => {
-            // Not `disabled`: a disabled button that holds the focus drops it to the body (F-0094, SG-BASE-01).
-            if (!props.running) props.onCreate();
-          }}
-        >
-          {props.running ? tx("invite.creating") : tx("invite.create")}
-        </Button>
-      </div>
-      {props.error && (
-        <p role="alert" className="text-destructive">
-          {refusalText(props.error)}
-          <RefusalClose error={props.error} />
-        </p>
-      )}
-      {created && <InviteLink key={created.id} created={created} />}
+    <section aria-label={tx("invite.section")} className="min-w-0">
+      <Stack>
+        <p className="text-muted-foreground">{tx("invite.hint")}</p>
+        <div>
+          <Button
+            type="button"
+            size="touch"
+            variant={created ? "tinted" : "default"}
+            aria-disabled={props.running || undefined}
+            className={BUSY_LOOK}
+            onClick={() => {
+              // Not `disabled`: a disabled button that holds the focus drops it to the body (F-0094, SG-BASE-01).
+              if (!props.running) props.onCreate();
+            }}
+          >
+            {props.running ? tx("invite.creating") : tx("invite.create")}
+          </Button>
+        </div>
+        {props.error && (
+          <p role="alert" className="text-destructive">
+            {refusalText(props.error)}
+            <RefusalClose error={props.error} />
+          </p>
+        )}
+        {created && <InviteLink key={created.id} created={created} />}
+      </Stack>
     </section>
   );
 }

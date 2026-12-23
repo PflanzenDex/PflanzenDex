@@ -1,5 +1,6 @@
 import type { Control } from "react-hook-form";
 import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { CareProfileFields } from "../../../../specimens/model/schemas";
@@ -45,7 +46,7 @@ export function ProfileFields(props: { shared: ProfileShared; lists: Lists; name
       items={PAGES}
       pageSize={1}
       label={ui("label", { name })}
-      renderItem={(page) => <div className="grid gap-1">{pageFields(page, shared, lists)}</div>}
+      renderItem={(page) => <Stack dense>{pageFields(page, shared, lists)}</Stack>}
     />
   );
 }

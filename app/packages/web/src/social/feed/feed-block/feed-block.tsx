@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useRequest } from "@/shared/request/use-request";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { loadFeed, type FeedFilter } from "../../api/feed-api";
 import { MarkFailureNotice } from "../friends-banner/mark-failure-notice/mark-failure-notice";
@@ -55,26 +56,28 @@ export function FeedBlock(props: {
     <section
       aria-label={t("feed.title")}
       aria-busy={r.placeholder || undefined}
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <MarkFailureNotice />
-      {feed && (filtered || !emptyForWant) ? (
-        <FilterToggle friends={props.friends} value={filter} onChange={setFilter} />
-      ) : null}
-      <RequestState
-        status={listed ? "ready" : r.status === "error" ? "error" : "pending"}
-        {...(r.error ? { errorText: r.error.text } : {})}
-        onRetry={r.retry}
-        skeleton={<FeedSkeleton label={t("feed.loading")} />}
-      >
-        {feed && listed ? (
-          listed.fresh.length + listed.seen.length === 0 ? (
-            <NewsEmpty hint={feed.hint} />
-          ) : (
-            <NewsGroups fresh={listed.fresh} seen={listed.seen} known={news.banner !== null} />
-          )
+      <Stack fill>
+        <MarkFailureNotice />
+        {feed && (filtered || !emptyForWant) ? (
+          <FilterToggle friends={props.friends} value={filter} onChange={setFilter} />
         ) : null}
-      </RequestState>
+        <RequestState
+          status={listed ? "ready" : r.status === "error" ? "error" : "pending"}
+          {...(r.error ? { errorText: r.error.text } : {})}
+          onRetry={r.retry}
+          skeleton={<FeedSkeleton label={t("feed.loading")} />}
+        >
+          {feed && listed ? (
+            listed.fresh.length + listed.seen.length === 0 ? (
+              <NewsEmpty hint={feed.hint} />
+            ) : (
+              <NewsGroups fresh={listed.fresh} seen={listed.seen} known={news.banner !== null} />
+            )
+          ) : null}
+        </RequestState>
+      </Stack>
     </section>
   );
 }

@@ -39,9 +39,9 @@ function metaOf(e: ArchivedEntry): string {
  */
 function RowAlert(props: { error: ApiError }) {
   return (
-    <Banner variant="error" className="mx-4 mb-3">
-      {refusalText(props.error)}
-    </Banner>
+    <div className="px-4 pb-3">
+      <Banner variant="error">{refusalText(props.error)}</Banner>
+    </div>
   );
 }
 
@@ -98,7 +98,7 @@ export function ArchivedList(props: {
   const rows = placeHeld(props.entries, held, (e) => e.id);
   if (rows.length === 0) return null;
   return (
-    <GroupedList label={t("title")} footer={t("intro")} className="mt-6">
+    <GroupedList label={t("title")} footer={t("intro")}>
       {rows.map((e) => {
         const hold = held.find((h) => h.key === e.id);
         const refusal = props.refusals?.[e.id];

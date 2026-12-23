@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { SPECIMEN_STATUS_ARCHIVED, type SharingRow } from "@pflanzendex/core";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../social.de.json";
@@ -78,7 +79,7 @@ export function SharingPanel(props: {
   const rows = ordered(props.specimens);
   const sharedCount = rows.filter((r) => shared.has(r.id)).length;
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       <p className="text-muted-foreground">{tx("sharing.intro")}</p>
       {rows.length === 0 ? (
         <EmptySection
@@ -111,6 +112,6 @@ export function SharingPanel(props: {
           </GroupedList>
         </>
       )}
-    </div>
+    </Stack>
   );
 }

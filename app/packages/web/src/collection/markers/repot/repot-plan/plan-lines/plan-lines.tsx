@@ -7,6 +7,8 @@ import {
 } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
 import { signLabel } from "../observations/observations";
 import { nameHasSize, potSizeText } from "../pot-text";
@@ -21,17 +23,19 @@ export function HintList(props: {
 }) {
   if (props.hints.length === 0) return <Quiet>{t("plan.none")}</Quiet>;
   return (
-    <div className="grid gap-1">
-      <ul aria-label={t("plan.hints")} className="m-0 grid list-none gap-2 p-0">
+    <TextPair>
+      <Stack as="ul" dense label={t("plan.hints")}>
         {props.hints.map((hint) => (
-          <li key={hint.reason} className="grid gap-0.5">
-            <HintText hint={hint} />
+          <li key={hint.reason}>
+            <TextPair>
+              <HintText hint={hint} />
+            </TextPair>
           </li>
         ))}
-      </ul>
+      </Stack>
       {props.season === "spring" ? <p>{t("season.spring")}</p> : null}
       {props.season === "phase_unknown" ? <p>{t("season.unknown")}</p> : null}
-    </div>
+    </TextPair>
   );
 }
 

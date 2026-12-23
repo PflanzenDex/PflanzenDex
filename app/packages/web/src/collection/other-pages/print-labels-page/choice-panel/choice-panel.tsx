@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
@@ -41,7 +42,7 @@ function nextStep(chosen: number, preparing: boolean): string {
 /** The label format as a segmented control with a preselected choice (US-QS-32). */
 function FormatChoice(props: { format: LabelFormat; onFormat: (format: LabelFormat) => void }) {
   return (
-    <div className="flex flex-col gap-1">
+    <Stack dense>
       <p className="font-semibold">{ui("format")}</p>
       <SegmentedControl
         label={ui("format")}
@@ -52,7 +53,7 @@ function FormatChoice(props: { format: LabelFormat; onFormat: (format: LabelForm
         value={props.format}
         onChange={props.onFormat}
       />
-    </div>
+    </Stack>
   );
 }
 
@@ -78,7 +79,7 @@ export function ChoicePanel(props: {
   return (
     // min-h-0: the list takes the free height and scrolls in its box, the print button stays below it; at a larger text size
     // the list keeps its minimum and the frame scrolls (issue 1113).
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <Stack fill>
       <p className="text-sm text-muted-foreground">{ui("intro")}</p>
       <FormatChoice format={format} onFormat={onFormat} />
       {props.sample ? (
@@ -117,14 +118,14 @@ export function ChoicePanel(props: {
         unreadable={cultivars.unreadable}
         hint={nextStep(chosen.length, cultivars.status === "pending")}
       />
-    </div>
+    </Stack>
   );
 }
 
 /** Printing opens the print dialog once everything is chosen; its label counts the labels (US-QS-32); the hint says what is missing (P-09, P-10). */
 function PrintAction(props: { ready: boolean; unreadable: boolean; count: number; hint: string }) {
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       {props.unreadable ? (
         <p role="status" className="text-sm">
           {ui("unreadable")}
@@ -141,6 +142,6 @@ function PrintAction(props: { ready: boolean; unreadable: boolean; count: number
       <p id="print-labels-hint" className="text-sm text-muted-foreground">
         {props.hint}
       </p>
-    </div>
+    </Stack>
   );
 }

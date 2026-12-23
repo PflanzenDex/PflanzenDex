@@ -2,6 +2,8 @@ import { useCallback } from "react";
 import type { CareProfileEntry, LightLocation, SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Quiet } from "../../../../../specimens/cards/parts/parts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -94,12 +96,12 @@ export function ProfileSection(props: { card: SpecimenCard; access: PhotoAccess 
   const { card } = props;
   return (
     <GroupedList free label={t("profile.title")} level={2} footer={t("profile.hint")}>
-      <div className="grid gap-2">
+      <Stack dense>
         <ProfileFacts card={card} access={props.access} />
-        <div className="flex flex-wrap gap-2">
+        <ControlRow>
           <LayerOpener id={careProfileLayerId(card.id)}>{t("profile.open")}</LayerOpener>
-        </div>
-      </div>
+        </ControlRow>
+      </Stack>
     </GroupedList>
   );
 }

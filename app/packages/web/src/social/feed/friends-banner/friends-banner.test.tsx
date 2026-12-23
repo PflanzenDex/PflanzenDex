@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient, setProfileTimeZone } from "@/shared/data";
 import { FriendsBanner } from "./friends-banner";
+import { MarkFailureNotice } from "./mark-failure-notice/mark-failure-notice";
 import { setMarkFailure } from "./mark-failure";
 
 const response = (status: number, body: unknown) =>
@@ -181,6 +183,37 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
     expect(alert.closest(".fixed")).toBeNull();
     expect(screen.queryByText(/raw server text/)).toBeNull();
     expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
+  });
+
+  it("US-SOZ-06 P-10 a mark that cannot start, because the sign-in check throws, is not silent: the alert names the failure without a reason, and nothing is sent", async () => {
+    let signedIn = true;
+    const lostSignIn = async () => {
+      if (!signedIn) throw new Error("sign-in check failed");
+      return "tok";
+    };
+    const { posts } = server(banner());
+    const view = render(<FriendsBanner api="http://api" token={lostSignIn} />);
+    await screen.findByRole("region", { name: /Neu bei Freunden/ });
+    // The sign-in is gone while the layer closes: the mark gets no token. A macrotask lets the mark run its failure first.
+    signedIn = false;
+    view.rerender(<div />);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    signedIn = true;
+    view.rerender(<FriendsBanner api="http://api" token={lostSignIn} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Die Neuigkeiten sind nicht als gelesen markiert, sie bleiben neu.",
+    );
+    // No answer came, so no reason is named (the refused case above names one).
+    expect(alert.textContent).not.toContain("Der Server");
+    expect(posts).toEqual([]);
+  });
+});
+
+describe("US-SOZ-06 P-05 the failed mark is kept in this browser", () => {
+  it("US-SOZ-06 P-05 a server render never shows a failed mark, even while one stands here: the failure is not read from a store that other requests share", () => {
+    setMarkFailure("Die Neuigkeiten sind nicht als gelesen markiert, sie bleiben neu.");
+    expect(renderToString(<MarkFailureNotice />)).toBe("");
   });
 });
 

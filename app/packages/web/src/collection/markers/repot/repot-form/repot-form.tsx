@@ -20,6 +20,8 @@ import {
 } from "@/shared/ui/form";
 import { DateField } from "@/shared/ui/input.date-field";
 import { LoadingNote, PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useEdited, useRefusal } from "../../../specimens/model/refusal";
 import { repotSchema, type RepotFields } from "../../../specimens/model/schemas";
@@ -127,23 +129,25 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
           id={FORM_ID}
           onSubmit={submit}
           aria-label={planted ? t("form.ariaPlant") : t("form.ariaCutting")}
-          className="flex max-w-xl flex-col gap-4"
+          className="max-w-xl"
         >
-          <RepotDateField
-            control={form.control}
-            today={today}
-            label={planted ? t("form.datePlant") : t("form.dateCutting")}
-            hint={planted ? t("form.dateHintPlant") : t("form.dateHintCutting")}
-          />
-          {potChoice && plan !== null ? <PotField control={form.control} plan={plan} /> : null}
-          {alertText !== null && (
-            <ErrorNotice>
-              <p>{alertText}</p>
-            </ErrorNotice>
-          )}
-          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
-            {t("form.submit")}
-          </FormBar>
+          <Stack>
+            <RepotDateField
+              control={form.control}
+              today={today}
+              label={planted ? t("form.datePlant") : t("form.dateCutting")}
+              hint={planted ? t("form.dateHintPlant") : t("form.dateHintCutting")}
+            />
+            {potChoice && plan !== null ? <PotField control={form.control} plan={plan} /> : null}
+            {alertText !== null && (
+              <ErrorNotice>
+                <p>{alertText}</p>
+              </ErrorNotice>
+            )}
+            <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+              {t("form.submit")}
+            </FormBar>
+          </Stack>
         </FormRoot>
       </Form>
     </RepotFrame>
@@ -173,11 +177,11 @@ function PlantRepotForm(props: FormState & { open: RepotTarget }) {
           <p>{t("form.potsFailed")}</p>
           {plan.error ? <p>{refusalText(plan.error)}</p> : null}
         </ErrorNotice>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <ControlRow stack>
           <Button type="button" size="touch" onClick={plan.retry}>
             {t("form.retry")}
           </Button>
-        </div>
+        </ControlRow>
       </RepotFrame>
     );
   return <RepotFormBody {...props} plan={plan.value} reload={plan.retry} />;

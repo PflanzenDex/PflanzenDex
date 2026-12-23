@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { appError, choiceField, failed, ok, shape, textField } from "../../kernel";
-import { aiDiscoverDecide, aiDiscoverSuggestions, type DiscoverSource } from "./discover";
+import {
+  aiDiscoverDecide,
+  aiDiscoverStream,
+  aiDiscoverSuggestions,
+  type DiscoverSource,
+} from "./discover";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
 
 const now = new Date("2026-10-10T08:00:00Z");
@@ -11,6 +16,7 @@ const schema = shape({
 });
 const discover: DiscoverSource = {
   suggestions: async (_u, tz, o) => ({ tz, ...o, suggestions: [{ species: "Ficus carica" }] }),
+  stream: async (_u, tz, o) => ({ tz, ...o, suggestions: [{ species: "Ficus carica" }] }),
   schema: schema as DiscoverSource["schema"],
   decide: async (_u, input) => {
     written.push(input);
@@ -96,5 +102,29 @@ describe("US-ENT-08 discover through the AI client", () => {
     expect(
       code(await aiDiscoverSuggestions(s, { ...call("read", null), timeZone: "UTC", deck: 1 })),
     ).toBe("ok");
+  });
+
+  it("US-ENT-12 the client reads one stream page with the cursor and limit the route checked, logged as a stream page", async () => {
+    const s = setup();
+    const cursor = { day: "2026-12-23", zone: null, position: 10 };
+    const r = await aiDiscoverStream(s, {
+      ...call("read", null),
+      timeZone: "UTC",
+      stream: { limit: 3, cursor },
+    });
+    expect(r.ok && r.value.page).toMatchObject({ tz: "UTC", limit: 3, cursor });
+    expect(r.ok && r.value.dataFields).toContain("suggestions[].reasons");
+    expect(s.log.rows[0]?.operation).toBe("discover_suggestions");
+    expect(s.log.rows[0]?.effect).toBe("read: one stream page");
+  });
+
+  it("US-ENT-12 the stream without a cursor asks for the first page of the day and keeps the zone of the request", async () => {
+    const s = setup();
+    const r = await aiDiscoverStream(s, {
+      ...call("read", null),
+      timeZone: "UTC",
+      stream: { limit: 3, cursor: null, zone: 3 },
+    });
+    expect(r.ok && r.value.page).toMatchObject({ limit: 3, cursor: null, zone: 3 });
   });
 });

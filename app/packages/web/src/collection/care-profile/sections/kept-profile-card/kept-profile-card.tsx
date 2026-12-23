@@ -1,6 +1,9 @@
 import type { CareProfileEntry } from "@pflanzendex/core";
 import type { Lists } from "../care-profile-sections/care-profile-sections";
 import { CARD, NextAction, Quiet } from "../../../specimens/cards/parts/parts";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./kept-profile-card.de.json";
 
@@ -34,30 +37,30 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
   ];
   return (
     <section className={CARD} aria-labelledby={`profile-${entry.speciesId}`}>
-      <h3 id={`profile-${entry.speciesId}`} className="text-base font-semibold">
-        {ui("heading")}
-      </h3>
-      {notice?.code === "proposal_merged" && (
-        <div className="rounded-lg border border-border p-3">
-          <p>{ui("notice", { name: target })}</p>
-          <NextAction>{ui("nextAction", { name: target })}</NextAction>
-        </div>
-      )}
-      <dl className="m-0 grid gap-1">
-        {rows.flatMap(([label, value]) =>
-          value === null
-            ? []
-            : [
-                <dt key={`t-${label}`} className="text-sm text-muted-foreground">
-                  {label}
-                </dt>,
-                <dd key={`d-${label}`} className="m-0 break-words">
-                  {value}
-                </dd>,
-              ],
+      <Stack dense>
+        <h3 id={`profile-${entry.speciesId}`} className="text-base font-semibold">
+          {ui("heading")}
+        </h3>
+        {notice?.code === "proposal_merged" && (
+          <div className="rounded-lg border border-border p-3">
+            <p>{ui("notice", { name: target })}</p>
+            <NextAction>{ui("nextAction", { name: target })}</NextAction>
+          </div>
         )}
-      </dl>
-      {mergedInto && <Quiet>{ui("target", { name: mergedInto.speciesName })}</Quiet>}
+        <Columns kind="facts" as="dl">
+          {rows.flatMap(([label, value]) =>
+            value === null
+              ? []
+              : [
+                  <TextPair key={label}>
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="m-0 break-words">{value}</dd>
+                  </TextPair>,
+                ],
+          )}
+        </Columns>
+        {mergedInto && <Quiet>{ui("target", { name: mergedInto.speciesName })}</Quiet>}
+      </Stack>
     </section>
   );
 }

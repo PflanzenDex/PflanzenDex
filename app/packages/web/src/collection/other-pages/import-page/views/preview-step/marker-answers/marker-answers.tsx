@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { MarkerRequest } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { FormRoot } from "@/shared/ui/form";
@@ -24,18 +25,19 @@ function AnswerField(props: {
   const text = marker.trim();
   return (
     <FormRoot
-      className="flex flex-col gap-2"
       onSubmit={() => {
         if (text !== "") props.onAnswer({ specimenId: missing.id, speciesId, marker: text });
       }}
     >
-      <Label htmlFor={id}>{ui("markerFor", { name: missing.name })}</Label>
-      <Input id={id} value={marker} onChange={(e) => setMarker(e.target.value)} />
-      <div>
-        <Button type="submit" variant="tinted" size="touch" disabled={text === ""}>
-          {ui("markerSave")}
-        </Button>
-      </div>
+      <Stack dense>
+        <Label htmlFor={id}>{ui("markerFor", { name: missing.name })}</Label>
+        <Input id={id} value={marker} onChange={(e) => setMarker(e.target.value)} />
+        <div>
+          <Button type="submit" variant="tinted" size="touch" disabled={text === ""}>
+            {ui("markerSave")}
+          </Button>
+        </div>
+      </Stack>
     </FormRoot>
   );
 }
@@ -46,24 +48,26 @@ export function MarkerAnswers(props: {
 }) {
   if (props.requests.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3 rounded-control border border-border p-3">
-      <h3 className="m-0 text-base font-semibold">{ui("markersHeading")}</h3>
-      <p className="m-0 text-sm">{ui("markersText")}</p>
-      {props.requests.map((request) => (
-        <div key={request.speciesId} className="flex flex-col gap-3">
-          <p className="m-0 text-sm font-semibold">
-            {ui("markersSpecies", { species: request.speciesName })}
-          </p>
-          {request.missing.map((missing) => (
-            <AnswerField
-              key={missing.id}
-              speciesId={request.speciesId}
-              missing={missing}
-              onAnswer={props.onAnswer}
-            />
-          ))}
-        </div>
-      ))}
+    <section className="rounded-control border border-border p-3">
+      <Stack>
+        <h3 className="m-0 text-base font-semibold">{ui("markersHeading")}</h3>
+        <p className="m-0 text-sm">{ui("markersText")}</p>
+        {props.requests.map((request) => (
+          <Stack key={request.speciesId}>
+            <p className="m-0 text-sm font-semibold">
+              {ui("markersSpecies", { species: request.speciesName })}
+            </p>
+            {request.missing.map((missing) => (
+              <AnswerField
+                key={missing.id}
+                speciesId={request.speciesId}
+                missing={missing}
+                onAnswer={props.onAnswer}
+              />
+            ))}
+          </Stack>
+        ))}
+      </Stack>
     </section>
   );
 }

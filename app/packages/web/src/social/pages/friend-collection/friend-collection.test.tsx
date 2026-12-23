@@ -449,9 +449,8 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     const facts = lamp?.querySelector("dl");
     expect(facts?.className.split(" ")).toContain("grid-cols-1");
     expect(facts?.className).toContain("@min-[12rem]:grid-cols-[auto_minmax(0,1fr)]");
-    expect(lamp?.firstElementChild?.firstElementChild?.className.split(" ")).toContain(
-      "@container",
-    );
+    // The box that the container query measures is the one of the layout part around the facts (US-QS-15).
+    expect(facts?.parentElement?.className.split(" ")).toContain("@container");
   });
 
   it("US-EQU-12 a friend who shares no device says what to do next (P-09)", async () => {

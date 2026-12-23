@@ -4,6 +4,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { entityKey, SIGN_IN, useInvalidate, useRepeatKey, type ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Field } from "@/shared/ui/field";
 import { FormBar } from "@/shared/ui/form-bar";
 import { Form, FormRoot } from "@/shared/ui/form";
@@ -84,28 +85,30 @@ export function PotForm(props: {
         id={POT_FORM}
         onSubmit={form.handleSubmit(write)}
         aria-label={t("potStep.formLabel")}
-        className="grid max-w-xl gap-3"
+        className="max-w-xl"
       >
-        <Field control={form.control} name="name" label={t("potStep.name")}>
-          {(field) => <Input {...field} autoComplete="off" />}
-        </Field>
-        <Field
-          control={form.control}
-          name="diameterCm"
-          label={t("potStep.diameter")}
-          optional
-          suffix="cm"
-        >
-          {(field) => <Input {...field} inputMode="decimal" autoComplete="off" />}
-        </Field>
-        {error ? (
-          <ErrorNotice>
-            <p>{refusalText(error)}</p>
-          </ErrorNotice>
-        ) : null}
-        <FormBar formId={POT_FORM} pending={form.formState.isSubmitting} needsNetwork>
-          {t("potStep.save")}
-        </FormBar>
+        <Stack>
+          <Field control={form.control} name="name" label={t("potStep.name")}>
+            {(field) => <Input {...field} autoComplete="off" />}
+          </Field>
+          <Field
+            control={form.control}
+            name="diameterCm"
+            label={t("potStep.diameter")}
+            optional
+            suffix="cm"
+          >
+            {(field) => <Input {...field} inputMode="decimal" autoComplete="off" />}
+          </Field>
+          {error ? (
+            <ErrorNotice>
+              <p>{refusalText(error)}</p>
+            </ErrorNotice>
+          ) : null}
+          <FormBar formId={POT_FORM} pending={form.formState.isSubmitting} needsNetwork>
+            {t("potStep.save")}
+          </FormBar>
+        </Stack>
       </FormRoot>
     </Form>
   );

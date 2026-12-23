@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
@@ -21,23 +22,25 @@ export function Row(props: {
   children: ReactNode;
 }) {
   return (
-    <div data-profile-field className="grid gap-1 border-t border-border py-2">
-      <div className="grid gap-2">{props.children}</div>
-      <Quiet>{t("catalog", { value: props.catalog })}</Quiet>
-      {props.hasOwn && (
-        <div>
-          <Button
-            type="button"
-            variant="plain"
-            size="sm"
-            disabled={props.busy}
-            aria-label={t("resetLabel", { label: props.label, species: props.species })}
-            onClick={props.onReset}
-          >
-            {t("reset")}
-          </Button>
-        </div>
-      )}
+    <div data-profile-field className="border-t border-border py-2">
+      <Stack dense>
+        {props.children}
+        <Quiet>{t("catalog", { value: props.catalog })}</Quiet>
+        {props.hasOwn && (
+          <div>
+            <Button
+              type="button"
+              variant="plain"
+              size="sm"
+              disabled={props.busy}
+              aria-label={t("resetLabel", { label: props.label, species: props.species })}
+              onClick={props.onReset}
+            >
+              {t("reset")}
+            </Button>
+          </div>
+        )}
+      </Stack>
     </div>
   );
 }
