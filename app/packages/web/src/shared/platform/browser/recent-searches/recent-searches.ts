@@ -1,3 +1,4 @@
+import { accountRefusal } from "@/shared/data/write-action/tab-account/tab-account";
 import { readStored, removeStored, writeStored } from "../storage";
 import { recentSearchesKey } from "./forget-recent-searches";
 
@@ -37,10 +38,15 @@ export function writeRecentSearches(account: string, queries: readonly string[])
   else writeStored(key, JSON.stringify(queries.slice(0, MAX_SEARCHES)));
 }
 
+/** A tab whose account signed out, or made room for another one, in a second tab adds nothing back (P-04, P-05). */
+function add(account: string, queries: readonly string[]): void {
+  if (!accountRefusal()) writeRecentSearches(account, queries);
+}
+
 /** The query of an opened hit moves to the top, in the spelling typed last; the oldest entry beyond 5 goes. */
 export function rememberSearch(account: string, query: string): void {
   const text = query.trim();
-  if (text) writeRecentSearches(account, [text, ...without(readRecentSearches(account), text)]);
+  if (text) add(account, [text, ...without(readRecentSearches(account), text)]);
 }
 
 export function forgetSearch(account: string, query: string): void {
@@ -65,11 +71,11 @@ export function restoreSearch(account: string, query: string, before: readonly s
     const oldestOther = list.at(-1) === query ? list.length - 2 : list.length - 1;
     list.splice(oldestOther, 1);
   }
-  writeRecentSearches(account, list);
+  add(account, list);
 }
 
 /** The undo of "Alle löschen": the removed queries in their order, after anything searched since. */
 export function restoreAllSearches(account: string, queries: readonly string[]): void {
   const since = readRecentSearches(account);
-  writeRecentSearches(account, [...since, ...queries.filter((query) => !has(since, query))]);
+  add(account, [...since, ...queries.filter((query) => !has(since, query))]);
 }

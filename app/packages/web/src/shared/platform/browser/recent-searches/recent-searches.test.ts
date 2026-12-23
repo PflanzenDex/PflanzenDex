@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { tabAccount } from "@/shared/data/api";
 import {
   forgetRecentSearches,
   forgetRecentSearchesOf,
@@ -138,5 +139,48 @@ describe("US-ENT-13 the list leaves the device with the account", () => {
     });
     window.localStorage.setItem(recentSearchesKey("acc-1"), "[]");
     expect(() => forgetRecentSearches()).not.toThrow();
+  });
+});
+
+describe("US-ENT-13 a second tab writes no search back after a sign-out", () => {
+  const USER = "oidc.user:https://sign-in.example:pflanzendex";
+  const signedIn = (sub: string, expiresAt?: number) =>
+    window.localStorage.setItem(USER, JSON.stringify({ expires_at: expiresAt, profile: { sub } }));
+  // The other tab: it drops the sign-in and the lists, this tab keeps the account it loaded.
+  const signOutElsewhere = () => {
+    window.localStorage.removeItem(USER);
+    forgetRecentSearches();
+  };
+  const everyWrite = () => {
+    rememberSearch("acc-1", "Hoya");
+    restoreSearch("acc-1", "Aloe", []);
+    restoreAllSearches("acc-1", ["Aloe"]);
+  };
+  afterEach(() => {
+    tabAccount.sub = undefined;
+  });
+
+  it("US-ENT-13 an opened hit or an undo in the stale tab writes nothing", () => {
+    tabAccount.sub = "sub-a";
+    signedIn("sub-a");
+    remember("acc-1", "Aloe");
+    signOutElsewhere();
+    everyWrite();
+    expect(window.localStorage.getItem(recentSearchesKey("acc-1"))).toBeNull();
+  });
+
+  it("US-ENT-13 the stale tab writes nothing once another account signed in", () => {
+    tabAccount.sub = "sub-a";
+    signOutElsewhere();
+    signedIn("sub-b");
+    everyWrite();
+    expect(window.localStorage.getItem(recentSearchesKey("acc-1"))).toBeNull();
+  });
+
+  it("US-ENT-13 an expired session of the same account keeps its list", () => {
+    tabAccount.sub = "sub-a";
+    signedIn("sub-a", 1);
+    remember("acc-1", "Aloe", "Hoya");
+    expect(readRecentSearches("acc-1")).toEqual(["Hoya", "Aloe"]);
   });
 });
