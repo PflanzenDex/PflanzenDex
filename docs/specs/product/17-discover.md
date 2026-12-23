@@ -260,7 +260,7 @@ Acceptance criteria (owner decisions, 2026-12-14, issue #2444, except where mark
 - Given saved queries, when I confirm "Konto in 7 Tagen löschen" and the server accepts the request (US-ACC-04), then the app deletes the list from this device at once. I stay signed in during the 7 days, so this does not depend on the sign-out. "Löschung zurücknehmen" does not bring the list back (lead, to confirm).
 - Given I confirm "Konto in 7 Tagen löschen", when the request fails, then the list stays (lead, to confirm).
 
-Open question: does the list also go when the session ends without a sign-out on this device (expired, or "sign out on all devices" chosen elsewhere)? Recommendation: yes, as soon as the app knows that the session has ended, because the device then holds no sign-in for that account.
+Assumption, decided by the lead (to confirm): a session that ends without a sign-out on this device (it expires, or the keeper is signed out from another device) keeps the list, because the owner decision names sign-out and account deletion. The list is stored under the account, so another account on the device never sees it.
 
 ## Data model
 
