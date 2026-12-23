@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "bulb-flower": a bulb with two strap leaves and one plain six-pointed flower. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path d="M256 280C262 300 322 318 322 358C322 386 292 400 256 400C220 400 190 386 190 358C190 318 250 300 256 280Z"/>
+  <rect x="247" y="176" width="18" height="120" rx="9"/>
+  <path transform="translate(256 170) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 170) rotate(60) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 170) rotate(120) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 170) rotate(180) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 170) rotate(240) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 170) rotate(300) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(250 306) rotate(-50) scale(0.5 1.12)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(262 306) rotate(52) scale(0.5 0.92)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+</svg>

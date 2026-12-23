@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "orchid": two broad leaves at the base and an arching stem with three flowers and a bud. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path transform="translate(238 400) rotate(-64) scale(1.15 0.98)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(244 400) rotate(64) scale(1.15 0.9)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path d="M233.1 399.3C189.1 171.3 334.2 18.3 422.2 230.3A4.5 4.5 0 0 1 413.8 233.7C325.8 21.7 202.9 168.7 246.9 396.7A7 7 0 0 1 233.1 399.3Z"/>
+  <path transform="translate(238.8 236.5) rotate(-14) scale(0.38 0.34)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(238.8 236.5) rotate(-94) scale(0.69 0.35)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(238.8 236.5) rotate(66) scale(0.69 0.35)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(238.8 236.5) rotate(-160) scale(0.34 0.31)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(238.8 236.5) rotate(132) scale(0.34 0.31)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(238.8 236.5) rotate(166) scale(0.48 0.21)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(298.1 136.1) rotate(8) scale(0.33 0.3)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(298.1 136.1) rotate(-72) scale(0.61 0.31)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(298.1 136.1) rotate(88) scale(0.61 0.31)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(298.1 136.1) rotate(-138) scale(0.3 0.27)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(298.1 136.1) rotate(154) scale(0.3 0.27)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(298.1 136.1) rotate(188) scale(0.43 0.18)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(384.4 170.4) rotate(24) scale(0.27 0.25)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(384.4 170.4) rotate(-56) scale(0.5 0.25)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(384.4 170.4) rotate(104) scale(0.5 0.25)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(384.4 170.4) rotate(-122) scale(0.25 0.22)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(384.4 170.4) rotate(170) scale(0.25 0.22)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(384.4 170.4) rotate(204) scale(0.35 0.15)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(418 226) rotate(168) scale(0.3 0.24)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+</svg>

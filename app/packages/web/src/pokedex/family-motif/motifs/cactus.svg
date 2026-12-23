@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "cactus": a column with two arms of unequal height. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <rect x="218" y="98" width="76" height="302" rx="38"/>
+  <rect x="130" y="204" width="48" height="118" rx="24"/>
+  <rect x="130" y="274" width="126" height="48" rx="24"/>
+  <rect x="334" y="156" width="48" height="118" rx="24"/>
+  <rect x="256" y="226" width="126" height="48" rx="24"/>
+</svg>
