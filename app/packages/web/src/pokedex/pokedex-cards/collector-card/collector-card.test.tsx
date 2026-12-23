@@ -75,6 +75,14 @@ function showMore(c: Card = card()) {
   return { ...view, sheet: within(screen.getByRole("region", { name: "Details" })) };
 }
 
+/** The rows of the facts group of the details, each as a keeper reads it: the label, a space, the value (US-QS-32). */
+const factRows = (sheet: ReturnType<typeof within>) =>
+  within(sheet.getByRole("region", { name: "Merkmale" }))
+    .getAllByRole("listitem")
+    .map((row) => plain(row.textContent));
+/** The next step under the group while a value is unknown (US-QS-24). */
+const NEXT_STEP = "Ergänzen, sobald du die Angaben kennst.";
+
 /** The address of the router, so a test sees where "Mehr" leads. */
 function Where() {
   const { pathname, search } = useLocation();
@@ -105,7 +113,7 @@ describe("US-POK-01 collector card", () => {
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByText("Ein Baum.")).toBeNull();
     expect(screen.queryByText(/Gattung/)).toBeNull();
-    expect(screen.queryByText(/In der Natur|In PflanzenDéx/)).toBeNull();
+    expect(screen.queryByText(/in der Natur|In PflanzenDéx/)).toBeNull();
     expect(screen.queryByRole("group", { name: "Quellen" })).toBeNull();
   });
 
@@ -117,8 +125,38 @@ describe("US-POK-01 collector card", () => {
   it("US-POK-01 the details shows the short text, the genus count and the scientific name above the sections", () => {
     const { sheet } = showMore();
     expect(sheet.getByText("Ein Baum.")).toBeTruthy();
-    expect(sheet.getByText("Gattung: 800 Arten")).toBeTruthy();
+    expect(factRows(sheet)).toContain("Gattung 800 Arten");
     expect(sheet.getByText("Ficus benjamina").className).toContain("italic");
+  });
+
+  it("US-QS-32 · SG-LIST-04 the facts are one group of label and value rows, each fact once", () => {
+    const { sheet } = showMore(
+      card({
+        specimenCount: 2,
+        natureRarity: GBIF,
+        appRarity: { owners: 2, participants: 5, percent: 40 },
+      }),
+    );
+    expect(factRows(sheet)).toEqual([
+      "Gattung 800 Arten",
+      "Schwierigkeit ★★☆2 von 3 Mittel",
+      "Lichtzone 3",
+      "Gefährdung in der Natur gefährdet (VU)",
+      "Fundmeldungen in der Natur 1.231",
+      "In PflanzenDéx 40 % (2 von 5 Konten)",
+      "Pflanzen 2",
+    ]);
+    const facts = sheet.getByRole("region", { name: "Merkmale" });
+    expect(within(facts).getAllByRole("list")).toHaveLength(1);
+    expect(sheet.queryByText(NEXT_STEP)).toBeNull();
+  });
+
+  it("US-QS-32 · SG-FMT-02 · SG-FMT-03 the genus count agrees in number and groups its thousands", () => {
+    expect(factRows(showMore(card({ genusSpeciesCount: 1 })).sheet)).toContain("Gattung 1 Art");
+    cleanup();
+    expect(factRows(showMore(card({ genusSpeciesCount: 2150 })).sheet)).toContain(
+      "Gattung 2.150 Arten",
+    );
   });
 
   it("US-POK-01 · P-08 unknown values read 'unbekannt' instead of a number, on the front and in the details", () => {
@@ -127,16 +165,22 @@ describe("US-POK-01 collector card", () => {
     );
     expect(screen.getByText("Lichtzone unbekannt")).toBeTruthy();
     expect(screen.getByText("Schwierigkeit unbekannt")).toBeTruthy();
-    // Unknown lines fold into one line that opens them, with the next step (US-QS-24).
-    expect(sheet.getByText("4 Angaben fehlen")).toBeTruthy();
-    const fold = sheet.getByText("4 Angaben fehlen").closest("details") as HTMLElement;
-    expect(fold.textContent).toContain("Gattung: Artenzahl unbekannt");
+    expect(factRows(sheet)).toEqual(
+      expect.arrayContaining([
+        "Gattung unbekannt",
+        "Schwierigkeit unbekannt",
+        "Lichtzone unbekannt",
+      ]),
+    );
+    // No fold hides a row any more: each unknown value stands in its row, and the next step under the group (US-QS-24).
+    expect(sheet.queryByText(/Angaben? fehlen?/)).toBeNull();
+    expect(sheet.getByText(NEXT_STEP)).toBeTruthy();
   });
 
   it("US-POK-01 a missing card keeps name and facts visible and says it is not caught yet", () => {
     show(card());
     expect(screen.getByText(/noch nicht gefangen/)).toBeTruthy();
-    expect(screen.queryByText(/^\d+ Pflanzen$/)).toBeNull();
+    expect(screen.queryByText("Pflanzen")).toBeNull();
   });
 
   it("US-POK-01 a caught card shows the number with the date as TT.MM.JJJJ (SG-FMT-01), the number of specimens only above 1 and in the details", () => {
@@ -146,10 +190,25 @@ describe("US-POK-01 collector card", () => {
     } as const;
     const one = showMore(card({ ...caught, specimenCount: 1 }));
     expect(badgeLine("#007 · gefangen 12.03.2026")).toBeTruthy();
-    expect(one.sheet.queryByText(/^\d+ Pflanzen?$/)).toBeNull();
+    expect(factRows(one.sheet).some((row) => row.startsWith("Pflanzen"))).toBe(false);
     cleanup();
     const three = showMore(card({ ...caught, specimenCount: 3 }));
-    expect(three.sheet.getByText("3 Pflanzen")).toBeTruthy();
+    expect(factRows(three.sheet)).toContain("Pflanzen 3");
+  });
+
+  it("US-QS-32 · SG-COLOR-01 the badge of a caught card is as neutral as that of an uncaught one: the words carry the state", () => {
+    const badge = (text: string) => badgeLine(text).parentElement as HTMLElement;
+    show(card());
+    const uncaught = badge("#007 · noch nicht gefangen").className;
+    cleanup();
+    show(card(CAUGHT));
+    expect(badge("#007 · gefangen 12.03.2026").className).toBe(uncaught);
+    expect(uncaught).toContain("border-border");
+  });
+
+  it("US-POK-01 · SG-COLOR-01 the badge of a species-poor genus is a neutral state badge in the details", () => {
+    const { sheet } = showMore(card({ speciesPoor: true }));
+    expect(sheet.getByText("Artenarm").className).toContain("border-border");
   });
 
   it("US-POK-07 a creation date reads 'gefangen ≈ …', and a caught card without a date still says it is caught (P-08)", () => {
@@ -333,9 +392,13 @@ describe("US-POK-13 rarity in nature on the card", () => {
 
   it("US-POK-13 says unknown when no source gave a value (P-08)", () => {
     const { sheet } = showMore();
-    const fold = sheet.getByText(/Angaben fehlen/).closest("details") as HTMLElement;
-    expect(fold.textContent).toContain("In der Natur: Gefährdung unbekannt");
-    expect(fold.textContent).toContain("In der Natur: Fundmeldungen unbekannt");
+    expect(factRows(sheet)).toEqual(
+      expect.arrayContaining([
+        "Gefährdung in der Natur unbekannt",
+        "Fundmeldungen in der Natur unbekannt",
+      ]),
+    );
+    expect(sheet.getByText(NEXT_STEP)).toBeTruthy();
     expect(sheet.queryByText(/Hinweis/)).toBeNull();
   });
 
@@ -354,8 +417,12 @@ describe("US-POK-13 rarity in nature on the card", () => {
         },
       }),
     );
-    expect(sheet.getByText("In der Natur: gefährdet (VU)")).toBeTruthy();
-    expect(sheet.getByText("In der Natur: 1.231 Fundmeldungen (GBIF)")).toBeTruthy();
+    expect(factRows(sheet)).toEqual(
+      expect.arrayContaining([
+        "Gefährdung in der Natur gefährdet (VU)",
+        "Fundmeldungen in der Natur 1.231",
+      ]),
+    );
     const row = sheet.getByRole("group", { name: "Quellen" });
     expect(within(row).getAllByRole("link", { name: "GBIF" })).toHaveLength(1);
     expect(row.textContent).toContain("abgerufen 16.10.2026");
@@ -372,7 +439,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
         },
       }),
     );
-    expect(safe.sheet.getByText("In der Natur: nicht gefährdet (LC)")).toBeTruthy();
+    expect(factRows(safe.sheet)).toContain("Gefährdung in der Natur nicht gefährdet (LC)");
     expect(safe.sheet.queryByText(/Hinweis/)).toBeNull();
     cleanup();
     const threatened = showMore(
@@ -435,31 +502,25 @@ describe("US-POK-13 rarity in nature on the card", () => {
 describe("US-POK-14 rarity in PflanzenDex on the card", () => {
   it("US-POK-14 says unknown when no account takes part", () => {
     const { sheet } = showMore();
-    const fold = sheet.getByText(/Angaben fehlen/).closest("details") as HTMLElement;
-    expect(fold.textContent).toContain("In PflanzenDéx: unbekannt (noch kein Konto nimmt teil)");
+    expect(factRows(sheet)).toContain("In PflanzenDéx unbekannt");
   });
 
   it("US-POK-14 shows the share with its basis, labelled 'in PflanzenDex'", () => {
     const { sheet } = showMore(card({ appRarity: { owners: 2, participants: 5, percent: 40 } }));
-    expect(sheet.getByText("In PflanzenDéx: 40 % (2 von 5 Konten)")).toBeTruthy();
+    expect(factRows(sheet)).toContain("In PflanzenDéx 40 % (2 von 5 Konten)");
   });
 
   it("US-POK-14 rounds honestly at the edges and uses the singular for one account", () => {
     const texts = [
-      [
-        { owners: 1, participants: 300, percent: 0 },
-        "In PflanzenDéx: weniger als 1 % (1 von 300 Konten)",
-      ],
-      [
-        { owners: 299, participants: 300, percent: 100 },
-        "In PflanzenDéx: mehr als 99 % (299 von 300 Konten)",
-      ],
-      [{ owners: 0, participants: 4, percent: 0 }, "In PflanzenDéx: 0 % (0 von 4 Konten)"],
-      [{ owners: 1, participants: 1, percent: 100 }, "In PflanzenDéx: 100 % (1 von 1 Konto)"],
+      [{ owners: 1, participants: 300, percent: 0 }, "weniger als 1 % (1 von 300 Konten)"],
+      [{ owners: 299, participants: 300, percent: 100 }, "mehr als 99 % (299 von 300 Konten)"],
+      [{ owners: 0, participants: 4, percent: 0 }, "0 % (0 von 4 Konten)"],
+      [{ owners: 1, participants: 1, percent: 100 }, "100 % (1 von 1 Konto)"],
+      [{ owners: 1200, participants: 3000, percent: 40 }, "40 % (1.200 von 3.000 Konten)"],
     ] as const;
     for (const [appRarity, text] of texts) {
       const { sheet } = showMore(card({ appRarity }));
-      expect(sheet.getByText(text)).toBeTruthy();
+      expect(factRows(sheet)).toContain(`In PflanzenDéx ${text}`);
       cleanup();
     }
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateText, onDate, rangeText, summaryDate, valueText } from "./format";
+import { dateText, numberText, onDate, rangeText, summaryDate, valueText } from "./format";
 
 // US-QS-32 (SG-FMT-01): a date is "TT.MM.JJJJ"; in a summary line up to 7 days back or ahead it is relative.
 const NBSP = "\u00a0";
@@ -102,5 +102,14 @@ describe("US-QS-15 SG-CHART-01 rangeText: the value range with its unit once", (
     expect(rangeText(30, 30)).toBe(`30${NBSP}cm`);
     // A difference below the shown decimal reads the same: no range that the keeper cannot tell apart.
     expect(rangeText(30, 30.04)).toBe(`30${NBSP}cm`);
+  });
+});
+
+describe("US-QS-32 · SG-FMT-02 numberText: a count or a number", () => {
+  it("US-QS-32 groups the thousands with a point and keeps at most one decimal", () => {
+    expect(numberText(7)).toBe("7");
+    expect(numberText(1231)).toBe("1.231");
+    expect(numberText(2_000_000)).toBe("2.000.000");
+    expect(numberText(12.54)).toBe("12,5");
   });
 });
