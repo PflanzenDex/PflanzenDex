@@ -842,99 +842,9 @@
       "count": 2
     }
   },
-  "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/other-pages/hints-page/hint-card/hint-card.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/other-pages/hints-page/hints-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/other-pages/hints-page/hints-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/other-pages/import-page/views/choose-step/choose-step.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 5
-    }
-  },
-  "packages/web/src/collection/other-pages/import-page/views/failure-note/failure-note.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/other-pages/import-page/views/preview-step/marker-answers/marker-answers.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/collection/other-pages/import-page/views/preview-step/preview-row/preview-row.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/other-pages/import-page/views/preview-step/preview-row/row-fix/row-fix.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/collection/other-pages/import-page/views/preview-step/preview-step.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 6
-    }
-  },
-  "packages/web/src/collection/other-pages/import-page/views/result-step/result-step.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/collection/other-pages/pot-label-page/pot-label-page.archived.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/other-pages/pot-label-page/pot-label-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/other-pages/pot-label-page/pot-label-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/other-pages/print-labels-page/choice-panel/choice-panel.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/collection/other-pages/print-labels-page/choose-all/choose-all.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
   "packages/web/src/collection/other-pages/print-labels-page/label-sheet/label-sheet.tsx": {
     "layout/no-hand-set-distance": {
       "count": 2
-    }
-  },
-  "packages/web/src/collection/other-pages/print-labels-page/print-labels-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
     }
   },
   "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx": {

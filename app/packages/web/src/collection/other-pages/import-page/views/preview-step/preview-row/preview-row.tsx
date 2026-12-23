@@ -4,6 +4,7 @@
 import { CircleAlert } from "lucide-react";
 import type { PreviewRow as Row, RowState } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { RowFix } from "../../../import-api";
 import { reasonText } from "../../../import-rows";
 import { RowFixControls } from "./row-fix/row-fix";
@@ -25,9 +26,11 @@ function State(props: { state: RowState }) {
   if (props.state !== "flagged")
     return <p className="m-0 text-sm font-semibold">{ui(STATE_TEXT[props.state])}</p>;
   return (
-    <p className="m-0 flex items-center gap-1 text-sm font-semibold">
-      <CircleAlert aria-hidden="true" className="size-4 shrink-0 text-destructive" />
-      <span>{ui(STATE_TEXT.flagged)}</span>
+    <p className="m-0 text-sm font-semibold">
+      <span className="inline-flex items-center gap-1 align-top">
+        <CircleAlert aria-hidden="true" className="size-4 shrink-0 text-destructive" />
+        <span>{ui(STATE_TEXT.flagged)}</span>
+      </span>
     </p>
   );
 }
@@ -39,20 +42,18 @@ export function PreviewRow(props: { row: Row; onFix: (line: number, change: RowF
   const { row } = props;
   const reasons = row.state === "flagged" ? row.reasons : [];
   return (
-    <div
-      id={rowId(row.line)}
-      tabIndex={-1}
-      className="flex min-w-0 flex-col gap-2 border-b border-border py-3"
-    >
-      <p className="m-0 text-sm text-muted-foreground">{ui("lineLabel", { line: row.line })}</p>
-      <p className="m-0 font-semibold break-words">{row.specimenName ?? row.species.name}</p>
-      <State state={row.state} />
-      {reasons.map((reason, i) => (
-        <p key={`${reason.code}-${i}`} className="m-0 text-sm">
-          {reasonText(reason)}
-        </p>
-      ))}
-      {row.state === "already_there" ? null : <RowFixControls row={row} onFix={props.onFix} />}
+    <div id={rowId(row.line)} tabIndex={-1} className="min-w-0 border-b border-border py-3">
+      <Stack dense>
+        <p className="m-0 text-sm text-muted-foreground">{ui("lineLabel", { line: row.line })}</p>
+        <p className="m-0 font-semibold break-words">{row.specimenName ?? row.species.name}</p>
+        <State state={row.state} />
+        {reasons.map((reason, i) => (
+          <p key={`${reason.code}-${i}`} className="m-0 text-sm">
+            {reasonText(reason)}
+          </p>
+        ))}
+        {row.state === "already_there" ? null : <RowFixControls row={row} onFix={props.onFix} />}
+      </Stack>
     </div>
   );
 }

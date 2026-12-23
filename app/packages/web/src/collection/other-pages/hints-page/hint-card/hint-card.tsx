@@ -1,4 +1,5 @@
 import type { LightLocation, SpecimenHint } from "@pflanzendex/core";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Actions, CARD, NextAction } from "../../../specimens/cards/parts/parts";
@@ -18,7 +19,7 @@ const ACTION: Partial<Record<SpecimenHint["kind"], { target: HintTarget; label: 
 
 /** A hint of the section "Fehlt noch": the warning tokens say it needs a step, the text says which (US-QS-14). */
 const HOST_CARD =
-  "grid min-w-0 content-start gap-1 break-words rounded-card bg-warning p-3 text-warning-foreground shadow-elevation-1";
+  "grid min-w-0 content-start break-words rounded-card bg-warning p-3 text-warning-foreground shadow-elevation-1";
 
 export function HintCard(props: {
   host: boolean;
@@ -32,24 +33,28 @@ export function HintCard(props: {
   const action = ACTION[h.kind];
   return (
     <div className={props.host ? HOST_CARD : CARD}>
-      <p>{h.text}</p>
-      <NextAction>{h.nextAction}</NextAction>
-      {h.kind === "location_missing" && (
-        <LocateControl
-          specimenName={h.specimenName}
-          locations={props.locations}
-          busy={props.busy}
-          onLocate={(locationId, success) => void props.onLocate(h.specimenId, locationId, success)}
-          onCreateLocation={() => props.onOpen("light")}
-        />
-      )}
-      {action && (
-        <Actions>
-          <Button type="button" variant="tinted" onClick={() => props.onOpen(action.target)}>
-            {action.label}
-          </Button>
-        </Actions>
-      )}
+      <TextPair>
+        <p>{h.text}</p>
+        <NextAction>{h.nextAction}</NextAction>
+        {h.kind === "location_missing" && (
+          <LocateControl
+            specimenName={h.specimenName}
+            locations={props.locations}
+            busy={props.busy}
+            onLocate={(locationId, success) =>
+              void props.onLocate(h.specimenId, locationId, success)
+            }
+            onCreateLocation={() => props.onOpen("light")}
+          />
+        )}
+        {action && (
+          <Actions>
+            <Button type="button" variant="tinted" onClick={() => props.onOpen(action.target)}>
+              {action.label}
+            </Button>
+          </Actions>
+        )}
+      </TextPair>
     </div>
   );
 }

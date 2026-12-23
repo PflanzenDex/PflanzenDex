@@ -1,3 +1,5 @@
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
@@ -5,14 +7,16 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export function PotLabelSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-        <Skeleton className="h-40 w-full rounded-card" />
-        <Skeleton className="h-7 w-2/3" />
-        <Skeleton className="h-5 w-1/2" />
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-11 w-32" />
-          <Skeleton className="h-11 w-32" />
-        </div>
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack>
+          <Skeleton className="h-40 w-full rounded-card" />
+          <Skeleton className="h-7 w-2/3" />
+          <Skeleton className="h-5 w-1/2" />
+          <ControlRow>
+            <Skeleton className="h-11 w-32" />
+            <Skeleton className="h-11 w-32" />
+          </ControlRow>
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

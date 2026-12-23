@@ -5,6 +5,7 @@ import type { SpecimenCard } from "@pflanzendex/core";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { SIGN_IN, tabRefusal, type ApiError, type Response } from "@/shared/data";
 import { loadAllCards } from "../../../specimens/cards/cards-api";
 import type { CardPages } from "../../../specimens/cards/use-card-pages";
@@ -51,7 +52,7 @@ export function ChooseAll(props: {
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <TextPair>
       <ul className="m-0 list-none border-b border-border p-0 pb-1">
         <CheckRow
           plain
@@ -71,6 +72,6 @@ export function ChooseAll(props: {
           {ui("failed")} {refusalText(error)}
         </p>
       ) : null}
-    </div>
+    </TextPair>
   );
 }

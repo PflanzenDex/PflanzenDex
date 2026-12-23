@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { LightLocation, SpecimenHint } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { HintsPageSkeleton } from "./hints-page.skeleton";
@@ -153,8 +154,8 @@ function HintList(props: {
           action={{ label: ui("toCollection"), onClick: () => props.onOpen("collection") }}
         />
       ) : (
-        <>
-          <MoreHelp className="mb-3" more={ui("quietMore")}>
+        <Stack fill={props.host}>
+          <MoreHelp more={ui("quietMore")}>
             {plurals(table).word("quiet", new Set(props.data.hints.map((h) => h.specimenId)).size)}
           </MoreHelp>
           {props.host ? (
@@ -166,7 +167,7 @@ function HintList(props: {
               ))}
             </ul>
           )}
-        </>
+        </Stack>
       )}
     </section>
   );
