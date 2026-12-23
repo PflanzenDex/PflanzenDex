@@ -24,3 +24,5 @@ Number of failing Playwright tests in the mobile and desktop projects. Target: 0
 ## Evidence
 
 The nightly job `e2e` runs the same target on `dev`; its failure opens an issue through the job `report` and does not block a merge. The flows of FR-QG-08 are not all covered yet (FR-QG-08 is still open).
+
+Caught: 2026-12-23, PR #3161, the page of a new plant did not open and its save message was not said, a late save acted on the sheet of an earlier moment, and a long plant name was cut in its row at 200 % text.

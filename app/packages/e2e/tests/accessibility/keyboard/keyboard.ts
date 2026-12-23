@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { TestAccount } from "../../../support/account";
 import { layerOf } from "../../../support/fixtures";
 import { closeNewPlantPage, newPlantAction } from "../../../support/new-plant";
+import { countTabbable } from "./keyboard.tabbable";
 
 // US-QS-08: keyboard-only helpers. Nothing here clicks; every step is Tab, Shift+Tab, Enter, Space, Esc or an arrow key.
 
@@ -147,20 +148,6 @@ function describeFocus(): WalkStep | null {
     indicator,
     pickerField,
   };
-}
-
-/** Every element a user can reach with Tab in the current view (visible, enabled, not inert). */
-function countTabbable(): string[] {
-  const selector =
-    'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
-    'textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
-  return [...document.querySelectorAll<HTMLElement>(selector)]
-    .filter((el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest("[inert]"))
-    .filter((el) => el.tagName !== "SUMMARY" || el.parentElement?.tagName === "DETAILS")
-    .map(
-      (el) =>
-        `${el.tagName.toLowerCase()} "${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40) ?? ""}"`,
-    );
 }
 
 /**

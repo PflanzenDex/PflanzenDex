@@ -16,8 +16,8 @@ type Scrollers = { regions: number; unmarked: string[] };
 
 /**
  * The marked scroll regions that are shown, and every other box that scrolls its content: an element with `overflow-y: auto`
- * or `scroll` whose content is taller than it, and the page itself. A box that could scroll but has no content past its edge
- * is not a scroller.
+ * or `scroll` whose content is taller than it. The page itself is the one scroll view (US-QS-32, SG-LIST-02) and is not one of
+ * them. A box that could scroll but has no content past its edge is not a scroller.
  */
 async function scrollersOf(page: Page): Promise<Scrollers> {
   return page.evaluate(() => {
@@ -29,9 +29,6 @@ async function scrollersOf(page: Page): Promise<Scrollers> {
       .filter((el) => /^(auto|scroll)$/.test(getComputedStyle(el).overflowY))
       .filter((el) => el.scrollHeight > el.clientHeight + 1)
       .map((el) => `${name(el)} ${el.scrollHeight} px of content in ${el.clientHeight} px`);
-    const page = document.scrollingElement;
-    if (page && page.scrollHeight > page.clientHeight + 1)
-      unmarked.push(`the page ${page.scrollHeight} px of content in ${page.clientHeight} px`);
     return { regions: regions.length, unmarked };
   });
 }
