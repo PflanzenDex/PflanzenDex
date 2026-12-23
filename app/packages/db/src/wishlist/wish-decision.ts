@@ -55,4 +55,19 @@ export class DecisionsPostgres implements DecisionStore {
       return found.lastDecision === take.decision ? "changed" : "not_last";
     });
   }
+
+  /**
+   * The names of the wishes the account decided in Discover on one local day (`decided_at`, US-ENT-12): Yes and No both
+   * count. The stream leaves them out of the order of that day, so a decision does not move the cards around. Only the
+   * account's own rows are read (P-04); a foreign decision is never listed.
+   */
+  async decidedOn(userId: string, date: string): Promise<readonly string[]> {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<{ name: string }>(
+        `select name from wish where type = 'plant' and source = 'discover' and decided_at = $1::date order by name`,
+        [date],
+      ),
+    );
+    return r.rows.map((row) => row.name);
+  }
 }
