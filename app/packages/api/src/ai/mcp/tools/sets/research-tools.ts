@@ -33,13 +33,24 @@ export const RESEARCH_TOOLS: readonly McpTool[] = [
           maximum: 4,
           description: "Only this light zone (2 to 4).",
         },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 10,
+          description:
+            "With limit or cursor: one page of the day's continuous stream (1 to 10 cards, default 3) instead of a deck.",
+        },
+        cursor: str(
+          "nextCursor of the last stream page; leave it out for the first page of the day.",
+          { minLength: 1, maxLength: 64 },
+        ),
       },
       ["timeZone"],
     ),
     readOnly: true,
     request: (a) => ({
       method: "GET",
-      path: query("/mcp/discover/suggestions", a, ["timeZone", "deck", "zone"]),
+      path: query("/mcp/discover/suggestions", a, ["timeZone", "deck", "zone", "limit", "cursor"]),
     }),
   },
   {

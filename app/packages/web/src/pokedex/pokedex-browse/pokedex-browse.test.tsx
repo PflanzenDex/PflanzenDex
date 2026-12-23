@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PokedexPage } from "../pokedex-page/pokedex-page";
@@ -325,6 +325,28 @@ describe("US-QS-32 · F-0143 sort, filter and search of the species are in the a
     await vi.waitFor(() => expect(address()).toBe("/"));
     await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
     expect(address()).toBe("/davor");
+  });
+
+  it("US-QS-32 · F-0143 the search field follows the address: a link to another search text, and Back again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) =>
+        Response.json(pokedexReadAnswer(new URL(String(url)).pathname, caught) ?? {}),
+      ),
+    );
+    view(
+      <>
+        <Link to="/?q=ficus">Gespeicherter Link</Link>
+        <PokedexPage api="http://api" token={token} />
+      </>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Arten" });
+    await userEvent.click(screen.getByRole("link", { name: "Gespeicherter Link" }));
+    expect(box().value).toBe("ficus");
+    expect(shown()).toEqual(["Ficus lyrata", "Ficus elastica"]);
+    await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
+    expect(box().value).toBe("");
+    expect(address()).toBe("/");
   });
 
   it("US-QS-32 · F-0143 a reload at the address, or a stored link, shows the same list: search, filter and sorting", async () => {

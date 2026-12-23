@@ -2,6 +2,7 @@ import {
   discoverDecide,
   discoverUndo,
   NO_APP_RARITY,
+  type StreamDependencies,
   type SuggestionsDependencies,
   type ZoneStockSource,
 } from "@pflanzendex/core";
@@ -43,9 +44,13 @@ export function discoverDependencies(pool: Pool, stock?: ZoneStockSource) {
   };
   // A union, not an explicit `stock: undefined`: `exactOptionalPropertyTypes` rejects that for the optional port.
   const deps = stock === undefined ? base : { ...base, stock };
+  const decisions = new DecisionsPostgres(pool);
+  // The stream (US-ENT-12) also reads the account's decisions of the day, which keep the order of the day fixed.
+  const streamDeps: StreamDependencies = { ...deps, decisions };
   return {
     deps,
+    streamDeps,
     decide: discoverDecide({ ...deps, clock: () => new Date() }),
-    undo: discoverUndo({ decisions: new DecisionsPostgres(pool) }),
+    undo: discoverUndo({ decisions }),
   };
 }

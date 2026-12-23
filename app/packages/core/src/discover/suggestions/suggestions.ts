@@ -134,6 +134,8 @@ export async function candidatesFor(
     cards,
     names,
     stock,
+    yes: decisions.yes,
+    no: decisions.no,
     candidates: candidatesOf(cards, names, stock, decisions),
   };
 }

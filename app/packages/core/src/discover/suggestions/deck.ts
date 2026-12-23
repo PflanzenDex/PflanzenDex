@@ -3,9 +3,15 @@
 import type { ExplorationPick } from "../exploration";
 import { DECK_SIZE, type NoSuggestions, type Suggestion, type SuggestionDeck } from "./types";
 
-const NOTHING_LEFT: NoSuggestions = {
+export const NOTHING_LEFT: NoSuggestions = {
   reason: "all_decided",
   text: "Keine neuen Vorschläge: Du besitzt alle Arten des Katalogs oder hast dich schon entschieden.",
+  nextAction: "Schlage eine neue Art für den Katalog vor.",
+};
+/** The stream (US-ENT-12) has shown its two rounds and candidates are left: the honest end (P-09). */
+export const STREAM_END: NoSuggestions = {
+  reason: "stream_end",
+  text: "Du hast alle passenden Arten gesehen.",
   nextAction: "Schlage eine neue Art für den Katalog vor.",
 };
 export const EMPTY_CATALOG: NoSuggestions = {
