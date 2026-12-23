@@ -1,376 +1,217 @@
 import { describe, expect, it } from "vitest";
-import { execute } from "../../../kernel";
-import { InMemoryIdempotencyStore } from "../../../kernel/test-helpers";
-import type { TaxonCardRow } from "../../../pokedex";
-import { wishNameKey } from "../../../wishlist";
-import {
-  InMemorySpecimens,
-  SpeciesStub,
-  testSpecies,
-} from "../../../collection/shared/test-helpers";
 import { InMemoryWishes } from "../../../wishlist/test-helpers";
-import { discoverDecide } from "../../decide";
-import { suggestions } from "../suggestions";
-import { DECK_SIZE } from "../types";
-import { encodeCursor } from "./cursor";
+import { InMemoryPostponements } from "../../postponement/test-helpers";
+import type { Suggestion } from "../types";
+import { decideAs, depsOf, nextMoment, names, rowsOf, speciesName, TZ } from "./test-helpers";
 import { suggestionStream } from "./stream";
-import type { StreamCursor, StreamDependencies, StreamOptions } from "./types";
+import type { StreamDependencies, StreamOptions } from "./types";
 
-// 2026-12-23 11:00 in Berlin: the day of every stream below.
-const CLOCK = new Date("2026-12-23T10:00:00Z");
-const TZ = "Europe/Berlin";
-const TODAY = "2026-12-23";
-
-const row = (latinName: string): TaxonCardRow => ({
-  latinName,
-  genus: latinName.split(" ")[0] ?? latinName,
-  family: "Moraceae",
-  order: "Rosales",
-  summary: null,
-  summaryLanguage: null,
-  imageUrl: null,
-  pageUrl: null,
-  genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
-});
-/** The name of catalog row `i`: the epithet is alphabetic, as the species key needs (a digit would not count as a catch). */
-const nameOf = (i: number) => `Ficus sp${String.fromCharCode(97 + i)}`;
-const rowsOf = (count: number) => Array.from({ length: count }, (_, i) => row(nameOf(i)));
-
-/** The creation day of a manual wish of the test: the in-memory rows keep none, so `manualToday` records it beside the row. */
-const createdDays = new WeakMap<object, string>();
-
-/**
- * The deps of the stream: the catalog rows, the wishes, the specimens (catches) and today's decisions and new wishes read
- * from the same fakes. Species `sp-<i>` is row `i`.
- */
-function depsOf(
-  wishes: InMemoryWishes,
-  rows: readonly TaxonCardRow[],
-  zones: Record<string, number> = {},
-  specimens: InMemorySpecimens = new InMemorySpecimens(),
-): StreamDependencies {
-  const species = new SpeciesStub(
-    rows.map((r, i) => ({ species: testSpecies(`sp-${i}`, { latinName: r.latinName }) })),
-  );
-  return {
-    ownership: { specimens, species },
-    tree: {
-      tree: async () => rows,
-      facts: async () =>
-        rows.map((r) => ({
-          latinName: r.latinName,
-          germanName: null,
-          difficulty: 2,
-          lightZone: zones[r.latinName] ?? 3,
-        })),
-      appRarity: async () => ({ participants: 0, owners: new Map() }),
-    },
-    wishes,
-    clock: () => CLOCK,
-    decisions: {
-      addedOn: async (userId, date) =>
-        wishes.rows
-          .filter(
-            (r) =>
-              r.userId === userId &&
-              ((r.source === "discover" && r.decidedAt === date) || createdDays.get(r) === date),
-          )
-          .map((r) => r.name),
-    },
-  };
+/** A catalog of `count` species with its wishes, postponements and deps; zone 3 unless named. */
+function setup(count: number, zones: Record<string, number> = {}) {
+  const wishes = new InMemoryWishes();
+  const memory = new InMemoryPostponements();
+  const rows = rowsOf(count);
+  return { wishes, memory, rows, deps: depsOf(wishes, rows, memory, zones) };
 }
 
-const names = (cards: readonly { species: string }[]) => cards.map((c) => c.species);
+/** One read of the stack of "anna" (or `userId`), limit 10 and no hold unless named. */
+const read = (
+  deps: StreamDependencies,
+  options: Partial<StreamOptions> = {},
+  userId = "anna",
+  timeZone = TZ,
+) => suggestionStream(deps, userId, timeZone, { limit: 10, hold: [], ...options });
 
-/** One page of the stream of "anna" today. */
-const page = (deps: StreamDependencies, options: Partial<StreamOptions> = {}) =>
-  suggestionStream(deps, "anna", TZ, { limit: 10, cursor: null, ...options });
-
-/** Walks the stream page by page with `limit` cards until it ends; returns every species in order. */
-async function walk(deps: StreamDependencies, limit = 10, zone?: number): Promise<string[]> {
-  const out: string[] = [];
-  let cursor: StreamCursor | null = null;
+/** The client reads the whole stack: each read holds the cards before it, until a read gives no card. */
+async function walkStack(deps: StreamDependencies, limit: number): Promise<Suggestion[]> {
+  const out: Suggestion[] = [];
   for (let i = 0; i < 100; i++) {
-    const next = await page(deps, zone === undefined ? { limit, cursor } : { limit, cursor, zone });
-    out.push(...names(next.suggestions));
-    if (next.nextCursor === null) return out;
-    cursor = { day: TODAY, zone: zone ?? null, position: positionOf(next.nextCursor) };
+    const page = await read(deps, { limit, hold: out.map((s) => s.species) });
+    if (page.suggestions.length === 0) return out;
+    out.push(...page.suggestions);
   }
-  throw new Error("the stream did not end");
+  throw new Error("the stack did not end");
 }
-const positionOf = (wire: string) => Number(wire.split(".").at(-1));
 
-const today = (wishes: InMemoryWishes, name: string, decision: "yes" | "no", day = TODAY) =>
-  wishes.create("anna", {
-    name,
-    nameKey: wishNameKey(name),
-    german: null,
-    targetZoneId: null,
-    difficulty: null,
-    reasoning: null,
-    imageUrl: null,
-    imageSource: null,
-    license: null,
-    source: "discover",
-    decidedAt: day,
-    status: decision === "yes" ? "wishlist" : "discarded",
-    lastDecision: decision,
+describe("US-ENT-12 the stack reads its cards from the learning mix", () => {
+  it("US-ENT-12 deals random plants, not the catalog order, while the keeper has no Yes", async () => {
+    const { deps, rows } = setup(30);
+    const page = await read(deps, { limit: 10 });
+    const got = names(page.suggestions);
+    expect(got).toHaveLength(10);
+    expect(got).not.toEqual(rows.slice(0, 10).map((r) => r.latinName));
+    expect(got).not.toEqual([...got].sort());
+    for (const s of page.suggestions) {
+      expect(s.exploration).toBe(false);
+      expect(s.reasons.join(" ")).not.toContain("auf der Wunschliste");
+    }
   });
 
-describe("US-ENT-12 one continuous stack for the day", () => {
-  it("US-ENT-12 hands out the first ten cards of a day as deck 1 of the deck mode", async () => {
-    const wishes = new InMemoryWishes();
-    const rows = rowsOf(13);
-    const deck1 = await suggestions(depsOf(wishes, rows), "anna", TZ, { deck: 1 });
-    const first = await page(depsOf(wishes, rows), { limit: DECK_SIZE });
-    expect(names(first.suggestions)).toEqual(names(deck1.suggestions));
-    expect(first.empty).toBeNull();
-  });
-
-  it("US-ENT-12 walks the blocks of ten in order, so the second block comes by its cursor", async () => {
-    const wishes = new InMemoryWishes();
-    const rows = rowsOf(25);
-    const deps = depsOf(wishes, rows);
-    const [d1, d2, d3] = await Promise.all(
-      [1, 2, 3].map((deck) => suggestions(deps, "anna", TZ, { deck })),
+  it("US-ENT-12 gives the same cards for the same account data, hold and limit, on any day", async () => {
+    const { deps } = setup(30);
+    const hold = [speciesName(4)];
+    const first = names((await read(deps, { limit: 6, hold })).suggestions);
+    const otherDay = {
+      ...deps,
+      clock: () => new Date("2027-01-01T00:00:00Z"),
+    };
+    const second = names(
+      (await suggestionStream(otherDay, "anna", "America/New_York", { limit: 6, hold }))
+        .suggestions,
     );
-    const walked = await walk(deps, DECK_SIZE);
-    expect(walked.slice(0, 25)).toEqual([
-      ...names(d1?.suggestions ?? []),
-      ...names(d2?.suggestions ?? []),
-      ...names(d3?.suggestions ?? []),
-    ]);
-    const second = await page(deps, {
-      cursor: { day: TODAY, zone: null, position: DECK_SIZE },
-    });
-    expect(names(second.suggestions)).toEqual(names(d2?.suggestions ?? []));
+    expect(second).toEqual(first);
   });
 
-  it("US-ENT-12 walks the order a second time, so a card kept for later (Später) comes back once", async () => {
-    const wishes = new InMemoryWishes();
-    const deps = depsOf(wishes, rowsOf(3));
-    const d1 = await suggestions(deps, "anna", TZ, { deck: 1 });
-    const once = names(d1.suggestions);
-    expect(await walk(deps, DECK_SIZE)).toEqual([...once, ...once]);
+  it("US-ENT-12 never hands out a card the client holds", async () => {
+    const { deps } = setup(12);
+    const held = names((await read(deps, { limit: 4 })).suggestions);
+    const next = names((await read(deps, { limit: 10, hold: held })).suggestions);
+    for (const name of held) expect(next).not.toContain(name);
+    expect(next).toHaveLength(8);
   });
 
-  it("US-ENT-12 ends honestly with stream_end after the second round while candidates are left", async () => {
-    const wishes = new InMemoryWishes();
-    const deps = depsOf(wishes, rowsOf(3));
-    const end = await page(deps, { cursor: { day: TODAY, zone: null, position: 6 } });
+  it("US-ENT-12 counts a Yes for the cards read after it, and the decided card leaves the stack", async () => {
+    const { deps, memory } = setup(30);
+    const before = names((await read(deps, { limit: 10 })).suggestions);
+    const decided = before[0] ?? "";
+    expect((await decideAs(deps, memory, decided, "yes")).ok).toBe(true);
+    const after = names((await read(deps, { limit: 10 })).suggestions);
+    expect(after).not.toContain(decided);
+    expect(after).not.toEqual(before.slice(1));
+  });
+
+  it("US-ENT-12 accepts a card the stack handed out when the keeper decides it", async () => {
+    const { deps, memory } = setup(10);
+    const card = (await read(deps, { limit: 1 })).suggestions[0];
+    expect(card).toBeDefined();
+    expect((await decideAs(deps, memory, card?.species ?? "", "yes")).ok).toBe(true);
+  });
+
+  it("US-ENT-12 leaves a Später species out of the first cards and deals it last", async () => {
+    const { deps, memory } = setup(6);
+    const put = speciesName(0);
+    expect((await decideAs(deps, memory, put, "later")).ok).toBe(true);
+    const five = names((await read(deps, { limit: 5 })).suggestions);
+    expect(five).not.toContain(put);
+    const all = names((await read(deps, { limit: 10 })).suggestions);
+    expect(all).toHaveLength(6);
+    expect(all.at(-1)).toBe(put);
+  });
+
+  it("US-ENT-12 keeps a Später species out of the stack once the keeper wishes it with Yes", async () => {
+    const { deps, memory } = setup(4);
+    const put = speciesName(1);
+    expect((await decideAs(deps, memory, put, "later")).ok).toBe(true);
+    expect((await decideAs(deps, memory, put, "yes")).ok).toBe(true);
+    const all = names((await read(deps, { limit: 10 })).suggestions);
+    expect(all).not.toContain(put);
+    expect(all).toHaveLength(3);
+  });
+
+  it("US-ENT-12 deals the species put off longest ago first when only put-off species are left", async () => {
+    const { wishes, memory, rows } = setup(2);
+    const ticking = { ...depsOf(wishes, rows, memory), clock: nextMoment };
+    const [a, b] = [speciesName(0), speciesName(1)];
+    expect((await decideAs(ticking, memory, a, "later")).ok).toBe(true);
+    expect((await decideAs(ticking, memory, b, "later")).ok).toBe(true);
+    const page = await read(ticking, { limit: 10 });
+    expect(names(page.suggestions)).toEqual([a, b]);
+    expect(page.empty).toBeNull();
+    expect(page.more).toBe(false);
+  });
+
+  it("US-ENT-12 decides every card of the catalog, on several reads, and then ends with all_decided", async () => {
+    const { deps, memory, rows } = setup(5);
+    const decided: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      const card = (await read(deps, { limit: 3 })).suggestions[0];
+      if (!card) break;
+      decided.push(card.species);
+      expect((await decideAs(deps, memory, card.species, i % 2 === 0 ? "yes" : "no")).ok).toBe(
+        true,
+      );
+    }
+    expect([...decided].sort()).toEqual(rows.map((r) => r.latinName).sort());
+    const end = await read(deps, { limit: 10 });
     expect(end.suggestions).toEqual([]);
-    expect(end.empty?.reason).toBe("stream_end");
-    expect(end.empty?.text).toBe("Du hast alle passenden Arten gesehen.");
-    expect(end.empty?.nextAction).not.toBe("");
-    expect(end.nextCursor).toBeNull();
+    expect(end.empty?.reason).toBe("all_decided");
+    expect(end.more).toBe(false);
   });
 
-  it("US-ENT-12 gives no empty follow-up page when the last page is exactly full", async () => {
-    const wishes = new InMemoryWishes();
-    const deps = depsOf(wishes, rowsOf(3));
-    const last = await page(deps, { limit: 6 });
-    expect(last.suggestions).toHaveLength(6);
-    expect(last.empty).toBeNull();
-    expect(last.nextCursor).toBeNull();
+  it("US-ENT-12 says more while a candidate is left beyond the held cards and this page", async () => {
+    const { deps } = setup(3);
+    expect((await read(deps, { limit: 2 })).more).toBe(true);
+    expect((await read(deps, { limit: 3 })).more).toBe(false);
   });
 
-  it("US-ENT-12 skips a species decided today, keeps its place in the order and brings it back on undo", async () => {
-    const wishes = new InMemoryWishes();
-    const rows = rowsOf(3);
-    const deps = depsOf(wishes, rows);
-    const [first] = names((await page(deps, { limit: 1 })).suggestions);
-    expect(first).toBeDefined();
-    if (first === undefined) return;
-    const decided = await today(wishes, first, "yes");
-    expect(decided).not.toBe("name_taken");
-    const rest = names((await page(deps, { limit: 6 })).suggestions);
-    expect(rest).not.toContain(first);
-    // Undo: the wish is taken back, the card stands at its place again.
+  it("US-ENT-12 gives no card and no empty reason when the client holds every candidate left", async () => {
+    const { deps } = setup(3);
+    const all = names((await read(deps, { limit: 3 })).suggestions);
+    const page = await read(deps, { limit: 3, hold: all });
+    expect(page.suggestions).toEqual([]);
+    expect(page.empty).toBeNull();
+    expect(page.more).toBe(false);
+  });
+
+  it("US-ENT-12 names catalog_empty when the account has no candidate at all", async () => {
+    const { deps } = setup(0);
+    const page = await read(deps, { limit: 3 });
+    expect(page.suggestions).toEqual([]);
+    expect(page.empty?.reason).toBe("catalog_empty");
+  });
+
+  it("US-ENT-12 holds only the species of the zone of the filter, drawn the same way", async () => {
+    const zones: Record<string, number> = {};
+    for (let i = 0; i < 6; i++) zones[speciesName(i)] = i < 3 ? 2 : 3;
+    const { deps } = setup(6, zones);
+    const page = await read(deps, { limit: 10, zone: 2 });
+    expect(names(page.suggestions).sort()).toEqual([0, 1, 2].map(speciesName).sort());
+    expect(page.zoneFilter).not.toBeNull();
+    expect(page.more).toBe(false);
+  });
+
+  it("US-ENT-12 keeps the decisions and postponements of one account out of the stack of another", async () => {
+    const { deps, memory } = setup(8);
+    const before = names((await read(deps, { limit: 8 }, "ben")).suggestions);
+    expect((await decideAs(deps, memory, speciesName(0), "yes")).ok).toBe(true);
+    expect((await decideAs(deps, memory, speciesName(1), "later")).ok).toBe(true);
+    const after = names((await read(deps, { limit: 8 }, "ben")).suggestions);
+    expect(after).toEqual(before);
+  });
+
+  it("US-ENT-12 brings a species back to the stack when Rückgängig takes its Yes back", async () => {
+    const { deps, memory, wishes } = setup(3);
+    const x = speciesName(0);
+    expect((await decideAs(deps, memory, x, "yes")).ok).toBe(true);
+    expect(names((await read(deps, { limit: 10 })).suggestions)).not.toContain(x);
     wishes.rows.splice(
-      wishes.rows.findIndex((r) => r.name === first),
+      wishes.rows.findIndex((r) => r.name === x),
       1,
     );
-    expect(await walk(deps, DECK_SIZE)).toEqual(
-      await walk(depsOf(new InMemoryWishes(), rows), DECK_SIZE),
-    );
+    expect(names((await read(deps, { limit: 10 })).suggestions)).toContain(x);
   });
 
-  it("US-ENT-12 keeps today's decisions out of the order, so the order of the day does not move on decide", async () => {
-    const wishes = new InMemoryWishes();
-    const rows = rowsOf(6);
-    const before = await walk(depsOf(wishes, rows), DECK_SIZE);
-    const decidedLater = before[1];
-    if (decidedLater === undefined) throw new Error("the stream has a second card");
-    await today(wishes, decidedLater, "no");
-    // The decided species leaves the stream where it stands (both rounds); every other card keeps its place.
-    expect(await walk(depsOf(wishes, rows), DECK_SIZE)).toEqual(
-      before.filter((s) => s !== decidedLater),
-    );
+  it("US-ENT-12 leads a fresh-family card with its family reason and marks it as something different", async () => {
+    const { deps, memory } = setup(30);
+    expect((await decideAs(deps, memory, speciesName(0), "yes")).ok).toBe(true);
+    const cards = await walkStack(deps, 3);
+    const fresh = cards.filter((s) => s.exploration);
+    expect(fresh.length).toBeGreaterThan(0);
+    for (const s of fresh) {
+      expect(s.reasons[0]).toMatch(/^Aus der Familie .+ hast du noch keine Art im Pokédex\.$/);
+    }
+    for (const s of cards.filter((s) => !s.exploration)) {
+      expect(s.reasons.join(" ")).not.toContain("Aus der Familie");
+    }
   });
 
-  it("US-ENT-12 starts at the beginning when the cursor belongs to another day or another zone", async () => {
-    const wishes = new InMemoryWishes();
-    const deps = depsOf(wishes, rowsOf(5));
-    const fromStart = names((await page(deps, { limit: 3 })).suggestions);
-    const byDay = await page(deps, {
-      limit: 3,
-      cursor: { day: "2026-12-22", zone: null, position: 2 },
-    });
-    // The cursor of a zone filter does not apply to a request without that zone.
-    const byZone = await page(deps, { limit: 3, cursor: { day: TODAY, zone: 3, position: 2 } });
-    expect(names(byDay.suggestions)).toEqual(fromStart);
-    expect(names(byZone.suggestions)).toEqual(fromStart);
-    expect(encodeCursor({ day: TODAY, zone: 3, position: 2 })).toBe(`${TODAY}.3.2`);
-  });
-
-  it("US-ENT-12 says why the stream is empty: no catalog, or every candidate decided", async () => {
-    const empty = await page(depsOf(new InMemoryWishes(), []));
-    expect(empty.empty?.reason).toBe("catalog_empty");
-    expect(empty.nextCursor).toBeNull();
-
-    const wishes = new InMemoryWishes();
-    const rows = rowsOf(2);
-    for (const r of rows) await today(wishes, r.latinName, "no", "2026-12-01");
-    const decided = await page(depsOf(wishes, rows));
-    expect(decided.empty?.reason).toBe("all_decided");
-    expect(decided.nextCursor).toBeNull();
-  });
-
-  it("US-ENT-12 filters by light zone and says how many candidates the zone has", async () => {
-    const wishes = new InMemoryWishes();
-    const rows = rowsOf(4);
-    const zones = { [nameOf(0)]: 3, [nameOf(1)]: 3, [nameOf(2)]: 4, [nameOf(3)]: 4 };
-    const deps = depsOf(wishes, rows, zones);
-    const zoned = await page(deps, { zone: 3 });
-    expect(zoned.suggestions.every((s) => s.lightZone === 3)).toBe(true);
-    expect(zoned.zoneFilter).toMatchObject({ zone: 3, available: 2 });
-    const none = await page(deps, { zone: 2 });
-    expect(none.suggestions).toEqual([]);
-    expect(none.empty?.reason).toBe("zone_catalog_empty");
-  });
-
-  it("US-ENT-12 lets discover.decide accept a card of a later block and a card of the second round", async () => {
-    const wishes = new InMemoryWishes({ anna: ["z2"] });
-    const rows = rowsOf(25);
-    const deps = depsOf(wishes, rows);
-    const walked = await walk(deps, DECK_SIZE);
-    const later = walked[DECK_SIZE];
-    const secondRound = walked[25];
-    expect(later).toBeDefined();
-    expect(secondRound).toBeDefined();
-    const decide = (species: string | undefined) =>
-      execute(
-        discoverDecide({ ...deps, wishes, clock: () => CLOCK }),
-        { idempotency: new InMemoryIdempotencyStore() },
-        {
-          context: { userId: "anna" },
-          input: { species, decision: "yes", timeZone: TZ },
-          idempotencyKey: `k-${species}`,
-        },
-      );
-    expect(await decide(later)).toEqual({ ok: true, value: { decision: "yes", saved: true } });
-    expect(await decide(secondRound)).toEqual({
-      ok: true,
-      value: { decision: "yes", saved: true },
-    });
-  });
-});
-
-/** A plant wish of today from the manual form: source `manual`, created today (the order of the day leaves it out). */
-const manualToday = async (wishes: InMemoryWishes, name: string) => {
-  await wishes.create("anna", {
-    name,
-    nameKey: wishNameKey(name),
-    german: null,
-    targetZoneId: null,
-    difficulty: null,
-    reasoning: null,
-    imageUrl: null,
-    imageSource: null,
-    license: null,
-    source: "manual",
-    status: "wishlist",
-  });
-  const row = wishes.rows.at(-1);
-  if (row) createdDays.set(row, TODAY);
-};
-
-/** A catch of today: a specimen of the account caught on today's day (the catch date rule of US-POK-07). */
-const catchToday = async (
-  specimens: InMemorySpecimens,
-  rows: readonly TaxonCardRow[],
-  name: string,
-) => {
-  const r = await specimens.create("anna", {
-    speciesId: `sp-${rows.findIndex((x) => x.latinName === name)}`,
-    name: `Pflanze ${name}`,
-    marker: null,
-    locationId: null,
-    caughtAt: TODAY,
-  });
-  if (typeof r === "string") throw new Error(r);
-};
-
-/** The stream from `from` to its end, page by page with ten cards; returns every species in order. */
-async function walkFrom(deps: StreamDependencies, from: StreamCursor): Promise<string[]> {
-  const out: string[] = [];
-  let cursor: StreamCursor | null = from;
-  for (let i = 0; i < 100; i++) {
-    const next = await page(deps, { limit: 10, cursor });
-    out.push(...names(next.suggestions));
-    if (next.nextCursor === null) return out;
-    cursor = { day: TODAY, zone: null, position: positionOf(next.nextCursor) };
-  }
-  throw new Error("the stream did not end");
-}
-
-describe("US-ENT-12 the order of the day keeps its place when a wish or a catch of today changes a card", () => {
-  it("US-ENT-12 a manual wish and a catch of today, for a seen and for an unseen species, skip nothing and repeat nothing on the next page", async () => {
-    const wishes = new InMemoryWishes();
-    const specimens = new InMemorySpecimens();
-    const rows = rowsOf(25);
-    const deps = depsOf(wishes, rows, {}, specimens);
-    const orig = await walk(deps, 10);
-    const first = await page(deps, { limit: 3 });
-    const seen = names(first.suggestions);
-    expect(seen).toEqual(orig.slice(0, 3));
-    if (first.nextCursor === null) throw new Error("the first page has no next cursor");
-    const cursor: StreamCursor = { day: TODAY, zone: null, position: positionOf(first.nextCursor) };
-    const [seenWish, seenCatch] = seen as [string, string, string];
-    const fresh = orig.slice(3).filter((s) => !seen.includes(s));
-    const [unseenWish, unseenCatch] = fresh as [string, string, ...string[]];
-
-    await manualToday(wishes, seenWish);
-    await catchToday(specimens, rows, seenCatch);
-    await manualToday(wishes, unseenWish);
-    await catchToday(specimens, rows, unseenCatch);
-
-    const changed = new Set([seenWish, seenCatch, unseenWish, unseenCatch]);
-    const after = await walkFrom(deps, cursor);
-    expect(after).toEqual(orig.slice(3).filter((s) => !changed.has(s)));
-  });
-
-  it("US-ENT-12 a manual wish of another account today does not move the cards of this account", async () => {
-    const wishes = new InMemoryWishes();
-    const rows = rowsOf(25);
-    const deps = depsOf(wishes, rows);
-    const orig = await walk(deps, 10);
-    await wishes.create("ben", {
-      name: nameOf(3),
-      nameKey: wishNameKey(nameOf(3)),
-      german: null,
-      targetZoneId: null,
-      difficulty: null,
-      reasoning: null,
-      imageUrl: null,
-      imageSource: null,
-      license: null,
-      source: "manual",
-      status: "wishlist",
-    });
-    const row = wishes.rows.at(-1);
-    if (row) createdDays.set(row, TODAY);
-    expect(await walk(deps, 10)).toEqual(orig);
+  it("US-ENT-12 leads a near card with the preference it resembles, and no reason holds a percentage", async () => {
+    const { deps, memory } = setup(30);
+    expect((await decideAs(deps, memory, speciesName(0), "yes")).ok).toBe(true);
+    const cards = await walkStack(deps, 3);
+    expect(
+      cards.filter((s) => s.reasons[0]?.includes("auf der Wunschliste")).length,
+    ).toBeGreaterThan(0);
+    for (const s of cards) for (const reason of s.reasons) expect(reason).not.toMatch(/%/);
   });
 });

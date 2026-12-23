@@ -1,124 +1,85 @@
-// The continuous stack of Discover (US-ENT-12): one order per account and local day, cut into the blocks of ten of the
-// deck mode (US-ENT-06), read by cursor. The order leaves out the wishes that joined the day (today's Discover decisions
-// and the plant wishes created today) and counts a species caught today as missing, so the preferences and the order do
-// not move during the day; the cards are read live, so a species that changed today is skipped where it stands and undo
-// brings it back there. The stream walks the order twice (Später comes back once), then it ends.
-import { localToday } from "../../../kernel";
+// The stack of Discover (US-ENT-12, part 2): each page draws its cards from the learning mix of the account. The choices
+// count from the next page on, the held cards are never drawn again, and the same account data, hold and limit give the
+// same cards (FR-ENT-05). Reads are live (P-04); no clock and no stored order.
 import type { CollectorCard } from "../../../pokedex";
-import { REPLENISH_BUFFER, wishNameKey, type ZoneStock } from "../../../wishlist";
-import { explorationPlan, type ExplorationPick } from "../../exploration";
+import { REPLENISH_BUFFER, wishNameKey } from "../../../wishlist";
 import { withAttributes } from "../../attributes";
-import { EMPTY_CATALOG, NOTHING_LEFT, STREAM_END, exploringDeckOf } from "../deck";
-import { candidatesFor, candidatesOf } from "../suggestions";
-import { EXPLORATION_PER_DECK, type NoSuggestions, type Suggestion } from "../types";
+import { EMPTY_CATALOG, NOTHING_LEFT } from "../deck";
+import { accountOf } from "../suggestions";
 import { emptyOf, zoneFilterOf } from "../zone-filter";
-import { encodeCursor } from "./cursor";
-import type { StreamCursor, StreamDependencies, StreamOptions, SuggestionPage } from "./types";
+import { entriesOf, genusSizesOf } from "./draw";
+import { DAMPING_WINDOW, mixOf, type Mix } from "./mix";
+import { drawPage } from "./page";
+import { suggestionFor } from "./reasons";
+import type { Postponement } from "../../postponement";
+import type { StreamDependencies, StreamOptions, SuggestionPage } from "./types";
 
-/** The order is walked this many times: the first round, then the second one for the cards kept for later (US-ENT-12). */
-const ROUNDS = 2;
-
-/** The blocks of every deck of the day, one after another, until no deck has a card (US-ENT-06). */
-function orderOf(
-  order: readonly Suggestion[],
-  plan: readonly (readonly ExplorationPick[])[],
-): Suggestion[] {
-  const out: Suggestion[] = [];
-  for (let deck = 1; ; deck++) {
-    const block = exploringDeckOf(order, plan, deck).suggestions;
-    if (block.length === 0 && deck > plan.length) return out;
-    out.push(...block);
-  }
+/** The state the draw seeds from: the account, its decisions, its postponements and its recent decisions (US-ENT-12). */
+function stateOf(
+  userId: string,
+  decisions: { readonly yes: readonly string[]; readonly no: readonly string[] },
+  postponed: readonly Postponement[],
+  recent: readonly string[],
+): string {
+  const keys = (names: readonly string[]) => names.map(wishNameKey).sort().join(",");
+  const records = postponed
+    .map((p) => `${wishNameKey(p.name)}:${p.times}:${p.postponedAt.toISOString()}`)
+    .sort()
+    .join(",");
+  return [
+    userId,
+    keys(decisions.yes),
+    keys(decisions.no),
+    records,
+    recent.map(wishNameKey).join(","),
+  ].join("|");
 }
 
-/** The card of an exploration entry keeps its plan reason first, as in the deck mode (US-ENT-06). */
-function cardOf(entry: Suggestion, live: Suggestion): Suggestion {
-  if (!entry.exploration) return live;
-  return {
-    ...live,
-    exploration: true,
-    reasons: [...entry.reasons.slice(0, 1), ...live.reasons.slice(-1)],
-  };
-}
-
-/**
- * The card at `position` of the stream: the order twice, so positions run from 0 to twice its length. `null` when the
- * species is no longer a candidate (decided, bought, wished or caught): the position is skipped and keeps its place.
- */
-function cardAt(
-  entries: readonly Suggestion[],
-  live: ReadonlyMap<string, Suggestion>,
-  position: number,
-): Suggestion | null {
-  const entry = entries[position % entries.length];
-  const card = entry ? live.get(entry.species) : undefined;
-  return entry && card ? cardOf(entry, card) : null;
-}
-
-/** The cards from `start` on, skipping the positions without a card, until `limit` cards or the end of the stream. */
-function pageOf(
-  entries: readonly Suggestion[],
-  live: ReadonlyMap<string, Suggestion>,
-  start: number,
-  limit: number,
-): { cards: Suggestion[]; next: number } {
-  const total = ROUNDS * entries.length;
-  const cards: Suggestion[] = [];
-  let next = start;
-  while (next < total && cards.length < limit) {
-    const card = cardAt(entries, live, next);
-    if (card) cards.push(card);
-    next += 1;
-  }
-  return { cards, next };
-}
-
-/** Whether a card is left at or after `from`; without one the page is the last one and has no next cursor. */
-function hasMore(
-  entries: readonly Suggestion[],
-  live: ReadonlyMap<string, Suggestion>,
-  from: number,
-): boolean {
-  for (let p = from; p < ROUNDS * entries.length; p++) if (cardAt(entries, live, p)) return true;
-  return false;
-}
-
-/** The position to start at: the cursor's one for today's day and zone, otherwise the beginning of today's order. */
-function startOf(cursor: StreamCursor | null, today: string, zone: number | undefined): number {
-  return cursor !== null && cursor.day === today && cursor.zone === (zone ?? null)
-    ? cursor.position
-    : 0;
-}
-
-/**
- * Why the page is empty (P-09). With candidates left the stream is over: `stream_end`. Without one the catalog, the zone
- * or the decisions say why (US-ENT-07).
- */
-function emptyPageOf(
-  zone: number | undefined,
-  live: readonly Suggestion[],
-  catalog: { readonly cards: readonly CollectorCard[]; readonly stock: readonly ZoneStock[] },
-): NoSuggestions | null {
-  if (live.length > 0) return STREAM_END;
-  return emptyOf(zone, live, NOTHING_LEFT, catalog);
-}
-
-/** A species caught today counts as missing in the order of the day, so catching it does not move the cards (US-ENT-12). */
-function missingToday(today: string): (card: CollectorCard) => CollectorCard {
-  return (card) =>
-    card.state === "caught" && card.caughtDate?.date === today
-      ? { ...card, state: "missing" }
-      : card;
+/** The catalog cards of the names, in their order; a name outside the catalog is left out. */
+function cardsNamed(
+  names: readonly string[],
+  known: ReadonlyMap<string, CollectorCard>,
+): CollectorCard[] {
+  return names.flatMap((name) => {
+    const card = known.get(wishNameKey(name));
+    return card ? [card] : [];
+  });
 }
 
 async function bufferOf(deps: StreamDependencies, userId: string): Promise<number> {
   return (await deps.stock?.buffer?.(userId)) ?? REPLENISH_BUFFER;
 }
 
+/** The mix and the pool of the request: the candidates of the zone, each with its weights (US-ENT-12). */
+function mixAndPool(
+  account: {
+    readonly cards: readonly CollectorCard[];
+    readonly names: readonly string[];
+    readonly yes: readonly string[];
+    readonly no: readonly string[];
+  },
+  postponed: readonly Postponement[],
+  zone: number | undefined,
+): { mix: Mix; open: CollectorCard[]; live: CollectorCard[] } {
+  const wished = new Set(account.names.map(wishNameKey));
+  const open = account.cards.filter(
+    (c) => c.state === "missing" && !wished.has(wishNameKey(c.species)),
+  );
+  const mix = mixOf({
+    cards: account.cards,
+    yes: account.yes,
+    no: account.no,
+    names: account.names,
+    postponed,
+  });
+  const live = open.filter((c) => zone === undefined || c.lightZone === zone);
+  return { mix, open, live };
+}
+
 /**
- * The stream of the account (US-ENT-12): the page after `options.cursor` with up to `options.limit` cards (P-04).
- * Ownership and wishes are read live; the first 10 cards of a day equal the first deck of the deck mode, because the
- * day has no decision yet to leave out.
+ * The stack of the account (US-ENT-12): the next `options.limit` cards after the `options.hold` cards, drawn from the
+ * learning mix. The answer names the reason only when the account has no candidate at all (P-09); `more` says whether a
+ * candidate is left beyond the held cards and this page.
  */
 export async function suggestionStream(
   deps: StreamDependencies,
@@ -126,35 +87,35 @@ export async function suggestionStream(
   timeZone: string,
   options: StreamOptions,
 ): Promise<SuggestionPage> {
-  const { zone, limit, cursor } = options;
-  const account = await candidatesFor(deps, userId, timeZone);
+  const { zone, limit, hold } = options;
+  const account = await accountOf(deps, userId, timeZone);
   if (account.catalogEmpty) {
-    return { suggestions: [], empty: EMPTY_CATALOG, zoneFilter: null, nextCursor: null };
+    return { suggestions: [], empty: EMPTY_CATALOG, zoneFilter: null, more: false };
   }
-  const today = localToday((deps.clock ?? (() => new Date()))(), timeZone);
-  const added = new Set((await deps.decisions.addedOn(userId, today, timeZone)).map(wishNameKey));
-  const undecided = (name: string) => !added.has(wishNameKey(name));
-  const inZone = (c: Suggestion) => zone === undefined || c.lightZone === zone;
-  const names = account.names.filter(undecided);
-  const decisions = { yes: account.yes.filter(undecided), no: account.no.filter(undecided) };
-  const cards = account.cards.map(missingToday(today));
-  const order = candidatesOf(cards, names, account.stock, decisions).filter(inZone);
-  const plan = explorationPlan(cards, names, `${userId}|${today}`, EXPLORATION_PER_DECK).map(
-    (picks) => picks.filter((p) => zone === undefined || p.card.lightZone === zone),
-  );
-  const entries = orderOf(order, plan);
-  const live = account.candidates.filter(inZone);
-  const liveBySpecies = new Map(live.map((c) => [c.species, c]));
-  const page = pageOf(entries, liveBySpecies, startOf(cursor, today, zone), limit);
+  const [postponed, recent] = await Promise.all([
+    deps.postponements.postponed(userId),
+    deps.postponements.recentDecisions(userId, DAMPING_WINDOW),
+  ]);
+  const oldestFirst = [...recent].reverse();
+  const { mix, open, live } = mixAndPool(account, postponed, zone);
+  const known = new Map(account.cards.map((c) => [wishNameKey(c.species), c] as const));
+  const page = drawPage({
+    pool: entriesOf(live, mix, genusSizesOf(open)),
+    mix,
+    state: stateOf(userId, account, postponed, recent),
+    limit,
+    hold,
+    history: [...cardsNamed(oldestFirst, known), ...cardsNamed(hold, known)],
+  });
+  const suggestions = page.cards.map((e) => suggestionFor(e, mix.taste.tally, account.stock));
   return {
-    suggestions: await withAttributes(page.cards, deps.attributes),
-    empty: page.cards.length > 0 ? null : emptyPageOf(zone, live, account),
+    suggestions: await withAttributes(suggestions, deps.attributes),
+    empty:
+      page.cards.length > 0 || live.length > 0 ? null : emptyOf(zone, live, NOTHING_LEFT, account),
     zoneFilter:
       zone === undefined
         ? null
         : zoneFilterOf(zone, live.length, await bufferOf(deps, userId), account.stock),
-    nextCursor: hasMore(entries, liveBySpecies, page.next)
-      ? encodeCursor({ day: today, zone: zone ?? null, position: page.next })
-      : null,
+    more: page.more,
   };
 }

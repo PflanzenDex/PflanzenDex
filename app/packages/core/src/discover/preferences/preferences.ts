@@ -11,9 +11,9 @@ export interface Decisions {
 }
 
 /** The attributes the factor looks at: those the catalog carries (DM-ENT-01 attributes join as soon as it has them). */
-type Attribute = "family" | "genus" | "lightZone" | "difficulty";
+export type Attribute = "family" | "genus" | "lightZone" | "difficulty";
 
-interface Count {
+export interface Count {
   yes: number;
   no: number;
 }
@@ -58,7 +58,8 @@ export function tallyOf(cards: readonly CollectorCard[], decisions: Decisions): 
   return tally;
 }
 
-const countOf = (tally: Tally, attribute: Attribute, value: string | number | null): Count =>
+/** The yes and no decisions of one attribute value; an unknown value counts none (FR-ENT-04). */
+export const countOf = (tally: Tally, attribute: Attribute, value: string | number | null): Count =>
   (value === null ? undefined : tally.get(keyOf(attribute, value))) ?? { yes: 0, no: 0 };
 
 /**

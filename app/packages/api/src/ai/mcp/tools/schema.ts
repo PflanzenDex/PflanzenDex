@@ -46,7 +46,12 @@ export const ID = (what: string) => str(`Id of the ${what} (UUID).`, { format: "
 
 export const query = (path: string, args: Json, keys: readonly string[]) => {
   const q = new URLSearchParams();
-  for (const k of keys) if (args[k] !== undefined) q.set(k, String(args[k]));
+  for (const k of keys) {
+    const value = args[k];
+    // An array repeats its key (`hold=a&hold=b`, US-ENT-12); any other value is sent once.
+    if (Array.isArray(value)) for (const item of value) q.append(k, String(item));
+    else if (value !== undefined) q.set(k, String(value));
+  }
   const s = q.toString();
   return s ? `${path}?${s}` : path;
 };

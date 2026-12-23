@@ -147,11 +147,12 @@ describe("US-ENT-08 Discover through the AI client", () => {
     expect(await wishes(subA)).toContain(name);
   });
 
-  it("US-ENT-08 a client with 'write' decides at once, with the effect of US-ENT-04; 'later' writes nothing", async () => {
+  it("US-ENT-08 a client with 'write' decides at once, with the effect of US-ENT-04; 'later' stores the postponement and writes no wish (US-ENT-12)", async () => {
     const name = species[1] as string;
     await allow(subA, "pflanzen:write", "write");
     expect((await decide(ai(subA, "pflanzen:write"), name, "later")).body).toMatchObject({
-      mode: "none",
+      mode: "written",
+      result: { decision: "later", saved: true },
     });
     expect(await wishes(subA)).not.toContain(name);
     const r = await decide(ai(subA, "pflanzen:write"), name, "yes");
