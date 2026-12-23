@@ -412,46 +412,6 @@
       "count": 1
     }
   },
-  "packages/web/src/catalog/profile-view/profile-card.ts": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/catalog/profile-view/profile-view.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 8
-    }
-  },
-  "packages/web/src/catalog/profile-view/profile-view.tabs.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/catalog/profile-view/profile-view.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 6
-    }
-  },
-  "packages/web/src/catalog/proposal/more-details/more-details.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/catalog/proposal/proposal-form/proposal-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/catalog/proposal/required-fields/required-fields.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/catalog/review/review-case/case-decide/case-decide.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 5
-    }
-  },
   "packages/web/src/catalog/review/review-case/case-decided/case-decided.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1
@@ -459,52 +419,7 @@
   },
   "packages/web/src/catalog/review/review-case/case-sections/case-sections.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/catalog/review/review-case/case-skeleton/case-skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/catalog/review/review-case/take-back/take-back.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/catalog/review/review-page/review-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
       "count": 1
-    }
-  },
-  "packages/web/src/catalog/search-view/quick-filter-chips/quick-filter-chips.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/catalog/search-view/search-filters/search-filters.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/catalog/search-view/search-view.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/catalog/search-view/search-view.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/catalog/shared/rejection-reason/rejection-reason.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/catalog/species-page/species-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
     }
   },
   "packages/web/src/collection/archived/archive-reason-select/archive-reason-select.tsx": {
@@ -802,29 +717,9 @@
       "count": 2
     }
   },
-  "packages/web/src/discover/deck-view/deck-view.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/discover/discover-page/discover-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/discover/suggestion-card/attribute-view/attribute-view.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/discover/suggestion-card/suggestion-card.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
   "packages/web/src/discover/suggestion-card/suggestion-details/suggestion-details.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 4
+      "count": 3
     }
   },
   "packages/web/src/equipment/equipment-form/equipment-form.tsx": {

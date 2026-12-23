@@ -1,5 +1,6 @@
 import type { Control } from "react-hook-form";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { AreaField, ChoiceField, TextField } from "../field-controls/field-controls";
 import type { ProposalFields } from "../../shared/schemas";
 import { FIELD_LABELS } from "../../shared/proposal-fields";
@@ -13,23 +14,25 @@ const LEVELS = [2, 3, 4].map((s): [string, string] => [String(s), t("zone", { le
 function LightFields({ control }: { control: Control<ProposalFields> }) {
   return (
     <>
-      <div className="grid grid-cols-2 items-start gap-3 md:col-span-2">
-        <ChoiceField
-          control={control}
-          name="difficulty"
-          label={FIELD_LABELS.difficulty}
-          optional
-          emptyLabel={t("unknown")}
-          options={Object.entries(DIFFICULTY)}
-        />
-        <ChoiceField
-          control={control}
-          name="standardLevel"
-          label={FIELD_LABELS.standardLevel}
-          optional
-          emptyLabel={t("unknown")}
-          options={LEVELS}
-        />
+      <div className="@md:col-span-2">
+        <Columns kind="pair">
+          <ChoiceField
+            control={control}
+            name="difficulty"
+            label={FIELD_LABELS.difficulty}
+            optional
+            emptyLabel={t("unknown")}
+            options={Object.entries(DIFFICULTY)}
+          />
+          <ChoiceField
+            control={control}
+            name="standardLevel"
+            label={FIELD_LABELS.standardLevel}
+            optional
+            emptyLabel={t("unknown")}
+            options={LEVELS}
+          />
+        </Columns>
       </div>
       <TextField
         control={control}

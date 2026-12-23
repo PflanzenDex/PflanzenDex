@@ -1,6 +1,7 @@
 import type { Suggestion } from "@pflanzendex/core";
 import { WikipediaSource } from "@/pokedex";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AttributeSources, attributeRows } from "../attribute-view/attribute-view";
 import table from "../../discover.de.json";
@@ -59,7 +60,7 @@ function Attributes({ s }: { s: Suggestion }) {
 export function SuggestionDetails({ s }: { s: Suggestion }) {
   const sources = s.attributeSources ?? [];
   return (
-    <div className="grid min-w-0 gap-4">
+    <PageSections>
       <CardSection title={t("card.section.description")}>
         <Description s={s} />
       </CardSection>
@@ -78,6 +79,6 @@ export function SuggestionDetails({ s }: { s: Suggestion }) {
           <AttributeSources sources={sources} />
         </CardSection>
       )}
-    </div>
+    </PageSections>
   );
 }

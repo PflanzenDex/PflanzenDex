@@ -3,6 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type UseFormReturn, type UseFormSetError } from "react-hook-form";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../../shared/data";
 import { duplicate } from "../form";
 import { MoreDetails } from "../more-details/more-details";
@@ -97,40 +99,39 @@ export function ProposalForm(props: {
   const { error, step, setStep, submit, next } = useProposalSteps(form, props);
   const { alertRef, namesField, existing } = useRefusal(error, form.setError);
   return (
-    <section className="flex min-w-0 flex-col gap-3">
-      {props.reason ? <RejectionReason reason={props.reason} /> : null}
-      <StepNotice step={step} />
-      <Form {...form}>
-        <FormRoot
-          id={formId}
-          onSubmit={submit}
-          aria-label={t("label")}
-          className="grid gap-4 md:grid-cols-2"
-        >
-          {step === 1 ? (
-            <NameStepFields control={form.control} />
-          ) : (
-            <>
-              <TextStepFields control={form.control} />
-              <MoreDetails control={form.control} />
-            </>
-          )}
-          <RefusalNotice
-            error={error}
-            namesField={namesField}
-            alertRef={alertRef}
-            existing={existing}
-            onExisting={props.onExisting}
-          />
-          <StepActions
-            step={step}
-            formId={formId}
-            pending={form.formState.isSubmitting}
-            onNext={next}
-            onBack={() => setStep(1)}
-          />
-        </FormRoot>
-      </Form>
+    <section className="min-w-0">
+      <Stack>
+        {props.reason ? <RejectionReason reason={props.reason} /> : null}
+        <StepNotice step={step} />
+        <Form {...form}>
+          <FormRoot id={formId} onSubmit={submit} aria-label={t("label")}>
+            <Columns kind="fields">
+              {step === 1 ? (
+                <NameStepFields control={form.control} />
+              ) : (
+                <>
+                  <TextStepFields control={form.control} />
+                  <MoreDetails control={form.control} />
+                </>
+              )}
+              <RefusalNotice
+                error={error}
+                namesField={namesField}
+                alertRef={alertRef}
+                existing={existing}
+                onExisting={props.onExisting}
+              />
+              <StepActions
+                step={step}
+                formId={formId}
+                pending={form.formState.isSubmitting}
+                onNext={next}
+                onBack={() => setStep(1)}
+              />
+            </Columns>
+          </FormRoot>
+        </Form>
+      </Stack>
     </section>
   );
 }

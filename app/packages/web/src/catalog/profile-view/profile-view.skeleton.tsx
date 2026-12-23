@@ -1,35 +1,45 @@
+import { Fragment } from "react";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PANE_BAR, PANE_BODY } from "./profile-card";
 import table from "./profile-view.de.json";
 
 const t = texts(table);
 
-/** The photo and the badge, the action bar with its buttons, then the facts in a tab strip with their rows. */
-function ProfileBodySkeleton() {
+/** The photo and the badge. */
+function IdentitySkeleton() {
+  return (
+    <ControlRow>
+      <Skeleton className="size-12 shrink-0 rounded-xl" />
+      <Skeleton className="h-6 w-28 self-start rounded-pill" />
+    </ControlRow>
+  );
+}
+
+/** The action bar with its buttons, then the facts in a tab strip with their rows. */
+function ActionsAndFactsSkeleton() {
   return (
     <>
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <Skeleton className="size-12 shrink-0 rounded-xl" />
-        <Skeleton className="h-6 w-28 self-start rounded-pill" />
-      </div>
-      <div className="flex flex-wrap gap-2">
+      <ControlRow>
         <Skeleton className="h-12 w-full sm:w-52" />
         <Skeleton className="h-12 w-full sm:w-52" />
-      </div>
-      <div className="flex min-w-0 flex-col gap-2">
+      </ControlRow>
+      <Stack>
         <Skeleton className="h-[52px] w-full rounded-2xl" />
-        <div className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
+        <Columns kind="terms">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="grid gap-1 border-b border-border py-2">
+            <Fragment key={i}>
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-5 w-full" />
-            </div>
+            </Fragment>
           ))}
-        </div>
-      </div>
+        </Columns>
+      </Stack>
     </>
   );
 }
@@ -49,13 +59,18 @@ export function ProfileSkeleton(props: { pane?: boolean }) {
       <DelayedSkeleton>
         <SkeletonGroup label={t("loading")} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div data-pane-bar className={PANE_BAR}>
-            <div className="flex min-h-[44px] w-full min-w-0 items-center gap-2">
-              <span aria-hidden="true" className="block size-11 shrink-0" />
-              <Skeleton className="h-6 max-w-full grow" />
+            <div className="flex min-h-[44px] w-full min-w-0 flex-col justify-center">
+              <ControlRow nowrap>
+                <span aria-hidden="true" className="block size-11 shrink-0" />
+                <Skeleton className="h-6 max-w-full grow" />
+              </ControlRow>
             </div>
           </div>
           <div data-pane-body className={cn(PANE_BODY, "overflow-hidden")}>
-            <ProfileBodySkeleton />
+            <Stack>
+              <IdentitySkeleton />
+              <ActionsAndFactsSkeleton />
+            </Stack>
           </div>
         </SkeletonGroup>
       </DelayedSkeleton>
@@ -63,12 +78,17 @@ export function ProfileSkeleton(props: { pane?: boolean }) {
   }
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={t("loading")} className="flex min-w-0 flex-col gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span aria-hidden="true" className="block size-11 shrink-0" />
-          <Skeleton className="h-8 max-w-full grow basis-[230px]" />
-        </div>
-        <ProfileBodySkeleton />
+      <SkeletonGroup label={t("loading")} className="min-w-0">
+        <Stack>
+          <Stack dense>
+            <ControlRow>
+              <span aria-hidden="true" className="block size-11 shrink-0" />
+              <Skeleton className="h-8 max-w-full grow basis-[230px]" />
+            </ControlRow>
+            <IdentitySkeleton />
+          </Stack>
+          <ActionsAndFactsSkeleton />
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

@@ -391,6 +391,7 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     render(page({ openId: "a1", profileSection: () => null }));
     const opener = await screen.findByRole("button", { name: "Mein Pflegeprofil" });
     expect(opener.className).toContain("min-h-12");
+    expect(opener.className).toContain("min-w-min");
     expect(opener.className).not.toMatch(/(^| )h-12( |$)/);
     expect(opener.className).toContain("px-[20px]");
   });
@@ -834,7 +835,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has 
       }),
     );
     const note = await screen.findByText(/Vorschlag gesichert/);
-    expect(body()?.firstElementChild).toBe(note);
+    expect(body()?.firstElementChild?.firstElementChild).toBe(note);
     expect(bar()?.contains(note)).toBe(false);
   });
 

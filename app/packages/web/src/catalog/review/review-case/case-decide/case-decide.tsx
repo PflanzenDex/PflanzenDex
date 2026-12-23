@@ -4,6 +4,9 @@ import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { refusalText } from "@/shared/lib/error-text";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
@@ -35,24 +38,26 @@ function Hints({ entry }: { entry: ReviewEntry }) {
   if (entry.similar.length === 0 && entry.nearSpelling.length === 0) return null;
   const own = entry.species?.latinName ?? null;
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
-      {entry.similar.map((s) => (
-        <li key={`similar-${s.id}`} className="[overflow-wrap:anywhere]">
-          {t("hint.similar")} <i className={SCIENTIFIC}>{s.latinName}</i>{" "}
-          {t("hint.matched", { name: s.matchedOn })}
-        </li>
-      ))}
-      {entry.nearSpelling.map((s) => (
-        <li key={`near-${s.id}`}>
-          {t("hint.near")}{" "}
-          {own === null ? (
-            <i className={SCIENTIFIC}>{s.latinName}</i>
-          ) : (
-            <NearName own={own} other={s.latinName} distance={s.distance} />
-          )}
-        </li>
-      ))}
-    </ul>
+    <div className="text-sm">
+      <Stack as="ul" dense>
+        {entry.similar.map((s) => (
+          <li key={`similar-${s.id}`} className="[overflow-wrap:anywhere]">
+            {t("hint.similar")} <i className={SCIENTIFIC}>{s.latinName}</i>{" "}
+            {t("hint.matched", { name: s.matchedOn })}
+          </li>
+        ))}
+        {entry.nearSpelling.map((s) => (
+          <li key={`near-${s.id}`}>
+            {t("hint.near")}{" "}
+            {own === null ? (
+              <i className={SCIENTIFIC}>{s.latinName}</i>
+            ) : (
+              <NearName own={own} other={s.latinName} distance={s.distance} />
+            )}
+          </li>
+        ))}
+      </Stack>
+    </div>
   );
 }
 
@@ -73,12 +78,14 @@ function Readiness(props: { entry: ReviewEntry; id: string }) {
       id={props.id}
       className="rounded-lg border border-warning-border bg-warning p-3 text-sm text-warning-foreground"
     >
-      <p className="m-0 font-semibold">{t("blocked")}</p>
-      <ul className="m-0 mt-1 list-disc pl-5">
-        {issues.map((issue) => (
-          <li key={`${issue.field}-${issue.reason}`}>{issueText(issue)}</li>
-        ))}
-      </ul>
+      <TextPair>
+        <p className="m-0 font-semibold">{t("blocked")}</p>
+        <ul className="m-0 list-disc pl-5">
+          {issues.map((issue) => (
+            <li key={`${issue.field}-${issue.reason}`}>{issueText(issue)}</li>
+          ))}
+        </ul>
+      </TextPair>
     </div>
   );
 }
@@ -87,7 +94,7 @@ function Readiness(props: { entry: ReviewEntry; id: string }) {
 function ReasonField(props: { value: string; onChange: (value: string) => void }) {
   const field = useId();
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <Label htmlFor={field}>{t("reject.label")}</Label>
       <Textarea
         id={field}
@@ -96,7 +103,7 @@ function ReasonField(props: { value: string; onChange: (value: string) => void }
         onChange={(e) => props.onChange(e.target.value)}
       />
       <p className="m-0 text-sm text-muted-foreground">{t("reject.help")}</p>
-    </div>
+    </Stack>
   );
 }
 
@@ -123,44 +130,46 @@ export function CaseDecide(props: { entry: ReviewEntry; actions: CaseActions }) 
   const readiness = useId();
   return (
     <GroupedList label={t("section")} free>
-      <div className="flex min-w-0 flex-col gap-4 rounded-card bg-card p-4">
-        <Hints entry={entry} />
-        <Readiness entry={entry} id={readiness} />
-        <ReasonField value={reason} onChange={setReason} />
-        {actions.error && <Refusal error={actions.error} />}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="touch"
-            disabled={actions.running || entry.issues.length > 0}
-            aria-describedby={readiness}
-            onClick={() => actions.approve(id)}
-          >
-            {t("approve")}
-          </Button>
-          <Button
-            type="button"
-            variant="plain"
-            size="touch"
-            disabled={actions.running || reason.trim() === ""}
-            onClick={() => actions.reject(id, reason.trim())}
-          >
-            {t("reject")}
-          </Button>
-          {mergeTargets(entry).map((target) => (
+      <div className="min-w-0 rounded-card bg-card p-4">
+        <Stack>
+          <Hints entry={entry} />
+          <Readiness entry={entry} id={readiness} />
+          <ReasonField value={reason} onChange={setReason} />
+          {actions.error && <Refusal error={actions.error} />}
+          <ControlRow>
             <Button
-              key={target.id}
               type="button"
-              variant="tinted"
               size="touch"
-              className="h-auto whitespace-normal py-2"
-              disabled={actions.running}
-              onClick={() => actions.merge(id, target.id)}
+              disabled={actions.running || entry.issues.length > 0}
+              aria-describedby={readiness}
+              onClick={() => actions.approve(id)}
             >
-              {t("merge", { name: target.name })}
+              {t("approve")}
             </Button>
-          ))}
-        </div>
+            <Button
+              type="button"
+              variant="plain"
+              size="touch"
+              disabled={actions.running || reason.trim() === ""}
+              onClick={() => actions.reject(id, reason.trim())}
+            >
+              {t("reject")}
+            </Button>
+            {mergeTargets(entry).map((target) => (
+              <Button
+                key={target.id}
+                type="button"
+                variant="tinted"
+                size="touch"
+                className="h-auto whitespace-normal py-2"
+                disabled={actions.running}
+                onClick={() => actions.merge(id, target.id)}
+              >
+                {t("merge", { name: target.name })}
+              </Button>
+            ))}
+          </ControlRow>
+        </Stack>
       </div>
     </GroupedList>
   );

@@ -4,6 +4,7 @@ import { cn } from "@/shared/lib/utils";
 import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageSubject } from "@/shared/patterns/navigation/page-header/page-header";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -66,14 +67,14 @@ export function CaseSections({ species }: { species: Species | null }) {
 export function CaseNotes({ entry, now }: { entry: ReviewEntry; now: number }) {
   const line = isBatch(entry) ? batchMeta(entry) : proposalMeta(entry, now);
   return (
-    <div className="flex flex-col items-start gap-2">
+    <Stack dense align="start">
       <p className="m-0 text-sm text-muted-foreground">{metaParts(line)}</p>
       {entry.aiCreated && (
         <Badge variant="warning" className="whitespace-normal">
           {t("ai")}
         </Badge>
       )}
-    </div>
+    </Stack>
   );
 }
 
