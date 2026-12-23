@@ -108,16 +108,17 @@ export const stickyHead = "lg:sticky lg:top-0 lg:z-20 lg:bg-background";
  * em for "Sammlung" in Figtree semibold, which is the selected look, and 0.643 em in the system font (`system-ui`, macOS) a browser shows
  * until the web font is there; at 0.61 em "Sammlung" was cut to "Sammlu…" at 360 px and 200 % text in that font. A bar whose longest word fits
  * keeps its size. `overflow-hidden text-ellipsis` is the last safety net. The size never goes below 12 px, the size at 100 % text:
- * at 360 px and at 320 px, 100 % text, "Entdecken" (58.1 px at 12 px, semibold) fits its slot without a cut.
+ * there "Entdecken" is up to 60 px wide (semibold, 59 px regular, with glyph advances in whole pixels as on Linux, issue 3177),
+ * which fits the 60.8 px slot of a 320 px bar.
  */
 export const barWords =
   "block max-w-full overflow-hidden text-center text-ellipsis hyphens-manual [font-size:max(12px,min(var(--text-xs),calc(100cqi/(var(--bar-word)*0.66))))]";
 /**
  * The slots of the bottom bar and of the start frame's bar are size containers, so their words size by the slot, and they
- * keep 1 px of side room in px (issue 2249, `bottomBar`): the 2 px of before left a slot of a 320 px bar 56.8 px for a word,
- * 1.3 px less than "Entdecken" needs at the 12 px floor (issue 2778).
+ * have no side room (issue 3177): at 320 px, 1 px at each side left 58.8 of the 60.8 px, too few for "Entdecken".
+ * `px-0` stays written out, or the `px-0.5` of `stackedItem` comes back.
  */
-export const barSlot = "[container-type:inline-size] px-px";
+export const barSlot = "[container-type:inline-size] px-0";
 const words = (label: string) => label.split(/\s+/).map((word) => [...word].length);
 /** The custom property `barWords` sizes by, set once on the bar: the characters of the longest word of all its labels (issue 2806). */
 export const barWordsStyle = (labels: readonly string[]): CSSProperties =>
