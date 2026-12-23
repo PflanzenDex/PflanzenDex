@@ -199,13 +199,11 @@ describe("US-QS-32 · issue 1939 · F-0151 each lamp stands once, under the zone
     expect(screen.getByRole("form", { name: "Herstellerangabe für Growbox" })).toBeTruthy();
   });
 
-  it("US-QS-32 · issue 1960 the state and the zone stack in one column below 480 px and sit side by side from 480 px", () => {
+  it("US-QS-32 · issue 1960 the state and the zone stack in one column in a narrow box and sit side by side from 28 rem", () => {
     render(<Sheet />);
     const pair = screen.getByLabelText("Lichtzone").closest("label")?.parentElement as HTMLElement;
     const classes = pair.className.split(" ");
-    expect(classes).toEqual(
-      expect.arrayContaining(["grid", "grid-cols-1", "min-[480px]:grid-cols-2"]),
-    );
+    expect(classes).toEqual(expect.arrayContaining(["grid", "grid-cols-1", "@md:grid-cols-2"]));
     expect(classes).not.toContain("grid-cols-2");
   });
 

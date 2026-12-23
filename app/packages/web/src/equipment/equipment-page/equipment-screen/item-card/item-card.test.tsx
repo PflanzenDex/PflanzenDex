@@ -75,11 +75,14 @@ describe("US-QS-15 SG-LIST-12 SG-SHAPE-07 the facts of a device (issue 3073, W-1
 
   it("US-QS-15 the blocks of the card are 12 px apart; a disclosure row takes no margin", () => {
     const { container } = card();
-    expect(classesOf(container.querySelector("dl"))).toContain("mt-3");
-    expect(classesOf(screen.getByText(/^Noch unbekannt:/))).toContain("mt-3");
-    expect(classesOf(screen.getByText("Steht am Fenster."))).toContain("mt-3");
+    const column = container.querySelector("dl")?.parentElement;
+    expect(classesOf(column)).toContain("gap-3");
     const disclosure = screen.getByText("Betrieb und Wartung").closest("details");
-    expect(classesOf(disclosure).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const note = screen.getByText("Steht am Fenster.");
+    for (const block of [screen.getByText(/^Noch unbekannt:/), note, disclosure]) {
+      expect(block?.parentElement).toBe(column);
+      expect(classesOf(block).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    }
   });
 
   it("US-QS-15 SG-SHAPE-09 a card without any fact has no list that would add to the gap", () => {

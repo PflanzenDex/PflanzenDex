@@ -202,27 +202,27 @@ describe("US-QS-15 SG-SHAPE-07 SG-SHAPE-09 the distances of a consumable (issues
     const root = container.firstElementChild;
     expect(root?.querySelector('[class*="min-h-[1lh]"]')).toBeNull();
     expect(root?.lastElementChild).toBe(fieldOf());
-    expect(classesOf(root)).toEqual(expect.arrayContaining(["mt-3", "not-last:mb-3"]));
-    expect(classesOf(root).filter((c) => c.startsWith("gap-"))).toEqual([]);
+    // The column of the card sets the 12 px (`ItemCard`); the supply adds no distance of its own.
+    expect(classesOf(root).filter((c) => /m[tby]-|^gap-/.test(c))).toEqual([]);
   });
 
-  it("US-QS-15 SG-SHAPE-07 the disclosure row of a plant agent follows the control without a margin and keeps 12 px when open", () => {
+  it("US-QS-15 SG-SHAPE-07 the disclosure row of a plant agent follows the control without a margin, open or closed", () => {
     const { container } = render(<Supply item={consumable()} actions={actions()} />);
     const details = fieldOf()?.nextElementSibling;
     expect(details?.tagName).toBe("DETAILS");
-    expect(classesOf(details)).toContain("open:mb-3");
-    expect(classesOf(details).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
-    expect(classesOf(container.firstElementChild)).not.toContain("not-last:mb-3");
+    expect(classesOf(details).filter((c) => /m[tby]-/.test(c))).toEqual([]);
+    expect(classesOf(container.firstElementChild).filter((c) => /m[tby]-/.test(c))).toEqual([]);
   });
 
   it("US-QS-15 the fields of the link form are 12 px apart; the button follows the help's disclosure row without a margin", () => {
     render(<Supply item={consumable()} actions={actions()} />);
     const form = screen.getByRole("form", { name: "Verknüpfung für Neem", hidden: true });
-    expect(classesOf(form)).toContain("gap-3");
     expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const column = form.firstElementChild;
+    expect(classesOf(column)).toContain("gap-3");
     const save = screen.getByRole("button", { name: "Verknüpfung sichern", hidden: true });
-    expect(classesOf(save.parentElement).filter((c) => /^(gap|mt)-/.test(c))).toEqual([]);
-    expect(classesOf(save.previousElementSibling)).toContain("[&>details[open]]:mb-3");
+    expect(save.parentElement).toBe(column);
+    expect(classesOf(save.previousElementSibling).filter((c) => /m[tby]-/.test(c))).toEqual([]);
   });
 });
 

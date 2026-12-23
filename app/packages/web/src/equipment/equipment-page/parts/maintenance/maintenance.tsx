@@ -13,10 +13,12 @@ import { dateText, keepTogether, summaryDate } from "@/shared/lib/format";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../equipment.de.json";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
-const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
+const LABEL = "min-w-0 text-sm";
 const UNKNOWN = ui("upkeep.unknown");
 
 export interface MaintenanceActions {
@@ -54,22 +56,36 @@ function Values({ item }: { item: EquipmentRow }) {
           source: item.lifetimeSource ?? UNKNOWN,
         });
   return (
-    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm tabular-nums">
-      <dt>{ui("upkeep.since")}</dt>
-      <dd className="m-0">{item.inOperationSince ? dateText(item.inOperationSince) : UNKNOWN}</dd>
-      <dt>{ui("upkeep.interval")}</dt>
-      <dd className="m-0">
-        {item.checkIntervalDays === null
-          ? ui("upkeep.intervalNone")
-          : keepTogether(ui("upkeep.intervalEvery", { days: item.checkIntervalDays }))}
-      </dd>
-      <dt>{ui("upkeep.lastChecked")}</dt>
-      <dd className="m-0">
-        {item.lastCheckedOn ? summaryDate(item.lastCheckedOn, today) : ui("upkeep.never")}
-      </dd>
-      <dt>{ui("upkeep.lifetimeLabel")}</dt>
-      <dd className="m-0 break-words">{lifetime}</dd>
-    </dl>
+    <div className="text-sm tabular-nums">
+      <Columns kind="terms" as="dl">
+        <dt>{ui("upkeep.since")}</dt>
+        <dd className="m-0">{item.inOperationSince ? dateText(item.inOperationSince) : UNKNOWN}</dd>
+        <dt>{ui("upkeep.interval")}</dt>
+        <dd className="m-0">
+          {item.checkIntervalDays === null
+            ? ui("upkeep.intervalNone")
+            : keepTogether(ui("upkeep.intervalEvery", { days: item.checkIntervalDays }))}
+        </dd>
+        <dt>{ui("upkeep.lastChecked")}</dt>
+        <dd className="m-0">
+          {item.lastCheckedOn ? summaryDate(item.lastCheckedOn, today) : ui("upkeep.never")}
+        </dd>
+        <dt>{ui("upkeep.lifetimeLabel")}</dt>
+        <dd className="m-0 break-words">{lifetime}</dd>
+      </Columns>
+    </div>
+  );
+}
+
+/** A label with its control below it, 8 px apart. */
+function Field(props: { label: string; children: React.ReactNode }) {
+  return (
+    <label className={LABEL}>
+      <Stack dense as="span">
+        {props.label}
+        {props.children}
+      </Stack>
+    </label>
   );
 }
 
@@ -90,42 +106,36 @@ function MaintenanceForm(props: { item: EquipmentRow; actions: MaintenanceAction
     props.actions.onSave(item, checked.input);
   };
   return (
-    <FormRoot
-      onSubmit={submit}
-      aria-label={ui("upkeep.formLabel", { name: item.name })}
-      className="flex flex-col gap-3"
-    >
-      <div className="grid grid-cols-2 gap-3">
-        <label className={LABEL}>
-          {ui("upkeep.sinceOptional")}
-          <DateField value={since} onChange={(e) => setSince(e.target.value)} />
-        </label>
-        <label className={LABEL}>
-          {ui("upkeep.intervalOptional")}
-          <Input
-            inputMode="numeric"
-            value={interval}
-            suffix={ui("upkeep.days")}
-            onChange={(e) => setInterval(e.target.value)}
-          />
-        </label>
-        <label className={LABEL}>
-          {ui("upkeep.lifetimeOptional")}
-          <Input value={value} onChange={(e) => setValue(e.target.value)} />
-        </label>
-        <label className={LABEL}>
-          {ui("upkeep.source")}
-          <Input value={source} onChange={(e) => setSource(e.target.value)} />
-        </label>
-      </div>
-      {problem ? (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      ) : null}
-      <Button type="submit" size="touch" variant="secondary" disabled={props.actions.busy}>
-        {ui("upkeep.save")}
-      </Button>
+    <FormRoot onSubmit={submit} aria-label={ui("upkeep.formLabel", { name: item.name })}>
+      <Stack>
+        <Columns kind="pair">
+          <Field label={ui("upkeep.sinceOptional")}>
+            <DateField value={since} onChange={(e) => setSince(e.target.value)} />
+          </Field>
+          <Field label={ui("upkeep.intervalOptional")}>
+            <Input
+              inputMode="numeric"
+              value={interval}
+              suffix={ui("upkeep.days")}
+              onChange={(e) => setInterval(e.target.value)}
+            />
+          </Field>
+          <Field label={ui("upkeep.lifetimeOptional")}>
+            <Input value={value} onChange={(e) => setValue(e.target.value)} />
+          </Field>
+          <Field label={ui("upkeep.source")}>
+            <Input value={source} onChange={(e) => setSource(e.target.value)} />
+          </Field>
+        </Columns>
+        {problem ? (
+          <p role="alert" className="text-sm text-destructive">
+            {problem}
+          </p>
+        ) : null}
+        <Button type="submit" size="touch" variant="secondary" disabled={props.actions.busy}>
+          {ui("upkeep.save")}
+        </Button>
+      </Stack>
     </FormRoot>
   );
 }
@@ -139,10 +149,9 @@ export function Maintenance(props: { item: EquipmentRow; actions: MaintenanceAct
   const { item, actions } = props;
   if (item.status === null) return null;
   return (
-    // The row takes no margin, it has 12 px of its own (SG-SHAPE-07); an open one ends in a button and keeps 12 px below.
-    <details className="text-sm open:mb-3">
+    <details className="text-sm">
       <DisclosureSummary>{ui("upkeep.summary")}</DisclosureSummary>
-      <div className="flex flex-col gap-3">
+      <Stack>
         <Values item={item} />
         <Button
           type="button"
@@ -159,7 +168,7 @@ export function Maintenance(props: { item: EquipmentRow; actions: MaintenanceAct
           item={item}
           actions={actions}
         />
-      </div>
+      </Stack>
     </details>
   );
 }

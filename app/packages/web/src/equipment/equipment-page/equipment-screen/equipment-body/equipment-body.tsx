@@ -19,6 +19,7 @@ import { useUpdate } from "../use-change/use-update";
 import { withoutHidden } from "../use-change/live-data";
 import { EquipmentLayers } from "../layers/equipment-layers/equipment-layers";
 import { EquipmentTiles } from "../tiles/equipment-tiles/equipment-tiles";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
@@ -160,7 +161,7 @@ export function EquipmentBody(props: {
       />
     );
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       <ReportCaption host={props.host} count={data.items.length} />
       {sheet === null ? outcome : null}
       {sheet === null ? <HeldRows del={del} /> : null}
@@ -175,6 +176,6 @@ export function EquipmentBody(props: {
         outcome={outcome}
         del={del}
       />
-    </div>
+    </Stack>
   );
 }

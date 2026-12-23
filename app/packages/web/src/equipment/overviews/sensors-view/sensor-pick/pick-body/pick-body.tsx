@@ -8,6 +8,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../../equipment.de.json";
 import { ENTRY, PickEntry, walkEntries } from "../pick-entry/pick-entry";
 import { matching } from "../sensor-pick.filter";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -50,20 +52,22 @@ function PickLists(props: {
       ref={props.listRef}
       role="group"
       aria-label={ui("sensors.pickList")}
-      className="flex min-w-0 flex-col gap-4"
+      className="min-w-0"
       onKeyDown={(e) => walkEntries(e, props.search)}
     >
-      {shown.showUnassigned && <GroupedList>{entry("", ui("sensors.unassigned"))}</GroupedList>}
-      {shown.plants.length > 0 && (
-        <GroupedList label={ui("sensors.groupPlants")} level={3}>
-          {shown.plants.map((x) => entry(`specimen:${x.id}`, x.name))}
-        </GroupedList>
-      )}
-      {shown.places.length > 0 && (
-        <GroupedList label={ui("sensors.groupLocations")} level={3}>
-          {shown.places.map((x) => entry(`location:${x.id}`, x.name))}
-        </GroupedList>
-      )}
+      <PageSections>
+        {shown.showUnassigned && <GroupedList>{entry("", ui("sensors.unassigned"))}</GroupedList>}
+        {shown.plants.length > 0 && (
+          <GroupedList label={ui("sensors.groupPlants")} level={3}>
+            {shown.plants.map((x) => entry(`specimen:${x.id}`, x.name))}
+          </GroupedList>
+        )}
+        {shown.places.length > 0 && (
+          <GroupedList label={ui("sensors.groupLocations")} level={3}>
+            {shown.places.map((x) => entry(`location:${x.id}`, x.name))}
+          </GroupedList>
+        )}
+      </PageSections>
     </div>
   );
 }
@@ -84,7 +88,7 @@ export function PickBody(props: {
   const list = useRef<HTMLDivElement>(null);
   const { nothing, ...shown } = shownBy(props.view, query);
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       <SearchInput
         ref={search}
         aria-label={ui("sensors.searchLabel")}
@@ -128,6 +132,6 @@ export function PickBody(props: {
           search={search}
         />
       )}
-    </div>
+    </Stack>
   );
 }

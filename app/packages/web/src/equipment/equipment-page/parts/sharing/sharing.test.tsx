@@ -62,10 +62,11 @@ describe("US-QS-15 SG-SHAPE-07 the sharing form (issue 3073, W-08 to W-10)", () 
     render(<Sharing item={item} actions={{ busy: false, shared: new Map(), onShare: vi.fn() }} />);
     const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
     const form = screen.getByRole("form", { name: "Freigabe für Lampe Alpha" });
-    expect(classesOf(form)).toContain("gap-3");
     expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const column = form.firstElementChild;
+    expect(classesOf(column)).toContain("gap-3");
     const save = screen.getByRole("button", { name: "Freigabe sichern" });
-    expect(classesOf(save.parentElement).filter((c) => /^(gap|mt)-/.test(c))).toEqual([]);
-    expect(classesOf(save.previousElementSibling)).toContain("[&>details[open]]:mb-3");
+    expect(save.parentElement).toBe(column);
+    expect(classesOf(save.previousElementSibling).filter((c) => /m[tby]-/.test(c))).toEqual([]);
   });
 });
