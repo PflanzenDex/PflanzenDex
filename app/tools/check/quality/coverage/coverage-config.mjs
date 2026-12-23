@@ -25,7 +25,10 @@ export function unmeasuredFrom(value, known = Object.keys(readThresholds())) {
   return names;
 }
 
-/** Vitest `test.coverage` block for one package. Unmeasured packages (null) get no thresholds. */
+/**
+ * Vitest `test.coverage` block for one package. Unmeasured packages (null) get no thresholds. The Storybook example pages
+ * (`*.stories.tsx`) are no app code and run in `make sb-test`, so they do not count (owner decision 2026-12-23, issue 3183).
+ */
 export function coverageFor(pkg) {
   const thresholds = readThresholds()[pkg] ?? undefined;
   return {
@@ -33,7 +36,13 @@ export function coverageFor(pkg) {
     reporter: ["text-summary", "json-summary", "json", "lcov"],
     reportsDirectory: "coverage",
     include: ["src/**/*.{ts,tsx}"],
-    exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts", "src/main.ts", "src/app/main.tsx"],
+    exclude: [
+      "**/*.test.{ts,tsx}",
+      "**/*.stories.{ts,tsx}",
+      "**/*.d.ts",
+      "src/main.ts",
+      "src/app/main.tsx",
+    ],
     ...(thresholds ? { thresholds } : {}),
   };
 }
