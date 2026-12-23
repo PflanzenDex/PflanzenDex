@@ -449,8 +449,7 @@ describe("US-QS-15 a filled button in the top bar of a page (SG-BTN-07, issue 30
     for (const size of ["default", "sm", "icon"] as const)
       expect(barClasses(variant, size)).toEqual(
         expect.arrayContaining([
-          "page-bar:border-t-4",
-          "page-bar:border-b-4",
+          "page-bar:border-y-4",
           "page-bar:border-transparent",
           "page-bar:bg-clip-padding",
         ]),

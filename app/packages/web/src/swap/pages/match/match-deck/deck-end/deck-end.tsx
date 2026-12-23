@@ -5,6 +5,7 @@ import {
 } from "@/shared/patterns/elements/empty-state/empty-state";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../../swap.de.json";
 import { countOf, hasAnswerUndo, laterCards, type DeckAction, type DeckState } from "../deck-state";
@@ -65,7 +66,7 @@ export function End(props: {
   const counts = props.calm ? null : countsOf(s.requested, later, declined);
   const action = endAction(s.requested, later, declined, dispatch);
   return (
-    <div className="grid gap-3">
+    <Stack>
       {s.notice !== null && (
         <p role="status" className="m-0 text-center text-sm">
           {s.notice}
@@ -88,6 +89,6 @@ export function End(props: {
         {...(props.badge ? { badge: props.badge } : {})}
       />
       {props.lists}
-    </div>
+    </Stack>
   );
 }

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../../swap.de.json";
 
 const t = texts(table);
@@ -18,17 +20,24 @@ export function ReasonForm(props: {
   const [text, setText] = useState("");
   const [missing, setMissing] = useState(false);
   return (
-    <div className="grid gap-2">
-      <label className="grid gap-1 text-sm font-semibold">
-        {props.label}
-        <Textarea value={text} rows={2} maxLength={500} onChange={(e) => setText(e.target.value)} />
+    <Stack dense>
+      <label className="text-sm font-semibold">
+        <Stack dense as="span">
+          {props.label}
+          <Textarea
+            value={text}
+            rows={2}
+            maxLength={500}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Stack>
       </label>
       {missing && (
         <p role="alert" className="text-sm text-destructive">
           {t("reason.missing")}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <ControlRow>
         <Button
           type="button"
           size="touch"
@@ -44,7 +53,7 @@ export function ReasonForm(props: {
         <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
           {t("reason.cancel")}
         </Button>
-      </div>
-    </div>
+      </ControlRow>
+    </Stack>
   );
 }

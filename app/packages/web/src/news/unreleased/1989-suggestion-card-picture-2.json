@@ -1,0 +1,6 @@
+{
+  "title": "Stapel scrollt bei großer Schrift",
+  "line": "Bei großer Schrift scrollt der Stapel in „Entdecken“, und die Knöpfe folgen der Karte.",
+  "area": "Entdecken",
+  "kind": "fix"
+}

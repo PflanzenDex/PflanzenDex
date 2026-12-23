@@ -1,0 +1,6 @@
+{
+  "title": "Archivierte Pflanzen zählen nicht",
+  "line": "Beim Löschen eines Standorts zählen archivierte Pflanzen nicht: Sie verlieren den Standort, und „Rückgängig“ gibt ihn ihnen zurück.",
+  "area": "Sammlung",
+  "kind": "feature"
+}
