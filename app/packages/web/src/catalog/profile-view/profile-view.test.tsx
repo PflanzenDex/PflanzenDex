@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { Species } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SpeciesProfile } from "./profile-view";
@@ -39,7 +39,9 @@ const species: Species = {
 
 /** The action bar and the two parts of the profile around it: the header above, the facts below. */
 function parts() {
-  const bar = screen.getByRole("button", { name: "Diese Art wählen" }).parentElement as HTMLElement;
+  // The bar is the box around the row of the actions.
+  const button = screen.getByRole("button", { name: "Diese Art wählen" });
+  const bar = button.parentElement?.parentElement as HTMLElement;
   return {
     bar,
     header: bar.previousElementSibling as HTMLElement,
@@ -62,7 +64,7 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     expect(header.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
     expect(facts.contains(screen.getByRole("tablist"))).toBe(true);
     expect(bar.contains(screen.getByRole("button", { name: "Mein Pflegeprofil" }))).toBe(true);
-    expect(bar.parentElement?.tagName.toLowerCase()).toBe("article");
+    expect(bar.parentElement?.parentElement?.tagName.toLowerCase()).toBe("article");
   });
 
   it("NFR-13 the bar is not sticky or fixed, so no class of the profile pins it over a part of it", () => {
@@ -90,8 +92,9 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
       />,
     );
     const { bar } = parts();
-    expect(bar.className).toContain("[&>*]:min-w-min");
-    expect(bar.className).not.toContain("[&>*]:min-w-0");
+    const choose = within(bar).getByRole("button", { name: "Diese Art wählen" });
+    expect(choose.className).toContain("min-w-min");
+    expect(choose.className).not.toContain("min-w-0");
     expect(bar.textContent).toBe("Diese Art wählenMein Pflegeprofil");
   });
 });
@@ -164,7 +167,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     );
     const { bar, body } = pane();
     const note = screen.getByRole("status");
-    expect(body?.firstElementChild).toBe(note);
+    expect(body?.firstElementChild?.firstElementChild).toBe(note);
     expect(bar?.contains(note)).toBe(false);
   });
 

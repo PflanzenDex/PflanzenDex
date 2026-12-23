@@ -1,14 +1,12 @@
 import type { DecidedEntry, DecidedList } from "@pflanzendex/core";
 import { useCallback, type ReactNode } from "react";
-import { cn } from "@/shared/lib/utils";
-import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadDecided } from "../../review-api";
 import { decidedMeta } from "../../review-text";
 import { CaseSkeleton } from "../case-skeleton/case-skeleton";
-import { CaseName } from "../case-sections/case-sections";
+import { CaseName, FactCard, ValueRow } from "../case-sections/case-sections";
 import { TakeBackSection } from "../take-back/take-back";
 import type { CaseActions } from "../use-case-actions";
 import table from "./case-decided.de.json";
@@ -17,17 +15,6 @@ const t = texts(table);
 
 /** The key of the decided cases; below the key of the review list, so a decision reloads both (US-BES-10). */
 export const DECIDED_KEY = ["catalog", "review", "decided"] as const;
-
-function Row(props: { label: string; children: ReactNode }) {
-  return (
-    <div className={cn(HAIRLINE, "flex min-w-0 flex-col gap-0.5 px-4 py-3")}>
-      <dt className="text-sm text-muted-foreground">{props.label}</dt>
-      <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">
-        {props.children}
-      </dd>
-    </div>
-  );
-}
 
 /**
  * A case that left the open list (US-BES-10, Q-160): the Latin name, the decision with its day and the reason. A rejected
@@ -40,12 +27,12 @@ function DecidedView(props: { entry: DecidedEntry; operator: boolean; actions: C
     <>
       <CaseName name={entry.latinName} />
       <GroupedList label={t("section.decision")} free>
-        <dl className={GROUP}>
-          <Row label={t("label.decision")}>{decidedMeta(entry)}</Row>
+        <FactCard>
+          <ValueRow label={t("label.decision")}>{decidedMeta(entry)}</ValueRow>
           {entry.reason !== null && entry.reason !== "" && (
-            <Row label={t("label.reason")}>{entry.reason}</Row>
+            <ValueRow label={t("label.reason")}>{entry.reason}</ValueRow>
           )}
-        </dl>
+        </FactCard>
       </GroupedList>
       {operator && entry.decision === "approved" && (
         <TakeBackSection caseId={entry.id} actions={actions} />
