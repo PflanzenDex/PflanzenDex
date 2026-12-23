@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
+  FALLOW_CONFIG,
   MAX_CRAP,
   readMaxCrap,
   mergeCoverage,
@@ -65,6 +68,24 @@ test("fallowArgs adds coverage and diff scope only when given", () => {
   const full = fallowArgs({ coverageDir: "/tmp/c", base: "origin/dev" });
   assert.equal(full[full.indexOf("--coverage") + 1], "/tmp/c");
   assert.equal(full[full.indexOf("--changed-since") + 1], "origin/dev");
+});
+
+test("US-QG-08, issue 3136: fallow reads every source file in a folder named build or coverage", () => {
+  assert.equal(fallowArgs({})[fallowArgs({}).indexOf("--config") + 1], FALLOW_CONFIG);
+  const cwd = fileURLToPath(new URL("../../../", import.meta.url));
+  const run = (command, args) => execFileSync(command, args, { cwd, encoding: "utf8" });
+  const inSkippedName = (file) => /(^|\/)(build|coverage)\/.*\.(ts|tsx|mjs|js)$/.test(file);
+  const tracked = run("git", ["ls-files", "packages", "tools"]).split("\n").filter(inSkippedName);
+  const listed = JSON.parse(
+    run("pnpm", [
+      ...["exec", "fallow", "list", "--files", "--format", "json", "--quiet"],
+      ...["--config", FALLOW_CONFIG],
+    ]),
+  ).files.filter(inSkippedName);
+  assert.ok(tracked.some((file) => file.includes("/build/")));
+  assert.ok(tracked.some((file) => file.includes("/coverage/")));
+  // Equal in both directions: no source file is skipped, and no generated report is read.
+  assert.deepEqual(listed.sort(), tracked.sort());
 });
 
 test("formatOffender says whether coverage data was missing", () => {
