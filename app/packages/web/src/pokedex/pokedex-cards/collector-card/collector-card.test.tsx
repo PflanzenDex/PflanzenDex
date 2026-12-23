@@ -80,8 +80,8 @@ const factRows = (sheet: ReturnType<typeof within>) =>
   within(sheet.getByRole("region", { name: "Merkmale" }))
     .getAllByRole("listitem")
     .map((row) => plain(row.textContent));
-/** The next step under the group while a value is unknown (US-QS-24). */
-const NEXT_STEP = "Ergänzen, sobald du die Angaben kennst.";
+/** A line no card shows: the keeper cannot add the facts from it (US-QS-24, owner decision 2026-12-23). */
+const NEXT_STEP = /Ergänzen, sobald/;
 
 /** The address of the router, so a test sees where "Mehr" leads. */
 function Where() {
@@ -172,9 +172,9 @@ describe("US-POK-01 collector card", () => {
         "Lichtzone unbekannt",
       ]),
     );
-    // No fold hides a row any more: each unknown value stands in its row, and the next step under the group (US-QS-24).
+    // No fold hides a row any more: each unknown value stands in its row, and no line asks the keeper to add it (US-QS-24).
     expect(sheet.queryByText(/Angaben? fehlen?/)).toBeNull();
-    expect(sheet.getByText(NEXT_STEP)).toBeTruthy();
+    expect(sheet.queryByText(NEXT_STEP)).toBeNull();
   });
 
   it("US-POK-01 a missing card keeps name and facts visible and says it is not caught yet", () => {
@@ -398,7 +398,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
         "Fundmeldungen in der Natur unbekannt",
       ]),
     );
-    expect(sheet.getByText(NEXT_STEP)).toBeTruthy();
+    expect(sheet.queryByText(NEXT_STEP)).toBeNull();
     expect(sheet.queryByText(/Hinweis/)).toBeNull();
   });
 

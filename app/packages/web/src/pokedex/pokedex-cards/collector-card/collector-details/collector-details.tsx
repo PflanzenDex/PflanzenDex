@@ -1,7 +1,6 @@
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
 import { Difficulty } from "@/shared/patterns/display/card/card-facts/card-facts";
-import { FoldNext } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Badge } from "@/shared/ui/badge";
 import { SCIENTIFIC, germanNameOf } from "@/shared/species-name/species-name";
@@ -49,14 +48,13 @@ function facts(c: Card): CardFact[] {
 
 /**
  * The facts as one group of rows (US-QS-32, SG-LIST-04, SG-SHAPE-06: no group inside a group). An unknown value says
- * "unbekannt" (P-08), and then the next step stands under the group (US-QS-24, P-09).
+ * "unbekannt" (P-08). No next step stands under the group: the keeper cannot add these facts from the card (US-QS-24,
+ * owner decision 2026-12-23).
  */
 function Facts({ card }: { card: Card }) {
-  const all = facts(card);
-  const unknown = all.some((f) => f.value === null);
   return (
-    <GroupedList {...(unknown ? { footer: <FoldNext /> } : {})}>
-      {all.map((f) => (
+    <GroupedList>
+      {facts(card).map((f) => (
         <GroupedRow key={f.key} title={f.label} value={f.value ?? UNKNOWN} />
       ))}
     </GroupedList>
