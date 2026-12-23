@@ -28,13 +28,16 @@ const DISCOVER_PATHS = ["/discover"] as const;
  * `ZoneStockSource` that the app root fills from the light distribution (US-LIC-02). The guard is applied here, so the module needs only this one line in the app.
  * `zone=<2..4>` (US-ENT-07) filters the deck to one light zone and adds `zoneFilter` (candidates, shortfall against the
  * account's buffer); a zone outside 2 to 4 is 400 `input.invalid`.
- * `limit=<1..10>` (default 3) or `cursor` answers one page of the day's continuous stream instead of a deck (US-ENT-12):
- * `{ suggestions, empty, zoneFilter, nextCursor }`, `nextCursor` null at the end. `deck` together with either is 400, a
- * bad `limit` or `cursor` is 400 naming that field; the deck answer is unchanged when neither is sent.
+ * `limit=<1..10>` (default 3) or a `hold` parameter answers one page of the day's stream instead of a deck (US-ENT-12):
+ * `{ suggestions, empty, zoneFilter, more }`. `hold` repeats once per card the client holds (its Latin name, in stack
+ * order, at most 30); a held card is never handed out again. `deck` together with either is 400; a bad `limit` or `hold`
+ * is 400 naming that field; the deck answer is unchanged when neither is sent. The stack is random, not a catalog order,
+ * and the same account gets the same page for the same state (seeded draw, no clock).
  * Decisions (US-ENT-04): `POST /discover/decisions` `{ species, decision: yes|no|later, timeZone }` (with
  * `Idempotency-Key`) runs `discover.decide` and answers `{ decision, saved }`; Yes writes an open wish with
- * `source: discover`, No a discarded one, Later nothing. A species that is not suggested to the account is refused with
- * 409 `discover.not_suggested`. The decision is as private as the wishlist (P-04, FR-ENT-08).
+ * `source: discover`, No a discarded one, Later a postponement (US-ENT-12, DM-ENT-02) and no wish. A species that is not
+ * suggested to the account is refused with 409 `discover.not_suggested`. The decision is as private as the wishlist
+ * (P-04, FR-ENT-08).
  * Undo (US-ENT-04): `POST /discover/decisions/undo` `{ species }` (with `Idempotency-Key`) runs `discover.undo` and
  * answers `{ undone }`; it takes back the account's last Yes or No only (409 `discover.undo_not_last`, `undo_changed`,
  * `not_a_decision`), and a species without such a decision answers `undone: false`.
@@ -53,7 +56,7 @@ export function discoverRoutes(
     const stream = streamRequestOf({
       deck: c.req.query("deck"),
       limit: c.req.query("limit"),
-      cursor: c.req.query("cursor"),
+      hold: c.req.queries("hold"),
     });
     if (!isTimeZone(timeZone)) return invalid(c, "timeZone");
     if (stream !== null) {

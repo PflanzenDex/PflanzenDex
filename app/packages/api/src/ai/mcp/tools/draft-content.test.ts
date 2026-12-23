@@ -82,7 +82,16 @@ describe("US-KI-07 MCP draft schemas list every field", () => {
       note: { type: ["string", "null"] },
     });
     expect(discover_decision?.["properties"]).toMatchObject({
-      decision: { enum: ["yes", "no", "later"] },
+      decision: { enum: ["yes", "no"] },
     });
+  });
+
+  it("US-ENT-12 a discover_decision draft refuses later when proposed and on adoption; yes and no stay drafts", () => {
+    const types = draftTypes({} as Pool, { schema: () => null } as never, {} as never);
+    const check = types["discover_decision"]?.schema;
+    const content = { species: "Ficus carica", timeZone: "Europe/Berlin" };
+    expect(check?.({ ...content, decision: "later" }).ok).toBe(false);
+    expect(check?.({ ...content, decision: "yes" }).ok).toBe(true);
+    expect(check?.({ ...content, decision: "no" }).ok).toBe(true);
   });
 });

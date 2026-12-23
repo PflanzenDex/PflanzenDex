@@ -106,7 +106,7 @@ const MODULES = [
   {
     name: "wishlist",
     epics: ["WUN"],
-    tables: ["wish"],
+    tables: ["wish", "discover_postponement"],
     dependsOn: ["kernel", "catalog", "light", "collection"],
     ports: [],
   },
