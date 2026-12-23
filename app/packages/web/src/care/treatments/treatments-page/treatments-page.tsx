@@ -6,6 +6,8 @@ import { OpenTreatments } from "../open-treatments/open-treatments";
 import { TreatmentHistory } from "../treatment-history/treatment-history";
 import { Planning, usePlanning } from "../planning/planning";
 import { loadTreatableSpecimens } from "../../shared/api/treatments-api";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import type { EmptyStateAction } from "@/shared/patterns/elements/empty-state/empty-state";
@@ -81,7 +83,7 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
   const next = emptyStep(host, canPlan, plan);
   if (host)
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <Stack>
         <SegmentedControl
           label={ui("viewsLabel")}
           options={VIEWS}
@@ -105,19 +107,23 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
         ) : (
           <TreatmentHistory api={api} token={token} host />
         )}
-      </div>
+      </Stack>
     );
   return (
-    <section aria-labelledby="treatments-title" className="flex min-w-0 flex-col gap-6">
-      <PageHeader headingId="treatments-title" title={ui("pageTitle")} />
-      <OpenTreatments api={api} token={token} next={next} />
-      <section aria-labelledby="plan-title" className="flex flex-col gap-3">
-        <h2 id="plan-title" className="text-base font-semibold">
-          {ui("plan")}
-        </h2>
-        <Planning request={request} planning={planning} focusRef={firstField} />
-      </section>
-      {canPlan && <TreatmentHistory api={api} token={token} />}
+    <section aria-labelledby="treatments-title">
+      <PageSections>
+        <PageHeader headingId="treatments-title" title={ui("pageTitle")} />
+        <OpenTreatments api={api} token={token} next={next} />
+        <section aria-labelledby="plan-title">
+          <Stack>
+            <h2 id="plan-title" className="text-base font-semibold">
+              {ui("plan")}
+            </h2>
+            <Planning request={request} planning={planning} focusRef={firstField} />
+          </Stack>
+        </section>
+        {canPlan && <TreatmentHistory api={api} token={token} />}
+      </PageSections>
     </section>
   );
 }

@@ -5,6 +5,8 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import table from "../../../../swap.de.json";
 
 const t = texts(table);
@@ -34,35 +36,37 @@ function EntryRow(props: {
   const closed = e.state !== "open";
   const act = closed ? t("match.entry.remove") : props.label;
   return (
-    <li className="grid gap-1 border-b border-border py-2 last:border-b-0">
-      <span>{metaParts(`${entryName(e)} · ${germanDate(e.answeredOn)}`)}</span>
-      {closed && <span className="text-muted-foreground">{STATE_TEXT[e.state]}</span>}
-      {e.state === "requested" && (
-        <Button asChild variant="plain" size="touch">
-          <Link
-            to={`${EXCHANGE_PATH}?part=requests`}
-            aria-label={t("match.entry.requests.aria", { name: entryName(e) })}
+    <li className="border-b border-border py-2 last:border-b-0">
+      <TextPair>
+        <span>{metaParts(`${entryName(e)} · ${germanDate(e.answeredOn)}`)}</span>
+        {closed && <span className="text-muted-foreground">{STATE_TEXT[e.state]}</span>}
+        {e.state === "requested" && (
+          <Button asChild variant="plain" size="touch">
+            <Link
+              to={`${EXCHANGE_PATH}?part=requests`}
+              aria-label={t("match.entry.requests.aria", { name: entryName(e) })}
+            >
+              {t("match.entry.requests")}
+            </Link>
+          </Button>
+        )}
+        {(closed || props.label) && (
+          <Button
+            variant="plain"
+            size="touch"
+            disabled={busy}
+            aria-label={t("match.entry.act.aria", { action: act, name: entryName(e) })}
+            onClick={() => props.onAct(e)}
           >
-            {t("match.entry.requests")}
-          </Link>
-        </Button>
-      )}
-      {(closed || props.label) && (
-        <Button
-          variant="plain"
-          size="touch"
-          disabled={busy}
-          aria-label={t("match.entry.act.aria", { action: act, name: entryName(e) })}
-          onClick={() => props.onAct(e)}
-        >
-          {act}
-        </Button>
-      )}
+            {act}
+          </Button>
+        )}
+      </TextPair>
     </li>
   );
 }
 
-const BOX = "grid gap-2 rounded-lg border border-border p-3";
+const BOX = "rounded-lg border border-border p-3";
 
 interface Handlers {
   readonly busy: boolean;
@@ -83,19 +87,21 @@ function LaterList(props: Handlers & { rows: readonly MatchEntry[] }) {
   if (rows.length === 0) return <EmptySection text={t("match.later.empty")} />;
   return (
     <section aria-labelledby="later-title" className={BOX}>
-      <h2 id="later-title" className="m-0 text-base font-semibold">
-        {metaParts(plural.counted("match.later.heading", rows.length))}
-      </h2>
-      <ul className="m-0 list-none p-0 text-sm">
-        {rows.map((e) => (
-          <EntryRow key={e.offerId} e={e} busy={props.busy} label="" onAct={act} />
-        ))}
-      </ul>
-      {(props.laterAction ?? true) && rows.some((e) => e.card) && (
-        <Button variant="tinted" size="touch" onClick={props.onShowLater}>
-          {t("match.later.showNow")}
-        </Button>
-      )}
+      <Stack dense>
+        <h2 id="later-title" className="m-0 text-base font-semibold">
+          {metaParts(plural.counted("match.later.heading", rows.length))}
+        </h2>
+        <ul className="m-0 list-none p-0 text-sm">
+          {rows.map((e) => (
+            <EntryRow key={e.offerId} e={e} busy={props.busy} label="" onAct={act} />
+          ))}
+        </ul>
+        {(props.laterAction ?? true) && rows.some((e) => e.card) && (
+          <Button variant="tinted" size="touch" onClick={props.onShowLater}>
+            {t("match.later.showNow")}
+          </Button>
+        )}
+      </Stack>
     </section>
   );
 }
@@ -107,20 +113,22 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
   if (rows.length === 0) return <EmptySection text={t("match.declined.empty")} />;
   return (
     <section aria-labelledby="declined-title" className={BOX}>
-      <h2 id="declined-title" className="m-0 text-base font-semibold">
-        {metaParts(plural.counted("match.declined.heading", rows.length))}
-      </h2>
-      <ul className="m-0 list-none p-0 text-sm">
-        {rows.map((e) => (
-          <EntryRow
-            key={e.offerId}
-            e={e}
-            busy={props.busy}
-            label={t("match.declined.again")}
-            onAct={act}
-          />
-        ))}
-      </ul>
+      <Stack dense>
+        <h2 id="declined-title" className="m-0 text-base font-semibold">
+          {metaParts(plural.counted("match.declined.heading", rows.length))}
+        </h2>
+        <ul className="m-0 list-none p-0 text-sm">
+          {rows.map((e) => (
+            <EntryRow
+              key={e.offerId}
+              e={e}
+              busy={props.busy}
+              label={t("match.declined.again")}
+              onAct={act}
+            />
+          ))}
+        </ul>
+      </Stack>
     </section>
   );
 }
@@ -133,9 +141,9 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
  */
 export function AnswerLists(props: Handlers & { entries: readonly MatchEntry[] }) {
   return (
-    <div className="grid gap-3">
+    <Stack>
       <LaterList {...props} rows={props.entries.filter((e) => e.answer === MATCH_ANSWER_LATER)} />
       <DeclinedList {...props} rows={props.entries.filter((e) => e.answer === MATCH_ANSWER_NO)} />
-    </div>
+    </Stack>
   );
 }

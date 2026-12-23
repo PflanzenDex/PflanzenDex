@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { measurementPhotoPath, type MeasurementRow } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { cn } from "@/shared/lib/utils";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
@@ -96,14 +97,16 @@ export function HeldReading(props: {
   const date = dateText(row.date);
   const failure = removal.failure?.id === row.id ? removal.failure.error : null;
   return (
-    <div ref={wrap} className={cn(ROW, "flex-col items-start gap-2 text-sm")}>
-      <UndoRow
-        result={t("removed")}
-        subject={t("undoSubject", { date })}
-        busy={removal.busy}
-        onUndo={() => void removal.onUndo(row)}
-      />
-      {failure ? <RefusalAlert error={failure} /> : null}
+    <div ref={wrap} className={cn(ROW, "flex-col items-stretch text-sm")}>
+      <Stack dense align="start">
+        <UndoRow
+          result={t("removed")}
+          subject={t("undoSubject", { date })}
+          busy={removal.busy}
+          onUndo={() => void removal.onUndo(row)}
+        />
+        {failure ? <RefusalAlert error={failure} /> : null}
+      </Stack>
     </div>
   );
 }

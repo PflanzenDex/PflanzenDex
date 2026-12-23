@@ -23,6 +23,7 @@ import { WriteNotice } from "../../parts/write-notice/write-notice";
 import { EntryPage, listAddress } from "../entry-page/entry-page";
 import { counterWrite } from "./counter-write";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 
 const t = texts(table);
@@ -116,7 +117,7 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
     },
   };
   return (
-    <div className="grid min-w-0 gap-3">
+    <Stack>
       <WriteNotice message={handed || write.message} error={write.error} />
       <SwapCard
         s={s}
@@ -126,7 +127,7 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
         onAnswer={answer}
         onHandover={handover}
       />
-    </div>
+    </Stack>
   );
 }
 

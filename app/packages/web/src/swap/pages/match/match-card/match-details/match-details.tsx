@@ -1,6 +1,9 @@
 import { CARE_PHASES, type MatchCard as Card } from "@pflanzendex/core";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { healthText } from "../../../../parts/offer-form/health-text";
 import table from "../../../../swap.de.json";
 
@@ -13,30 +16,36 @@ const DORMANCY = CARE_PHASES[1];
 function Reasons({ card: c }: { card: Card }) {
   const name = c.ownerName ?? t("deck.friendFallback");
   return (
-    <ul className="m-0 grid list-none gap-2 p-0 text-sm">
-      {c.reasons.map((r) =>
-        r.kind === "both_ways" ? (
-          <li key={`both-${r.offerId}`} className="grid gap-1">
-            <span className="font-semibold">{t("card.reasonBothWays")}</span>
-            <span>
-              {t("card.reasonTheirs", {
-                name,
-                species: r.speciesGerman ?? r.speciesLatin ?? t("card.reasonTheirsFallback"),
-              })}
-            </span>
-          </li>
-        ) : (
-          <li key={`wish-${r.species}`} className="grid gap-1">
-            <span className="font-semibold">{t("card.reasonWishlist")}</span>
-            {r.reasoning !== null && (
-              <span className="whitespace-pre-line">
-                {t("card.reasonOwn", { reasoning: r.reasoning })}
-              </span>
-            )}
-          </li>
-        ),
-      )}
-    </ul>
+    <div className="text-sm">
+      <Stack as="ul" dense>
+        {c.reasons.map((r) =>
+          r.kind === "both_ways" ? (
+            <li key={`both-${r.offerId}`}>
+              <TextPair>
+                <span className="font-semibold">{t("card.reasonBothWays")}</span>
+                <span>
+                  {t("card.reasonTheirs", {
+                    name,
+                    species: r.speciesGerman ?? r.speciesLatin ?? t("card.reasonTheirsFallback"),
+                  })}
+                </span>
+              </TextPair>
+            </li>
+          ) : (
+            <li key={`wish-${r.species}`}>
+              <TextPair>
+                <span className="font-semibold">{t("card.reasonWishlist")}</span>
+                {r.reasoning !== null && (
+                  <span className="whitespace-pre-line">
+                    {t("card.reasonOwn", { reasoning: r.reasoning })}
+                  </span>
+                )}
+              </TextPair>
+            </li>
+          ),
+        )}
+      </Stack>
+    </div>
   );
 }
 
@@ -48,7 +57,7 @@ function Reasons({ card: c }: { card: Card }) {
 export function MatchDetails({ card: c }: { card: Card }) {
   const owner = c.ownerName ?? t("card.ownerFallback");
   return (
-    <div className="grid min-w-0 gap-4">
+    <PageSections>
       <CardSection title={t("card.section.health")}>
         <p className="m-0 text-sm">{healthText(c.health)}</p>
         {c.phase === DORMANCY && (
@@ -70,6 +79,6 @@ export function MatchDetails({ card: c }: { card: Card }) {
           <Reasons card={c} />
         </CardSection>
       )}
-    </div>
+    </PageSections>
   );
 }

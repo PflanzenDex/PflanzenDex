@@ -6,10 +6,11 @@ import {
 } from "@pflanzendex/core";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { PLANTS_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { LIST_CLASSES } from "../../shared/notices/notices";
 import { locationText } from "../../shared/text";
 import { switchGroups, switchedText } from "../phase-groups";
 import { Entry, type Confirm } from "./entry/entry";
@@ -34,7 +35,7 @@ export function Groups(props: {
   const groups = switchGroups(props.rows);
   if (groups.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <Stack>
       {groups.map((g) => {
         const place = locationText(props.locations, g.targetLocationId);
         const undo = props.groupUndo?.(g.targetLocationId);
@@ -67,7 +68,7 @@ export function Groups(props: {
           </Button>
         );
       })}
-    </div>
+    </Stack>
   );
 }
 
@@ -86,35 +87,33 @@ function Sections(props: {
 }) {
   const deviations = props.rows.some((z) => phaseStatus(z) === "deviation");
   return (
-    <div className="flex flex-col gap-6">
+    <PageSections>
       {!deviations && <p className="text-muted-foreground">{ui("noDeviation")}</p>}
       {SECTIONS.map(({ status, title }) => {
         const rows = props.rows.filter((z) => phaseStatus(z) === status);
         if (rows.length === 0) return null;
         return (
-          <section
-            key={status}
-            aria-labelledby={`care-phases-${status}`}
-            className="flex flex-col gap-3"
-          >
-            <h2 id={`care-phases-${status}`} className="text-base font-semibold">
-              {ui("sectionHeading", { title, count: rows.length })}
-            </h2>
-            <ul className={LIST_CLASSES}>
-              {rows.map((z) => (
-                <Entry
-                  key={z.specimenId}
-                  row={z}
-                  locations={props.locations}
-                  busy={props.busy}
-                  onConfirm={props.onConfirm}
-                />
-              ))}
-            </ul>
+          <section key={status} aria-labelledby={`care-phases-${status}`}>
+            <Stack>
+              <h2 id={`care-phases-${status}`} className="text-base font-semibold">
+                {ui("sectionHeading", { title, count: rows.length })}
+              </h2>
+              <Stack as="ul">
+                {rows.map((z) => (
+                  <Entry
+                    key={z.specimenId}
+                    row={z}
+                    locations={props.locations}
+                    busy={props.busy}
+                    onConfirm={props.onConfirm}
+                  />
+                ))}
+              </Stack>
+            </Stack>
           </section>
         );
       })}
-    </div>
+    </PageSections>
   );
 }
 
@@ -132,22 +131,24 @@ export function PhasesList(props: {
       <EmptySection text={ui("none")} action={{ label: ui("showAll"), to: PLANTS_MODE_ADDRESS }} />
     );
   return (
-    <section aria-labelledby="care-phases-title" className="flex flex-col gap-4">
-      {props.onConfirm && (
-        <Groups
+    <section aria-labelledby="care-phases-title">
+      <Stack>
+        {props.onConfirm && (
+          <Groups
+            rows={props.rows}
+            locations={props.locations}
+            busy={busy}
+            onConfirm={props.onConfirm}
+            groupUndo={props.groupUndo}
+          />
+        )}
+        <Sections
           rows={props.rows}
           locations={props.locations}
           busy={busy}
           onConfirm={props.onConfirm}
-          groupUndo={props.groupUndo}
         />
-      )}
-      <Sections
-        rows={props.rows}
-        locations={props.locations}
-        busy={busy}
-        onConfirm={props.onConfirm}
-      />
+      </Stack>
     </section>
   );
 }

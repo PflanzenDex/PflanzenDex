@@ -1,6 +1,7 @@
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { MATCH_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 
 const t = texts(table);
@@ -18,11 +19,13 @@ export function MatchHelpPage() {
       title={t("deck.helpTitle")}
       back={{ label: t("entry.back", { title: t("match.title") }), to: MATCH_PATH }}
     >
-      <div className="grid gap-2 text-sm">
-        <p className="m-0">{t("deck.askLine", { name: t("deck.friendFallback") })}</p>
-        <p className="m-0">{t("deck.askMore")}</p>
-        <p className="m-0">{t("deck.helpLater")}</p>
-        <p className="m-0">{t("deck.helpDeclined")}</p>
+      <div className="text-sm">
+        <Stack dense>
+          <p className="m-0">{t("deck.askLine", { name: t("deck.friendFallback") })}</p>
+          <p className="m-0">{t("deck.askMore")}</p>
+          <p className="m-0">{t("deck.helpLater")}</p>
+          <p className="m-0">{t("deck.helpDeclined")}</p>
+        </Stack>
       </div>
     </FullView>
   );

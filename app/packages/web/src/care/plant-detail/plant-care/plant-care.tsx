@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import type { TreatmentListRow, TreatmentRow } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -102,7 +103,7 @@ function DoneTreatments(props: { api: string; token: Token; specimenId: string }
             items={rows}
             pageSize={3}
             label={ui("doneLabel")}
-            listClassName="gap-1 text-sm"
+            listClassName="text-sm"
             getKey={(row) => row.id}
             // The reason and the date break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675).
             renderItem={(row) =>
@@ -139,7 +140,7 @@ function PlanTreatment({
     return ok;
   };
   return (
-    <div className="grid gap-2">
+    <Stack dense>
       {planning.message ? <StatusNote>{planning.message}</StatusNote> : null}
       {planning.error ? <RefusalAlert error={planning.error} /> : null}
       {open ? (
@@ -153,13 +154,12 @@ function PlanTreatment({
       <Button
         type="button"
         variant={open ? "plain" : "tinted"}
-        className="self-start"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         {open ? ui("planCancel") : ui("plan")}
       </Button>
-    </div>
+    </Stack>
   );
 }
 
@@ -181,11 +181,11 @@ export function PlantCare(props: {
   return (
     <>
       <GroupedList free label={ui("treatments")} level={2}>
-        <div className="grid gap-2">
+        <Stack dense>
           <OpenTreatmentsOfPlant api={api} token={token} specimen={specimen} />
           <PlanTreatment api={api} token={token} specimen={specimen} />
           <DoneTreatments api={api} token={token} specimenId={specimen.id} />
-        </div>
+        </Stack>
       </GroupedList>
       {props.phase === false ? null : (
         <PhaseOfPlant api={api} token={token} specimenId={specimen.id} />

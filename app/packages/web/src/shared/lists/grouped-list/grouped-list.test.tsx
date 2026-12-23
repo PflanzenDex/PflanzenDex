@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { plain } from "@/shared/testing/plain-text";
 import { OBJECT_GROUP, ROW_GROUP } from "./group-classes";
 import { GroupedList, GroupedRow } from "./grouped-list";
@@ -330,6 +331,39 @@ describe("US-QS-32 the groups of a list carry the card look on their rows (FX-06
     expect(OBJECT_GROUP).toContain("[&>li+li]:before:right-2");
     expect(ROW_GROUP).toContain("[&>li+li]:before:inset-x-4");
     expect(ROW_GROUP).not.toContain("left-[72px]");
+  });
+});
+
+// The list hands the group to `cn`, so what counts is the class attribute in the DOM, not the constant (issue 3146).
+describe("US-QS-15 the rows of a rendered list keep the group look through the class merge (issue 3146)", () => {
+  it.each([
+    ["ROW_GROUP", ROW_GROUP],
+    ["OBJECT_GROUP", OBJECT_GROUP],
+  ])("US-QS-15 %s: the list carries the side border and the forced-colors edge", (_, group) => {
+    render(
+      wrap(
+        <ScrollEntries
+          items={["Profil"]}
+          pageSize={4}
+          label="Konto"
+          listClassName={group}
+          getKey={(item) => item}
+          renderItem={(item) => <GroupedRow bare title={item} />}
+        />,
+      ),
+    );
+    const classes = screen.getByRole("grid").className.split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "[&>li]:border-x",
+        "[&>li]:border-transparent",
+        "[&>li]:forced-colors:border-x-[CanvasText]",
+        "[&>li:first-child]:border-t",
+        "[&>li:last-child]:border-b",
+      ]),
+    );
+    // The merge drops no class of the group.
+    expect(classes).toEqual(expect.arrayContaining(group.split(" ")));
   });
 });
 

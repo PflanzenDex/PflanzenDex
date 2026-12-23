@@ -2,6 +2,7 @@ import { useState, type RefObject } from "react";
 import { localToday, type MeasurementRow } from "@pflanzendex/core";
 import { currentTimeZone, type ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { useSay } from "@/shared/platform/announcer/use-say";
@@ -23,7 +24,7 @@ function ReadingActions(props: {
   onDelete: () => void;
 }) {
   return (
-    <div className="grid gap-3">
+    <Stack>
       <NetworkSlot>
         <Button type="button" variant="tinted" size="touch" onClick={props.onEdit}>
           {t("edit")}
@@ -42,7 +43,7 @@ function ReadingActions(props: {
         </Button>
       </NetworkSlot>
       {props.refusal && <RefusalAlert error={props.refusal} />}
-    </div>
+    </Stack>
   );
 }
 

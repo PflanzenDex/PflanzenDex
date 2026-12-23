@@ -13,6 +13,9 @@ import { DecisionRow } from "@/shared/patterns/elements/swipe-card/decision-row/
 import { overCardSurface } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { LINE_HIT } from "@/shared/feedback/line-hit";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../../../swap.de.json";
 import { cardTitle as title } from "../deck-state";
 const t = texts(table);
@@ -99,14 +102,14 @@ export function Empty(props: { reason?: EmptyReason | null }) {
   const text = EMPTY_TEXT[reason];
   const invite = reason === "no_friends";
   return (
-    <div className="grid gap-3">
+    <Stack>
       <EmptyState
-        className="gap-3 py-6"
+        className="py-6"
         title={text.title}
         description={text.description}
         action={{ label: text.action, href: text.href }}
       />
-      <div className="flex flex-wrap justify-center gap-x-4">
+      <ControlRow justify="center">
         {reason === "no_wishes" && (
           <Button asChild variant="link" size="touch">
             <Link to={PATHS.discover}>{t("match.empty.discover")}</Link>
@@ -122,8 +125,8 @@ export function Empty(props: { reason?: EmptyReason | null }) {
             <Link to={PATHS.friends}>{t("match.empty.inviteFriends")}</Link>
           </Button>
         )}
-      </div>
-    </div>
+      </ControlRow>
+    </Stack>
   );
 }
 /**
@@ -160,7 +163,7 @@ export function UndoButton(props: {
       <Button
         variant="plain"
         size="sm"
-        className="-my-3 px-2 align-middle font-semibold"
+        className={cn(LINE_HIT, "px-2 align-middle font-semibold")}
         onClick={props.onClick}
       >
         {t("match.undo")}

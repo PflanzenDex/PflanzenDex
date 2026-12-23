@@ -4,6 +4,8 @@ import type { SwapSide } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { PARAM } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { ARCHIVE_LAYER } from "@/collection";
 import table from "../../../swap.de.json";
@@ -33,14 +35,14 @@ function archiveSentence(s: SwapSide): string {
 /** After the handover the giver's plant is in the archive, with a row to it, while it is still archived (US-SOZ-11, US-BES-07). */
 function ArchiveNote({ s }: { s: SwapSide }) {
   return (
-    <div className="grid gap-1">
+    <TextPair>
       <p className="text-sm">
         {s.specimenName
           ? t("handover.archived", { name: s.specimenName })
           : t("handover.archivedUnnamed")}
       </p>
       <Link to={ARCHIVE_ADDRESS}>{t("handover.archiveLink")}</Link>
-    </div>
+    </TextPair>
   );
 }
 
@@ -77,11 +79,11 @@ export function HandoverBox(props: {
       </p>
     );
   return (
-    <div className="grid gap-2">
+    <Stack dense>
       {!recipient && s.type === PLANT_TYPE && <p className="text-sm">{archiveSentence(s)}</p>}
       {recipient && props.markerNeeded && (
         // The field shows only for a recipient who holds the species already: the server says so by its refusal (P-03, issue 2005).
-        <div className="grid gap-1">
+        <Stack dense>
           <label htmlFor={`${id}-marker`} className="text-sm font-semibold">
             {t("handover.markerLabel")}
           </label>
@@ -96,7 +98,7 @@ export function HandoverBox(props: {
           <span id={`${id}-marker-hint`} className="text-sm text-muted-foreground">
             {t("handover.markerHint")}
           </span>
-        </div>
+        </Stack>
       )}
       <div>
         <Button
@@ -109,6 +111,6 @@ export function HandoverBox(props: {
           {t(recipient ? "handover.button.receipt" : "handover.button.handover")}
         </Button>
       </div>
-    </div>
+    </Stack>
   );
 }

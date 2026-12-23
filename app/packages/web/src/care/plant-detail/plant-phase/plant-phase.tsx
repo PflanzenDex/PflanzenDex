@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { LightLocation, PhasesRow } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
@@ -93,38 +94,40 @@ export function PhaseOfPlant(props: { api: string; token: Token; specimenId: str
   );
   return (
     <GroupedList free label={ui("title")} level={2}>
-      <div ref={section} className="grid gap-2">
-        {move.message ? <StatusNote>{move.message}</StatusNote> : null}
-        {move.error ? <RefusalAlert error={move.error} /> : null}
-        {/* Its own key below the prefix of the grouping's key: the grouping reads the list of rows under ["care", "phases"],
-            this part one row; a shared key handed the grouping the wrong shape (US-PHA-01). The prefix still refreshes both. */}
-        <LoadFrame
-          queryKey={["care", "phases", "plant", specimenId]}
-          token={token}
-          load={load}
-          loadingText={ui("loading")}
-          loadingStatus={<Loading text={ui("loading")} />}
-        >
-          {(data: Phase) =>
-            data.row ? (
-              <PhaseRow
-                row={data.row}
-                locations={data.locations}
-                busy={move.running}
-                onConfirm={(ids) =>
-                  void move.confirm(ids, switchedText([data.row as PhasesRow], data.locations))
-                }
-              />
-            ) : (
-              <UnknownPhase
-                onOpen={(button) => {
-                  opener.current = button;
-                  profile.openLayer(button);
-                }}
-              />
-            )
-          }
-        </LoadFrame>
+      <div ref={section}>
+        <Stack dense>
+          {move.message ? <StatusNote>{move.message}</StatusNote> : null}
+          {move.error ? <RefusalAlert error={move.error} /> : null}
+          {/* Its own key below the prefix of the grouping's key: the grouping reads the list of rows under ["care", "phases"],
+              this part one row; a shared key handed the grouping the wrong shape (US-PHA-01). The prefix still refreshes both. */}
+          <LoadFrame
+            queryKey={["care", "phases", "plant", specimenId]}
+            token={token}
+            load={load}
+            loadingText={ui("loading")}
+            loadingStatus={<Loading text={ui("loading")} />}
+          >
+            {(data: Phase) =>
+              data.row ? (
+                <PhaseRow
+                  row={data.row}
+                  locations={data.locations}
+                  busy={move.running}
+                  onConfirm={(ids) =>
+                    void move.confirm(ids, switchedText([data.row as PhasesRow], data.locations))
+                  }
+                />
+              ) : (
+                <UnknownPhase
+                  onOpen={(button) => {
+                    opener.current = button;
+                    profile.openLayer(button);
+                  }}
+                />
+              )
+            }
+          </LoadFrame>
+        </Stack>
       </div>
     </GroupedList>
   );
