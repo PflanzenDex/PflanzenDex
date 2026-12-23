@@ -708,7 +708,9 @@ function judgeSimple(command, ctx, depth) {
   const argv = unwrap(command.words);
   if (argv.length === 0) return;
   const [head, ...args] = argv;
-  if (head.dynamic) return args.forEach((a) => judgeTarget(a, ctx));
+  // `[` and `[[` are commands like `test`, no pattern (issue 3164); with a substitution in the word the name stays unknown.
+  const bracket = (head.value === "[" || head.value === "[[") && head.subst.length === 0;
+  if (head.dynamic && !bracket) return args.forEach((a) => judgeTarget(a, ctx));
   // An alias defined earlier in the text stands for its value (issue 2554): `alias s=sed; s -i ...` judges `sed -i ...`.
   if (programOf(head.value) === "alias") {
     for (const a of args) {
