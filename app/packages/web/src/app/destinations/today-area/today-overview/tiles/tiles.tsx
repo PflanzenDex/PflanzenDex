@@ -9,6 +9,7 @@ import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-pag
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import type { DrawTile, TodayTile } from "../../today-area";
 import table from "./tiles.de.json";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 
 const t = texts(table);
 const plural = plurals(table);
@@ -25,19 +26,11 @@ export type CategoryCount = {
 
 /**
  * The look of a tile that opens a page: the tile radius of 16 px (SG-SHAPE-01), not a pill, so the longest label ("Behandlungen")
- * keeps clear of the rounded edge in a 104 px tile at 360 px (issue 1092). Neutral like every count (US-QS-32, SG-COLOR-01,
+ * keeps clear of the rounded edge also in a tile of 104 px, the narrowest one (issue 1092). Neutral like every count (US-QS-32, SG-COLOR-01,
  * F-0022): the fill of a group of rows and foreground text, no green outline.
  */
 const TILE =
   "h-auto min-h-14 w-full flex-col items-center justify-center gap-0 rounded-tile border-transparent bg-card px-1 py-1 text-center text-foreground hover:bg-muted hover:text-foreground";
-/**
- * The category tiles: three in a row while a tile holds its label (6.5 rem, 104 px at normal text, starting value); at a
- * larger text size the tiles stack, one per row, so no label runs into its neighbour (issue 1019). The `minmax` is a rem
- * value on purpose, so it grows with the text. The page sections of "Heute" put the tiles 24 px below the section above
- * them (SG-SHAPE-07, F-0028); the tiles are 8 px apart, so three stay in a row at 360 px.
- */
-const TILE_GRID = "m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 p-0";
-
 /** The id of the link of a tile: the focus finds it again when Back returns from its page (WCAG 2.4.3). */
 const tileId = (section: TodaySection) => `today-${section}-tile`;
 
@@ -82,7 +75,11 @@ const draw: DrawTile = (n, label, section) => (
   <CategoryTile id={section} label={label} category={{ status: "ready", count: n }} />
 );
 
-/** The tiles of the categories, then the tiles of other modules (issue 1156). */
+/**
+ * The tiles of the categories, then the tiles of other modules (issue 1156). `Columns` sets as many in a row as fit at
+ * 6.5 rem each, 12 px apart: three from a width of 368 px, two at 360 px. At a larger text size they stack, so no label
+ * runs into its neighbour (issue 1019).
+ */
 export function Tiles(props: {
   treatmentFirst: boolean;
   treatments: CategoryCount;
@@ -91,7 +88,7 @@ export function Tiles(props: {
   more?: readonly TodayTile[];
 }) {
   return (
-    <ul className={TILE_GRID} aria-label={t("tiles.label")}>
+    <Columns kind="tiles" as="ul" label={t("tiles.label")}>
       {!props.treatmentFirst && (
         <CategoryTile
           id="treatments"
@@ -106,6 +103,6 @@ export function Tiles(props: {
           {x.tile(draw)}
         </Suspense>
       ))}
-    </ul>
+    </Columns>
   );
 }

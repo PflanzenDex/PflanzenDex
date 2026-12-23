@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
-import { cn } from "@/shared/lib/utils";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../shared/data";
@@ -122,13 +121,9 @@ export type PathNotice = {
  * The line that says a plant is on its way from a bought wish (US-WUN-05, P-10): above the page, and inside the create sheet
  * above its form, where the page behind it cannot be reached. "Verknüpfung abbrechen" drops the link.
  */
-export function WishNote(props: {
-  wish: { title: string };
-  onDrop: () => void;
-  className?: string;
-}) {
+export function WishNote(props: { wish: { title: string }; onDrop: () => void }) {
   return (
-    <div role="status" className={cn("rounded-lg border border-primary p-3", props.className)}>
+    <div role="status" className="rounded-lg border border-primary p-3">
       <Stack dense>
         <p className="m-0">{t("path.note", { title: props.wish.title })}</p>
         <div>
@@ -162,11 +157,11 @@ export function PathNotes(props: {
   }, [text, say]);
   return (
     <>
-      {wish && <WishNote wish={wish} onDrop={onDrop} className="mb-3" />}
+      {wish && <WishNote wish={wish} onDrop={onDrop} />}
       {notice && notice.path === props.pathname && (
         <div
           role={notice.kind === "alert" ? "alert" : "status"}
-          className="mb-3 rounded-lg border border-border p-3"
+          className="rounded-lg border border-border p-3"
         >
           <Stack dense>
             <p>{notice.text}</p>

@@ -64,21 +64,6 @@
       "count": 5
     }
   },
-  "packages/web/src/app/destinations/collection-area/collection-area.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/app/destinations/collection-area/sammlung-header/sammlung-header.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/app/destinations/today-area/today-overview/tiles/tiles.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
   "packages/web/src/app/frame/app-shell/top-banner/top-banner.tsx": {
     "layout/no-hand-set-distance": {
       "count": 2
@@ -240,11 +225,6 @@
     }
   },
   "packages/web/src/today/today-page/today-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/wishlist/actions/actions.tsx": {
     "layout/no-hand-set-distance": {
       "count": 2
     }

@@ -135,15 +135,18 @@ export function SignedInFrame({
           </Suspense>
         </ChunkErrorBoundary>
         <SignedInShell account={account}>
-          <FrameColumn api={api} token={s.token} hint={navState?.hint}>
-            {/* The notes of the wish path bring their own distance to the page. */}
-            <div className="mx-auto w-full max-w-180">
-              {(wishPath.notes.wish || wishPath.notes.notice) && (
+          <FrameColumn
+            api={api}
+            token={s.token}
+            hint={navState?.hint}
+            notes={
+              (wishPath.notes.wish || wishPath.notes.notice) && (
                 <Suspense fallback={null}>
                   <PathNotes {...wishPath.notes} />
                 </Suspense>
-              )}
-            </div>
+              )
+            }
+          >
             {/* While the route table loads, the page skeleton of the start frame stays, so the start is one picture (issue 1876). */}
             <RouteBoundary resetKey={pathname} fallback={<StartPageSkeleton />}>
               <AppRoutes

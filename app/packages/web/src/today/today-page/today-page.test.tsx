@@ -3,7 +3,9 @@ import { cleanup, render as plainRender, screen, waitFor, within } from "@testin
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { TodayList } from "@pflanzendex/core";
 import { TodayPage } from "./today-page";
+import { Below } from "./today-list/today-list";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -338,6 +340,30 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" })).toBeNull();
   });
+
+  it.each([
+    ["without a notice", undefined],
+    ["with a notice", notice],
+  ])(
+    "US-QS-18 · US-QS-15 %s the further tasks stay mounted while the later line comes and goes",
+    (_case, lead) => {
+      const list = (upcoming: number) =>
+        ({ date: "2026-10-03", upcoming, items: FURTHER }) as unknown as TodayList;
+      const tasks = (upcoming: number) => (
+        <MemoryRouter initialEntries={["/today"]}>
+          <Below list={list(upcoming)} {...(lead ? { lead } : {})} />
+        </MemoryRouter>
+      );
+      const view = plainRender(tasks(0));
+      const grid = screen.getByRole("grid", { name: "Weitere Aufgaben" });
+      view.rerender(tasks(2));
+      expect(screen.getByText("2 Termine später")).toBeTruthy();
+      expect(screen.getByRole("grid", { name: "Weitere Aufgaben" })).toBe(grid);
+      view.rerender(tasks(0));
+      expect(screen.queryByText("2 Termine später")).toBeNull();
+      expect(screen.getByRole("grid", { name: "Weitere Aufgaben" })).toBe(grid);
+    },
+  );
 });
 
 describe("US-QS-14 Heute mixes no two secondary styles", () => {
@@ -482,7 +508,9 @@ describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and
       />,
     );
     const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
-    expect(region.parentElement?.className).toContain("gap-6");
+    // The region and the later line are one section of the page: their box is one of the page's sections.
+    const box = region.parentElement?.parentElement;
+    expect(box?.parentElement?.className).toContain("gap-6");
   });
 });
 

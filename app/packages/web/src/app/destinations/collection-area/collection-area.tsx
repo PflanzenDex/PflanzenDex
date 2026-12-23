@@ -95,37 +95,40 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {own ? null : (
-          <AreaHeader
-            view={view}
-            caption={caption}
-            settled={settled}
-            onChoose={choose}
-            actions={actions}
-          />
-        )}
-        <FormFrame form={form}>
-          <Suspense fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}>
-            <ModeBody
-              {...area}
-              view={view}
-              sort={sort}
-              group={group}
-              managing={managing}
-              onCloseManage={() => manage.setOpen(false)}
-              onOpenManage={() => manage.setOpen(true)}
-              host={host}
-              measure={plantForm.measure}
-              measureOpen={measureOpen}
-              openMeasure={plantForm.openMeasure}
-              measureStart={plantForm.measureStart}
-              leaveMeasure={plantForm.leaveMeasure}
-              measureSaved={plantForm.measureSaved}
-              form={form}
-              formPlant={plantForm.formPlant}
-            />
-          </Suspense>
-        </FormFrame>
+        <AreaHeader
+          view={view}
+          caption={caption}
+          settled={settled}
+          onChoose={choose}
+          actions={actions}
+          bare={own}
+          body={
+            <FormFrame form={form}>
+              <Suspense
+                fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}
+              >
+                <ModeBody
+                  {...area}
+                  view={view}
+                  sort={sort}
+                  group={group}
+                  managing={managing}
+                  onCloseManage={() => manage.setOpen(false)}
+                  onOpenManage={() => manage.setOpen(true)}
+                  host={host}
+                  measure={plantForm.measure}
+                  measureOpen={measureOpen}
+                  openMeasure={plantForm.openMeasure}
+                  measureStart={plantForm.measureStart}
+                  leaveMeasure={plantForm.leaveMeasure}
+                  measureSaved={plantForm.measureSaved}
+                  form={form}
+                  formPlant={plantForm.formPlant}
+                />
+              </Suspense>
+            </FormFrame>
+          }
+        />
       </div>
       {view === "plants" && !onPlant && area.addPlant ? (
         <AddPlantLayer {...area} addPlant={area.addPlant} />

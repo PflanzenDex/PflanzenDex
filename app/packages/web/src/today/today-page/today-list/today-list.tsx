@@ -134,13 +134,16 @@ export function Below(props: { list: TodayList; lead?: ReactNode }) {
       {rest.length > 0 ? plural.counted("later.short", list.upcoming) : laterText(list.upcoming)}
     </p>
   );
-  if (!later) return tasks || null;
-  // The count of the later treatments belongs to the tasks: it stands 8 px below them.
+  if (!tasks && !later) return null;
+  // One structure with and without the later line, so a change of its count remounts nothing; the line belongs to the
+  // tasks and stands 8 px below them. A hidden, empty region without that line hides the box, so the page keeps no distance.
   return (
-    <Stack dense>
-      {tasks}
-      {later}
-    </Stack>
+    <div className="min-w-0 has-[>*>section:only-child>:empty]:hidden">
+      <Stack dense>
+        {tasks}
+        {later}
+      </Stack>
+    </div>
   );
 }
 

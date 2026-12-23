@@ -41,6 +41,8 @@ export function FrameColumn(props: {
   token: Token;
   /** The hint a navigation carries to the page, read once. */
   hint: string | undefined;
+  /** The notes of the wish path (US-WUN-05); nothing while no wish is on its way and no outcome stands. */
+  notes: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -55,6 +57,7 @@ export function FrameColumn(props: {
               {props.hint}
             </p>
           )}
+          {props.notes}
         </div>
         <div>{props.children}</div>
       </Stack>

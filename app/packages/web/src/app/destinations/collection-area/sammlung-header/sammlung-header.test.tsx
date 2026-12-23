@@ -56,8 +56,7 @@ describe("US-QS-32 the count line keeps its place while it loads (SG-STATE-02, F
     const reserve = container.querySelector("[data-caption-reserve]");
     expect(reserve?.className).toContain("h-5");
     // The heading row of PageHeader stands right above the controls that hold it (in the content here; in the top bar below lg).
-    const block = reserve?.parentElement?.parentElement;
-    const row = block?.previousElementSibling?.querySelector("[data-page-header]");
+    const row = reserve?.parentElement?.previousElementSibling?.querySelector("[data-page-header]");
     expect(row?.hasAttribute("data-page-header")).toBe(true);
     expect(row?.querySelector("h1")?.textContent).toBe("Sammlung");
   });
@@ -245,5 +244,36 @@ describe("US-QS-32 · #2797 the stuck title row keeps room below it and tells th
     expect(clearance()).toBe("72px");
     act(() => setViewportWidth(360));
     expect(clearance()).toBe("");
+  });
+});
+
+describe("US-QS-15 · SG-SHAPE-07 the body of the shown view stands under the switch", () => {
+  const view = (bare: boolean) => (
+    <SammlungHeader
+      view="plants"
+      options={[{ value: "plants", label: "Pflanzen" }]}
+      onChoose={vi.fn()}
+      caption="3 Pflanzen"
+      body={<div data-testid="body">Liste</div>}
+      bare={bare}
+    />
+  );
+
+  it("US-QS-15 · SG-SHAPE-07 the count, the switch and the body are one column, 8 px apart", () => {
+    render(view(false));
+    const column = screen.getByTestId("body").parentElement;
+    expect(column?.className).toContain("gap-2");
+    expect(column?.firstElementChild?.textContent).toBe("3 Pflanzen");
+  });
+
+  it("US-QS-15 · US-QS-32 a mode with a title area of its own takes the header away and keeps the body mounted", () => {
+    const { rerender } = render(view(false));
+    const body = screen.getByTestId("body");
+    rerender(view(true));
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByText("3 Pflanzen")).toBeNull();
+    expect(screen.getByTestId("body")).toBe(body);
+    rerender(view(false));
+    expect(screen.getByTestId("body")).toBe(body);
   });
 });
