@@ -18,6 +18,7 @@ import {
 } from "../rarity-note/rarity-note";
 import { SourcesRow } from "../sources-row/sources-row";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 const plural = plurals(table);
@@ -80,13 +81,15 @@ export function CollectorDetails({ card: c }: { card: Card }) {
         <p className="m-0 text-sm">{c.summary ?? t("noSummary")}</p>
       </CardSection>
       <CardSection title={t("section.attributes")}>
-        <Facts card={c} />
-        <ThreatenedNote rarity={c.natureRarity} />
-        {c.speciesPoor && (
-          <Badge variant="outline" className="w-fit max-w-full whitespace-normal">
-            {t("poor")}
-          </Badge>
-        )}
+        <Stack>
+          <Facts card={c} />
+          <ThreatenedNote rarity={c.natureRarity} />
+          {c.speciesPoor && (
+            <Badge variant="outline" className="w-fit max-w-full whitespace-normal">
+              {t("poor")}
+            </Badge>
+          )}
+        </Stack>
       </CardSection>
       <SourcesRow card={c} />
     </PageSections>
