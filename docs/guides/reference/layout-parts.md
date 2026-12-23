@@ -29,10 +29,11 @@ A page sets no distance of its own. The layout parts set the distances (US-QS-15
 | Buttons under each other on a phone               | `flex flex-col gap-2 sm:flex-row`                                                     | `<ControlRow stack>`                                                                                                  |
 | Meta line with two distances                      | `flex flex-wrap gap-x-3 gap-y-1`                                                      | `<MetaLine>` (8 px beside, 4 px between lines)                                                                        |
 | Fields in two columns                             | `grid gap-3 sm:grid-cols-2`                                                           | `<Columns kind="fields">`                                                                                             |
-| Card grid                                         | `grid gap-3 sm:grid-cols-2 lg:grid-cols-3`                                            | `<Columns kind="cards">`                                                                                              |
+| Card grid                                         | `grid gap-3 sm:grid-cols-2 lg:grid-cols-3`                                            | `<Columns kind="cards">` (two from 32 rem, three from 48 rem)                                                         |
 | Two short fields at every width                   | `grid grid-cols-2 gap-3`                                                              | `<Columns kind="pair">`                                                                                               |
 | Tiles                                             | `grid grid-cols-[repeat(auto-fit,…)] gap-3`                                           | `<Columns kind="tiles">`                                                                                              |
 | Terms and values                                  | `grid grid-cols-[auto_1fr] gap-x-3`                                                   | `<Columns kind="terms" as="dl">`; for unknown facts that fold, `FactGrid`                                             |
+| Facts of a record, term over value on a phone     | `<dl className="grid gap-3 @min-[24rem]:grid-cols-[auto_1fr]">`, `contents` pairs     | `<Columns kind="facts" as="dl">`, each pair a `<TextPair>`; the text size goes on an element around it                |
 | Small equal cells                                 | `grid grid-cols-6 gap-1`                                                              | `<Columns kind="cells">`                                                                                              |
 | Distance or direction that changes with the width | `gap-3 md:gap-6`                                                                      | one arrangement for all widths: `PageSections` or `Stack`                                                             |
 | Panes side by side                                | `flex gap-6`                                                                          | `<PageSections side>`                                                                                                 |
@@ -43,7 +44,7 @@ A page sets no distance of its own. The layout parts set the distances (US-QS-15
 | Icon and text                                     | `flex items-center gap-2`                                                             | one `<span className="inline-flex items-center gap-2">`                                                               |
 | Class on the children                             | `[&>button]:grow`                                                                     | `className="grow"` on each child                                                                                      |
 
-A child of `Columns` that spans two columns takes `@md:col-span-2`, because the columns follow the width of their box.
+A child of `Columns` that spans two columns takes `@md:col-span-2` (`@lg:col-span-2` in `cards`, which has two columns from 32 rem), because the columns follow the width of their box.
 
 If a case fits no row, report it to the orchestrator. No page sets its own distance.
 

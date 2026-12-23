@@ -6,8 +6,8 @@ import { listReset } from "../part-element";
 const KINDS = {
   // Fields of a form: one column, two from 28rem.
   fields: "grid-cols-1 items-start gap-3 @md:grid-cols-2",
-  // Cards: one column, two from 28rem, three from 48rem.
-  cards: "grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-3",
+  // Cards: one column, two from 32rem (a card in a 28rem sheet would be too narrow for its name), three from 48rem.
+  cards: "grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3",
   // Two short fields, side by side at every width.
   pair: "grid-cols-2 items-start gap-3",
   // As many tiles of 104 px or more as fit.
@@ -17,6 +17,10 @@ const KINDS = {
     "grid-cols-1 gap-x-3 gap-y-1 [overflow-wrap:anywhere] @min-[12rem]:grid-cols-[auto_minmax(0,1fr)]",
   // Equal small cells: six to a line, twelve from 28rem.
   cells: "grid-cols-6 gap-2 @md:grid-cols-12",
+  // Facts of a record, a `dl` whose pairs stand 12px apart: term over value under 24rem (each pair is a `TextPair`), from
+  // 24rem two columns, the label column first; the wrapper of a pair then dissolves.
+  facts:
+    "grid-cols-1 items-baseline gap-3 @min-[24rem]:grid-cols-[auto_minmax(0,1fr)] @min-[24rem]:[&>*]:contents",
 } as const;
 
 /**

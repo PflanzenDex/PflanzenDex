@@ -9,6 +9,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import type { EquipmentFill } from "../../equipment-form/equipment-form";
 import { kindFill } from "../../equipment-form/kind-fill";
 import table from "../../equipment.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -65,30 +66,32 @@ export function NeedsView(props: {
   return (
     // No min-h-0 and no flex-1: the section is as high as its content, so the layer scrolls as a whole and the rows never fall
     // under the recommendations at 200 % text (issues 2272, 1940, F-0144).
-    <section aria-label={t("needs.title")} className="flex min-w-0 flex-col gap-3">
-      {needs.length === 0 && props.unknown ? (
-        <EmptySection
-          text={t("needs.unknown")}
-          action={{
-            label: t("needs.unknown.action"),
-            onClick: (event) => props.fill(kindFill(""), event.currentTarget),
-          }}
-        />
-      ) : needs.length === 0 ? (
-        <p className="m-0 text-muted-foreground">{t("needs.none")}</p>
-      ) : (
-        <ScrollEntries
-          items={needs}
-          pageSize={NEEDS_PER_PART}
-          label={t("needs.title")}
-          // The list is the content of its layer, which scrolls (issue 2418): it is as high as its rows, so the recommendations
-          // start below the last row. No size containment: it would make the list 0 px high and the rows would run over the
-          // recommendations (issue 2535). The rows never shrink below their content: the list gives every row `shrink-0`.
-          listClassName={ROW_GROUP}
-          getKey={(n) => n.id}
-          renderItem={(n) => <NeedRow need={n} fill={props.fill} />}
-        />
-      )}
+    <section aria-label={t("needs.title")} className="min-w-0">
+      <Stack>
+        {needs.length === 0 && props.unknown ? (
+          <EmptySection
+            text={t("needs.unknown")}
+            action={{
+              label: t("needs.unknown.action"),
+              onClick: (event) => props.fill(kindFill(""), event.currentTarget),
+            }}
+          />
+        ) : needs.length === 0 ? (
+          <p className="m-0 text-muted-foreground">{t("needs.none")}</p>
+        ) : (
+          <ScrollEntries
+            items={needs}
+            pageSize={NEEDS_PER_PART}
+            label={t("needs.title")}
+            // The list is the content of its layer, which scrolls (issue 2418): it is as high as its rows, so the recommendations
+            // start below the last row. No size containment: it would make the list 0 px high and the rows would run over the
+            // recommendations (issue 2535). The rows never shrink below their content: the list gives every row `shrink-0`.
+            listClassName={ROW_GROUP}
+            getKey={(n) => n.id}
+            renderItem={(n) => <NeedRow need={n} fill={props.fill} />}
+          />
+        )}
+      </Stack>
     </section>
   );
 }

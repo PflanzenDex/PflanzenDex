@@ -7,6 +7,7 @@ import { FormMoreFields } from "@/shared/ui/form.more-fields";
 import { useServerRefusal } from "@/shared/ui/form.server-refusal";
 import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OPTIONAL_FIELDS, OptionalFields, RequiredFields, ZoneField } from "./fields/fields";
@@ -83,28 +84,32 @@ export function EquipmentForm(props: {
   });
   // No heading here: the layer "Neues Equipment" already names the form (US-QS-24, issue 1032).
   return (
-    <section aria-label={t(edit ? "form.editLabel" : "form.label")} className="flex flex-col gap-3">
-      <FormNotices
-        message={refused ? null : props.message}
-        alertText={alertText}
-        alertRef={alertRef}
-        onDismiss={props.error?.dismiss}
-      />
-      <Form {...form}>
-        <FormRoot id={formId} onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-          <RequiredFields control={form.control} lockedType={edit !== undefined} />
-          {edit?.status ? <StatusField control={form.control} /> : null}
-          <ZoneField control={form.control} zones={props.zones} />
-          <PotFields control={form.control} />
-          <FormMoreFields control={form.control} names={OPTIONAL_FIELDS}>
-            <OptionalFields control={form.control} />
-          </FormMoreFields>
-          {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04, issue 1941). */}
-          <FormBar formId={formId} pending={pending} pendingText={t("form.saving")}>
-            {t("form.save")}
-          </FormBar>
-        </FormRoot>
-      </Form>
+    <section aria-label={t(edit ? "form.editLabel" : "form.label")}>
+      <Stack>
+        <FormNotices
+          message={refused ? null : props.message}
+          alertText={alertText}
+          alertRef={alertRef}
+          onDismiss={props.error?.dismiss}
+        />
+        <Form {...form}>
+          <FormRoot id={formId} onSubmit={submit} className="max-w-xl">
+            <Stack>
+              <RequiredFields control={form.control} lockedType={edit !== undefined} />
+              {edit?.status ? <StatusField control={form.control} /> : null}
+              <ZoneField control={form.control} zones={props.zones} />
+              <PotFields control={form.control} />
+              <FormMoreFields control={form.control} names={OPTIONAL_FIELDS}>
+                <OptionalFields control={form.control} />
+              </FormMoreFields>
+              {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04, issue 1941). */}
+              <FormBar formId={formId} pending={pending} pendingText={t("form.saving")}>
+                {t("form.save")}
+              </FormBar>
+            </Stack>
+          </FormRoot>
+        </Form>
+      </Stack>
     </section>
   );
 }

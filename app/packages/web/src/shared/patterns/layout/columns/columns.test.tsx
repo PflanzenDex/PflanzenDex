@@ -18,7 +18,7 @@ const gridOf = (props: Omit<ComponentProps<typeof Columns>, "children">) => {
 describe("US-QS-15 · SG-SHAPE-07 parts in columns", () => {
   it.each([
     ["fields", "grid min-w-0 grid-cols-1 items-start gap-3 @md:grid-cols-2"],
-    ["cards", "grid min-w-0 grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-3"],
+    ["cards", "grid min-w-0 grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3"],
     ["pair", "grid min-w-0 grid-cols-2 items-start gap-3"],
     ["tiles", "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-3"],
     [
@@ -26,6 +26,10 @@ describe("US-QS-15 · SG-SHAPE-07 parts in columns", () => {
       "grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 [overflow-wrap:anywhere] @min-[12rem]:grid-cols-[auto_minmax(0,1fr)]",
     ],
     ["cells", "grid min-w-0 grid-cols-6 gap-2 @md:grid-cols-12"],
+    [
+      "facts",
+      "grid min-w-0 grid-cols-1 items-baseline gap-3 @min-[24rem]:grid-cols-[auto_minmax(0,1fr)] @min-[24rem]:[&>*]:contents",
+    ],
   ] as const)("US-QS-15 · kind %s", (kind, classes) => {
     expect(gridOf({ kind }).className).toBe(classes);
   });
