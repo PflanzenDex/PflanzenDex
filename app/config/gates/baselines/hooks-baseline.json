@@ -49,64 +49,9 @@
       "count": 1
     }
   },
-  "packages/web/src/monitoring/inbox/inbox.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/monitoring/inbox/inbox.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/monitoring/reminders-section/reminders-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/monitoring/settings/pause-rows/pause-rows.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/monitoring/settings/settings-form/settings-form.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/monitoring/settings/settings-form/settings-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/monitoring/settings/settings-form/time-fields/time-fields.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 7
-    }
-  },
-  "packages/web/src/monitoring/settings/subscriptions/subscriptions.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/monitoring/settings/subscriptions/subscriptions.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
   "packages/web/src/monitoring/watering/water-action/water-action.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1
-    }
-  },
-  "packages/web/src/monitoring/watering/watering-list/watering-list.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/monitoring/watering/watering-list/watering-list.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
     }
   },
   "packages/web/src/today/today-page/today-page.tsx": {
