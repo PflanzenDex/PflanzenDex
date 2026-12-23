@@ -35,9 +35,9 @@ const card = (extra: Partial<Card> = {}): Card => ({
 });
 
 /** A card in a column of a given width, as in the row of the layer "Sammlerkarten". */
-function Column({ width, data }: { width: number; data: Card }) {
+function Column({ width, data }: { width: string; data: Card }) {
   return (
-    <div style={{ width }}>
+    <div className={width}>
       <CollectorCard card={data} />
     </div>
   );
@@ -87,7 +87,7 @@ export const CaughtWithoutPhoto: Story = {
 export const NarrowCards: Story = {
   render: (args) => (
     <div className="flex flex-col items-start gap-4">
-      {[300, 180, 140].map((width) => (
+      {["w-75", "w-45", "w-35"].map((width) => (
         <Column key={width} width={width} data={args.card} />
       ))}
     </div>
