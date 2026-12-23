@@ -15,10 +15,22 @@ import { LayerNotice } from "../operator-page/layer-notice/layer-notice";
 import { OPERATOR_KEY, type Actions, type Token } from "../operator-page/operator-actions";
 import type { OperatorUndo } from "../operator-page/use-operator-undo";
 import table from "./operator-numbers.de.json";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
+
+/** One figure: its term over its value, beside it from 24 rem (`Columns kind="facts"`). */
+function Figure(props: { term: string; value: number | string }) {
+  return (
+    <TextPair>
+      <dt className="text-sm text-muted-foreground sm:text-base">{props.term}</dt>
+      <dd className="m-0 font-semibold [overflow-wrap:anywhere]">{props.value}</dd>
+    </TextPair>
+  );
+}
 
 /**
  * The figures of the operator (US-ACC-05, P-05): the accounts, the active ones and the costs, each once. No content of any
@@ -28,24 +40,15 @@ function Figures(props: { overview: OperatorOverview }) {
   const o = props.overview;
   return (
     <Stack>
-      <div className="@container">
-        <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1 @lg:grid-cols-[auto_1fr]">
-          <dt className="text-sm text-muted-foreground sm:text-base">{t("accounts")}</dt>
-          <dd className="m-0 mb-2 font-semibold @lg:mb-0">{o.accounts}</dd>
-          <dt className="text-sm text-muted-foreground sm:text-base">
-            {keepTogether(t("active", { days: o.activeWindowDays }))}
-          </dt>
-          <dd className="m-0 mb-2 font-semibold @lg:mb-0">{o.activeAccounts}</dd>
-          <dt className="text-sm text-muted-foreground sm:text-base">{t("cost")}</dt>
-          <dd className="m-0 mb-2 font-semibold [overflow-wrap:anywhere] @lg:mb-0">
-            {costText(o.cost)}
-          </dd>
-          <dt className="text-sm text-muted-foreground sm:text-base">{t("perUser")}</dt>
-          <dd className="m-0 font-semibold [overflow-wrap:anywhere]">
-            {costPerUserText(o.costPerUser)}
-          </dd>
-        </dl>
-      </div>
+      <Columns kind="facts" as="dl">
+        <Figure term={t("accounts")} value={o.accounts} />
+        <Figure
+          term={keepTogether(t("active", { days: o.activeWindowDays }))}
+          value={o.activeAccounts}
+        />
+        <Figure term={t("cost")} value={costText(o.cost)} />
+        <Figure term={t("perUser")} value={costPerUserText(o.costPerUser)} />
+      </Columns>
       <p className="text-sm text-muted-foreground">{t("note")}</p>
     </Stack>
   );

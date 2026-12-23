@@ -1,9 +1,4 @@
 {
-  "packages/web/src/account/operator/operator-numbers/operator-numbers.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 5
-    }
-  },
   "packages/web/src/account/settings-page/groups/profile-saver.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
