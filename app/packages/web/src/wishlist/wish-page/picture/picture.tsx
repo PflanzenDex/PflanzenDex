@@ -7,6 +7,7 @@ import { usePhotoViewer } from "@/shared/patterns/display/photo-viewer/photo-vie
 import { useStoredPhoto, type PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { OutsideLinkText } from "@/shared/patterns/elements/outside-link-text/outside-link-text";
 import { isPlainHttps } from "../../schemas";
 import { SourceCredit } from "../source-credit/source-credit";
 import { LargePicture } from "./large-picture/large-picture";
@@ -66,7 +67,7 @@ export function StoredPicture(props: { c: Candidate; access: PhotoAccess; source
         aria-haspopup="dialog"
         aria-label={t("picture.open", { title: c.title })}
         onClick={viewer.show}
-        className={cn(PICTURE_BOX, "block p-0")}
+        className={cn(PICTURE_BOX, "block overflow-hidden p-0")}
       >
         <img
           src={state}
@@ -113,7 +114,7 @@ export function Picture(props: {
           referrerPolicy="no-referrer"
           className="inline-flex min-h-[44px] items-center p-3 text-center text-primary underline decoration-2 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {t("picture.external")}
+          <OutsideLinkText text={t("picture.external")} />
         </a>
       </span>
       <figcaption>

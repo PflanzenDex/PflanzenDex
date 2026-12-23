@@ -30,6 +30,15 @@ describe("US-QS-32 · SG-PHOTO-04 the text of a link to an outside page", () => 
     expect(last.lastElementChild?.tagName.toLowerCase()).toBe("svg");
   });
 
+  it("US-QS-32 a long last word wraps inside itself, only its end stays with the icon", () => {
+    const host = "bilder.ein-sehr-langer-name-einer-gaertnerei.example.org";
+    const anchor = link(host);
+    expect(anchor.textContent).toBe(host);
+    const end = anchor.querySelector("svg")?.parentElement as HTMLElement;
+    expect(end.textContent).toBe(".org");
+    expect(end.className).toContain("whitespace-nowrap");
+  });
+
   it("US-QS-32 a single word carries the icon too", () => {
     const anchor = link("GBIF");
     expect((anchor.querySelector("svg")?.parentElement as HTMLElement).textContent).toBe("GBIF");
