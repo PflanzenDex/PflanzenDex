@@ -1,6 +1,0 @@
-{
-  "title": "Gruppen als Abschnitte mit Anzahl",
-  "line": "Gruppierte Listen (Standorte, Pflegephasen, Familien, Erfolge, Neues von Freunden) zeigen jetzt jede Gruppe als Abschnitt mit Überschrift und Anzahl; die Knöpfe oben springen nur zur Gruppe. Offene Behandlungen stehen unter „Überfällig“, „Heute“ und „Später“. Im Pokédex springt ab mehr als 100 Arten, nach Name sortiert, ein Streifen mit den Buchstaben A bis Z zum Anfang des Buchstabens.",
-  "area": "Überall",
-  "kind": "feature"
-}

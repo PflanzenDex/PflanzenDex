@@ -1,0 +1,6 @@
+{
+  "title": "Konto nur mit E-Mail-Adresse",
+  "line": "Beim Anlegen eines Kontos fragt die Seite nur noch nach der E-Mail-Adresse.",
+  "area": "Konto",
+  "kind": "fix"
+}
