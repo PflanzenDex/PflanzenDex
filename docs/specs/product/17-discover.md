@@ -240,7 +240,9 @@ As a **plant keeper** I want to see my last catalog searches under the empty sea
 
 Context: issue #2444, SG-SEARCH-04. A search history is personal data (P-05), so the list stays on the device. The search itself still sends the typed query to the server, as before; only the list of recent searches stays local.
 
-Acceptance criteria (owner decisions, 2026-12-14, issue #2444, except where marked):
+Release R3 (owner decision, 2026-12-23); it ships with v0.4.0 already.
+
+Acceptance criteria (owner decisions, 2026-12-14 and 2026-12-23, issue #2444, except where marked):
 
 - Given a typed query in the catalog search, when I open a hit from it, then the app saves the query as the newest entry. When I leave the search without opening a hit, or open a species while the field is empty, then the app saves nothing.
 - Given 5 saved queries, when the app saves a sixth, then it drops the oldest. The list shows the newest entry first.
@@ -252,15 +254,14 @@ Acceptance criteria (owner decisions, 2026-12-14, issue #2444, except where mark
 - Given the list, then each row has its own control that removes the entry, with a target of at least 44 × 44 px and an accessible name that names the query. The list also offers "Alle löschen".
 - Given I choose "Alle löschen", then all entries go, and the undo offer stands for 8 s (P-10). When I choose "Rückgängig" in that time, then all entries return in their previous order.
 - Given I remove one row, then the same undo offer stands for 8 s, also when it was the last entry. "Rückgängig" returns the entry to its previous position (lead, to confirm).
-- Given an undo offer, then it stands in the place of the removed entries as "<result> · Rückgängig" (SG-FEED-01, SG-FEED-03), not as a toast (lead, to confirm).
-- Given the catalog page, the plant search of the introduction and the species search of the wish form, then these rules hold in each of them, and all three share one list per account. In a picker, choosing a hit counts as opening it (lead, to confirm).
+- Given an undo offer, then it stands in the place of the removed entries as "<result> · Rückgängig" (SG-FEED-01, SG-FEED-03), not as a toast.
+- Given the catalog page, the plant search of the introduction and the species search of the wish form, then these rules hold in each of them, and all three share one list per account, at most five entries, newest first (owner decision, 2026-12-23). In a picker, choosing a hit counts as opening it (lead, to confirm).
 - Given saved queries, then they exist on this device only, stored under the account. The app never sends the list to the server, to friends or to the AI interface (P-05), so another device of the same account does not show it.
 - Given two accounts use the same device, when one of them is signed in, then the list shows only the queries of that account (P-04).
-- Given saved queries, when I sign out, then the app deletes the list of that account from the device. After the next sign-in the list is empty.
+- Given saved queries, when I sign out, then the app deletes the list of that account from the device, together with any list that another account's ended session left there (lead, to confirm). After the next sign-in the list is empty.
 - Given saved queries, when I confirm "Konto in 7 Tagen löschen" and the server accepts the request (US-ACC-04), then the app deletes the list from this device at once. I stay signed in during the 7 days, so this does not depend on the sign-out. "Löschung zurücknehmen" does not bring the list back (lead, to confirm).
 - Given I confirm "Konto in 7 Tagen löschen", when the request fails, then the list stays (lead, to confirm).
-
-Assumption, decided by the lead (to confirm): a session that ends without a sign-out on this device (it expires, or the keeper is signed out from another device) keeps the list, because the owner decision names sign-out and account deletion. The list is stored under the account, so another account on the device never sees it.
+- Given a session that ends without a tap on sign-out on this device (it expires, or the keeper is signed out from another device), then the list stays on the device and shows again only for the same account (owner decision, 2026-12-23).
 
 ## Data model
 
