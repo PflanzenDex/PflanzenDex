@@ -38,7 +38,6 @@ export function SensorCard(props: {
   return (
     <li className="min-w-0 rounded-lg border border-border p-3">
       <ChangeLine
-        className="gap-y-2"
         result={result}
         subject={ui("sensors.undoSubject", { name: s.name })}
         busy={props.busy}

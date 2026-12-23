@@ -10,6 +10,7 @@ import { LampRow } from "./lamp-row/lamp-row";
 import type { LampActions } from "./lamp-row/lamp-row.actions";
 import { useRowActions } from "./lamp-row/use-row-actions";
 import { ZoneSection, type Fill } from "./zone-section/zone-section";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const ui = texts(table);
 
@@ -35,7 +36,7 @@ export function ZonesView(props: {
   if (sections.zones.length === 0 && sections.unassigned.length === 0) return null;
   const hasLamp = sections.unassigned.length > 0 || sections.zones.some((z) => z.lamps.length > 0);
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageSections>
       {sections.unassigned.length > 0 ? (
         <GroupedList free level={2} label={ui("zones.unassignedTitle")}>
           <p className="text-sm text-muted-foreground">{ui("zones.unassigned")}</p>
@@ -70,6 +71,6 @@ export function ZonesView(props: {
           onLimit={props.lightActions.onLimit}
         />
       ) : null}
-    </div>
+    </PageSections>
   );
 }

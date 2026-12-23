@@ -15,6 +15,9 @@ import {
 import type { PlacedLamp } from "../lamp-sections";
 import type { LampRowActions } from "./lamp-row.actions";
 import { LampControls } from "./lamp-controls/lamp-controls";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const ui = texts(table);
 
@@ -43,28 +46,32 @@ export function LampRow(props: {
       <details className="min-w-0" open={light?.check ? true : undefined}>
         <DisclosureSummary className="rounded-none px-4 py-3 focus-visible:ring-inset">
           {/* The text wraps in its own block, so the chevron keeps the first line at 200 % text (SG-ICON-01). */}
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-base [overflow-wrap:anywhere]">{lamp.name}</span>
-              {lamp.status === DEFECTIVE_STATUS ? (
-                <Badge variant="warning">{STATUS_LABELS.defective}</Badge>
-              ) : null}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {metaParts(powerLine(light?.powerW ?? null))}
-            </span>
+          <span className="min-w-0 flex-1">
+            <TextPair as="span">
+              <MetaLine as="span">
+                <span className="text-base [overflow-wrap:anywhere]">{lamp.name}</span>
+                {lamp.status === DEFECTIVE_STATUS ? (
+                  <Badge variant="warning">{STATUS_LABELS.defective}</Badge>
+                ) : null}
+              </MetaLine>
+              <span className="text-sm text-muted-foreground">
+                {metaParts(powerLine(light?.powerW ?? null))}
+              </span>
+            </TextPair>
           </span>
         </DisclosureSummary>
-        <div className="flex flex-col gap-3 px-4 pb-3 pt-1">
-          <CheckAlert check={light?.check ?? null} />
-          <LampValues lamp={light} zoned={props.zoneId !== ""} />
-          <LampControls
-            lamp={lamp}
-            zoneId={props.zoneId}
-            zones={props.zones}
-            actions={props.actions}
-          />
-          {light ? <LampLightBody lamp={light} actions={props.lightActions} /> : null}
+        <div className="px-4 pb-3 pt-1">
+          <Stack>
+            <CheckAlert check={light?.check ?? null} />
+            <LampValues lamp={light} zoned={props.zoneId !== ""} />
+            <LampControls
+              lamp={lamp}
+              zoneId={props.zoneId}
+              zones={props.zones}
+              actions={props.actions}
+            />
+            {light ? <LampLightBody lamp={light} actions={props.lightActions} /> : null}
+          </Stack>
         </div>
       </details>
     </li>

@@ -8,6 +8,7 @@ import { dateText, keepTogether, onDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import table from "../equipment.de.json";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 
 const t = texts(table);
 
@@ -43,18 +44,20 @@ export function LampValues({ lamp, zoned }: { lamp: LampLight | undefined; zoned
     ? `${t("light.measuredOn", { lux: lux(last.lux), date: onDate(last.measuredOn, today) })}${detail.length ? ` (${detail.join(", ")})` : ""}`
     : t("light.unknown");
   return (
-    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm tabular-nums">
-      <dt>{t("light.maker")}</dt>
-      <dd className="m-0">{maker === null ? t("light.unknown") : lux(maker)}</dd>
-      <dt>{t("light.measured")}</dt>
-      <dd className="m-0">{measured}</dd>
-      {zone || (!lamp && zoned) ? (
-        <>
-          <dt>{t("light.ceiling")}</dt>
-          <dd className="m-0">{zone ? lux(zone.luxCeiling) : t("light.unknown")}</dd>
-        </>
-      ) : null}
-    </dl>
+    <div className="text-sm tabular-nums">
+      <Columns kind="terms" as="dl">
+        <dt>{t("light.maker")}</dt>
+        <dd className="m-0">{maker === null ? t("light.unknown") : lux(maker)}</dd>
+        <dt>{t("light.measured")}</dt>
+        <dd className="m-0">{measured}</dd>
+        {zone || (!lamp && zoned) ? (
+          <>
+            <dt>{t("light.ceiling")}</dt>
+            <dd className="m-0">{zone ? lux(zone.luxCeiling) : t("light.unknown")}</dd>
+          </>
+        ) : null}
+      </Columns>
+    </div>
   );
 }
 
@@ -65,7 +68,7 @@ function History({ lamp }: { lamp: LampLight }) {
       <DisclosureSummary>
         {t("light.history", { count: lamp.measurements.length })}
       </DisclosureSummary>
-      <ul className="m-0 mt-1 list-none p-0">
+      <ul className="m-0 list-none p-0">
         {lamp.measurements.map((m) => (
           <li key={m.id}>
             {t("light.historyEntry", { date: dateText(m.measuredOn), lux: lux(m.lux) })}
@@ -104,15 +107,13 @@ export function LampLightBody({ lamp, actions }: { lamp: LampLight; actions: Lam
       />
       <details>
         <DisclosureSummary className="text-sm">{t("light.dataChange")}</DisclosureSummary>
-        <div className="mt-2">
-          <DataForm
-            lampName={lamp.name}
-            powerW={lamp.powerW}
-            luxStatement={lamp.manufacturerLux}
-            busy={actions.busy}
-            onSend={(data) => actions.onData(lamp, data)}
-          />
-        </div>
+        <DataForm
+          lampName={lamp.name}
+          powerW={lamp.powerW}
+          luxStatement={lamp.manufacturerLux}
+          busy={actions.busy}
+          onSend={(data) => actions.onData(lamp, data)}
+        />
       </details>
     </>
   );
