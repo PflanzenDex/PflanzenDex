@@ -18,7 +18,7 @@ const actionBlocks = (features?: Record<string, boolean>) => {
   return [...row.children].map((block) => (block.getAttribute("class") ?? "").split(/\s+/));
 };
 
-describe("US-WUN-02 · #3139 the loading picture of the restock card is as tall as the loaded one", () => {
+describe("US-WUN-02 · #3139 the loading picture of the restock card has the actions of the loaded one", () => {
   it("US-WUN-02 #3139 its actions stand in one row at 360 px, as the loaded card's do, not one under the other", () => {
     const blocks = actionBlocks();
     expect(blocks).toHaveLength(2);

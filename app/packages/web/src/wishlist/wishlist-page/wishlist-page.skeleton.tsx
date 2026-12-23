@@ -8,7 +8,8 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 /**
  * The restock card of the loaded page ("Nachschub", F-0162): its title, two lines of text and its row of actions, 48 px
  * high. The second action is "Entdecken", which goes while the function "discover" is off (US-ONB-09); the height of the
- * card is the same either way (issue 3139).
+ * card is the same either way (issue 3139). Two lines of text is the card of several short zones; with one short zone it
+ * has one line, which the loading picture cannot know before the list arrives.
  */
 function NachschubSkeleton() {
   const discover = useFeature("discover");
