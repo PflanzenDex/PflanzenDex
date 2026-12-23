@@ -1,4 +1,5 @@
 import type { LeafLogView, LeafRow as Leaf } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -32,7 +33,7 @@ export function LeafList(props: {
   if (view.count === 0 && rows.length === 0) return <EmptySection text={t("empty.line")} />;
   const held = new Set(removal.undo.held.map((h) => h.key));
   return (
-    <div className="grid gap-3">
+    <Stack>
       {view.count === 0 ? (
         <p className="text-muted-foreground">{t("empty.line")}</p>
       ) : (
@@ -62,6 +63,6 @@ export function LeafList(props: {
           />
         )}
       />
-    </div>
+    </Stack>
   );
 }

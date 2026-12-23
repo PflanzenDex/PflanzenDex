@@ -1,5 +1,6 @@
 import { type Control } from "react-hook-form";
 import { MEASUREMENT_LIMITS } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Form, FormRoot } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { DateField } from "@/shared/ui/input.date-field";
@@ -90,14 +91,9 @@ export function MeasureForm(props: FormProps) {
     useMeasureForm(props);
   return (
     <Form {...form}>
-      <FormRoot
-        id={FORM_ID}
-        aria-label={t("form")}
-        onSubmit={submit}
-        className="flex max-w-xl flex-col gap-3"
-      >
+      <FormRoot id={FORM_ID} aria-label={t("form")} onSubmit={submit} className="max-w-xl">
         {/* The bar is the top bar of the sheet that holds the form (US-QS-32, SG-SHEET-04). */}
-        <>
+        <Stack>
           <Fields
             control={form.control}
             unit={props.unit}
@@ -119,7 +115,7 @@ export function MeasureForm(props: FormProps) {
             saving={form.formState.isSubmitting}
             photoStatus={props.photoStatus ?? null}
           />
-        </>
+        </Stack>
       </FormRoot>
     </Form>
   );
