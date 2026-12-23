@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LINE_HIT } from "@/shared/feedback/line-hit";
@@ -36,16 +37,18 @@ function Notice(props: { text: string; slot: HTMLElement | null; onClose: () => 
   }, [announce, text, shown]);
   if (!slot) return null;
   return createPortal(
-    <section aria-label={ui("label")} className="flex flex-wrap items-center gap-x-2 text-sm">
-      <p className="m-0 font-semibold">{text}</p>
-      <Link to={accountAddress("achievements")} className="underline">
-        {ui("toOverview")}
-      </Link>
-      {/* The button keeps its 44 px hit area; the margin keeps its row one text line high, also at 200 % text, where the
-          row wraps and a margin in rem would run it under the link above (issue 2466). */}
-      <Button variant="plain" size="sm" className={LINE_HIT} onClick={props.onClose}>
-        {ui("close")}
-      </Button>
+    <section aria-label={ui("label")} className="text-sm">
+      <MetaLine>
+        <p className="m-0 font-semibold">{text}</p>
+        <Link to={accountAddress("achievements")} className="underline">
+          {ui("toOverview")}
+        </Link>
+        {/* The button keeps its 44 px hit area; the margin keeps its row one text line high, also at 200 % text, where the
+            row wraps and a margin in rem would run it under the link above (issue 2466). */}
+        <Button variant="plain" size="sm" className={LINE_HIT} onClick={props.onClose}>
+          {ui("close")}
+        </Button>
+      </MetaLine>
     </section>,
     slot,
   );

@@ -127,56 +127,6 @@
       "count": 3
     }
   },
-  "packages/web/src/achievements/anniversaries/anniversaries.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/achievements/anniversaries/anniversary-tile/anniversary-tile.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/achievements/calm-mode/calm-mode.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/achievements/care-rhythm/care-rhythm.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/achievements/care-rhythm/rhythm-pauses/rhythm-pauses.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 9
-    }
-  },
-  "packages/web/src/achievements/news-banner/news-banner.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/achievements/overview/overview.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/achievements/overview/state-section/state-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/achievements/year-in-review/year-in-review.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/achievements/year-in-review/year-in-review.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 6
-    }
-  },
   "packages/web/src/ai/ai-section/ai-section.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1

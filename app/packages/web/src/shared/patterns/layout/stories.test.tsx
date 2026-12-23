@@ -5,7 +5,9 @@ import preview from "../../../../.storybook/preview";
 import * as section from "@/shared/patterns/elements/section-label/section/section.stories";
 import { unmountStoryRuns } from "@/shared/testing/story-teardown/story-teardown";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import * as columns from "./columns/columns.stories";
 import * as controlRow from "./control-row/control-row.stories";
+import * as metaLine from "./meta-line/meta-line.stories";
 import * as pageSections from "./page-sections/page-sections.stories";
 import * as stack from "./stack/stack.stories";
 import * as textPair from "./text-pair/text-pair.stories";
@@ -20,6 +22,8 @@ const catalog = {
   Stack: composeStories(stack),
   ControlRow: composeStories(controlRow),
   TextPair: composeStories(textPair),
+  MetaLine: composeStories(metaLine),
+  Columns: composeStories(columns),
 };
 
 beforeAll(() => setViewportWidth(360));

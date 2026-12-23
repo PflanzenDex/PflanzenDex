@@ -27,4 +27,45 @@ describe("US-QS-15 · SG-SHAPE-07 the two lines of a text pair", () => {
     render(passed);
     expect(screen.getByText("Zone").parentElement?.className).not.toContain("gap-9");
   });
+
+  it("US-QS-15 · as a list takes no browser margin or marker and has its name", () => {
+    render(
+      <TextPair as="ul" label="Angaben">
+        <li>3 Arten</li>
+      </TextPair>,
+    );
+    expect(screen.getByRole("list", { name: "Angaben" }).className).toBe(
+      "flex min-w-0 flex-col gap-1 m-0 list-none p-0",
+    );
+  });
+
+  it.each(["span", "ol"] as const)("US-QS-15 · renders as %s when asked", (as) => {
+    render(
+      <TextPair as={as}>
+        <li>Wert</li>
+      </TextPair>,
+    );
+    expect(screen.getByText("Wert").parentElement?.tagName).toBe(as.toUpperCase());
+  });
+
+  it("US-QS-15 · as a figure keeps the caption a child of the figure, with no browser margin", () => {
+    const { container } = render(
+      <TextPair as="figure">
+        <img src="data:," alt="Foto" />
+        <figcaption>Erstes Foto</figcaption>
+      </TextPair>,
+    );
+    const figure = container.querySelector("figure") as HTMLElement;
+    expect(screen.getByText("Erstes Foto").parentElement).toBe(figure);
+    expect(figure.className).toBe("flex min-w-0 flex-col gap-1 m-0");
+  });
+
+  it("US-QS-15 · places its lines at the start or in the middle with `align`", () => {
+    render(
+      <TextPair align="center">
+        <p>Zone 2</p>
+      </TextPair>,
+    );
+    expect(screen.getByText("Zone 2").parentElement?.className).toContain("items-center");
+  });
 });

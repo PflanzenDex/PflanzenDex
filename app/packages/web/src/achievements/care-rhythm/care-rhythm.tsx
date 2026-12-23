@@ -1,6 +1,9 @@
 import { useCallback } from "react";
 import { Check, CircleDot, Clock, Minus, type LucideIcon } from "lucide-react";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useRequest } from "../../shared/data";
@@ -62,10 +65,7 @@ function RhythmText(props: {
 function RhythmWeeks(props: { weeks: readonly { start: string; state: RhythmWeekState }[] }) {
   return (
     <>
-      <ol
-        aria-label={ui("weeks.label")}
-        className="m-0 grid list-none grid-cols-6 gap-1 p-0 @md:grid-cols-12"
-      >
+      <Columns kind="cells" as="ol" label={ui("weeks.label")}>
         {props.weeks.map((w) => {
           const { icon: Icon, word } = WEEK[w.state];
           return (
@@ -78,17 +78,19 @@ function RhythmWeeks(props: { weeks: readonly { start: string; state: RhythmWeek
             </li>
           );
         })}
-      </ol>
-      <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {LEGEND.map((state) => {
-          const { icon: Icon, word } = WEEK[state];
-          return (
-            <span key={state} className="inline-flex items-center gap-1">
-              <Icon aria-hidden="true" className="size-4 shrink-0" />
-              {word}
-            </span>
-          );
-        })}
+      </Columns>
+      <p className="m-0 text-sm text-muted-foreground">
+        <MetaLine as="span">
+          {LEGEND.map((state) => {
+            const { icon: Icon, word } = WEEK[state];
+            return (
+              <span key={state} className="inline-flex items-center gap-1">
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                {word}
+              </span>
+            );
+          })}
+        </MetaLine>
       </p>
     </>
   );
@@ -116,7 +118,7 @@ export function CareRhythmSection(props: { api: string; token: Token }) {
           !v.hasTasks ? ui("rhythm.none") : ui("rhythm.current", { weeks: weeks(v.currentRun) })
         }
       >
-        <div className="@container flex min-w-0 flex-col gap-3">
+        <Stack>
           <RhythmText
             hasTasks={v.hasTasks}
             currentRun={v.currentRun}
@@ -124,7 +126,7 @@ export function CareRhythmSection(props: { api: string; token: Token }) {
             openTasks={v.openTasks}
           />
           <RhythmWeeks weeks={v.weeks} />
-        </div>
+        </Stack>
       </LayerPart>
       <LayerPart id="pause" title={ui("pause.heading")} value={ui("pause.value")}>
         <RhythmPauses api={api} token={token} pauses={v.pauses ?? []} />

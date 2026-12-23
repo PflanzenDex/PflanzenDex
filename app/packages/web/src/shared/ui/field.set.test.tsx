@@ -59,7 +59,7 @@ describe("US-QS-09 · FieldSet and FieldLegend name a group of controls", () => 
     const group = screen.getByRole("group", { name: "Erinnerungen aussetzen" });
     const legend = group.querySelector("legend");
     expect(legend?.className).toContain("sr-only");
-    expect(legend?.className).not.toContain("mb-1.5");
+    expect(legend?.className).not.toContain("mb-2");
     expect(legend?.className).not.toContain("text-base");
   });
 
@@ -80,6 +80,19 @@ describe("US-QS-09 · FieldSet and FieldLegend name a group of controls", () => 
     expect(screen.getByText("Klein").className).toContain("text-sm");
   });
 
+  it.each(["legend", "label"] as const)(
+    "US-QS-15 · SG-FORM-01 the fields of a set stand 12 px apart and 8 px below the %s legend",
+    (variant) => {
+      render(
+        <FieldSet>
+          <FieldLegend variant={variant}>Pflanzen</FieldLegend>
+        </FieldSet>,
+      );
+      expect(screen.getByRole("group").className.split(" ")).toContain("gap-3");
+      expect(screen.getByText("Pflanzen").className.split(" ")).toContain("mb-2");
+    },
+  );
+
   it("US-QS-09 a fieldset can shrink inside a flex row (min-w-0) and caller classes win over the defaults", () => {
     render(
       <FieldSet className="gap-0 rounded-lg border-2" data-testid="set">
@@ -89,11 +102,11 @@ describe("US-QS-09 · FieldSet and FieldLegend name a group of controls", () => 
     const set = screen.getByTestId("set");
     expect(set.className).toContain("min-w-0");
     expect(set.className).toContain("gap-0");
-    expect(set.className).not.toContain("gap-4");
+    expect(set.className).not.toContain("gap-3");
     expect(set.className).toContain("border-2");
     const legend = screen.getByText("Pflanzen");
     expect(legend.className).toContain("mb-0");
-    expect(legend.className).not.toContain("mb-1.5");
+    expect(legend.className).not.toContain("mb-2");
     expect(legend.className).toContain("font-semibold");
     expect(legend.className).not.toContain("font-medium");
     expect(legend.className).toContain("text-xl");
