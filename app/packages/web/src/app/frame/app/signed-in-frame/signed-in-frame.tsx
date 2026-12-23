@@ -2,7 +2,7 @@ import { Suspense, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Species } from "@pflanzendex/core";
 import { apiUrl, type State, type useSession } from "@/account";
-import { useFeature } from "@/shared/data";
+import { AccountIdProvider, useFeature } from "@/shared/data";
 import {
   ChunkErrorBoundary,
   RouteBoundary,
@@ -106,18 +106,20 @@ function SignedInShell({ account, children }: { account: SignedInAccount; childr
   const friends = useUnlocks().entries.find((e) => e.id === FRIENDS_UNLOCK);
   const social = useFeature("social");
   return (
-    <AppShell
-      titleOf={viewTitle}
-      shortcutMode={account.keyboardShortcuts}
-      items={navItems({
-        reviewer: account.reviewer === true,
-        operator: account.operator === true,
-        social,
-        locks: friends && isShownLocked(friends) ? { friends: lockMark(friends) } : {},
-      })}
-    >
-      {children}
-    </AppShell>
+    <AccountIdProvider account={account.id}>
+      <AppShell
+        titleOf={viewTitle}
+        shortcutMode={account.keyboardShortcuts}
+        items={navItems({
+          reviewer: account.reviewer === true,
+          operator: account.operator === true,
+          social,
+          locks: friends && isShownLocked(friends) ? { friends: lockMark(friends) } : {},
+        })}
+      >
+        {children}
+      </AppShell>
+    </AccountIdProvider>
   );
 }
 
