@@ -125,6 +125,9 @@ type Setup = {
   anniversaries?: unknown;
   /** The plants of the watering plan, due or later (US-MON-05, US-QS-26). */
   due?: unknown[];
+  /** The active plants of the account; a test may change it while the page runs. One without it. */
+  plants?: number;
+  countStatus?: number;
 };
 
 const SPECIMENS = [{ id: "s-a", name: "Aloe", status: "plant" }];
@@ -231,7 +234,10 @@ function fakeServer(setup: Setup = {}) {
           }),
         "/watering/plan": () => response(200, { rows: setup.due ?? [] }),
         "/treatments/done": () => response(200, { treatments: [] }),
-        "/specimens/count": () => response(200, { count: 1, archived: 0 }),
+        "/specimens/count": () =>
+          setup.countStatus
+            ? response(setup.countStatus, { error: { code: "server.error", text: "x" } })
+            : response(200, { count: setup.plants ?? 1, archived: 0 }),
         "/onboarding/hints": () => response(200, { hint: null, guideEnded: false }),
         "/specimens": () => response(200, { specimens: setup.specimens ?? SPECIMENS }),
         "/specimens/cards": () => response(200, pageOf(setup.cards ?? setup.specimens ?? CARDS)),
@@ -490,6 +496,74 @@ describe("US-QS-18 Heute fits one screen", () => {
 
   it("US-QS-18 · F-0103 an address with nothing to show opens its page with the empty state, not Heute", async () => {
     fakeServer({ treatments: [], hints: [] });
+    show("/today/hints");
+    const region = within(await page("Fehlt noch"));
+    expect(await region.findByRole("heading", { name: "Nichts fehlt" })).toBeTruthy();
+    expect(address()).toBe("/today/hints");
+  });
+
+  /** Buttons of the test for Back of the browser and for the typed address. */
+  function Browser() {
+    const navigate = useNavigate();
+    return (
+      <>
+        <button type="button" onClick={() => void navigate(-1)}>
+          Browser zurück
+        </button>
+        <button type="button" onClick={() => void navigate("/today/hints")}>
+          Adresse eingeben
+        </button>
+      </>
+    );
+  }
+  const showFromCollection = () =>
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/collection", "/today/hints"]} initialIndex={1}>
+          {area()}
+          <Address />
+          <Browser />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+
+  it("US-QS-18 · issue 3080 without a plant the address /today/hints returns to Heute and takes its place in the history", async () => {
+    fakeServer({ treatments: [], hints: [], plants: 0 });
+    const user = userEvent.setup();
+    showFromCollection();
+    await waitFor(() => expect(address()).toBe("/today"));
+    expect(screen.queryByRole("heading", { name: "Nichts fehlt" })).toBeNull();
+    // Back skips the replaced address, so it does not loop back into the redirect.
+    await user.click(screen.getByRole("button", { name: "Browser zurück" }));
+    expect(address()).toBe("/collection");
+  });
+
+  it("US-QS-18 · issue 3080 a plant saved after a return is counted on the next visit, not the earlier zero", async () => {
+    const setup: Setup = { treatments: [], hints: [], plants: 0 };
+    fakeServer(setup);
+    const user = userEvent.setup();
+    showFromCollection();
+    await waitFor(() => expect(address()).toBe("/today"));
+    setup.plants = 1;
+    await user.click(screen.getByRole("button", { name: "Adresse eingeben" }));
+    expect(await screen.findByRole("heading", { name: "Nichts fehlt" })).toBeTruthy();
+    expect(address()).toBe("/today/hints");
+  });
+
+  it("US-QS-18 · issue 3080 while the plants are counted the page loads: it does not say „Nichts fehlt“ and does not return", async () => {
+    fakeServer({ treatments: [], hints: [], plants: 0 });
+    const release = holdPath("/specimens/count");
+    show("/today/hints");
+    const region = within(await page("Fehlt noch"));
+    await waitFor(() => expect(loadingStatuses()).not.toHaveLength(0));
+    expect(region.queryByRole("heading", { name: "Nichts fehlt" })).toBeNull();
+    expect(address()).toBe("/today/hints");
+    release();
+    await waitFor(() => expect(address()).toBe("/today"));
+  });
+
+  it("US-QS-18 · issue 3080 · P-10 an unknown number of plants keeps the page with its empty state", async () => {
+    fakeServer({ treatments: [], hints: [], plants: 0, countStatus: 500 });
     show("/today/hints");
     const region = within(await page("Fehlt noch"));
     expect(await region.findByRole("heading", { name: "Nichts fehlt" })).toBeTruthy();
