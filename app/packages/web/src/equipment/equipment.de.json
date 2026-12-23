@@ -37,7 +37,7 @@
   "light.measured": "Gemessen",
   "light.ceiling": "Obergrenze der Zone",
   "light.unknown": "unbekannt",
-  "light.measuredOn": "{lux} am {date}",
+  "light.measuredOn": "{lux} {date}",
   "light.distance": "Abstand {cm} cm",
   "light.history": "Alle Messungen ({count})",
   "light.historyEntry": "{date}: {lux}",

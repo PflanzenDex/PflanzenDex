@@ -184,7 +184,7 @@ describe("US-QS-32 segmented control with four choices (the Sammlung switch)", (
 });
 
 describe("US-QS-32 segmented control while an action runs (busy)", () => {
-  it("US-QS-32 a locked group keeps the chosen segment pressed and disables every segment", () => {
+  const locked = (onChange: () => void) =>
     render(
       <SegmentedControl
         label="Vorrat"
@@ -193,15 +193,35 @@ describe("US-QS-32 segmented control while an action runs (busy)", () => {
           { value: "b", label: "Leer" },
         ]}
         value="a"
-        onChange={() => undefined}
+        onChange={onChange}
         disabled
       />,
     );
+
+  it("US-QS-32 a locked group keeps the chosen segment pressed and locks every segment", () => {
+    locked(() => undefined);
     expect(screen.getByRole("button", { name: "Vorhanden" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    for (const choice of screen.getAllByRole("button"))
-      expect((choice as HTMLButtonElement).disabled).toBe(true);
+    for (const choice of screen.getAllByRole("button")) {
+      expect(choice.getAttribute("aria-disabled")).toBe("true");
+      expect(choice.className).toContain("aria-disabled:cursor-not-allowed");
+    }
+  });
+
+  it("US-QS-15 · F-0094 a locked segment stays focusable, not disabled, and Enter or Space chooses nothing (issue 3130)", async () => {
+    const onChange = vi.fn();
+    locked(onChange);
+    const user = userEvent.setup();
+    const empty = screen.getByRole("button", { name: "Leer" }) as HTMLButtonElement;
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(empty);
+    expect(empty.disabled).toBe(false);
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(empty);
   });
 });
 

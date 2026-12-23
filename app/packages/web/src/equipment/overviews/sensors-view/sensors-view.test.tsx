@@ -372,3 +372,20 @@ describe("US-QS-32 · SG-BASE-01 the row stays focusable while an assignment sav
     expect(onTarget).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("US-QS-15 the focus of 'Rückgängig' of a sensor goes back to its row (issue 3130)", () => {
+  it("US-QS-15 Enter on the undo puts the focus on the sensor's row, not nowhere", async () => {
+    const a = saved();
+    render(<SensorsView view={view()} actions={a} />);
+    await pick("Aloe");
+    await waitFor(() => expect(document.activeElement).toBe(row()));
+    const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
+    const user = userEvent.setup();
+    await user.tab();
+    expect(document.activeElement).toBe(undo);
+    await user.keyboard("{Enter}");
+    expect(noUndo()).toBeNull();
+    expect(document.activeElement).toBe(row());
+    expect(a.onTarget).toHaveBeenCalledTimes(2);
+  });
+});

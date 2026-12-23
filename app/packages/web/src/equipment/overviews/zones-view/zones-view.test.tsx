@@ -8,7 +8,10 @@ import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { ZonesView } from "./zones-view";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const view: ZoneEquipmentView = {
   zones: [
@@ -22,7 +25,11 @@ const view: ZoneEquipmentView = {
   ],
   unassigned: [],
 };
-const actions = () => ({ busy: false, onZone: vi.fn(), onStatus: vi.fn(async () => true) });
+const actions = () => ({
+  busy: false,
+  onZone: vi.fn(async () => true),
+  onStatus: vi.fn(async () => true),
+});
 const lightActions = () => ({
   busy: false,
   onMeasure: vi.fn(async () => true),
@@ -161,10 +168,13 @@ describe("US-QS-32 · issue 1939 · F-0151 each lamp stands once, under the zone
       },
       measurements: [],
     });
+    // A date of up to 7 days back reads relative (SG-FMT-01), so the day of the run is fixed.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
     render(<Sheet light={{ limit: null, lamps: [measured] }} />);
     const row = screen.getByText("Growbox").closest("li") as HTMLElement;
     expect(plain(row.textContent)).toContain(
-      "Gemessen6.000 lx am 2026-10-01 (Abstand 30 cm, Luxmeter)",
+      "Gemessen6.000 lx am 01.10.2026 (Abstand 30 cm, Luxmeter)",
     );
   });
 

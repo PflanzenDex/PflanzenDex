@@ -11,6 +11,8 @@ interface Before<V> {
 /** The held change of one item: the count that replays the highlight, and the undo. */
 export interface ChangeResult {
   readonly n: number;
+  /** The value from before, when it is a text: the choice of the control that carries it gets the focus back (US-QS-15). */
+  readonly before?: string | undefined;
   readonly onUndo: () => void;
 }
 
@@ -50,6 +52,7 @@ export function useChangeUndo<V>() {
     if (!entry) return null;
     return {
       n: entry.item.n,
+      before: typeof entry.item.value === "string" ? entry.item.value : undefined,
       onUndo: () => {
         release(key);
         void revert(entry.item.value).then((saved) => {

@@ -4,10 +4,12 @@ import { EQUIPMENT_STATUSES, zoneLabel } from "@pflanzendex/core";
 import { Select } from "@/shared/ui/select";
 import { ChangeLine } from "@/shared/feedback/change-line/change-line";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { BUSY_LOOK } from "@/shared/lib/utils";
 import { STATUS_LABELS } from "../../../../labels";
 import type { EquipmentStatus } from "../../../../equipment-api";
 import table from "../../../../equipment.de.json";
 import type { LampRowActions } from "../lamp-row.actions";
+import { useMovedFocus } from "../use-row-actions";
 
 const ui = texts(table);
 
@@ -15,7 +17,8 @@ const ui = texts(table);
  * The two controls of a lamp, its state and its zone (US-EQU-02). One column below 480 px, so the state and the zone never
  * share a row too narrow for their text (issue 1960). After a saved state "Rückgängig" shows at the end of the row of
  * "Zustand", in its column, for the undo window (`ChangeLine`, SG-FEED-03, US-QS-32); nothing is reserved under the controls
- * (SG-SHAPE-09). The label is tied to the select by its `id`, so the button is not inside it.
+ * (SG-SHAPE-09). The label is tied to the select by its `id`, so the button is not inside it. While a write runs both
+ * selects are `aria-disabled` and ignore a choice, so they keep the focus (F-0094, US-QS-15).
  */
 export function LampControls(props: {
   lamp: Lamp;
@@ -25,6 +28,7 @@ export function LampControls(props: {
 }) {
   const { lamp, zoneId, zones, actions } = props;
   const stateId = useId();
+  const zoneSelect = useMovedFocus(actions.takeMoved, lamp.id, zoneId);
   return (
     <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
       <ChangeLine
@@ -37,8 +41,11 @@ export function LampControls(props: {
         <Select
           id={stateId}
           value={lamp.status}
-          disabled={actions.busy}
-          onChange={(e) => actions.onStatus(lamp, e.target.value as EquipmentStatus)}
+          aria-disabled={actions.busy || undefined}
+          className={BUSY_LOOK}
+          onChange={(e) => {
+            if (!actions.busy) actions.onStatus(lamp, e.target.value as EquipmentStatus);
+          }}
         >
           {EQUIPMENT_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -50,9 +57,13 @@ export function LampControls(props: {
       <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
         {ui("lamp.zone")}
         <Select
+          ref={zoneSelect}
           value={zoneId}
-          disabled={actions.busy}
-          onChange={(e) => e.target.value && actions.onZone(lamp, e.target.value)}
+          aria-disabled={actions.busy || undefined}
+          className={BUSY_LOOK}
+          onChange={(e) => {
+            if (!actions.busy && e.target.value) actions.onZone(lamp, e.target.value);
+          }}
         >
           {zoneId === "" ? <option value="">{ui("zone.missing")}</option> : null}
           {zones.map((z) => (

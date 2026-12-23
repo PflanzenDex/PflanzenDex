@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { EQUIPMENT_SHARE_FRIENDS } from "@pflanzendex/core";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { entityKey, useWriteAction, type KeyScope, type WriteSend } from "../../../shared/data";
+import { entityKey, useWriteAction } from "../../../shared/data";
 import { setEquipmentStatus, setLampZone, type EquipmentStatus } from "../../equipment-api";
 import table from "../../equipment.de.json";
 import {
@@ -14,6 +14,7 @@ import {
 } from "../../upkeep-api";
 import type { SensorActions } from "../../overviews/sensors-view/sensors-view";
 import { lightWrites } from "./light-writes";
+import { answered, saved, type Hushed, type Write } from "./write-result";
 import type { MaintenanceActions } from "../parts/maintenance/maintenance";
 import type { SupplyActions } from "../parts/supply/supply";
 import { setEquipmentSharing } from "../parts/sharing/sharing-api";
@@ -25,46 +26,19 @@ type Token = () => Promise<string | undefined>;
 
 type LampRef = { id: string; name: string };
 
-type Write = ReturnType<typeof useWriteAction>;
-
 /**
- * Runs a write that the view of its row says itself, and resolves with whether the server saved it: the row shows the
- * result with its undo and the live region says it once, so the write stays quiet (`hushed`, US-QS-32, SG-FEED-02). A
- * refusal shows as the alert of the layer (P-10).
- */
-async function saved(
-  write: Write,
-  hushed: Hushed,
-  change: { send: WriteSend; success: string; scope: KeyScope },
-): Promise<boolean> {
-  let ok = false;
-  await hushed(() =>
-    write.run(
-      async (t, opts) => {
-        const r = await change.send(t, opts);
-        ok = r.ok;
-        return r;
-      },
-      change.success,
-      change.scope,
-    ),
-  );
-  return ok;
-}
-
-/**
- * The writes on a lamp (US-EQU-02): move it to another zone, set its state. The state resolves with whether it was saved;
- * its row shows the result with "Rückgängig" (`ZonesView`, US-QS-32, SG-FEED-03). The undo is the same write with the earlier state.
+ * The writes on a lamp (US-EQU-02): move it to another zone, set its state. Both resolve with whether they were saved;
+ * for the state its row shows the result with "Rückgängig" (`ZonesView`, US-QS-32, SG-FEED-03). The undo is the same write with the earlier state.
  */
 function zoneWrites(api: string, write: Write, hushed: Hushed) {
   return {
     busy: write.running,
     onZone: (lamp: LampRef, lightZoneId: string) =>
-      void write.run(
-        (t, opts) => setLampZone(api, t, { id: lamp.id, lightZoneId }, opts),
-        ui("writes.lampMoved", { name: lamp.name }),
-        entityKey("lamp", lamp.id, `zone:${lightZoneId}`),
-      ),
+      answered(write, {
+        send: (t, opts) => setLampZone(api, t, { id: lamp.id, lightZoneId }, opts),
+        success: ui("writes.lampMoved", { name: lamp.name }),
+        scope: entityKey("lamp", lamp.id, `zone:${lightZoneId}`),
+      }),
     onStatus: (lamp: LampRef, status: EquipmentStatus) =>
       saved(write, hushed, {
         send: (t, opts) => setEquipmentStatus(api, t, { id: lamp.id, status }, opts),
@@ -156,9 +130,6 @@ function sharingWrites(
       ),
   };
 }
-
-/** Runs a change whose row says its result itself: the live region stays silent for the write, so it is heard once. */
-type Hushed = (run: () => Promise<void>) => Promise<void>;
 
 /**
  * The writes on a lamp and its device, one state for all of them (P-10). The result of a write is said to the live region,

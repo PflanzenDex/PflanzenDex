@@ -1,3 +1,4 @@
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { useChangeUndo } from "@/shared/feedback/change-line/use-change-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { STATUS_LABELS } from "../../../labels";
@@ -14,9 +15,23 @@ const ui = texts(table);
  */
 export function useRowActions(actions: LampActions): LampRowActions {
   const changes = useChangeUndo<EquipmentStatus>();
+  const moved = useRef<{ lampId: string; zoneId: string } | null>(null);
+  const takeMoved = useCallback((lampId: string, zoneId: string) => {
+    if (moved.current?.lampId !== lampId || moved.current.zoneId !== zoneId) return false;
+    moved.current = null;
+    return true;
+  }, []);
   return {
     busy: actions.busy,
-    onZone: actions.onZone,
+    takeMoved,
+    onZone: (lamp, lightZoneId) => {
+      const move = { lampId: lamp.id, zoneId: lightZoneId };
+      moved.current = move;
+      void actions.onZone(lamp, lightZoneId).then((saved) => {
+        // A refused move leaves the lamp where it is: no later reload may open its row and take the focus (US-QS-15).
+        if (!saved && moved.current === move) moved.current = null;
+      });
+    },
     onStatus: (lamp, status) =>
       void (async () => {
         const before = lamp.status;
@@ -31,4 +46,27 @@ export function useRowActions(actions: LampActions): LampRowActions {
         ui("lamp.stateUndone", { name: lamp.name }),
       ),
   };
+}
+
+/**
+ * A lamp that moved to another zone stands in another section after the reload, so its row is a new one (issue 3130): the
+ * zone select that had the focus is gone with the old row. The new row opens and gives its zone select the focus, unless the
+ * keeper put the focus elsewhere meanwhile (US-QS-15, WCAG 2.4.3).
+ */
+export function useMovedFocus(
+  takeMoved: LampRowActions["takeMoved"],
+  lampId: string,
+  zoneId: string,
+) {
+  const select = useRef<HTMLSelectElement>(null);
+  useLayoutEffect(() => {
+    const node = select.current;
+    if (!node || !takeMoved(lampId, zoneId)) return;
+    // The body and the sheet hold the zone select's place; any other element was chosen by the keeper.
+    if (document.activeElement && !document.activeElement.contains(node)) return;
+    const row = node.closest("details");
+    if (row) row.open = true;
+    node.focus();
+  }, [takeMoved, lampId, zoneId]);
+  return select;
 }
