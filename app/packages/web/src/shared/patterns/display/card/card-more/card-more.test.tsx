@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CardMore, CardSection, MoreButton } from "./card-more";
@@ -97,6 +98,34 @@ describe("US-QS-32 · US-QS-15 the Mehr button of a two-level card", () => {
     const title = await screen.findByRole("heading", { name: "Schwiegermutterzunge", level: 2 });
     expect(title.className).toContain("break-words");
   });
+});
+
+/** A sibling whose layout effect taps the Mehr button: the tap lands in the mount turn of the card, before its passive effects. */
+function TapInMountTurn() {
+  useLayoutEffect(() => {
+    document.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')?.click();
+  }, []);
+  return null;
+}
+
+describe("US-QS-15 · F7 a tap in the mount turn of the card", () => {
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-15 · F7 a tap that lands in the mount turn shows the details (%s)",
+    async (_kind, width) => {
+      setViewportWidth(width);
+      render(
+        <>
+          {example()}
+          <TapInMountTurn />
+        </>,
+      );
+      const sheet = await screen.findByRole("dialog", { name: "Monstera deliciosa" });
+      expect(await within(sheet).findByText("Ein Aronstabgewächs.")).toBeTruthy();
+    },
+  );
 });
 
 describe("US-QS-15 · SG-SHEET-03 the Mehr button alone, for a card inside a sheet", () => {

@@ -50,11 +50,6 @@ const sections = (
   </>
 );
 
-// A click in the same turn as the first paint comes before the modal's mount effect, which then drops the content the click
-// has just asked for. No keeper is that fast; a play that looks at the content waits two frames first.
-const painted = () =>
-  new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-
 export const Default: Story = { args: { children: sections } };
 
 // The button is named "Mehr: {name}", opens a sheet titled with the card name at 3/4 of the visible window (a window of
@@ -70,7 +65,6 @@ export const OpensAtThreeQuarters: Story = {
       opener.getAttribute("aria-label") === "Mehr: Monstera deliciosa",
       "the button is named Mehr: and the card name",
     );
-    await painted();
     const layer = await openLayer(canvasElement);
     check(
       layer.getAttribute("aria-labelledby") !== null &&
