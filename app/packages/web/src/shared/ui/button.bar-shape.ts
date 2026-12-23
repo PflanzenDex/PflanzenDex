@@ -6,9 +6,8 @@
  * The `page-bar:` variant is defined in `styles/tokens.css`.
  */
 const FILLED = ["default", "secondary", "tinted", "destructive"] as const;
-// Top and bottom by name: the reduced class merge of `cn` reads `border-y-4` as a colour and would drop it.
 const BAR_SHAPE =
-  "page-bar:border-t-4 page-bar:border-b-4 page-bar:border-transparent page-bar:bg-clip-padding page-bar:py-0 " +
+  "page-bar:border-y-4 page-bar:border-transparent page-bar:bg-clip-padding page-bar:py-0 " +
   "page-bar:focus-visible:[box-shadow:inset_0_0_0_2px_var(--ring),inset_0_0_0_4px_var(--background)]";
 
 export const barShapeVariants = [
