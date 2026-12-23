@@ -412,16 +412,6 @@
       "count": 1
     }
   },
-  "packages/web/src/catalog/review/review-case/case-decided/case-decided.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/catalog/review/review-case/case-sections/case-sections.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
   "packages/web/src/collection/archived/archive-reason-select/archive-reason-select.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1

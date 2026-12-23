@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { ReviewEntry, Species } from "@pflanzendex/core";
 import { cn } from "@/shared/lib/utils";
-import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { PageSubject } from "@/shared/patterns/navigation/page-header/page-header";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -15,15 +17,26 @@ import table from "./case-sections.de.json";
 
 const t = texts(table);
 
-/** One row of the values of a case: its label above the value, which keeps its line breaks and breaks a long word (US-BES-10). */
+/** The card around the facts of a case: the surface of a grouped list, the pairs 12 px apart (SG-SHAPE-07, issue 3121). */
+export function FactCard({ children }: { children: ReactNode }) {
+  return (
+    <div className={cn(GROUP, "px-4 py-3 text-sm")}>
+      <Columns kind="facts" as="dl">
+        {children}
+      </Columns>
+    </div>
+  );
+}
+
+/** A term in the secondary colour and its value in Body (SG-LIST-12); `FactCard` sets the arrangement. */
 export function ValueRow(props: { label: string; children: ReactNode }) {
   return (
-    <div className={cn(HAIRLINE, "flex min-w-0 flex-col gap-0.5 px-4 py-3")}>
-      <dt className="text-sm text-muted-foreground">{props.label}</dt>
+    <TextPair>
+      <dt className="text-muted-foreground">{props.label}</dt>
       <dd className="m-0 whitespace-pre-line text-base [overflow-wrap:anywhere]">
         {props.children}
       </dd>
-    </div>
+    </TextPair>
   );
 }
 
@@ -36,13 +49,13 @@ function FieldSectionView(props: { species: Species; section: FieldSection; labe
   if (rows.length === 0) return null;
   return (
     <GroupedList label={props.label} free>
-      <dl className={GROUP}>
+      <FactCard>
         {rows.map(({ row, value }) => (
           <ValueRow key={row.id} label={row.label}>
             {value}
           </ValueRow>
         ))}
-      </dl>
+      </FactCard>
     </GroupedList>
   );
 }

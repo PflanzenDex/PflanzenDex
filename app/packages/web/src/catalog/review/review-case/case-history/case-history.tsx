@@ -1,11 +1,10 @@
 import type { Reproposal } from "@pflanzendex/core";
-import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FIELD_LABELS, FIELD_ROWS, rowValue } from "../../../shared/proposal-fields";
 import { REASON_LABEL } from "../../../shared/rejection-reason/rejection-reason";
 import { dayOf } from "../../review-text";
-import { ValueRow } from "../case-sections/case-sections";
+import { FactCard, ValueRow } from "../case-sections/case-sections";
 import table from "./case-history.de.json";
 
 const t = texts(table);
@@ -28,7 +27,7 @@ function HistoryEntry(props: { entry: Reproposal; title: string }) {
   const { entry } = props;
   return (
     <GroupedList label={props.title} free>
-      <dl className={GROUP}>
+      <FactCard>
         <ValueRow label={t("label.again")}>{dayOf(entry.decidedAt)}</ValueRow>
         <ValueRow label={REASON_LABEL}>{entry.reason}</ValueRow>
         {previousRows(entry.previous).map((row) => (
@@ -36,7 +35,7 @@ function HistoryEntry(props: { entry: Reproposal; title: string }) {
             {row.value}
           </ValueRow>
         ))}
-      </dl>
+      </FactCard>
     </GroupedList>
   );
 }

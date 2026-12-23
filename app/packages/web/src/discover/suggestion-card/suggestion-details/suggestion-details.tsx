@@ -3,6 +3,7 @@ import { WikipediaSource } from "@/pokedex";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AttributeSources, attributeRows } from "../attribute-view/attribute-view";
 import table from "../../discover.de.json";
@@ -41,15 +42,13 @@ function Description({ s }: { s: Suggestion }) {
 function Attributes({ s }: { s: Suggestion }) {
   return (
     <div className="text-sm">
-      <Columns kind="terms" as="dl">
-        {attributeRows(s.attributes).flatMap(([name, value]) => [
-          <dt key={`${name}-t`} className="text-muted-foreground">
-            {name}
-          </dt>,
-          <dd key={`${name}-d`} className="m-0">
-            {value}
-          </dd>,
-        ])}
+      <Columns kind="facts" as="dl">
+        {attributeRows(s.attributes).map(([name, value]) => (
+          <TextPair key={name}>
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd className="m-0 text-base">{value}</dd>
+          </TextPair>
+        ))}
       </Columns>
     </div>
   );
