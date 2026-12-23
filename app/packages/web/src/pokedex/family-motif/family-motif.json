@@ -1,0 +1,29 @@
+{
+  "fallback": "sprout",
+  "families": {
+    "Cactaceae": "cactus",
+    "Araceae": "arum",
+    "Vitaceae": "tendril-leaf",
+    "Passifloraceae": "tendril-leaf",
+    "Convolvulaceae": "tendril-leaf",
+    "Orchidaceae": "orchid",
+    "Crassulaceae": "rosette",
+    "Asphodelaceae": "rosette",
+    "Amaryllidaceae": "bulb-flower",
+    "Liliaceae": "bulb-flower",
+    "Asparagaceae": "sword-leaves",
+    "Iridaceae": "sword-leaves",
+    "Arecaceae": "palm",
+    "Aspleniaceae": "fern",
+    "Blechnaceae": "fern",
+    "Cyatheaceae": "fern",
+    "Davalliaceae": "fern",
+    "Dicksoniaceae": "fern",
+    "Dryopteridaceae": "fern",
+    "Lomariopsidaceae": "fern",
+    "Nephrolepidaceae": "fern",
+    "Polypodiaceae": "fern",
+    "Pteridaceae": "fern",
+    "Bromeliaceae": "bromeliad"
+  }
+}

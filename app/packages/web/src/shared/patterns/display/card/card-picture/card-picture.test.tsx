@@ -145,3 +145,25 @@ describe("US-QS-32 · SG-PHOTO-03 the credit sits directly under the picture, in
     expect(container.querySelector("figcaption")).toBeNull();
   });
 });
+
+describe("US-POK-01 · SG-PHOTO-02 a card can say what stands in for a missing or failed picture", () => {
+  const stand = <span data-testid="stand">Silhouette</span>;
+  const boxOf = (container: HTMLElement) =>
+    container.querySelector("figure")?.firstElementChild as HTMLElement;
+
+  it("US-POK-01 without an address the stand-in of the caller takes the place of the sprout", () => {
+    const { container } = render(<CardPicture src={null} alt="Bild" placeholder={stand} />);
+    expect(boxOf(container).contains(screen.getByTestId("stand"))).toBe(true);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("US-POK-01 a picture that fails to load shows the same stand-in", () => {
+    const { container } = render(
+      <CardPicture src="https://example.org/broken.jpg" alt="Bild" placeholder={stand} />,
+    );
+    expect(screen.queryByTestId("stand")).toBeNull();
+    fireEvent.error(screen.getByRole("img", { name: "Bild" }));
+    expect(boxOf(container).contains(screen.getByTestId("stand"))).toBe(true);
+    expect(container.querySelector("img")).toBeNull();
+  });
+});

@@ -12,13 +12,14 @@ const SHORT_PHONE_CAP =
 
 /**
  * The picture of a card (US-QS-32, SG-PHOTO-01 to SG-PHOTO-03): a 4:3 box whose room is reserved before the picture comes,
- * the picture covers the box, and a missing or failed picture shows the drawn placeholder of the family in the same box
- * (SG-PHOTO-02, P-10: never an emoji, never an empty box). The box is the full width of the card; only a card that passes
- * `shortReserve` gets a smaller box, and only on a short phone window (US-QS-15, issue 3072): there the names and the facts
- * under the picture stand above the decision row. The box stays 4:3 and never narrower than 7.5 rem, so it is never the strip
- * of issue 2383 (a cap without a floor made the picture 53 x 40 px). The credit of an outside picture sits directly under the
- * box, in secondary text; a link in it takes its own 44 px target (`inline-flex min-h-11`, SG-TOUCH-01). Generic: it knows no
- * feature's data, so the collector card and the match card can use it too.
+ * the picture covers the box, and a missing or failed picture shows the drawn placeholder in the same box (SG-PHOTO-02,
+ * P-10: never an emoji, never an empty box), or what the caller gives as `placeholder`. The box is the full width of the
+ * card; only a card that passes `shortReserve` gets a smaller box, and only on a short phone window (US-QS-15, issue 3072):
+ * there the names and the facts under the picture stand above the decision row. The box stays 4:3 and never narrower than
+ * 7.5 rem, so it is never the strip of issue 2383 (a cap without a floor made the picture 53 x 40 px). The credit of an
+ * outside picture sits directly under the box, in secondary text; a link in it takes its own 44 px target
+ * (`inline-flex min-h-11`, SG-TOUCH-01). Generic: it knows no feature's data, so the collector card and the match card can
+ * use it too.
  */
 export function CardPicture(props: {
   /** The picture's address; `null` when the card has none. */
@@ -27,6 +28,8 @@ export function CardPicture(props: {
   alt: string;
   /** The credit of the picture (a source line, a link), shown under it when given. */
   credit?: ReactNode;
+  /** What stands in the box for a missing or failed picture, and fills it; without one the drawn sprout. */
+  placeholder?: ReactNode;
   /** A badge on the picture, at its top left corner: it costs the card no line of its own (US-QS-32). */
   overlay?: ReactNode;
   /**
@@ -52,7 +55,7 @@ export function CardPicture(props: {
         }
       >
         {picture === null ? (
-          <ObjectPlaceholder className="absolute top-0 left-0" />
+          (props.placeholder ?? <ObjectPlaceholder className="absolute top-0 left-0" />)
         ) : (
           <img
             src={picture}

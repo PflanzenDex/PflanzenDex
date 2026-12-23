@@ -11,6 +11,7 @@ import { SCIENTIFIC, germanNameOf } from "@/shared/species-name/species-name";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
+import { CollectorPicture } from "../collector-picture/collector-picture";
 import { appRarityLine, rarityLines, type CardLine } from "../rarity-note/rarity-note";
 import { SourcesRow } from "../sources-row/sources-row";
 
@@ -69,16 +70,20 @@ function Lines({ all }: { all: readonly CardLine[] }) {
 }
 
 /**
- * What "Mehr" opens on a collector card (US-POK-01, US-QS-15): the scientific name where the German name
- * titles the sheet, the short text, the genus count with the rarity in nature and in PflanzenDéx, the badge of a
- * species-poor genus, the number of plants, and the section "Quellen" (the sources of the text and the rarity; the credit of
- * the picture stays under the picture, SG-PHOTO-03). The sheet scrolls under its title.
+ * What "Mehr" opens on a collector card (US-POK-01, US-QS-15): the scientific name where the German name titles the sheet,
+ * the photo of an uncaught species with its credit (its front shows the silhouette), the short text, the genus count with
+ * the rarity in nature and in PflanzenDéx, the badge of a species-poor genus, the number of plants, and the section
+ * "Quellen" (the sources of the text and the rarity; the credit of the picture stays under the picture, SG-PHOTO-03). The
+ * sheet scrolls under its title.
  */
 export function CollectorDetails({ card: c }: { card: Card }) {
   const german = germanNameOf(c.species, c.germanName);
   return (
     <div className="grid min-w-0 gap-4">
       {german !== null && <p className={cn("m-0 text-sm italic", SCIENTIFIC)}>{c.species}</p>}
+      {c.state === "missing" && c.imageUrl !== null && (
+        <CollectorPicture card={c} src={c.imageUrl} />
+      )}
       <CardSection title={t("section.description")}>
         <p className="m-0 text-sm">{c.summary ?? t("noSummary")}</p>
       </CardSection>
