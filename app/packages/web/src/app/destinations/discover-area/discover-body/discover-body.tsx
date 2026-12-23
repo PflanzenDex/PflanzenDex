@@ -5,6 +5,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import type { DiscoverView } from "../discover-mode";
 import table from "../discover-area.de.json";
 import { SpeciesPageSkeleton } from "./species-page/species-page.skeleton";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -29,10 +30,10 @@ export function DiscoverModeSkeleton({ view }: { view: DiscoverView }) {
 export function DiscoverBody({ view }: { view: DiscoverView }) {
   return (
     <DelayedSkeleton>
-      <div className="flex min-w-0 flex-col gap-3">
+      <Stack>
         <Skeleton className="h-11 w-full rounded-pill" />
         <DiscoverModeSkeleton view={view} />
-      </div>
+      </Stack>
     </DelayedSkeleton>
   );
 }

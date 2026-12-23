@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { SectionLabel } from "@/shared/patterns/elements/section-label/section-label";
 import { headingId } from "./use-section-anchor";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /**
  * A section of a destination (US-QS-14): its name is a heading (level 2) the address can point at. Its content loads on
@@ -19,10 +20,12 @@ export function AreaSection(props: {
     <section
       id={props.anchor}
       aria-labelledby={headingId(props.anchor)}
-      className="flex min-h-0 min-w-0 flex-1 scroll-mt-4 flex-col gap-3"
+      className="flex min-h-0 min-w-0 flex-1 scroll-mt-4 flex-col"
     >
-      {props.heading ?? <SectionLabel id={headingId(props.anchor)}>{props.title}</SectionLabel>}
-      <Suspense fallback={props.skeleton}>{props.children}</Suspense>
+      <Stack fill>
+        {props.heading ?? <SectionLabel id={headingId(props.anchor)}>{props.title}</SectionLabel>}
+        <Suspense fallback={props.skeleton}>{props.children}</Suspense>
+      </Stack>
     </section>
   );
 }

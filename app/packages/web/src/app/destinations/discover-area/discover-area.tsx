@@ -101,30 +101,32 @@ export function DiscoverArea(props: {
         options={options}
         onChoose={choose}
         caption={null}
+        body={
+          <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
+            {view === "catalog" ? (
+              <CatalogMode
+                api={props.api}
+                token={props.token}
+                onChoose={props.onChoose}
+                profileSection={props.profileSection}
+                searchStart={props.searchStart}
+                proposalZone={zone}
+              />
+            ) : (
+              <DiscoverPage
+                // A deck of another zone starts at its first deck (US-ENT-07): "Alle Vorschläge zeigen" leaves the zone, not the number.
+                key={zone ?? "all"}
+                api={props.api}
+                token={props.token}
+                embedded
+                noteHost={deckNoteHost(props.api, props.token)}
+                {...(props.account === undefined ? {} : { account: props.account })}
+                {...(zone === undefined ? {} : { zone })}
+              />
+            )}
+          </Suspense>
+        }
       />
-      <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
-        {view === "catalog" ? (
-          <CatalogMode
-            api={props.api}
-            token={props.token}
-            onChoose={props.onChoose}
-            profileSection={props.profileSection}
-            searchStart={props.searchStart}
-            proposalZone={zone}
-          />
-        ) : (
-          <DiscoverPage
-            // A deck of another zone starts at its first deck (US-ENT-07): "Alle Vorschläge zeigen" leaves the zone, not the number.
-            key={zone ?? "all"}
-            api={props.api}
-            token={props.token}
-            embedded
-            noteHost={deckNoteHost(props.api, props.token)}
-            {...(props.account === undefined ? {} : { account: props.account })}
-            {...(zone === undefined ? {} : { zone })}
-          />
-        )}
-      </Suspense>
     </LayerHost>
   );
 }

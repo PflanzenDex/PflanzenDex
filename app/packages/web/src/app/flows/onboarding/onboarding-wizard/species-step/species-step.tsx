@@ -9,6 +9,7 @@ import { Label } from "@/shared/ui/label";
 import { RecentSearches } from "@/shared/lists/recent-searches/recent-searches";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./species-step.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { usePickSpecies, useSpeciesHits, type SpeciesLookup, type Token } from "./use-species-step";
 
 export type { SpeciesLookup };
@@ -80,11 +81,11 @@ function SearchStatus(props: {
       <p role="status" className="m-0 text-sm">
         {ui("noHit", { query: props.query })}
       </p>
-      <div className="flex flex-col items-start gap-2">
+      <Stack dense align="start">
         <Button type="button" variant="secondary" onClick={props.onCatalog}>
           {ui("propose")}
         </Button>
-      </div>
+      </Stack>
     </>
   );
 }
@@ -113,28 +114,30 @@ export function SpeciesStep(props: {
   const noHit = answered && hits.length === 0 && !failed;
   const alert = refused ?? (answered && failed ? ui("failed") : null);
   return (
-    <section className="flex flex-col gap-3">
-      <StepHeading title={props.title} stepLabel={props.stepLabel} hidden={props.headingHidden} />
-      <Label htmlFor="first-plant-search">{ui("label")}</Label>
-      <SearchInput
-        ref={field}
-        id="first-plant-search"
-        placeholder={ui("placeholder")}
-        autoComplete="off"
-        value={text}
-        onChange={(e) => props.onText(e.target.value)}
-        onClear={() => props.onText("")}
-      />
-      <p className="m-0 text-sm text-muted-foreground">{ui("help")}</p>
-      <RecentSearches shown={text.trim() === ""} level={3} onPick={props.onText} field={field} />
-      {alert && <p role="alert">{alert}</p>}
-      <SearchStatus
-        noHit={noHit}
-        query={text.trim()}
-        hits={hits.length}
-        onCatalog={props.onCatalog}
-      />
-      <HitList hits={hits} onPick={(id) => void pick(id)} />
+    <section>
+      <Stack>
+        <StepHeading title={props.title} stepLabel={props.stepLabel} hidden={props.headingHidden} />
+        <Label htmlFor="first-plant-search">{ui("label")}</Label>
+        <SearchInput
+          ref={field}
+          id="first-plant-search"
+          placeholder={ui("placeholder")}
+          autoComplete="off"
+          value={text}
+          onChange={(e) => props.onText(e.target.value)}
+          onClear={() => props.onText("")}
+        />
+        <p className="m-0 text-sm text-muted-foreground">{ui("help")}</p>
+        <RecentSearches shown={text.trim() === ""} level={3} onPick={props.onText} field={field} />
+        {alert && <p role="alert">{alert}</p>}
+        <SearchStatus
+          noHit={noHit}
+          query={text.trim()}
+          hits={hits.length}
+          onCatalog={props.onCatalog}
+        />
+        <HitList hits={hits} onPick={(id) => void pick(id)} />
+      </Stack>
     </section>
   );
 }

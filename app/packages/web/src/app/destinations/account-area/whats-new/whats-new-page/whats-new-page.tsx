@@ -6,6 +6,7 @@ import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { useStripOldPositions } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/use-strip-old-positions";
 import table from "../whats-new.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { markAllNewsSeen, NEWS_ENTRIES, appVersion } from "../whats-new";
 import { NewsArea } from "./news-area/news-area";
 import { groupNews, type VersionGroup } from "./news-groups";
@@ -17,15 +18,17 @@ function VersionSection({ group }: { group: VersionGroup }) {
   const id = useId();
   const { heading } = group;
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-6">
-      <h2 id={id} className="m-0 text-base font-semibold">
-        {heading.version === null
-          ? t("heading.unreleased")
-          : t("heading.version", { version: heading.version, date: germanDate(heading.date) })}
-      </h2>
-      {group.areas.map((area) => (
-        <NewsArea key={area.area} group={area} />
-      ))}
+    <section aria-labelledby={id}>
+      <PageSections>
+        <h2 id={id} className="m-0 text-base font-semibold">
+          {heading.version === null
+            ? t("heading.unreleased")
+            : t("heading.version", { version: heading.version, date: germanDate(heading.date) })}
+        </h2>
+        {group.areas.map((area) => (
+          <NewsArea key={area.area} group={area} />
+        ))}
+      </PageSections>
     </section>
   );
 }
@@ -44,7 +47,7 @@ export function WhatsNewList(props: {
   useStripOldPositions();
   const groups = groupNews(props.entries);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6">
+    <PageSections fill>
       <p className="m-0 text-sm text-muted-foreground">
         {t("version", { version: props.version ?? t("version.unknown") })}
       </p>
@@ -57,7 +60,7 @@ export function WhatsNewList(props: {
       ) : (
         groups.map((group, index) => <VersionSection key={index} group={group} />)
       )}
-    </div>
+    </PageSections>
   );
 }
 

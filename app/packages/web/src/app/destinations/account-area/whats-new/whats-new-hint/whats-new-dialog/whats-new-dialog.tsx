@@ -5,6 +5,7 @@ import { returnFocus } from "@/shared/platform/routing/route-focus/view-start";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import type { NewsEntry } from "../../news-lines.mjs";
 import table from "../../whats-new.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { dialogLines } from "./dialog-lines";
 
 const t = texts(table);
@@ -37,7 +38,7 @@ export function WhatsNewDialog(props: {
         {shown.length === 0 ? (
           <p className="m-0 text-sm">{t("dialog.empty")}</p>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          <Stack as="ul">
             {shown.map((entry, index) => (
               <li key={index} className="min-w-0">
                 {entry.title !== undefined && (
@@ -46,7 +47,7 @@ export function WhatsNewDialog(props: {
                 <p className="m-0 break-words text-sm">{entry.line}</p>
               </li>
             ))}
-          </ul>
+          </Stack>
         )}
         <Link
           to={accountAddress("news")}
