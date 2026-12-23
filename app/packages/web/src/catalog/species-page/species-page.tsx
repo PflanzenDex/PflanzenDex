@@ -8,6 +8,7 @@ import {
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useOpenPage, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { refusalText } from "@/shared/lib/error-text";
 import type { ApiError } from "../../shared/data";
 import { useProfile, useSearch, useSearchText, useSend } from "../species-hooks";
@@ -30,11 +31,10 @@ const CARE_LAYER = "care";
 /** History state of the page that a saved proposal opened: it says so in one line, until the keeper leaves the page (US-QS-32). */
 const PROPOSAL_SAVED = "proposalSaved";
 /**
- * The opener of the care profile in the action bar: 48 px at normal text like before, but it grows with its label at a
- * larger text size. The side padding is 20 px at any text size (the value of `px-5` at normal text), so "Pflegeprofil"
- * fits the button at 200 % text (issue 1217).
+ * The opener of the care profile in the action bar: 48 px at normal text, more when its label grows with the text size. The
+ * side padding is 20 px at any text size (`px-5` at normal text), so "Pflegeprofil" fits the button at 200 % (issue 1217).
  */
-const CARE_OPENER = "h-auto min-h-12 px-[20px] py-0";
+const CARE_OPENER = "h-auto min-h-12 min-w-min flex-1 px-[20px] py-0";
 
 function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
   return (
@@ -64,7 +64,7 @@ function CatalogSearch(props: SpeciesPageProps) {
     openPage("discover", "species", id, saved ? { state: { [PROPOSAL_SAVED]: true } } : {});
   const send = useSend(props.api, props.token, (id) => open(id, true));
   return (
-    <>
+    <Stack fill>
       {search.error && <SearchFailure error={search.error} onRetry={search.retry} />}
       <SpeciesSearch
         searchText={searchText}
@@ -87,7 +87,7 @@ function CatalogSearch(props: SpeciesPageProps) {
           />
         </LayerSheet>
       </SpeciesSearch>
-    </>
+    </Stack>
   );
 }
 
@@ -103,15 +103,17 @@ function ProfileError(
   >,
 ) {
   return (
-    <div className={props.pane ? "flex flex-col gap-3 p-7" : undefined}>
-      {props.pane && props.notes}
-      <EmptyState
-        variant="error"
-        level={props.pane ? 2 : 1}
-        title={t("error.title")}
-        description={refusalText(props.error)}
-        action={{ label: props.label, to: props.parent, replace: true }}
-      />
+    <div className={props.pane ? "p-7" : undefined}>
+      <Stack>
+        {props.pane && props.notes}
+        <EmptyState
+          variant="error"
+          level={props.pane ? 2 : 1}
+          title={t("error.title")}
+          description={refusalText(props.error)}
+          action={{ label: props.label, to: props.parent, replace: true }}
+        />
+      </Stack>
     </div>
   );
 }
@@ -131,7 +133,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   const pane = props.embedded === true;
   const notes = <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />;
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <Stack fill>
       {!pane && notes}
       {profile.status === "pending" && <ProfileSkeleton pane={pane} />}
       {profile.status === "error" && profile.error && (
@@ -174,7 +176,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
           )}
         </>
       )}
-    </div>
+    </Stack>
   );
 }
 

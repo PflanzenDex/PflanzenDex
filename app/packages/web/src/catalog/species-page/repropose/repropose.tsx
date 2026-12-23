@@ -31,6 +31,7 @@ export function ReproposeButton() {
       id={layerOpenerId(REPROPOSE_LAYER)}
       type="button"
       size="touch"
+      className="min-w-min flex-1"
       aria-haspopup="dialog"
       aria-expanded={open}
       onClick={(event) => openLayer(event.currentTarget)}

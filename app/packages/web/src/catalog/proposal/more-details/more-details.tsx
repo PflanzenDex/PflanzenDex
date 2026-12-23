@@ -1,5 +1,6 @@
 import type { Control } from "react-hook-form";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AreaField, TextField } from "../field-controls/field-controls";
 import { LightStepFields } from "../required-fields/required-fields";
@@ -96,11 +97,11 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
  */
 export function MoreDetails({ control }: { control: Control<ProposalFields> }) {
   return (
-    <FormMoreFields control={control} names={OPTIONAL} className="md:col-span-2">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormMoreFields control={control} names={OPTIONAL} className="@md:col-span-2">
+      <Columns kind="fields">
         <LightStepFields control={control} />
         <DetailFields control={control} />
-      </div>
+      </Columns>
     </FormMoreFields>
   );
 }

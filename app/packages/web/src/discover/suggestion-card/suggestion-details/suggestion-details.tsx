@@ -1,6 +1,9 @@
 import type { Suggestion } from "@pflanzendex/core";
 import { WikipediaSource } from "@/pokedex";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AttributeSources, attributeRows } from "../attribute-view/attribute-view";
 import table from "../../discover.de.json";
@@ -38,16 +41,16 @@ function Description({ s }: { s: Suggestion }) {
 /** The attributes of DM-ENT-01; a value the catalog does not know reads "unbekannt" (P-08, FR-ENT-04). */
 function Attributes({ s }: { s: Suggestion }) {
   return (
-    <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-      {attributeRows(s.attributes).flatMap(([name, value]) => [
-        <dt key={`${name}-t`} className="text-muted-foreground">
-          {name}
-        </dt>,
-        <dd key={`${name}-d`} className="m-0">
-          {value}
-        </dd>,
-      ])}
-    </dl>
+    <div className="text-sm">
+      <Columns kind="facts" as="dl">
+        {attributeRows(s.attributes).map(([name, value]) => (
+          <TextPair key={name}>
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd className="m-0 text-base">{value}</dd>
+          </TextPair>
+        ))}
+      </Columns>
+    </div>
   );
 }
 
@@ -59,7 +62,7 @@ function Attributes({ s }: { s: Suggestion }) {
 export function SuggestionDetails({ s }: { s: Suggestion }) {
   const sources = s.attributeSources ?? [];
   return (
-    <div className="grid min-w-0 gap-4">
+    <PageSections>
       <CardSection title={t("card.section.description")}>
         <Description s={s} />
       </CardSection>
@@ -78,6 +81,6 @@ export function SuggestionDetails({ s }: { s: Suggestion }) {
           <AttributeSources sources={sources} />
         </CardSection>
       )}
-    </div>
+    </PageSections>
   );
 }
