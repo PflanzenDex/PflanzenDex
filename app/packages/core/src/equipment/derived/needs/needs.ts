@@ -11,7 +11,7 @@ import {
   type EquipmentRow,
   type EquipmentStore,
 } from "../../store/types";
-import { zoneLabel } from "../../../light";
+import { zoneLabel, zoneNameAfterZone } from "../../../light";
 
 export type NeedKind = "supply_low" | "zone_without_lamp" | "wish_without_lamp" | "no_replacement";
 
@@ -107,7 +107,7 @@ const wishesOf = (n: number): string => `${n} ${n === 1 ? "Wunsch" : "Wünsche"}
  * `wish_without_lamp`. The step opens the form of a new lamp for this zone.
  */
 function zoneNeed(zone: LightZone, plants: number, wishes: number): Need {
-  const zoneName = zoneLabel(zone.name);
+  const zoneName = zoneNameAfterZone(zone.name);
   const what = [plants > 0 ? plantsOf(plants) : "", wishes > 0 ? wishesOf(wishes) : ""]
     .filter((part) => part !== "")
     .join(" und ");

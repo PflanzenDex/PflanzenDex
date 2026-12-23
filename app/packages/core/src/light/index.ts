@@ -1,6 +1,7 @@
 export {
   ZONE_DEFAULT,
   zoneLabel,
+  zoneNameAfterZone,
   type ZoneLabelOptions,
   lightZoneUpdate,
   lightZoneCreate,
