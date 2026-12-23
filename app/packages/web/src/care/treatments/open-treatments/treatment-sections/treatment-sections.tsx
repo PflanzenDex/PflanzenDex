@@ -3,7 +3,6 @@ import type { TreatmentListRow } from "@pflanzendex/core";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
-import { LIST_CLASSES } from "../../../shared/notices";
 import table from "../open-treatments.de.json";
 
 const ui = texts(table);
@@ -53,7 +52,6 @@ export function TreatmentSections(props: {
       list={{
         listLabel: ui("list"),
         pageSize: props.rows.length,
-        listClassName: LIST_CLASSES,
         getKey: (row) => row.id,
         renderItem: props.rowOf,
       }}

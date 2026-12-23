@@ -3,6 +3,7 @@ import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigatio
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 
 const t = texts(table);
@@ -10,10 +11,12 @@ const t = texts(table);
 /** The deck while its offers load: one card and the answer buttons (DS-52, DS-53). */
 export function DeckSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="mx-auto flex w-full max-w-md flex-col gap-3">
-      <Skeleton className="h-8 w-2/3" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-12 w-full" />
+    <SkeletonGroup label={label} className="mx-auto w-full max-w-md">
+      <Stack dense>
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </Stack>
     </SkeletonGroup>
   );
 }

@@ -4,6 +4,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import { loadExchange, OFFERS_KEY, withdrawOffer } from "../../api/offers-api";
 import { MODE_TEXT, OFFER_STATUS_TEXT, TYPE_TEXT } from "../../parts/offer-form/health-text";
@@ -21,32 +22,34 @@ function OfferBody(props: { offer: OfferView; api: string; token: Token; onWritt
   const write = useWriteAction(props.token, props.onWritten);
   const active = o.status === "open" || o.status === "reserved";
   return (
-    <div className="grid min-w-0 gap-2 break-words">
-      <WriteNotice message={write.message} error={write.error} />
-      <span className="flex">
-        <Badge variant={active ? "default" : "outline"}>{OFFER_STATUS_TEXT[o.status]}</Badge>
-      </span>
-      <span className="text-sm">{metaParts(`${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]}`)}</span>
-      <OfferFacts offer={o} />
-      {active && (
-        <span className="mt-1 flex">
-          <Button
-            type="button"
-            variant="plain"
-            size="touch"
-            disabled={write.running}
-            onClick={() =>
-              void write.run(
-                (tk, opts) => withdrawOffer(props.api, tk, o.id, opts),
-                t("exchange.withdrawn", { name: o.specimenName ?? t("exchange.plant") }),
-                entityKey("offer", o.id, "withdraw"),
-              )
-            }
-          >
-            {t("offers.withdrawButton")}
-          </Button>
+    <div className="min-w-0 break-words">
+      <Stack dense>
+        <WriteNotice message={write.message} error={write.error} />
+        <span className="flex">
+          <Badge variant={active ? "default" : "outline"}>{OFFER_STATUS_TEXT[o.status]}</Badge>
         </span>
-      )}
+        <span className="text-sm">{metaParts(`${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]}`)}</span>
+        <OfferFacts offer={o} />
+        {active && (
+          <span className="flex">
+            <Button
+              type="button"
+              variant="plain"
+              size="touch"
+              disabled={write.running}
+              onClick={() =>
+                void write.run(
+                  (tk, opts) => withdrawOffer(props.api, tk, o.id, opts),
+                  t("exchange.withdrawn", { name: o.specimenName ?? t("exchange.plant") }),
+                  entityKey("offer", o.id, "withdraw"),
+                )
+              }
+            >
+              {t("offers.withdrawButton")}
+            </Button>
+          </span>
+        )}
+      </Stack>
     </div>
   );
 }

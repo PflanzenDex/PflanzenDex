@@ -3,6 +3,7 @@ import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { healthText } from "../health-text";
 import table from "../../../swap.de.json";
 
@@ -22,7 +23,7 @@ export function OfferNotices(props: {
 }) {
   const p = props.preview;
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       {!p.shared && (
         <div className="rounded-lg border border-warning-border p-3">
           <p>{t("offerNotices.notShared")}</p>
@@ -48,6 +49,6 @@ export function OfferNotices(props: {
         </Checkbox>
       )}
       <MoreHelp more={p.notice}>{t("offerNotices.protected")}</MoreHelp>
-    </div>
+    </Stack>
   );
 }

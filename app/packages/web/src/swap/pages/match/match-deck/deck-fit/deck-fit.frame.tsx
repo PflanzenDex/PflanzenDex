@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { MatchCard } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { MatchDeck } from "../match-deck";
 
 // The match deck in the frame of the page, for the stories that judge its boxes in the browser (US-QS-15, US-TAU-01): the info
@@ -101,8 +102,8 @@ function PageFrame(props: { children: ReactNode; app?: boolean | undefined }) {
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]">
           <div className="mx-auto w-full max-w-180">
             <div className="flex min-w-0 flex-col">
-              <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">{props.children}</div>
+              <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <Stack fill>{props.children}</Stack>
               </section>
             </div>
           </div>
