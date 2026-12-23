@@ -1,0 +1,6 @@
+{
+  "title": "Leerer Standort mit Rückgängig",
+  "line": "Stehen noch Pflanzen an einem Standort, sagt die App beim Löschen, wie viele, und löscht nichts; ein leerer Standort ist weg und lässt sich 8 Sekunden lang zurückholen.",
+  "area": "Sammlung",
+  "kind": "feature"
+}
