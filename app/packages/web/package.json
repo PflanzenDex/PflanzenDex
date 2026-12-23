@@ -38,10 +38,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "10.6.9",
-    "@storybook/addon-docs": "10.6.9",
-    "@storybook/addon-vitest": "10.6.9",
-    "@storybook/react-vite": "10.6.9",
+    "@storybook/addon-a11y": "11.1.0",
+    "@storybook/addon-docs": "11.1.0",
+    "@storybook/addon-vitest": "11.1.0",
+    "@storybook/react-vite": "11.1.0",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
@@ -55,7 +55,7 @@
     "lighthouse": "13.6.0",
     "playwright": "catalog:",
     "sharp": "catalog:",
-    "storybook": "10.6.9",
+    "storybook": "11.1.0",
     "tailwindcss": "4.3.5",
     "vite": "8.3.8",
     "vitest": "catalog:"
