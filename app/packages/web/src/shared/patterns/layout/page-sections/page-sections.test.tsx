@@ -6,7 +6,7 @@ import { PageSections } from "./page-sections";
 afterEach(cleanup);
 
 describe("US-QS-15 · SG-SHAPE-07 the sections of a page", () => {
-  it("US-QS-15 · stand in one column of the reading width, 24 px apart, with no margin of their own", () => {
+  it("US-QS-15 · stand in one column as wide as the page, 24 px apart, with no width and no margin of their own (issue 3171)", () => {
     render(
       <PageSections>
         <p>Erster Abschnitt</p>
@@ -14,7 +14,7 @@ describe("US-QS-15 · SG-SHAPE-07 the sections of a page", () => {
       </PageSections>,
     );
     const column = screen.getByText("Erster Abschnitt").parentElement as HTMLElement;
-    expect(column.className).toBe("flex min-w-0 max-w-xl flex-col gap-6");
+    expect(column.className).toBe("flex min-w-0 flex-col gap-6");
     expect(column.children).toHaveLength(2);
   });
 
@@ -36,7 +36,7 @@ describe("US-QS-15 · SG-SHAPE-07 the sections of a page", () => {
       </PageSections>,
     );
     expect(screen.getByText("Liste").parentElement?.className).toBe(
-      "flex min-w-0 max-w-xl flex-col gap-6 min-h-0 flex-1",
+      "flex min-w-0 flex-col gap-6 min-h-0 flex-1",
     );
   });
 
