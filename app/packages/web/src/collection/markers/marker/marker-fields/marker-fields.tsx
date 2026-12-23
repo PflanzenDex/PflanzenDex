@@ -1,5 +1,6 @@
 import { useWatch, type Control, type FieldValues, type Path } from "react-hook-form";
 import { specimenName } from "@pflanzendex/core";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Field } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { Quiet } from "../../../specimens/cards/parts/parts";
@@ -76,7 +77,7 @@ export function MarkerFields(props: {
       />
       {props.missing.length > 0 && <Quiet>{ui("missingLead")}</Quiet>}
       {props.missing.map((s) => (
-        <div key={s.id} className="grid gap-1">
+        <TextPair key={s.id}>
           <MarkerInput
             control={props.control}
             name={`answers.${s.id}`}
@@ -85,7 +86,7 @@ export function MarkerFields(props: {
             example="blau"
           />
           <Answer control={props.control} sibling={s} speciesName={props.speciesName} />
-        </div>
+        </TextPair>
       ))}
     </>
   );

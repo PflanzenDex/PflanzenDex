@@ -7,6 +7,7 @@ import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
@@ -134,12 +135,14 @@ export function NotesPage(props: {
       {...(action ? { actions: [action] as const } : {})}
     >
       {/* Body size (SG-TYPE-02): the note is the keeper's own text and the page is rebuilt here, so no Subheadline. */}
-      <div className="grid gap-3 text-base">
-        <Quiet>{t("layer.hint", { name: card.name })}</Quiet>
-        {/* A pushed page the keeper opened: the rows of a note show at once, not after the delay (US-QS-32, SG-STATE-02). */}
-        {request.status === "pending" ? <NotesSkeleton label={t("layer.loading")} /> : null}
-        <NotesRead request={request} />
-        {ready ? <NotesText notes={notes} onWrite={writeFirst} /> : null}
+      <div className="text-base">
+        <Stack>
+          <Quiet>{t("layer.hint", { name: card.name })}</Quiet>
+          {/* A pushed page the keeper opened: the rows of a note show at once, not after the delay (US-QS-32, SG-STATE-02). */}
+          {request.status === "pending" ? <NotesSkeleton label={t("layer.loading")} /> : null}
+          <NotesRead request={request} />
+          {ready ? <NotesText notes={notes} onWrite={writeFirst} /> : null}
+        </Stack>
       </div>
       <LayerSheet id={notesLayerId(card.id)} title={t("form.title")} editsStored>
         {ready ? (

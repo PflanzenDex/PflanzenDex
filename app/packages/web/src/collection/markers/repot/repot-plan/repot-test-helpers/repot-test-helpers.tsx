@@ -109,13 +109,15 @@ export function fakeRepotServer(
     planAfterRefusal?: Partial<RepotPlanView>;
     /** The plan is read slowly once a pot was written (ms): the sheet closes before the list shows the pot (US-QS-32). */
     planDelayAfterPotMs?: number;
+    /** The plan is read slowly from the start (ms): the pots of the form are still loading (US-BES-19). */
+    planDelayMs?: number;
   } = {},
 ): Post[] {
   let plan: RepotPlanView = { ...PLAN, ...opt.plan };
   const card: SpecimenCard = { ...CARD, ...opt.card };
   const posts: Post[] = [];
   let signRefused = false;
-  let planDelayMs = 0;
+  let planDelayMs = opt.planDelayMs ?? 0;
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {

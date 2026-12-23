@@ -4,6 +4,8 @@ import { dateText } from "@/shared/lib/format";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -62,23 +64,25 @@ function Anchored(props: { id: string | undefined; children: React.ReactNode }) 
 function PlanLines(props: { view: RepotPlanView; onRepot: () => void }) {
   const { view } = props;
   return (
-    <div className="grid gap-3 text-sm">
-      <div>
-        <p>
-          {view.lastRepot === null
-            ? t("plan.lastUnknown")
-            : t("plan.lastKnown", { date: dateText(view.lastRepot) })}
-        </p>
-        <CurrentPot pot={view.currentPot} />
-      </div>
-      <HintList hints={view.hints} season={view.seasonAdvice} />
-      <SignsNone hints={view.hints} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="tinted" onClick={props.onRepot}>
-          {t("plan.repot")}
-        </Button>
-      </div>
-      <SignsOpener>{t("plan.signsOpen")}</SignsOpener>
+    <div className="text-sm">
+      <Stack>
+        <div>
+          <p>
+            {view.lastRepot === null
+              ? t("plan.lastUnknown")
+              : t("plan.lastKnown", { date: dateText(view.lastRepot) })}
+          </p>
+          <CurrentPot pot={view.currentPot} />
+        </div>
+        <HintList hints={view.hints} season={view.seasonAdvice} />
+        <SignsNone hints={view.hints} />
+        <ControlRow>
+          <Button type="button" variant="tinted" onClick={props.onRepot}>
+            {t("plan.repot")}
+          </Button>
+        </ControlRow>
+        <SignsOpener>{t("plan.signsOpen")}</SignsOpener>
+      </Stack>
     </div>
   );
 }

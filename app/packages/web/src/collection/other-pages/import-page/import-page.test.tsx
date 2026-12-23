@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ERROR_TEXTS, IMPORT_LIMITS, type PreviewRow } from "@pflanzendex/core";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, forgetRepeatKeys } from "@/shared/data";
+import { GENERIC_ERROR_TEXT } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ImportPage } from "./import-page";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
@@ -114,6 +115,8 @@ interface Opts {
   rows?: PreviewRow[];
   /** A marker the file needs for an existing specimen (US-BES-03), until it is answered. */
   missing?: { id: string; name: string };
+  /** The preview refuses every request that carries an answer, as the API does for a specimen that is gone (`specimen.not_found`). */
+  refuseMarkers?: boolean;
   previewFails?: number;
   /** The preview answers after this promise settles, from the second request on (the first shows the page). */
   holdFixes?: Promise<void>;
@@ -140,6 +143,8 @@ function server(opts: Opts = {}) {
       sent.push({ path, body, key });
       if (path === "/specimens/import/preview") {
         if (previewFails-- > 0) return Promise.reject(new TypeError("Failed to fetch"));
+        if (opts.refuseMarkers && (body.markers ?? []).length > 0)
+          return json(404, { error: { code: "specimen.not_found", text: "x" } });
         if (opts.holdFixes && (body.overrides ?? []).length > 0) await opts.holdFixes;
         return json(200, previewAnswer(body, opts));
       }
@@ -331,6 +336,28 @@ describe("US-BES-18 the import page follows its keeper switch and offers the tem
     expect(isDisabled(reviewButton())).toBe(true);
     expect(sent).toHaveLength(0);
   });
+
+  it("US-BES-18 a file the browser cannot read says so in the choice with the general text, and nothing is sent", async () => {
+    const sent = server();
+    show();
+    const unreadable = Object.assign(fileOf(CSV), {
+      text: () => Promise.reject(new Error("unreadable")),
+    });
+    await user().upload(screen.getByLabelText("Datei wählen"), unreadable);
+    expect(await screen.findByText(GENERIC_ERROR_TEXT)).toBeTruthy();
+    expect(isDisabled(reviewButton())).toBe(true);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("US-BES-18 choosing no file again drops the chosen file, and the review waits for a new one", async () => {
+    server();
+    show();
+    const input = screen.getByLabelText("Datei wählen");
+    await user().upload(input, fileOf(CSV));
+    await waitFor(() => expect(isDisabled(reviewButton())).toBe(false));
+    fireEvent.change(input, { target: { files: [] } });
+    await waitFor(() => expect(isDisabled(reviewButton())).toBe(true));
+  });
 });
 
 describe("US-BES-18 the preview shows counts, new locations and reasons in German", () => {
@@ -416,6 +443,18 @@ describe("US-BES-18 the preview shows counts, new locations and reasons in Germa
     await previewOfCsv();
     expect(screen.getByText("1 fehlerhaft")).toBeTruthy();
     expect(screen.getByText("1 fehlerhafte Zeile wird nicht importiert.")).toBeTruthy();
+  });
+
+  it("US-BES-18 'Andere Datei wählen' leaves the preview: the file stays chosen, and reviewing it again asks the server anew", async () => {
+    const sent = server();
+    show();
+    await previewOfCsv();
+    await user().click(screen.getByRole("button", { name: "Andere Datei wählen" }));
+    expect(screen.queryByRole("heading", { name: "Vorschau" })).toBeNull();
+    expect(isDisabled(reviewButton())).toBe(false);
+    await user().click(reviewButton());
+    await screen.findByRole("heading", { name: "Vorschau" });
+    expect(sentTo(sent, "/specimens/import/preview")).toHaveLength(2);
   });
 });
 
@@ -506,6 +545,52 @@ describe("US-BES-18 each fix sends the file again and shows the new answer", () 
     expect(last?.body.markers).toEqual([
       { specimenId: "99999999-9999-4999-8999-999999999999", marker: "Neu" },
     ]);
+  });
+
+  it("US-BES-18 an answer the server no longer takes is sent once more without it, and the file is judged again so the marker is asked again", async () => {
+    const specimenId = "99999999-9999-4999-8999-999999999999";
+    const sent = server({
+      missing: { id: specimenId, name: "Geigenfeige – Alt" },
+      refuseMarkers: true,
+    });
+    show();
+    await previewOfCsv();
+    const u = user();
+    const field = screen.getByLabelText("Kennzeichen für Geigenfeige – Alt");
+    await u.type(field, "Neu");
+    await u.click(
+      within(field.closest("form") as HTMLElement).getByRole("button", {
+        name: "Kennzeichen übernehmen",
+      }),
+    );
+    // The retry without the answer succeeds, so the field for the marker is shown again.
+    expect(await screen.findByLabelText("Kennzeichen für Geigenfeige – Alt")).toBeTruthy();
+    const previews = sentTo(sent, "/specimens/import/preview");
+    expect(previews.at(-2)?.body.markers).toEqual([{ specimenId, marker: "Neu" }]);
+    expect(previews.at(-1)?.body.markers).toEqual([]);
+  });
+
+  it("US-BES-18 an answer goes with the import when its species has a ready row: the import sends it with the rows", async () => {
+    const specimenId = "99999999-9999-4999-8999-999999999999";
+    const sent = server({ missing: { id: specimenId, name: "Geigenfeige – Alt" } });
+    show();
+    await previewOfCsv();
+    const u = user();
+    const field = screen.getByLabelText("Kennzeichen für Geigenfeige – Alt");
+    await u.type(field, "Neu");
+    await u.click(
+      within(field.closest("form") as HTMLElement).getByRole("button", {
+        name: "Kennzeichen übernehmen",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Kennzeichen für Geigenfeige – Alt")).toBeNull(),
+    );
+    await u.click(await screen.findByRole("button", { name: "1 Pflanze importieren" }));
+    await screen.findByRole("heading", { name: "Import abgeschlossen" });
+    const [confirm] = sentTo(sent, "/specimens/import");
+    expect(confirm?.body.rows?.map((r) => r.line)).toEqual([3]);
+    expect(confirm?.body.markers).toEqual([{ specimenId, marker: "Neu" }]);
   });
 });
 

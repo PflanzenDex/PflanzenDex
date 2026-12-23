@@ -472,7 +472,11 @@ describe("US-BES-17 Alle auswählen picks every active plant", () => {
 });
 
 describe("US-BES-17 a sample label of the chosen format stands above the list", () => {
-  const sample = () => screen.findByRole("figure", { name: "Beispieletikett" });
+  // Found by its caption, the direct child of the figure: neither jsdom nor Chromium gives the figure a name from it.
+  const sample = async () => {
+    const caption = await screen.findByText("Beispieletikett", { selector: "figure > figcaption" });
+    return caption.parentElement as HTMLElement;
+  };
 
   it("US-BES-17 it shows a real plant, the first of the list at first, above the list, and follows the format", async () => {
     server([card(), card({ id: "e2", name: "Hoya" })], { s1: species(null) });
@@ -511,7 +515,7 @@ describe("US-BES-17 a sample label of the chosen format stands above the list", 
     await pick(user, /Aloe vera/);
     const figure = await sample();
     expect(figure.closest("[data-print-labels]")).toBeNull();
-    expect(figure.className).toContain("print:hidden");
+    expect(figure.closest(".print\\:hidden")).not.toBeNull();
     expect(labelsOf()).toHaveLength(1);
   });
 });

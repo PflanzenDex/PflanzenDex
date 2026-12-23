@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../plant-layers.de.json";
@@ -41,25 +42,28 @@ export function QuickActions(props: {
   // The host is a state, not a ref, so the slot gets it as soon as it has mounted (a portal needs the element itself).
   const [resultHost, setResultHost] = useState<HTMLElement | null>(null);
   return (
-    // `mb-3` and the gap of the page are the 24 px to the tabs (SG-SHAPE-09).
-    <div className="mb-3">
+    // The page puts the tabs 24 px under this block (`PageSections`, SG-SHAPE-09); the block sets no distance of its own.
+    <div>
+      {/* The classes reach the buttons of the row, "Gießen" of the slot among them: each takes an equal share. */}
       <div
         role="group"
         aria-label={t("overview.quickLabel")}
-        className="flex flex-wrap gap-2 [&>button]:grow [&>button]:basis-1/4 [&>button]:px-2"
+        className="[&>div>button]:grow [&>div>button]:basis-1/4 [&>div>button]:px-2"
       >
-        {props.onMeasure ? <MeasureButton card={card} onMeasure={props.onMeasure} /> : null}
-        <ResultHost.Provider value={resultHost}>{props.water}</ResultHost.Provider>
-        {props.onPhoto ? (
-          <Button
-            type="button"
-            variant="tinted"
-            aria-label={t("overview.photoLabel", { name: card.name })}
-            onClick={props.onPhoto}
-          >
-            {t("overview.photo")}
-          </Button>
-        ) : null}
+        <ControlRow>
+          {props.onMeasure ? <MeasureButton card={card} onMeasure={props.onMeasure} /> : null}
+          <ResultHost.Provider value={resultHost}>{props.water}</ResultHost.Provider>
+          {props.onPhoto ? (
+            <Button
+              type="button"
+              variant="tinted"
+              aria-label={t("overview.photoLabel", { name: card.name })}
+              onClick={props.onPhoto}
+            >
+              {t("overview.photo")}
+            </Button>
+          ) : null}
+        </ControlRow>
       </div>
       <div ref={setResultHost} />
     </div>

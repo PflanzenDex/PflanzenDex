@@ -7,6 +7,7 @@ import { useSay } from "@/shared/platform/announcer/use-say";
 import { UNKNOWN, dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { Button } from "@/shared/ui/button";
 import { ArchiveReasonSelect } from "../../archived/archive-reason-select/archive-reason-select";
@@ -45,40 +46,42 @@ export function Archived(props: {
   const note = useCallback((_id: string, error: ApiError | null) => setRefusal(error), []);
   const setReason = useArchiveReason({ api, token, after: reload, note, say: useSay() });
   return (
-    <section aria-labelledby="pot-label-title" className="flex min-w-0 flex-col gap-4">
-      <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
-      <p className="text-sm">{ui("archivedOn", { date: dateOf(specimen.archivedAt) })}</p>
-      <p className="text-sm">{reasonText(specimen.archivedReason)}</p>
-      <ArchiveReasonSelect
-        value={specimen.archivedReason}
-        onChange={(reason) => setReason(specimen, reason)}
-      />
-      {refusal ? <Banner variant="error">{refusalText(refusal)}</Banner> : null}
-      <p className="text-sm">
-        {specimen.caughtAt
-          ? ui("caughtOn", { date: dateOf(specimen.caughtAt) })
-          : ui("caughtUnknown")}
-      </p>
-      {write.message ? (
-        <p role="status" className="text-sm">
-          {write.message}
+    <section aria-labelledby="pot-label-title" className="min-w-0">
+      <Stack>
+        <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
+        <p className="text-sm">{ui("archivedOn", { date: dateOf(specimen.archivedAt) })}</p>
+        <p className="text-sm">{reasonText(specimen.archivedReason)}</p>
+        <ArchiveReasonSelect
+          value={specimen.archivedReason}
+          onChange={(reason) => setReason(specimen, reason)}
+        />
+        {refusal ? <Banner variant="error">{refusalText(refusal)}</Banner> : null}
+        <p className="text-sm">
+          {specimen.caughtAt
+            ? ui("caughtOn", { date: dateOf(specimen.caughtAt) })
+            : ui("caughtUnknown")}
         </p>
-      ) : null}
-      {write.error ? (
-        <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
-          {errorText(write.error.code)}
-          <RefusalClose error={write.error} />
-        </p>
-      ) : null}
-      <Button
-        type="button"
-        size="touch"
-        variant="tinted"
-        disabled={write.running}
-        onClick={() => run((t, o) => restoreSpecimen(api, t, id, o), ui("restored"), "restore")}
-      >
-        {ui("restore")}
-      </Button>
+        {write.message ? (
+          <p role="status" className="text-sm">
+            {write.message}
+          </p>
+        ) : null}
+        {write.error ? (
+          <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
+            {errorText(write.error.code)}
+            <RefusalClose error={write.error} />
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          size="touch"
+          variant="tinted"
+          disabled={write.running}
+          onClick={() => run((t, o) => restoreSpecimen(api, t, id, o), ui("restored"), "restore")}
+        >
+          {ui("restore")}
+        </Button>
+      </Stack>
     </section>
   );
 }

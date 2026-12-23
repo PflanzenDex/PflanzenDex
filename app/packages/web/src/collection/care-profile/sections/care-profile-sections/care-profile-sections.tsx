@@ -93,10 +93,8 @@ export function Dormancy(props: Shared) {
       busy={props.busy}
       onReset={() => props.reset({ dormancyFrom: null, dormancyUntil: null }, NAME.period)}
     >
-      <FieldSet className="gap-3">
-        <FieldLegend variant="label" className="mb-1">
-          {NAME.period}
-        </FieldLegend>
+      <FieldSet>
+        <FieldLegend variant="label">{NAME.period}</FieldLegend>
         <MonthDay control={control} when="from" species={name} month="fromMonth" day="fromDay" />
         <MonthDay control={control} when="until" species={name} month="untilMonth" day="untilDay" />
       </FieldSet>

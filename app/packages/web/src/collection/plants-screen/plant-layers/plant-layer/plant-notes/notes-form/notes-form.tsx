@@ -18,6 +18,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ErrorNotice } from "../../../../../specimens/cards/parts/parts";
 import { useEdited, useRefusal } from "../../../../../specimens/model/refusal";
 import { notesSchema, type NotesFields } from "../../../../../specimens/model/schemas";
@@ -88,27 +89,24 @@ export function NotesForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot
-        id={NOTES_FORM}
-        onSubmit={submit}
-        aria-label={t("form.formLabel")}
-        className="grid gap-3"
-      >
-        <NotesField control={form.control} />
-        {alertText !== null && (
-          <ErrorNotice>
-            <p>{alertText}</p>
-          </ErrorNotice>
-        )}
-        {/* "Abbrechen" goes back to the notes through the guard; both stand in the bar of the sheet (SG-SHEET-04). */}
-        <FormBar
-          formId={NOTES_FORM}
-          pending={props.pending}
-          needsNetwork
-          onCancel={() => leave(props.onCancel)}
-        >
-          {t("form.submit")}
-        </FormBar>
+      <FormRoot id={NOTES_FORM} onSubmit={submit} aria-label={t("form.formLabel")}>
+        <Stack>
+          <NotesField control={form.control} />
+          {alertText !== null && (
+            <ErrorNotice>
+              <p>{alertText}</p>
+            </ErrorNotice>
+          )}
+          {/* "Abbrechen" goes back to the notes through the guard; both stand in the bar of the sheet (SG-SHEET-04). */}
+          <FormBar
+            formId={NOTES_FORM}
+            pending={props.pending}
+            needsNetwork
+            onCancel={() => leave(props.onCancel)}
+          >
+            {t("form.submit")}
+          </FormBar>
+        </Stack>
       </FormRoot>
     </Form>
   );

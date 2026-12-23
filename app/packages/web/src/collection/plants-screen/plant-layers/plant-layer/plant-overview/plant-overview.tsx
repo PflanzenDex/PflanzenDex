@@ -6,6 +6,9 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
 import { Photo } from "../../../../specimens/cards/photo/photo";
 import {
@@ -27,7 +30,7 @@ const t = texts(table);
  */
 function Chips({ card }: { card: SpecimenCard }) {
   return (
-    <ul aria-label={t("chips.label")} className="m-0 flex list-none flex-wrap gap-2 p-0">
+    <ControlRow as="ul" label={t("chips.label")}>
       <li>
         <Badge variant="outline" className="whitespace-normal">
           {card.lightZone ? zoneLabel(card.lightZone) : t("chips.zoneUnknown")}
@@ -45,7 +48,7 @@ function Chips({ card }: { card: SpecimenCard }) {
           </Badge>
         </li>
       ) : null}
-    </ul>
+    </ControlRow>
   );
 }
 
@@ -87,34 +90,36 @@ export function PlantOverview(props: {
 }) {
   const { card } = props;
   return (
-    // The column is exactly as wide as the layer (NFR-13): an `auto` track would grow to the widest row at 200 % text.
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+    // The column is exactly as wide as the layer (NFR-13): a `Stack` stretches its blocks and lets them shrink (`min-w-0`).
+    <Stack>
       <Chips card={card} />
       {props.note}
       {/* The last measurement sits beside the photo; when its longest word no longer fits there, it moves below the photo. */}
-      <div className="flex flex-wrap gap-3">
+      <ControlRow align="top">
         <Photo card={card} access={props.access} compact />
-        <div className="grid min-w-min flex-1 content-start gap-1 text-sm">
-          <Measurement card={card} />
-          <div ref={props.lastHost} className="empty:hidden" />
+        <div className="min-w-min flex-1 text-sm">
+          <TextPair>
+            <Measurement card={card} />
+            <div ref={props.lastHost} className="empty:hidden" />
+          </TextPair>
         </div>
-      </div>
+      </ControlRow>
       {/* Without a measurement "noch keine Messung" beside the photo says it all: no growth and no trend line repeats it (Q14). */}
       {card.lastMeasurement
         ? (props.growth ?? <Quiet>{t("overview.growth", { value: UNKNOWN })}</Quiet>)
         : null}
-      <div className="grid gap-2 text-sm">
+      <div className="text-sm">
         <Treatment card={card} />
       </div>
       {/* Recorded facts of other areas (the repot facts) stay here whether their keeper switch is on or off: facts stay, advice goes (P-12, US-ONB-09). */}
       {props.facts}
       {/* "Behandeln" acts in place (it selects the tab Pflege): a tinted button, no row with a chevron that would promise a view
           (SG-TOUCH-02, SG-BTN-01, m8). */}
-      <div className="flex flex-wrap gap-2">
+      <ControlRow>
         <Button type="button" variant="tinted" onClick={props.onTreat}>
           {t("overview.treat")}
         </Button>
-      </div>
+      </ControlRow>
       {/* The species and the status break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). The species
           stands only where the plant has a name of its own: under its species' name it would tell the title again (Q14). The
           state of the plant has no line of its own here: its quality is in the last measurement, its open treatment in the
@@ -126,6 +131,6 @@ export function PlantOverview(props: {
       <GroupedList>
         <NotesRow />
       </GroupedList>
-    </div>
+    </Stack>
   );
 }

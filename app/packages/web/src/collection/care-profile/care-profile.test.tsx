@@ -499,6 +499,61 @@ describe("US-BES-09 change my deviation", () => {
     expect(sent(fetchFn)).toEqual([{ dormancyFrom: null, dormancyUntil: null }]);
   });
 
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my watering interval sends null for that interval only", async () => {
+    const own = entry(
+      { wateringGrowthDays: { catalog: null, own: 7, effective: 7, source: "profile" } },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Gießintervall Wachstumsphase (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ wateringGrowthDays: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my growth location sends null for that location", async () => {
+    const own = entry(
+      { growthLocation: { catalog: null, own: "l1", effective: "l1", source: "profile" } },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Soll-Standort Wachstumsphase (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ growthLocationId: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my own hints sends null for the hints", async () => {
+    const own = entry(
+      {
+        ownHints: {
+          catalog: null,
+          own: "Mag keine Zugluft",
+          effective: "Mag keine Zugluft",
+          source: "profile",
+        },
+      },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Eigene Hinweise (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ ownHints: null }]);
+  });
+
   it("US-BES-09 a refusal stays visible with the text of the error (P-10)", async () => {
     fakeServer({
       entries: [entry()],
