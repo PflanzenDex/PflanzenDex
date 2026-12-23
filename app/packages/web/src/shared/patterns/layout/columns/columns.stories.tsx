@@ -4,7 +4,8 @@ import { blocksOf, checkColumn, checkPerLine, checkRows } from "../distance.play
 import { Columns } from "./columns";
 
 // Catalog of the columns (US-QS-15, SG-SHAPE-07, issue 3121): one story for each kind. The columns follow the width of their
-// box, so the wide stories take the tablet viewport. The plays measure the columns and their distances in the browser.
+// box, so the wide stories take the tablet viewport and their plays read the width of the box: a check that opens a story in
+// its own window (QG-U5) sees the arrangement of that width. The plays measure the columns and their distances in the browser.
 const meta = {
   title: "layout/Columns",
   component: Columns,
@@ -45,12 +46,26 @@ const inColumns =
     checkRows(blocks, 12, "the parts");
   };
 
+/**
+ * One part to a line in a box under 28rem, two from 28rem, and `most` from 48rem: the width of the grid decides, not the
+ * window.
+ */
+const byBoxWidth =
+  (most: 2 | 3): NonNullable<Story["play"]> =>
+  (context) => {
+    const grid = must(blocksOf(context.canvasElement)[0]?.parentElement, "the grid");
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const width = grid.getBoundingClientRect().width;
+    if (width < 28 * rem) return stacked(context);
+    return inColumns(width < 48 * rem ? 2 : most)(context);
+  };
+
 export const Fields: Story = { args: { kind: "fields", children: four }, play: stacked };
 
 export const FieldsWide: Story = {
   args: { kind: "fields", children: four },
   globals: tablet,
-  play: inColumns(2),
+  play: byBoxWidth(2),
 };
 
 export const Cards: Story = { args: { kind: "cards", children: four }, play: stacked };
@@ -58,7 +73,7 @@ export const Cards: Story = { args: { kind: "cards", children: four }, play: sta
 export const CardsWide: Story = {
   args: { kind: "cards", children: four },
   globals: tablet,
-  play: inColumns(2),
+  play: byBoxWidth(3),
 };
 
 /** Two short fields, side by side on a phone too. */
