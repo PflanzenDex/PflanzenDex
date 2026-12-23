@@ -89,11 +89,6 @@ export function releasedOpenIssues(pr, items, open) {
   return [...new Set([...moved, ...named])].filter((n) => open.has(n)).sort((a, b) => a - b);
 }
 
-/**
- * Drift report: items whose status contradicts the pull requests, open items without a status, or items without a
- * priority. `prs`: all PRs as { number, base, state: "open"|"merged"|"closed", body }. `item.open` is set by the check
- * (project-status.mjs); a closed item without a status is not reported (FR-DEV-10 (e)).
- */
 /** The problems of a closed item or an open On dev item (issue 3192), `refs`: the PRs that name the issue. */
 function issueStateProblems(item, refs) {
   return [
@@ -128,6 +123,11 @@ function statusProblems(item, prs) {
   ].filter(Boolean);
 }
 
+/**
+ * Drift report: items whose status contradicts the pull requests, open items without a status, or items without a
+ * priority. `prs`: all PRs as { number, base, state: "open"|"merged"|"closed", body }. `item.open` is set by the check
+ * (project-status.mjs); a closed item without a status is not reported (FR-DEV-10 (e)).
+ */
 export function drift(items, prs) {
   const out = [];
   for (const item of items) {
