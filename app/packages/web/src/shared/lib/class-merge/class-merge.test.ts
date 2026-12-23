@@ -49,3 +49,64 @@ describe("class merge table (US-QS-14, DS-31)", () => {
     expect(small("text-sm text-label")).toBe("text-label");
   });
 });
+
+// Issue 3146: without their own groups, `border-x` and `border-y` read as the colours "x" and "y" and a later colour drops them.
+describe("class merge table keeps the borders of one axis (US-QS-15, DS-31, issue 3146)", () => {
+  it.each([
+    "border-x border-transparent",
+    "border-y border-transparent",
+    "border-x-4 border-transparent",
+    "border-y-4 border-transparent",
+    "border-x-[3px] border-x-primary",
+  ])("US-QS-15 keeps the width in %s", (input) => {
+    expect(small(input)).toBe(input);
+    expect(full(input)).toBe(input);
+  });
+
+  it.each([
+    ["border-x-4 border-x-2", "border-x-2"],
+    ["border-y-4 border-y-2", "border-y-2"],
+    ["border-x border-x-0", "border-x-0"],
+    ["border-y-2 border-y", "border-y"],
+  ])("US-QS-15 a later width of the same axis wins in %s", (input, merged) => {
+    expect(small(input)).toBe(merged);
+    expect(full(input)).toBe(merged);
+  });
+
+  it.each([
+    // The width of all sides and of one side against the width of an axis.
+    "border border-x",
+    "border-x border",
+    "border-y-4 border-2",
+    "border-2 border-y-4",
+    "border-l-4 border-x-2",
+    "border-x-2 border-l-4",
+    "border-r-4 border-x-2",
+    "border-t-4 border-y-2",
+    "border-y-2 border-t-4",
+    "border-b-4 border-y-2",
+    "border-t-4 border-x-2",
+    "border-x-2 border-y-4",
+    // The colour of all sides and of one side against the colour of an axis.
+    "border-x-primary border-transparent",
+    "border-transparent border-x-primary",
+    "border-y-[CanvasText] border-border",
+    "border-border border-y-[CanvasText]",
+    "border-x-primary border-x-transparent",
+    "border-x-primary border-y-transparent",
+    "border-x-primary border-l-border",
+    "border-l-border border-x-primary",
+    "border-r-border border-x-primary",
+    "border-t-card border-y-primary",
+    "border-b-card border-y-primary",
+    "border-y-primary border-t-card",
+    // Forced colors and variants, as the app writes them.
+    "forced-colors:border-x-[CanvasText] forced-colors:border-[CanvasText]",
+    "forced-colors:border-[CanvasText] forced-colors:border-x-[CanvasText]",
+    "forced-colors:border-x-[CanvasText] forced-colors:border-l-[Highlight]",
+    "[&>li]:border-x [&>li]:border-transparent [&>li]:forced-colors:border-x-[CanvasText]",
+    "page-bar:border-y-4 page-bar:border-transparent",
+  ])("US-QS-15 merges %s like the full config", (input) => {
+    expect(small(input)).toBe(full(input));
+  });
+});

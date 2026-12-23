@@ -20,8 +20,8 @@ export function PotFields({ control }: { control: Control<EquipmentFields> }) {
   const type = useWatch({ control, name: "type" });
   if (type !== POT_TYPE) return null;
   return (
-    <FieldSet className="grid gap-4">
-      <FieldLegend className="mb-2 font-semibold">{t("pot.legend")}</FieldLegend>
+    <FieldSet>
+      <FieldLegend>{t("pot.legend")}</FieldLegend>
       <Field
         control={control}
         name="diameterCm"

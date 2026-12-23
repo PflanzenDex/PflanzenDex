@@ -1,6 +1,8 @@
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /** The six parts of the overview, each one line of one grouped list (US-QS-32, FX-35 step 5): name and value, no thumbnail. */
 const PARTS = [0, 1, 2, 3, 4, 5];
@@ -16,33 +18,41 @@ const PARTS = [0, 1, 2, 3, 4, 5];
 export function EquipmentPageSkeleton({ label, page }: { label: string; page?: boolean }) {
   if (page)
     return (
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-        <Skeleton className="h-7 w-2/3" />
-        <ul aria-hidden="true" className={GROUP}>
-          {PARTS.slice(0, 4).map((i) => (
-            <li key={i} className="flex min-h-[50px] items-center gap-3 px-4 py-3">
-              <Skeleton className="my-1 h-4 w-1/3" />
-              <Skeleton className="ml-auto h-4 w-1/3" />
-            </li>
-          ))}
-        </ul>
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack>
+          <Skeleton className="h-7 w-2/3" />
+          <ul aria-hidden="true" className={GROUP}>
+            {PARTS.slice(0, 4).map((i) => (
+              <li key={i} className="flex min-h-[50px] flex-col justify-center px-4 py-3">
+                <ControlRow nowrap justify="split">
+                  <SkeletonLine className="w-1/3" />
+                  <SkeletonLine className="w-1/3" />
+                </ControlRow>
+              </li>
+            ))}
+          </ul>
+        </Stack>
       </SkeletonGroup>
     );
   return (
-    <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-      <Skeleton className="h-11 w-full rounded-full" />
-      <ul aria-hidden="true" className={GROUP}>
-        {PARTS.map((i) => (
-          <li key={i} className={HAIRLINE}>
-            <div className="flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-base">
-              <span className="flex min-w-0 flex-1 flex-col pb-0.5">
-                <SkeletonLine loadingLine={i === 0} className="w-1/2" />
-              </span>
-              <SkeletonLine className="ml-auto w-1/4 shrink-0" />
-            </div>
-          </li>
-        ))}
-      </ul>
+    <SkeletonGroup label={label} className="min-w-0">
+      <Stack>
+        <Skeleton className="h-11 w-full rounded-full" />
+        <ul aria-hidden="true" className={GROUP}>
+          {PARTS.map((i) => (
+            <li key={i} className={HAIRLINE}>
+              <div className="min-h-11 w-full min-w-0 px-4 py-3 text-base">
+                <ControlRow nowrap>
+                  <span className="flex min-w-0 flex-1 flex-col pb-0.5">
+                    <SkeletonLine loadingLine={i === 0} className="w-1/2" />
+                  </span>
+                  <SkeletonLine className="ml-auto w-1/4 shrink-0" />
+                </ControlRow>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Stack>
     </SkeletonGroup>
   );
 }

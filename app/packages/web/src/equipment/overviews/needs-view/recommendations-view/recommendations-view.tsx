@@ -4,6 +4,8 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../equipment.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -31,45 +33,55 @@ export function RecommendationsView(props: {
 function Block(props: { recommendations: readonly Recommendation[] }) {
   const { recommendations } = props;
   return (
-    <section
-      aria-labelledby="equipment-recommendations-title"
-      className="flex min-w-0 flex-col gap-3"
-    >
-      <h2 id="equipment-recommendations-title" className="text-base font-semibold">
-        {t("recommendations.title")}
-      </h2>
-      <ScrollEntries
-        items={recommendations}
-        pageSize={PER_PAGE}
-        label={t("recommendations.list")}
-        getKey={(r) => `${r.needId}:${r.productId}`}
-        renderItem={(r) => (
-          <div className="min-w-0 rounded-lg border border-border p-3">
-            <p className="m-0 text-xs font-semibold uppercase text-muted-foreground">{r.label}</p>
-            <h3 className="m-0 break-words font-semibold">{r.name}</h3>
-            <p className="m-0 text-sm text-muted-foreground">{r.manufacturer}</p>
-            <p className="m-0 mt-2 break-words text-sm">
-              {t("recommendations.reason", { reason: r.reason })}
-            </p>
-            {/* The source and the date of the state break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
-            <p className="m-0 mt-1 break-words text-sm text-muted-foreground">
-              {metaParts(
-                t("recommendations.sourceLine", { source: r.source, date: date(r.retrievedOn) }),
-              )}
-            </p>
-            {r.price ? (
-              <p className="m-0 mt-1 break-words text-sm">
-                {t("recommendations.price", {
-                  price: eur(r.price.cents),
-                  source: r.price.source,
-                  date: date(r.price.retrievedOn),
-                })}
-              </p>
-            ) : null}
-            <p className="m-0 mt-1 text-sm">{r.nextAction}</p>
-          </div>
-        )}
-      />
+    <section aria-labelledby="equipment-recommendations-title" className="min-w-0">
+      <Stack>
+        <h2 id="equipment-recommendations-title" className="text-base font-semibold">
+          {t("recommendations.title")}
+        </h2>
+        <ScrollEntries
+          items={recommendations}
+          pageSize={PER_PAGE}
+          label={t("recommendations.list")}
+          getKey={(r) => `${r.needId}:${r.productId}`}
+          renderItem={(r) => (
+            <div className="min-w-0 rounded-lg border border-border p-3">
+              <Stack dense>
+                <div>
+                  <p className="m-0 text-xs font-semibold uppercase text-muted-foreground">
+                    {r.label}
+                  </p>
+                  <h3 className="m-0 break-words font-semibold">{r.name}</h3>
+                  <p className="m-0 text-sm text-muted-foreground">{r.manufacturer}</p>
+                </div>
+                <TextPair>
+                  <p className="m-0 break-words text-sm">
+                    {t("recommendations.reason", { reason: r.reason })}
+                  </p>
+                  {/* The source and the date of the state break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+                  <p className="m-0 break-words text-sm text-muted-foreground">
+                    {metaParts(
+                      t("recommendations.sourceLine", {
+                        source: r.source,
+                        date: date(r.retrievedOn),
+                      }),
+                    )}
+                  </p>
+                  {r.price ? (
+                    <p className="m-0 break-words text-sm">
+                      {t("recommendations.price", {
+                        price: eur(r.price.cents),
+                        source: r.price.source,
+                        date: date(r.price.retrievedOn),
+                      })}
+                    </p>
+                  ) : null}
+                  <p className="m-0 text-sm">{r.nextAction}</p>
+                </TextPair>
+              </Stack>
+            </div>
+          )}
+        />
+      </Stack>
     </section>
   );
 }

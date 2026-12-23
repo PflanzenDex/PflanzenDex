@@ -14,8 +14,8 @@ import {
   type SegmentedOption,
 } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { cn } from "@/shared/lib/utils";
 import table from "../../../equipment.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -24,7 +24,7 @@ const LEVEL_OPTIONS: readonly SegmentedOption<SupplyLevel>[] = LEVELS.map((level
   value: level,
   label: SUPPLY_LABELS[level],
 }));
-const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
+const LABEL = "min-w-0 text-sm";
 
 export interface SupplyActions {
   busy: boolean;
@@ -41,25 +41,20 @@ function LinkForm(props: { item: EquipmentRow; actions: SupplyActions }) {
     actions.onLink(item, text.trim() || null);
   };
   return (
-    <FormRoot
-      onSubmit={submit}
-      aria-label={t("link.form", { name: item.name })}
-      className="flex flex-col gap-3"
-    >
-      <label className={LABEL}>
-        {t("link.text")}
-        <Input value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      {/* The button follows the disclosure row of the help without a margin: the row has 12 px of its own (SG-SHAPE-07). */}
-      <div className="flex flex-col">
+    <FormRoot onSubmit={submit} aria-label={t("link.form", { name: item.name })}>
+      <Stack>
+        <label className={LABEL}>
+          <Stack dense as="span">
+            {t("link.text")}
+            <Input value={text} onChange={(e) => setText(e.target.value)} />
+          </Stack>
+        </label>
         {/* One line at 14 px (SG-COPY-05, SG-TYPE-03; the sentence was 12 px); the rest sits behind Mehr erfahren. */}
-        <MoreHelp className="[&>details[open]]:mb-3" more={t("link.more")}>
-          {t("link.help")}
-        </MoreHelp>
+        <MoreHelp more={t("link.more")}>{t("link.help")}</MoreHelp>
         <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
           {t("link.save")}
         </Button>
-      </div>
+      </Stack>
     </FormRoot>
   );
 }
@@ -86,9 +81,8 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
       t("supply.said", { name: item.name, level: SUPPLY_LABELS[level] }),
     );
   };
-  const agent = item.type === EQUIPMENT_TYPE_PLANT_AGENT;
   return (
-    <div className={cn("mt-3 flex flex-col text-sm", !agent && "not-last:mb-3")}>
+    <div className="flex flex-col text-sm">
       <ChangeLine
         result={changes.resultOf(
           item.id,
@@ -107,8 +101,8 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
           onChange={(level) => void change(level)}
         />
       </ChangeLine>
-      {agent ? (
-        <details className="open:mb-3">
+      {item.type === EQUIPMENT_TYPE_PLANT_AGENT ? (
+        <details>
           <DisclosureSummary>
             {item.agentLink
               ? t("link.summaryWith", { link: item.agentLink })

@@ -42,15 +42,6 @@ function unseenAt(unseen: readonly number[]) {
 
 const textsOf = (entries: readonly { line: string }[]) => entries.map((entry) => entry.line);
 
-/** Fragments of issues above this number are new entries and hold one change (SG-COPY-01). Older entries keep their text. */
-const ONE_CHANGE_FROM_ISSUE = 3140;
-
-/** The issue that leads a fragment's file name (`where` is its path), or null for a released or unreleased line of news.de.json. */
-function fragmentIssue(where: string): number | null {
-  const match = /\/unreleased\/(\d+)-[^/]*\.json$/.exec(where);
-  return match ? Number(match[1]) : null;
-}
-
 /** True for one sentence of at most 200 characters. The dots of "z. B.", "d. h.", "u. a.", "bzw." and "ca." do not end a sentence. */
 function holdsOneChange(line: string): boolean {
   const sentences = line
@@ -142,14 +133,9 @@ describe("US-DEV-06 the lines of the files carry an area and a kind", () => {
     expect(bad.map((file) => file.where)).toEqual([]);
   });
 
-  // Every entry has a title now (issue 3081), so the one-change rule applies to new fragments only: the released texts
-  // and the fragments up to ONE_CHANGE_FROM_ISSUE are older entries and stay as written.
-  it("US-DEV-06 · SG-COPY-01 · issue 3081 a new titled fragment holds one change: one sentence of at most 200 characters", () => {
-    const bad = titled.filter((file) => {
-      const issue = fragmentIssue(file.where);
-      return issue !== null && issue > ONE_CHANGE_FROM_ISSUE && !holdsOneChange(lineOf(file));
-    });
-    expect(bad.map((file) => file.where)).toEqual([]);
+  it("US-DEV-06 · SG-COPY-01 · issue 3081 every entry holds one change: one sentence of at most 200 characters", () => {
+    const bad = files.filter((file) => !holdsOneChange(lineOf(file)));
+    expect(bad.map((file) => `${file.where}: ${lineOf(file)}`)).toEqual([]);
   });
 
   it("US-DEV-06 · SG-COPY-01 · issue 3081 the one-change rule can fail: two sentences are rejected, one sentence passes", () => {
@@ -157,10 +143,6 @@ describe("US-DEV-06 the lines of the files carry an area and a kind", () => {
     expect(holdsOneChange("x".repeat(201))).toBe(false);
     expect(holdsOneChange("Eine kurze Änderung.")).toBe(true);
     expect(holdsOneChange("Die Pflanze, z. B. eine Palme, wächst.")).toBe(true);
-    expect(fragmentIssue("../../../../news/unreleased/3124-last-watering-always-shows.json")).toBe(
-      3124,
-    );
-    expect(fragmentIssue("0.3.0 443")).toBeNull();
   });
 
   it("US-DEV-06 · issue 2015 the list shows the title of every titled line of the files", () => {
@@ -237,7 +219,12 @@ describe("US-QS-27 the seen lines are identities, not a count (US-DEV-06)", () =
     const stored = ["s1", "s2", "s3", "s4", "c1", "c2", "c3"];
     expect(capSeen(stored, current, 4)).toEqual(["s4", "c1", "c2", "c3"]);
     expect(capSeen(stored, current, 10)).toEqual(stored);
-    expect(SEEN_CAP).toBe(1000);
+    expect(SEEN_CAP).toBe(4000);
+  });
+
+  it("US-QS-27 the cap holds every line of the list, so no seen line is dropped and no banner comes back", () => {
+    expect(ALL_KEYS.length).toBeLessThanOrEqual(SEEN_CAP);
+    expect(capSeen(ALL_KEYS, new Set(ALL_KEYS))).toEqual(ALL_KEYS);
   });
 
   it("US-DEV-06 the count of the rule before is migrated once: its first unseen lines stay unseen, the rest count as seen", () => {

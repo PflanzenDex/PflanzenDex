@@ -20,8 +20,11 @@ export function lineKey(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-/** The most line keys kept per device (starting value, assumption, US-QS-27): the oldest go first when there are more. */
-export const SEEN_CAP = 1000;
+/**
+ * The most line keys kept per device (starting value, assumption, US-QS-27): the oldest go first when there are more.
+ * It stays above the number of lines in the list, or a seen line would be new again.
+ */
+export const SEEN_CAP = 4000;
 
 /** The stored list of keys, or `null` when nothing (or no list of strings) is stored. */
 export function parseKeys(raw: string | undefined): string[] | null {

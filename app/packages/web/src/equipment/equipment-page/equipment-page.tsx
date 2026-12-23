@@ -7,6 +7,7 @@ import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { useDevicePageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../equipment.de.json";
 
 const t = texts(table);
@@ -42,38 +43,38 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
     >
       <section
         {...(page ? {} : { "aria-labelledby": "equipment-title" })}
-        className={
-          page ? "flex min-h-0 min-w-0 flex-1 flex-col gap-3" : "flex min-w-0 flex-col gap-3"
-        }
+        className={page ? "flex min-h-0 min-w-0 flex-1 flex-col" : "min-w-0"}
       >
-        {page ? null : host ? (
-          <h2 id="equipment-title" className="sr-only">
-            {t("page.title")}
-          </h2>
-        ) : (
-          <PageHeader headingId="equipment-title" title={t("page.title")} />
-        )}
-        {page ? null : <p className="text-sm text-muted-foreground">{t("page.help")}</p>}
-        <LoadFrame
-          queryKey={KEY}
-          token={token}
-          load={load}
-          loadingText={loading}
-          loadingFallback={<EquipmentPageSkeleton label={loading} page={page} />}
-          {...(page ? { heading: t("device.title") } : {})}
-          {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
-        >
-          {(data: EquipmentData) => (
-            <EquipmentBody
-              data={data}
-              api={api}
-              token={token}
-              onWritten={reload}
-              host={host}
-              device={device}
-            />
+        <Stack fill={page}>
+          {page ? null : host ? (
+            <h2 id="equipment-title" className="sr-only">
+              {t("page.title")}
+            </h2>
+          ) : (
+            <PageHeader headingId="equipment-title" title={t("page.title")} />
           )}
-        </LoadFrame>
+          {page ? null : <p className="text-sm text-muted-foreground">{t("page.help")}</p>}
+          <LoadFrame
+            queryKey={KEY}
+            token={token}
+            load={load}
+            loadingText={loading}
+            loadingFallback={<EquipmentPageSkeleton label={loading} page={page} />}
+            {...(page ? { heading: t("device.title") } : {})}
+            {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
+          >
+            {(data: EquipmentData) => (
+              <EquipmentBody
+                data={data}
+                api={api}
+                token={token}
+                onWritten={reload}
+                host={host}
+                device={device}
+              />
+            )}
+          </LoadFrame>
+        </Stack>
       </section>
     </div>
   );
