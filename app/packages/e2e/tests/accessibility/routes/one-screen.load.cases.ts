@@ -53,24 +53,27 @@ export interface LoadCase {
 const HEUTE_READS = /^\/(specimens\/count|onboarding\/hints|today)$/;
 
 /**
- * "Überblick" of a plant: the repot facts are read after the page (US-BES-19). Both labels stand at once, and no block of the
- * tab moves when the values arrive (issue 3109, owner decision 2026-12-22).
+ * "Überblick" of a plant: the last watering (US-MON-05) and the repot facts (US-BES-19) are read after the page. All labels
+ * stand at once, and no block of the tab moves when the values arrive (issues 3109 and 3124, owner decisions 2026-12-22).
  */
-const REPOT_FACTS = {
-  held: /^\/specimens\/[^/]+\/repot-plan$/,
+const PLANT_FACTS = {
+  held: /^\/specimens\/[^/]+\/(repot-plan|watering)$/,
   byStep: true,
   inPlace: {
     blocks: '[role="tabpanel"] > div > *',
-    labels: ["Zuletzt umgetopft:", "Topf:"],
+    labels: ["Zuletzt gegossen:", "Zuletzt umgetopft:", "Topf:"],
   },
 } as const;
 
-/** A plan with a repot day and a pot: the demo seed records neither. */
-const repotted = (body: object): object => ({
-  ...body,
-  lastRepot: "2026-03-05",
-  currentPot: { id: "p1", name: "Terrakotta", diameterCm: 14 },
-});
+/** A day of the last watering, a repot day and a pot: the demo seed records none of them for this plant. */
+const recorded = (body: object): object =>
+  "lastWateredOn" in body
+    ? { ...body, lastWateredOn: "2026-03-05" }
+    : {
+        ...body,
+        lastRepot: "2026-03-05",
+        currentPot: { id: "p1", name: "Terrakotta", diameterCm: 14 },
+      };
 
 export const LOAD_CASES: readonly LoadCase[] = [
   { screen: "collection-view-species-sheet-progress", held: /^\/pokedex\/tree$/ },
@@ -81,8 +84,8 @@ export const LOAD_CASES: readonly LoadCase[] = [
   { screen: "collection-plant-notes", held: /^\/specimens\/[^/]+$/, byStep: true },
   { screen: "today-new-keeper", held: HEUTE_READS, noLine: true },
   { screen: "today-hint", held: HEUTE_READS, noLine: true },
-  { screen: "collection-plant-layer", ...REPOT_FACTS, answer: repotted },
-  { screen: "collection-plant-layer-hint", ...REPOT_FACTS },
+  { screen: "collection-plant-layer", ...PLANT_FACTS, answer: recorded },
+  { screen: "collection-plant-layer-hint", ...PLANT_FACTS },
 ];
 
 /** The sum of the layout shifts that no input caused: the load check wants exactly 0, not the rounded score of the session window. */

@@ -104,6 +104,7 @@ function stubPlantApi(saves: string[] = [], archived: ArchivedEntry[] = [], arch
       if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
       if (path === "/specimens/e1/measurements") return response(200, emptyView);
       if (path === "/specimens/e1/repot-plan") return response(200, repotPlan);
+      if (path === "/specimens/e1/watering") return response(200, { lastWateredOn: null });
       if (init?.method === "POST" && WRITE.test(path)) {
         saves.push(path);
         return response(200, { ...card, name: "Bogenhanf – rot" });
