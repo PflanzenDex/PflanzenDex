@@ -9,59 +9,9 @@
       "count": 1
     }
   },
-  "packages/web/src/ai/ai-section/ai-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/ai/clients-section/clients-section.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/ai/clients-section/clients-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 5
-    }
-  },
   "packages/web/src/ai/clients-section/how-to/how-to.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/ai/drafts-section/drafts-section.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
       "count": 1
-    }
-  },
-  "packages/web/src/ai/drafts-section/drafts-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/ai/log-section/log-section.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/ai/log-section/log-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/ai/tasks-section/new-task/new-task.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 5
-    }
-  },
-  "packages/web/src/ai/tasks-section/tasks-section.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/ai/tasks-section/tasks-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 5
     }
   },
   "packages/web/src/app/frame/app-shell/top-banner/top-banner.tsx": {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { copyText } from "@/shared/platform/browser/clipboard";
 import { useAnnounce } from "@/shared/platform/announcer/context";
@@ -30,24 +31,26 @@ export function HowTo({ address }: { address: string }) {
     if (ok) announce?.announce(ui("howTo.copiedSaid"));
   };
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <strong>{ui("howTo.title")}</strong>
-      <ol className="m-0 flex list-decimal flex-col gap-1 pl-5">
-        <li>
-          {ui("howTo.add")} <code className="break-all">{address}</code>
-        </li>
-        <li>{ui("howTo.signIn")}</li>
-        <li>{ui("howTo.rights")}</li>
-      </ol>
-      <p className="m-0 text-sm text-muted-foreground">{ui("howTo.important")}</p>
-      <Button variant="secondary" size="sm" className="self-start" onClick={() => void tryCopy()}>
-        {copy?.ok ? ui("howTo.copied") : ui("howTo.copy")}
-      </Button>
-      {copy?.ok === false ? (
-        <p role="alert" className="m-0 text-sm text-destructive">
-          {ui("howTo.copyFailed")}
-        </p>
-      ) : null}
+    <div className="rounded-lg border border-border p-3">
+      <Stack dense>
+        <strong>{ui("howTo.title")}</strong>
+        <ol className="m-0 flex list-decimal flex-col gap-1 pl-5">
+          <li>
+            {ui("howTo.add")} <code className="break-all">{address}</code>
+          </li>
+          <li>{ui("howTo.signIn")}</li>
+          <li>{ui("howTo.rights")}</li>
+        </ol>
+        <p className="m-0 text-sm text-muted-foreground">{ui("howTo.important")}</p>
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => void tryCopy()}>
+          {copy?.ok ? ui("howTo.copied") : ui("howTo.copy")}
+        </Button>
+        {copy?.ok === false ? (
+          <p role="alert" className="m-0 text-sm text-destructive">
+            {ui("howTo.copyFailed")}
+          </p>
+        ) : null}
+      </Stack>
     </div>
   );
 }
