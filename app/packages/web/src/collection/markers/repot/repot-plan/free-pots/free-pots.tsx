@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PlanPot } from "@pflanzendex/core";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { NoFreePot } from "../pot-step/pot-step";
 import { potItemText } from "../pot-text";
@@ -43,11 +44,11 @@ export function FreePots(props: {
             onSaved={() => setSaved(true)}
           />
         ) : (
-          <ul aria-label={t("free.heading")} className="m-0 grid list-none gap-1 p-0">
+          <TextPair as="ul" label={t("free.heading")}>
             {props.pots.map((pot) => (
               <li key={pot.id}>{potItemText(pot)}</li>
             ))}
-          </ul>
+          </TextPair>
         )}
       </div>
     </GroupedList>

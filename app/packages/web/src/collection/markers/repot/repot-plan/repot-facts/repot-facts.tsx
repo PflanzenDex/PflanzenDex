@@ -1,6 +1,7 @@
 import { SPECIMEN_STATUS_PLANT, type SpecimenCard } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { CurrentPot } from "../plan-lines/plan-lines";
 import { useRepotPlan } from "../repot-plan";
@@ -46,12 +47,14 @@ export function RepotFacts(props: { card: SpecimenCard; access: PhotoAccess }) {
   const plan = useRepotPlan(card, plant ? props.access : undefined);
   if (!plant) return null;
   return (
-    <div className="grid gap-0.5 text-sm">
-      {plan.value === undefined ? (
-        <Pending failed={plan.status === "error"} />
-      ) : (
-        <Answered view={plan.value} />
-      )}
+    <div className="text-sm">
+      <TextPair>
+        {plan.value === undefined ? (
+          <Pending failed={plan.status === "error"} />
+        ) : (
+          <Answered view={plan.value} />
+        )}
+      </TextPair>
     </div>
   );
 }

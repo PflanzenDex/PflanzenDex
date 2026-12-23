@@ -1,6 +1,7 @@
 import { createContext, Suspense, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { SpecimenCard } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { SlotFallback, SlotRender } from "../layer-ids";
@@ -78,10 +79,10 @@ export function Slot(props: {
  */
 export function HistoryTab(props: { note: ReactNode; link?: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+    <Stack>
       {props.note}
       {props.link}
       {props.children}
-    </div>
+    </Stack>
   );
 }

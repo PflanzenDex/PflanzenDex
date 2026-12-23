@@ -122,8 +122,9 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     overview();
     const notes = screen.getByRole("link", { name: "Notizen" });
     const column = notes.closest("ul")?.parentElement?.parentElement as HTMLElement;
-    expect(column.className.split(" ")).toContain("grid-cols-[minmax(0,1fr)]");
-    const measurement = screen.getByText("noch keine Messung").parentElement as HTMLElement;
+    expect(column.className.split(" ")).toEqual(expect.arrayContaining(["flex-col", "min-w-0"]));
+    const measurement = screen.getByText("noch keine Messung").parentElement
+      ?.parentElement as HTMLElement;
     expect(measurement.className.split(" ")).toEqual(
       expect.arrayContaining(["min-w-min", "flex-1"]),
     );

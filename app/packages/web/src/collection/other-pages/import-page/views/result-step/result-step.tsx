@@ -8,6 +8,8 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { PATHS, todayAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { focusIt } from "@/shared/platform/routing/route-focus/view-start";
 import { downloadFile, faultyBlob } from "../../import-api";
@@ -47,20 +49,22 @@ function ResultCounts(props: { counts: Summary["counts"] }) {
 function FaultyRows(props: { csv: string; lines: readonly number[] }) {
   const { csv, lines } = props;
   return (
-    <section aria-labelledby={FAULTY_TITLE} className="flex flex-col gap-2">
-      <h3 id={FAULTY_TITLE} className="text-base font-semibold">
-        {ui("faultyHeading")}
-      </h3>
-      <p className="m-0 text-sm">{ui("faultyLead")}</p>
-      <div>
-        <Button
-          type="button"
-          variant="tinted"
-          onClick={() => downloadFile(faultyBlob(faultyRowsCsv(csv, lines)), ui("faultyName"))}
-        >
-          {ui("faultyDownload")}
-        </Button>
-      </div>
+    <section aria-labelledby={FAULTY_TITLE}>
+      <Stack dense>
+        <h3 id={FAULTY_TITLE} className="text-base font-semibold">
+          {ui("faultyHeading")}
+        </h3>
+        <p className="m-0 text-sm">{ui("faultyLead")}</p>
+        <div>
+          <Button
+            type="button"
+            variant="tinted"
+            onClick={() => downloadFile(faultyBlob(faultyRowsCsv(csv, lines)), ui("faultyName"))}
+          >
+            {ui("faultyDownload")}
+          </Button>
+        </div>
+      </Stack>
     </section>
   );
 }
@@ -79,43 +83,51 @@ export function ResultStep(props: { view: ImportFlow; moved: boolean }) {
   const faultyLines = outcomes.flatMap((o) => (o.kind === "faulty" ? [o.line] : []));
   return (
     // No min-h-0: the step grows with its content and the list pages inside the frame (issue 1113).
-    <section className="flex min-w-0 flex-1 flex-col gap-4">
-      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
-        {ui("resultHeading")}
-      </h2>
-      <ResultCounts counts={counts} />
-      {result.created.length === 0 ? <p className="m-0 text-sm">{ui("resultNone")}</p> : null}
-      {result.locationsCreated.length > 0 ? (
-        <div className="flex flex-col gap-2 text-sm">
-          <p className="m-0">{ui("locations", { names: result.locationsCreated.join(", ") })}</p>
-          <p className="m-0">
-            <Link to={todayAddress("hints")} className="underline">
-              {ui("locationsHint")}
-            </Link>
+    <section className="min-w-0 flex-1">
+      <Stack>
+        <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
+          {ui("resultHeading")}
+        </h2>
+        <ResultCounts counts={counts} />
+        {result.created.length === 0 ? <p className="m-0 text-sm">{ui("resultNone")}</p> : null}
+        {result.locationsCreated.length > 0 ? (
+          <div className="text-sm">
+            <Stack dense>
+              <p className="m-0">
+                {ui("locations", { names: result.locationsCreated.join(", ") })}
+              </p>
+              <p className="m-0">
+                <Link to={todayAddress("hints")} className="underline">
+                  {ui("locationsHint")}
+                </Link>
+              </p>
+            </Stack>
+          </div>
+        ) : null}
+        {result.unusedMarkers.length > 0 ? (
+          <p className="m-0 text-sm">
+            {ui("markersUnused", { count: result.unusedMarkers.length })}
           </p>
-        </div>
-      ) : null}
-      {result.unusedMarkers.length > 0 ? (
-        <p className="m-0 text-sm">{ui("markersUnused", { count: result.unusedMarkers.length })}</p>
-      ) : null}
-      {faultyLines.length > 0 ? <FaultyRows csv={file?.text ?? ""} lines={faultyLines} /> : null}
-      {outcomes.length > 0 ? (
-        <ScrollEntries
-          items={outcomes}
-          pageSize={rows}
-          label={ui("resultList")}
-          getKey={(o) => `${o.kind}-${o.line}`}
-          renderItem={(o) => <p className="m-0 text-sm">{textOf(o)}</p>}
-        />
-      ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Link to={PATHS.collection} className={buttonVariants()}>
-          {ui("toCollection")}
-        </Link>
-        <Button type="button" variant="tinted" onClick={view.again}>
-          {ui("importAnother")}
-        </Button>
-      </div>
+        ) : null}
+        {faultyLines.length > 0 ? <FaultyRows csv={file?.text ?? ""} lines={faultyLines} /> : null}
+        {outcomes.length > 0 ? (
+          <ScrollEntries
+            items={outcomes}
+            pageSize={rows}
+            label={ui("resultList")}
+            getKey={(o) => `${o.kind}-${o.line}`}
+            renderItem={(o) => <p className="m-0 text-sm">{textOf(o)}</p>}
+          />
+        ) : null}
+        <ControlRow stack>
+          <Link to={PATHS.collection} className={buttonVariants()}>
+            {ui("toCollection")}
+          </Link>
+          <Button type="button" variant="tinted" onClick={view.again}>
+            {ui("importAnother")}
+          </Button>
+        </ControlRow>
+      </Stack>
     </section>
   );
 }

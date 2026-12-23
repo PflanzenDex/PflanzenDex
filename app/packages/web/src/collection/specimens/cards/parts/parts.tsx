@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
 import { Banner, type BannerAction } from "@/shared/patterns/states/banner/banner";
 import { cn } from "@/shared/lib/utils";
@@ -19,16 +21,14 @@ export function Plain({ children, className }: { children: ReactNode; className?
   return <div className={cn("min-w-0", className)}>{children}</div>;
 }
 
-/** Layout of the card grids (upward only, DS-12): one column on a phone, more as there is room. */
-export const GRID = "m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3";
-/** The care profile cards are wider (a row of controls each): two columns at most. */
 /**
  * The care profiles: two columns once their container is 42 rem wide, so the page shows two and the 384 px pane of the
  * species profile one (a container query, not the window width: issue 1182). The parent carries `@container`.
  */
 export const PROFILE_GRID = "m-0 grid list-none grid-cols-1 gap-3 p-0 @2xl:grid-cols-2";
+/** The surface of a card. It brings no distance between its parts: the card holds a part that does (SG-SHAPE-07). */
 export const CARD =
-  "grid min-w-0 content-start gap-1 break-words rounded-card bg-secondary p-3 text-secondary-foreground";
+  "grid min-w-0 content-start break-words rounded-card bg-secondary p-3 text-secondary-foreground";
 
 /** Secondary text: explanations, the "Art:" lines of a card. */
 export function Quiet(props: { children: ReactNode; className?: string; live?: boolean }) {
@@ -61,7 +61,7 @@ export function NextAction({ children }: { children: ReactNode }) {
 /** The result of an action ("saved", "archived"), announced politely (P-10). */
 export function Status({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="mb-3 rounded-lg border border-border p-3">
+    <p role="status" className="rounded-lg border border-border p-3">
       {children}
     </p>
   );
@@ -89,19 +89,13 @@ export function ErrorNotice({
   return (
     <Banner
       variant="error"
-      className="mb-3"
       {...(title ? { title } : {})}
       {...(action ? { action } : {})}
       {...(onDismiss ? { onDismiss } : {})}
     >
-      <div className="grid gap-1">{children}</div>
+      <TextPair>{children}</TextPair>
     </Banner>
   );
-}
-
-/** A row of buttons: wraps as whole buttons instead of breaking inside a word. */
-export function Actions({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("mt-3 flex flex-wrap gap-2", className)}>{children}</div>;
 }
 
 /**
@@ -127,11 +121,13 @@ export function PlantTask(props: {
       asking={props.asking}
       editsStored={props.editsStored}
     >
-      <div className="flex min-w-0 flex-col gap-2">
-        <p className="m-0 break-words font-semibold">{props.name}</p>
-        {props.quiet ? <Quiet className="mb-5">{props.quiet}</Quiet> : null}
+      <Stack>
+        <TextPair>
+          <p className="m-0 break-words font-semibold">{props.name}</p>
+          {props.quiet ? <Quiet>{props.quiet}</Quiet> : null}
+        </TextPair>
         {props.children}
-      </div>
+      </Stack>
     </FormSheet>
   );
 }

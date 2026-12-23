@@ -9,6 +9,8 @@ import {
   plantLocationAddress,
   zoneListAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { ApartRows, ZoneRows } from "./zone-rows/zone-rows";
 import table from "./distribution-view.de.json";
@@ -79,25 +81,27 @@ export function DistributionView({ distribution }: { distribution: Distribution 
   // The next step is shown once, for the first species without lux need (US-LIC-01, P-09).
   const first = distribution.lightNeedUnknown[0];
   return (
-    <section aria-label={t("title")} className="flex flex-col gap-6">
-      {nothingCounted ? (
-        <NothingCounted distribution={distribution} />
-      ) : (
-        <>
-          <div className="grid gap-1">
-            <p>{distribution.hint.text}</p>
-            <NextAction>{distribution.hint.nextAction}</NextAction>
-          </div>
-          {hasZones && <ZoneRows distribution={distribution} />}
-        </>
-      )}
-      {(cutting || uncounted > 0) && <ApartRows cutting={cutting} uncounted={uncounted} />}
-      {(cutting || uncounted > 0) && (
-        <MoreHelp more={t("note")} className="px-4">
-          {t("note.line")}
-        </MoreHelp>
-      )}
-      {first && <LightNeedStep species={first} />}
+    <section aria-label={t("title")}>
+      <PageSections>
+        {nothingCounted ? (
+          <NothingCounted distribution={distribution} />
+        ) : (
+          <>
+            <TextPair>
+              <p>{distribution.hint.text}</p>
+              <NextAction>{distribution.hint.nextAction}</NextAction>
+            </TextPair>
+            {hasZones && <ZoneRows distribution={distribution} />}
+          </>
+        )}
+        {(cutting || uncounted > 0) && <ApartRows cutting={cutting} uncounted={uncounted} />}
+        {(cutting || uncounted > 0) && (
+          <MoreHelp more={t("note")} className="px-4">
+            {t("note.line")}
+          </MoreHelp>
+        )}
+        {first && <LightNeedStep species={first} />}
+      </PageSections>
     </section>
   );
 }

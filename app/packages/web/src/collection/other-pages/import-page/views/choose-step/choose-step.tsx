@@ -1,6 +1,8 @@
 // The first step of the CSV import (US-BES-18, FR-BES-26): the file, the template and what its columns mean. Nothing is
 // written here; "Vorschau ansehen" asks the server for the preview.
 import { useEffect, useRef } from "react";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -24,18 +26,20 @@ function Columns() {
   return (
     <MoreHelp
       more={
-        <div className="flex flex-col gap-2">
+        <Stack dense>
           <p className="m-0">{ui("columnsHead")}</p>
-          <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
-            <li>{ui("columnSpecies")}</li>
-            <li>{ui("columnNickname")}</li>
-            <li>{ui("columnLocation")}</li>
-            <li>{ui("columnPurchase")}</li>
-            <li>{ui("columnNotes")}</li>
-          </ul>
+          <div className="pl-5 [&_li]:list-disc">
+            <TextPair as="ul">
+              <li>{ui("columnSpecies")}</li>
+              <li>{ui("columnNickname")}</li>
+              <li>{ui("columnLocation")}</li>
+              <li>{ui("columnPurchase")}</li>
+              <li>{ui("columnNotes")}</li>
+            </TextPair>
+          </div>
           <p className="m-0">{ui("columnsOlder")}</p>
           <p className="m-0">{ui("limits")}</p>
-        </div>
+        </Stack>
       }
     >
       {ui("columnsShort")}
@@ -55,51 +59,53 @@ export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
   const hint = !picked ? ui("chooseNeedFile") : flow.busy ? ui("reviewing") : "";
   return (
     // No min-h-0: at a larger text size the step grows with its content and scrolls in the frame (issue 1113).
-    <section className="flex min-w-0 flex-1 flex-col gap-4">
-      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
-        {ui("chooseHeading")}
-      </h2>
-      <div className="flex flex-col gap-1">
-        <Label id={FILE_LABEL_ID} htmlFor={FILE_ID}>
-          {ui("fileLabel")}
-        </Label>
-        <FileField
-          id={FILE_ID}
-          groupLabelledBy={FILE_LABEL_ID}
-          accept=".csv,text/csv"
-          onChange={(e) => void view.choose(e.target.files?.[0])}
-        />
-      </div>
-      <div>
-        <Button
-          type="button"
-          variant="tinted"
-          onClick={() => downloadFile(templateBlob(), ui("templateName"))}
-        >
-          {ui("template")}
-        </Button>
-      </div>
-      <Columns />
-      {flow.fileError ? (
-        <p role="alert" className="m-0 text-sm">
-          {flow.fileError}
-        </p>
-      ) : null}
-      {flow.failure ? <FailureNote error={flow.failure} onRetry={view.retry} /> : null}
-      <div className="flex flex-col gap-2">
-        <Button
-          type="button"
-          pending={flow.busy}
-          disabled={!picked || flow.busy}
-          aria-describedby="import-review-hint"
-          onClick={view.review}
-        >
-          {ui("chooseReview")}
-        </Button>
-        <p id="import-review-hint" className="m-0 text-sm text-muted-foreground">
-          {hint}
-        </p>
-      </div>
+    <section className="min-w-0 flex-1">
+      <Stack>
+        <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
+          {ui("chooseHeading")}
+        </h2>
+        <Stack dense>
+          <Label id={FILE_LABEL_ID} htmlFor={FILE_ID}>
+            {ui("fileLabel")}
+          </Label>
+          <FileField
+            id={FILE_ID}
+            groupLabelledBy={FILE_LABEL_ID}
+            accept=".csv,text/csv"
+            onChange={(e) => void view.choose(e.target.files?.[0])}
+          />
+        </Stack>
+        <div>
+          <Button
+            type="button"
+            variant="tinted"
+            onClick={() => downloadFile(templateBlob(), ui("templateName"))}
+          >
+            {ui("template")}
+          </Button>
+        </div>
+        <Columns />
+        {flow.fileError ? (
+          <p role="alert" className="m-0 text-sm">
+            {flow.fileError}
+          </p>
+        ) : null}
+        {flow.failure ? <FailureNote error={flow.failure} onRetry={view.retry} /> : null}
+        <Stack dense>
+          <Button
+            type="button"
+            pending={flow.busy}
+            disabled={!picked || flow.busy}
+            aria-describedby="import-review-hint"
+            onClick={view.review}
+          >
+            {ui("chooseReview")}
+          </Button>
+          <p id="import-review-hint" className="m-0 text-sm text-muted-foreground">
+            {hint}
+          </p>
+        </Stack>
+      </Stack>
     </section>
   );
 }

@@ -6,6 +6,9 @@ import type { ImportPreview } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { focusIt } from "@/shared/platform/routing/route-focus/view-start";
 import type { ImportFlow } from "../../import-flow";
@@ -30,13 +33,15 @@ function Counts(props: { counts: Counts }) {
     ui("countSkipped", { count: c.skipped }),
   ];
   return (
-    <ul className="m-0 flex flex-wrap gap-x-4 gap-y-1 p-0 text-sm font-semibold">
-      {items.map((item) => (
-        <li key={item} className="list-none">
-          {item}
-        </li>
-      ))}
-    </ul>
+    <div className="text-sm font-semibold">
+      <MetaLine as="ul">
+        {items.map((item) => (
+          <li key={item} className="list-none">
+            {item}
+          </li>
+        ))}
+      </MetaLine>
+    </div>
   );
 }
 
@@ -44,12 +49,14 @@ function Counts(props: { counts: Counts }) {
 function Hints(props: { counts: Counts; markers: number }) {
   const { counts, markers } = props;
   return (
-    <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-      {counts.ready === 0 ? <p className="m-0">{ui("hintNothingReady")}</p> : null}
-      {markers > 0 ? <p className="m-0">{ui("hintMarkers")}</p> : null}
-      {counts.flagged > 0 ? (
-        <p className="m-0">{plural.counted("hintFlagged", counts.flagged)}</p>
-      ) : null}
+    <div className="text-sm text-muted-foreground">
+      <TextPair>
+        {counts.ready === 0 ? <p className="m-0">{ui("hintNothingReady")}</p> : null}
+        {markers > 0 ? <p className="m-0">{ui("hintMarkers")}</p> : null}
+        {counts.flagged > 0 ? (
+          <p className="m-0">{plural.counted("hintFlagged", counts.flagged)}</p>
+        ) : null}
+      </TextPair>
     </div>
   );
 }
@@ -59,7 +66,7 @@ function ImportAction(props: { view: ImportFlow; counts: Counts; markers: number
   const { view, counts } = props;
   const busy = view.flow.busy;
   return (
-    <div className="flex flex-col gap-3">
+    <Stack>
       <Hints counts={counts} markers={props.markers} />
       <Button
         type="button"
@@ -74,7 +81,7 @@ function ImportAction(props: { view: ImportFlow; counts: Counts; markers: number
           {ui("changeFile")}
         </Button>
       </div>
-    </div>
+    </Stack>
   );
 }
 
@@ -121,33 +128,37 @@ export function PreviewStep(props: { view: ImportFlow; moved: boolean }) {
   };
   if (preview === null) return null;
   return (
-    <section className="flex min-w-0 flex-1 flex-col gap-4">
-      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
-        {ui("previewHeading")}
-      </h2>
-      <Counts counts={preview.counts} />
-      {preview.newLocations.length > 0 ? (
-        <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm">
-          {preview.newLocations.map((name) => (
-            <li key={name}>{ui("newLocation", { name })}</li>
-          ))}
-        </ul>
-      ) : null}
-      {flow.notice ? (
-        <p role="status" className="m-0 text-sm">
-          {flow.notice}
-        </p>
-      ) : null}
-      {flow.failure ? <FailureNote error={flow.failure} onRetry={view.retry} /> : null}
-      <MarkerAnswers requests={preview.markers} onAnswer={answer} />
-      <ScrollEntries
-        items={ordered}
-        pageSize={rows}
-        label={ui("rowsLabel")}
-        getKey={(row) => row.line}
-        renderItem={(row) => <PreviewRow row={row} onFix={fixRow} />}
-      />
-      <ImportAction view={view} counts={preview.counts} markers={preview.markers.length} />
+    <section className="min-w-0 flex-1">
+      <Stack>
+        <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
+          {ui("previewHeading")}
+        </h2>
+        <Counts counts={preview.counts} />
+        {preview.newLocations.length > 0 ? (
+          <div className="pl-5 text-sm [&_li]:list-disc">
+            <TextPair as="ul">
+              {preview.newLocations.map((name) => (
+                <li key={name}>{ui("newLocation", { name })}</li>
+              ))}
+            </TextPair>
+          </div>
+        ) : null}
+        {flow.notice ? (
+          <p role="status" className="m-0 text-sm">
+            {flow.notice}
+          </p>
+        ) : null}
+        {flow.failure ? <FailureNote error={flow.failure} onRetry={view.retry} /> : null}
+        <MarkerAnswers requests={preview.markers} onAnswer={answer} />
+        <ScrollEntries
+          items={ordered}
+          pageSize={rows}
+          label={ui("rowsLabel")}
+          getKey={(row) => row.line}
+          renderItem={(row) => <PreviewRow row={row} onFix={fixRow} />}
+        />
+        <ImportAction view={view} counts={preview.counts} markers={preview.markers.length} />
+      </Stack>
     </section>
   );
 }

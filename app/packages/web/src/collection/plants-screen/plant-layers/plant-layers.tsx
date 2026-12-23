@@ -1,6 +1,7 @@
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DistributionView } from "../../insights/distribution-view/distribution-view";
 import { ArchivedList } from "../../archived/archived-list/archived-list";
@@ -42,12 +43,12 @@ export function PlantLayers(props: LayerProps) {
   return (
     <>
       <LayerSheet id={ZONES_LAYER} title={t("zones.title")}>
-        <div className="flex flex-col gap-3">
+        <Stack>
           <DistributionView distribution={props.distribution} />
           <GroupedList>
             <GroupedRow onClick={props.onManage} title={t("zones.manage")} />
           </GroupedList>
-        </div>
+        </Stack>
       </LayerSheet>
       <ArchiveLayer {...props} />
     </>

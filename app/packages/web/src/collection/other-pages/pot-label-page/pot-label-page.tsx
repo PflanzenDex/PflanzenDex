@@ -26,6 +26,8 @@ import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { UnsavedInputDialog } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
@@ -126,49 +128,51 @@ function Quick(props: {
   const write = useWriteAction(token, useInvalidate(["monitoring"]));
   const daily = dailyRun(write, "specimen", specimen.id);
   return (
-    <section aria-labelledby="pot-label-title" className="flex min-w-0 flex-col gap-4">
-      <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Button
-          type="button"
-          size="touch"
-          disabled={write.running}
-          onClick={() =>
-            daily((t, o) => markWatered(api, t, [specimen.id], o), ui("watered"), "water")
-          }
-        >
-          {ui("water")}
+    <section aria-labelledby="pot-label-title" className="min-w-0">
+      <Stack>
+        <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
+        <ControlRow stack>
+          <Button
+            type="button"
+            size="touch"
+            disabled={write.running}
+            onClick={() =>
+              daily((t, o) => markWatered(api, t, [specimen.id], o), ui("watered"), "water")
+            }
+          >
+            {ui("water")}
+          </Button>
+          <Button
+            type="button"
+            size="touch"
+            variant="tinted"
+            disabled={write.running}
+            onClick={() =>
+              daily((t, o) => markFertilized(api, t, specimen.id, o), ui("fertilized"), "fertilize")
+            }
+          >
+            {ui("fertilize")}
+          </Button>
+          <Button type="button" size="touch" variant="plain" onClick={onMeasure}>
+            {ui("measure")}
+          </Button>
+        </ControlRow>
+        <LastFertilized api={api} token={token} specimenId={specimen.id} />
+        {write.message ? (
+          <p role="status" className="text-sm">
+            {write.message}
+          </p>
+        ) : null}
+        {write.error ? (
+          <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
+            {errorText(write.error.code)}
+            <RefusalClose error={write.error} />
+          </p>
+        ) : null}
+        <Button asChild variant="link">
+          <Link to={plantAddress(specimen.id)}>{ui("toPlant")}</Link>
         </Button>
-        <Button
-          type="button"
-          size="touch"
-          variant="tinted"
-          disabled={write.running}
-          onClick={() =>
-            daily((t, o) => markFertilized(api, t, specimen.id, o), ui("fertilized"), "fertilize")
-          }
-        >
-          {ui("fertilize")}
-        </Button>
-        <Button type="button" size="touch" variant="plain" onClick={onMeasure}>
-          {ui("measure")}
-        </Button>
-      </div>
-      <LastFertilized api={api} token={token} specimenId={specimen.id} />
-      {write.message ? (
-        <p role="status" className="text-sm">
-          {write.message}
-        </p>
-      ) : null}
-      {write.error ? (
-        <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
-          {errorText(write.error.code)}
-          <RefusalClose error={write.error} />
-        </p>
-      ) : null}
-      <Button asChild variant="link">
-        <Link to={plantAddress(specimen.id)}>{ui("toPlant")}</Link>
-      </Button>
+      </Stack>
     </section>
   );
 }
