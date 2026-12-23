@@ -39,7 +39,7 @@ export function GroupSections<T>(props: {
   children?: ReactNode;
 }) {
   const { groups } = props;
-  const surface = useInLayer() ? "layer" : "page";
+  const surface: "layer" | "page" = useInLayer() ? "layer" : "page";
   const box = useRef<HTMLDivElement>(null);
   useStickyFit(box, groups.length);
   const total = groups.reduce((n, g) => n + countOf(g), 0);
