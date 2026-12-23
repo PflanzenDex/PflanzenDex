@@ -50,10 +50,14 @@ async function fixtureOwnership(page: Page): Promise<void> {
   await answer("/pokedex/seen", { seen: SPECIES.map((s) => s.species) });
 }
 
-/** The first entry of the list that is in view: the one whose bottom edge is below the top edge of the list. */
+/**
+ * The first entry of the list that is in view: the one whose bottom edge is below the top edge of what shows of the list. The
+ * page is the scroll view (SG-LIST-02), so that edge is the list's own top or, once the list has moved up, the top bar's clearance.
+ */
 async function firstShown(list: Locator): Promise<string> {
   return list.evaluate((box) => {
-    const top = box.getBoundingClientRect().top;
+    const clearance = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const top = Math.max(box.getBoundingClientRect().top, clearance);
     const row = [...box.children].find((li) => li.getBoundingClientRect().bottom > top + 1);
     return row?.textContent ?? "";
   });
