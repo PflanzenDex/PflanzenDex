@@ -19,6 +19,7 @@ import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-
 import { texts } from "@/shared/lib/text-rules/texts";
 import { costSchema, parseAmount, type CostFields } from "../../schemas";
 import table from "./operator-cost.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -116,24 +117,26 @@ export function CostForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot id={formId} onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-        <TextField
-          control={form.control}
-          name="amount"
-          label={t("amount.label")}
-          inputMode="decimal"
-        />
-        <TextField
-          control={form.control}
-          name="currency"
-          label={t("currency.label")}
-          maxLength={3}
-        />
-        <MonthRow control={form.control} max={thisMonth()} />
-        {/* The save stands after the last field with "Abbrechen", in the bar of the layer "Monatliche Kosten", never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-        <FormBar formId={formId} inactive={props.running} busy={props.running} needsNetwork>
-          {t("save")}
-        </FormBar>
+      <FormRoot id={formId} onSubmit={submit} className="max-w-xl">
+        <Stack>
+          <TextField
+            control={form.control}
+            name="amount"
+            label={t("amount.label")}
+            inputMode="decimal"
+          />
+          <TextField
+            control={form.control}
+            name="currency"
+            label={t("currency.label")}
+            maxLength={3}
+          />
+          <MonthRow control={form.control} max={thisMonth()} />
+          {/* The save stands after the last field with "Abbrechen", in the bar of the layer "Monatliche Kosten", never in a sticky footer (US-QS-32, SG-SHEET-04). */}
+          <FormBar formId={formId} inactive={props.running} busy={props.running} needsNetwork>
+            {t("save")}
+          </FormBar>
+        </Stack>
       </FormRoot>
     </Form>
   );

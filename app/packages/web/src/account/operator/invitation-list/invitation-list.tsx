@@ -14,6 +14,8 @@ import { instantText } from "../../api/access-api";
 import type { Token } from "../operator-page/operator-actions";
 import type { OperatorUndo } from "../operator-page/use-operator-undo";
 import table from "./invitation-list.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { useInvitationPages, type InvitationPages } from "./use-invitation-pages";
 
 const ui = texts(table);
@@ -43,44 +45,46 @@ function InvitationRow(props: {
   useReturnFocus(held !== undefined, withdraw);
   const created = instantText(i.createdAt);
   return (
-    <div className="flex flex-col items-start gap-1 rounded-card border border-border p-3">
-      <p className="m-0 w-full">
-        {metaParts(
-          <>
-            {held ? null : <strong>{STATUS_TEXT[i.status]}</strong>}
-            {held ? null : " · "}
-            {ui("created", { date: created })}
-            {" · "}
-            {ui("expires", { date: instantText(i.expiresAt) })}
-            {i.redeemedAt ? ` · ${ui("redeemed", { date: instantText(i.redeemedAt) })}` : ""}
-          </>,
+    <div className="rounded-card border border-border p-3">
+      <TextPair align="start">
+        <p className="m-0 w-full">
+          {metaParts(
+            <>
+              {held ? null : <strong>{STATUS_TEXT[i.status]}</strong>}
+              {held ? null : " · "}
+              {ui("created", { date: created })}
+              {" · "}
+              {ui("expires", { date: instantText(i.expiresAt) })}
+              {i.redeemedAt ? ` · ${ui("redeemed", { date: instantText(i.redeemedAt) })}` : ""}
+            </>,
+          )}
+        </p>
+        {held ? (
+          <UndoRow
+            result={held.result}
+            subject={ui("withdrawFor", { date: created })}
+            onUndo={() => void undo.restore(i)}
+            busy={props.running}
+          />
+        ) : (
+          i.status === "open" && (
+            <Button
+              ref={withdraw}
+              type="button"
+              variant="plain"
+              size="sm"
+              className="-ml-3"
+              aria-label={ui("withdrawFor", { date: created })}
+              aria-disabled={props.running || undefined}
+              onClick={() => {
+                if (!props.running) void undo.withdraw(i, props.index);
+              }}
+            >
+              {ui("withdraw")}
+            </Button>
+          )
         )}
-      </p>
-      {held ? (
-        <UndoRow
-          result={held.result}
-          subject={ui("withdrawFor", { date: created })}
-          onUndo={() => void undo.restore(i)}
-          busy={props.running}
-        />
-      ) : (
-        i.status === "open" && (
-          <Button
-            ref={withdraw}
-            type="button"
-            variant="plain"
-            size="sm"
-            className="-ml-3"
-            aria-label={ui("withdrawFor", { date: created })}
-            aria-disabled={props.running || undefined}
-            onClick={() => {
-              if (!props.running) void undo.withdraw(i, props.index);
-            }}
-          >
-            {ui("withdraw")}
-          </Button>
-        )
-      )}
+      </TextPair>
     </div>
   );
 }
@@ -102,14 +106,14 @@ function pagingOf(list: InvitationPages): EntriesPaging {
 /** The first page failed: the German text of its code and a way to try again (P-09, P-10). */
 function ListFailure(props: { list: InvitationPages }) {
   return (
-    <div className="flex flex-col items-start gap-2">
+    <Stack dense align="start">
       <p role="alert" className="m-0 text-destructive">
         {props.list.error ? errorText(props.list.error.code) : ui("failed")}
       </p>
       <Button type="button" variant="plain" size="sm" onClick={props.list.retry}>
         {ui("retry")}
       </Button>
-    </div>
+    </Stack>
   );
 }
 

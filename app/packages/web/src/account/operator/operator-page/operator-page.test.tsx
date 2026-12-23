@@ -775,7 +775,7 @@ describe("US-QS-15 operator overview: one row per topic; a read view is a page, 
     const region = await numbers();
     const list = region.querySelector("dl") as HTMLElement;
     expect(region.className.split(" ")).toContain("@container");
-    expect(list.className.split(" ")).toContain("@lg:grid-cols-[auto_1fr]");
+    expect(list.className.split(" ")).toContain("@min-[24rem]:grid-cols-[auto_minmax(0,1fr)]");
     expect(list.className.split(" ").filter((c) => /^(sm|md|lg|xl):/.test(c))).toEqual([]);
   });
 });

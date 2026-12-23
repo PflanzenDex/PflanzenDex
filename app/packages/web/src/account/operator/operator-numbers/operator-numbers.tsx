@@ -15,8 +15,22 @@ import { LayerNotice } from "../operator-page/layer-notice/layer-notice";
 import { OPERATOR_KEY, type Actions, type Token } from "../operator-page/operator-actions";
 import type { OperatorUndo } from "../operator-page/use-operator-undo";
 import table from "./operator-numbers.de.json";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
+
+/** One figure: its term over its value, beside it from 24 rem (`Columns kind="facts"`). */
+function Figure(props: { term: string; value: number | string }) {
+  return (
+    <TextPair>
+      <dt className="text-sm text-muted-foreground sm:text-base">{props.term}</dt>
+      <dd className="m-0 font-semibold [overflow-wrap:anywhere]">{props.value}</dd>
+    </TextPair>
+  );
+}
 
 /**
  * The figures of the operator (US-ACC-05, P-05): the accounts, the active ones and the costs, each once. No content of any
@@ -25,25 +39,18 @@ const t = texts(table);
 function Figures(props: { overview: OperatorOverview }) {
   const o = props.overview;
   return (
-    <div className="@container">
-      <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1 @lg:grid-cols-[auto_1fr]">
-        <dt className="text-sm text-muted-foreground sm:text-base">{t("accounts")}</dt>
-        <dd className="m-0 mb-2 font-semibold @lg:mb-0">{o.accounts}</dd>
-        <dt className="text-sm text-muted-foreground sm:text-base">
-          {keepTogether(t("active", { days: o.activeWindowDays }))}
-        </dt>
-        <dd className="m-0 mb-2 font-semibold @lg:mb-0">{o.activeAccounts}</dd>
-        <dt className="text-sm text-muted-foreground sm:text-base">{t("cost")}</dt>
-        <dd className="m-0 mb-2 font-semibold [overflow-wrap:anywhere] @lg:mb-0">
-          {costText(o.cost)}
-        </dd>
-        <dt className="text-sm text-muted-foreground sm:text-base">{t("perUser")}</dt>
-        <dd className="m-0 font-semibold [overflow-wrap:anywhere]">
-          {costPerUserText(o.costPerUser)}
-        </dd>
-      </dl>
-      <p className="mt-3 text-sm text-muted-foreground">{t("note")}</p>
-    </div>
+    <Stack>
+      <Columns kind="facts" as="dl">
+        <Figure term={t("accounts")} value={o.accounts} />
+        <Figure
+          term={keepTogether(t("active", { days: o.activeWindowDays }))}
+          value={o.activeAccounts}
+        />
+        <Figure term={t("cost")} value={costText(o.cost)} />
+        <Figure term={t("perUser")} value={costPerUserText(o.costPerUser)} />
+      </Columns>
+      <p className="text-sm text-muted-foreground">{t("note")}</p>
+    </Stack>
   );
 }
 
@@ -103,12 +110,12 @@ function CostSheet(props: { overview: OperatorOverview; actions: Actions; undo: 
   const { overview, actions } = props;
   return (
     <LayerSheet id="kosten" title={t("sheet.title")}>
-      <div className="flex flex-col gap-3">
+      <Stack>
         <LayerNotice notice={actions.notice} scope="cost" />
         <MoreHelp more={t("sheet.more")}>{t("sheet.help")}</MoreHelp>
         <CostForm cost={overview.cost} running={actions.running} onSave={actions.setCost} />
         <RemoveAmount {...props} />
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }
@@ -116,11 +123,15 @@ function CostSheet(props: { overview: OperatorOverview; actions: Actions; undo: 
 /** The skeleton of the figures: four lines and the button, the shape of the page (DS-52). */
 function NumbersSkeleton() {
   return (
-    <SkeletonGroup label={t("loading")} className="flex min-w-0 max-w-xl flex-col gap-3">
-      {Array.from({ length: 4 }, (_, i) => (
-        <Skeleton key={i} className="h-6 w-full" />
-      ))}
-      <Skeleton className="h-11 w-40" />
+    <SkeletonGroup label={t("loading")} className="min-w-0">
+      <PageSections>
+        <Stack>
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-6 w-full" />
+          ))}
+        </Stack>
+        <Skeleton className="h-11 w-40" />
+      </PageSections>
     </SkeletonGroup>
   );
 }
@@ -147,10 +158,10 @@ export function OperatorNumbers(props: {
     >
       {(overview: OperatorOverview) => (
         <LayerHost>
-          <div className="flex min-w-0 max-w-xl flex-1 flex-col gap-4">
+          <PageSections fill>
             <Figures overview={overview} />
             <CostButton entered={overview.cost !== null} />
-          </div>
+          </PageSections>
           <CostSheet overview={overview} actions={actions} undo={undo} />
         </LayerHost>
       )}

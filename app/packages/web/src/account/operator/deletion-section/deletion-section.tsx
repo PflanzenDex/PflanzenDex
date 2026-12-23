@@ -10,6 +10,8 @@ import { sectionPath } from "../operator-parts/operator-sections";
 import { OPERATOR_KEY, type Token } from "../operator-page/operator-actions";
 import { DeletionLine, IdentityList } from "./deletion-parts/deletion-parts";
 import table from "./deletion-section.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -36,23 +38,25 @@ function Dates(props: {
   hint?: string;
 }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-base font-semibold">{props.heading}</h3>
-      {props.entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{props.none}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {props.entries.map((e) => (
-            <li
-              key={`${e.kind}-${e.entryId ?? e.requestedAt}`}
-              className="rounded-lg border border-border p-3"
-            >
-              <DeletionLine entry={e} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {props.hint && props.entries.length > 0 && <p className="text-sm">{props.hint}</p>}
+    <section>
+      <Stack dense>
+        <h3 className="text-base font-semibold">{props.heading}</h3>
+        {props.entries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{props.none}</p>
+        ) : (
+          <Stack as="ul" dense>
+            {props.entries.map((e) => (
+              <li
+                key={`${e.kind}-${e.entryId ?? e.requestedAt}`}
+                className="rounded-lg border border-border p-3"
+              >
+                <DeletionLine entry={e} />
+              </li>
+            ))}
+          </Stack>
+        )}
+        {props.hint && props.entries.length > 0 && <p className="text-sm">{props.hint}</p>}
+      </Stack>
     </section>
   );
 }
@@ -69,7 +73,7 @@ export function DeletionBody(props: {
   const { view } = props;
   if (nothingOpen(view)) return <p className="m-0">{t("all.none")}</p>;
   return (
-    <div className="flex flex-col gap-4">
+    <PageSections>
       <p className="text-sm text-muted-foreground">{t("help", { days: view.warningDays })}</p>
       <Dates heading={t("near.title")} none={t("near.none")} entries={view.near} />
       <Dates
@@ -78,15 +82,17 @@ export function DeletionBody(props: {
         entries={view.past}
         hint={t("past.hint")}
       />
-      <section className="flex flex-col gap-2">
-        <h3 className="text-base font-semibold">{t("identity.title")}</h3>
-        <IdentityList
-          entries={view.identityRemovals}
-          running={props.running}
-          onMark={props.onMark}
-        />
+      <section>
+        <Stack dense>
+          <h3 className="text-base font-semibold">{t("identity.title")}</h3>
+          <IdentityList
+            entries={view.identityRemovals}
+            running={props.running}
+            onMark={props.onMark}
+          />
+        </Stack>
       </section>
-    </div>
+    </PageSections>
   );
 }
 

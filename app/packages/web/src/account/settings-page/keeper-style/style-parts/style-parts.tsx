@@ -4,10 +4,11 @@ import { Select } from "@/shared/ui/select";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { BUSY_LOOK, cn } from "@/shared/lib/utils";
+import { BUSY_LOOK } from "@/shared/lib/utils";
 import { accountKey, SIGN_IN, type ApiError, useRepeatKey } from "../../../../shared/data";
 import { saveKeeperStyle, type KeeperStyle, type KeeperStyleSaved } from "../keeper-style-api";
 import table from "../keeper-style.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const ui = texts(table);
 
@@ -66,7 +67,7 @@ export function useSaveStyle(
 export function Refusal(props: { error: ApiError | null }) {
   if (!props.error) return null;
   return (
-    <p role="alert" className={cn(ALERT, "mt-2")}>
+    <p role="alert" className={ALERT}>
       {refusalText(props.error)}
     </p>
   );
@@ -87,7 +88,7 @@ export function StyleResult(props: {
 }) {
   const { line, onUndo } = props;
   if (!line) return null;
-  const box = "mt-2 rounded-lg border border-border p-3 text-sm";
+  const box = "rounded-lg border border-border p-3 text-sm";
   if (onUndo)
     return (
       <div className={box}>
@@ -143,7 +144,7 @@ export function StyleSelect(props: {
 /** The question after the first plant: one button per answer, equally weighted. */
 export function StyleButtons(props: { disabled: boolean; onPick: (s: KeeperStyle) => void }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
+    <ControlRow stack>
       {KEEPER_STYLE_CHOICES.map((c) => (
         <Button
           key={c.style}
@@ -155,6 +156,6 @@ export function StyleButtons(props: { disabled: boolean; onPick: (s: KeeperStyle
           {c.label}
         </Button>
       ))}
-    </div>
+    </ControlRow>
   );
 }

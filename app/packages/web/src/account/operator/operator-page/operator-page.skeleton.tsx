@@ -2,16 +2,19 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./operator-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
 /** Placeholder with the layout of the operator page on a phone: five topic rows, one per layer (DS-52, DS-53). */
 export function OperatorPageSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="flex min-w-0 max-w-xl flex-col gap-2">
-      {Array.from({ length: 5 }, (_, i) => (
-        <Skeleton key={i} className="h-14 w-full" />
-      ))}
+    <SkeletonGroup label={label} className="min-w-0 max-w-xl">
+      <Stack dense>
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-14 w-full" />
+        ))}
+      </Stack>
     </SkeletonGroup>
   );
 }
