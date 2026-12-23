@@ -7,6 +7,8 @@ import { FormRoot } from "@/shared/ui/form";
 import { Select } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { RequestInput } from "../../../api/exchange-api";
 import table from "../../../swap.de.json";
 
@@ -21,26 +23,30 @@ function CounterFields(props: {
 }) {
   return (
     <>
-      <label className="grid gap-1 text-sm font-semibold">
-        {t("request.counter")}
-        <Select value={props.specimen} onChange={(e) => props.onSpecimen(e.target.value)}>
-          <option value="">{t("request.open")}</option>
-          {props.choices.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+      <label className="text-sm font-semibold">
+        <Stack dense as="span">
+          {t("request.counter")}
+          <Select value={props.specimen} onChange={(e) => props.onSpecimen(e.target.value)}>
+            <option value="">{t("request.open")}</option>
+            {props.choices.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </Stack>
       </label>
       <p className="text-sm text-muted-foreground">{t("request.choices")}</p>
-      <label className="grid gap-1 text-sm font-semibold">
-        {t("request.text")}
-        <Textarea
-          value={props.text}
-          rows={2}
-          maxLength={OFFER_LIMITS.note.max}
-          onChange={(e) => props.onText(e.target.value)}
-        />
+      <label className="text-sm font-semibold">
+        <Stack dense as="span">
+          {t("request.text")}
+          <Textarea
+            value={props.text}
+            rows={2}
+            maxLength={OFFER_LIMITS.note.max}
+            onChange={(e) => props.onText(e.target.value)}
+          />
+        </Stack>
       </label>
     </>
   );
@@ -80,30 +86,32 @@ export function RequestForm(props: {
     props.onSend(input);
   };
   return (
-    <FormRoot aria-label={props.label} className="grid gap-2" onSubmit={send}>
-      {props.hint && <p className="text-sm text-muted-foreground">{props.hint}</p>}
-      {swap && (
-        <CounterFields
-          choices={props.choices}
-          specimen={specimen}
-          text={text}
-          onSpecimen={setSpecimen}
-          onText={setText}
-        />
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          size="touch"
-          aria-disabled={props.busy || undefined}
-          className={BUSY_LOOK}
-        >
-          {props.submit}
-        </Button>
-        <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
-          {t("request.cancel")}
-        </Button>
-      </div>
+    <FormRoot aria-label={props.label} onSubmit={send}>
+      <Stack dense>
+        {props.hint && <p className="text-sm text-muted-foreground">{props.hint}</p>}
+        {swap && (
+          <CounterFields
+            choices={props.choices}
+            specimen={specimen}
+            text={text}
+            onSpecimen={setSpecimen}
+            onText={setText}
+          />
+        )}
+        <ControlRow>
+          <Button
+            type="submit"
+            size="touch"
+            aria-disabled={props.busy || undefined}
+            className={BUSY_LOOK}
+          >
+            {props.submit}
+          </Button>
+          <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
+            {t("request.cancel")}
+          </Button>
+        </ControlRow>
+      </Stack>
     </FormRoot>
   );
 }

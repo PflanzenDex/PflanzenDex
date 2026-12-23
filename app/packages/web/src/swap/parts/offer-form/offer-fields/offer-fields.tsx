@@ -3,6 +3,8 @@ import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { MoreFields } from "@/shared/ui/form.more-fields";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Textarea } from "@/shared/ui/textarea";
 import type { OwnSpecimenRow } from "../../../api/offers-api";
 import { MODE_TEXT, TYPE_TEXT } from "../health-text";
@@ -32,8 +34,8 @@ function Hint({ id }: { id: string }) {
 /** The type of the offer (cutting, plant, offshoot) and the mode (swap or give away). */
 function TypeModeFields({ value, onChange }: FieldProps) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="flex flex-col gap-1">
+    <Columns kind="fields">
+      <Stack dense>
         <Label htmlFor="offer-type">{t("offerFields.type")}</Label>
         <Select
           id="offer-type"
@@ -46,8 +48,8 @@ function TypeModeFields({ value, onChange }: FieldProps) {
             </option>
           ))}
         </Select>
-      </div>
-      <div className="flex flex-col gap-1">
+      </Stack>
+      <Stack dense>
         <Label htmlFor="offer-mode">{t("offerFields.mode")}</Label>
         <Select
           id="offer-mode"
@@ -60,8 +62,8 @@ function TypeModeFields({ value, onChange }: FieldProps) {
             </option>
           ))}
         </Select>
-      </div>
-    </div>
+      </Stack>
+    </Columns>
   );
 }
 
@@ -74,7 +76,7 @@ export function OfferFields(props: {
   const { value, onChange } = props;
   return (
     <>
-      <div className="flex flex-col gap-1">
+      <Stack dense>
         <Label htmlFor="offer-specimen">{t("offerFields.plant")}</Label>
         <Select
           id="offer-specimen"
@@ -90,10 +92,10 @@ export function OfferFields(props: {
               </option>
             ))}
         </Select>
-      </div>
+      </Stack>
       <TypeModeFields value={value} onChange={onChange} />
       <MoreFields forced={value.wish.trim() !== "" || value.note.trim() !== ""}>
-        <div className="flex flex-col gap-1">
+        <Stack dense>
           <Label htmlFor="offer-wish">{t("offerFields.wish")}</Label>
           <Hint id="offer-wish-hint" />
           <Textarea
@@ -104,8 +106,8 @@ export function OfferFields(props: {
             value={value.wish}
             onChange={(e) => onChange({ ...value, wish: e.target.value })}
           />
-        </div>
-        <div className="flex flex-col gap-1">
+        </Stack>
+        <Stack dense>
           <Label htmlFor="offer-note">{t("offerFields.note")}</Label>
           <Hint id="offer-note-hint" />
           <Textarea
@@ -116,7 +118,7 @@ export function OfferFields(props: {
             value={value.note}
             onChange={(e) => onChange({ ...value, note: e.target.value })}
           />
-        </div>
+        </Stack>
       </MoreFields>
     </>
   );

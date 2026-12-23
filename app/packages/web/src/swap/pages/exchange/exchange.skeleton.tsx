@@ -1,6 +1,7 @@
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import table from "../../swap.de.json";
@@ -10,11 +11,13 @@ const t = texts(table);
 /** Placeholder with the layout of the page on a phone: the list and the form fields (DS-52, DS-53). */
 export function ExchangeSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-4">
-      <Skeleton className="h-7 w-1/2" />
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-11 w-full max-w-xl" />
-      <Skeleton className="h-11 w-full max-w-xl" />
+    <SkeletonGroup label={label} className="min-w-0">
+      <Stack dense>
+        <Skeleton className="h-7 w-1/2" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-11 w-full max-w-xl" />
+        <Skeleton className="h-11 w-full max-w-xl" />
+      </Stack>
     </SkeletonGroup>
   );
 }

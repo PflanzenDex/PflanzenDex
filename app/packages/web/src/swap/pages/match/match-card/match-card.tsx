@@ -10,6 +10,10 @@ import { cn } from "@/shared/lib/utils";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { LINE_HIT } from "@/shared/feedback/line-hit";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { MODE_TEXT, TYPE_TEXT } from "../../../parts/offer-form/health-text";
 import table from "../../../swap.de.json";
 import { cardTitle } from "../match-deck/deck-state";
@@ -46,11 +50,46 @@ function Picture({ c }: { c: Card }) {
             label={t("card.pictureCredit")}
             sourceUrl={c.imageSourceUrl}
             shown={shown}
-            className="-my-3 inline-flex min-h-11 items-center text-muted-foreground"
+            className={cn(LINE_HIT, "inline-flex min-h-11 items-center text-muted-foreground")}
           />
         ) : undefined
       }
     />
+  );
+}
+
+/**
+ * The name, the giver and the reason. One column that shrinks to the block, and a word that is wider than it breaks
+ * (F-0283): at 200 % text "Kammmarante" stuck out of the card by 27 px, because a line that is not stretched to the column is
+ * as wide as its longest word (`break-words` does not count in that width, `anywhere` does). A German name breaks at its
+ * syllables, a scientific name never hyphenates (SG-TYPE-08).
+ */
+function CardName({ c, title }: { c: Card; title: string }) {
+  const reason = reasonOf(c);
+  return (
+    <div className="min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">
+      <TextPair align="start">
+        <h2
+          id="match-title"
+          tabIndex={-1}
+          className={cn(
+            "m-0 text-base font-semibold focus:outline-none",
+            c.speciesGerman ? "hyphens-auto" : SCIENTIFIC,
+          )}
+        >
+          {title}
+        </h2>
+        {c.speciesLatin && c.speciesGerman && (
+          <p className="m-0 text-sm italic">{c.speciesLatin}</p>
+        )}
+        <p className="m-0 text-sm">
+          {t("card.byline", { name: c.ownerName ?? t("card.ownerFallback") })}
+        </p>
+        {reason !== null && (
+          <p className="m-0 break-words text-sm text-muted-foreground">{reason}</p>
+        )}
+      </TextPair>
+    </div>
   );
 }
 
@@ -65,61 +104,38 @@ function Picture({ c }: { c: Card }) {
 export function MatchCard(props: { card: Card }) {
   const c = props.card;
   const title = cardTitle(c);
-  const reason = reasonOf(c);
   const navigate = useNavigate();
   return (
     <article
       aria-labelledby="match-title"
       className={cn(
         // One column that shrinks to the card: a credit or a name at 200 % text wraps instead of widening the card (US-QS-32).
-        "grid w-full min-w-0 grid-cols-[minmax(0,1fr)] touch-pan-y content-start gap-2 break-words",
+        "grid w-full min-w-0 grid-cols-[minmax(0,1fr)] touch-pan-y content-start break-words",
         "rounded-card border border-border bg-card p-3 text-card-foreground",
       )}
     >
-      <Picture c={c} />
-      {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-2">
-        {/* One column that shrinks to the block, and a word that is wider than it breaks (F-0283): at 200 % text "Kammmarante" stuck out
-            of the card by 27 px, because a grid item is as wide as its longest word (`break-words` does not count in that width,
-            `anywhere` does) and `justify-items-start` does not stretch it to the column. A German name breaks at its syllables, a
-            scientific name never hyphenates (SG-TYPE-08). */}
-        <div className="grid min-w-0 flex-[1_1_12rem] grid-cols-[minmax(0,1fr)] justify-items-start gap-1 [overflow-wrap:anywhere]">
-          <h2
-            id="match-title"
-            tabIndex={-1}
-            className={cn(
-              "m-0 text-base font-semibold focus:outline-none",
-              c.speciesGerman ? "hyphens-auto" : SCIENTIFIC,
-            )}
-          >
-            {title}
-          </h2>
-          {c.speciesLatin && c.speciesGerman && (
-            <p className="m-0 text-sm italic">{c.speciesLatin}</p>
-          )}
-          <p className="m-0 text-sm">
-            {t("card.byline", { name: c.ownerName ?? t("card.ownerFallback") })}
-          </p>
-          {reason !== null && (
-            <p className="m-0 break-words text-sm text-muted-foreground">{reason}</p>
-          )}
-        </div>
-        <MoreButton
-          name={title}
-          onClick={(event) => {
-            // A tap does not focus a button in every browser (Safari): the focus is on "Mehr" when the page opens, so Back finds it again (SG-NAV-05).
-            event.currentTarget.focus();
-            void navigate(matchCardAddress(c.offerId), { state: pushedState() });
-          }}
-        />
-      </div>
-      <FactList>
-        {/* The chip is a flex box: the type and the mode stand in a span of their own, so each is a part and no flex item (SG-TYPE-05, issue 2675). */}
-        <Fact>
-          <span>{metaParts(`${TYPE_TEXT[c.type]} · ${MODE_TEXT[c.mode]}`)}</span>
-        </Fact>
-        {c.health.treatmentOpen && <Fact>{t("card.treatmentOpen")}</Fact>}
-      </FactList>
+      <Stack dense>
+        <Picture c={c} />
+        {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
+        <ControlRow justify="split" align="top">
+          <CardName c={c} title={title} />
+          <MoreButton
+            name={title}
+            onClick={(event) => {
+              // A tap does not focus a button in every browser (Safari): the focus is on "Mehr" when the page opens, so Back finds it again (SG-NAV-05).
+              event.currentTarget.focus();
+              void navigate(matchCardAddress(c.offerId), { state: pushedState() });
+            }}
+          />
+        </ControlRow>
+        <FactList>
+          {/* The chip is a flex box: the type and the mode stand in a span of their own, so each is a part and no flex item (SG-TYPE-05, issue 2675). */}
+          <Fact>
+            <span>{metaParts(`${TYPE_TEXT[c.type]} · ${MODE_TEXT[c.mode]}`)}</span>
+          </Fact>
+          {c.health.treatmentOpen && <Fact>{t("card.treatmentOpen")}</Fact>}
+        </FactList>
+      </Stack>
     </article>
   );
 }

@@ -18,6 +18,7 @@ import {
 import { ExchangeRow } from "../exchange-row/exchange-row";
 import { MODE_TEXT, TYPE_TEXT } from "../offer-form/health-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 import { FriendOffersSkeleton } from "./friend-offers.skeleton";
 import { Filters } from "./filters/filters";
@@ -86,23 +87,22 @@ export function FriendOffers(props: { api: string; token: Token }) {
   const key = friendOffersKey(filters);
   const load = useCallback((tk: string) => loadFriendOffers(api, tk, filters), [api, filters]);
   return (
-    <section
-      aria-labelledby="friend-offers-title"
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-    >
-      <h2 id="friend-offers-title" className="sr-only">
-        {t("friends.title")}
-      </h2>
-      <Filters value={filters} onChange={setFilters} />
-      <LoadFrame
-        queryKey={key}
-        token={token}
-        load={load}
-        loadingText={t("friends.loading")}
-        loadingFallback={<FriendOffersSkeleton label={t("friends.loading")} />}
-      >
-        {(data: FriendOffersData) => <Offers data={data} />}
-      </LoadFrame>
+    <section aria-labelledby="friend-offers-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Stack fill>
+        <h2 id="friend-offers-title" className="sr-only">
+          {t("friends.title")}
+        </h2>
+        <Filters value={filters} onChange={setFilters} />
+        <LoadFrame
+          queryKey={key}
+          token={token}
+          load={load}
+          loadingText={t("friends.loading")}
+          loadingFallback={<FriendOffersSkeleton label={t("friends.loading")} />}
+        >
+          {(data: FriendOffersData) => <Offers data={data} />}
+        </LoadFrame>
+      </Stack>
     </section>
   );
 }
