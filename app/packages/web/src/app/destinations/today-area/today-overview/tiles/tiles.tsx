@@ -33,11 +33,10 @@ const TILE =
 /**
  * The category tiles: three in a row while a tile holds its label (6.5 rem, 104 px at normal text, starting value); at a
  * larger text size the tiles stack, one per row, so no label runs into its neighbour (issue 1019). The `minmax` is a rem
- * value on purpose, so it grows with the text. 16 px of margin on top of the 8 px of the page put the tiles 24 px below the
- * section above them (SG-SHAPE-07, F-0028); the tiles are 8 px apart.
+ * value on purpose, so it grows with the text. The page sections of "Heute" put the tiles 24 px below the section above
+ * them (SG-SHAPE-07, F-0028); the tiles are 8 px apart, so three stay in a row at 360 px.
  */
-const TILE_GRID =
-  "mx-0 mb-0 mt-4 grid list-none grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 p-0";
+const TILE_GRID = "m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2 p-0";
 
 /** The id of the link of a tile: the focus finds it again when Back returns from its page (WCAG 2.4.3). */
 const tileId = (section: TodaySection) => `today-${section}-tile`;

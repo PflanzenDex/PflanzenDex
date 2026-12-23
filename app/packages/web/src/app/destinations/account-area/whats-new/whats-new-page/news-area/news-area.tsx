@@ -2,6 +2,7 @@ import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Collapsible } from "@/shared/patterns/display/panels/accordion/accordion";
 import table from "../../whats-new.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { Area } from "../../news-lines.mjs";
 import type { AreaGroup } from "../news-groups";
 import { NewsText } from "../news-text/news-text";
@@ -42,13 +43,15 @@ export function NewsArea({ group }: { group: AreaGroup }) {
       )}
       {group.fixes.length > 0 && (
         <Collapsible title={count.counted("fixes", group.fixes.length)} headingLevel={4}>
-          <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
-            {group.fixes.map((fix, index) => (
-              <li key={index} className="flex min-w-0 flex-col items-start">
-                <NewsText line={fix.line} title={fix.title} />
-              </li>
-            ))}
-          </ul>
+          <div className="text-sm">
+            <Stack as="ul">
+              {group.fixes.map((fix, index) => (
+                <li key={index} className="flex min-w-0 flex-col items-start">
+                  <NewsText line={fix.line} title={fix.title} />
+                </li>
+              ))}
+            </Stack>
+          </div>
         </Collapsible>
       )}
     </GroupedList>

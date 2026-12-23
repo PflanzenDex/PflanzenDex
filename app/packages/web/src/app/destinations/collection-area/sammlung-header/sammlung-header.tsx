@@ -10,6 +10,7 @@ import {
 } from "../../../../shared/patterns/elements/segmented-control/segmented-control";
 import { useTitleClearance } from "./use-title-clearance";
 import table from "./sammlung-header.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -60,19 +61,21 @@ export function SammlungHeader<V extends string>(props: {
           {...(props.action ? { action: props.action } : {})}
         />
       </div>
-      <div className="mb-1.5 flex flex-col gap-1.5">
-        {props.caption ? (
-          <p className="text-sm text-muted-foreground">{props.caption}</p>
-        ) : props.reserveCaption ? (
-          <CaptionReserve />
-        ) : null}
-        <SegmentedControl
-          label={props.switchLabel ?? t("switchLabel")}
-          options={props.options}
-          value={props.view}
-          onChange={props.onChoose}
-        />
-        {props.children}
+      <div className="mb-1.5">
+        <Stack dense>
+          {props.caption ? (
+            <p className="text-sm text-muted-foreground">{props.caption}</p>
+          ) : props.reserveCaption ? (
+            <CaptionReserve />
+          ) : null}
+          <SegmentedControl
+            label={props.switchLabel ?? t("switchLabel")}
+            options={props.options}
+            value={props.view}
+            onChange={props.onChoose}
+          />
+          {props.children}
+        </Stack>
       </div>
     </>
   );

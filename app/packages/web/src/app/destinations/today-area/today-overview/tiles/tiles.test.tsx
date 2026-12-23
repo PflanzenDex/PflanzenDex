@@ -114,11 +114,11 @@ describe("US-QS-32 · F-0022 · F-0023 the tiles are neutral tiles: group fill, 
     expect(word.className).not.toContain("break-all");
   });
 
-  it("US-QS-32 · F-0028 · SG-SHAPE-07 the tiles are 8 px apart and stand 24 px below the section above them", () => {
+  it("US-QS-32 · F-0028 · SG-SHAPE-07 the tiles are 8 px apart and set no distance to the section above them: the page does", () => {
     renderTiles(ready(2));
     const grid = screen.getByRole("list", { name: "Themen" });
     expect(grid.className).toContain("gap-2");
-    expect(grid.className).toContain("mt-4");
+    expect(grid.className).not.toMatch(/(^|\s)m[tby]?-/);
   });
 });
 

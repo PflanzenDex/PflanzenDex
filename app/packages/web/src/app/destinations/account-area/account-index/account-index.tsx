@@ -14,6 +14,7 @@ import { ProfileRow } from "./profile-row/profile-row";
 import { RoleRows } from "./role-rows/role-rows";
 import { SignOutRows } from "./sign-out-rows/sign-out-rows";
 import table from "./account-index.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const t = texts(table);
 
@@ -76,36 +77,38 @@ export function AccountIndex(props: IndexProps) {
   const due = useDeletionDue(props);
   const rows = { values, ai, hasOverview: props.hasOverview, current: props.current };
   return (
-    <nav aria-label={t("nav")} className="flex flex-col gap-6">
-      <GroupedList>
-        <ProfileRow
-          account={props.account}
-          name={values.profileName}
-          current={props.current === "profile"}
+    <nav aria-label={t("nav")}>
+      <PageSections>
+        <GroupedList>
+          <ProfileRow
+            account={props.account}
+            name={values.profileName}
+            current={props.current === "profile"}
+          />
+        </GroupedList>
+        <GroupedList label={t("group.account")}>
+          <GroupRows group="account" {...rows} />
+        </GroupedList>
+        <GroupedList label={t("group.data")}>
+          <GroupRows
+            group="data"
+            {...rows}
+            meta={{ data: due === undefined ? undefined : t("data.due", { date: due }) }}
+          />
+        </GroupedList>
+        <RoleRows account={props.account} />
+        <GroupedList label={t("group.app")}>
+          <GroupRows group="app" {...rows} />
+          <InstallRow />
+        </GroupedList>
+        <SignOutRows
+          onSignOut={props.onSignOut}
+          onEverywhereSignOut={props.onEverywhereSignOut}
+          error={props.error}
+          everywhereError={props.everywhereError}
+          busy={props.everywhereBusy}
         />
-      </GroupedList>
-      <GroupedList label={t("group.account")}>
-        <GroupRows group="account" {...rows} />
-      </GroupedList>
-      <GroupedList label={t("group.data")}>
-        <GroupRows
-          group="data"
-          {...rows}
-          meta={{ data: due === undefined ? undefined : t("data.due", { date: due }) }}
-        />
-      </GroupedList>
-      <RoleRows account={props.account} />
-      <GroupedList label={t("group.app")}>
-        <GroupRows group="app" {...rows} />
-        <InstallRow />
-      </GroupedList>
-      <SignOutRows
-        onSignOut={props.onSignOut}
-        onEverywhereSignOut={props.onEverywhereSignOut}
-        error={props.error}
-        everywhereError={props.everywhereError}
-        busy={props.everywhereBusy}
-      />
+      </PageSections>
     </nav>
   );
 }
