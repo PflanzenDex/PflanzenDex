@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { Species, LightLocation, LightZone, Specimen } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormBar } from "@/shared/ui/form-bar";
 import { Form, FormRoot } from "@/shared/ui/form";
 import { isKeyConflict, useKeepChange, type ApiError } from "../../../../shared/data";
@@ -100,44 +101,41 @@ export function CreateForm(props: {
     useCreateFormState(props);
   useFocusFirstField(FORM_ID);
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <Stack>
       <p className="m-0 break-words font-semibold">
         <SpeciesLine species={props.species} />
       </p>
       <Form {...form}>
-        <FormRoot
-          id={FORM_ID}
-          onSubmit={submit}
-          aria-label={ui("formLabel")}
-          className="flex max-w-xl flex-col gap-4"
-        >
-          <NamePreview control={form.control} speciesName={speciesName} />
-          <MarkerFields
-            control={form.control}
-            speciesName={speciesName}
-            required={rule.required}
-            missing={rule.missing}
-          />
-          <OtherFields
-            control={form.control}
-            locations={props.locations}
-            zones={props.zones}
-            today={today}
-          />
-          {error && alertText !== null && (
-            <ErrorBox
-              text={alertText}
-              error={error}
-              offer={offer}
-              onKeep={keep}
-              onDismiss={dismiss}
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={ui("formLabel")} className="max-w-xl">
+          <Stack>
+            <NamePreview control={form.control} speciesName={speciesName} />
+            <MarkerFields
+              control={form.control}
+              speciesName={speciesName}
+              required={rule.required}
+              missing={rule.missing}
             />
-          )}
-          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
-            {ui("submit")}
-          </FormBar>
+            <OtherFields
+              control={form.control}
+              locations={props.locations}
+              zones={props.zones}
+              today={today}
+            />
+            {error && alertText !== null && (
+              <ErrorBox
+                text={alertText}
+                error={error}
+                offer={offer}
+                onKeep={keep}
+                onDismiss={dismiss}
+              />
+            )}
+            <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+              {ui("submit")}
+            </FormBar>
+          </Stack>
         </FormRoot>
       </Form>
-    </div>
+    </Stack>
   );
 }

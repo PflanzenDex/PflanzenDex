@@ -64,21 +64,16 @@ export function PlantLocation(props: {
         ) : null}
       </Stack>
       {props.locations && props.onLocate ? (
-        // The control brings margins of its own along; in this section only the 8 px of the column count.
-        <div className="[&>*>*]:mt-0">
-          <Stack dense>
-            <LocateControl
-              specimenName={card.name}
-              locations={props.locations}
-              current={card.location}
-              plainLabel
-              variant="tinted"
-              busy={props.busy ?? false}
-              onLocate={props.onLocate}
-              onCreateLocation={props.onManage ?? (() => undefined)}
-            />
-          </Stack>
-        </div>
+        <LocateControl
+          specimenName={card.name}
+          locations={props.locations}
+          current={card.location}
+          plainLabel
+          variant="tinted"
+          busy={props.busy ?? false}
+          onLocate={props.onLocate}
+          onCreateLocation={props.onManage ?? (() => undefined)}
+        />
       ) : null}
     </PageSections>
   );

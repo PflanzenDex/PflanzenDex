@@ -1,5 +1,6 @@
 import { useFormContext, useWatch, type Control } from "react-hook-form";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/shared/ui/form";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import { Select } from "@/shared/ui/select";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -96,11 +97,11 @@ export function MonthDay(props: {
   const accessible = (part: string) =>
     t("restPart", { when: t(props.when), part, species: props.species });
   return (
-    <FieldSet className="gap-2">
+    <FieldSet>
       <FieldLegend variant="label" className="mb-0">
         {t(props.when)}
       </FieldLegend>
-      <div className="grid grid-cols-2 gap-2">
+      <Columns kind="pair">
         <MonthSelect
           control={props.control}
           name={props.month}
@@ -113,7 +114,7 @@ export function MonthDay(props: {
           month={props.month}
           accessible={accessible(t("day"))}
         />
-      </div>
+      </Columns>
     </FieldSet>
   );
 }

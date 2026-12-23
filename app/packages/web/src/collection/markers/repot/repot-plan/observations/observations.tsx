@@ -3,6 +3,7 @@ import type { RepotHint, RepotSign } from "@pflanzendex/core";
 import { entityKey, SIGN_IN, type ApiError, useRepeatKey } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -58,30 +59,32 @@ export function Observations(props: {
     else setFailed({ sign, ticked, error: r.error });
   };
   return (
-    <FieldSet className="grid gap-1">
+    <FieldSet>
       <FieldLegend className="mb-0 font-semibold">{t("observe.legend")}</FieldLegend>
-      <Quiet>{t("observe.hint")}</Quiet>
-      {SIGNS.map((sign) => (
-        <Checkbox
-          key={sign}
-          checked={hints.some((h) => h.reason === sign)}
-          disabled={busy !== null}
-          onChange={(e) => void change(sign, e.currentTarget.checked)}
-        >
-          {signLabel(sign)}
-        </Checkbox>
-      ))}
-      {failed ? (
-        <ErrorNotice
-          title={t("observe.failed", { sign: signLabel(failed.sign) })}
-          action={{
-            label: t("observe.retry"),
-            onClick: () => void change(failed.sign, failed.ticked),
-          }}
-        >
-          <p>{refusalText(failed.error)}</p>
-        </ErrorNotice>
-      ) : null}
+      <Stack dense>
+        <Quiet>{t("observe.hint")}</Quiet>
+        {SIGNS.map((sign) => (
+          <Checkbox
+            key={sign}
+            checked={hints.some((h) => h.reason === sign)}
+            disabled={busy !== null}
+            onChange={(e) => void change(sign, e.currentTarget.checked)}
+          >
+            {signLabel(sign)}
+          </Checkbox>
+        ))}
+        {failed ? (
+          <ErrorNotice
+            title={t("observe.failed", { sign: signLabel(failed.sign) })}
+            action={{
+              label: t("observe.retry"),
+              onClick: () => void change(failed.sign, failed.ticked),
+            }}
+          >
+            <p>{refusalText(failed.error)}</p>
+          </ErrorNotice>
+        ) : null}
+      </Stack>
     </FieldSet>
   );
 }

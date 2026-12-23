@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { zoneLabel, type Distribution, type ZoneCount } from "@pflanzendex/core";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   UNCOUNTED_LIST,
@@ -17,7 +18,7 @@ const t = texts(table);
  * (SG-COLOR-01), and a thin zone is no deviation to look at (SG-COLOR-04). The words "am leersten" carry the meaning of the
  * thinnest zone (DS-38, SG-COLOR-05); the line is decoration, so it has no name of its own.
  */
-const TRACK = "mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-border";
+const TRACK = "block h-1 w-full overflow-hidden rounded-full bg-border";
 const BAR = "block h-full w-[calc(var(--value)*1%)] rounded-full bg-muted-foreground";
 
 const specimens = (count: number) =>
@@ -42,7 +43,7 @@ export function ZoneRows({ distribution }: { distribution: Distribution }) {
           title={zoneLabel(zone.name)}
           trailing={specimens(count)}
           meta={
-            <>
+            <TextPair as="span">
               {thin.has(zone.id) && <strong className="font-semibold">{t("thinnest")}</strong>}
               <span aria-hidden="true" className={TRACK}>
                 <span
@@ -51,7 +52,7 @@ export function ZoneRows({ distribution }: { distribution: Distribution }) {
                   style={{ "--value": (count / highest) * 100 } as CSSProperties}
                 />
               </span>
-            </>
+            </TextPair>
           }
           {...opens(count, zoneListAddress(zone.id))}
         />

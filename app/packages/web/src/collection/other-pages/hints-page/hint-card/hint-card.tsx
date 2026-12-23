@@ -1,8 +1,10 @@
 import type { LightLocation, SpecimenHint } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Actions, CARD, NextAction } from "../../../specimens/cards/parts/parts";
+import { CARD, NextAction } from "../../../specimens/cards/parts/parts";
 import { LocateControl } from "../../../markers/locate/locate-control/locate-control";
 import table from "./hint-card.de.json";
 
@@ -33,9 +35,11 @@ export function HintCard(props: {
   const action = ACTION[h.kind];
   return (
     <div className={props.host ? HOST_CARD : CARD}>
-      <TextPair>
-        <p>{h.text}</p>
-        <NextAction>{h.nextAction}</NextAction>
+      <Stack>
+        <TextPair>
+          <p>{h.text}</p>
+          <NextAction>{h.nextAction}</NextAction>
+        </TextPair>
         {h.kind === "location_missing" && (
           <LocateControl
             specimenName={h.specimenName}
@@ -48,13 +52,13 @@ export function HintCard(props: {
           />
         )}
         {action && (
-          <Actions>
+          <ControlRow>
             <Button type="button" variant="tinted" onClick={() => props.onOpen(action.target)}>
               {action.label}
             </Button>
-          </Actions>
+          </ControlRow>
         )}
-      </TextPair>
+      </Stack>
     </div>
   );
 }

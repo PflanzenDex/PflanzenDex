@@ -507,117 +507,7 @@
       "count": 2
     }
   },
-  "packages/web/src/collection/care-profile-page/care-profile-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/care-profile/care-profile-list/care-profile-list.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/care-profile/sections/care-profile-card/care-profile-card.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/care-profile/sections/care-profile-card/profile-fields/profile-fields.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/care-profile/sections/care-profile-fields/care-profile-row/care-profile-row.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/care-profile/sections/care-profile-fields/month-day/month-day.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/care-profile/sections/care-profile-sections/care-profile-sections.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/care-profile/sections/kept-profile-card/kept-profile-card.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
   "packages/web/src/collection/collection-page/collection-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/insights/distribution-view/distribution-view.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/insights/distribution-view/zone-rows/zone-rows.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/catch-date/catch-date-field/catch-date-field.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/locate/light-zone-form/light-zone-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/locate/locate-control/locate-control.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/collection/markers/marker/marker-fields/marker-fields.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/marker/marker-form/marker-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/repot/repot-form/repot-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/markers/repot/repot-plan/free-pots/free-pots.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/repot/repot-plan/observations/observations.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/repot/repot-plan/plan-lines/plan-lines.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/collection/markers/repot/repot-plan/pot-step/pot-form/pot-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/repot/repot-plan/repot-facts/repot-facts.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/markers/repot/repot-plan/repot-plan.tsx": {
     "layout/no-hand-set-distance": {
       "count": 2
     }
@@ -629,12 +519,7 @@
   },
   "packages/web/src/collection/specimens/cards/parts/parts.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 10
-    }
-  },
-  "packages/web/src/collection/specimens/create/create-form/create-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/web/src/discover/deck-view/deck-view.tsx": {

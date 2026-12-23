@@ -233,7 +233,7 @@ describe("US-QS-32 · SG-SHAPE-07 the tab 'Standort' keeps the gap scale: 24 px 
   const SHELF = { id: "s1", name: "Regal Süd", lightZoneId: null, kind: "indoor" as const };
   const HALL = { id: "s2", name: "Flur", lightZoneId: null, kind: "indoor" as const };
 
-  it("US-QS-32 the light zone and its button form one part, the select and 'Standort setzen' the other, and no child adds its own margin", () => {
+  it("US-QS-32 the light zone and its button form one part, the select and 'Standort setzen' the other", () => {
     render(
       <MemoryRouter>
         <PlantLocation
@@ -249,10 +249,8 @@ describe("US-QS-32 · SG-SHAPE-07 the tab 'Standort' keeps the gap scale: 24 px 
     const first = zone.parentElement?.parentElement as HTMLElement;
     const second = set.parentElement?.parentElement as HTMLElement;
     expect(second).not.toBe(first);
-    // The wrapper of the second part takes away the margins that the control brings along.
-    const wrapper = second.parentElement as HTMLElement;
-    expect(wrapper.className.split(" ")).toContain("[&>*>*]:mt-0");
-    expect(wrapper.parentElement).toBe(first.parentElement);
+    // The two parts are siblings, so the 24 px between them is the column's own.
+    expect(second.parentElement).toBe(first.parentElement);
     expect((first.parentElement as HTMLElement).className.split(" ")).toContain("gap-6");
     for (const part of [first, second]) expect(part.className.split(" ")).toContain("gap-2");
   });

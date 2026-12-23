@@ -2,11 +2,12 @@ import { useState, type ReactNode } from "react";
 import type { LightLocation, SpecimenHint } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { HintsPageSkeleton } from "./hints-page.skeleton";
-import { GRID, PageFrame, Plain, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
+import { PageFrame, Plain, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
 import { refusalText } from "@/shared/lib/error-text";
 import { locateKey, setSpecimenLocation } from "../../specimens/model/specimens-api";
 import {
@@ -83,7 +84,7 @@ function HintsList(props: HintsListProps) {
         loadingFallback={<HintsPageSkeleton label={ui("loading")} host={host} />}
       >
         {(data: Data) => (
-          <>
+          <Stack fill={host}>
             {place.message && <Status>{place.message}</Status>}
             {place.error && (
               <ErrorNotice onDismiss={place.error.dismiss}>
@@ -111,7 +112,7 @@ function HintsList(props: HintsListProps) {
                 }}
               />
             </NoPlantReturn>
-          </>
+          </Stack>
         )}
       </LoadFrame>
     </Frame>
@@ -161,11 +162,11 @@ function HintList(props: {
           {props.host ? (
             <HintPages hints={props.data.hints} card={card} />
           ) : (
-            <ul className={GRID}>
+            <Columns kind="cards" as="ul">
               {props.data.hints.map((h) => (
                 <li key={`${h.specimenId}-${h.kind}`}>{card(h)}</li>
               ))}
-            </ul>
+            </Columns>
           )}
         </Stack>
       )}
