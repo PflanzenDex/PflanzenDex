@@ -15,9 +15,16 @@ permissions:
   contents: read
 
 jobs:
+  # The parts of `make ci` in two jobs side by side (issue 3160): in one job they ran past the 20 minutes, and the run was cut
+  # in the conformance part. `tests` runs `make ci-tests` part by part, `static` runs `make ci-gates` and `make ci-ui`, then the
+  # audit and the tags. `!cancelled()` runs every part also after a failure of an earlier one, as `make ci` does.
   suite:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, static]
     services:
       postgres:
         image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
@@ -35,10 +42,22 @@ jobs:
           persist-credentials: false
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
-      - run: make browsers # QG-U5: the conformance run in `make ci` drives Chromium over the stories
-      - run: make ci
-      - run: make audit
-      - run: make release-tags-check
+      - if: matrix.part == 'tests'
+        run: make ci-tests-base
+      - if: matrix.part == 'tests' && !cancelled()
+        run: make ci-tests-web
+      - if: matrix.part == 'tests' && !cancelled()
+        run: make ci-coverage
+      - if: matrix.part == 'static'
+        run: make browsers # QG-U5: the conformance run in `make ci-ui` drives Chromium over the stories
+      - if: matrix.part == 'static' && !cancelled()
+        run: make ci-gates
+      - if: matrix.part == 'static' && !cancelled()
+        run: make ci-ui
+      - if: matrix.part == 'static' && !cancelled()
+        run: make audit
+      - if: matrix.part == 'static' && !cancelled()
+        run: make release-tags-check
         env:
           GH_TOKEN: ${{ github.token }}
 
