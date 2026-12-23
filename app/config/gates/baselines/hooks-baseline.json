@@ -956,7 +956,7 @@
   },
   "packages/web/src/wishlist/wish-form/species-pick/species-pick.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 6
+      "count": 3
     }
   },
   "packages/web/src/wishlist/wish-form/wish-form.tsx": {

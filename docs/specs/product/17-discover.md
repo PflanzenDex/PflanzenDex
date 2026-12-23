@@ -234,7 +234,7 @@ Acceptance criteria:
 
 Assumptions, decided by the PO (revisable): the list of eight forms is final for now and can only grow (a form is never renamed, P-10). A species carries one or two forms because many house plants grow in two ways (climbing or trailing); more than two would blur the filter. No structured Wikidata property for growth form is known to the PO, so values come through the researched start data of US-ENT-09 part 3 (Wikipedia sentence or Wikidata statement, linked, short note at most 300 characters); a structured source replaces the manual research once one is found. A specimen field cannot override the growth form (no specimen-level form, so no comparison arises).
 
-### US-ENT-12 · Find my recent catalog searches under the empty search field · ⬜ new
+### US-ENT-13 · Find my recent catalog searches under the empty search field · ✅ new
 
 As a **plant keeper** I want to see my last catalog searches under the empty search field, so that I return to a species without typing its name again.
 

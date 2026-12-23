@@ -2,6 +2,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AccountIdProvider } from "@/shared/data";
+import {
+  readRecentSearches,
+  writeRecentSearches,
+} from "@/shared/platform/browser/recent-searches/recent-searches";
 import { SpeciesPick } from "./species-pick";
 
 afterEach(() => {
@@ -145,5 +150,51 @@ describe("US-QS-32 · SG-FORM-03 the missing species is said at 'Art suchen'", (
     await userEvent.click(await screen.findByRole("button", { name: /Ficus lyrata/ }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ latinName: "Ficus lyrata" }));
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+  });
+});
+
+describe("US-ENT-13 the recent searches of the species search of the wish form", () => {
+  afterEach(() => window.localStorage.clear());
+
+  const aloe = { id: "a1", latinName: "Aloe vera", germanName: "Echte Aloe" };
+  const inAccount = () => {
+    const onPick = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => json(200, { species: [aloe], more: false })),
+    );
+    render(
+      <AccountIdProvider account="acc-1">
+        <SpeciesPick
+          api="http://api"
+          token={token}
+          chosen={null}
+          error={null}
+          onPick={onPick}
+          onOwnName={vi.fn()}
+          onChange={vi.fn()}
+        />
+      </AccountIdProvider>,
+    );
+    return onPick;
+  };
+
+  it("US-ENT-13 shows the list under the empty field; a tap on an entry searches for it", async () => {
+    writeRecentSearches("acc-1", ["Aloe"]);
+    inAccount();
+    expect(screen.getByRole("heading", { name: "Zuletzt gesucht", level: 3 })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Aloe" }));
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Aloe");
+    expect(screen.queryByRole("heading", { name: "Zuletzt gesucht" })).toBeNull();
+    expect(await screen.findByRole("button", { name: /Aloe vera/ })).toBeTruthy();
+  });
+
+  it("US-ENT-13 choosing a hit counts as opening it: the query is saved and the list is back", async () => {
+    const onPick = inAccount();
+    await userEvent.type(screen.getByRole("searchbox"), "Echte");
+    await userEvent.click(await screen.findByRole("button", { name: /Aloe vera/ }));
+    expect(onPick).toHaveBeenCalled();
+    expect(readRecentSearches("acc-1")).toEqual(["Echte"]);
+    expect(screen.getByRole("button", { name: "Echte" })).toBeTruthy();
   });
 });
