@@ -234,6 +234,34 @@ Acceptance criteria:
 
 Assumptions, decided by the PO (revisable): the list of eight forms is final for now and can only grow (a form is never renamed, P-10). A species carries one or two forms because many house plants grow in two ways (climbing or trailing); more than two would blur the filter. No structured Wikidata property for growth form is known to the PO, so values come through the researched start data of US-ENT-09 part 3 (Wikipedia sentence or Wikidata statement, linked, short note at most 300 characters); a structured source replaces the manual research once one is found. A specimen field cannot override the growth form (no specimen-level form, so no comparison arises).
 
+### US-ENT-12 · Find my recent catalog searches under the empty search field · ⬜ new
+
+As a **plant keeper** I want to see my last catalog searches under the empty search field, so that I return to a species without typing its name again.
+
+Context: issue #2444, SG-SEARCH-04. A search history is personal data (P-05), so the list stays on the device. The search itself still sends the typed query to the server, as before; only the list of recent searches stays local.
+
+Acceptance criteria (owner decisions, 2026-12-14, issue #2444, except where marked):
+
+- Given a typed query in the catalog search, when I open a hit from it, then the app saves the query as the newest entry. When I leave the search without opening a hit, or open a species while the field is empty, then the app saves nothing.
+- Given 5 saved queries, when the app saves a sixth, then it drops the oldest. The list shows the newest entry first.
+- Given a saved query, when I open a hit from the same query again, then its entry moves to the top and no second entry appears.
+- Given two queries that differ only in letter case or in surrounding spaces, then they are the same entry. The app saves a query without surrounding spaces, and the newest spelling replaces the older one (lead, to confirm).
+- Given at least one saved query, when the search field is empty, then the list stands under the field with the title "Zuletzt gesucht" (title: lead, to confirm). When the field holds text, then the list is hidden.
+- Given no saved query, when the search field is empty, then the app shows no list, no title and no empty state (lead, to confirm).
+- Given the list, when I tap an entry, then the query fills the field and its hits show. The order of the list changes only when I open a hit.
+- Given the list, then each row has its own control that removes the entry, with a target of at least 44 × 44 px and an accessible name that names the query. The list also offers "Alle löschen".
+- Given I choose "Alle löschen", then all entries go, and the undo offer stands for 8 s (P-10). When I choose "Rückgängig" in that time, then all entries return in their previous order.
+- Given I remove one row, then the same undo offer stands for 8 s, also when it was the last entry. "Rückgängig" returns the entry to its previous position (lead, to confirm).
+- Given an undo offer, then it stands in the place of the removed entries as "<result> · Rückgängig" (SG-FEED-01, SG-FEED-03), not as a toast (lead, to confirm).
+- Given the catalog page, the plant search of the introduction and the species search of the wish form, then these rules hold in each of them, and all three share one list per account. In a picker, choosing a hit counts as opening it (lead, to confirm).
+- Given saved queries, then they exist on this device only, stored under the account. The app never sends the list to the server, to friends or to the AI interface (P-05), so another device of the same account does not show it.
+- Given two accounts use the same device, when one of them is signed in, then the list shows only the queries of that account (P-04).
+- Given saved queries, when I sign out, then the app deletes the list of that account from the device. After the next sign-in the list is empty.
+- Given saved queries, when I confirm "Konto in 7 Tagen löschen" and the server accepts the request (US-ACC-04), then the app deletes the list from this device at once. I stay signed in during the 7 days, so this does not depend on the sign-out. "Löschung zurücknehmen" does not bring the list back (lead, to confirm).
+- Given I confirm "Konto in 7 Tagen löschen", when the request fails, then the list stays (lead, to confirm).
+
+Open question: does the list also go when the session ends without a sign-out on this device (expired, or "sign out on all devices" chosen elsewhere)? Recommendation: yes, as soon as the app knows that the session has ended, because the device then holds no sign-in for that account.
+
 ## Data model
 
 ### DM-ENT-01 Species attributes (extension of DM-BES-01)
