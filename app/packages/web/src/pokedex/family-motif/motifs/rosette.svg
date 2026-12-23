@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Family silhouette "rosette": a succulent rosette from the side, seven thick pointed leaves that open like a bowl. Silhouette, one colour: the view sets the fill. -->
+  <!-- Family silhouette "rosette": a succulent rosette from the side, thick round-tipped leaves that spread from one centre. Silhouette, one colour: the view sets the fill. -->
   <rect x="132" y="392" width="248" height="24" rx="12"/>
-  <path transform="translate(256 398) scale(1.08)" d="M0 0C24 -24 40 -56 38 -84C36 -120 14 -150 0 -172C-14 -150 -36 -120 -38 -84C-40 -56 -24 -24 0 0Z"/>
-  <path transform="translate(256 398) rotate(-26) scale(1.17)" d="M0 0C24 -24 40 -56 38 -84C36 -120 14 -150 0 -172C-14 -150 -36 -120 -38 -84C-40 -56 -24 -24 0 0Z"/>
-  <path transform="translate(256 398) rotate(26) scale(1.17)" d="M0 0C24 -24 40 -56 38 -84C36 -120 14 -150 0 -172C-14 -150 -36 -120 -38 -84C-40 -56 -24 -24 0 0Z"/>
-  <path transform="translate(256 398) rotate(-52) scale(1.15)" d="M0 0C24 -24 40 -56 38 -84C36 -120 14 -150 0 -172C-14 -150 -36 -120 -38 -84C-40 -56 -24 -24 0 0Z"/>
-  <path transform="translate(256 398) rotate(52) scale(1.15)" d="M0 0C24 -24 40 -56 38 -84C36 -120 14 -150 0 -172C-14 -150 -36 -120 -38 -84C-40 -56 -24 -24 0 0Z"/>
-  <path transform="translate(256 390) rotate(-77) scale(0.8)" d="M0 0C24 -24 40 -56 38 -84C36 -120 14 -150 0 -172C-14 -150 -36 -120 -38 -84C-40 -56 -24 -24 0 0Z"/>
-  <path transform="translate(256 390) rotate(77) scale(0.8)" d="M0 0C24 -24 40 -56 38 -84C36 -120 14 -150 0 -172C-14 -150 -36 -120 -38 -84C-40 -56 -24 -24 0 0Z"/>
+  <path transform="translate(256 392) rotate(-3)" d="M-26 0C-30 -70 -38 -150 -30 -200C-24 -232 -8 -246 0 -252C8 -246 24 -232 30 -200C38 -150 30 -70 26 0Z"/>
+  <path transform="translate(256 392) rotate(22) scale(1 0.93)" d="M-26 0C-30 -70 -38 -150 -30 -200C-24 -232 -8 -246 0 -252C8 -246 24 -232 30 -200C38 -150 30 -70 26 0Z"/>
+  <path transform="translate(256 392) rotate(-27) scale(1 0.95)" d="M-26 0C-30 -70 -38 -150 -30 -200C-24 -232 -8 -246 0 -252C8 -246 24 -232 30 -200C38 -150 30 -70 26 0Z"/>
+  <path transform="translate(256 392) rotate(46) scale(1 0.72)" d="M-26 0C-30 -70 -38 -150 -30 -200C-24 -232 -8 -246 0 -252C8 -246 24 -232 30 -200C38 -150 30 -70 26 0Z"/>
+  <path transform="translate(256 392) rotate(-50) scale(1 0.76)" d="M-26 0C-30 -70 -38 -150 -30 -200C-24 -232 -8 -246 0 -252C8 -246 24 -232 30 -200C38 -150 30 -70 26 0Z"/>
+  <path transform="translate(256 386) rotate(72) scale(0.9 0.47)" d="M-26 0C-30 -70 -38 -150 -30 -200C-24 -232 -8 -246 0 -252C8 -246 24 -232 30 -200C38 -150 30 -70 26 0Z"/>
+  <path transform="translate(256 386) rotate(-75) scale(0.9 0.5)" d="M-26 0C-30 -70 -38 -150 -30 -200C-24 -232 -8 -246 0 -252C8 -246 24 -232 30 -200C38 -150 30 -70 26 0Z"/>
 </svg>

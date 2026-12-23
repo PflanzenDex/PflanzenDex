@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Family silhouette "tendril-leaf": a climbing shoot with alternate leaves that ends in a curled tendril. Silhouette, one colour: the view sets the fill. -->
+  <!-- Family silhouette "tendril-leaf": a winding shoot with alternate leaves and a tendril that rolls up beside it. Silhouette, one colour: the view sets the fill. -->
   <rect x="132" y="392" width="248" height="24" rx="12"/>
-  <path d="M249.6 393.2C293.6 335.2 208 266.4 250 196.4A7 7 0 0 1 262 203.6C220 273.6 306.4 344.8 262.4 402.8A8 8 0 0 1 249.6 393.2Z"/>
-  <path transform="translate(268.9 361.9) rotate(-57.9) scale(0.82)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
-  <path transform="translate(256.8 303.5) rotate(42.2) scale(0.82)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
-  <path transform="translate(244.1 241.9) rotate(-59.1) scale(0.7)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
-  <path d="M262 203.6A207 207 0 0 0 287.7 136.5A43 43 0 1 0 204.9 142.3A27 27 0 0 0 255.9 124.7A7 7 0 0 0 242.7 129.3A13 13 0 0 1 218.1 137.8A29 29 0 1 1 274 133.8A193 193 0 0 1 250 196.4A7 7 0 0 0 262 203.6Z"/>
+  <path d="M244.2 393.1A43 43 0 0 0 244.2 327.2A61 61 0 0 1 244.2 233.8A43 43 0 0 0 244.2 167.9A9 9 0 0 1 255.8 154.1A61 61 0 0 1 255.8 247.6A43 43 0 0 0 255.8 313.4A61 61 0 0 1 255.8 406.9A9 9 0 0 1 244.2 393.1Z"/>
+  <path transform="translate(265 360.2) rotate(74) scale(0.9)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(235 280.5) rotate(-76) scale(0.86)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(250 165) rotate(-50) scale(0.56)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path d="M258.7 195.9A128 128 0 0 1 324.3 151.7A48 48 0 1 1 330 245.2A31 31 0 1 1 349.9 187.5A8 8 0 0 1 342.1 201.5A15 15 0 1 0 332.5 229.4A32 32 0 1 0 328.7 167A112 112 0 0 0 271.3 205.8A8 8 0 0 1 258.7 195.9Z"/>
 </svg>
