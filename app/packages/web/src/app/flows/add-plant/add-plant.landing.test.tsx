@@ -1,10 +1,21 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
-import { act, renderHook } from "@testing-library/react";
+import { Suspense, startTransition, use, useState, type ReactNode } from "react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Species } from "@pflanzendex/core";
+import { RESULT_SAID } from "@/shared/platform/routing/route-focus/quiet-steps";
 import { useKeptSpecies, useLanding } from "./add-plant.landing";
+
+afterEach(cleanup);
 
 const species = (id: string) => ({ id, latinName: `Art ${id}`, germanName: null }) as Species;
 
@@ -18,6 +29,7 @@ describe("US-QS-32 · SG-SHEET-09 the landing on the page of the new plant belon
       (props: { open: boolean }) => ({
         land: useLanding(props.open, closeLayer),
         where: useLocation().pathname + useLocation().search,
+        state: useLocation().state as unknown,
       }),
       { wrapper, initialProps: { open } },
     );
@@ -32,6 +44,38 @@ describe("US-QS-32 · SG-SHEET-09 the landing on the page of the new plant belon
     view.rerender({ open: false });
     await act(async () => undefined);
     expect(view.result.current.where).toContain("/collection/plant/e1");
+    // The words of the save stay in the live region: the push says that its result is said (US-QS-10).
+    expect(view.result.current.state).toEqual(RESULT_SAID);
+  });
+
+  it("US-QS-32 a render that React throws away does not count as a new opening: the page still opens", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let newer = () => {};
+    function Sheet() {
+      const [open, setOpen] = useState(true);
+      const [, setTick] = useState(0);
+      newer = () => setTick((n) => n + 1);
+      const land = useLanding(open, () => startTransition(() => setOpen(false)));
+      const where = useLocation().pathname;
+      // The closing render waits, as a transition that is not done: React keeps the open sheet and throws that render away.
+      if (!open) use(gate);
+      return <button onClick={() => land("e1")}>{where}</button>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/collection"]}>
+        <Suspense fallback={null}>
+          <Sheet />
+        </Suspense>
+      </MemoryRouter>,
+    );
+    await act(async () => void fireEvent.click(screen.getByRole("button")));
+    // A newer update comes first and renders the sheet that is still open.
+    await act(async () => newer());
+    await act(async () => release());
+    await waitFor(() =>
+      expect(screen.getByRole("button").textContent).toBe("/collection/plant/e1"),
+    );
   });
 
   it("US-QS-32 a save that ends after the keeper left the sheet closes nothing and opens no page", async () => {
