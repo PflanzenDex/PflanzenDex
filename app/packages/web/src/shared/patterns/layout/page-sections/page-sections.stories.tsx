@@ -9,7 +9,7 @@ import { Stack } from "../stack/stack";
 import { TextPair } from "../text-pair/text-pair";
 import { PageSections } from "./page-sections";
 
-// Catalog of the page column (US-QS-15, SG-SHAPE-07, issue 3121): sections 24 px apart at the reading width. The frame of the
+// Catalog of the page column (US-QS-15, SG-SHAPE-07, issue 3121): sections 24 px apart, as wide as the frame. The frame of the
 // story stands for the 16 px page margin of the shell. The plays measure the distances in the browser.
 const meta = {
   title: "layout/PageSections",
@@ -46,7 +46,7 @@ export const Default: Story = {
       Math.round(box.left - frame.getBoundingClientRect().left) === 16,
       "the column adds no page margin of its own",
     );
-    check(Math.round(box.width) <= 576, "the column keeps the reading width");
+    check(Math.round(box.width) === 360 - 2 * 16, "the column is as wide as the frame lets it be");
   },
 };
 
