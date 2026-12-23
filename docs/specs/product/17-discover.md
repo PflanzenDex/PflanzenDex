@@ -292,7 +292,7 @@ Acceptance criteria (owner decisions, 2026-12-14 and 2026-12-23, issue #2444, ex
 - Given saved queries, then they exist on this device only, stored under the account. The app never sends the list to the server, to friends or to the AI interface (P-05), so another device of the same account does not show it.
 - Given two accounts use the same device, when one of them is signed in, then the list shows only the queries of that account (P-04).
 - Given saved queries, when I sign out, then the app deletes the list of that account from the device, together with any list that another account's ended session left there (lead, to confirm). After the next sign-in the list is empty.
-- Given saved queries, when I confirm "Konto in 7 Tagen löschen" and the server accepts the request (US-ACC-04), then the app deletes the list from this device at once. I stay signed in during the 7 days, so this does not depend on the sign-out. "Löschung zurücknehmen" does not bring the list back.
+- Given saved queries, when I confirm "Konto in 7 Tagen löschen" and the server accepts the request (US-ACC-04), then the app deletes the list from this device at once. I stay signed in during the 7 days, so this does not depend on the sign-out. "Löschung zurücknehmen" does not bring the list back. A hit opened during the 7 days is saved again, as for any account (lead, to confirm).
 - Given I confirm "Konto in 7 Tagen löschen", when the request fails, then the list stays.
 - Given a session that ends without a tap on sign-out on this device (it expires, or the keeper is signed out from another device), then the list stays on the device and shows again only for the same account (owner decision, 2026-12-23).
 

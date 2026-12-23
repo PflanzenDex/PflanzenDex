@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { StrictMode, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountIdProvider } from "@/shared/data";
+import { tabAccount } from "@/shared/data/api";
+import { errorText } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import {
   readRecentSearches,
@@ -64,6 +66,7 @@ afterEach(() => {
   vi.useRealTimers();
   document.documentElement.removeAttribute("data-input");
   window.localStorage.clear();
+  tabAccount.sub = undefined;
 });
 
 describe("US-ENT-13 the recent searches under the empty search field", () => {
@@ -155,6 +158,19 @@ describe("US-ENT-13 · SG-FEED-03 removing with its undo", () => {
       screen.getByRole("button", { name: "Suche „Aloe“ löschen" }),
     );
     expect(announced()).toBe("Rückgängig gemacht.");
+  });
+
+  it.each([
+    ["Rückgängig: „Aloe“", "Suche „Aloe“ löschen"],
+    ["Rückgängig: alle Suchen", "Alle löschen"],
+  ])("US-ENT-13 %s after a sign-out elsewhere writes nothing and says why", (undo, remove) => {
+    tabAccount.sub = "sub-1";
+    saved("Aloe");
+    press(remove);
+    press(undo);
+    expect(readRecentSearches("acc-1")).toEqual([]);
+    expect(announced()).toBe(errorText("access.not_signed_in"));
+    expect(screen.getByRole("button", { name: undo })).toBeTruthy();
   });
 
   it("US-ENT-13 two removals are taken back in either order", () => {

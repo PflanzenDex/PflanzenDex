@@ -100,8 +100,12 @@ export function useRecentSearches() {
   const undo = (key: string) => {
     const item = held.find((h) => h.key === key)?.item;
     if (account === undefined || !item) return;
-    if (item.kind === "one") restoreSearch(account, item.query, item.before);
-    else restoreAllSearches(account, item.queries);
+    const refusal =
+      item.kind === "one"
+        ? restoreSearch(account, item.query, item.before)
+        : restoreAllSearches(account, item.queries);
+    // Nothing written, nothing called restored: the row waits out its window and the reason is said (P-10).
+    if (refusal) return announce?.announce(refusal.text);
     release(key);
     announce?.announce(ui("restored"));
   };

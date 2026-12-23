@@ -38,9 +38,14 @@ export function writeRecentSearches(account: string, queries: readonly string[])
   else writeStored(key, JSON.stringify(queries.slice(0, MAX_SEARCHES)));
 }
 
-/** A tab whose account signed out, or made room for another one, in a second tab adds nothing back (P-04, P-05). */
-function add(account: string, queries: readonly string[]): void {
-  if (!accountRefusal()) writeRecentSearches(account, queries);
+/**
+ * A tab whose account signed out, or made room for another one, in a second tab adds nothing back (P-04, P-05). The
+ * refusal is the answer, so that nothing is reported as done that was not written (P-10).
+ */
+function add(account: string, queries: readonly string[]) {
+  const refusal = accountRefusal();
+  if (!refusal) writeRecentSearches(account, queries);
+  return refusal;
 }
 
 /** The query of an opened hit moves to the top, in the spelling typed last; the oldest entry beyond 5 goes. */
@@ -65,17 +70,17 @@ export function putBack(
 }
 
 /** The undo of one removal: back at its place. A list that filled up meanwhile drops its oldest other entry. */
-export function restoreSearch(account: string, query: string, before: readonly string[]): void {
+export function restoreSearch(account: string, query: string, before: readonly string[]) {
   const list = putBack(readRecentSearches(account), query, before);
   if (list.length > MAX_SEARCHES) {
     const oldestOther = list.at(-1) === query ? list.length - 2 : list.length - 1;
     list.splice(oldestOther, 1);
   }
-  add(account, list);
+  return add(account, list);
 }
 
 /** The undo of "Alle löschen": the removed queries in their order, after anything searched since. */
-export function restoreAllSearches(account: string, queries: readonly string[]): void {
+export function restoreAllSearches(account: string, queries: readonly string[]) {
   const since = readRecentSearches(account);
-  add(account, [...since, ...queries.filter((query) => !has(since, query))]);
+  return add(account, [...since, ...queries.filter((query) => !has(since, query))]);
 }
