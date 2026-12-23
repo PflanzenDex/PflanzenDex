@@ -197,4 +197,13 @@ describe("US-ENT-13 the recent searches of the species search of the wish form",
     expect(readRecentSearches("acc-1")).toEqual(["Echte"]);
     expect(screen.getByRole("button", { name: "Echte" })).toBeTruthy();
   });
+
+  it("US-ENT-13 clearing the field brings the list back", async () => {
+    writeRecentSearches("acc-1", ["Aloe"]);
+    inAccount();
+    await userEvent.type(screen.getByRole("searchbox"), "Echte");
+    expect(screen.queryByRole("heading", { name: "Zuletzt gesucht" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Suche leeren" }));
+    expect(screen.getByRole("button", { name: "Aloe" })).toBeTruthy();
+  });
 });
