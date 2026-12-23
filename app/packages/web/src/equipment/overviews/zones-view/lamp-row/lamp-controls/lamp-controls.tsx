@@ -10,11 +10,13 @@ import type { EquipmentStatus } from "../../../../equipment-api";
 import table from "../../../../equipment.de.json";
 import type { LampRowActions } from "../lamp-row.actions";
 import { useMovedFocus } from "../use-row-actions";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const ui = texts(table);
 
 /**
- * The two controls of a lamp, its state and its zone (US-EQU-02). One column below 480 px, so the state and the zone never
+ * The two controls of a lamp, its state and its zone (US-EQU-02). One column in a narrow box, so the state and the zone never
  * share a row too narrow for their text (issue 1960). After a saved state "Rückgängig" shows at the end of the row of
  * "Zustand", in its column, for the undo window (`ChangeLine`, SG-FEED-03, US-QS-32); nothing is reserved under the controls
  * (SG-SHAPE-09). The label is tied to the select by its `id`, so the button is not inside it. While a write runs both
@@ -30,7 +32,7 @@ export function LampControls(props: {
   const stateId = useId();
   const zoneSelect = useMovedFocus(actions.takeMoved, lamp.id, zoneId);
   return (
-    <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+    <Columns kind="fields">
       <ChangeLine
         className="min-w-0 text-xs text-muted-foreground"
         result={actions.resultOf(lamp)}
@@ -54,25 +56,28 @@ export function LampControls(props: {
           ))}
         </Select>
       </ChangeLine>
-      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-        {ui("lamp.zone")}
-        <Select
-          ref={zoneSelect}
-          value={zoneId}
-          aria-disabled={actions.busy || undefined}
-          className={BUSY_LOOK}
-          onChange={(e) => {
-            if (!actions.busy && e.target.value) actions.onZone(lamp, e.target.value);
-          }}
-        >
-          {zoneId === "" ? <option value="">{ui("zone.missing")}</option> : null}
-          {zones.map((z) => (
-            <option key={z.zoneId} value={z.zoneId}>
-              {zoneLabel(z.name)}
-            </option>
-          ))}
-        </Select>
+      {/* 4 px, as `ChangeLine` sets between "Zustand" and its select: the two selects stay level side by side. */}
+      <label className="min-w-0 text-xs text-muted-foreground">
+        <TextPair as="span">
+          {ui("lamp.zone")}
+          <Select
+            ref={zoneSelect}
+            value={zoneId}
+            aria-disabled={actions.busy || undefined}
+            className={BUSY_LOOK}
+            onChange={(e) => {
+              if (!actions.busy && e.target.value) actions.onZone(lamp, e.target.value);
+            }}
+          >
+            {zoneId === "" ? <option value="">{ui("zone.missing")}</option> : null}
+            {zones.map((z) => (
+              <option key={z.zoneId} value={z.zoneId}>
+                {zoneLabel(z.name)}
+              </option>
+            ))}
+          </Select>
+        </TextPair>
       </label>
-    </div>
+    </Columns>
   );
 }

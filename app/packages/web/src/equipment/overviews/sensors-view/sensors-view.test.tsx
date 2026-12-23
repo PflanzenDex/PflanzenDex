@@ -94,9 +94,8 @@ describe("US-EQU-06 sensors and their place", () => {
 
   it("US-QS-15 the cards take their columns from the width of the layer, not the window: a 350 px pane keeps one column (issue 1640)", () => {
     const { container } = render(<SensorsView view={view()} actions={actions()} />);
-    const section = container.querySelector("section") as HTMLElement;
     const list = container.querySelector("ul") as HTMLElement;
-    expect(section.className.split(" ")).toContain("@container");
+    expect(list.parentElement?.className.split(" ")).toContain("@container");
     expect(list.className.split(" ")).toEqual(
       expect.arrayContaining(["@lg:grid-cols-2", "@3xl:grid-cols-3"]),
     );
