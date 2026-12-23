@@ -158,10 +158,12 @@ async function signIn(context) {
     await page.locator("#username").fill(SIGNED_IN_ACCOUNT);
     await page.locator("#password").fill(PASSWORD);
     await page.locator("#kc-login").click();
-    await page.waitForURL(`${webOrigin}/**`);
     // Back on the app the code is still being exchanged for tokens: leaving now aborts that and nothing is stored, which
-    // a slow runner hits. The brand link stands only once signed in (as in the e2e fixture `signIn`).
-    await page.getByRole("link", { name: "PflanzenDéx, zu Heute" }).waitFor();
+    // a slow runner hits. "/" redirects to "Heute" only once signed in (as in the e2e fixture `signIn`). The brand link is
+    // no sign of it: below 1024 px the top bar has none (SG-HEAD-02).
+    await page.waitForURL(`${webOrigin}/today`);
+    await page.locator("#inhalt").waitFor();
+    await page.getByRole("heading", { level: 1 }).first().waitFor();
     const api = [];
     page.on("response", (response) =>
       api.push({ url: response.url(), statusCode: response.status() }),
