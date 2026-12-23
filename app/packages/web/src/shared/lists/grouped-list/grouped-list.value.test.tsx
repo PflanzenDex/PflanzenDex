@@ -54,8 +54,23 @@ describe("US-QS-32 GroupedRow value: one element that sits beside the name when 
     );
     const column = value.parentElement as HTMLElement;
     expect(classesOf(column)).toEqual(
-      expect.arrayContaining(["@min-[18rem]:grid", "@min-[18rem]:grid-cols-[minmax(0,1fr)_auto]"]),
+      expect.arrayContaining([
+        "@min-[18rem]:grid",
+        "@min-[18rem]:grid-cols-[minmax(7rem,1fr)_auto]",
+      ]),
     );
+  });
+
+  it("US-QS-32 a long value wraps in its own column: the name column keeps at least 7 rem, not one letter per line", () => {
+    render(
+      wrap(
+        <GroupedList>
+          <GroupedRow title="In PflanzenDéx" value="40 % (482 von 1.204 Sammlern mit Statistik)" />
+        </GroupedList>,
+      ),
+    );
+    const column = screen.getByText("In PflanzenDéx").parentElement as HTMLElement;
+    expect(column.className).toContain("minmax(7rem,1fr)");
   });
 
   it("US-QS-32 the meta line spans both columns, so it stays under the name and the value", () => {
