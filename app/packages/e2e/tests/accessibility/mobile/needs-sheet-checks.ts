@@ -69,8 +69,7 @@ export async function routeNeeds(page: Page): Promise<void> {
 const SECTION_GAP_REM = 1;
 
 /** The rows of the needs: every list item of the list, the end marker "Das waren alle n" included. */
-const rowsOf = (page: Page) =>
-  page.getByRole("grid", { name: "Fehlt / Nachkaufen" }).getByRole("row");
+const rowsOf = (page: Page) => page.getByRole("grid", { name: "Fehlt / Nachkaufen" }).locator("li");
 
 /**
  * The list of the needs at the current window (a sheet below 768 px, a centred dialog from it): the list is the plain content of its
