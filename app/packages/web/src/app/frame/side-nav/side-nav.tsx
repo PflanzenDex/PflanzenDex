@@ -11,6 +11,8 @@ import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provide
 import { navigationHint } from "../app-shell/shortcut-targets";
 import { HomeLink } from "../home-link/home-link";
 import table from "./side-nav.de.json";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -20,23 +22,28 @@ function SidebarLink({ item }: { item: NavItem }) {
   const key = navigationHint(hint, item.href);
   return (
     <Fragment>
-      {item.href === PATHS.account ? <hr className="my-2 shrink-0 border-border" /> : null}
+      {item.href === PATHS.account ? <hr className="shrink-0 border-border" /> : null}
       <ReselectLink
         item={item}
         aria-keyshortcuts={key?.aria}
         className={({ isActive }) =>
           cn(
-            "flex min-h-[44px] shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-transparent px-3 text-base font-semibold [&_svg]:size-[22px] [&_svg]:shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "grid min-h-[44px] shrink-0 items-center rounded-control border border-transparent px-3 text-base font-semibold [&_svg]:size-[22px] [&_svg]:shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             isActive
               ? "bg-accent text-accent-foreground forced-colors:border-[color:Highlight]"
               : "text-muted-foreground hover:bg-muted",
           )
         }
       >
-        {item.icon}
-        <span className="whitespace-nowrap">{item.label}</span>
-        <ShortcutKeyNote hint={key} inline />
-        <NavNote text={item.note} inline />
+        {/* One row across the link, so the key and the note stay at its end and wrap below the label when they do not fit. */}
+        <MetaLine>
+          <span className="inline-flex items-center gap-2">
+            {item.icon}
+            <span className="whitespace-nowrap">{item.label}</span>
+          </span>
+          <ShortcutKeyNote hint={key} inline />
+          <NavNote text={item.note} inline />
+        </MetaLine>
       </ReselectLink>
     </Fragment>
   );
@@ -58,20 +65,26 @@ function NavSidebar({ items, className }: { items: NavItem[]; className?: string
         className,
       )}
     >
-      <HomeLink
-        aria-label={BRAND_LINK_LABEL}
-        className="mb-3 flex min-h-[44px] shrink-0 items-center gap-3 rounded-control px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground">
-          <Leaf aria-hidden="true" className="size-5" />
-        </span>
-        <span className="text-xl font-semibold">{DISPLAY_NAME}</span>
-      </HomeLink>
-      <PaneRegion className="flex min-h-0 flex-1 scroll-py-3 flex-col gap-1 pb-3">
-        {items.map((item) => (
-          <SidebarLink key={item.href} item={item} />
-        ))}
-      </PaneRegion>
+      <Stack fill>
+        <HomeLink
+          aria-label={BRAND_LINK_LABEL}
+          className="flex min-h-[44px] shrink-0 items-center rounded-control px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="inline-flex items-center gap-2">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground">
+              <Leaf aria-hidden="true" className="size-5" />
+            </span>
+            <span className="text-xl font-semibold">{DISPLAY_NAME}</span>
+          </span>
+        </HomeLink>
+        <PaneRegion className="min-h-0 flex-1 scroll-py-3 pb-3">
+          <Stack dense>
+            {items.map((item) => (
+              <SidebarLink key={item.href} item={item} />
+            ))}
+          </Stack>
+        </PaneRegion>
+      </Stack>
     </nav>
   );
 }

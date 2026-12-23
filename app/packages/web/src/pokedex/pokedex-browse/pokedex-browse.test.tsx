@@ -402,7 +402,8 @@ describe("US-QS-15 · SG-LIST-06 the letter index of the Pokédex: over 100 spec
     expect(document.querySelectorAll("[data-letter-index]")).toHaveLength(1);
     // The species list keeps its box: the strip is its sibling, not a cover.
     const list = screen.getByRole("grid", { name: "Gefangene Arten" });
-    expect(strip()?.parentElement?.contains(list)).toBe(true);
+    const column = strip()?.closest("[data-letter-column]");
+    expect(column?.parentElement?.contains(list)).toBe(true);
   });
 
   it("US-QS-15 the strip files a species under the name its row shows: the German name where there is one", async () => {

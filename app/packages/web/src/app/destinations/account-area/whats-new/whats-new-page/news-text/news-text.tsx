@@ -3,6 +3,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import table from "../../whats-new.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -33,26 +34,27 @@ export function NewsText({ line, title }: { line: string; title?: string | undef
   }
   const long = line.length > LONG;
   const clamped = long && !open;
+  const text = (
+    <span
+      {...(clamped ? { "data-clamped": "" } : {})}
+      className={cn("block min-w-0 break-words", clamped && "line-clamp-3")}
+    >
+      {line}
+    </span>
+  );
+  if (!long) return text;
   return (
-    <>
-      <span
-        {...(clamped ? { "data-clamped": "" } : {})}
-        className={cn("block min-w-0 break-words", clamped && "line-clamp-3")}
+    <Stack as="span" dense align="start">
+      {text}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
       >
-        {line}
-      </span>
-      {long && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="mt-1"
-        >
-          {open ? t("line.less") : t("line.more")}
-        </Button>
-      )}
-    </>
+        {open ? t("line.less") : t("line.more")}
+      </Button>
+    </Stack>
   );
 }

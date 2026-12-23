@@ -17,6 +17,7 @@ import { TodayOverview } from "./today-overview/today-overview";
 import { useTodayFollowsWrites } from "./today-follows-writes/today-follows-writes";
 import { WateringView, useWateringFilter } from "./watering-view/watering-view";
 import { TodaySectionPage } from "./today-section-page/today-section-page";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 type Token = () => Promise<string | undefined>;
 
@@ -100,8 +101,11 @@ export function TodayArea(props: {
     <Tasks {...props} open={open} />
   );
   return (
-    <LayerHost className="min-h-0" contentClassName="gap-4" {...(wide && page ? { page } : {})}>
-      <Suspense fallback={<TodaySkeleton />}>{page && !wide ? page : overview}</Suspense>
+    <LayerHost className="min-h-0" {...(wide && page ? { page } : {})}>
+      {/* The blocks of "Heute" (the notes, the tasks, the hint) stand apart by the stack (SG-SHAPE-07). */}
+      <Stack fill>
+        <Suspense fallback={<TodaySkeleton />}>{page && !wide ? page : overview}</Suspense>
+      </Stack>
       <PlanLayer api={props.api} token={props.token} />
     </LayerHost>
   );

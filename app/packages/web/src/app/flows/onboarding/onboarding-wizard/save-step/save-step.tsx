@@ -19,6 +19,7 @@ import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ZoneField, derivedZone } from "./zone-field/zone-field";
 import table from "./save-step.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -147,25 +148,27 @@ export function SaveStep(props: SaveStepProps) {
     />
   );
   return (
-    <section className="flex flex-col gap-3">
-      <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
-        {props.stepLabel && <span className="sr-only">{`${props.stepLabel}:`}</span>}
-        {props.stepLabel && " "}
-        {ui("title")}
-      </h2>
-      <p className="m-0">
-        <i>{species.latinName}</i>
-        {species.germanName ? ` (${species.germanName})` : ""}
-      </p>
-      {props.marker && <MarkerPart species={species} marker={props.marker} />}
-      {!inGroup && zoneBlock}
-      {props.children}
-      <MoreGroup
-        further={props.further}
-        light={inGroup ? <div className="flex flex-col gap-3">{zoneBlock}</div> : null}
-        forced={props.zoneId !== ""}
-      />
-      {props.error && <SaveRefusal text={props.error} dismiss={props.dismiss} />}
+    <section>
+      <Stack>
+        <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
+          {props.stepLabel && <span className="sr-only">{`${props.stepLabel}:`}</span>}
+          {props.stepLabel && " "}
+          {ui("title")}
+        </h2>
+        <p className="m-0">
+          <i>{species.latinName}</i>
+          {species.germanName ? ` (${species.germanName})` : ""}
+        </p>
+        {props.marker && <MarkerPart species={species} marker={props.marker} />}
+        {!inGroup && zoneBlock}
+        {props.children}
+        <MoreGroup
+          further={props.further}
+          light={inGroup ? <Stack>{zoneBlock}</Stack> : null}
+          forced={props.zoneId !== ""}
+        />
+        {props.error && <SaveRefusal text={props.error} dismiss={props.dismiss} />}
+      </Stack>
     </section>
   );
 }

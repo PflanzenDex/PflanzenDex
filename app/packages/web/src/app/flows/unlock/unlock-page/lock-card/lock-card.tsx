@@ -19,6 +19,8 @@ import {
 } from "../../model/unlock-texts";
 import { ALERT, CARD } from "../card-classes";
 import table from "../unlock-page.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -77,7 +79,7 @@ function Condition({ entry }: { entry: UnlockEntry }) {
 function LockedActions(props: { entry: UnlockEntry; running: boolean; onUnlock: () => void }) {
   const firstPlant = props.entry.ways.some((way) => way.kind === "add_first_specimen");
   return (
-    <div className="flex flex-wrap gap-3">
+    <ControlRow>
       {firstPlant && (
         <Button asChild>
           <Link to={ADD_PLANT_ADDRESS}>{ui("addPlant")}</Link>
@@ -91,7 +93,7 @@ function LockedActions(props: { entry: UnlockEntry; running: boolean; onUnlock: 
       >
         {ui("unlockNow")}
       </Button>
-    </div>
+    </ControlRow>
   );
 }
 
@@ -102,23 +104,25 @@ export function LockCard(props: LockCardProps) {
   const name = functionName(entry.id);
   return (
     <div className={CARD}>
-      <WriteNotes message={landing ? null : message} error={error} />
-      <p className="m-0">{FUNCTION_PURPOSES[entry.id as UnlockFunctionId]}</p>
-      {locked ? <Condition entry={entry} /> : !message && <p>{ui("isOpen", { name })}</p>}
-      {locked && <LockedActions entry={entry} running={running || landing} onUnlock={onUnlock} />}
-      {/* Once open (or unlocked just now) the next step is the function itself (P-09). */}
-      {(!locked || message) && !landing && (
+      <Stack>
+        <WriteNotes message={landing ? null : message} error={error} />
+        <p className="m-0">{FUNCTION_PURPOSES[entry.id as UnlockFunctionId]}</p>
+        {locked ? <Condition entry={entry} /> : !message && <p>{ui("isOpen", { name })}</p>}
+        {locked && <LockedActions entry={entry} running={running || landing} onUnlock={onUnlock} />}
+        {/* Once open (or unlocked just now) the next step is the function itself (P-09). */}
+        {(!locked || message) && !landing && (
+          <div>
+            <Button asChild>
+              <Link to={functionAddress(entry.id)}>{ui("open", { name })}</Link>
+            </Button>
+          </div>
+        )}
         <div>
-          <Button asChild>
-            <Link to={functionAddress(entry.id)}>{ui("open", { name })}</Link>
+          <Button asChild variant="plain">
+            <Link to={accountAddress("functions")}>{ui("allFunctions")}</Link>
           </Button>
         </div>
-      )}
-      <div>
-        <Button asChild variant="plain">
-          <Link to={accountAddress("functions")}>{ui("allFunctions")}</Link>
-        </Button>
-      </div>
+      </Stack>
     </div>
   );
 }
