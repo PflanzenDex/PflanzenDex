@@ -32,7 +32,7 @@ describe("US-QS-09 · TE-18 ui Field and FieldSet stories", () => {
     for (const [story, name] of Object.entries(names)) {
       await stories[story as keyof typeof names].run();
       expect(screen.getByRole("group", { name }).tagName, story).toBe("FIELDSET");
-      unmountStoryRuns();
+      await unmountStoryRuns();
     }
   });
 });
