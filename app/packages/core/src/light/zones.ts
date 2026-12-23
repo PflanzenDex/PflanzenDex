@@ -22,9 +22,8 @@ export interface ZoneLabelOptions {
 }
 
 /**
- * How a light zone is named in a text (US-QS-24): a default-style name ("Lampe 2" of older accounts, "Zone 2")
- * reads "Zone 2", the lowest one "Zone 1 · Stecklingslicht" (`inLine`: "Zone 1 (Stecklingslicht)"); a name the keeper
- * chose stays exactly as typed. Stored names are never rewritten, only the display changes.
+ * Named in a text (US-QS-24): a default-style name ("Lampe 2" of older accounts, "Zone 2") reads "Zone 2", the lowest
+ * "Zone 1 · Stecklingslicht" (`inLine`: "Zone 1 (Stecklingslicht)"); a name the keeper chose stays as typed, never rewritten.
  */
 export function zoneLabel(name: string, options: ZoneLabelOptions = {}): string {
   const m = DEFAULT_NAME.exec(name.trim());
@@ -32,6 +31,9 @@ export function zoneLabel(name: string, options: ZoneLabelOptions = {}): string 
   if (m[1] !== "1") return `Zone ${m[1]}`;
   return options.inLine ? "Zone 1 (Stecklingslicht)" : "Zone 1 · Stecklingslicht";
 }
+
+/** After a sentence's own "Zone" or "Lichtzone" (US-EQU-03): `zoneLabel` without its leading "Zone ". */
+export const zoneNameAfterZone = (name: string): string => zoneLabel(name).replace(/^Zone /, "");
 
 /**
  * The mark "daylight is enough" of a write: no value in the input means a new zone is no daylight zone and an
