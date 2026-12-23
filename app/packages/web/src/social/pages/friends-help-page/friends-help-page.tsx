@@ -4,6 +4,8 @@ import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-lis
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import {
   SHARED_KINDS,
   neverSharedNames,
@@ -28,9 +30,11 @@ export function FriendsHelpPage() {
       headingId="friends-help-title"
       back={{ label: tx("friendsPage.back"), to: PATHS.friends }}
     >
-      <div className="flex min-w-0 flex-col gap-4">
-        <p>{tx("help.code")}</p>
-        <p>{tx("help.sharing")}</p>
+      <PageSections>
+        <Stack>
+          <p>{tx("help.code")}</p>
+          <p>{tx("help.sharing")}</p>
+        </Stack>
         <GroupedList label={tx("help.sees")}>
           {[...sharedFieldNames(), tx("help.seesPhoto")].map((field) => (
             <GroupedRow key={field} title={field} />
@@ -46,14 +50,16 @@ export function FriendsHelpPage() {
             <GroupedRow key={field} title={field} />
           ))}
         </GroupedList>
-        <p>{tx("help.withdraw")}</p>
-        <p>
-          <Link className="underline" to={PRIVACY_SWITCH_ADDRESS}>
-            {tx("help.privateLink")}
-          </Link>{" "}
-          {tx("help.privateRest")}
-        </p>
-      </div>
+        <Stack>
+          <p>{tx("help.withdraw")}</p>
+          <p>
+            <Link className="underline" to={PRIVACY_SWITCH_ADDRESS}>
+              {tx("help.privateLink")}
+            </Link>{" "}
+            {tx("help.privateRest")}
+          </p>
+        </Stack>
+      </PageSections>
     </FullView>
   );
 }

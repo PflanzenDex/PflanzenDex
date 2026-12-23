@@ -9,6 +9,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { friendsPageAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { createKey, useWriteAction } from "../../../../../../shared/data";
 import { addToWishlist } from "../../../../../api/friends-api";
 import { FriendSpeciesRow } from "../friend-species-row/friend-species-row";
@@ -89,7 +90,7 @@ export function FriendCards(props: {
   const size = useRowPageSize();
   const access = { api: props.api, token: props.token };
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       {/* One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None
           while nothing is shared. */}
       {props.cards.length > 0 ? (
@@ -134,6 +135,6 @@ export function FriendCards(props: {
           )}
         />
       )}
-    </div>
+    </Stack>
   );
 }

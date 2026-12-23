@@ -16,6 +16,7 @@ import { FRIENDS_KEY, type Token } from "../friends-subpage/friends-subpage";
 import { FRIENDS_PAGE, type ExchangeLock } from "./friends-rows/friends-rows";
 import { useRequestUndo } from "./use-request-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { keptFriendCode } from "@/shared/platform/browser/friend-link";
 import table from "../../social.de.json";
 
@@ -80,36 +81,35 @@ export function FriendsPage(props: {
   if (legacy !== undefined) return <Navigate to={legacy} replace />;
   return (
     <LayerHost className="min-h-0">
-      <section
-        aria-labelledby="friends-title"
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-      >
-        {/* The title is the page's header: in the top bar below lg (US-QS-32, SG-HEAD-01). */}
-        <PageHeader
-          large
-          headingId="friends-title"
-          title={tx("friendsPage.title")}
-          {...(actions ? { actions } : {})}
-        />
-        <LoadFrame
-          queryKey={[...FRIENDS_KEY, "page", scope.news, scope.exchange]}
-          token={token}
-          load={load}
-          loadingText={tx("page.loading")}
-          loadingFallback={<FriendsPageSkeleton label={tx("page.loading")} />}
-        >
-          {(data: FriendsPageData) => (
-            <FriendsPageContent
-              data={data}
-              api={api}
-              token={token}
-              onWritten={reload}
-              onFriends={setHasFriends}
-              options={options}
-              requestUndo={requestUndo}
-            />
-          )}
-        </LoadFrame>
+      <section aria-labelledby="friends-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Stack fill>
+          {/* The title is the page's header: in the top bar below lg (US-QS-32, SG-HEAD-01). */}
+          <PageHeader
+            large
+            headingId="friends-title"
+            title={tx("friendsPage.title")}
+            {...(actions ? { actions } : {})}
+          />
+          <LoadFrame
+            queryKey={[...FRIENDS_KEY, "page", scope.news, scope.exchange]}
+            token={token}
+            load={load}
+            loadingText={tx("page.loading")}
+            loadingFallback={<FriendsPageSkeleton label={tx("page.loading")} />}
+          >
+            {(data: FriendsPageData) => (
+              <FriendsPageContent
+                data={data}
+                api={api}
+                token={token}
+                onWritten={reload}
+                onFriends={setHasFriends}
+                options={options}
+                requestUndo={requestUndo}
+              />
+            )}
+          </LoadFrame>
+        </Stack>
       </section>
     </LayerHost>
   );

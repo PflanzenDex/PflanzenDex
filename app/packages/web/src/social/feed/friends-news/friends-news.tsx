@@ -6,6 +6,7 @@ import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { NewPlantsAsOf, NewPlantsCloseNote } from "../friends-banner/friends-banner";
 import { MarkFailureNotice } from "../friends-banner/mark-failure-notice/mark-failure-notice";
 import { useMarkFailure } from "../friends-banner/mark-failure";
@@ -67,7 +68,7 @@ export function FriendsNewsPage(props: { api: string; token: Token }) {
   if (hasNews(banner))
     return (
       // Every friend is a section of the page's one list, "Gelesen" last (SG-LIST-06, US-QS-32).
-      <div className="flex min-w-0 flex-col gap-3">
+      <Stack>
         <MarkFailureNotice />
         {banner.count === 0 ? <p>{t("news.none")}</p> : null}
         <NewPlantsAsOf news={banner} offline={offline} />
@@ -87,7 +88,7 @@ export function FriendsNewsPage(props: { api: string; token: Token }) {
             renderItem: (row) => <NewsRowLink row={row} />,
           }}
         />
-      </div>
+      </Stack>
     );
   if (status === "pending") return <FriendsNewsSkeleton rows={PAGE_SIZE} />;
   if (status === "error")

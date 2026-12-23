@@ -9,6 +9,7 @@ import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { TextField } from "@/shared/ui/input";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { forgetFriendCode, setFriendCodeFieldUsed } from "@/shared/platform/browser/friend-link";
 import { isKeyConflict, type ApiError } from "../../../shared/data";
 import table from "../../social.de.json";
@@ -59,6 +60,22 @@ function ConflictNote(props: { refusal: ApiError; onDismiss: () => void }) {
   );
 }
 
+/** The one button of the form; why it is `aria-disabled` while it sends is in the comment of `CodeForm`. */
+function SendButton(props: { pending: boolean }) {
+  return (
+    <div>
+      <Button
+        type="submit"
+        size="touch"
+        aria-disabled={props.pending || undefined}
+        className={BUSY_LOOK}
+      >
+        {props.pending ? tx("code.sending") : tx("code.send")}
+      </Button>
+    </div>
+  );
+}
+
 /**
  * "Code eingeben", the second tab of the layer "Freund hinzufügen" (US-SOZ-01, US-QS-20): sends a friendship request with the code someone passed on. A refused code (unknown,
  * used, expired, own, already linked) stays visible at the field with its German text and the focus returns to it (P-10).
@@ -97,31 +114,28 @@ export function CodeForm(props: {
     if (outcome === "sent") form.reset({ code: "" });
   });
   return (
-    <section aria-label={tx("code.section")} className="flex min-w-0 flex-col gap-3">
-      <p className="text-muted-foreground">{tx("code.hint")}</p>
-      <Form {...form}>
-        <FormRoot onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-          {refusal && conflict && <ConflictNote refusal={refusal} onDismiss={props.onDismiss} />}
-          <TextField
-            control={form.control}
-            name="code"
-            label={tx("code.field")}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-          />
-          <div>
-            <Button
-              type="submit"
-              size="touch"
-              aria-disabled={pending || undefined}
-              className={BUSY_LOOK}
-            >
-              {pending ? tx("code.sending") : tx("code.send")}
-            </Button>
-          </div>
-        </FormRoot>
-      </Form>
+    <section aria-label={tx("code.section")} className="min-w-0">
+      <Stack>
+        <p className="text-muted-foreground">{tx("code.hint")}</p>
+        <Form {...form}>
+          <FormRoot onSubmit={submit} className="max-w-xl">
+            <Stack>
+              {refusal && conflict && (
+                <ConflictNote refusal={refusal} onDismiss={props.onDismiss} />
+              )}
+              <TextField
+                control={form.control}
+                name="code"
+                label={tx("code.field")}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+              <SendButton pending={pending} />
+            </Stack>
+          </FormRoot>
+        </Form>
+      </Stack>
     </section>
   );
 }
