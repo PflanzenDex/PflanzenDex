@@ -47,10 +47,24 @@ function pending() {
   };
 }
 
-/** The sheet as the page runs it: a write keeps the actions busy until it is answered, then the reload shows the new view. */
-function Sheet(props: { send: (what: string) => Promise<void> }) {
+/** The lamp in the section of `zoneId`, as a reload shows it. */
+const movedTo = (v: ZoneEquipmentView, target: Lamp, zoneId: string): ZoneEquipmentView => ({
+  ...v,
+  zones: v.zones.map((z) => ({ ...z, lamps: z.zoneId === zoneId ? [target] : [] })),
+});
+
+/**
+ * The sheet as the page runs it: a write keeps the actions busy until it is answered, then the reload shows the new view.
+ * A `refused` sheet answers a zone move with a refusal; `page.reload` shows data that changed elsewhere.
+ */
+function Sheet(props: {
+  send: (what: string) => Promise<void>;
+  refused?: boolean;
+  page?: { reload?: (view: ZoneEquipmentView) => void };
+}) {
   const [view, setView] = useState(START);
   const [busy, setBusy] = useState(false);
+  if (props.page) props.page.reload = setView;
   const run = async (what: string, next: (v: ZoneEquipmentView) => ZoneEquipmentView) => {
     setBusy(true);
     await props.send(what);
@@ -73,14 +87,10 @@ function Sheet(props: { send: (what: string) => Promise<void> }) {
           }));
           return true;
         },
-        onZone: (target, zoneId) =>
-          void run(zoneId, (v) => ({
-            ...v,
-            zones: v.zones.map((z) => ({
-              ...z,
-              lamps: z.zoneId === zoneId ? [target] : [],
-            })),
-          })),
+        onZone: async (target, zoneId) => {
+          await run(zoneId, (v) => (props.refused ? v : movedTo(v, target, zoneId)));
+          return !props.refused;
+        },
       }}
       lightActions={{ busy, onMeasure: vi.fn(async () => true), onData: vi.fn(), onLimit: vi.fn() }}
       fill={vi.fn()}
@@ -172,5 +182,23 @@ describe("US-QS-15 the keyboard focus stays on the controls of a lamp while they
     act(() => add.focus());
     await write.finish();
     expect(document.activeElement).toBe(add);
+  });
+
+  it("US-QS-15 a refused zone move is forgotten: a later move from elsewhere takes no focus", async () => {
+    const write = pending();
+    const page: { reload?: (view: ZoneEquipmentView) => void } = {};
+    render(<Sheet send={write.send} page={page} refused />);
+    const user = userEvent.setup();
+    await openLamp(user);
+    await tabTo(user, zoneSelect());
+    await user.selectOptions(zoneSelect(), "z3");
+    await write.finish();
+    expect(zoneSelect().value).toBe("z2");
+    act(() => zoneSelect().blur());
+    // Later the lamp stands in zone 3 (moved on another device) and the page reloads.
+    act(() => page.reload?.(movedTo(START, lamp, "z3")));
+    expect(zoneSelect().value).toBe("z3");
+    expect(details().open).toBe(false);
+    expect(document.activeElement).toBe(document.body);
   });
 });

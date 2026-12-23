@@ -25,7 +25,11 @@ const view: ZoneEquipmentView = {
   ],
   unassigned: [],
 };
-const actions = () => ({ busy: false, onZone: vi.fn(), onStatus: vi.fn(async () => true) });
+const actions = () => ({
+  busy: false,
+  onZone: vi.fn(async () => true),
+  onStatus: vi.fn(async () => true),
+});
 const lightActions = () => ({
   busy: false,
   onMeasure: vi.fn(async () => true),

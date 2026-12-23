@@ -25,8 +25,12 @@ export function useRowActions(actions: LampActions): LampRowActions {
     busy: actions.busy,
     takeMoved,
     onZone: (lamp, lightZoneId) => {
-      moved.current = { lampId: lamp.id, zoneId: lightZoneId };
-      actions.onZone(lamp, lightZoneId);
+      const move = { lampId: lamp.id, zoneId: lightZoneId };
+      moved.current = move;
+      void actions.onZone(lamp, lightZoneId).then((saved) => {
+        // A refused move leaves the lamp where it is: no later reload may open its row and take the focus (US-QS-15).
+        if (!saved && moved.current === move) moved.current = null;
+      });
     },
     onStatus: (lamp, status) =>
       void (async () => {
