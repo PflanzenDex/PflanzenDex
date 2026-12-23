@@ -42,6 +42,24 @@ function unseenAt(unseen: readonly number[]) {
 
 const textsOf = (entries: readonly { line: string }[]) => entries.map((entry) => entry.line);
 
+/** Fragments of issues above this number are new entries and hold one change (SG-COPY-01). Older entries keep their text. */
+const ONE_CHANGE_FROM_ISSUE = 3140;
+
+/** The issue that leads a fragment's file name (`where` is its path), or null for a released or unreleased line of news.de.json. */
+function fragmentIssue(where: string): number | null {
+  const match = /\/unreleased\/(\d+)-[^/]*\.json$/.exec(where);
+  return match ? Number(match[1]) : null;
+}
+
+/** True for one sentence of at most 200 characters. The dots of "z. B.", "d. h.", "u. a.", "bzw." and "ca." do not end a sentence. */
+function holdsOneChange(line: string): boolean {
+  const sentences = line
+    .replace(/\b(z|d|u)\. ?(B|h|a)\./g, "$1$2")
+    .replace(/\b(bzw|ca)\./g, "$1")
+    .split(/[.!?](?:\s|$)/);
+  return line.length <= 200 && sentences.filter((part) => part.trim() !== "").length <= 1;
+}
+
 describe("US-DEV-06 the changelog lines", () => {
   // The lines no version holds yet (fragments and the unreleased lines of the file); none right after a news release.
   // Only the first line of a group carries its heading, so the open lines end where the first version begins.
@@ -124,17 +142,25 @@ describe("US-DEV-06 the lines of the files carry an area and a kind", () => {
     expect(bad.map((file) => file.where)).toEqual([]);
   });
 
-  it("US-DEV-06 · SG-COPY-01 · issue 2015 a titled line holds one change: one sentence of at most 200 characters", () => {
+  // Every entry has a title now (issue 3081), so the one-change rule applies to new fragments only: the released texts
+  // and the fragments up to ONE_CHANGE_FROM_ISSUE are older entries and stay as written.
+  it("US-DEV-06 · SG-COPY-01 · issue 3081 a new titled fragment holds one change: one sentence of at most 200 characters", () => {
     const bad = titled.filter((file) => {
-      const line = lineOf(file);
-      // One sentence ends once, at its end; the dots of an abbreviation ("z. B.") and of a number do not count.
-      const sentences = line
-        .replace(/\b(z|d|u)\. ?(B|h|a)\./g, "$1$2")
-        .replace(/\b(bzw|ca)\./g, "$1")
-        .split(/[.!?](?:\s|$)/);
-      return line.length > 200 || sentences.filter((part) => part.trim() !== "").length > 1;
+      const issue = fragmentIssue(file.where);
+      return issue !== null && issue > ONE_CHANGE_FROM_ISSUE && !holdsOneChange(lineOf(file));
     });
     expect(bad.map((file) => file.where)).toEqual([]);
+  });
+
+  it("US-DEV-06 · SG-COPY-01 · issue 3081 the one-change rule can fail: two sentences are rejected, one sentence passes", () => {
+    expect(holdsOneChange("Eine Änderung. Noch eine Änderung.")).toBe(false);
+    expect(holdsOneChange("x".repeat(201))).toBe(false);
+    expect(holdsOneChange("Eine kurze Änderung.")).toBe(true);
+    expect(holdsOneChange("Die Pflanze, z. B. eine Palme, wächst.")).toBe(true);
+    expect(fragmentIssue("../../../../news/unreleased/3124-last-watering-always-shows.json")).toBe(
+      3124,
+    );
+    expect(fragmentIssue("0.3.0 443")).toBeNull();
   });
 
   it("US-DEV-06 · issue 2015 the list shows the title of every titled line of the files", () => {
