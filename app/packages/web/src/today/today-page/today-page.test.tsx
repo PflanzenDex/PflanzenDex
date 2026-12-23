@@ -295,7 +295,7 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     expect(region.getAttribute("tabindex")).toBeNull();
     expect(region.className).not.toContain("overflow-y-auto");
     // The notice comes first, then the heading and the rows; its room is taken from the region, not from the frame.
-    const [first] = Array.from(region.children);
+    const [first] = Array.from(region.firstElementChild?.children ?? []);
     expect(first?.textContent).toBe("Neu in PflanzenDéx");
     const list = within(region).getByRole("grid", { name: "Weitere Aufgaben" });
     expect(

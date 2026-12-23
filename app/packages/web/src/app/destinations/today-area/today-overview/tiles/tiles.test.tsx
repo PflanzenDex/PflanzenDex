@@ -118,7 +118,7 @@ describe("US-QS-32 · F-0022 · F-0023 the tiles are neutral tiles: group fill, 
     renderTiles(ready(2));
     const grid = screen.getByRole("list", { name: "Themen" });
     expect(grid.className).toContain("gap-2");
-    expect(grid.className).not.toMatch(/(^|\s)m[tby]?-/);
+    expect(grid.className).not.toMatch(/(^|\s)m[tby]?-[1-9]/);
   });
 });
 

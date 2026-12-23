@@ -56,7 +56,8 @@ describe("US-QS-32 the count line keeps its place while it loads (SG-STATE-02, F
     const reserve = container.querySelector("[data-caption-reserve]");
     expect(reserve?.className).toContain("h-5");
     // The heading row of PageHeader stands right above the controls that hold it (in the content here; in the top bar below lg).
-    const row = reserve?.parentElement?.previousElementSibling?.querySelector("[data-page-header]");
+    const block = reserve?.parentElement?.parentElement;
+    const row = block?.previousElementSibling?.querySelector("[data-page-header]");
     expect(row?.hasAttribute("data-page-header")).toBe(true);
     expect(row?.querySelector("h1")?.textContent).toBe("Sammlung");
   });
