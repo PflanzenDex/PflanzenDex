@@ -11,6 +11,7 @@ import { SettingsPageSkeleton } from "./settings-page.skeleton";
 import { SETTINGS_LAYER } from "../index";
 import { useSettingsLayers, type SettingsLayer } from "./use-settings-layers/use-settings-layers";
 import table from "./settings-page.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const ui = texts(table);
 
@@ -40,7 +41,7 @@ function Groups(props: { api: string; token: Token; profile: AccountProfile; aft
   const layers = useSettingsLayers(props.api, props.token, props.profile);
   return (
     <>
-      <div className="flex min-w-0 max-w-xl flex-1 flex-col gap-6">
+      <PageSections>
         <GroupedList>
           {row(layers.notifications)}
           {row(layers.privacy)}
@@ -55,7 +56,7 @@ function Groups(props: { api: string; token: Token; profile: AccountProfile; aft
           {row(layers.light)}
         </GroupedList>
         {props.after}
-      </div>
+      </PageSections>
       {LAYER_IDS.map((id) => (
         <LayerSheet key={id} id={id} title={layers[id].title} editsStored>
           {layers[id].body}
@@ -87,13 +88,7 @@ export function SettingsPage(props: {
     // does not grow (no `flex-1`). Below 1024 px there is no pane: the host keeps the height of its list, so at 200 % text the
     // frame scrolls (US-QS-15, issue 2691). A layer is a centred dialog and takes no room here (US-QS-32).
     <LayerHost className={props.host === true ? "lg:min-h-0" : undefined}>
-      <div
-        className={
-          props.host === true
-            ? "flex min-w-0 flex-col gap-2 lg:flex-row lg:items-start"
-            : "flex min-w-0 flex-col gap-4"
-        }
-      >
+      <PageSections>
         {props.host !== true && <PageHeader title={ui("page.heading")} />}
         <LoadFrame
           queryKey={["account", "profile"]}
@@ -112,7 +107,7 @@ export function SettingsPage(props: {
             />
           )}
         </LoadFrame>
-      </div>
+      </PageSections>
     </LayerHost>
   );
 }

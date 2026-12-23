@@ -8,13 +8,15 @@ import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { useDecisions, type Decision, type OnDecide, type OnUndo } from "./use-decisions";
 import { firstCard, useDeckPosition } from "./use-deck-position";
 import { useFrontCard } from "./deck-memory";
 import { useDeckKeys } from "./use-deck-keys";
 import { Actions, DeckEmpty, DeckEnd, zoneName } from "./deck-states/deck-states";
 import { DecisionLine } from "./decision-line/decision-line";
-import { Stack } from "./deck-stack/deck-stack";
+import { Stack as CardStack } from "./deck-stack/deck-stack";
 import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
 
 const t = texts(table);
@@ -38,17 +40,19 @@ function ZoneNotice(props: { filter: NonNullable<SuggestionDeck["zoneFilter"]> }
   const { filter } = props;
   const { shortfall } = filter;
   return (
-    <div className="grid justify-items-start gap-1">
-      <p className="m-0 font-semibold">{t("deck.zone.title", { name: zoneName(filter) })}</p>
-      {shortfall !== null && (
-        <>
+    <Stack dense align="start">
+      <TextPair>
+        <p className="m-0 font-semibold">{t("deck.zone.title", { name: zoneName(filter) })}</p>
+        {shortfall !== null && (
           <p className="m-0 text-sm text-muted-foreground">{shortfall.text}</p>
-          <Button asChild variant="tinted" size="touch">
-            <Link to={proposeAddress(filter.zone)}>{t("deck.propose")}</Link>
-          </Button>
-        </>
+        )}
+      </TextPair>
+      {shortfall !== null && (
+        <Button asChild variant="tinted" size="touch">
+          <Link to={proposeAddress(filter.zone)}>{t("deck.propose")}</Link>
+        </Button>
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -57,7 +61,7 @@ function ZoneNotice(props: { filter: NonNullable<SuggestionDeck["zoneFilter"]> }
  * deck fits one screen; at large text it takes its own height and the page scrolls (US-QS-32, SG-TYPE-04).
  */
 const deckColumn = (large: boolean) =>
-  cn("flex min-w-0 flex-col gap-2", !large && "min-h-[21rem] flex-1");
+  cn("flex min-w-0 flex-col", !large && "min-h-[21rem] flex-1");
 
 /** What the deck of cards needs from its page. */
 interface DeckProps {
@@ -125,23 +129,25 @@ function Cards(props: DeckProps) {
       {props.note}
       {/* The card and its buttons share the keys of the deck (US-ENT-10). */}
       <div className={deckColumn(large)} onKeyDown={onKeyDown}>
-        <Stack
-          deck={deck}
-          position={position}
-          exit={exit}
-          returned={returned}
-          frontTitle={frontTitle}
-          onSwipe={fly}
-          onExited={(d) => void decide(current, DECISION[d])}
-          onMore={onLeave && (() => onLeave(current.species))}
-          large={large}
-          line={<DecisionLine result={result} onUndo={takeBack} over />}
-        />
-        <p className="sr-only">{t("deck.hint")}</p>
-        <Actions
-          onDecide={(d) => fly(FLIGHT[d])}
-          notice={error !== null ? <Banner variant="error">{error}</Banner> : null}
-        />
+        <Stack dense fill>
+          <CardStack
+            deck={deck}
+            position={position}
+            exit={exit}
+            returned={returned}
+            frontTitle={frontTitle}
+            onSwipe={fly}
+            onExited={(d) => void decide(current, DECISION[d])}
+            onMore={onLeave && (() => onLeave(current.species))}
+            large={large}
+            line={<DecisionLine result={result} onUndo={takeBack} over />}
+          />
+          <p className="sr-only">{t("deck.hint")}</p>
+          <Actions
+            onDecide={(d) => fly(FLIGHT[d])}
+            notice={error !== null ? <Banner variant="error">{error}</Banner> : null}
+          />
+        </Stack>
       </div>
     </>
   );
@@ -150,9 +156,9 @@ function Cards(props: DeckProps) {
 export function DeckView(props: DeckProps) {
   const filter = props.deck.zoneFilter;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <Stack dense fill>
       {filter !== null && props.deck.empty === null && <ZoneNotice filter={filter} />}
       <Cards {...props} />
-    </div>
+    </Stack>
   );
 }

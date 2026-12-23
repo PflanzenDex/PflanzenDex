@@ -13,6 +13,7 @@ import { useLayer, useUnsavedInput } from "@/shared/patterns/responsive/layer-sh
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./form-groups.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ProfileSaver } from "../profile-saver";
 import { PROFILE_LAYER, SETTINGS_LAYER } from "../../../index";
 
@@ -110,22 +111,19 @@ function GroupForm(props: {
 
   return (
     <Form {...form}>
-      <FormRoot
-        id={formId}
-        aria-label={props.label}
-        onSubmit={send}
-        className="flex flex-col gap-4"
-      >
-        {props.children(form.control)}
-        {alertText !== null && (
-          <Banner variant="error" tabIndex={-1} ref={alertRef}>
-            {alertText}
-          </Banner>
-        )}
-        {/* "Abbrechen" and "Sichern" stand after the last field, in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-        <FormBar formId={formId} inactive={inactive} needsNetwork>
-          {saver.saving ? t("saving") : t("save")}
-        </FormBar>
+      <FormRoot id={formId} aria-label={props.label} onSubmit={send}>
+        <Stack>
+          {props.children(form.control)}
+          {alertText !== null && (
+            <Banner variant="error" tabIndex={-1} ref={alertRef}>
+              {alertText}
+            </Banner>
+          )}
+          {/* "Abbrechen" and "Sichern" stand after the last field, in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
+          <FormBar formId={formId} inactive={inactive} needsNetwork>
+            {saver.saving ? t("saving") : t("save")}
+          </FormBar>
+        </Stack>
       </FormRoot>
     </Form>
   );

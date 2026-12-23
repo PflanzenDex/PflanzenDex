@@ -4,6 +4,9 @@ import type { SpeciesHit } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import {
   Form,
   FormControl,
@@ -93,7 +96,7 @@ function SearchField(props: { searchText: string; onSearch: (text: string) => vo
 function SearchTitle(props: { Heading: "h1" | "h2"; hasHits: boolean }) {
   const { Heading } = props;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <ControlRow justify="split">
       <Heading
         id="search-title"
         className={Heading === "h1" ? "text-xl font-semibold" : "text-base font-semibold"}
@@ -105,7 +108,7 @@ function SearchTitle(props: { Heading: "h1" | "h2"; hasHits: boolean }) {
           {t("propose")}
         </LayerOpener>
       )}
-    </div>
+    </ControlRow>
   );
 }
 
@@ -142,50 +145,49 @@ export function SpeciesSearch(props: SpeciesSearchProps) {
   // are not held: the status is an annotation, not what the hits replace.
   const running = useHeldLoader(props.loading === true && hasHits);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 gap-4">
-      <section
-        aria-labelledby="search-title"
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-      >
-        <SearchTitle Heading={Heading} hasHits={hasHits} />
-        <div className="flex flex-wrap items-start gap-2">
-          <SearchField searchText={props.searchText} onSearch={props.onSearch} />
-          {(hasHits || active > 0) && (
-            <LayerOpener id={FILTERS_LAYER} className="shrink-0">
-              {active > 0 ? t("filter.active", { count: active }) : t("filter")}
-            </LayerOpener>
+    <PageSections side fill>
+      <section aria-labelledby="search-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Stack fill>
+          <SearchTitle Heading={Heading} hasHits={hasHits} />
+          <ControlRow align="top">
+            <SearchField searchText={props.searchText} onSearch={props.onSearch} />
+            {(hasHits || active > 0) && (
+              <LayerOpener id={FILTERS_LAYER} className="shrink-0">
+                {active > 0 ? t("filter.active", { count: active }) : t("filter")}
+              </LayerOpener>
+            )}
+          </ControlRow>
+          <FilterRows filters={filters} quick={quick} onChange={change} />
+          {props.loading && !hasHits && <SearchResultsSkeleton />}
+          {running && (
+            <DelayedSkeleton>
+              <p role="status" className="text-sm text-muted-foreground">
+                {t("running")}
+              </p>
+            </DelayedSkeleton>
           )}
-        </div>
-        <FilterRows filters={filters} quick={quick} onChange={change} />
-        {props.loading && !hasHits && <SearchResultsSkeleton />}
-        {running && (
-          <DelayedSkeleton>
-            <p role="status" className="text-sm text-muted-foreground">
-              {t("running")}
-            </p>
-          </DelayedSkeleton>
-        )}
-        {hasHits ? (
-          <HitList
-            hit={props.hit}
-            more={props.more}
-            onOpen={props.onOpen}
-            resetKey={`${props.searchText.trim()}|${key}`}
-          />
-        ) : (
-          // Nothing is said before the answer is complete: no hit and no filter is a catalog without a match; no hit with
-          // filters is "no species fits the filters" (FR-BES-24).
-          !props.loading &&
-          !props.failed &&
-          (active > 0 ? (
-            <NoMatch onClear={clear} />
+          {hasHits ? (
+            <HitList
+              hit={props.hit}
+              more={props.more}
+              onOpen={props.onOpen}
+              resetKey={`${props.searchText.trim()}|${key}`}
+            />
           ) : (
-            <Empty searchText={props.searchText} onPropose={props.onPropose} />
-          ))
-        )}
+            // Nothing is said before the answer is complete: no hit and no filter is a catalog without a match; no hit with
+            // filters is "no species fits the filters" (FR-BES-24).
+            !props.loading &&
+            !props.failed &&
+            (active > 0 ? (
+              <NoMatch onClear={clear} />
+            ) : (
+              <Empty searchText={props.searchText} onPropose={props.onPropose} />
+            ))
+          )}
+        </Stack>
       </section>
       <FiltersLayer filters={filters} quick={quick} onChange={change} />
       {props.children}
-    </div>
+    </PageSections>
   );
 }

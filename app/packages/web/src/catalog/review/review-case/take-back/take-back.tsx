@@ -7,6 +7,8 @@ import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { approvalUse } from "../../review-api";
 import type { CaseActions } from "../use-case-actions";
 import table from "./take-back.de.json";
@@ -37,12 +39,14 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
   if (error?.code === "review.approval_in_use")
     return (
       <div role="alert" className="rounded-lg border border-border p-3 text-sm">
-        <p className="m-0 font-semibold">{inUseText(approvalUse(error))}</p>
-        <p className="m-0 mt-1">{t("inUse.kept")}</p>
+        <TextPair>
+          <p className="m-0 font-semibold">{inUseText(approvalUse(error))}</p>
+          <p className="m-0">{t("inUse.kept")}</p>
+        </TextPair>
       </div>
     );
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <Label htmlFor={field}>{t("label")}</Label>
       <Textarea
         id={field}
@@ -69,7 +73,7 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
       >
         {t("action")}
       </Button>
-    </div>
+    </Stack>
   );
 }
 
@@ -77,7 +81,7 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
 export function TakeBackSection(props: { caseId: string; actions: CaseActions }) {
   return (
     <GroupedList label={t("section")} free>
-      <div className="flex min-w-0 flex-col gap-3 rounded-card bg-card p-4">
+      <div className="min-w-0 rounded-card bg-card p-4">
         <TakeBack {...props} />
       </div>
     </GroupedList>

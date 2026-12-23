@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "tendril-leaf": a winding shoot with alternate leaves and a tendril that rolls up beside it. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path d="M244.2 393.1A43 43 0 0 0 244.2 327.2A61 61 0 0 1 244.2 233.8A43 43 0 0 0 244.2 167.9A9 9 0 0 1 255.8 154.1A61 61 0 0 1 255.8 247.6A43 43 0 0 0 255.8 313.4A61 61 0 0 1 255.8 406.9A9 9 0 0 1 244.2 393.1Z"/>
+  <path transform="translate(265 360.2) rotate(74) scale(0.9)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(235 280.5) rotate(-76) scale(0.86)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(250 165) rotate(-50) scale(0.56)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path d="M258.7 195.9A128 128 0 0 1 324.3 151.7A48 48 0 1 1 330 245.2A31 31 0 1 1 349.9 187.5A8 8 0 0 1 342.1 201.5A15 15 0 1 0 332.5 229.4A32 32 0 1 0 328.7 167A112 112 0 0 0 271.3 205.8A8 8 0 0 1 258.7 195.9Z"/>
+</svg>

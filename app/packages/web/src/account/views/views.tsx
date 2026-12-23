@@ -6,15 +6,14 @@ import { DISPLAY_NAME } from "@/shared/patterns/navigation/nav-item";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
 import { AuthFrame } from "./auth-frame/auth-frame";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "./views.de.json";
 
 const t = texts(table);
 
 type Action = () => void;
 
-const CARD =
-  "flex w-full max-w-md min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5";
-const ACTIONS = "flex flex-col gap-3";
+const CARD = "w-full max-w-md min-w-0 rounded-2xl border border-border bg-card p-5";
 
 /** "Demo ausprobieren" (US-ACC-07): the secondary action after registration; the page shows it only when the server offers it. */
 function DemoAction(props: { onDemo: Action }) {
@@ -56,48 +55,50 @@ export function Welcome(props: {
   const linkKept = useKeptFriendCode() !== null;
   return (
     <AuthFrame>
-      <section aria-labelledby="title" className="flex flex-col gap-4">
-        <h1 id="title" className="text-xl leading-tight font-semibold">
-          {DISPLAY_NAME}
-        </h1>
-        <p className="text-muted-foreground">{t("welcome.tagline")}</p>
-        {props.hint && (
-          <p role="status" className="rounded-lg border border-border p-3">
-            {props.hint}
-          </p>
-        )}
-        {linkKept && (
-          <p role="status" className="rounded-lg border border-border p-3">
-            {t("welcome.friendLink")}
-          </p>
-        )}
-        {props.error && <Banner variant="error">{props.error}</Banner>}
-        <div className={ACTIONS}>
-          <Button type="button" size="touch" onClick={props.onSignIn} className="text-base">
-            {t("welcome.signIn")}
-          </Button>
-          <Button
-            type="button"
-            variant="tinted"
-            size="touch"
-            onClick={props.onRegister}
-            className="text-base"
-          >
-            {t("welcome.register")}
-          </Button>
-          {props.onDemo && <DemoAction onDemo={props.onDemo} />}
-          {props.canSwitch && (
+      <section aria-labelledby="title">
+        <Stack>
+          <h1 id="title" className="text-xl leading-tight font-semibold">
+            {DISPLAY_NAME}
+          </h1>
+          <p className="text-muted-foreground">{t("welcome.tagline")}</p>
+          {props.hint && (
+            <p role="status" className="rounded-lg border border-border p-3">
+              {props.hint}
+            </p>
+          )}
+          {linkKept && (
+            <p role="status" className="rounded-lg border border-border p-3">
+              {t("welcome.friendLink")}
+            </p>
+          )}
+          {props.error && <Banner variant="error">{props.error}</Banner>}
+          <Stack>
+            <Button type="button" size="touch" onClick={props.onSignIn} className="text-base">
+              {t("welcome.signIn")}
+            </Button>
             <Button
               type="button"
-              variant="link"
+              variant="tinted"
               size="touch"
-              onClick={props.onSwitchAccount}
+              onClick={props.onRegister}
               className="text-base"
             >
-              {t("welcome.switchAccount")}
+              {t("welcome.register")}
             </Button>
-          )}
-        </div>
+            {props.onDemo && <DemoAction onDemo={props.onDemo} />}
+            {props.canSwitch && (
+              <Button
+                type="button"
+                variant="link"
+                size="touch"
+                onClick={props.onSwitchAccount}
+                className="text-base"
+              >
+                {t("welcome.switchAccount")}
+              </Button>
+            )}
+          </Stack>
+        </Stack>
       </section>
     </AuthFrame>
   );
@@ -107,9 +108,11 @@ export function Welcome(props: {
 export function Loading() {
   return (
     <SkeletonGroup label={t("loading.label")} className={CARD}>
-      <Skeleton className="h-8 w-2/3" />
-      <Skeleton className="h-11 w-full" />
-      <Skeleton className="h-12 w-full" />
+      <Stack>
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </Stack>
     </SkeletonGroup>
   );
 }

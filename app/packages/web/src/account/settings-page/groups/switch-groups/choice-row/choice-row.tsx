@@ -1,5 +1,6 @@
 import { Select } from "@/shared/ui/select";
 import { NetworkReason, useNetworkGate, type NetworkGate } from "@/shared/ui/button.network-gate";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 export type Choice<V extends string> = { value: V; label: string };
 
@@ -26,7 +27,7 @@ function ChoiceRowBase<V extends string>(props: ChoiceRowProps<V> & { gate?: Net
   const { gate } = props;
   const offline = gate?.offline === true;
   return (
-    <div className="flex flex-col gap-0.5">
+    <TextPair>
       <label className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="font-semibold">{props.label}</span>
         <Select
@@ -50,7 +51,7 @@ function ChoiceRowBase<V extends string>(props: ChoiceRowProps<V> & { gate?: Net
       </label>
       <p className="m-0 text-sm text-muted-foreground">{props.help}</p>
       {gate?.inline ? <NetworkReason id={gate.reasonId} /> : null}
-    </div>
+    </TextPair>
   );
 }
 

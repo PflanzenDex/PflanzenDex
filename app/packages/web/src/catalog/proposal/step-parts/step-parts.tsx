@@ -37,14 +37,14 @@ export function RefusalNotice(props: {
           variant="error"
           tabIndex={-1}
           ref={props.alertRef}
-          className="md:col-span-2"
+          className="@md:col-span-2"
           {...(error.dismiss ? { onDismiss: error.dismiss } : {})}
         >
           {refusalText(error)}
         </Banner>
       )}
       {existing && (
-        <div className="md:col-span-2">
+        <div className="@md:col-span-2">
           <Button type="button" variant="secondary" onClick={() => props.onExisting(existing.id)}>
             {t("existing", { name: existing.latinName })}
           </Button>
@@ -66,16 +66,16 @@ export function StepActions(props: {
   onNext: () => void;
   onBack: () => void;
 }) {
-  // `md:col-span-2`: from md the bar is a row of the dialog and spans both columns of the form.
+  // `@md:col-span-2`: the bar is a row of the dialog and spans both columns of the form.
   if (props.step === 1)
     return (
-      <FormBar onConfirm={props.onNext} className="md:col-span-2">
+      <FormBar onConfirm={props.onNext} className="@md:col-span-2">
         {t("next")}
       </FormBar>
     );
   return (
     <>
-      <div className="md:col-span-2">
+      <div className="@md:col-span-2">
         <Button type="button" variant="plain" onClick={props.onBack}>
           {t("back")}
         </Button>
@@ -85,7 +85,7 @@ export function StepActions(props: {
         pending={props.pending}
         pendingText={t("sending")}
         needsNetwork
-        className="md:col-span-2"
+        className="@md:col-span-2"
       >
         {t("send")}
       </FormBar>

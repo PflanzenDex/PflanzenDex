@@ -146,13 +146,13 @@ describe("US-QS-15 · SG-SHAPE-07 the distances of the page", () => {
   const column = (child: Element) => child.parentElement as HTMLElement;
   const has = (element: Element, cls: string) => element.className.split(/\s+/).includes(cls);
 
-  it("US-QS-15 · the sections stand 24 px apart at the reading width, the download layer 12 px apart", async () => {
+  it("US-QS-15 · the sections stand 24 px apart and take the width of the page, the download layer 12 px apart", async () => {
     fakeServer();
     show();
     const facts = (await screen.findByText("Nutzungsanalyse: keine")).closest("section");
     const page = column(facts as HTMLElement);
-    for (const cls of ["flex", "min-w-0", "max-w-xl", "flex-col", "gap-6"])
-      expect(has(page, cls)).toBe(true);
+    for (const cls of ["flex", "min-w-0", "flex-col", "gap-6"]) expect(has(page, cls)).toBe(true);
+    expect(page.className).not.toContain("max-w-");
     await userEvent.click(await exportRow());
     const line = await screen.findByText(/^Ein ZIP-Archiv mit allen deinen Daten, deine Fotos/);
     const layer = column(line.closest("div") as HTMLElement);

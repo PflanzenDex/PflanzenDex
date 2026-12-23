@@ -71,7 +71,7 @@ function MeasureRow(props: { chips: readonly Chip[]; measure: RefObject<HTMLDivE
       inert
       className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
     >
-      <div ref={props.measure} data-quick-measure="" className="flex w-max gap-2">
+      <div ref={props.measure} data-quick-measure="" className="flex w-max">
         {props.chips.map((chip) => (
           <ToggleChip key={chip.key} chip={chip} measure />
         ))}

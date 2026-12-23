@@ -15,15 +15,15 @@ export function newPlantAction(page: Page): Locator {
 }
 
 /**
- * After the save the sheet is gone and the page of the new plant is open above the list (SG-SHEET-09): Escape closes it, and
- * the list of the plants shows again.
+ * After the save the sheet is gone and the page of the new plant is open above the list (SG-SHEET-09). It is a page and no
+ * layer, so the system Back leaves it, as its chevron does (SG-NAV-05); Escape closes layers only. The list shows again.
  */
 export async function closeNewPlantPage(page: Page): Promise<void> {
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
   await expectAnnounced(page, "ist angelegt");
-  await page.keyboard.press("Escape");
-  // The layer is gone with its address: the next step does not meet a layer that is still leaving.
-  await expect(page).not.toHaveURL(/sheet=/);
+  // The sheet is gone with its address: Back leaves the page of the plant, not a sheet that is still leaving.
+  await expect(page).toHaveURL(/\/collection\/plant\/[^?]+$/);
+  await page.goBack();
   await expect(page.getByRole("tab", { name: "Überblick" })).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
 }
