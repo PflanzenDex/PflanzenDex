@@ -11,6 +11,7 @@ import { NEW_LOCATION } from "../light-layers/light-layers";
 import { ColumnHeader, column } from "../list-column/list-column";
 import { LIGHT_ROW_LIST, LightRow } from "../light-row/light-row";
 import type { LocationResults } from "../location-results/use-location-results";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
 
@@ -78,19 +79,21 @@ export function LocationColumn(props: {
   const rows = placeHeld(data.locations, results.deleted, (s) => s.id);
   return (
     <section aria-label={t("lists.locations")} className={column(props.active)}>
-      <ColumnHeader title={t("lists.locations")} kind="locations" />
-      {rows.length === 0 ? (
-        <LocationEmpty />
-      ) : (
-        <ScrollEntries
-          items={rows}
-          pageSize={props.size}
-          label={t("lists.locations")}
-          listClassName={LIGHT_ROW_LIST}
-          getKey={(s) => s.id}
-          renderItem={(s) => <LocationItem s={s} data={data} results={results} />}
-        />
-      )}
+      <Stack fill>
+        <ColumnHeader title={t("lists.locations")} kind="locations" />
+        {rows.length === 0 ? (
+          <LocationEmpty />
+        ) : (
+          <ScrollEntries
+            items={rows}
+            pageSize={props.size}
+            label={t("lists.locations")}
+            listClassName={LIGHT_ROW_LIST}
+            getKey={(s) => s.id}
+            renderItem={(s) => <LocationItem s={s} data={data} results={results} />}
+          />
+        )}
+      </Stack>
     </section>
   );
 }

@@ -117,7 +117,7 @@ describe("US-LIC-05 view locations and light zones", () => {
     expect(parts).toEqual(expect.arrayContaining(["Zone 2 ·", "außen"]));
   });
 
-  it("US-QS-15 the grid of the two lists keeps the minimum of its lists, so it never collapses under them at 200 % text (issue 2691)", () => {
+  it("US-QS-15 the box of the two lists keeps the minimum of its lists, so it never collapses under them at 200 % text (issue 2691)", () => {
     const { container } = plainRender(
       <MemoryRouter>
         <LightView
@@ -128,10 +128,10 @@ describe("US-LIC-05 view locations and light zones", () => {
         />
       </MemoryRouter>,
     );
-    const grid = container.querySelector("section")?.parentElement;
+    // The lists stand in the panes of `PageSections`, and the box around them holds the minimum (issue 3121).
+    const box = container.querySelector("section")?.parentElement?.parentElement;
     cleanup();
-    const classes = grid?.className.split(" ") ?? [];
-    expect(classes).toContain("grid");
+    const classes = box?.className.split(" ") ?? [];
     expect(classes).toContain("min-h-24");
     expect(classes).not.toContain("min-h-0");
   });
