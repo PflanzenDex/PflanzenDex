@@ -1,4 +1,5 @@
 {
+  "title": "Anfrage erst nach Neuladen annehmen",
   "line": "Tauschbörse: Eine Anfrage, die bei dir noch nicht angekommen ist, lässt sich nicht annehmen. Du bekommst einen Hinweis, lädst die Liste neu und antwortest dann.",
   "area": "Freunde",
   "kind": "fix"

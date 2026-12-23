@@ -1,4 +1,5 @@
 {
+  "title": "Standort löschen mit Rückgängig",
   "line": "Einen Standort löschst du jetzt im Bearbeiten-Fenster. Stehen noch Pflanzen darin, sagt die App, wie viele, und löscht nichts; ein leerer Standort ist weg und lässt sich 8 Sekunden lang zurückholen. Archivierte Pflanzen zählen dabei nicht: Sie verlieren den Standort, und „Rückgängig“ gibt ihn ihnen zurück.",
   "area": "Sammlung",
   "kind": "feature"

@@ -1,4 +1,5 @@
 {
+  "title": "Letzte Seite beim Öffnen wieder",
   "line": "Die App öffnet wieder die Seite, auf der du zuletzt warst. Nach mehr als 8 Stunden beginnt sie bei „Heute“. Die Zurück-Taste von Android führt vom Anfang eines Bereichs zu „Heute“ und von dort aus der App.",
   "area": "Überall",
   "kind": "feature",

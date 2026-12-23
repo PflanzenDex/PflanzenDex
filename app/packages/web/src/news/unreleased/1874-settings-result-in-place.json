@@ -1,4 +1,5 @@
 {
+  "title": "Einstellungen sichern ohne Kasten",
   "line": "Nach dem Sichern der Einstellungen erscheint kein Kasten mehr zwischen den Feldern. Das Ergebnis wird Screenreadern angesagt, und die Felder bleiben, wo sie sind.",
   "area": "Konto",
   "kind": "fix"
