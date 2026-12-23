@@ -11,6 +11,7 @@ import { useCollectionFollowsCare } from "./wiring/collection-follows-care/colle
 import { ownsHeader, useAreaView } from "./wiring/area-view/area-view";
 import { CollectionModeSkeleton } from "./collection-area.skeleton";
 import type { FormAddress } from "@/collection";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /** The arrangements that pick a part of a mode with its own count, as values (FR-QG-12), the same names as the skeleton uses. */
 const SORT = { difficulty: "difficulty" } as const;
@@ -94,37 +95,40 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {own ? null : (
-          <AreaHeader
-            view={view}
-            caption={caption}
-            settled={settled}
-            onChoose={choose}
-            actions={actions}
-          />
-        )}
-        <FormFrame form={form}>
-          <Suspense fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}>
-            <ModeBody
-              {...area}
-              view={view}
-              sort={sort}
-              group={group}
-              managing={managing}
-              onCloseManage={() => manage.setOpen(false)}
-              onOpenManage={() => manage.setOpen(true)}
-              host={host}
-              measure={plantForm.measure}
-              measureOpen={measureOpen}
-              openMeasure={plantForm.openMeasure}
-              measureStart={plantForm.measureStart}
-              leaveMeasure={plantForm.leaveMeasure}
-              measureSaved={plantForm.measureSaved}
-              form={form}
-              formPlant={plantForm.formPlant}
-            />
-          </Suspense>
-        </FormFrame>
+        <AreaHeader
+          view={view}
+          caption={caption}
+          settled={settled}
+          onChoose={choose}
+          actions={actions}
+          bare={own}
+          body={
+            <FormFrame form={form}>
+              <Suspense
+                fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}
+              >
+                <ModeBody
+                  {...area}
+                  view={view}
+                  sort={sort}
+                  group={group}
+                  managing={managing}
+                  onCloseManage={() => manage.setOpen(false)}
+                  onOpenManage={() => manage.setOpen(true)}
+                  host={host}
+                  measure={plantForm.measure}
+                  measureOpen={measureOpen}
+                  openMeasure={plantForm.openMeasure}
+                  measureStart={plantForm.measureStart}
+                  leaveMeasure={plantForm.leaveMeasure}
+                  measureSaved={plantForm.measureSaved}
+                  form={form}
+                  formPlant={plantForm.formPlant}
+                />
+              </Suspense>
+            </FormFrame>
+          }
+        />
       </div>
       {view === "plants" && !onPlant && area.addPlant ? (
         <AddPlantLayer {...area} addPlant={area.addPlant} />
@@ -138,15 +142,13 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
 function FormFrame(p: { form: FormAddress; children: ReactNode }) {
   const { form } = p;
   return (
-    <>
+    <Stack fill>
       {form.notice ? (
         // The notice is a failed load (a plant that is not there): the one error tone, never amber (SG-COLOR-04).
-        <Banner variant="error" className="mb-3">
-          {form.notice}
-        </Banner>
+        <Banner variant="error">{form.notice}</Banner>
       ) : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{p.children}</div>
-    </>
+    </Stack>
   );
 }
 

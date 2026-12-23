@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
-import type { LightLocation, LightZone } from "@pflanzendex/core";
+import { zoneLabel, type LightLocation, type LightZone } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
@@ -15,10 +15,11 @@ import {
   useRepeatKey,
 } from "../../../../../shared/data";
 import { refreshLight } from "../../../../../light";
-import { zoneLabel } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { usePlaces, type Places } from "./use-places";
 import table from "./where-question.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 type Token = () => Promise<string | undefined>;
@@ -114,11 +115,13 @@ export function WhereQuestion(props: WhereProps) {
   // RequestState from loading them a second time (US-QS-32).
   if (error)
     return (
-      <section className="flex flex-col gap-3">
-        <RequestState status="error" errorText={refusalText(error)} onRetry={again} ownOffline />
-        <Button type="button" variant="ghost" onClick={() => props.onDone()}>
-          {ui("later")}
-        </Button>
+      <section>
+        <Stack>
+          <RequestState status="error" errorText={refusalText(error)} onRetry={again} ownOffline />
+          <Button type="button" variant="ghost" onClick={() => props.onDone()}>
+            {ui("later")}
+          </Button>
+        </Stack>
       </section>
     );
   if (!places || places.locations.length === 0) return null;
@@ -145,32 +148,34 @@ function PlaceChoice(props: WhereProps & { places: Places }) {
     props.onDone(savedText(chosen.name, zone));
   };
   return (
-    <section className="flex flex-col gap-3">
-      {places.locations.length === 1 && chosen ? (
-        <p className="m-0">
-          {ui("where")} <strong>{zoneOf(chosen, places.zones)}</strong>
-        </p>
-      ) : (
-        <>
-          <Label htmlFor="first-plant-location">{ui("where")}</Label>
-          <Select
-            id="first-plant-location"
-            value={chosen?.id ?? ""}
-            onChange={(e) => setLocationId(e.target.value)}
-          >
-            {places.locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {zoneOf(l, places.zones)}
-              </option>
-            ))}
-          </Select>
-        </>
-      )}
-      {chosen && chosen.lightZoneId === null && (
-        <ZoneChoice name={chosen.name} zones={places.zones} value={zoneId} onChange={setZoneId} />
-      )}
-      {error && <p role="alert">{error}</p>}
-      <StepActions saving={saving} onSave={() => void save()} onLater={() => props.onDone()} />
+    <section>
+      <Stack>
+        {places.locations.length === 1 && chosen ? (
+          <p className="m-0">
+            {ui("where")} <strong>{zoneOf(chosen, places.zones)}</strong>
+          </p>
+        ) : (
+          <>
+            <Label htmlFor="first-plant-location">{ui("where")}</Label>
+            <Select
+              id="first-plant-location"
+              value={chosen?.id ?? ""}
+              onChange={(e) => setLocationId(e.target.value)}
+            >
+              {places.locations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {zoneOf(l, places.zones)}
+                </option>
+              ))}
+            </Select>
+          </>
+        )}
+        {chosen && chosen.lightZoneId === null && (
+          <ZoneChoice name={chosen.name} zones={places.zones} value={zoneId} onChange={setZoneId} />
+        )}
+        {error && <p role="alert">{error}</p>}
+        <StepActions saving={saving} onSave={() => void save()} onLater={() => props.onDone()} />
+      </Stack>
     </section>
   );
 }
@@ -182,14 +187,14 @@ function PlaceChoice(props: WhereProps & { places: Places }) {
 function StepActions(props: { saving: boolean; onSave: () => void; onLater: () => void }) {
   return (
     <NetworkSlot>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <ControlRow stack>
         <Button type="button" disabled={props.saving} needsNetwork onClick={props.onSave}>
           {ui("save")}
         </Button>
         <Button type="button" variant="ghost" onClick={props.onLater}>
           {ui("later")}
         </Button>
-      </div>
+      </ControlRow>
     </NetworkSlot>
   );
 }

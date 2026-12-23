@@ -33,6 +33,7 @@ import { OperatorRouteBody } from "@/account";
 import { DiscoverBody } from "@/app/destinations/discover-area/discover-body/discover-body";
 import { discoverViewOf, useSuggestionsOn } from "@/app/destinations/discover-area/discover-mode";
 import { readStored } from "@/shared/platform/browser/storage";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /**
  * The skeleton body of the address, the body its route shows while it loads (issue 2230): "Heute" for the root and for
@@ -100,9 +101,11 @@ export function StartPageSkeleton() {
   const narrow = !useIsLg();
   const title = startTitleOf(pathname, narrow);
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-      {title !== null ? <PageTitle title={title} large={isTabStart(pathname, narrow)} /> : null}
-      <StartBody pathname={pathname} search={search} />
+    <div className="mx-auto w-full min-w-0 max-w-180">
+      <Stack dense>
+        {title !== null ? <PageTitle title={title} large={isTabStart(pathname, narrow)} /> : null}
+        <StartBody pathname={pathname} search={search} />
+      </Stack>
     </div>
   );
 }
@@ -147,11 +150,13 @@ export function StartFrame({ body }: { body?: ReactNode }) {
           )}
         </div>
         <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(5rem+env(safe-area-inset-bottom))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
-          <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-            {title !== null && (!inBar || large) ? (
-              <TitleRow title={title} inBar={false} large={large} headingRef={heading} />
-            ) : null}
-            {body ?? <StartBody pathname={pathname} search={search} />}
+          <div className="mx-auto w-full min-w-0 max-w-180">
+            <Stack dense>
+              {title !== null && (!inBar || large) ? (
+                <TitleRow title={title} inBar={false} large={large} headingRef={heading} />
+              ) : null}
+              {body ?? <StartBody pathname={pathname} search={search} />}
+            </Stack>
           </div>
         </main>
       </div>

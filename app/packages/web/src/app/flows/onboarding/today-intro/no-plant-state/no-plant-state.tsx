@@ -2,6 +2,7 @@ import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./no-plant-state.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const t = texts(table);
 
@@ -13,16 +14,16 @@ const t = texts(table);
  */
 export function NoPlantState(props: { onCreate: () => void }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <PageHeader large headingId="today-title" title={t("page.title")} />
-      <div className="mt-4">
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageSections>
+        <PageHeader large headingId="today-title" title={t("page.title")} />
         <EmptyState
           level={2}
           title={t("empty.title")}
           description={t("empty.line")}
           action={{ label: t("empty.action"), onClick: props.onCreate }}
         />
-      </div>
+      </PageSections>
     </div>
   );
 }

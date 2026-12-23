@@ -35,7 +35,7 @@ describe("US-QS-15 side navigation with a text mark", () => {
     for (const name of WORD_BREAKING) expect(classesOf(sidebarLabel)).not.toContain(name);
     expect(classesOf(sidebarLabel)).toContain("whitespace-nowrap");
     // The row wraps as a whole: when label and mark do not fit one row, the mark moves to a line of its own.
-    expect(classesOf(sidebarLink)).toContain("flex-wrap");
+    expect(classesOf(sidebarLink.firstElementChild as Element)).toContain("flex-wrap");
   });
 });
 

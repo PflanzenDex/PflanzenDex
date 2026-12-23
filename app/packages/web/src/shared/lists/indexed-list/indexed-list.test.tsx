@@ -52,10 +52,10 @@ describe("US-QS-15 · SG-LIST-11 the letter index of a long list sorted by name"
   it("US-QS-15 the strip is a flex sibling of the list, so the rows give up its width and none of their action lies under it", () => {
     show(names);
     const list = screen.getByRole("list", { name: "Arten" });
-    const slider = strip() as HTMLElement;
-    expect(slider.parentElement?.contains(list)).toBe(true);
-    expect(slider.parentElement?.className).toContain("flex");
-    expect(slider.className).not.toContain("absolute");
+    const column = (strip() as HTMLElement).closest("[data-letter-column]") as HTMLElement;
+    expect(column.parentElement?.contains(list)).toBe(true);
+    expect(column.parentElement?.className).toContain("flex");
+    expect(column.className).not.toContain("absolute");
     expect(list.parentElement?.className).toContain("flex-1");
   });
 

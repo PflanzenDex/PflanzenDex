@@ -20,6 +20,8 @@ import { purposeOf } from "./function-layer/function-purposes";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
 import { useKeptLines } from "./kept-data/kept-data";
 import { withOperatorOff } from "./operator-off";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
@@ -39,7 +41,7 @@ export const overviewEntries = (entries: readonly UnlockEntry[]): readonly Unloc
 /** A failed load stays visible with a retry (P-10). */
 function FailedOverview(props: { code: string | undefined; retry: () => void }) {
   return (
-    <div className="flex flex-col gap-3">
+    <Stack>
       <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
         {errorText(props.code)}
       </p>
@@ -48,7 +50,7 @@ function FailedOverview(props: { code: string | undefined; retry: () => void }) 
           {t("retry")}
         </Button>
       </div>
-    </div>
+    </Stack>
   );
 }
 
@@ -100,48 +102,51 @@ function Overview(props: { api: string; token: Token }) {
   const allOpen = entries.every((e) => e.state === "open");
   return (
     // No `min-h-0` here (US-QS-15, issue 2691): the box is as high as its sentence and the list's minimum, because the list is
-    // size-contained below. At 200 % text it does not shrink under the version line, the frame scrolls.
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
-      {allOpen && (
-        <p className="m-0">
-          {t("allOpen")}{" "}
-          <Link to={PATHS.today} className={LINK}>
-            {t("allOpen.next")}
-          </Link>
-        </p>
-      )}
-      <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="flex min-h-0 min-w-0 flex-col">
-          <ScrollEntries
-            items={entries}
-            pageSize={size}
-            label={t("list.label")}
-            getKey={(e) => e.id}
-            renderItem={(e) => (
-              <>
-                <LayerOpenRow
-                  id={functionLayerId(e.id)}
-                  title={functionName(e.id)}
-                  body={purposeOf(e.id)}
-                  value={STATE_WORD[overviewState(e)]}
-                />
-                {kept.has(e.id) && (
-                  <p className="m-0 px-3 pb-2 text-sm text-muted-foreground">{kept.get(e.id)}</p>
-                )}
-              </>
-            )}
-          />
+    // size-contained below. At 200 % text it does not shrink under the version line, the frame scrolls. The grid around the
+    // column gives it the height of the box without `min-h-0`.
+    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
+      <Stack>
+        {allOpen && (
+          <p className="m-0">
+            {t("allOpen")}{" "}
+            <Link to={PATHS.today} className={LINK}>
+              {t("allOpen.next")}
+            </Link>
+          </p>
+        )}
+        <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="flex min-h-0 min-w-0 flex-col">
+            <ScrollEntries
+              items={entries}
+              pageSize={size}
+              label={t("list.label")}
+              getKey={(e) => e.id}
+              renderItem={(e) => (
+                <>
+                  <LayerOpenRow
+                    id={functionLayerId(e.id)}
+                    title={functionName(e.id)}
+                    body={purposeOf(e.id)}
+                    value={STATE_WORD[overviewState(e)]}
+                  />
+                  {kept.has(e.id) && (
+                    <p className="m-0 px-3 pb-2 text-sm text-muted-foreground">{kept.get(e.id)}</p>
+                  )}
+                </>
+              )}
+            />
+          </div>
+          {entries.map((e) => (
+            <FunctionLayer
+              key={e.id}
+              entry={e}
+              write={write}
+              onUnlock={(id) => void unlock(id)}
+              onKeeper={(feature, enabled, name) => void keeper(feature, enabled, name)}
+            />
+          ))}
         </div>
-        {entries.map((e) => (
-          <FunctionLayer
-            key={e.id}
-            entry={e}
-            write={write}
-            onUnlock={(id) => void unlock(id)}
-            onKeeper={(feature, enabled, name) => void keeper(feature, enabled, name)}
-          />
-        ))}
-      </div>
+      </Stack>
     </div>
   );
 }
@@ -152,11 +157,13 @@ const appVersion = () =>
 /** The overview and below it the version of the app, which no page footer shows any more (US-QS-17, P-08). */
 export default function FunctionOverview(props: { api: string; token: Token }) {
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <Overview {...props} />
-      <p className="m-0 text-sm text-muted-foreground">
-        {t("version", { version: appVersion() || t("unknown") })}
-      </p>
+    <div className="grid flex-1 grid-cols-[minmax(0,1fr)]">
+      <PageSections>
+        <Overview {...props} />
+        <p className="m-0 text-sm text-muted-foreground">
+          {t("version", { version: appVersion() || t("unknown") })}
+        </p>
+      </PageSections>
     </div>
   );
 }

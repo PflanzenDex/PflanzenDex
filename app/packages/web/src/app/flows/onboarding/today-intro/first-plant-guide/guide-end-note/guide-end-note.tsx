@@ -3,6 +3,7 @@ import { Button } from "@/shared/ui/button";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./guide-end-note.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const t = texts(table);
 
@@ -12,14 +13,16 @@ const t = texts(table);
  */
 export function GuideEndNote(props: { error: ApiError; onRetry: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border px-3 py-2">
-      <div role="alert" className="min-w-0 flex-1">
-        <p className="m-0">{t("unsaved")}</p>
-        <p className="m-0 text-sm">{refusalText(props.error)}</p>
-      </div>
-      <Button type="button" variant="ghost" onClick={props.onRetry}>
-        {t("retry")}
-      </Button>
+    <div className="rounded-xl border border-border px-3 py-2">
+      <ControlRow>
+        <div role="alert" className="min-w-0 flex-1">
+          <p className="m-0">{t("unsaved")}</p>
+          <p className="m-0 text-sm">{refusalText(props.error)}</p>
+        </div>
+        <Button type="button" variant="ghost" onClick={props.onRetry}>
+          {t("retry")}
+        </Button>
+      </ControlRow>
     </div>
   );
 }

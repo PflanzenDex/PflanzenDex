@@ -7,6 +7,9 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { useFeature } from "@/shared/data";
 import { HAIRLINE, HEADING_TEXT, ROW_ACTION } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { todayAddress, viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Button } from "@/shared/ui/button";
@@ -138,18 +141,24 @@ function PageRow(props: RowProps & { to: string }) {
 /** The most urgent treatment with its one "Behandlungen" entry as its action (US-QS-18): a card in the urgent tint. */
 function TreatmentCard(props: { item: TodayItem; date?: string | undefined; entry: ReactNode }) {
   return (
-    <div className={cn(CARD, "flex flex-wrap items-center gap-3", URGENT)}>
-      <div className="flex min-w-0 grow basis-36 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-2">
-          <p className="w-fit rounded-control border border-current px-2 text-sm font-semibold tabular-nums">
-            {chipOf(props.item)}
-          </p>
-          {props.date && <p className="text-sm opacity-80">{t("stand", { date: props.date })}</p>}
+    <div className={cn(CARD, URGENT)}>
+      <ControlRow>
+        <div className="min-w-0 grow basis-36">
+          <TextPair>
+            <MetaLine>
+              <p className="w-fit rounded-control border border-current px-2 text-sm font-semibold tabular-nums">
+                {chipOf(props.item)}
+              </p>
+              {props.date && (
+                <p className="text-sm opacity-80">{t("stand", { date: props.date })}</p>
+              )}
+            </MetaLine>
+            {/* The sentence wraps as far as it needs: it is the thing the row says, so it is never cut (SG-TYPE-05, WCAG 1.4.4). */}
+            <p className="text-base">{lineOf(props.item)}</p>
+          </TextPair>
         </div>
-        {/* The sentence wraps as far as it needs: it is the thing the row says, so it is never cut (SG-TYPE-05, WCAG 1.4.4). */}
-        <p className="text-base">{lineOf(props.item)}</p>
-      </div>
-      {props.entry}
+        {props.entry}
+      </ControlRow>
     </div>
   );
 }
