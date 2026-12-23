@@ -6,6 +6,20 @@ import type { AiDraft, DraftStore } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
 
+/**
+ * The stream request as the route has read and checked it (US-ENT-12). The cursor is the decoded place of the account's
+ * day; the structure matches the `StreamCursor` of the module `discover` (the port does not import it).
+ */
+export interface DiscoverStreamOptions {
+  readonly limit: number;
+  readonly cursor: {
+    readonly day: string;
+    readonly zone: number | null;
+    readonly position: number;
+  } | null;
+  readonly zone?: number;
+}
+
 /** The discover operations behind a port, so `ai` does not depend on the module `discover`. */
 export interface DiscoverSource {
   suggestions(
@@ -13,6 +27,8 @@ export interface DiscoverSource {
     timeZone: string,
     options: { deck: number; zone?: number },
   ): Promise<unknown>;
+  /** One page of the continuous stream (US-ENT-12), for the same account and day as the view. */
+  stream(userId: string, timeZone: string, options: DiscoverStreamOptions): Promise<unknown>;
   /** Validates the input like the swipe buttons; the same schema checks a draft of the type `discover_decision`. */
   readonly schema: (
     input: unknown,
@@ -26,6 +42,12 @@ export interface DiscoverCall {
   readonly rights: AiRights;
   readonly now: Date;
 }
+
+const SUGGESTION_FIELDS = [
+  "suggestions[].species",
+  "suggestions[].germanName",
+  "suggestions[].reasons",
+];
 
 /** The deck of the account for the client; read right, logged without content. */
 export async function aiDiscoverSuggestions(
@@ -47,10 +69,30 @@ export async function aiDiscoverSuggestions(
     },
     call.now,
   );
-  return ok({
-    deck,
-    dataFields: ["suggestions[].species", "suggestions[].germanName", "suggestions[].reasons"],
-  });
+  return ok({ deck, dataFields: SUGGESTION_FIELDS });
+}
+
+/**
+ * One page of the continuous stream for the client, when `limit` or `cursor` is sent (US-ENT-08, US-ENT-12): the same
+ * right and the same log as the deck, with the effect "read: one stream page".
+ */
+export async function aiDiscoverStream(
+  deps: { readonly discover: DiscoverSource; readonly log: AiLogStore },
+  call: DiscoverCall & { timeZone: string; stream: DiscoverStreamOptions },
+): Promise<Result<{ page: unknown; dataFields: readonly string[] }>> {
+  if (!mayCall(call.rights, "discover_suggestions"))
+    return failed(appError("ai.scope_insufficient"));
+  const page = await deps.discover.stream(call.userId, call.timeZone, call.stream);
+  await deps.log.record(
+    call.userId,
+    {
+      connectionId: call.connectionId,
+      operation: "discover_suggestions",
+      effect: "read: one stream page",
+    },
+    call.now,
+  );
+  return ok({ page, dataFields: SUGGESTION_FIELDS });
 }
 
 export type DiscoverOutcome =

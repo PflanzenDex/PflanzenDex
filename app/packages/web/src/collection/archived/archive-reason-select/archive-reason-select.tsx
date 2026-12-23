@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -37,7 +38,7 @@ export function ArchiveReasonSelect(props: {
     if (!(await props.onChange(to))) setPick(null);
   };
   return (
-    <div className="grid min-w-0 gap-1">
+    <Stack dense>
       {props.subject === undefined && <Label htmlFor={id}>{t("label")}</Label>}
       <Select
         id={id}
@@ -54,6 +55,6 @@ export function ArchiveReasonSelect(props: {
           </option>
         ))}
       </Select>
-    </div>
+    </Stack>
   );
 }

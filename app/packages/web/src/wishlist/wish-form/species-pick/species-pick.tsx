@@ -7,6 +7,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { PROPOSE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../wishlist.de.json";
 import { statusText, useSearch, type Outcome } from "./use-species-search";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -34,29 +36,29 @@ function Fallbacks(props: {
 }) {
   if (props.outcome.kind === "failed")
     return (
-      <div className="flex flex-col items-start gap-2">
+      <Stack dense align="start">
         <Button type="button" variant="secondary" onClick={props.onRetry}>
           {ui("pick.retry")}
         </Button>
-      </div>
+      </Stack>
     );
   if (props.outcome.kind !== "none") return null;
   return (
-    <div className="flex flex-col items-start gap-2">
+    <Stack dense align="start">
       <Button type="button" variant="secondary" onClick={() => props.onOwnName(props.query)}>
         {ui("pick.own")}
       </Button>
       <Button asChild variant="link">
         <a href={PROPOSE_ADDRESS}>{ui("pick.propose")}</a>
       </Button>
-    </div>
+    </Stack>
   );
 }
 
 function HitList(props: { hits: readonly SpeciesHit[]; onPick: (hit: SpeciesHit) => void }) {
   if (props.hits.length === 0) return null;
   return (
-    <ul className="m-0 grid list-none gap-2 p-0" aria-label={ui("pick.hits")}>
+    <Stack as="ul" dense label={ui("pick.hits")}>
       {props.hits.slice(0, 8).map((h) => (
         <li key={h.id}>
           <Button
@@ -70,7 +72,7 @@ function HitList(props: { hits: readonly SpeciesHit[]; onPick: (hit: SpeciesHit)
           </Button>
         </li>
       ))}
-    </ul>
+    </Stack>
   );
 }
 
@@ -87,9 +89,9 @@ function Chosen(props: {
   const { chosen } = props;
   const errorId = useId();
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <Label>{ui("pick.chosenLabel")}</Label>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <ControlRow justify="split">
         <p className="m-0 min-w-0 text-base [overflow-wrap:anywhere]">
           <i>{chosen.latin}</i>
           {chosen.german ? ` (${chosen.german})` : ""}
@@ -103,9 +105,9 @@ function Chosen(props: {
         >
           {ui("pick.change")}
         </Button>
-      </div>
+      </ControlRow>
       <FieldError id={errorId} text={props.error} />
-    </div>
+    </Stack>
   );
 }
 
@@ -143,7 +145,7 @@ export function SpeciesPick(props: {
   const query = text.trim();
   const hits = outcome.kind === "hits" ? outcome.hits : lastHits;
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <Label htmlFor="wish-species-search">{ui("pick.label")}</Label>
       <SearchInput
         id="wish-species-search"
@@ -168,6 +170,6 @@ export function SpeciesPick(props: {
           setText("");
         }}
       />
-    </div>
+    </Stack>
   );
 }

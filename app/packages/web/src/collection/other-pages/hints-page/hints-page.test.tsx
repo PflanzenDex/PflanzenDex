@@ -136,7 +136,7 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
     );
     expect(await screen.findByText(noZone.text)).toBeTruthy();
     expect(screen.queryByRole("heading")).toBeNull();
-    expect(screen.getByText(noZone.text).closest("div")?.className).toContain("bg-warning");
+    expect(screen.getByText(noZone.text).closest(".bg-warning")).not.toBeNull();
   });
 
   it("US-QS-18 · US-QS-15 on the page of Heute the hints are one scrolling list, with no pages and no position in the address (issue 2418)", async () => {

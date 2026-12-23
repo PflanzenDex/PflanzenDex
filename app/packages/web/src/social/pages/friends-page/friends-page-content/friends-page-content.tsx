@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import type { FriendRequest } from "@pflanzendex/core";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
 import { takeOpenRequest } from "@/shared/platform/browser/friend-link";
 import { MarkFailureNotice } from "../../../feed/friends-banner/mark-failure-notice/mark-failure-notice";
@@ -85,34 +87,36 @@ export function FriendsPageContent(props: {
     );
   };
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <Stack fill>
       {/* The action "Freund hinzufügen" is the "+" of the bar; without a friend the empty state below carries it, so it shows once (SG-HEAD-05, SG-STATE-01). */}
       {/* The page scrolls as one view: the list of friends is its main part, and the rows before and after it scroll with it (US-QS-32, SG-LIST-01, SG-LIST-02). */}
-      <section aria-label={tx("friendsPage.region")} className="flex min-w-0 flex-col gap-6">
-        <MarkFailureNotice />
-        {started ? (
-          <CountedRows
-            requests={options.calm ? undefined : incoming.length}
-            sent={outgoing.filter((r) => r.status === "requested").length}
-            news={data.counts.news}
-            requestUndo={requestUndo}
+      <section aria-label={tx("friendsPage.region")} className="min-w-0">
+        <PageSections>
+          <MarkFailureNotice />
+          {started ? (
+            <CountedRows
+              requests={options.calm ? undefined : incoming.length}
+              sent={outgoing.filter((r) => r.status === "requested").length}
+              news={data.counts.news}
+              requestUndo={requestUndo}
+            />
+          ) : null}
+          <FriendList friends={data.friends} />
+          {started ? (
+            <ExchangeRows
+              offers={data.counts.offers}
+              matching={data.counts.matching}
+              lock={options.swapLock}
+            />
+          ) : null}
+          <SharingRow
+            choice={sharingChoice(data.specimens, data.shared)}
+            everythingPrivate={data.everythingPrivate === true}
           />
-        ) : null}
-        <FriendList friends={data.friends} />
-        {started ? (
-          <ExchangeRows
-            offers={data.counts.offers}
-            matching={data.counts.matching}
-            lock={options.swapLock}
-          />
-        ) : null}
-        <SharingRow
-          choice={sharingChoice(data.specimens, data.shared)}
-          everythingPrivate={data.everythingPrivate === true}
-        />
-        {started ? <HelpRow /> : null}
+          {started ? <HelpRow /> : null}
+        </PageSections>
       </section>
       <AddFriendLayer api={api} token={token} onWritten={props.onWritten} onSent={onSent} />
-    </div>
+    </Stack>
   );
 }

@@ -8,6 +8,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../wishlist.de.json";
 import { CreateSpecimenButton, ReopenButton, type WishToPlant } from "../../actions/actions";
 import { HistoryRow } from "../history-row/history-row";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const t = texts(table);
 
@@ -35,24 +36,17 @@ export function BoughtList(props: {
   const actions = (w: BoughtWish) => {
     const wish = { id: w.id, name: w.name, title: w.title };
     return (
-      <div className="flex flex-wrap justify-end gap-x-2">
+      <ControlRow justify="end">
         {onCreateSpecimen && (
-          <CreateSpecimenButton
-            flush
-            named
-            variant="tinted"
-            wish={wish}
-            onCreate={onCreateSpecimen}
-          />
+          <CreateSpecimenButton named variant="tinted" wish={wish} onCreate={onCreateSpecimen} />
         )}
         <ReopenButton
-          flush
           wish={wish}
           onReopen={props.onReopen}
           busy={props.busy}
           variant={onCreateSpecimen ? "plain" : "tinted"}
         />
-      </div>
+      </ControlRow>
     );
   };
   return (

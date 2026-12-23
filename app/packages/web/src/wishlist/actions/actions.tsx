@@ -8,6 +8,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../shared/data";
 import table from "../wishlist.de.json";
 import { useCandidateWrite, type Outcome, type WishToPlant } from "./use-candidate-write";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 export { useCandidateWrite };
 export type { Outcome, WishToPlant };
@@ -22,11 +24,15 @@ function Done(props: { done: Outcome; onCreateSpecimen?: (w: WishToPlant) => voi
   }, [done]);
   return (
     <div ref={ref} tabIndex={-1} role="status" className="rounded-lg border border-primary p-3">
-      <p>{done.hint.text}</p>
-      <p className="mt-1 font-semibold">{done.hint.nextAction}</p>
-      {done.toPlant && onCreateSpecimen && (
-        <CreateSpecimenButton wish={done.toPlant} onCreate={onCreateSpecimen} />
-      )}
+      <Stack dense align="start">
+        <TextPair>
+          <p>{done.hint.text}</p>
+          <p className="font-semibold">{done.hint.nextAction}</p>
+        </TextPair>
+        {done.toPlant && onCreateSpecimen && (
+          <CreateSpecimenButton wish={done.toPlant} onCreate={onCreateSpecimen} />
+        )}
+      </Stack>
     </div>
   );
 }
@@ -39,15 +45,12 @@ export function CreateSpecimenButton(props: {
   variant?: "default" | "tinted";
   /** Names the wish in the accessible name when several buttons stand next to each other. */
   named?: boolean;
-  /** The button sits beside the text of an object row, so it has no margin above it (SG-LIST-03). */
-  flush?: boolean;
 }) {
   return (
     <Button
       type="button"
       variant={props.variant}
       size="touch"
-      className={props.flush ? undefined : "mt-2"}
       aria-label={props.named ? t("create.label", { title: props.wish.title }) : t("create.button")}
       onClick={() => props.onCreate(props.wish)}
     >
@@ -67,15 +70,12 @@ export function ReopenButton(props: {
   onReopen: (w: WishToPlant) => void;
   busy: boolean;
   variant?: "tinted" | "plain";
-  /** The button sits beside the text of an object row, so it has no margin above it (SG-LIST-03). */
-  flush?: boolean;
 }) {
   return (
     <Button
       type="button"
       variant={props.variant ?? "tinted"}
       size="touch"
-      className={props.flush ? undefined : "mt-2"}
       disabled={props.busy}
       aria-label={t("reopen.label", { title: props.wish.title })}
       onClick={() => props.onReopen(props.wish)}
@@ -128,16 +128,15 @@ export function WishNote(props: {
   className?: string;
 }) {
   return (
-    <div
-      role="status"
-      className={cn("grid gap-2 rounded-lg border border-primary p-3", props.className)}
-    >
-      <p className="m-0">{t("path.note", { title: props.wish.title })}</p>
-      <div>
-        <Button type="button" variant="plain" size="touch" onClick={props.onDrop}>
-          {t("path.drop")}
-        </Button>
-      </div>
+    <div role="status" className={cn("rounded-lg border border-primary p-3", props.className)}>
+      <Stack dense>
+        <p className="m-0">{t("path.note", { title: props.wish.title })}</p>
+        <div>
+          <Button type="button" variant="plain" size="touch" onClick={props.onDrop}>
+            {t("path.drop")}
+          </Button>
+        </div>
+      </Stack>
     </div>
   );
 }
@@ -167,16 +166,18 @@ export function PathNotes(props: {
       {notice && notice.path === props.pathname && (
         <div
           role={notice.kind === "alert" ? "alert" : "status"}
-          className="mb-3 grid gap-2 rounded-lg border border-border p-3"
+          className="mb-3 rounded-lg border border-border p-3"
         >
-          <p>{notice.text}</p>
-          {notice.retry && (
-            <div>
-              <Button type="button" variant="tinted" size="touch" onClick={notice.retry}>
-                {t("path.retry")}
-              </Button>
-            </div>
-          )}
+          <Stack dense>
+            <p>{notice.text}</p>
+            {notice.retry && (
+              <div>
+                <Button type="button" variant="tinted" size="touch" onClick={notice.retry}>
+                  {t("path.retry")}
+                </Button>
+              </div>
+            )}
+          </Stack>
         </div>
       )}
     </>

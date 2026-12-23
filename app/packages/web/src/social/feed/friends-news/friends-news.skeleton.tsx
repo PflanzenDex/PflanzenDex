@@ -1,6 +1,8 @@
 import { cn } from "@/shared/lib/utils";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 
 /**
@@ -17,12 +19,12 @@ export function FriendsNewsSkeleton({ rows }: { rows: number }) {
         data-news-skeleton=""
         className="flex min-h-0 min-w-0 flex-1 flex-col"
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
+        <Stack dense fill>
+          <ControlRow>
             <Skeleton className="h-11 w-28" />
             <Skeleton className="h-11 w-24" />
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
+          </ControlRow>
+          <div className="flex min-h-0 flex-1 flex-col">
             <ul className={cn("flex min-h-0 flex-1 flex-col content-start", ROW_GROUP)}>
               {Array.from({ length: rows }, (_, n) => (
                 <li key={n} className="flex min-h-11 items-center px-4 py-3">
@@ -31,7 +33,7 @@ export function FriendsNewsSkeleton({ rows }: { rows: number }) {
               ))}
             </ul>
           </div>
-        </div>
+        </Stack>
       </div>
     </DelayedSkeleton>
   );

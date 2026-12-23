@@ -3,6 +3,8 @@ import { ExternalLink } from "lucide-react";
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -81,33 +83,33 @@ export function SourcesRow({ card }: { card: Card }) {
   );
   if (sources.length === 0) return null;
   return (
-    <div
-      role="group"
-      aria-labelledby={titleId}
-      className="grid min-w-0 gap-1 text-sm text-muted-foreground"
-    >
-      <h3 id={titleId} className="m-0 text-base font-semibold text-foreground">
-        {t("sources.title")}
-      </h3>
-      <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3">
-        {sources.map((s) => (
-          <span key={s.key} className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
-            {s.url === null ? (
-              <span className="inline-flex min-h-11 items-center">{s.name}</span>
-            ) : (
-              <a
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 min-w-11 items-center underline"
-              >
-                <NameWithIcon name={s.name} />
-              </a>
-            )}
-            {s.note !== null && <span>{s.note}</span>}
-          </span>
-        ))}
-      </div>
+    <div role="group" aria-labelledby={titleId} className="min-w-0 text-sm text-muted-foreground">
+      <TextPair>
+        <h3 id={titleId} className="m-0 text-base font-semibold text-foreground">
+          {t("sources.title")}
+        </h3>
+        <div className="flex min-h-11 min-w-0 items-center">
+          <MetaLine>
+            {sources.map((s) => (
+              <MetaLine key={s.key} as="span">
+                {s.url === null ? (
+                  <span className="inline-flex min-h-11 items-center">{s.name}</span>
+                ) : (
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 min-w-11 items-center underline"
+                  >
+                    <NameWithIcon name={s.name} />
+                  </a>
+                )}
+                {s.note !== null && <span>{s.note}</span>}
+              </MetaLine>
+            ))}
+          </MetaLine>
+        </div>
+      </TextPair>
     </div>
   );
 }

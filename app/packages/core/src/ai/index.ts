@@ -53,8 +53,13 @@ export type { AiTask, TaskStatus, TaskStore, TaskTransition, TaskType } from "./
 export { taskPrompt } from "./tasks/prompt/prompt";
 export type { PromptTask } from "./tasks/prompt/prompt";
 export { TASK_INSTRUCTIONS, TASK_TITLES } from "./tasks/prompt/texts";
-export { aiDiscoverDecide, aiDiscoverSuggestions } from "./results/discover";
-export type { DiscoverCall, DiscoverOutcome, DiscoverSource } from "./results/discover";
+export { aiDiscoverDecide, aiDiscoverStream, aiDiscoverSuggestions } from "./results/discover";
+export type {
+  DiscoverCall,
+  DiscoverOutcome,
+  DiscoverSource,
+  DiscoverStreamOptions,
+} from "./results/discover";
 export { aiCheckImageSource } from "./results/image-source";
 // Rule discovery (US-KI-13, FR-KI-17).
 export {

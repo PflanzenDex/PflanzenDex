@@ -4,7 +4,11 @@ import {
   ZONE_FILTER_MIN,
   appError,
   isTimeZone,
+  streamRequestOf,
+  suggestionStream,
   suggestions,
+  type StreamDependencies,
+  type StreamRequest,
   type ZoneStockSource,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres } from "@pflanzendex/db";
@@ -24,6 +28,9 @@ const DISCOVER_PATHS = ["/discover"] as const;
  * `ZoneStockSource` that the app root fills from the light distribution (US-LIC-02). The guard is applied here, so the module needs only this one line in the app.
  * `zone=<2..4>` (US-ENT-07) filters the deck to one light zone and adds `zoneFilter` (candidates, shortfall against the
  * account's buffer); a zone outside 2 to 4 is 400 `input.invalid`.
+ * `limit=<1..10>` (default 3) or `cursor` answers one page of the day's continuous stream instead of a deck (US-ENT-12):
+ * `{ suggestions, empty, zoneFilter, nextCursor }`, `nextCursor` null at the end. `deck` together with either is 400, a
+ * bad `limit` or `cursor` is 400 naming that field; the deck answer is unchanged when neither is sent.
  * Decisions (US-ENT-04): `POST /discover/decisions` `{ species, decision: yes|no|later, timeZone }` (with
  * `Idempotency-Key`) runs `discover.decide` and answers `{ decision, saved }`; Yes writes an open wish with
  * `source: discover`, No a discarded one, Later nothing. A species that is not suggested to the account is refused with
@@ -37,18 +44,26 @@ export function discoverRoutes(
   auth: MiddlewareHandler,
   stock: ZoneStockSource,
 ): Hono<AuthEnv> {
-  const { deps, decide, undo } = discoverDependencies(pool, stock);
+  const { deps, streamDeps, decide, undo } = discoverDependencies(pool, stock);
   const writes = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   for (const path of DISCOVER_PATHS) routes.use(`${path}/*`, auth);
   routes.get("/discover/suggestions", async (c) => {
     const timeZone = c.req.query("timeZone");
-    const deck = Number(c.req.query("deck") ?? "1");
+    const stream = streamRequestOf({
+      deck: c.req.query("deck"),
+      limit: c.req.query("limit"),
+      cursor: c.req.query("cursor"),
+    });
     if (!isTimeZone(timeZone)) return invalid(c, "timeZone");
+    if (stream !== null) {
+      if (!stream.ok) return c.json(errorBody(stream.error), 400);
+      return streamAnswer(c, streamDeps, timeZone, stream.value);
+    }
+    const deck = Number(c.req.query("deck") ?? "1");
     if (!validDeck(deck)) return invalid(c, "deck");
-    const zoneQuery = c.req.query("zone");
-    const zone = zoneQuery === undefined ? undefined : Number(zoneQuery);
-    if (zone !== undefined && !validZone(zone)) return invalid(c, "zone");
+    const zone = zoneOf(c);
+    if (zone === null) return invalid(c, "zone");
     return c.json(
       await suggestions(
         deps,
@@ -72,6 +87,33 @@ const invalid = (c: Context<AuthEnv>, field: string) =>
     errorBody(appError("input.invalid", { details: [{ field, code: "input.invalid" }] })),
     400,
   );
+
+/** One page of the day's stream (US-ENT-12); the zone is checked as for a deck (US-ENT-07). */
+async function streamAnswer(
+  c: Context<AuthEnv>,
+  deps: StreamDependencies,
+  timeZone: string,
+  request: StreamRequest,
+) {
+  const zone = zoneOf(c);
+  if (zone === null) return invalid(c, "zone");
+  return c.json(
+    await suggestionStream(
+      deps,
+      c.get("account").id,
+      timeZone,
+      zone === undefined ? request : { ...request, zone },
+    ),
+  );
+}
+
+/** The light zone of the query (US-ENT-07): `undefined` when not sent, `null` when it is not 2 to 4. */
+const zoneOf = (c: Context<AuthEnv>): number | undefined | null => {
+  const raw = c.req.query("zone");
+  if (raw === undefined) return undefined;
+  const zone = Number(raw);
+  return validZone(zone) ? zone : null;
+};
 
 /** Light zone 2 to 4 of the catalog (US-ENT-07). */
 const validZone = (n: number) =>

@@ -3,6 +3,9 @@ import type { NavigateFunction } from "react-router";
 import { EQUIPMENT_TYPE_LAMP, type SharedDevice } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { withUnit } from "@/shared/lib/format";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { BarTextAction } from "@/shared/patterns/navigation/page-header/page-header";
@@ -58,24 +61,30 @@ export function friendEquipmentAction(friendId: string, navigate: NavigateFuncti
 
 function Device({ d }: { d: SharedDevice }) {
   return (
-    <div className="@container min-w-0 rounded-lg border border-border p-3">
-      <h3 className="break-words font-semibold">{d.name}</h3>
-      <p className="m-0 text-sm text-muted-foreground">{label(d.type)}</p>
-      <dl className="m-0 mt-2 grid grid-cols-1 gap-x-3 gap-y-1 text-sm @min-[12rem]:grid-cols-[auto_minmax(0,1fr)]">
-        <dt>{t("friendEquipment.model")}</dt>
-        <dd className="m-0">{d.model ?? t("friendEquipment.unknown")}</dd>
-        {d.type === EQUIPMENT_TYPE_LAMP ? (
-          <>
-            <dt>{t("friendEquipment.lightLevel")}</dt>
-            <dd className="m-0">
-              {d.luxCeiling === null
-                ? t("friendEquipment.unknown")
-                : t("friendEquipment.upTo", { value: withUnit(d.luxCeiling, "lx") })}
-            </dd>
-          </>
-        ) : null}
-      </dl>
-      {d.note ? <p className="mt-2 break-words text-sm">{d.note}</p> : null}
+    <div className="min-w-0 rounded-lg border border-border p-3">
+      <Stack dense>
+        <TextPair>
+          <h3 className="break-words font-semibold">{d.name}</h3>
+          <p className="m-0 text-sm text-muted-foreground">{label(d.type)}</p>
+        </TextPair>
+        <div className="text-sm">
+          <Columns kind="terms" as="dl">
+            <dt>{t("friendEquipment.model")}</dt>
+            <dd className="m-0">{d.model ?? t("friendEquipment.unknown")}</dd>
+            {d.type === EQUIPMENT_TYPE_LAMP ? (
+              <>
+                <dt>{t("friendEquipment.lightLevel")}</dt>
+                <dd className="m-0">
+                  {d.luxCeiling === null
+                    ? t("friendEquipment.unknown")
+                    : t("friendEquipment.upTo", { value: withUnit(d.luxCeiling, "lx") })}
+                </dd>
+              </>
+            ) : null}
+          </Columns>
+        </div>
+        {d.note ? <p className="break-words text-sm">{d.note}</p> : null}
+      </Stack>
     </div>
   );
 }
@@ -95,7 +104,7 @@ export function FriendEquipment(props: {
   const load = useCallback((tk: string) => loadFriendEquipment(api, tk, friendId), [api, friendId]);
   // No heading of its own: the page's title is the one heading (US-QS-32, issue 2002, F-0267); the list is named below.
   return (
-    <section className="flex min-w-0 flex-col gap-3">
+    <section className="flex min-w-0 flex-col">
       <LoadFrame
         queryKey={["social", "friend-equipment", friendId]}
         token={props.token}

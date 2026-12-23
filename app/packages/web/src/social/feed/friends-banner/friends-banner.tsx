@@ -1,6 +1,7 @@
 import { localToday, type Banner, type BannerItem } from "@pflanzendex/core";
 import { summaryDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { currentTimeZone } from "../../../shared/data";
 import { useNewPlants, type Token } from "./use-new-plants";
 import { useMarkRead, useMarkReadOnClose } from "./use-mark-read";
@@ -87,10 +88,12 @@ function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean }) 
     <>
       <MarkFailureNotice />
       {news ? (
-        <section aria-label={t("news.label")} className="flex min-w-0 flex-col gap-1">
-          <NewPlantsHeadline news={news} />
-          <NewPlantsAsOf news={news} offline={offline} />
-          <NewPlantsCloseNote news={news} offline={offline} />
+        <section aria-label={t("news.label")} className="min-w-0">
+          <TextPair>
+            <NewPlantsHeadline news={news} />
+            <NewPlantsAsOf news={news} offline={offline} />
+            <NewPlantsCloseNote news={news} offline={offline} />
+          </TextPair>
         </section>
       ) : null}
     </>

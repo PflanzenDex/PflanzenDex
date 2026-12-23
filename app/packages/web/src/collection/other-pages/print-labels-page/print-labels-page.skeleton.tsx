@@ -1,3 +1,4 @@
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
@@ -5,10 +6,12 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export function PrintLabelsSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-control" />
-        ))}
+      <SkeletonGroup label={label} className="min-h-0 min-w-0 flex-1">
+        <Stack>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 w-full rounded-control" />
+          ))}
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

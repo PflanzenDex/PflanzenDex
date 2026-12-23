@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { Users } from "lucide-react";
 import { localToday, type Friend } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -10,6 +9,7 @@ import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { summaryDate } from "@/shared/lib/format";
 import { nameOf } from "../request-list/request-list";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { Section } from "@/shared/patterns/elements/section-label/section/section";
 import { currentTimeZone } from "../../../shared/data";
 import table from "../../social.de.json";
 
@@ -56,7 +56,6 @@ function FriendRow(props: { friend: Friend }) {
  * (P-09, SG-STATE-01). The list is `ScrollEntries`, every friend loaded.
  */
 export function FriendList(props: { friends: readonly Friend[] }) {
-  const heading = useId();
   // The empty state names its one step: the add-friend layer, which opens from here (US-QS-32, SG-STATE-01).
   const add = useLayer("add");
   if (props.friends.length === 0)
@@ -72,10 +71,9 @@ export function FriendList(props: { friends: readonly Friend[] }) {
       />
     );
   return (
-    <section aria-labelledby={heading} className="flex min-w-0 flex-col gap-2">
-      <h2 id={heading} className="text-base font-semibold text-foreground">
-        {tx("friendsPage.friends", { count: props.friends.length.toLocaleString("de-DE") })}
-      </h2>
+    <Section
+      label={tx("friendsPage.friends", { count: props.friends.length.toLocaleString("de-DE") })}
+    >
       <ScrollEntries
         items={props.friends}
         pageSize={props.friends.length}
@@ -84,6 +82,6 @@ export function FriendList(props: { friends: readonly Friend[] }) {
         listClassName={ROW_GROUP}
         renderItem={(f) => <FriendRow friend={f} />}
       />
-    </section>
+    </Section>
   );
 }

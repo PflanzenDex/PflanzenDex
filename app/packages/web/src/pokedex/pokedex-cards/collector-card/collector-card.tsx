@@ -12,6 +12,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card.de.json";
 import { cardName } from "./card-name";
 import { CollectorPicture } from "./collector-picture/collector-picture";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -56,32 +58,34 @@ export function CollectorCard(props: { card: Card }) {
       data-species={c.species}
       {...(rare ? { "data-rarity": "" } : {})}
       className={cn(
-        "grid min-w-0 grid-cols-1 content-start gap-2 break-words rounded-card bg-card p-3 text-card-foreground shadow-elevation-1",
+        "grid min-w-0 grid-cols-1 content-start break-words rounded-card bg-card p-3 text-card-foreground shadow-elevation-1",
         rare && "border-2 border-warning-border",
       )}
     >
-      <CollectorPicture card={c} src={caught ? c.imageUrl : null} />
-      <Badge
-        variant={caught ? "default" : "outline"}
-        className="w-fit max-w-full whitespace-normal tabular-nums"
-      >
-        {/* The badge is a flex box: the number and the catch stand in a span of their own, so each is a part (SG-TYPE-05, issue 2675). */}
-        <span>{metaParts(catchBadge(c))}</span>
-      </Badge>
-      <div id={titleId} className="grid">
-        <SpeciesName scientific={c.species} german={c.germanName} tooltip={c.germanNameFull} />
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
-        <CardFacts lightZone={c.lightZone} difficulty={c.difficulty} />
-        <MoreButton
-          name={name}
-          onClick={(event) => {
-            // A tap focuses no button in Safari: the button takes the focus first, so Back finds it again (WCAG 2.4.3).
-            event.currentTarget.focus();
-            openPage("collection", "card", c.species, { replace: false });
-          }}
-        />
-      </div>
+      <Stack dense>
+        <CollectorPicture card={c} src={caught ? c.imageUrl : null} />
+        <Badge
+          variant={caught ? "default" : "outline"}
+          className="w-fit max-w-full whitespace-normal tabular-nums"
+        >
+          {/* The badge is a flex box: the number and the catch stand in a span of their own, so each is a part (SG-TYPE-05, issue 2675). */}
+          <span>{metaParts(catchBadge(c))}</span>
+        </Badge>
+        <div id={titleId} className="grid">
+          <SpeciesName scientific={c.species} german={c.germanName} tooltip={c.germanNameFull} />
+        </div>
+        <ControlRow justify="split">
+          <CardFacts lightZone={c.lightZone} difficulty={c.difficulty} />
+          <MoreButton
+            name={name}
+            onClick={(event) => {
+              // A tap focuses no button in Safari: the button takes the focus first, so Back finds it again (WCAG 2.4.3).
+              event.currentTarget.focus();
+              openPage("collection", "card", c.species, { replace: false });
+            }}
+          />
+        </ControlRow>
+      </Stack>
     </article>
   );
 }

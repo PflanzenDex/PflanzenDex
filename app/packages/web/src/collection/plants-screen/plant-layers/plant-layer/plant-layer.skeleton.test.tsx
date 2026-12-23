@@ -11,12 +11,15 @@ describe("US-QS-14 · US-QS-32 · SG-SHEET-08 the skeleton of the page of a plan
   it("US-QS-14 the quick actions stand first, then 24 px, the tabs, and the chips and the photo row of the overview", async () => {
     render(<PlantLayerSkeleton label="Pflanze wird geladen …" />);
     const status = await screen.findByRole("status");
-    const blocks = [...status.querySelectorAll(":scope > div:not(.sr-only)")];
-    expect(blocks).toHaveLength(4);
-    const [row, tabs, chips, photo] = blocks as [Element, Element, Element, Element];
-    // Three equal buttons with 44 px height, and 12 px of the page plus 12 px below them.
+    const page = status.querySelector(":scope > div:not(.sr-only)") as Element;
+    // The quick actions and what stands under them are sections of the page, 24 px apart.
+    expect(classes(page)).toContain("gap-6");
+    expect(page.children).toHaveLength(2);
+    const [row, below] = [...page.children] as [Element, Element];
+    expect(below.children).toHaveLength(3);
+    const [tabs, chips, photo] = [...below.children] as [Element, Element, Element];
+    // Three equal buttons with 44 px height.
     expect(row.children).toHaveLength(3);
-    expect(classes(row)).toContain("mb-3");
     for (const button of row.children) expect(classes(button)).toContain("h-11");
     // The strip of the tabs: 44 px buttons in 4 px padding.
     expect(classes(tabs)).toContain("h-13");

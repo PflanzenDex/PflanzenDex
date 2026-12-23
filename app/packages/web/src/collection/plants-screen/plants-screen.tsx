@@ -19,6 +19,7 @@ import { LocationSections } from "./location-sections/location-sections";
 import { pagingOf, usePageSize } from "./plants-parts/plants-paging/plants-paging";
 import { ZoneInsightRow } from "./rows/zone-insight/zone-insight";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { usePlantsBarActions, type ReportActions } from "./plants-parts/plants-bar/plants-bar";
 
 const t = texts(table);
@@ -68,9 +69,9 @@ function ArchivedRow(props: {
         />
       </div>
       {props.refusal && (
-        <Banner variant="error" className="mx-4 mb-3">
-          {refusalText(props.refusal)}
-        </Banner>
+        <div className="px-4 pb-3">
+          <Banner variant="error">{refusalText(props.refusal)}</Banner>
+        </div>
       )}
     </>
   );
@@ -137,7 +138,7 @@ function PlantsList(props: Props) {
   return (
     <section aria-labelledby="collection-title" className="flex min-h-0 flex-1 flex-col">
       {/* min-h-0: the list below the title takes the free height and scrolls in its box; at a larger text size the list keeps its minimum and the frame scrolls (issue 1113). */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      <Stack fill>
         {props.embedded ? (
           <h2 id="collection-title" className="sr-only">
             {t("list.label")}
@@ -152,7 +153,7 @@ function PlantsList(props: Props) {
         {/* The light-zone row stands above the list (F-0114, US-QS-32); the add action and the archive are in the bar (SG-HEAD-05). */}
         <ZoneInsightRow distribution={props.distribution} />
         {body}
-      </div>
+      </Stack>
       {props.formOpen ? null : (
         <PlantLayers {...props} hintOccasions={plantHintOccasionsOf(props.summary)} />
       )}

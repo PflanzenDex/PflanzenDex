@@ -7,7 +7,9 @@ import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { refusalText } from "@/shared/lib/error-text";
 import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Actions, Quiet } from "../../../specimens/cards/parts/parts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Quiet } from "../../../specimens/cards/parts/parts";
 import table from "./locate-control.de.json";
 import { useClipped } from "./use-clipped";
 import { useLocateChoice } from "./use-locate-choice";
@@ -19,7 +21,7 @@ function Refusal(props: { error: ApiError; onClose: () => void }) {
   const { error, onClose } = props;
   const dismiss = error.dismiss;
   return (
-    <p role="alert" className="mt-2 text-sm text-destructive">
+    <p role="alert" className="text-sm text-destructive">
       {refusalText(error)}
       <RefusalClose
         error={
@@ -40,14 +42,14 @@ function Refusal(props: { error: ApiError; onClose: () => void }) {
 /** Without any location the control says what to do first (P-09). */
 function NoLocation(props: { onCreate: () => void }) {
   return (
-    <>
+    <Stack dense>
       <Quiet>{t("none")}</Quiet>
-      <Actions>
+      <ControlRow>
         <Button type="button" variant="tinted" onClick={props.onCreate}>
           {t("manage")}
         </Button>
-      </Actions>
-    </>
+      </ControlRow>
+    </Stack>
   );
 }
 
@@ -68,7 +70,7 @@ function LocationSelect(props: {
   const chosen = props.locations.find((s) => s.id === props.value)?.name ?? "";
   const clipped = useClipped(select, chosen);
   return (
-    <div className="mt-2 grid gap-2">
+    <Stack dense>
       <Label htmlFor={props.id}>{props.label}</Label>
       <Select
         ref={select}
@@ -85,7 +87,7 @@ function LocationSelect(props: {
         ))}
       </Select>
       {clipped ? <Quiet className="break-words">{chosen}</Quiet> : null}
-    </div>
+    </Stack>
   );
 }
 
@@ -128,7 +130,7 @@ export function LocateControl(props: {
   const reason = state.reasonKey === null ? null : t(state.reasonKey);
   const label = t("labelFor", { name });
   return (
-    <>
+    <Stack dense>
       <LocationSelect
         id={id}
         label={props.plainLabel ? t("label") : label}
@@ -137,7 +139,7 @@ export function LocateControl(props: {
         locations={locations}
         onChange={state.pick}
       />
-      <Actions>
+      <ControlRow>
         <Button
           type="button"
           {...(props.variant === "tinted" ? { variant: "tinted" as const } : {})}
@@ -153,13 +155,13 @@ export function LocateControl(props: {
         >
           {t("set")}
         </Button>
-      </Actions>
+      </ControlRow>
       {reason !== null && (
         <Quiet>
           <span id={reasonId}>{reason}</span>
         </Quiet>
       )}
       {refusal && <Refusal error={refusal} onClose={() => setRefusal(null)} />}
-    </>
+    </Stack>
   );
 }

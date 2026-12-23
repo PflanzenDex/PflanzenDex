@@ -15,6 +15,7 @@ import { SCREEN_STALE_TIME, useRequest } from "../../shared/data";
 import { MilestonesOpener } from "../milestones/milestones";
 import { loadTree, TREE_KEY } from "./tree-api";
 import table from "./collector-rank.de.json";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 export const PROGRESS_LAYER = "progress";
 
@@ -53,36 +54,38 @@ export function CollectorRank(props: { caught: number; tree?: TreeTotals | null 
         ? ui("countWithoutPercent", { caught: species.caught, total })
         : ui("countWithPercent", { caught: species.caught, total, percent: species.percent });
   return (
-    <section aria-label={ui("sectionLabel")} className="mb-3 grid gap-1 rounded-lg border p-3">
-      <p className="text-base font-semibold">{rankText(p.rank)}</p>
-      <p>{count}</p>
-      {p.notInTree !== null && p.notInTree > 0 ? <p>{notInTree(p.notInTree)}</p> : null}
-      {p.next ? (
-        <>
-          <div
-            role="progressbar"
-            aria-label={ui("progressTo", { rank: rankText(p.next.rank) })}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(p.fraction * 100)}
-            className="h-2 overflow-hidden rounded bg-muted"
-          >
-            <span
-              className="block h-full w-[calc(var(--value)*1%)] bg-primary"
-              style={{ "--value": p.fraction * 100 } as CSSProperties}
-            />
-          </div>
-          <p>{ui("remaining", { remaining: p.next.remaining, rank: rankText(p.next.rank) })}</p>
-        </>
-      ) : (
-        <p>{ui("topRank")}</p>
-      )}
-      <p>
-        {orders.total === null || orders.discovered === null
-          ? ui("ordersUnknown")
-          : ui("orders", { discovered: orders.discovered, total: orders.total })}
-      </p>
-      {p.treeState === "missing" && <p className="text-sm">{ui("treeMissing")}</p>}
+    <section aria-label={ui("sectionLabel")} className="rounded-lg border p-3">
+      <TextPair>
+        <p className="text-base font-semibold">{rankText(p.rank)}</p>
+        <p>{count}</p>
+        {p.notInTree !== null && p.notInTree > 0 ? <p>{notInTree(p.notInTree)}</p> : null}
+        {p.next ? (
+          <>
+            <div
+              role="progressbar"
+              aria-label={ui("progressTo", { rank: rankText(p.next.rank) })}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(p.fraction * 100)}
+              className="h-2 overflow-hidden rounded bg-muted"
+            >
+              <span
+                className="block h-full w-[calc(var(--value)*1%)] bg-primary"
+                style={{ "--value": p.fraction * 100 } as CSSProperties}
+              />
+            </div>
+            <p>{ui("remaining", { remaining: p.next.remaining, rank: rankText(p.next.rank) })}</p>
+          </>
+        ) : (
+          <p>{ui("topRank")}</p>
+        )}
+        <p>
+          {orders.total === null || orders.discovered === null
+            ? ui("ordersUnknown")
+            : ui("orders", { discovered: orders.discovered, total: orders.total })}
+        </p>
+        {p.treeState === "missing" && <p className="text-sm">{ui("treeMissing")}</p>}
+      </TextPair>
     </section>
   );
 }
@@ -101,7 +104,7 @@ export function ProgressRow(props: {
 }) {
   const p = collectorProgress(props.caught, props.tree ?? null);
   return (
-    <div className="grid gap-1">
+    <TextPair>
       <LayerOpener
         id={PROGRESS_LAYER}
         className="h-auto min-h-11 w-full justify-start gap-0 whitespace-normal py-1 text-left"
@@ -118,7 +121,7 @@ export function ProgressRow(props: {
             : ui("uncountedMany", { count: props.uncounted })}
         </p>
       )}
-    </div>
+    </TextPair>
   );
 }
 
