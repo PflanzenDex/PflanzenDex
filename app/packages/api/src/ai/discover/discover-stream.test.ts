@@ -15,6 +15,8 @@ const genus = `Aistackus${suffix}`;
 // Twenty species: a deck holds ten, so the first deck is full (the stream's first ten cards equal it).
 const species = Array.from({ length: 20 }, (_, i) => `${genus} art${i + 1}`);
 const sub = `ent12-ai-${randomUUID()}`;
+// A second account of the same catalog: its decisions must not reach the stack of `sub` (P-04).
+const other = `ent12-ai-other-${randomUUID()}`;
 const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 const web = (subject: string) => `valid:${subject}`;
 const ai = (subject: string, scope: string) => `ai|${subject}|${CLIENT}|${scope}`;
@@ -81,10 +83,10 @@ afterAll(async () => {
   try {
     await admin.query("delete from taxon where genus = $1", [genus]);
     await admin.query(
-      "delete from wish where account_id in (select id from account where subject = $1)",
-      [sub],
+      "delete from wish where account_id in (select id from account where subject = any($1))",
+      [[sub, other]],
     );
-    await admin.query("delete from account where subject = $1", [sub]);
+    await admin.query("delete from account where subject = any($1)", [[sub, other]]);
   } finally {
     await releaseTaxa?.();
     await pool.end();
@@ -130,5 +132,30 @@ describe("US-ENT-12 the stack through the AI client", () => {
     const head = await stack("limit=10");
     expect(speciesOf(deck.body)).toHaveLength(10);
     expect(speciesOf(head.body)).toEqual(speciesOf(deck.body));
+  });
+
+  it("US-ENT-12 a decision of another account today leaves the keeper's stack where it was, and the other account's stack without the decision (P-04)", async () => {
+    // The other account reads its own stack over the web path, decides its first card, and the keeper's stack is unchanged.
+    const webStack = async (subject: string) => {
+      const res = await app.request("/discover/suggestions?timeZone=Europe%2FBerlin&limit=10", {
+        headers: { authorization: `Bearer ${web(subject)}` },
+      });
+      return ((await res.json()) as Suggestions).suggestions.map((s) => s.species);
+    };
+    const before = await stack("limit=10");
+    await call(web(other), "/account");
+    const [pick] = await webStack(other);
+    const decided = await app.request("/discover/decisions", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${web(other)}`,
+        "content-type": "application/json",
+        "idempotency-key": randomUUID(),
+      },
+      body: JSON.stringify({ species: pick, decision: "yes", timeZone: "Europe/Berlin" }),
+    });
+    expect(decided.status).toBe(200);
+    expect(speciesOf((await stack("limit=10")).body)).toEqual(speciesOf(before.body));
+    expect(await webStack(other)).not.toContain(pick);
   });
 });

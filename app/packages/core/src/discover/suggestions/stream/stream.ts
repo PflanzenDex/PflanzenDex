@@ -1,7 +1,8 @@
 // The continuous stack of Discover (US-ENT-12): one order per account and local day, cut into the blocks of ten of the
-// deck mode (US-ENT-06), read by cursor. The order leaves out today's Discover decisions, so the preferences and the
-// order do not move during the day; the cards are read live, so a species decided today is skipped where it stands and
-// undo brings it back there. The stream walks the order twice (Später comes back once), then it ends.
+// deck mode (US-ENT-06), read by cursor. The order leaves out the wishes that joined the day (today's Discover decisions
+// and the plant wishes created today) and counts a species caught today as missing, so the preferences and the order do
+// not move during the day; the cards are read live, so a species that changed today is skipped where it stands and undo
+// brings it back there. The stream walks the order twice (Später comes back once), then it ends.
 import { localToday } from "../../../kernel";
 import type { CollectorCard } from "../../../pokedex";
 import { REPLENISH_BUFFER, wishNameKey, type ZoneStock } from "../../../wishlist";
@@ -102,6 +103,14 @@ function emptyPageOf(
   return emptyOf(zone, live, NOTHING_LEFT, catalog);
 }
 
+/** A species caught today counts as missing in the order of the day, so catching it does not move the cards (US-ENT-12). */
+function missingToday(today: string): (card: CollectorCard) => CollectorCard {
+  return (card) =>
+    card.state === "caught" && card.caughtDate?.date === today
+      ? { ...card, state: "missing" }
+      : card;
+}
+
 async function bufferOf(deps: StreamDependencies, userId: string): Promise<number> {
   return (await deps.stock?.buffer?.(userId)) ?? REPLENISH_BUFFER;
 }
@@ -123,18 +132,16 @@ export async function suggestionStream(
     return { suggestions: [], empty: EMPTY_CATALOG, zoneFilter: null, nextCursor: null };
   }
   const today = localToday((deps.clock ?? (() => new Date()))(), timeZone);
-  const decided = new Set((await deps.decisions.decidedOn(userId, today)).map(wishNameKey));
-  const undecided = (name: string) => !decided.has(wishNameKey(name));
+  const added = new Set((await deps.decisions.addedOn(userId, today, timeZone)).map(wishNameKey));
+  const undecided = (name: string) => !added.has(wishNameKey(name));
   const inZone = (c: Suggestion) => zone === undefined || c.lightZone === zone;
   const names = account.names.filter(undecided);
   const decisions = { yes: account.yes.filter(undecided), no: account.no.filter(undecided) };
-  const order = candidatesOf(account.cards, names, account.stock, decisions).filter(inZone);
-  const plan = explorationPlan(
-    account.cards,
-    names,
-    `${userId}|${today}`,
-    EXPLORATION_PER_DECK,
-  ).map((picks) => picks.filter((p) => zone === undefined || p.card.lightZone === zone));
+  const cards = account.cards.map(missingToday(today));
+  const order = candidatesOf(cards, names, account.stock, decisions).filter(inZone);
+  const plan = explorationPlan(cards, names, `${userId}|${today}`, EXPLORATION_PER_DECK).map(
+    (picks) => picks.filter((p) => zone === undefined || p.card.lightZone === zone),
+  );
   const entries = orderOf(order, plan);
   const live = account.candidates.filter(inZone);
   const liveBySpecies = new Map(live.map((c) => [c.species, c]));

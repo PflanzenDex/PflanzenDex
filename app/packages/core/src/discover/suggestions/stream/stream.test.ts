@@ -3,6 +3,11 @@ import { execute } from "../../../kernel";
 import { InMemoryIdempotencyStore } from "../../../kernel/test-helpers";
 import type { TaxonCardRow } from "../../../pokedex";
 import { wishNameKey } from "../../../wishlist";
+import {
+  InMemorySpecimens,
+  SpeciesStub,
+  testSpecies,
+} from "../../../collection/shared/test-helpers";
 import { InMemoryWishes } from "../../../wishlist/test-helpers";
 import { discoverDecide } from "../../decide";
 import { suggestions } from "../suggestions";
@@ -28,19 +33,28 @@ const row = (latinName: string): TaxonCardRow => ({
   genusSpeciesCount: null,
   natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
-const rowsOf = (count: number) => Array.from({ length: count }, (_, i) => row(`Ficus s${i}`));
+/** The name of catalog row `i`: the epithet is alphabetic, as the species key needs (a digit would not count as a catch). */
+const nameOf = (i: number) => `Ficus sp${String.fromCharCode(97 + i)}`;
+const rowsOf = (count: number) => Array.from({ length: count }, (_, i) => row(nameOf(i)));
 
-/** The deps of the stream: the catalog rows, the wishes and today's Discover decisions read from the same wishes. */
+/** The creation day of a manual wish of the test: the in-memory rows keep none, so `manualToday` records it beside the row. */
+const createdDays = new WeakMap<object, string>();
+
+/**
+ * The deps of the stream: the catalog rows, the wishes, the specimens (catches) and today's decisions and new wishes read
+ * from the same fakes. Species `sp-<i>` is row `i`.
+ */
 function depsOf(
   wishes: InMemoryWishes,
   rows: readonly TaxonCardRow[],
   zones: Record<string, number> = {},
+  specimens: InMemorySpecimens = new InMemorySpecimens(),
 ): StreamDependencies {
+  const species = new SpeciesStub(
+    rows.map((r, i) => ({ species: testSpecies(`sp-${i}`, { latinName: r.latinName }) })),
+  );
   return {
-    ownership: {
-      specimens: { list: async () => [] },
-      species: { find: async () => null, findMany: async () => [] },
-    },
+    ownership: { specimens, species },
     tree: {
       tree: async () => rows,
       facts: async () =>
@@ -55,9 +69,13 @@ function depsOf(
     wishes,
     clock: () => CLOCK,
     decisions: {
-      decidedOn: async (userId, date) =>
+      addedOn: async (userId, date) =>
         wishes.rows
-          .filter((r) => r.userId === userId && r.source === "discover" && r.decidedAt === date)
+          .filter(
+            (r) =>
+              r.userId === userId &&
+              ((r.source === "discover" && r.decidedAt === date) || createdDays.get(r) === date),
+          )
           .map((r) => r.name),
     },
   };
@@ -222,7 +240,7 @@ describe("US-ENT-12 one continuous stack for the day", () => {
   it("US-ENT-12 filters by light zone and says how many candidates the zone has", async () => {
     const wishes = new InMemoryWishes();
     const rows = rowsOf(4);
-    const zones = { "Ficus s0": 3, "Ficus s1": 3, "Ficus s2": 4, "Ficus s3": 4 };
+    const zones = { [nameOf(0)]: 3, [nameOf(1)]: 3, [nameOf(2)]: 4, [nameOf(3)]: 4 };
     const deps = depsOf(wishes, rows, zones);
     const zoned = await page(deps, { zone: 3 });
     expect(zoned.suggestions.every((s) => s.lightZone === 3)).toBe(true);
@@ -256,5 +274,103 @@ describe("US-ENT-12 one continuous stack for the day", () => {
       ok: true,
       value: { decision: "yes", saved: true },
     });
+  });
+});
+
+/** A plant wish of today from the manual form: source `manual`, created today (the order of the day leaves it out). */
+const manualToday = async (wishes: InMemoryWishes, name: string) => {
+  await wishes.create("anna", {
+    name,
+    nameKey: wishNameKey(name),
+    german: null,
+    targetZoneId: null,
+    difficulty: null,
+    reasoning: null,
+    imageUrl: null,
+    imageSource: null,
+    license: null,
+    source: "manual",
+    status: "wishlist",
+  });
+  const row = wishes.rows.at(-1);
+  if (row) createdDays.set(row, TODAY);
+};
+
+/** A catch of today: a specimen of the account caught on today's day (the catch date rule of US-POK-07). */
+const catchToday = async (
+  specimens: InMemorySpecimens,
+  rows: readonly TaxonCardRow[],
+  name: string,
+) => {
+  const r = await specimens.create("anna", {
+    speciesId: `sp-${rows.findIndex((x) => x.latinName === name)}`,
+    name: `Pflanze ${name}`,
+    marker: null,
+    locationId: null,
+    caughtAt: TODAY,
+  });
+  if (typeof r === "string") throw new Error(r);
+};
+
+/** The stream from `from` to its end, page by page with ten cards; returns every species in order. */
+async function walkFrom(deps: StreamDependencies, from: StreamCursor): Promise<string[]> {
+  const out: string[] = [];
+  let cursor: StreamCursor | null = from;
+  for (let i = 0; i < 100; i++) {
+    const next = await page(deps, { limit: 10, cursor });
+    out.push(...names(next.suggestions));
+    if (next.nextCursor === null) return out;
+    cursor = { day: TODAY, zone: null, position: positionOf(next.nextCursor) };
+  }
+  throw new Error("the stream did not end");
+}
+
+describe("US-ENT-12 the order of the day keeps its place when a wish or a catch of today changes a card", () => {
+  it("US-ENT-12 a manual wish and a catch of today, for a seen and for an unseen species, skip nothing and repeat nothing on the next page", async () => {
+    const wishes = new InMemoryWishes();
+    const specimens = new InMemorySpecimens();
+    const rows = rowsOf(25);
+    const deps = depsOf(wishes, rows, {}, specimens);
+    const orig = await walk(deps, 10);
+    const first = await page(deps, { limit: 3 });
+    const seen = names(first.suggestions);
+    expect(seen).toEqual(orig.slice(0, 3));
+    if (first.nextCursor === null) throw new Error("the first page has no next cursor");
+    const cursor: StreamCursor = { day: TODAY, zone: null, position: positionOf(first.nextCursor) };
+    const [seenWish, seenCatch] = seen as [string, string, string];
+    const fresh = orig.slice(3).filter((s) => !seen.includes(s));
+    const [unseenWish, unseenCatch] = fresh as [string, string, ...string[]];
+
+    await manualToday(wishes, seenWish);
+    await catchToday(specimens, rows, seenCatch);
+    await manualToday(wishes, unseenWish);
+    await catchToday(specimens, rows, unseenCatch);
+
+    const changed = new Set([seenWish, seenCatch, unseenWish, unseenCatch]);
+    const after = await walkFrom(deps, cursor);
+    expect(after).toEqual(orig.slice(3).filter((s) => !changed.has(s)));
+  });
+
+  it("US-ENT-12 a manual wish of another account today does not move the cards of this account", async () => {
+    const wishes = new InMemoryWishes();
+    const rows = rowsOf(25);
+    const deps = depsOf(wishes, rows);
+    const orig = await walk(deps, 10);
+    await wishes.create("ben", {
+      name: nameOf(3),
+      nameKey: wishNameKey(nameOf(3)),
+      german: null,
+      targetZoneId: null,
+      difficulty: null,
+      reasoning: null,
+      imageUrl: null,
+      imageSource: null,
+      license: null,
+      source: "manual",
+      status: "wishlist",
+    });
+    const row = wishes.rows.at(-1);
+    if (row) createdDays.set(row, TODAY);
+    expect(await walk(deps, 10)).toEqual(orig);
   });
 });

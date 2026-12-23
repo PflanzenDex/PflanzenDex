@@ -40,9 +40,12 @@ export interface SuggestionPage {
   readonly nextCursor: string | null;
 }
 
-/** Today's Discover decisions of an account (US-ENT-12): wish names with source `discover` decided on `date`. */
+/**
+ * The wishes that joined the stream of an account on `date` (US-ENT-12): today's Discover decisions and the plant wishes
+ * created that day in `timeZone`, from any source. Their names stay out of the order of the day.
+ */
 export interface DecidedToday {
-  decidedOn(userId: string, date: string): Promise<readonly string[]>;
+  addedOn(userId: string, date: string, timeZone: string): Promise<readonly string[]>;
 }
 
 /** The stream needs the decisions port: without it the order of the day cannot stay fixed (P-04, US-ENT-12). */
