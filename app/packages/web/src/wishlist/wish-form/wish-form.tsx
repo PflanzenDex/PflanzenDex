@@ -20,6 +20,7 @@ import {
 } from "../schemas";
 import table from "../wishlist.de.json";
 import type { WishInput } from "../wishlist-api";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -59,22 +60,26 @@ export function WishForm(props: {
   });
   return (
     // The layer "Neuer Wunsch" already names the form, so the section has no heading of its own (US-QS-24, issue 1032).
-    <section aria-label={ui("form.section")} className="mt-7 flex flex-col gap-3">
-      <FormNotices
-        message={refused ? null : props.message}
-        alertText={alertText}
-        alertRef={alertRef}
-        onDismiss={props.error?.dismiss}
-      />
-      <Form {...form}>
-        <FormRoot id={formId} onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-          <FieldGroups key={saved} form={form} access={props.access} zones={props.zones} />
-          {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-          <FormBar formId={formId} pending={pending} pendingText={ui("form.saving")}>
-            {ui("form.save")}
-          </FormBar>
-        </FormRoot>
-      </Form>
+    <section aria-label={ui("form.section")}>
+      <Stack>
+        <FormNotices
+          message={refused ? null : props.message}
+          alertText={alertText}
+          alertRef={alertRef}
+          onDismiss={props.error?.dismiss}
+        />
+        <Form {...form}>
+          <FormRoot id={formId} onSubmit={submit} className="max-w-xl">
+            <Stack>
+              <FieldGroups key={saved} form={form} access={props.access} zones={props.zones} />
+              {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
+              <FormBar formId={formId} pending={pending} pendingText={ui("form.saving")}>
+                {ui("form.save")}
+              </FormBar>
+            </Stack>
+          </FormRoot>
+        </Form>
+      </Stack>
     </section>
   );
 }

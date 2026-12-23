@@ -439,76 +439,6 @@
       "count": 2
     }
   },
-  "packages/web/src/pokedex/caught/newly-caught/newly-caught.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/pokedex/collector-rank/collector-rank.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/pokedex/milestones/milestones.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/pokedex/pokedex-browse/pokedex-browse.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/pokedex/pokedex-cards/collector-card/collector-card.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/pokedex/pokedex-cards/collector-card/collector-details/collector-details.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/pokedex/pokedex-cards/collector-card/sources-row/sources-row.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/pokedex/pokedex-cards/collector-cards/collector-cards.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/pokedex/pokedex-cards/pokedex-cards.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/pokedex/pokedex-controls/pokedex-controls.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/pokedex/pokedex-detail/pokedex-detail.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/pokedex/pokedex-page/pokedex-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 8
-    }
-  },
-  "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/pokedex/pokedex-page/unidentified/unidentified.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
   "packages/web/src/privacy/deletion-notice/deletion-notice.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1
@@ -536,67 +466,7 @@
   },
   "packages/web/src/wishlist/actions/actions.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 7
-    }
-  },
-  "packages/web/src/wishlist/hints/duplicate-wishes/duplicate-wishes.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 6
-    }
-  },
-  "packages/web/src/wishlist/history/bought-list/bought-list.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/wishlist/wish-form/field-groups/field-groups.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/wishlist/wish-form/species-pick/species-pick.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 6
-    }
-  },
-  "packages/web/src/wishlist/wish-form/wish-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/wishlist/wish-page/picture/picture.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/wishlist/wish-page/wish-page.tsx": {
-    "layout/no-hand-set-distance": {
       "count": 2
-    }
-  },
-  "packages/web/src/wishlist/wishlist-page/parts/body/body.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/wishlist/wishlist-page/parts/candidates/candidates.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/wishlist/wishlist-page/parts/frame/frame.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/wishlist/wishlist-page/parts/nachschub/nachschub.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/wishlist/wishlist-page/wishlist-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
     }
   }
 }

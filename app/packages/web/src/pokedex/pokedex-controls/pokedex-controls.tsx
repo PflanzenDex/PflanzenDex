@@ -11,6 +11,8 @@ import { cn } from "@/shared/lib/utils";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../pokedex-page/pokedex-page.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -44,7 +46,7 @@ export function Controls(props: {
   const searchId = useId();
   const { hint } = useShortcuts();
   return (
-    <div className="flex flex-wrap items-start gap-2">
+    <ControlRow align="top">
       <div className="min-w-0 grow basis-40">
         <Label htmlFor={searchId} className="sr-only">
           {ui("controls.searchLabel")}
@@ -62,7 +64,7 @@ export function Controls(props: {
       <LayerOpener id={FILTER_LAYER} className="shrink-0">
         {ui("controls.filter")}
       </LayerOpener>
-    </div>
+    </ControlRow>
   );
 }
 
@@ -81,26 +83,28 @@ export function FilterPanel(props: {
   const { poorKnown } = props;
   const sortId = useId();
   return (
-    <div className="grid min-w-0 gap-3">
-      <div role="group" aria-label={ui("controls.filter")} className="flex flex-wrap gap-2">
-        {FILTERS.filter((f) => f.id !== "species_poor" || poorKnown).map((f) => {
-          const selected = f.id === props.filter;
-          return (
-            <Button
-              key={f.id}
-              type="button"
-              variant={selected ? "ghost" : "plain"}
-              aria-pressed={selected}
-              className={cn("rounded-full px-4", selected && PRESSED_CHIP)}
-              onClick={() => props.onFilter(f.id)}
-            >
-              {selected && <Check aria-hidden="true" className="size-5 shrink-0" />}
-              {f.label}
-            </Button>
-          );
-        })}
+    <Stack>
+      <div role="group" aria-label={ui("controls.filter")}>
+        <ControlRow>
+          {FILTERS.filter((f) => f.id !== "species_poor" || poorKnown).map((f) => {
+            const selected = f.id === props.filter;
+            return (
+              <Button
+                key={f.id}
+                type="button"
+                variant={selected ? "ghost" : "plain"}
+                aria-pressed={selected}
+                className={cn("rounded-full px-4", selected && PRESSED_CHIP)}
+                onClick={() => props.onFilter(f.id)}
+              >
+                {selected && <Check aria-hidden="true" className="size-5 shrink-0" />}
+                {f.label}
+              </Button>
+            );
+          })}
+        </ControlRow>
       </div>
-      <div className="grid gap-1">
+      <Stack dense>
         <Label htmlFor={sortId}>{ui("controls.sort")}</Label>
         <Select
           id={sortId}
@@ -113,10 +117,10 @@ export function FilterPanel(props: {
             </option>
           ))}
         </Select>
-      </div>
+      </Stack>
       {props.sort === "species_count" && !poorKnown && (
         <p className={HINT}>{ui("controls.poorUnknown")}</p>
       )}
-    </div>
+    </Stack>
   );
 }

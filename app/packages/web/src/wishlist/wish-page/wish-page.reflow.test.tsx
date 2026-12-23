@@ -97,7 +97,7 @@ describe("US-QS-15 · US-QS-32 the wish page at 200 % text keeps its picture sou
     });
     expect(classesOf(picture)).toContain("shrink-0");
     const stack = picture.parentElement;
-    expect(classesOf(stack)).toEqual(expect.arrayContaining(["grid", "min-w-0"]));
+    expect(classesOf(stack)).toEqual(expect.arrayContaining(["flex-col", "min-w-0"]));
   });
 
   it("US-QS-15 the two actions wrap onto the next line when the text is large", () => {

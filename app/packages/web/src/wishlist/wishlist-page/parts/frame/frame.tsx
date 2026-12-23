@@ -4,6 +4,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import table from "../../../wishlist.de.json";
 import type { Host } from "../host/host";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -30,20 +31,22 @@ export function Frame(props: {
     >
       <section
         {...(page ? {} : { "aria-labelledby": "wishlist-title" })}
-        className={cn("flex min-w-0 flex-col gap-3", fills && "min-h-0 flex-1")}
+        className={cn("flex min-w-0 flex-col", fills && "min-h-0 flex-1")}
       >
-        {page ? null : host ? (
-          <h2 id="wishlist-title" className="sr-only">
-            {t("page.title")}
-          </h2>
-        ) : (
-          <PageHeader
-            headingId="wishlist-title"
-            title={t("page.title")}
-            {...(props.actions ? { actions: props.actions } : {})}
-          />
-        )}
-        {props.children}
+        <Stack fill={fills}>
+          {page ? null : host ? (
+            <h2 id="wishlist-title" className="sr-only">
+              {t("page.title")}
+            </h2>
+          ) : (
+            <PageHeader
+              headingId="wishlist-title"
+              title={t("page.title")}
+              {...(props.actions ? { actions: props.actions } : {})}
+            />
+          )}
+          {props.children}
+        </Stack>
       </section>
     </div>
   );

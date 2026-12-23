@@ -5,6 +5,7 @@ import { Candidates } from "../candidates/candidates";
 import { Pages } from "../pages/pages";
 import type { Pushed } from "../pushed/pushed";
 import { useWishWrites } from "../use-wish-writes/use-wish-writes";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /**
  * The wishlist (F-0161): the outcome of the last write, the Nachschub row and the wishes as rows in groups; a row opens the
@@ -43,7 +44,7 @@ export function Body(props: {
       />
     );
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <Stack fill>
       {write.message ? (
         <p role="status" className="rounded-lg border border-border p-2">
           {write.message}
@@ -64,6 +65,6 @@ export function Body(props: {
         error={write.error}
         onSend={send}
       />
-    </div>
+    </Stack>
   );
 }

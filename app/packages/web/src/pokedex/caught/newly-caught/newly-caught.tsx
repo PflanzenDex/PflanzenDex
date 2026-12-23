@@ -7,6 +7,7 @@ import { useInvalidate, useRequest, useWriteAction } from "../../../shared/data"
 import { loadSeen, markSeen } from "../seen-api";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../pokedex-page/pokedex-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -56,25 +57,27 @@ export function NewlyCaught(props: {
     <section
       role="status"
       aria-label={ui("newlyCaught.label")}
-      className="mb-3 grid gap-2 rounded-lg border border-primary p-3"
+      className="rounded-lg border border-primary p-3"
     >
-      <p className="font-semibold">{ui("newlyCaught.text", { names: names.join(", ") })}</p>
-      {write.error && (
-        <p role="alert" className="text-destructive">
-          {errorText(write.error.code)}
-        </p>
-      )}
-      <Button
-        variant="tinted"
-        pending={write.running}
-        pendingLabel={ui("newlyCaught.pending")}
-        onClick={() =>
-          // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
-          void write.runSilent((t, opts) => markSeen(api, t, names, opts), "")
-        }
-      >
-        {ui("newlyCaught.action")}
-      </Button>
+      <Stack dense>
+        <p className="font-semibold">{ui("newlyCaught.text", { names: names.join(", ") })}</p>
+        {write.error && (
+          <p role="alert" className="text-destructive">
+            {errorText(write.error.code)}
+          </p>
+        )}
+        <Button
+          variant="tinted"
+          pending={write.running}
+          pendingLabel={ui("newlyCaught.pending")}
+          onClick={() =>
+            // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
+            void write.runSilent((t, opts) => markSeen(api, t, names, opts), "")
+          }
+        >
+          {ui("newlyCaught.action")}
+        </Button>
+      </Stack>
     </section>
   );
 }
