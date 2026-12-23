@@ -6,6 +6,8 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import table from "../../social.de.json";
 
 const tx = texts(table);
@@ -28,30 +30,32 @@ function Incoming(props: {
   const { request: r } = props;
   const who = nameOf(r.otherName);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
-      <span className="min-w-0 break-words">{tx("incoming.text", { name: who })}</span>
-      <span className="flex gap-2">
-        <Button
-          type="button"
-          size="touch"
-          variant="tinted"
-          disabled={props.busy}
-          aria-label={tx("incoming.acceptLabel", { name: who })}
-          onClick={() => props.onAnswer(r.id, "accept")}
-        >
-          {tx("incoming.accept")}
-        </Button>
-        <Button
-          type="button"
-          size="touch"
-          variant="plain"
-          disabled={props.busy}
-          aria-label={tx("incoming.declineLabel", { name: who })}
-          onClick={() => props.onAnswer(r.id, "decline")}
-        >
-          {tx("incoming.decline")}
-        </Button>
-      </span>
+    <div className="rounded-lg border border-border p-3">
+      <ControlRow justify="split">
+        <span className="min-w-0 break-words">{tx("incoming.text", { name: who })}</span>
+        <ControlRow as="span" nowrap>
+          <Button
+            type="button"
+            size="touch"
+            variant="tinted"
+            disabled={props.busy}
+            aria-label={tx("incoming.acceptLabel", { name: who })}
+            onClick={() => props.onAnswer(r.id, "accept")}
+          >
+            {tx("incoming.accept")}
+          </Button>
+          <Button
+            type="button"
+            size="touch"
+            variant="plain"
+            disabled={props.busy}
+            aria-label={tx("incoming.declineLabel", { name: who })}
+            onClick={() => props.onAnswer(r.id, "decline")}
+          >
+            {tx("incoming.decline")}
+          </Button>
+        </ControlRow>
+      </ControlRow>
     </div>
   );
 }
@@ -71,27 +75,29 @@ function Outgoing(props: {
   const who = nameOf(r.otherName);
   const open = r.status === "requested";
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
-      <span className="min-w-0 break-words">{tx("outgoing.to", { name: who })}</span>
-      <span className="flex flex-wrap items-center gap-2">
-        <Badge variant={open ? "default" : "outline"}>
-          {tx(open ? "outgoing.waiting" : "outgoing.declined")}
-        </Badge>
-        {open && (
-          <Button
-            type="button"
-            size="touch"
-            variant="plain"
-            aria-disabled={props.busy || undefined}
-            aria-label={tx("outgoing.withdrawLabel", { name: who })}
-            onClick={() => {
-              if (!props.busy) props.onWithdraw(r, props.index);
-            }}
-          >
-            {tx("outgoing.withdraw")}
-          </Button>
-        )}
-      </span>
+    <div className="rounded-lg border border-border p-3">
+      <ControlRow justify="split">
+        <span className="min-w-0 break-words">{tx("outgoing.to", { name: who })}</span>
+        <ControlRow as="span">
+          <Badge variant={open ? "default" : "outline"}>
+            {tx(open ? "outgoing.waiting" : "outgoing.declined")}
+          </Badge>
+          {open && (
+            <Button
+              type="button"
+              size="touch"
+              variant="plain"
+              aria-disabled={props.busy || undefined}
+              aria-label={tx("outgoing.withdrawLabel", { name: who })}
+              onClick={() => {
+                if (!props.busy) props.onWithdraw(r, props.index);
+              }}
+            >
+              {tx("outgoing.withdraw")}
+            </Button>
+          )}
+        </ControlRow>
+      </ControlRow>
     </div>
   );
 }
@@ -103,14 +109,16 @@ function Outgoing(props: {
 function Result(props: { held: Held<FriendRequest> }) {
   const { held } = props;
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border p-3">
-      <span className="min-w-0 break-words">
-        {tx("outgoing.to", { name: nameOf(held.item.otherName) })}
-      </span>
-      <UndoRow
-        result={held.result}
-        subject={tx("outgoing.to", { name: nameOf(held.item.otherName) })}
-      />
+    <div className="rounded-lg border border-border p-3">
+      <TextPair>
+        <span className="min-w-0 break-words">
+          {tx("outgoing.to", { name: nameOf(held.item.otherName) })}
+        </span>
+        <UndoRow
+          result={held.result}
+          subject={tx("outgoing.to", { name: nameOf(held.item.otherName) })}
+        />
+      </TextPair>
     </div>
   );
 }
@@ -136,7 +144,7 @@ export function RequestList(props: {
     ...props.requests.incoming.map((request): Entry => ({ kind: "incoming", request })),
   ];
   return (
-    <section aria-label={tx("layers.requests")} className="flex min-w-0 flex-col gap-3">
+    <section aria-label={tx("layers.requests")} className="flex min-w-0 flex-col">
       {entries.length === 0 ? (
         <EmptySection text={tx("requests.none")} />
       ) : (

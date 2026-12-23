@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { Link } from "react-router";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { useRequest } from "../../../shared/data";
 import { loadOpenRequests } from "../../api/feed-api";
@@ -29,16 +30,18 @@ export function RequestsNotice(props: { api: string; token: Token }) {
   return (
     <section
       aria-label={t("requestsNotice.label")}
-      className="flex min-w-0 flex-col gap-2 rounded-lg border-2 border-primary p-3"
+      className="min-w-0 rounded-lg border-2 border-primary p-3"
     >
-      <p>
-        <strong>{px.counted("requestsNotice.heading", incoming.length)}:</strong> {names}
-      </p>
-      <div>
-        <Button asChild size="touch">
-          <Link to="/friends">{t("requestsNotice.action")}</Link>
-        </Button>
-      </div>
+      <Stack dense>
+        <p>
+          <strong>{px.counted("requestsNotice.heading", incoming.length)}:</strong> {names}
+        </p>
+        <div>
+          <Button asChild size="touch">
+            <Link to="/friends">{t("requestsNotice.action")}</Link>
+          </Button>
+        </div>
+      </Stack>
     </section>
   );
 }

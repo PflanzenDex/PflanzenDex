@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { ConfirmAlert } from "@/shared/patterns/responsive/confirm-alert/confirm-alert";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import table from "../../social.de.json";
 import { plantsLine } from "../shared-fields/shared-fields";
 
@@ -25,7 +26,7 @@ export function BulkActions(props: {
   const { count, shared } = props;
   return (
     <>
-      <span className="flex flex-wrap gap-2">
+      <ControlRow as="span">
         {shared < count && (
           <Button
             type="button"
@@ -48,7 +49,7 @@ export function BulkActions(props: {
             {tx("sharing.bulk.withdraw")}
           </Button>
         )}
-      </span>
+      </ControlRow>
       <ConfirmAlert
         open={ask}
         title={px.counted("sharing.bulk.shareTitle", count)}

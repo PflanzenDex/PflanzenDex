@@ -4,6 +4,7 @@ import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useInvalidate } from "../../../shared/data";
 import { loadFriends, type FriendsData } from "../../api/friends-api";
 import table from "../../social.de.json";
@@ -54,10 +55,12 @@ export function FriendsSubPage(props: {
 /** The shape of a page below "Freunde" while it loads: a group of three rows (DS-52). */
 function SubPageSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-2">
-      <Skeleton className="h-14 w-full" />
-      <Skeleton className="h-14 w-full" />
-      <Skeleton className="h-14 w-full" />
+    <SkeletonGroup label={label} className="min-w-0">
+      <Stack dense>
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-14 w-full" />
+      </Stack>
     </SkeletonGroup>
   );
 }
