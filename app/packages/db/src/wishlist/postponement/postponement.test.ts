@@ -114,6 +114,18 @@ describe("US-ENT-12 the postponements of the stack in the database", () => {
     expect(list.find((p) => p.name === "Monstera deliciosa")?.since).toBe(2);
   });
 
+  it("US-ENT-12 equal moments count nothing against each other: a decision at the same moment is not counted, one a second later is", async () => {
+    const anna = await newAccount();
+    await postpone(anna, "Tie First", "2026-12-20T10:00:00Z");
+    await postpone(anna, "Tie Second", "2026-12-20T10:00:00Z");
+    await decision(anna, "Tie Same", "2026-12-20T10:00:00Z", "yes");
+    await decision(anna, "Tie Later", "2026-12-20T10:00:01Z", "no");
+
+    const list = await postponements.postponed(anna);
+    expect(list.map((p) => p.name).sort()).toEqual(["Tie First", "Tie Second"]);
+    expect(list.map((p) => p.since)).toEqual([1, 1]);
+  });
+
   it("US-ENT-12 lists the last Yes and No decisions newest first, at most the limit, and no manual wish", async () => {
     const anna = await newAccount();
     await decision(anna, "Rec Oldest", "2026-12-20T10:00:00Z", "yes");

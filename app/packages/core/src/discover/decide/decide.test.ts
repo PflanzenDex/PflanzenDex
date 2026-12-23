@@ -11,7 +11,7 @@ import {
 } from "../../wishlist";
 import { bare, InMemoryWishes } from "../../wishlist/test-helpers";
 import { InMemoryPostponements } from "../postponement/test-helpers";
-import { discoverDecide, discoverUndo } from "./index";
+import { discoverDecide, discoverDecisionDraftSchema, discoverUndo } from "./index";
 
 // 2026-10-02 23:30 UTC: already 3 October in Berlin, still 2 October in New York (NFR-08)
 const NOW = new Date("2026-10-02T23:30:00Z");
@@ -171,6 +171,13 @@ describe("US-ENT-04 decision lands in the wishlist", () => {
     const r = await decide({ decision: "later" });
     expect(r).toEqual({ ok: true, value: { decision: "later", saved: false } });
     expect(await postponements.postponed("anna")).toEqual([]);
+  });
+
+  it("US-ENT-12 the content check of a discover_decision draft refuses later and accepts yes and no", () => {
+    const base = { species: "Ficus carica", timeZone: "Europe/Berlin" };
+    expect(discoverDecisionDraftSchema({ ...base, decision: "later" }).ok).toBe(false);
+    expect(discoverDecisionDraftSchema({ ...base, decision: "yes" }).ok).toBe(true);
+    expect(discoverDecisionDraftSchema({ ...base, decision: "no" }).ok).toBe(true);
   });
 
   it("US-ENT-04 takes the date in the zone of the keeper (NFR-08)", async () => {

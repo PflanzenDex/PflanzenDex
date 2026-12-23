@@ -38,6 +38,17 @@ export const discoverDecideSchema = shape({
   timeZone: timeZoneField("timeZone"),
 });
 
+/**
+ * The content of a `discover_decision` draft (US-ENT-08, US-ENT-12): "yes" or "no" only. A postponement is never stored
+ * by an adopted draft, because the app names none for it; "later" is saved by `discover.decide` on the write path only.
+ * Checked when the draft is proposed and again when the keeper adopts it, so an old draft cannot slip through either.
+ */
+export const discoverDecisionDraftSchema = shape({
+  species: textField("species", { min: 1, max: 200 }),
+  decision: choiceField("decision", ["yes", "no"] as const),
+  timeZone: timeZoneField("timeZone"),
+});
+
 /** Only an https image with a source that fits the column limits is taken over; a picture never comes without its source (P-08). */
 function image(s: Suggestion) {
   const usable =

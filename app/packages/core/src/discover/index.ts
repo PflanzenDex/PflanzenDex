@@ -23,7 +23,13 @@ export type {
   SuggestionPage,
 } from "./suggestions";
 export type { Postponement, PostponementStore } from "./postponement";
-export { discoverDecide, discoverDecideSchema, discoverUndo, discoverUndoSchema } from "./decide";
+export {
+  discoverDecide,
+  discoverDecideSchema,
+  discoverDecisionDraftSchema,
+  discoverUndo,
+  discoverUndoSchema,
+} from "./decide";
 export type {
   DecideDependencies,
   DecideResult,

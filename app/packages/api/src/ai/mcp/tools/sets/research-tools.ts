@@ -60,8 +60,8 @@ export const RESEARCH_TOOLS: readonly McpTool[] = [
     name: "decide_discover_suggestion",
     title: "Yes, no or later on a suggestion",
     description:
-      "The keeper's answer to a Discover suggestion. With the right 'write' it is saved at once, with 'drafts' it " +
-      "becomes a draft the keeper confirms in the app.",
+      "The keeper's answer to a Discover suggestion. With the right 'write' it is saved at once, later included. " +
+      "With only 'drafts', a yes or no becomes a draft the keeper confirms in the app; a later is then saved nowhere.",
     operation: "discover_draft",
     inputSchema: object(
       {

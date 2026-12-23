@@ -12,16 +12,32 @@ import type { Postponement, PostponementStore } from "@pflanzendex/core";
 export class PostponementsPostgres implements PostponementStore {
   constructor(private readonly pool: Pool) {}
 
-  /** The account's postponements, newest first, each with the decisions and postponements since its moment. */
+  /**
+   * The account's postponements, newest first, each with the decisions and postponements strictly newer than its moment.
+   * One pass: the Discover decisions and the postponements form one list, and a window counts the entries of the groups
+   * before each row (`groups ... 1 preceding`), so equal moments share no count with each other.
+   */
   async postponed(userId: string): Promise<readonly Postponement[]> {
     const r = await withAccount(this.pool, userId, (c) =>
       c.query<Postponement>(
-        `select p.name, p.times::int as times, p.postponed_at as "postponedAt",
-            ((select count(*) from wish w
-               where w.type = 'plant' and w.source = 'discover' and w.created_at > p.postponed_at)
-             + (select count(*) from discover_postponement o where o.postponed_at > p.postponed_at))::int as since
-           from discover_postponement p
-          order by p.postponed_at desc, p.id`,
+        `with events as (
+            select w.created_at as at, null::text as name, null::int as times,
+                   null::timestamptz as postponed_at, null::uuid as id
+              from wish w
+             where w.type = 'plant' and w.source = 'discover'
+            union all
+            select o.postponed_at as at, o.name, o.times::int, o.postponed_at, o.id
+              from discover_postponement o
+          ),
+          counted as (
+            select e.name, e.times, e.postponed_at, e.id,
+                   count(*) over (order by e.at desc groups between unbounded preceding and 1 preceding)::int as since
+              from events e
+          )
+          select name, times, postponed_at as "postponedAt", since
+            from counted
+           where id is not null
+           order by postponed_at desc, id`,
       ),
     );
     return r.rows;
