@@ -2,6 +2,7 @@ import type { Locator, Page, TestInfo } from "@playwright/test";
 import type { TestAccount } from "../../../support/account";
 import { openView, signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
+import { expectStripInView } from "../../../support/letter-strip";
 
 // US-QS-15 (SG-LIST-11, issue 2419): the letter strip of the Pokédex on a phone, in the real browser. The caught species are a
 // fixture of the route `/pokedex/ownership` (130 species: the layout depends on their number and names only, so it is the
@@ -64,15 +65,22 @@ async function firstShown(list: Locator): Promise<string> {
 }
 
 /**
- * The strip is as wide as a touch target and as high as the list, and the rows give up its width: it covers none and the page
- * does not scroll sideways. Returns the box of the strip.
+ * The strip is as wide as a touch target and stays in the visible part of the list, at its start, in its middle and at its end,
+ * and the rows give up its width: it covers none and the page does not scroll sideways. Returns the box of the strip with the
+ * list at its start.
  */
 async function expectStripBesideList(page: Page, list: Locator, strip: Locator) {
+  await expectStripInView(page, list, strip, "at the start of the list");
+  await list.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expectStripInView(page, list, strip, "in the middle of the list");
+  await list.evaluate((el) => el.scrollIntoView({ block: "end" }));
+  await expectStripInView(page, list, strip, "at the end of the list");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectStripInView(page, list, strip, "back at the start");
   const box = await strip.boundingBox();
   const listBox = await list.boundingBox();
   if (!box || !listBox) throw new Error("no box for the strip or the list");
   expect(box.width, "the strip is narrower than 44 px").toBeGreaterThanOrEqual(43.5);
-  expect(box.height, "the strip is lower than the list").toBeGreaterThanOrEqual(listBox.height - 2);
   expect(listBox.x + listBox.width, "the list reaches under the strip").toBeLessThanOrEqual(
     box.x + 0.5,
   );
@@ -114,9 +122,11 @@ test.describe("US-QS-15 · SG-LIST-11 the letter strip of the Pokédex on a phon
     await page.mouse.move(x, place(5));
     await page.mouse.down();
     await expect(bubble).toHaveText("F");
+    await expect(bubble).toBeInViewport({ ratio: 1 });
     await expect.poll(() => firstShown(list)).toContain("F-Pflanze 01");
     await page.mouse.move(x, place(12), { steps: 6 });
     await expect(bubble).toHaveText("M");
+    await expect(bubble).toBeInViewport({ ratio: 1 });
     await expect.poll(() => firstShown(list)).toContain("M-Pflanze 01");
     await page.mouse.up();
     await expect(bubble).toHaveCount(0);
@@ -124,6 +134,7 @@ test.describe("US-QS-15 · SG-LIST-11 the letter strip of the Pokédex on a phon
     // A letter without an entry (the strip reaches Z, the species end at M) goes to the last letter that has some.
     await page.mouse.move(x, place(25));
     await page.mouse.down();
+    await expect(bubble).toBeInViewport({ ratio: 1 });
     await expect.poll(() => firstShown(list)).toContain("M-Pflanze 01");
     await page.mouse.up();
   });
