@@ -32,7 +32,7 @@ const DeletionSlot = (props: { api: string; token: Token }) => (
 
 /**
  * The column under the shell: the notices, then the page. The width cap of the page is lifted for a destination with layers:
- * its frame takes the main column and caps only its content, so a pushed page fits beside it in the pane (US-QS-15, #1027).
+ * its frame takes the main column and caps only its content, so a pushed page fits beside it in the pane (US-QS-15, issue 1027).
  * The notices keep the cap. Their wrapper is `contents`, so each notice is one item of the stack: the stack puts them apart,
  * and without a notice the page starts at the top.
  */
