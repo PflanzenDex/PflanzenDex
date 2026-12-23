@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Suspense, startTransition, use, useState, type ReactNode } from "react";
+import { Suspense, startTransition, use, useEffect, useState, type ReactNode } from "react";
 import {
   act,
   cleanup,
@@ -9,10 +9,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Species } from "@pflanzendex/core";
+import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { RESULT_SAID } from "@/shared/platform/routing/route-focus/quiet-steps";
+import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
 import { useKeptSpecies, useLanding } from "./add-plant.landing";
 
 afterEach(cleanup);
@@ -86,6 +88,30 @@ describe("US-QS-32 · SG-SHEET-09 the landing on the page of the new plant belon
     expect(view.result.current.where).toBe("/collection?view=plants");
   });
 
+  it("US-QS-32 a save that was started in the sheet and ends after the keeper left it, or the area, closes nothing", async () => {
+    const { view, closeLayer } = setup(true);
+    // The save holds the function of the render whose button was pressed.
+    const land = view.result.current.land;
+    view.rerender({ open: false });
+    act(() => land("e1"));
+    await act(async () => undefined);
+    expect(view.result.current.where).toBe("/collection?view=plants");
+    view.rerender({ open: true });
+    const later = view.result.current.land;
+    view.unmount();
+    act(() => later("e1"));
+    expect(closeLayer).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-32 a sheet that was opened again stays when the save of the sheet before it ends", () => {
+    const { view, closeLayer } = setup(true);
+    const land = view.result.current.land;
+    view.rerender({ open: false });
+    view.rerender({ open: true });
+    act(() => land("e1"));
+    expect(closeLayer).not.toHaveBeenCalled();
+  });
+
   it("US-QS-32 a close that does not come ends the landing: the keeper's own close later opens no page of a plant", async () => {
     vi.useFakeTimers();
     const { view } = setup(true);
@@ -95,6 +121,48 @@ describe("US-QS-32 · SG-SHEET-09 the landing on the page of the new plant belon
     await act(async () => undefined);
     vi.useRealTimers();
     expect(view.result.current.where).not.toContain("plant-e1");
+  });
+});
+
+describe("US-QS-32 Back after a save of the sheet that a link opened (issue 3160)", () => {
+  // The sheet as the app mounts it, with the save held by the first render that shows it, as a press right after the
+  // opening holds it: the entry of the link is not yet the entry of the sheet (`useLayerOrdering`).
+  let save: (() => void) | null = null;
+  let go: (to: string) => void = () => undefined;
+  let at = "";
+  function App() {
+    const { open, closeLayer } = useLayer("new-plant");
+    const land = useLanding(open, closeLayer);
+    const navigate = useNavigate();
+    const location = useLocation();
+    go = (to) => void navigate(to);
+    at = location.pathname + location.search;
+    // Held from a committed render, as the handler of a button holds it.
+    useEffect(() => {
+      if (open) save ??= () => land("e1");
+    });
+    return (
+      <LayerSheet id="new-plant" title="Pflanze anlegen">
+        <p>Formular</p>
+      </LayerSheet>
+    );
+  }
+
+  it("US-QS-32 one Back leads from the plant to the list, the next one leaves the list: the list has one entry", async () => {
+    window.history.replaceState(null, "", "/discover");
+    render(
+      <TransitionRouter>
+        <App />
+      </TransitionRouter>,
+    );
+    await act(async () => go("/collection?view=plants&sheet=new-plant"));
+    await waitFor(() => expect(window.history.state?.usr?.layerFromApp).toBe(true));
+    await act(async () => save?.());
+    await waitFor(() => expect(at).toBe("/collection/plant/e1"));
+    await act(async () => window.history.back());
+    await waitFor(() => expect(at).toBe("/collection?view=plants"));
+    await act(async () => window.history.back());
+    await waitFor(() => expect(at).toBe("/discover"));
   });
 });
 

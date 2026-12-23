@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Species } from "@pflanzendex/core";
 import { useNavigate } from "react-router";
 import { plantAddress } from "../../../shared/patterns/navigation/navigation/navigation";
@@ -22,6 +22,16 @@ export function useLanding(open: boolean, closeLayer: () => void) {
   const [sheet, setSheet] = useState({ open, openings: open ? 1 : 0 });
   if (sheet.open !== open) setSheet({ open, openings: sheet.openings + (open ? 1 : 0) });
   const opening = sheet.openings;
+  // A save holds the function of the render whose button was pressed, so that function reads what is on screen when the
+  // save ends: a sheet that was left, or opened again, stays as it is, and the close goes by the history entry the sheet
+  // has by then (a link's sheet gets an entry of its own just after it opens, `useLayerOrdering`).
+  const now = useRef({ open, opening, closeLayer });
+  useLayoutEffect(() => {
+    now.current = { open, opening, closeLayer };
+    return () => {
+      now.current.open = false;
+    };
+  });
   useEffect(() => {
     if (landOn === null || open) return;
     setLandOn(null);
@@ -34,9 +44,9 @@ export function useLanding(open: boolean, closeLayer: () => void) {
     return () => window.clearTimeout(timer);
   }, [landOn, open]);
   return (id: string) => {
-    if (!open) return;
+    if (!now.current.open || now.current.opening !== opening) return;
     setLandOn({ id, opening });
-    closeLayer();
+    now.current.closeLayer();
   };
 }
 
