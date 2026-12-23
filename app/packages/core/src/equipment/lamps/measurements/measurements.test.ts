@@ -116,6 +116,15 @@ describe("US-EQU-03 measured light intensity per lamp (FR-LIC-06)", () => {
     expect((await view()).lamps[0]?.check).toBeNull();
   });
 
+  it("US-EQU-03 the Check zone sentence writes the measurement date as TT.MM.JJJJ", async () => {
+    const id = await lamp();
+    await measure(id, { measuredOn: "2026-10-05", lux: 6000 });
+    await run(equipmentSetDeviationLimit({ limits: log }), { percent: 20 });
+    const text = (await view()).lamps[0]?.check?.text;
+    expect(text).toContain("am 05.10.2026");
+    expect(text).not.toContain("2026-10-05");
+  });
+
   it("US-EQU-03 refuses invalid input and writes nothing", async () => {
     const id = await lamp();
     for (const bad of [
