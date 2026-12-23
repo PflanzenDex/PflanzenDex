@@ -16,6 +16,7 @@ import { BrowseLayers } from "./browse-layers/browse-layers";
 import type { PlantsSource } from "../pokedex-detail/pokedex-detail";
 import { useBrowseAddress } from "./use-browse-address";
 import table from "../pokedex-page/pokedex-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -59,7 +60,7 @@ export function Browse(props: {
     search.current?.focus();
   };
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <Stack dense fill>
       <Controls query={query} searchRef={search} onQuery={address.onQuery} />
       {shown !== caught.length && <ShownCount shown={shown} total={caught.length} />}
       {shown === 0 ? (
@@ -91,7 +92,7 @@ export function Browse(props: {
         onOpenSpecies={onOpenSpecies}
         plants={plants}
       />
-    </div>
+    </Stack>
   );
 }
 

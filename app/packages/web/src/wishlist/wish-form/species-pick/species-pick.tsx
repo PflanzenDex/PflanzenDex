@@ -9,6 +9,8 @@ import { RecentSearches, useRememberSearch } from "@/shared/lists/recent-searche
 import table from "../../wishlist.de.json";
 import { Fallbacks, HitList } from "./pick-results/pick-results";
 import { statusText, useSearch } from "./use-species-search";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -37,9 +39,9 @@ function Chosen(props: {
   const { chosen } = props;
   const errorId = useId();
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <Label>{ui("pick.chosenLabel")}</Label>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <ControlRow justify="split">
         <p className="m-0 min-w-0 text-base [overflow-wrap:anywhere]">
           <i>{chosen.latin}</i>
           {chosen.german ? ` (${chosen.german})` : ""}
@@ -53,9 +55,9 @@ function Chosen(props: {
         >
           {ui("pick.change")}
         </Button>
-      </div>
+      </ControlRow>
       <FieldError id={errorId} text={props.error} />
-    </div>
+    </Stack>
   );
 }
 
@@ -80,7 +82,7 @@ function PickSearch(props: {
   const query = text.trim();
   const hits = outcome.kind === "hits" ? outcome.hits : lastHits;
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <Label htmlFor="wish-species-search">{ui("pick.label")}</Label>
       <SearchInput
         id="wish-species-search"
@@ -107,7 +109,7 @@ function PickSearch(props: {
           setText("");
         }}
       />
-    </div>
+    </Stack>
   );
 }
 

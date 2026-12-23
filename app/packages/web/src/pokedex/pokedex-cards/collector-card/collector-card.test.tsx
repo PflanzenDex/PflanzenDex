@@ -701,7 +701,7 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each
 
   it("US-QS-32 · SG-TOUCH-01 the row of links is at least 44 px high and each link target is at least 44 px", () => {
     const { sheet } = showMore(withGbif());
-    expect((sourcesOf(sheet).lastElementChild as HTMLElement).className).toContain("min-h-11");
+    expect(sourcesOf(sheet).querySelector("h3 + div")?.className).toContain("min-h-11");
     for (const link of within(sourcesOf(sheet)).getAllByRole("link")) {
       expect(link.className).toContain("min-h-11");
       expect(link.className).toContain("min-w-11");
