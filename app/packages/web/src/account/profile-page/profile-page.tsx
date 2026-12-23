@@ -10,6 +10,8 @@ import { ProfileGroup } from "../settings-page/groups/form-groups/form-groups";
 import { nameValue, timeZoneValue } from "../settings-page/groups/group-values";
 import { useProfileSaver } from "../settings-page/groups/profile-saver";
 import table from "./profile-page.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -60,10 +62,12 @@ function Profile(props: { api: string; token: Token; profile: AccountProfile; em
 
 function ProfileSkeleton() {
   return (
-    <SkeletonGroup label={t("loading")} className="flex min-w-0 flex-col gap-2">
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-12 w-full" />
-      ))}
+    <SkeletonGroup label={t("loading")} className="min-w-0">
+      <Stack dense>
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </Stack>
     </SkeletonGroup>
   );
 }
@@ -82,7 +86,7 @@ export function ProfilePage(props: {
 }) {
   const load = useCallback((tok: string) => loadProfile(props.api, tok), [props.api]);
   return (
-    <div className="flex min-w-0 max-w-xl flex-col gap-4">
+    <PageSections>
       <Notices account={props.account} error={props.error} />
       <LoadFrame
         queryKey={["account", "profile"]}
@@ -101,6 +105,6 @@ export function ProfilePage(props: {
           />
         )}
       </LoadFrame>
-    </div>
+    </PageSections>
   );
 }

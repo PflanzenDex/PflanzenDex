@@ -1,77 +1,7 @@
 {
-  "packages/web/src/account/invitation-page/invitation-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/account/operator/deletion-section/deletion-parts/deletion-parts.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/account/operator/deletion-section/deletion-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/account/operator/introduction-section/introduction-section.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/account/operator/invitation-list/invitation-list.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/account/operator/operator-cost/operator-cost.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
   "packages/web/src/account/operator/operator-numbers/operator-numbers.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 9
-    }
-  },
-  "packages/web/src/account/operator/operator-page/operator-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/account/operator/operator-page/operator-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/account/operator/operator-parts/invitation-form/invitation-form.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/account/operator/operator-parts/new-code/new-code.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/account/operator/operator-parts/operator-parts.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/account/profile-page/profile-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/account/settings-fields/settings-fields.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/account/settings-page/groups/form-groups/form-groups.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
+      "count": 5
     }
   },
   "packages/web/src/account/settings-page/groups/profile-saver.ts": {
@@ -79,52 +9,9 @@
       "count": 1
     }
   },
-  "packages/web/src/account/settings-page/groups/switch-groups/choice-row/choice-row.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/account/settings-page/groups/switch-groups/switch-groups.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
   "packages/web/src/account/settings-page/keeper-style/keeper-style.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
-    }
-  },
-  "packages/web/src/account/settings-page/keeper-style/style-parts/style-parts.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/account/settings-page/settings-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/account/settings-page/settings-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/account/settings-page/use-settings-layers/use-settings-layers.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/account/views/auth-frame/auth-frame.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 4
-    }
-  },
-  "packages/web/src/account/views/views.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
     }
   },
   "packages/web/src/ai/ai-section/ai-section.tsx": {
@@ -1152,14 +1039,9 @@
       "count": 1
     }
   },
-  "packages/web/src/privacy/deletion-alert/deletion-alert.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
   "packages/web/src/privacy/deletion-notice/deletion-notice.tsx": {
     "layout/no-hand-set-distance": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/web/src/social/feed/feed-block/feed-block.filters.tsx": {
