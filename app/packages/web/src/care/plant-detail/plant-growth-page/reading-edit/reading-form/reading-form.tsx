@@ -4,6 +4,7 @@ import type { MeasurementRow } from "@pflanzendex/core";
 import type { z } from "zod";
 import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { Field } from "@/shared/ui/field";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
@@ -72,36 +73,32 @@ export function ReadingForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot
-        ref={root}
-        id={FORM_ID}
-        aria-label={t("form.title")}
-        onSubmit={submit}
-        className="flex flex-col gap-3"
-      >
-        <Field control={form.control} name="value" label={t("form.value")}>
-          {(field) => (
-            <Input
-              {...field}
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder={t("form.placeholder")}
-            />
-          )}
-        </Field>
-        <Field control={form.control} name="date" label={t("form.date")}>
-          {(field) => <DateField {...field} max={props.today} />}
-        </Field>
-        {refusal && <RefusalAlert error={refusal} />}
-        <FormBar
-          formId={FORM_ID}
-          needsNetwork
-          inactive={!form.formState.isDirty}
-          pending={form.formState.isSubmitting}
-          confirmName={t("form.saveName")}
-        >
-          {t("form.save")}
-        </FormBar>
+      <FormRoot ref={root} id={FORM_ID} aria-label={t("form.title")} onSubmit={submit}>
+        <Stack>
+          <Field control={form.control} name="value" label={t("form.value")}>
+            {(field) => (
+              <Input
+                {...field}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={t("form.placeholder")}
+              />
+            )}
+          </Field>
+          <Field control={form.control} name="date" label={t("form.date")}>
+            {(field) => <DateField {...field} max={props.today} />}
+          </Field>
+          {refusal && <RefusalAlert error={refusal} />}
+          <FormBar
+            formId={FORM_ID}
+            needsNetwork
+            inactive={!form.formState.isDirty}
+            pending={form.formState.isSubmitting}
+            confirmName={t("form.saveName")}
+          >
+            {t("form.save")}
+          </FormBar>
+        </Stack>
       </FormRoot>
     </Form>
   );

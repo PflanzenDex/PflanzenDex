@@ -11,7 +11,7 @@ The app shows users what changed. A feature or a fix that users never hear about
 
 ## How it is measured
 
-Number of pull requests with the type `feat` or `fix` in the title that add no new fragment file in `app/packages/web/src/news/unreleased/` with a non-empty `line` and carry no `[skip-changelog]` in title or body. Target: 0.
+Number of pull requests with the type `feat` or `fix` in the title that add no new fragment file in `app/packages/web/src/news/unreleased/` with a non-empty `title` and `line` and carry no `[skip-changelog]` in title or body. Target: 0.
 
 ## Checked by
 

@@ -1,5 +1,7 @@
 import { useId, useState, type MutableRefObject } from "react";
 import type { ControllerRenderProps, Control } from "react-hook-form";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormField, FormItem, FormMessage } from "@/shared/ui/form";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Select } from "@/shared/ui/select";
@@ -44,8 +46,8 @@ function shownPlants(
 
 /**
  * The search field on its own full-width line at the top, the location filter below it as a labelled field (US-QS-32,
- * issue 1960). "Standort unbekannt" appears only when some plant has none. Below 480 px both stack at full width, so
- * "Alle Standorte" is never cut; from 480 px they share one row.
+ * issue 1960). "Standort unbekannt" appears only when some plant has none. In a narrow box both stack at full width, so
+ * "Alle Standorte" is never cut; from the width of two form fields they share one row (`Columns`).
  */
 function PickFilters(props: {
   specimens: readonly TreatableSpecimen[];
@@ -61,9 +63,8 @@ function PickFilters(props: {
     (a, b) => a.localeCompare(b, "de"),
   );
   return (
-    // Below 480 px both stack at full width; from 480 px the search and the location share one row (issue 1960).
-    <div className="flex min-w-0 flex-col gap-3 min-[480px]:flex-row min-[480px]:items-end">
-      <div className="flex min-w-0 flex-col gap-1 min-[480px]:flex-1">
+    <Columns kind="fields">
+      <Stack dense>
         <Label htmlFor={searchId}>{ui("pick.search")}</Label>
         <SearchInput
           id={searchId}
@@ -74,8 +75,8 @@ function PickFilters(props: {
           onClear={() => props.onQuery("")}
           className="w-full"
         />
-      </div>
-      <div className="flex min-w-0 flex-col gap-1 min-[480px]:w-44 min-[480px]:shrink-0">
+      </Stack>
+      <Stack dense>
         <Label htmlFor={placeId}>{ui("pick.place")}</Label>
         <Select id={placeId} value={place} onChange={(e) => props.onPlace(e.target.value)}>
           <option value="">{ui("pick.allPlaces")}</option>
@@ -88,8 +89,8 @@ function PickFilters(props: {
             <option value={UNKNOWN_PLACE}>{ui("pick.unknownPlace")}</option>
           )}
         </Select>
-      </div>
-    </div>
+      </Stack>
+    </Columns>
   );
 }
 

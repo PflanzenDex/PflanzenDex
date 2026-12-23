@@ -1,4 +1,7 @@
 import type { TreatmentListRow } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { RoundCheck, RoundCheckDone } from "@/shared/ui/round-check";
 import { SwipeRow } from "@/shared/patterns/elements/swipe-row/swipe-row";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
@@ -33,26 +36,28 @@ export interface HeldRowState {
 function Details(props: { row: TreatmentListRow; Name: "h4" }) {
   const { row, Name } = props;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <Name className="text-base font-semibold">{row.specimenName}</Name>
-      <p className="text-sm text-muted-foreground">
-        {metaParts(
-          <>
-            {row.reason} · {row.agent ?? ui("noAgent")}
-          </>,
-        )}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <p
-          className={cn(
-            "w-fit rounded-control px-2.5 py-0.5 text-label font-semibold",
-            CHIP.has(row.status.kind) && ATTENTION_CLASSES,
+    <div className="min-w-0 flex-1">
+      <TextPair>
+        <Name className="text-base font-semibold">{row.specimenName}</Name>
+        <p className="text-sm text-muted-foreground">
+          {metaParts(
+            <>
+              {row.reason} · {row.agent ?? ui("noAgent")}
+            </>,
           )}
-        >
-          {overdueChip(row.status.text) ?? keepTogether(row.status.text)}
         </p>
-        <p className="text-sm tabular-nums text-muted-foreground">{dateText(row.dueAt)}</p>
-      </div>
+        <MetaLine>
+          <p
+            className={cn(
+              "w-fit rounded-control px-2.5 py-0.5 text-label font-semibold",
+              CHIP.has(row.status.kind) && ATTENTION_CLASSES,
+            )}
+          >
+            {overdueChip(row.status.text) ?? keepTogether(row.status.text)}
+          </p>
+          <p className="text-sm tabular-nums text-muted-foreground">{dateText(row.dueAt)}</p>
+        </MetaLine>
+      </TextPair>
     </div>
   );
 }
@@ -77,32 +82,36 @@ export function Row(props: {
   return (
     <SwipeRow
       className="rounded-card shadow-elevation-1"
-      rowClassName="flex min-w-0 flex-wrap items-center gap-2 rounded-card bg-card p-2 text-card-foreground [overflow-wrap:anywhere]"
+      rowClassName="min-w-0 rounded-card bg-card p-2 text-card-foreground [overflow-wrap:anywhere]"
       disabled={props.running || held !== undefined}
       onSwipe={done}
     >
-      <div className="flex min-w-0 grow basis-52 items-center gap-2">
-        {held ? (
-          <RoundCheckDone />
-        ) : (
-          <RoundCheck
-            busy={props.running}
-            aria-label={ui("checkLabel", { reason: row.reason, name: row.specimenName })}
-            onClick={done}
-          />
-        )}
-        <Details row={row} Name={Name} />
-      </div>
-      {held && (
-        <div className={ROW_ACTION}>
-          <UndoRow
-            result={held.result}
-            subject={held.subject}
-            busy={held.busy}
-            onUndo={held.onUndo}
-          />
+      <ControlRow>
+        <div className="min-w-0 grow basis-52">
+          <ControlRow nowrap>
+            {held ? (
+              <RoundCheckDone />
+            ) : (
+              <RoundCheck
+                busy={props.running}
+                aria-label={ui("checkLabel", { reason: row.reason, name: row.specimenName })}
+                onClick={done}
+              />
+            )}
+            <Details row={row} Name={Name} />
+          </ControlRow>
         </div>
-      )}
+        {held && (
+          <div className={ROW_ACTION}>
+            <UndoRow
+              result={held.result}
+              subject={held.subject}
+              busy={held.busy}
+              onUndo={held.onUndo}
+            />
+          </div>
+        )}
+      </ControlRow>
     </SwipeRow>
   );
 }

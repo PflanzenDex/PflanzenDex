@@ -1,3 +1,4 @@
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
@@ -10,10 +11,12 @@ import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-ro
 export function PlantGrowthPageSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-4">
-        <Skeleton className="h-5 w-3/4" />
-        <Skeleton className="h-44 w-full max-w-xl rounded-lg" />
-        <ObjectRowsSkeleton rows={2} />
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack>
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-44 w-full max-w-xl rounded-lg" />
+          <ObjectRowsSkeleton rows={2} />
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

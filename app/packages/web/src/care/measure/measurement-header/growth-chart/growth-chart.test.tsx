@@ -300,7 +300,8 @@ describe("US-QS-15 SG-CHART-01 issue 2707 the chart has a compact layout when it
     /** The box that holds the plot and the newest value: they share one place in the compact layout. */
     plotArea: marker(0).parentElement?.parentElement,
     newest: part("[data-newest]")?.parentElement,
-    time: part("[data-time='first']")?.parentElement,
+    // The box that takes the place of the dates in the grid holds the row of the two dates.
+    time: part("[data-time='first']")?.parentElement?.parentElement,
   });
 
   it("US-QS-15 SG-CHART-01 the box of the chart is a container, and its breakpoints are in rem: they follow the text size", () => {

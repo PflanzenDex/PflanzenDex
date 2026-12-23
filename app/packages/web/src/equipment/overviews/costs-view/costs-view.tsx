@@ -6,6 +6,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
 import { ITEMS_LAYER } from "../../equipment-page/equipment-screen/tiles/equipment-tiles/equipment-tiles";
 import { TYPE_LABELS } from "../../labels";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -53,34 +55,38 @@ export function CostsView(props: { items: readonly EquipmentRow[] }) {
   const view = equipmentCosts(props.items);
   if (props.items.length === 0) return null;
   return (
-    <section aria-labelledby="equipment-costs-title" className="flex min-w-0 flex-col gap-3">
-      <h2 id="equipment-costs-title" className="sr-only">
-        {t("costs.title")}
-      </h2>
-      <p className="m-0">
-        <span className="text-xl font-semibold">{euro(view.total.sumEur)}</span>{" "}
-        <span className="text-muted-foreground">{view.coverage}</span>
-      </p>
-      <ScrollEntries
-        items={view.byType}
-        pageSize={COSTS_PER_PAGE}
-        label={t("costs.list")}
-        getKey={(l) => l.type}
-        listClassName="gap-0"
-        renderItem={(l) => (
-          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 border-b border-border py-2">
-            <span className="font-semibold">{TYPE_LABELS[l.type]}</span>
-            <span>{euro(l.sumEur)}</span>
-            {l.missing > 0 ? (
-              <span className="w-full text-sm text-muted-foreground">
-                {t("costs.missing", { missing: l.missing, count: l.count })}
-              </span>
-            ) : null}
-          </div>
-        )}
-      />
-      {view.total.missing > 0 ? <Unpriced missing={view.total.missing} /> : null}
-      <p className="m-0 text-sm text-muted-foreground">{view.note}</p>
+    <section aria-labelledby="equipment-costs-title" className="min-w-0">
+      <Stack>
+        <h2 id="equipment-costs-title" className="sr-only">
+          {t("costs.title")}
+        </h2>
+        <p className="m-0">
+          <span className="text-xl font-semibold">{euro(view.total.sumEur)}</span>{" "}
+          <span className="text-muted-foreground">{view.coverage}</span>
+        </p>
+        <ScrollEntries
+          items={view.byType}
+          pageSize={COSTS_PER_PAGE}
+          label={t("costs.list")}
+          getKey={(l) => l.type}
+          listClassName="gap-0"
+          renderItem={(l) => (
+            <div className="min-w-0 border-b border-border py-2">
+              <MetaLine justify="split" align="baseline">
+                <span className="font-semibold">{TYPE_LABELS[l.type]}</span>
+                <span>{euro(l.sumEur)}</span>
+                {l.missing > 0 ? (
+                  <span className="w-full text-sm text-muted-foreground">
+                    {t("costs.missing", { missing: l.missing, count: l.count })}
+                  </span>
+                ) : null}
+              </MetaLine>
+            </div>
+          )}
+        />
+        {view.total.missing > 0 ? <Unpriced missing={view.total.missing} /> : null}
+        <p className="m-0 text-sm text-muted-foreground">{view.note}</p>
+      </Stack>
     </section>
   );
 }

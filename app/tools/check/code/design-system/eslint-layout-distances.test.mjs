@@ -48,8 +48,9 @@ describe("US-QS-15 layout/no-hand-set-distance (issue 3121)", () => {
 
   it("names every part an agent can take instead", () => {
     const { distance } = plugin.rules["no-hand-set-distance"].meta.messages;
-    const parts = "PageSections Section Stack ControlRow TextPair GroupedList".split(" ");
-    for (const part of parts) assert.ok(distance.includes(part), part);
+    const parts =
+      "PageSections Section Stack ControlRow TextPair MetaLine Columns GroupedList layout-parts.md";
+    for (const part of parts.split(" ")) assert.ok(distance.includes(part), part);
     assert.deepEqual(handSetDistances("flex gap-2"), ["gap-2"]);
   });
 

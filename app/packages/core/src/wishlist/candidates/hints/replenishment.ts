@@ -2,7 +2,7 @@
 // zones 2 to 4, never stored (P-01). Wishes without a zone 2 to 4 count towards no zone (FR-WUN-03).
 import type { Replenishment, ZoneStock } from "../types";
 import type { WishRow } from "../../types";
-import { FIRST_ADULT_ZONE, zoneLabel } from "../../../light";
+import { FIRST_ADULT_ZONE, zoneLabel, zoneNameAfterZone } from "../../../light";
 
 /**
  * Default of open candidates every zone 2 to 4 should have at least. Assumption, decided by the PO: 2. The account can
@@ -47,6 +47,6 @@ export function replenishment(
     nextAction:
       low.length === 0
         ? null
-        : `Erfasse einen Wunsch mit Ziel-Zone ${low.map((l) => zoneLabel(l.name)).join(" oder ")} (Formular „Wunsch erfassen“).`,
+        : `Erfasse einen Wunsch mit Ziel-Zone ${low.map((l) => zoneNameAfterZone(l.name)).join(" oder ")} (Formular „Wunsch erfassen“).`,
   };
 }

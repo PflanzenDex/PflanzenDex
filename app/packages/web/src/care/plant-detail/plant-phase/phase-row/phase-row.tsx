@@ -1,4 +1,7 @@
 import { phaseStatus, type LightLocation, type PhasesRow } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
@@ -35,7 +38,7 @@ function PlaceLine(props: { row: PhasesRow; locations: readonly LightLocation[] 
   const target = list("targetPlace", { place: locationText(locations, row.targetLocationId) });
   if (status === "location_missing") return <span className="block">{target}</span>;
   return (
-    <span className="mt-1 block">
+    <span className="block">
       <Badge variant="warning" className="whitespace-normal">
         {target}
       </Badge>
@@ -59,20 +62,20 @@ export function PhaseRow(props: {
   const canSwitch = props.onConfirm !== undefined && needsSwitch(row);
   const locate = phaseStatus(row) === "location_missing" && row.targetLocationId === null;
   return (
-    <div className="grid gap-2">
+    <Stack dense>
       <GroupedList>
         <GroupedRow
           title={PHASE_TEXT[row.phase]}
           meta={
-            <>
+            <TextPair as="span">
               <span className="block">{changeText(row)}</span>
               <PlaceLine row={row} locations={locations} />
-            </>
+            </TextPair>
           }
         />
       </GroupedList>
       {canSwitch ? (
-        <div className="flex flex-wrap gap-2">
+        <ControlRow>
           <Button
             type="button"
             variant="tinted"
@@ -82,13 +85,13 @@ export function PhaseRow(props: {
           >
             {list("switch")}
           </Button>
-        </div>
+        </ControlRow>
       ) : null}
       {locate ? (
-        <div className="flex flex-wrap gap-2">
+        <ControlRow>
           <LocateAction row={row} opens={false} />
-        </div>
+        </ControlRow>
       ) : null}
-    </div>
+    </Stack>
   );
 }

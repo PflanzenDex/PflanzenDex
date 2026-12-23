@@ -39,7 +39,8 @@ describe("US-QS-18 · US-BEH-02 an open treatment in the care part of a plant ha
     const check = screen.getByRole("button", { name: "Neem bei Aloe als erledigt abhaken" });
     expect(check.textContent).toBe("");
     expect((check.getAttribute("class") ?? "").split(" ")).toContain("size-11");
-    expect(swipeRow().firstElementChild).toBe(check);
+    // The row holds one line (`ControlRow`); the check leads it.
+    expect(swipeRow().firstElementChild?.firstElementChild).toBe(check);
     expect(screen.queryByText("Abhaken")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });

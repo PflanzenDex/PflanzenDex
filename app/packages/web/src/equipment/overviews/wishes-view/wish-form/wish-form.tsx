@@ -19,6 +19,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { TYPE_LABELS } from "../../../labels";
 import { EMPTY_WISH, toWishInput, wishSchema, type WishFields } from "../../../schemas";
 import table from "../../../equipment.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { EquipmentWishInput } from "../wishes-api";
 
 const ui = texts(table);
@@ -86,37 +87,35 @@ export function WishForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot
-        onSubmit={submit}
-        className="flex max-w-xl flex-col gap-3"
-        aria-label={ui("wishes.create")}
-      >
-        <TypeField control={form.control} />
-        {TEXTS.map((t) => (
-          <FormField
-            key={t.name}
-            control={form.control}
-            name={t.name}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel optional={t.optional}>{t.label}</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    autoComplete="off"
-                    suffix={t.suffix}
-                    {...(t.max ? { maxLength: t.max } : {})}
-                    {...(t.decimal ? { inputMode: "decimal" as const } : {})}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        ))}
-        <Button type="submit" size="touch" disabled={props.busy || form.formState.isSubmitting}>
-          {ui("wishes.save")}
-        </Button>
+      <FormRoot onSubmit={submit} className="max-w-xl" aria-label={ui("wishes.create")}>
+        <Stack>
+          <TypeField control={form.control} />
+          {TEXTS.map((t) => (
+            <FormField
+              key={t.name}
+              control={form.control}
+              name={t.name}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel optional={t.optional}>{t.label}</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      autoComplete="off"
+                      suffix={t.suffix}
+                      {...(t.max ? { maxLength: t.max } : {})}
+                      {...(t.decimal ? { inputMode: "decimal" as const } : {})}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ))}
+          <Button type="submit" size="touch" disabled={props.busy || form.formState.isSubmitting}>
+            {ui("wishes.save")}
+          </Button>
+        </Stack>
       </FormRoot>
     </Form>
   );

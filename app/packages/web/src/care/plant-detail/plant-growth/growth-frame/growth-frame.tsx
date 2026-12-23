@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { GrowthTrend } from "@pflanzendex/core";
 import { NBSP, texts } from "@/shared/lib/text-rules/texts";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { growthLines } from "../../../measure/measurement-header/growth-text/growth-text";
 import table from "../plant-growth.de.json";
 
@@ -16,16 +17,18 @@ export function GrowthLines({ growth }: { growth: GrowthTrend }) {
   const known = lines.reason === null;
   return (
     // One line (US-QS-23); it wraps only when the trend sentence needs more room, and the reason of an unknown growth takes its own line.
-    <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
-      <span>{t("rate", { rate: lines.rate })}</span>
-      {lines.reason !== null && <span className="basis-full">{lines.reason}</span>}
-      {/* The dot sticks to the trend (US-QS-32): a line never ends with " ·" and the trend starts the next line. */}
-      {lines.trend !== null && (
-        <span>
-          {known && <span aria-hidden="true">·{NBSP}</span>}
-          {known ? t("trend", { trend: lines.trend }) : lines.trend}
-        </span>
-      )}
+    <p className="text-sm text-muted-foreground">
+      <MetaLine as="span">
+        <span>{t("rate", { rate: lines.rate })}</span>
+        {lines.reason !== null && <span className="basis-full">{lines.reason}</span>}
+        {/* The dot sticks to the trend (US-QS-32): a line never ends with " ·" and the trend starts the next line. */}
+        {lines.trend !== null && (
+          <span>
+            {known && <span aria-hidden="true">·{NBSP}</span>}
+            {known ? t("trend", { trend: lines.trend }) : lines.trend}
+          </span>
+        )}
+      </MetaLine>
     </p>
   );
 }

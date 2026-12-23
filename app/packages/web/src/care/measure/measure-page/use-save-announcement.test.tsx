@@ -262,6 +262,6 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     await settle();
     // The read after the photo is on its way: the answered growth does not leave and come back.
     expect(norm(line.textContent ?? "")).toContain("3 cm seit 01.09.2026");
-    expect(line.children).toHaveLength(2);
+    expect(line.firstElementChild?.children).toHaveLength(2);
   });
 });

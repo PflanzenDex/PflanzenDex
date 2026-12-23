@@ -5,6 +5,8 @@ import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-c
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../../swap.de.json";
 import { MatchCard } from "../match-card/match-card";
 import { AnswerLists } from "./answer-lists/answer-lists";
@@ -52,18 +54,18 @@ interface CurrentProps {
 function Current(props: CurrentProps) {
   const { s, c } = props;
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <Stack dense fill>
       {props.note}
       {/* The row is as high as the 44 px target of the info button (SG-TOUCH-01), with no negative margin: the whole target and its
           4 px focus ring stand inside the frame, 4 px clear of the counter text (gap-2) and 4 px clear of the card (the column's
           gap-2). The 24 px of the taller row come from the card and the list region below it; the column gap, 4 px less than
           before at its three gaps, gives 12 of them back (US-QS-15, issue 2611). */}
-      <div className="flex items-center justify-center gap-2">
+      <ControlRow nowrap justify="center">
         <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
           {t("deck.counter", { pos: s.pos + 1, total: s.round.length })}
         </p>
         <DeckHelp />
-      </div>
+      </ControlRow>
       {/* A notice with no way back ("Schon angefragt: …") stands above the card; the one of "Ablehnen" or "Später" lies over it. */}
       {s.notice !== null && !hasAnswerUndo(s) && (
         <p role="status" className="m-0 text-center text-sm">
@@ -111,7 +113,7 @@ function Current(props: CurrentProps) {
           ) : null
         }
       />
-    </div>
+    </Stack>
   );
 }
 

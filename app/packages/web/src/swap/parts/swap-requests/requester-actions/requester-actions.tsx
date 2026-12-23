@@ -3,6 +3,8 @@ import { OFFER_MODE_SWAP, type SwapSide } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { Response } from "../../../../shared/data";
 import {
   COUNTER_CHOICES_KEY,
@@ -89,8 +91,8 @@ export function RequesterActions(props: {
   const change = counter !== undefined && s.status === "requested" && s.mode === OFFER_MODE_SWAP;
   const editing = change && open;
   return (
-    <div className="mt-1 grid gap-2">
-      <div className="flex flex-wrap gap-2">
+    <Stack dense>
+      <ControlRow>
         {change && (
           <Button
             ref={opener}
@@ -117,10 +119,10 @@ export function RequesterActions(props: {
             {t("swap.withdraw")}
           </Button>
         )}
-      </div>
+      </ControlRow>
       {editing && (
         <CounterChange s={s} counter={counter} busy={props.busy} onClose={() => setOpen(false)} />
       )}
-    </div>
+    </Stack>
   );
 }

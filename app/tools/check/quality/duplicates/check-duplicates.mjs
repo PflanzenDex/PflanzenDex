@@ -5,11 +5,14 @@
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { isEntryPoint } from "../../shared/entry-point.mjs";
+import { FALLOW_CONFIG } from "../check-crap.mjs";
 
 export function fallowArgs(limits, extra = []) {
   return [
     "fallow",
     "dupes",
+    "--config",
+    FALLOW_CONFIG,
     "--min-occurrences",
     String(limits.minOccurrences),
     "--min-tokens",

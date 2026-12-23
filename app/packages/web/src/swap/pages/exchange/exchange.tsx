@@ -21,6 +21,8 @@ import { OfferForm } from "../../parts/offer-form/offer-form";
 import { OfferList } from "../../parts/offer-list/offer-list";
 import { ExchangeSkeleton } from "./exchange.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 
 const t = texts(table);
@@ -77,15 +79,15 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
   const [part, choose] = usePart();
   return (
     // The part's list takes the free height of the page, page by page (US-QS-20, issue 1157).
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <Stack dense fill>
+      <ControlRow>
         <SegmentedControl
           label={t("exchange.parts")}
           options={PART_VALUES.map((value) => ({ value, label: t(`exchange.part.${value}`) }))}
           value={part}
           onChange={choose}
         />
-      </div>
+      </ControlRow>
       {part === "mine" && (
         <OfferList
           offers={props.data.offers}
@@ -108,7 +110,7 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
           }}
         />
       </LayerSheet>
-    </div>
+    </Stack>
   );
 }
 

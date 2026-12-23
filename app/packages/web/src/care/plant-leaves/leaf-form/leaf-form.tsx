@@ -2,6 +2,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Control } from "react-hook-form";
 import { LEAF_LIMITS } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { Field } from "@/shared/ui/field";
@@ -59,24 +60,21 @@ export function LeafForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot
-        id={FORM_ID}
-        aria-label={t("form.title")}
-        onSubmit={submit}
-        className="flex flex-col gap-3"
-      >
-        <Fields control={form.control} today={props.today} />
-        <p className="text-sm text-muted-foreground">{t("form.hint")}</p>
-        {refusal && <RefusalAlert error={refusal} />}
-        <Button
-          type="submit"
-          size="touch"
-          className="w-full"
-          disabled={form.formState.isSubmitting}
-          needsNetwork
-        >
-          {t("form.save")}
-        </Button>
+      <FormRoot id={FORM_ID} aria-label={t("form.title")} onSubmit={submit}>
+        <Stack>
+          <Fields control={form.control} today={props.today} />
+          <p className="text-sm text-muted-foreground">{t("form.hint")}</p>
+          {refusal && <RefusalAlert error={refusal} />}
+          <Button
+            type="submit"
+            size="touch"
+            className="w-full"
+            disabled={form.formState.isSubmitting}
+            needsNetwork
+          >
+            {t("form.save")}
+          </Button>
+        </Stack>
       </FormRoot>
     </Form>
   );

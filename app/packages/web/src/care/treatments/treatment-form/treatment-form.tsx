@@ -1,6 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useWatch, type Control } from "react-hook-form";
 import { localToday, TREATMENT_LIMITS } from "@pflanzendex/core";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Form, FormField, FormItem, FormRoot, useFieldForm } from "@/shared/ui/form";
@@ -90,7 +92,7 @@ export function CourseFields({ control }: { control: Control<TreatmentFields> })
         )}
       />
       {isCourse && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Columns kind="fields">
           <Field control={control} name="count" label={ui("countLabel")}>
             {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
           </Field>
@@ -102,7 +104,7 @@ export function CourseFields({ control }: { control: Control<TreatmentFields> })
           >
             {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
           </Field>
-        </div>
+        </Columns>
       )}
     </>
   );
@@ -134,21 +136,23 @@ export function TreatmentForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot
-        aria-label={ui("formLabel")}
-        onSubmit={submit}
-        className="flex max-w-xl flex-col gap-4"
-      >
-        <BasicFields control={form.control} specimens={props.specimens} focusRef={props.focusRef} />
-        <CourseFields control={form.control} />
-        <Button
-          type="submit"
-          size="touch"
-          disabled={props.running || form.formState.isSubmitting}
-          needsNetwork
-        >
-          {isCourse ? ui("submitCourse") : ui("submit")}
-        </Button>
+      <FormRoot aria-label={ui("formLabel")} onSubmit={submit} className="max-w-xl">
+        <Stack>
+          <BasicFields
+            control={form.control}
+            specimens={props.specimens}
+            focusRef={props.focusRef}
+          />
+          <CourseFields control={form.control} />
+          <Button
+            type="submit"
+            size="touch"
+            disabled={props.running || form.formState.isSubmitting}
+            needsNetwork
+          >
+            {isCourse ? ui("submitCourse") : ui("submit")}
+          </Button>
+        </Stack>
       </FormRoot>
     </Form>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { MEDIA_LIMITS } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormBar } from "@/shared/ui/form-bar";
 import { FileField } from "@/shared/ui/input.file-field";
 import { Label } from "@/shared/ui/label";
@@ -62,7 +63,7 @@ export function PhotoInput(props: {
     return () => observer.disconnect();
   }, [start, onStarted]);
   return (
-    <div className="flex flex-col gap-1.5">
+    <Stack dense>
       <Label id={labelId} htmlFor={id}>
         {t("photo.label")}
       </Label>
@@ -83,7 +84,7 @@ export function PhotoInput(props: {
           {props.problem}
         </p>
       )}
-    </div>
+    </Stack>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { MeasurementRow, MeasurementView } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { todayLocal } from "../../../shared/data";
 import { HistoryLink } from "../measure-page/history-link/history-link";
 import { MeasurementHeader } from "./measurement-header";
@@ -49,23 +50,25 @@ function viewOf(status: Status, value: number, state: State): MeasurementView {
  */
 export function FactLineCases() {
   return (
-    <div className="flex flex-col gap-4 p-4">
-      {STATUSES.flatMap((status) =>
-        VALUES.flatMap((value) =>
-          STATES.map((state) => (
-            <section
-              key={`${status}-${value}-${state}`}
-              data-fact-line={`${status} ${value} ${state}`}
-              className="w-82"
-            >
-              <MeasurementHeader
-                view={viewOf(status, value, state)}
-                action={<HistoryLink specimenId="s1" />}
-              />
-            </section>
-          )),
-        ),
-      )}
+    <div className="p-4">
+      <Stack>
+        {STATUSES.flatMap((status) =>
+          VALUES.flatMap((value) =>
+            STATES.map((state) => (
+              <section
+                key={`${status}-${value}-${state}`}
+                data-fact-line={`${status} ${value} ${state}`}
+                className="w-82"
+              >
+                <MeasurementHeader
+                  view={viewOf(status, value, state)}
+                  action={<HistoryLink specimenId="s1" />}
+                />
+              </section>
+            )),
+          ),
+        )}
+      </Stack>
     </div>
   );
 }

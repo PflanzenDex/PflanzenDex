@@ -113,9 +113,11 @@ describe("US-QS-32 · issue 2940 · the fact line of the measure sheet has one s
   });
 
   it("US-QS-32 issue 2940 the label line stands over the value line and neither wraps beside the other", () => {
-    const { dl } = fact(view("cutting", row(1234.5, OLD)));
-    expect(dl.className).toContain("flex-col");
-    expect(dl.className).not.toContain("flex-wrap");
+    const { dt, dd } = fact(view("cutting", row(1234.5, OLD)));
+    const box = dt.parentElement;
+    expect(dd.parentElement).toBe(box);
+    expect(box?.className).toContain("flex-col");
+    expect(box?.className).not.toContain("flex-wrap");
   });
 
   it("US-QS-32 the value is not cut off: no truncate and no nowrap on the value line", () => {
@@ -141,7 +143,8 @@ describe("US-QS-32 · issue 3035 · the growth line has a fixed place beside the
         action={<a href="/verlauf">Verlauf ansehen</a>}
       />,
     );
-    const line = container.querySelector("[data-slot='history-line']");
+    // The row of the link line is the one box in the slot.
+    const line = container.querySelector("[data-slot='history-line']")?.firstElementChild;
     if (!line) throw new Error("the link line is missing");
     return { container, line };
   };

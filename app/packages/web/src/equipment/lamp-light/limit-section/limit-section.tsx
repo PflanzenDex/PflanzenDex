@@ -4,6 +4,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import table from "../../equipment.de.json";
 import { LimitForm } from "../limit-form/limit-form";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 
 const t = texts(table);
 
@@ -23,13 +24,15 @@ export function LimitSection(props: {
         <details>
           <DisclosureSummary className="rounded-none px-4 py-3 text-base focus-visible:ring-inset">
             {/* The text wraps in its own block, so the chevron keeps the first line at 200 % text (SG-ICON-01). */}
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-              <span>{t("check.limit")}</span>
-              <span className="text-muted-foreground tabular-nums">
-                {props.limit === null
-                  ? t("check.limitNone")
-                  : t("check.limitValue", { limit: props.limit })}
-              </span>
+            <span className="min-w-0 flex-1">
+              <MetaLine as="span" justify="split" align="baseline">
+                <span>{t("check.limit")}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {props.limit === null
+                    ? t("check.limitNone")
+                    : t("check.limitValue", { limit: props.limit })}
+                </span>
+              </MetaLine>
             </span>
           </DisclosureSummary>
           <div className="px-4 pb-3">

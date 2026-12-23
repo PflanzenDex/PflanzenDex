@@ -161,9 +161,7 @@ describe("US-EQU-01 equipment page", () => {
         expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
       );
     expect(plain(parts[0]?.parentElement?.textContent)).toBe("Ausgemustert · Lampe");
-    expect(parts[0]?.parentElement?.parentElement?.className.split(" ")).toContain(
-      "text-muted-foreground",
-    );
+    expect(parts[0]?.closest("p")?.className.split(" ")).toContain("text-muted-foreground");
   });
 
   it("US-QS-32 'Gekauft am' shows the date as TT.MM.JJJJ, never the stored form", async () => {
@@ -979,7 +977,7 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
     const facts = card.querySelector("dl") as HTMLElement;
     expect(facts.className.split(" ")).toContain("grid-cols-1");
     expect(facts.className).toContain("@min-[24rem]:grid-cols-[auto_minmax(0,1fr)]");
-    expect(facts.parentElement?.className.split(" ")).toContain("@container");
+    expect(facts.closest('[class~="@container"]')).not.toBeNull();
   });
 
   it("US-QS-32 a lamp's watts group the thousands the German way: 1.500 W, with no break before the unit", async () => {
@@ -1126,7 +1124,8 @@ describe("US-QS-32 · DS-52 the placeholder of the equipment has the shape of th
   it("US-QS-32 · DS-52 one block of the default button (44 px, the full width) and the six parts; no help line", () => {
     const { container } = render(<EquipmentPageSkeleton label="Geräte werden geladen …" />);
     const status = container.querySelector("[role=status]") as HTMLElement;
-    const blocks = Array.from(status.children).filter((el) => el.tagName === "DIV");
+    const column = status.querySelector(":scope > div") as HTMLElement;
+    const blocks = Array.from(column.children).filter((el) => el.tagName === "DIV");
     // The one block is the button of the page (Body: "Gerät erfassen", min-h 44 px, the column width); the list follows it.
     expect(blocks).toHaveLength(1);
     const button = blocks[0] as HTMLElement;

@@ -1,7 +1,8 @@
 // Tests of issue 2893 (US-QG-07). First: a fresh worktree cut from an older dev (dev moved after the claim) is verified when every
 // gate file equals its blob in the merge base of HEAD and origin/dev. A dirty gate file or a gate change of the branch still blocks.
 // Second: `git merge origin/dev` in a linked worktree passes the Bash guard, also for a subagent, and so does
-// `git merge --ff-only origin/dev` in the main checkout on dev (issue 3095); any other merge keeps the old answer.
+// `git merge --ff-only origin/dev` in the main checkout on dev (issue 3095) and, from any folder,
+// `cd <linked worktree> && git merge --no-edit origin/dev` (issue 3150); any other merge keeps the old answer.
 // Real git and temporary repositories for the first part, pure functions for the second.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -139,6 +140,45 @@ test("US-QG-07, issue 2893: every other merge keeps the old answer (a subagent i
   ])
     assert.equal(verdict(command, cwd)?.decision, "deny", command);
   assert.equal(verdict("git merge origin/main", "/repo/.worktrees/x", false)?.decision, "ask");
+});
+
+// Issue 3150: the shell of a subagent starts each call in the main checkout, so the merge comes with the `cd` in one command.
+const INTO = "git merge --no-edit origin/dev";
+
+test("US-QG-07, issue 3150: a subagent merges origin/dev into a linked worktree from the main checkout", () => {
+  for (const cwd of ["/repo", "/repo/app", "/elsewhere", "/repo/.worktrees/x"])
+    assert.equal(verdict(`cd /repo/.worktrees/x && ${INTO}`, cwd), null, cwd);
+});
+
+test("US-QG-07, issue 3150: every other cd and merge from the main checkout keeps the old answer", () => {
+  for (const command of [
+    `cd /repo && ${INTO}`,
+    `cd /repo/.worktrees/y && ${INTO}`, // no worktree of this repository
+    `cd /repo/.worktrees/x/.. && ${INTO}`,
+    `cd .worktrees/x && ${INTO}`,
+    `cd $DIR && ${INTO}`,
+    `cd /repo/.worktrees/* && ${INTO}`,
+    `cd /repo/.worktrees/x; ${INTO}`, // the merge would run in the main checkout after a cd that fails
+    `cd /repo/.worktrees/x || ${INTO}`,
+    `cd /repo/.worktrees/x\n${INTO}`,
+    "cd /repo/.worktrees/x && git merge --no-edit origin/main",
+    "cd /repo/.worktrees/x && git merge --no-edit fix/other",
+    "cd /repo/.worktrees/x && git merge -s ours --no-edit origin/dev",
+    `cd /repo/.worktrees/x && ${INTO} fix/other`,
+    `cd /repo/.worktrees/x && cd /repo && ${INTO}`,
+    `cd /repo/.worktrees/x && ${INTO} && git checkout origin/main -- .`,
+    `git switch fix/other && cd /repo/.worktrees/x && ${INTO}`,
+  ])
+    assert.equal(verdict(command, "/repo")?.decision, "deny", command);
+});
+
+test("US-QG-07, issue 3150: the hook knows the linked worktrees of the repository", (t) => {
+  const root = repo(t);
+  baseline(root);
+  const folder = claimedThenDevMoves(root, "d");
+  const merge = (into) => call(root, `cd ${into} && ${INTO}`, { agent_id: "lead-1" });
+  assert.equal(merge(folder), null, "the linked worktree");
+  assert.equal(merge(root)?.permissionDecision, "deny", "the main checkout");
 });
 
 // Issue 3095: a ticket lead brings the main checkout to the new dev after its merge. `mainOnDev` is the main checkout while the

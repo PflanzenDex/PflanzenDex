@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
 import { dateText, valueText } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import type { Plot } from "./chart-plot";
 import { PointButtons } from "./growth-chart.points";
 
@@ -161,15 +162,17 @@ export function PlotArea({ plot, onPick }: { plot: Plot; onPick?: PickReading | 
 export function TimeAxis({ first, last }: { first: MeasurementRow; last: MeasurementRow }) {
   const sameDay = first.date === last.date;
   return (
-    <div className="col-start-2 flex flex-wrap justify-between gap-x-2 @max-[14rem]:order-5 @max-[14rem]:basis-full">
-      <span data-time="first" className={sameDay ? "mx-auto" : ""}>
-        {dateText(first.date)}
-      </span>
-      {!sameDay && (
-        <span data-time="last" className="ml-auto">
-          {dateText(last.date)}
+    <div className="col-start-2 @max-[14rem]:order-5 @max-[14rem]:basis-full">
+      <MetaLine justify="split">
+        <span data-time="first" className={sameDay ? "mx-auto" : ""}>
+          {dateText(first.date)}
         </span>
-      )}
+        {!sameDay && (
+          <span data-time="last" className="ml-auto">
+            {dateText(last.date)}
+          </span>
+        )}
+      </MetaLine>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 /**
@@ -6,9 +7,9 @@ import { Skeleton } from "@/shared/ui/skeleton";
  */
 export function OpenTreatmentsSkeleton() {
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack dense>
       <Skeleton className="h-36 w-full" />
       <Skeleton className="h-36 w-full" />
-    </div>
+    </Stack>
   );
 }

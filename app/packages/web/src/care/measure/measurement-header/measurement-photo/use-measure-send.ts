@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import {
   appendKey,
+  describeConflict,
   entityKey,
   releaseRepeatKey,
   todayLocal,
@@ -15,7 +16,6 @@ import {
   type MeasurementInput,
 } from "../../../shared/api/measurements-api";
 import { measurementText } from "../../../shared/text";
-import { describeConflict } from "@/shared/data/write-action/conflict/describe-saved";
 import { useAfterSave } from "./use-after-save";
 
 /** The keeper's words for a measurement that a key conflict saved, e.g. "12 cm am 22.11.2026" (US-QS-03). */

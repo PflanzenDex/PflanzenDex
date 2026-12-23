@@ -1,0 +1,6 @@
+{
+  "title": "Zone steht im Satz nur einmal",
+  "line": "Ausrüstung: „Zone prüfen“ schreibt „Obergrenze der Zone 3“ jetzt nur einmal, nicht „Zone Zone 3“.",
+  "area": "Sammlung",
+  "kind": "fix"
+}

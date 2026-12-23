@@ -46,6 +46,10 @@ describe("US-WUN-02 warning before the list is empty", () => {
       ["z3", 1, "Zone 3 braucht Nachschub (1\u00a0offener Kandidat)."],
       ["z4", 0, "Zone 4 braucht Nachschub (0\u00a0offene Kandidaten)."],
     ]);
+    // The next action names the zones once: "Ziel-Zone 3 oder 4", never "Ziel-Zone Zone 3 oder Zone 4".
+    expect(r.nextAction).toBe(
+      "Erfasse einen Wunsch mit Ziel-Zone 3 oder 4 (Formular „Wunsch erfassen“).",
+    );
   });
 
   it("US-QS-32 the count and its word never break apart: a no-break space joins them in the warning", async () => {
