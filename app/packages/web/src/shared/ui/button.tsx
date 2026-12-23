@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { barShapeVariants } from "./button.bar-shape";
 import { NetworkReason, useNetworkGate } from "./button.network-gate";
 import table from "./button.de.json";
 
@@ -48,6 +49,7 @@ const buttonVariants = cva(
         row: "h-auto min-h-11 w-full justify-start gap-3 rounded-none px-4 py-3 text-left text-base font-normal",
       },
     },
+    compoundVariants: barShapeVariants,
     defaultVariants: { variant: "default", size: "default" },
   },
 );

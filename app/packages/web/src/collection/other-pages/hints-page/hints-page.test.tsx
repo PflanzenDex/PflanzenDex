@@ -84,6 +84,15 @@ describe("US-BES-08 page of the hints about incomplete specimens", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
+  it("US-QS-18 · issue 3080 with hints the number of plants is not asked", async () => {
+    const fetchFn = fakeServer(() => response(200, { hints: [noLocation] }));
+    render(<HintsPage api="http://api" token={token} onOpen={noop} />);
+    await screen.findByText(noLocation.text);
+    expect(fetchFn.mock.calls.map(([url]) => new URL(String(url)).pathname)).not.toContain(
+      "/specimens/count",
+    );
+  });
+
   it("US-BES-08 without sign-in the request to sign in comes and nothing is queried", async () => {
     const fetchFn = fakeServer(() => response(200, { hints: [] }));
     render(<HintsPage api="http://api" token={async () => undefined} onOpen={noop} />);

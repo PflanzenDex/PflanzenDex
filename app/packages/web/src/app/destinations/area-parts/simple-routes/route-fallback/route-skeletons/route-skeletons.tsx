@@ -45,7 +45,7 @@ export function FriendCollectionRouteSkeleton() {
         title={t("friendCollection.title")}
         back={{ label: t("friendCollection.back"), to: PATHS.friends }}
         action={
-          <div className="h-11 w-24 shrink-0">
+          <div className="h-11 w-24 shrink-0 page-bar:h-9">
             <DelayedSkeleton>
               <Skeleton className="h-full w-full rounded-control" />
             </DelayedSkeleton>
