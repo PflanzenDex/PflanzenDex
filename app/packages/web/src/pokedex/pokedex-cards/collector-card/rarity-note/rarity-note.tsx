@@ -59,21 +59,18 @@ function percentText(r: AppRarity): string {
 }
 
 /**
- * Rarity in PflanzenDex (US-POK-14): the share of the participating accounts that own the species, always with its
- * basis; unknown without participants (P-08). Information only, labelled "in PflanzenDex", never merged with the
- * rarity in nature.
+ * Rarity in PflanzenDex (US-POK-14): the share of the participating accounts that own the species, always with its basis
+ * and whom it counts. Below the minimum number of accounts the server sends none, and the card has no row (P-05).
+ * Information only, labelled "in PflanzenDex", never merged with the rarity in nature.
  */
-export function appRarityFact(r: AppRarity | null): CardFact {
-  const fact = { key: "app", label: ui("rarity.appLabel") };
-  if (r === null) return { ...fact, value: null };
-  const accounts = ui(r.participants === 1 ? "rarity.accounts.one" : "rarity.accounts.other");
+export function appRarityFact(r: AppRarity): CardFact {
   return {
-    ...fact,
+    key: "app",
+    label: ui("rarity.appLabel"),
     value: ui("rarity.app", {
       percent: percentText(r),
       owners: numberText(r.owners),
       participants: numberText(r.participants),
-      accounts,
     }),
   };
 }

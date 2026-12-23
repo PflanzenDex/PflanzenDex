@@ -39,7 +39,7 @@ function facts(c: Card): CardFact[] {
     },
     { key: "lightZone", label: t("lightZone.label"), value: lightZone },
     ...rarityFacts(c.natureRarity),
-    appRarityFact(c.appRarity),
+    ...(c.appRarity ? [appRarityFact(c.appRarity)] : []),
     ...(c.specimenCount > 1
       ? [{ key: "plants", label: t("specimens.label"), value: numberText(c.specimenCount) }]
       : []),

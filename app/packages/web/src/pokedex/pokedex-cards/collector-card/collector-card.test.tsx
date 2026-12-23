@@ -134,7 +134,7 @@ describe("US-POK-01 collector card", () => {
       card({
         specimenCount: 2,
         natureRarity: GBIF,
-        appRarity: { owners: 2, participants: 5, percent: 40 },
+        appRarity: { owners: 8, participants: 20, percent: 40 },
       }),
     );
     expect(factRows(sheet)).toEqual([
@@ -143,7 +143,7 @@ describe("US-POK-01 collector card", () => {
       "Lichtzone 3",
       "Gefährdung in der Natur gefährdet (VU)",
       "Fundmeldungen in der Natur 1.231",
-      "In PflanzenDéx 40 % (2 von 5 Konten)",
+      "In PflanzenDéx 40 % (8 von 20 Sammlern mit freigegebener Statistik)",
       "Pflanzen 2",
     ]);
     const facts = sheet.getByRole("region", { name: "Merkmale" });
@@ -500,27 +500,32 @@ describe("US-POK-13 rarity in nature on the card", () => {
 });
 
 describe("US-POK-14 rarity in PflanzenDex on the card", () => {
-  it("US-POK-14 says unknown when no account takes part", () => {
+  it("US-POK-14 · P-05 has no row, not even 'unbekannt', when the server sends none (too few accounts)", () => {
     const { sheet } = showMore();
-    expect(factRows(sheet)).toContain("In PflanzenDéx unbekannt");
+    expect(factRows(sheet).filter((row) => row.startsWith("In PflanzenDéx"))).toEqual([]);
   });
 
-  it("US-POK-14 shows the share with its basis, labelled 'in PflanzenDex'", () => {
-    const { sheet } = showMore(card({ appRarity: { owners: 2, participants: 5, percent: 40 } }));
-    expect(factRows(sheet)).toContain("In PflanzenDéx 40 % (2 von 5 Konten)");
+  it("US-POK-14 shows the share with its basis and says whom it counts, labelled 'in PflanzenDex'", () => {
+    const { sheet } = showMore(
+      card({ appRarity: { owners: 482, participants: 1204, percent: 40 } }),
+    );
+    expect(factRows(sheet)).toContain(
+      "In PflanzenDéx 40 % (482 von 1.204 Sammlern mit freigegebener Statistik)",
+    );
   });
 
-  it("US-POK-14 rounds honestly at the edges and uses the singular for one account", () => {
+  it("US-POK-14 rounds honestly at the edges", () => {
     const texts = [
-      [{ owners: 1, participants: 300, percent: 0 }, "weniger als 1 % (1 von 300 Konten)"],
-      [{ owners: 299, participants: 300, percent: 100 }, "mehr als 99 % (299 von 300 Konten)"],
-      [{ owners: 0, participants: 4, percent: 0 }, "0 % (0 von 4 Konten)"],
-      [{ owners: 1, participants: 1, percent: 100 }, "100 % (1 von 1 Konto)"],
-      [{ owners: 1200, participants: 3000, percent: 40 }, "40 % (1.200 von 3.000 Konten)"],
+      [{ owners: 1, participants: 300, percent: 0 }, "weniger als 1 % (1 von 300"],
+      [{ owners: 299, participants: 300, percent: 100 }, "mehr als 99 % (299 von 300"],
+      [{ owners: 0, participants: 20, percent: 0 }, "0 % (0 von 20"],
+      [{ owners: 1200, participants: 3000, percent: 40 }, "40 % (1.200 von 3.000"],
     ] as const;
-    for (const [appRarity, text] of texts) {
+    for (const [appRarity, share] of texts) {
       const { sheet } = showMore(card({ appRarity }));
-      expect(factRows(sheet)).toContain(`In PflanzenDéx ${text}`);
+      expect(factRows(sheet)).toContain(
+        `In PflanzenDéx ${share} Sammlern mit freigegebener Statistik)`,
+      );
       cleanup();
     }
   });

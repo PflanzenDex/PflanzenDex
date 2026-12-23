@@ -39,7 +39,5 @@
   "rarity.percent.less": "weniger als 1\u00a0%",
   "rarity.percent.more": "mehr als 99\u00a0%",
   "rarity.appLabel": "In PflanzenDéx",
-  "rarity.app": "{percent} ({owners} von {participants}\u00a0{accounts})",
-  "rarity.accounts.one": "Konto",
-  "rarity.accounts.other": "Konten"
+  "rarity.app": "{percent} ({owners} von {participants}\u00a0Sammlern mit freigegebener Statistik)"
 }
