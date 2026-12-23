@@ -1,17 +1,20 @@
-import { useCallback, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LightLocation, SpecimenHint } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { useInvalidate, useQueryClient, useWriteAction } from "../../../shared/data";
+import { useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { HintsPageSkeleton } from "./hints-page.skeleton";
 import { GRID, PageFrame, Plain, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
 import { refusalText } from "@/shared/lib/error-text";
-import { sharedLocations } from "../../../light";
-import { loadSpecimenHints } from "../../insights/api/hints-api";
 import { locateKey, setSpecimenLocation } from "../../specimens/model/specimens-api";
-import { HintCount, type useHintCount } from "../../insights/api/hint-count/hint-count";
+import {
+  HintCount,
+  useHintsLoad,
+  type useHintCount,
+} from "../../insights/api/hint-count/hint-count";
 import { HintCard, type HintTarget } from "./hint-card/hint-card";
+import { NoPlantReturn } from "./no-plant-return/no-plant-return";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "./hints-page.de.json";
@@ -65,19 +68,9 @@ function HintsList(props: HintsListProps) {
   const frameClass = host ? FILL : undefined;
   const again = useInvalidate(KEY);
   const place = useWriteAction(token, again);
-  const client = useQueryClient();
-  const load = useCallback(
-    async (t: string) => {
-      const [hints, locations] = await Promise.all([
-        loadSpecimenHints(api, t),
-        sharedLocations(client, api, t),
-      ]);
-      if (!hints.ok) return hints;
-      if (!locations.ok) return locations;
-      return { ok: true as const, value: { hints: hints.value, locations: locations.value } };
-    },
-    [api, client],
-  );
+  // A keeper who placed a plant here has one: no count, and the page keeps its status when the last hint goes (issue 3080).
+  const [placed, setPlaced] = useState(false);
+  const load = useHintsLoad(api);
   return (
     <Frame {...(frameClass ? { className: frameClass } : {})}>
       <LoadFrame
@@ -96,19 +89,27 @@ function HintsList(props: HintsListProps) {
                 <p>{refusalText(place.error)}</p>
               </ErrorNotice>
             )}
-            <HintList
-              data={data}
-              busy={place.running}
-              host={host}
-              onOpen={onOpen}
-              onLocate={(specimenId, locationId, success) =>
-                void place.run(
-                  (t, opts) => setSpecimenLocation(api, t, { id: specimenId, locationId }, opts),
-                  success,
-                  locateKey(specimenId, locationId),
-                )
-              }
-            />
+            <NoPlantReturn
+              api={api}
+              token={token}
+              ask={!placed && data.hints.length === 0}
+              loading={<HintsPageSkeleton label={ui("loading")} host={host} />}
+            >
+              <HintList
+                data={data}
+                busy={place.running}
+                host={host}
+                onOpen={onOpen}
+                onLocate={(specimenId, locationId, success) => {
+                  setPlaced(true);
+                  void place.run(
+                    (t, opts) => setSpecimenLocation(api, t, { id: specimenId, locationId }, opts),
+                    success,
+                    locateKey(specimenId, locationId),
+                  );
+                }}
+              />
+            </NoPlantReturn>
           </>
         )}
       </LoadFrame>
