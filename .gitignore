@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+# Source code of the coverage check, not a report; fallow skips what git ignores (issue 3136).
+!app/tools/check/quality/coverage/
 .vitest/
 *.log
 .env

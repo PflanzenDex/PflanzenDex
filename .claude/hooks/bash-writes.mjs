@@ -665,6 +665,15 @@ function fastForwardsMain(raw, cwd, mainOnDev) {
   return match !== null && mainOnDev !== null && (match[1] ?? path.resolve(cwd)) === mainOnDev;
 }
 
+// Issue 3150: the shell of a subagent starts each call in the main checkout, so `cd <worktree> && git merge ...` was judged for both
+// folders and refused. Only this whole command passes: `&&` runs the merge only after the `cd` worked, and the path must be the top
+// folder of a linked worktree, letter by letter (a variable, a glob or a relative path never is).
+const MERGE_IN_WORKTREE = /^cd (\S+) && git merge --no-edit origin\/dev$/;
+function mergesDevInWorktree(raw, linkedWorktrees) {
+  const match = MERGE_IN_WORKTREE.exec(raw.trim());
+  return match !== null && linkedWorktrees.includes(match[1]);
+}
+
 // git: the subcommands that rewrite the tree are judged as a whole; the ones that write the paths they name judge those paths.
 function judgeGit(args, ctx) {
   let i = 0;
@@ -779,6 +788,7 @@ function judgeScript(raw, ctx, depth) {
 // while dev is checked out there).
 export function bashGateWrite(raw, cwd, isGate, opts = {}) {
   if (fastForwardsMain(raw, cwd, opts.mainOnDev ?? null)) return null;
+  if (mergesDevInWorktree(raw, opts.linkedWorktrees ?? [])) return null;
   const ctx = {
     bases: new Set([path.resolve(cwd)]),
     isGate,

@@ -26,9 +26,16 @@ export function mergeCoverage(maps) {
   return Object.assign({}, ...maps);
 }
 
+/**
+ * Fallow skips every folder named `build` or `coverage`; this configuration lets it read the ones that hold source code
+ * (issue 3136). The path is relative to `app/`, where fallow runs.
+ */
+export const FALLOW_CONFIG = "config/gates/fallow.json";
+
 /** Arguments for `fallow health`: only CRAP is judged; the plain complexity limits are switched off. */
 export function fallowArgs({ coverageDir, base }) {
   const args = ["health", "--complexity", "--format", "json", "--quiet"];
+  args.push("--config", FALLOW_CONFIG);
   // Report every function from CRAP 1 up; the threshold is applied in `findOffenders`.
   args.push("--max-crap", "1", "--max-cyclomatic", "65535", "--max-cognitive", "65535");
   if (coverageDir) args.push("--coverage", coverageDir);
