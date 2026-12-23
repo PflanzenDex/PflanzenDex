@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { localToday, type MeasurementView } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Badge } from "@/shared/ui/badge";
 import { massName, valueText } from "../../shared/text";
 import { onDate } from "@/shared/lib/format";
@@ -35,29 +37,34 @@ export function MeasurementHeader({
 }) {
   const { last } = view;
   return (
-    <div className="flex flex-col gap-y-1">
-      <dl className="m-0 flex flex-col gap-y-0.5">
-        <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-          {t("last")}
-          {view.status === CUTTING_STATUS && <Badge variant="outline">{t("cutting")}</Badge>}
-        </dt>
-        <dd className="m-0 break-words text-muted-foreground tabular-nums">
-          {last
-            ? `${valueText(last.value)} ${onDate(last.date, localToday(new Date(), currentTimeZone()))}`
-            : t("none")}
-        </dd>
+    <TextPair>
+      <dl className="m-0">
+        <TextPair>
+          {/* One line: the label and the badge of a cutting. The label stays the text of the term, the value follows it. */}
+          <dt className="inline-flex items-center gap-2 font-semibold">
+            {t("last")}
+            {view.status === CUTTING_STATUS && <Badge variant="outline">{t("cutting")}</Badge>}
+          </dt>
+          <dd className="m-0 break-words text-muted-foreground tabular-nums">
+            {last
+              ? `${valueText(last.value)} ${onDate(last.date, localToday(new Date(), currentTimeZone()))}`
+              : t("none")}
+          </dd>
+        </TextPair>
       </dl>
       {(action || growthSince) && (
-        <div data-slot="history-line" className="flex min-w-0 items-center gap-x-3">
-          {action && <span className="flex shrink-0">{action}</span>}
-          {growthSince && (
-            <span className="min-w-0 truncate text-sm text-muted-foreground tabular-nums">
-              {growthSince}
-            </span>
-          )}
+        <div data-slot="history-line">
+          <ControlRow nowrap>
+            {action && <span className="flex shrink-0">{action}</span>}
+            {growthSince && (
+              <span className="min-w-0 truncate text-sm text-muted-foreground tabular-nums">
+                {growthSince}
+              </span>
+            )}
+          </ControlRow>
         </div>
       )}
-    </div>
+    </TextPair>
   );
 }
 
@@ -69,14 +76,16 @@ export function MeasurementHeader({
 export function MeasureHint({ view }: { view: MeasurementView }) {
   return (
     <dl className="m-0">
-      <dt className="font-semibold">{t("what")}</dt>
-      {/* "Rosettendurchmesser" is wider than a phone row at 200 % text: a long word breaks at a syllable (DS-63, SG-TYPE-04). */}
-      <dd className="m-0 mt-0.5 hyphens-auto text-muted-foreground [overflow-wrap:anywhere]">
-        {view.growthMeasure === null
-          ? t("measureUnknown")
-          : t("measureKnown", { measure: massName(view.growthMeasure) })}{" "}
-        {t("measureSame")}
-      </dd>
+      <TextPair>
+        <dt className="font-semibold">{t("what")}</dt>
+        {/* "Rosettendurchmesser" is wider than a phone row at 200 % text: a long word breaks at a syllable (DS-63, SG-TYPE-04). */}
+        <dd className="m-0 hyphens-auto text-muted-foreground [overflow-wrap:anywhere]">
+          {view.growthMeasure === null
+            ? t("measureUnknown")
+            : t("measureKnown", { measure: massName(view.growthMeasure) })}{" "}
+          {t("measureSame")}
+        </dd>
+      </TextPair>
     </dl>
   );
 }

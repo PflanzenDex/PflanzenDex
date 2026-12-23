@@ -2,6 +2,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { useFeature } from "@/shared/data";
 import { useRequest } from "@/shared/request/use-request";
 import { loadLeafLog } from "../plant-leaves/leaves-api";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PlantHistory } from "../plant-detail/plant-history/plant-history";
@@ -59,13 +60,13 @@ export function PlantCourse(props: Props) {
   const kept = !on && (logged.value?.count ?? 0) > 0;
   if (!on && !kept) return <PlantHistory {...props} />;
   return (
-    <div className="grid gap-3">
+    <Stack>
       <SegmentedControl label={t("label")} options={OPTIONS} value={course} onChange={choose} />
       {course === "leaves" ? (
         <PlantLeaves api={props.api} token={props.token} specimenId={props.specimenId} />
       ) : (
         <PlantHistory {...props} pageSize={PAGE_SIZE} />
       )}
-    </div>
+    </Stack>
   );
 }

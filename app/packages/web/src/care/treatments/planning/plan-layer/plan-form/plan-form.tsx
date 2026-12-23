@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { localToday } from "@pflanzendex/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useWatch, type FieldErrors, type UseFormReturn } from "react-hook-form";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { FormBar } from "@/shared/ui/form-bar";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
@@ -111,41 +112,37 @@ export function PlanForm(props: {
   }, onInvalid);
   return (
     <Form {...form}>
-      <FormRoot
-        id={PLAN_FORM_ID}
-        aria-label={ui("formLabel")}
-        onSubmit={submit}
-        className="flex flex-col gap-3"
-      >
-        <SegmentedControl
-          label={ui("partsLabel")}
-          options={[
-            { value: "pick", label: ui("parts.pick", { count: chosen.length }) },
-            { value: "terms", label: ui("parts.terms") },
-          ]}
-          value={view}
-          onChange={setView}
-          alerts={alertsOf(form.formState.errors)}
-        />
-        {/* Both views stay mounted; the hidden one leaves the page and the accessibility tree. */}
-        <div hidden={view !== "pick"} className={cn(view !== "pick" && "hidden")}>
-          <SpecimenPicker
-            control={form.control}
-            specimens={props.specimens}
-            focusRef={firstPlant}
+      <FormRoot id={PLAN_FORM_ID} aria-label={ui("formLabel")} onSubmit={submit}>
+        <Stack>
+          <SegmentedControl
+            label={ui("partsLabel")}
+            options={[
+              { value: "pick", label: ui("parts.pick", { count: chosen.length }) },
+              { value: "terms", label: ui("parts.terms") },
+            ]}
+            value={view}
+            onChange={setView}
+            alerts={alertsOf(form.formState.errors)}
           />
-        </div>
-        <div
-          hidden={view !== "terms"}
-          className={cn("flex flex-col gap-3", view !== "terms" && "hidden")}
-        >
-          <TermFields control={form.control} />
-          <CourseFields control={form.control} />
-        </div>
-        {/* "Abbrechen" and the save stand in the bar of the layer at every width (SG-SHEET-04): the list of plants is long, and the bar of a dialog stays under it, so the save is always in view. */}
-        <FormBar formId={PLAN_FORM_ID} pending={props.running} needsNetwork>
-          {ui("save")}
-        </FormBar>
+          {/* Both views stay mounted; the hidden one leaves the page and the accessibility tree. */}
+          <div hidden={view !== "pick"} className={cn(view !== "pick" && "hidden")}>
+            <SpecimenPicker
+              control={form.control}
+              specimens={props.specimens}
+              focusRef={firstPlant}
+            />
+          </div>
+          <div hidden={view !== "terms"} className={cn(view !== "terms" && "hidden")}>
+            <Stack>
+              <TermFields control={form.control} />
+              <CourseFields control={form.control} />
+            </Stack>
+          </div>
+          {/* "Abbrechen" and the save stand in the bar of the layer at every width (SG-SHEET-04): the list of plants is long, and the bar of a dialog stays under it, so the save is always in view. */}
+          <FormBar formId={PLAN_FORM_ID} pending={props.running} needsNetwork>
+            {ui("save")}
+          </FormBar>
+        </Stack>
       </FormRoot>
     </Form>
   );
