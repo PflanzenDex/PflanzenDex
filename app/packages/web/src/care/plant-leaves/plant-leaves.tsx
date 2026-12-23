@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { localToday } from "@pflanzendex/core";
 import { currentTimeZone, useFeature, useInvalidate, type ApiError } from "@/shared/data";
@@ -34,7 +36,7 @@ export function PlantLeaves(props: Props) {
 function NewLeafButtons(props: { busy: boolean; onQuick: () => void; onDetails: () => void }) {
   return (
     <NetworkSlot>
-      <div className="grid grid-cols-2 gap-2">
+      <Columns kind="pair">
         <Button
           type="button"
           variant="tinted"
@@ -48,7 +50,7 @@ function NewLeafButtons(props: { busy: boolean; onQuick: () => void; onDetails: 
         <Button type="button" variant="tinted" size="touch" onClick={props.onDetails}>
           {t("withDetails")}
         </Button>
-      </div>
+      </Columns>
     </NetworkSlot>
   );
 }
@@ -68,45 +70,47 @@ function LeafLog({ api, token, specimenId, readOnly }: Props & { readOnly: boole
   const quick = async () => setRefusal(await writes.send({}, clear));
   const removal = useRemoval(writes, setRefusal);
   return (
-    <section aria-labelledby="leaf-heading" className="grid gap-3">
-      <h3 id="leaf-heading" className="sr-only">
-        {t("heading")}
-      </h3>
-      {readOnly ? null : (
-        <NewLeafButtons
-          busy={writes.busy}
-          onQuick={() => void quick()}
-          onDetails={() => setFormOpen(true)}
-        />
-      )}
-      {refusal && <RefusalAlert error={refusal} />}
-      <LoadFrame
-        queryKey={key}
-        token={token}
-        load={load}
-        loadingText={t("loading")}
-        loadingFallback={<LeafLogSkeleton label={t("loading")} />}
-      >
-        {(view) => (
-          <LeafList
-            view={view}
+    <section aria-labelledby="leaf-heading">
+      <Stack>
+        <h3 id="leaf-heading" className="sr-only">
+          {t("heading")}
+        </h3>
+        {readOnly ? null : (
+          <NewLeafButtons
             busy={writes.busy}
-            readOnly={readOnly}
-            onRemove={(row, index) => void removal.remove(row, index)}
-            removal={removal}
+            onQuick={() => void quick()}
+            onDetails={() => setFormOpen(true)}
           />
         )}
-      </LoadFrame>
-      {readOnly ? null : (
-        <ResponsiveModal
-          title={t("form.title")}
-          closeLabel={t("form.close")}
-          open={formOpen}
-          onOpenChange={setFormOpen}
+        {refusal && <RefusalAlert error={refusal} />}
+        <LoadFrame
+          queryKey={key}
+          token={token}
+          load={load}
+          loadingText={t("loading")}
+          loadingFallback={<LeafLogSkeleton label={t("loading")} />}
         >
-          <LeafForm today={today} onSend={writes.send} onSaved={() => setFormOpen(false)} />
-        </ResponsiveModal>
-      )}
+          {(view) => (
+            <LeafList
+              view={view}
+              busy={writes.busy}
+              readOnly={readOnly}
+              onRemove={(row, index) => void removal.remove(row, index)}
+              removal={removal}
+            />
+          )}
+        </LoadFrame>
+        {readOnly ? null : (
+          <ResponsiveModal
+            title={t("form.title")}
+            closeLabel={t("form.close")}
+            open={formOpen}
+            onOpenChange={setFormOpen}
+          >
+            <LeafForm today={today} onSend={writes.send} onSaved={() => setFormOpen(false)} />
+          </ResponsiveModal>
+        )}
+      </Stack>
     </section>
   );
 }

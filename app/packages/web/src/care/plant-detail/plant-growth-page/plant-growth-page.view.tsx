@@ -1,4 +1,5 @@
 import type { MeasurementView } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
@@ -38,7 +39,7 @@ export function PlantGrowthView(props: {
   // Photos in the list: every row keeps the room of a thumbnail, and the hairline starts after it (SG-LIST-03).
   const withPhotos = rows.some((m) => m.photo !== null);
   return (
-    <div className="grid min-w-0 gap-4">
+    <Stack>
       <GrowthLines growth={view.growth} />
       <GrowthChart measurements={view.measurements} onPick={sheet.open} />
       <GroupedList label={t("readings")} free>
@@ -79,6 +80,6 @@ export function PlantGrowthView(props: {
           onExited={sheet.exited}
         />
       )}
-    </div>
+    </Stack>
   );
 }

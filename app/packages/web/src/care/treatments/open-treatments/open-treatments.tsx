@@ -7,6 +7,7 @@ import { isOnline } from "@/shared/platform/browser/network";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { placeHeld, useUndo } from "@/shared/feedback/undo-row/use-undo";
 import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { RefusalAlert } from "../../shared/notices";
 import { Row } from "./treatment-row/treatment-row";
@@ -170,20 +171,22 @@ export function OpenTreatments(props: {
   const completion = useCompletion(api, token, changed);
   const load = useCallback((t: string) => loadOpenTreatments(api, t), [api]);
   return (
-    <section aria-labelledby="open-treatments-title" className="flex flex-col gap-3">
-      <h2 id="open-treatments-title" className={host ? "sr-only" : "text-base font-semibold"}>
-        {ui("list")}
-      </h2>
-      {completion.failure && <RefusalAlert error={completion.failure} />}
-      <LoadFrame
-        queryKey={OPEN_KEY}
-        token={token}
-        load={load}
-        loadingText={ui("loading")}
-        loadingFallback={<OpenTreatmentsSkeleton />}
-      >
-        {(all) => <OpenList all={all} completion={completion} next={props.next} host={host} />}
-      </LoadFrame>
+    <section aria-labelledby="open-treatments-title">
+      <Stack>
+        <h2 id="open-treatments-title" className={host ? "sr-only" : "text-base font-semibold"}>
+          {ui("list")}
+        </h2>
+        {completion.failure && <RefusalAlert error={completion.failure} />}
+        <LoadFrame
+          queryKey={OPEN_KEY}
+          token={token}
+          load={load}
+          loadingText={ui("loading")}
+          loadingFallback={<OpenTreatmentsSkeleton />}
+        >
+          {(all) => <OpenList all={all} completion={completion} next={props.next} host={host} />}
+        </LoadFrame>
+      </Stack>
     </section>
   );
 }

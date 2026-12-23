@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
 import { dateText, rangeText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { PLOT_REM, plotOf } from "./chart-plot";
 import { PlotArea, TimeAxis, ValueAxis, type PickReading } from "./growth-chart.parts";
 import table from "./growth-chart.de.json";
@@ -39,28 +40,28 @@ export function GrowthChart({
     ...(etiolated ? [t("summary.etiolated", { count: etiolated })] : []),
   ].join(", ");
   return (
-    <figure className="m-0 flex max-w-xl flex-col gap-1">
-      <div
-        role={onPick ? "group" : "img"}
-        aria-label={summary}
-        className="@container flex flex-col gap-1"
-      >
-        <div
-          style={{ "--plot": `${PLOT_REM}rem` } as CSSProperties}
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground @max-[14rem]:flex @max-[14rem]:flex-wrap @max-[14rem]:items-baseline"
-        >
-          <ValueAxis high={high} />
-          <PlotArea plot={plot} onPick={onPick} />
-          <TimeAxis first={first} last={last} />
+    <div className="max-w-xl">
+      <TextPair as="figure">
+        <div role={onPick ? "group" : "img"} aria-label={summary} className="@container">
+          <TextPair>
+            <div
+              style={{ "--plot": `${PLOT_REM}rem` } as CSSProperties}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground @max-[14rem]:flex @max-[14rem]:flex-wrap @max-[14rem]:items-baseline"
+            >
+              <ValueAxis high={high} />
+              <PlotArea plot={plot} onPick={onPick} />
+              <TimeAxis first={first} last={last} />
+            </div>
+            <p className="m-0 text-sm text-muted-foreground tabular-nums">
+              {t("range.label")}{" "}
+              <span data-range className="font-semibold whitespace-nowrap text-foreground">
+                {rangeText(low, high)}
+              </span>
+            </p>
+          </TextPair>
         </div>
-        <p className="m-0 text-sm text-muted-foreground tabular-nums">
-          {t("range.label")}{" "}
-          <span data-range className="font-semibold whitespace-nowrap text-foreground">
-            {rangeText(low, high)}
-          </span>
-        </p>
-      </div>
-      <figcaption className="text-sm text-muted-foreground">{t("legend")}</figcaption>
-    </figure>
+        <figcaption className="text-sm text-muted-foreground">{t("legend")}</figcaption>
+      </TextPair>
+    </div>
   );
 }

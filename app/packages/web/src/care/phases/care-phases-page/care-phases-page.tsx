@@ -8,6 +8,7 @@ import {
   type Response,
 } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PhasesList } from "../phases-list/phases-list";
 import { PhasesPaged } from "../phases-paged/phases-paged";
 import { loadCarePhases } from "../../shared/api/care-phases-api";
@@ -103,7 +104,7 @@ export function CarePhasesPage(props: { api: string; token: Token; host?: Phases
   const load = useCallback((t: string) => loadBoth(client, api, t), [api, client]);
   const loading = ui("loading");
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <Stack fill>
       <h2 id="care-phases-title" className="sr-only">
         {ui("title")}
       </h2>
@@ -117,6 +118,6 @@ export function CarePhasesPage(props: { api: string; token: Token; host?: Phases
       >
         {(data) => <PhasesBody api={api} token={token} host={props.host} data={data} bulk={bulk} />}
       </LoadFrame>
-    </div>
+    </Stack>
   );
 }
