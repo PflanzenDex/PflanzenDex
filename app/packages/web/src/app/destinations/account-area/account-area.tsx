@@ -31,6 +31,7 @@ import {
 import { SectionContent, type Locks } from "./account-sections/account-sections";
 import { useReturnFocus } from "./account-model/use-return-focus";
 import { ProfileEdit } from "./profile-edit/profile-edit";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const t = texts(table);
 
@@ -82,7 +83,7 @@ function SectionView(props: Props & { section: AccountSection; byDefault?: boole
   }, [id, info, announcer, byDefault]);
   if (!info) return null;
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <AreaSection
         anchor={ACCOUNT_SECTIONS[rest.section]}
         title={info.title}
@@ -165,29 +166,31 @@ export function AccountArea(props: Props) {
 
   // Konto is one scroll view like every page (US-QS-17, SG-LIST-02): the page scrolls, and only the sheets inside it scroll.
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:gap-6">
-      <KontoTitle open={open} byDefault={byDefault} />
-      <div className="flex min-h-0 min-w-0 flex-1 gap-8">
-        <div className={indexClass(open, byDefault)}>
-          <AccountIndex
-            api={props.api}
-            token={props.token}
-            account={props.account}
-            current={open}
-            hasOverview={props.overview !== undefined}
-            onSignOut={props.onSignOut}
-            onEverywhereSignOut={props.onEverywhereSignOut}
-            {...(props.error ? { error: props.error } : {})}
-            {...(props.everywhereBusy ? { everywhereBusy: true } : {})}
-            {...(props.everywhereError ? { everywhereError: props.everywhereError } : {})}
-          />
-        </div>
-        {open !== undefined ? (
-          <LayerHost className="min-h-0 min-w-0 flex-1" contentClassName="lg:max-w-none">
-            <SectionView {...props} section={open} byDefault={byDefault} />
-          </LayerHost>
-        ) : null}
-      </div>
+    <div className="flex min-h-0 min-w-0 flex-col">
+      <PageSections fill>
+        <KontoTitle open={open} byDefault={byDefault} />
+        <PageSections side fill>
+          <div className={indexClass(open, byDefault)}>
+            <AccountIndex
+              api={props.api}
+              token={props.token}
+              account={props.account}
+              current={open}
+              hasOverview={props.overview !== undefined}
+              onSignOut={props.onSignOut}
+              onEverywhereSignOut={props.onEverywhereSignOut}
+              {...(props.error ? { error: props.error } : {})}
+              {...(props.everywhereBusy ? { everywhereBusy: true } : {})}
+              {...(props.everywhereError ? { everywhereError: props.everywhereError } : {})}
+            />
+          </div>
+          {open !== undefined ? (
+            <LayerHost className="min-h-0 min-w-0 flex-1" contentClassName="lg:max-w-none">
+              <SectionView {...props} section={open} byDefault={byDefault} />
+            </LayerHost>
+          ) : null}
+        </PageSections>
+      </PageSections>
     </div>
   );
 }

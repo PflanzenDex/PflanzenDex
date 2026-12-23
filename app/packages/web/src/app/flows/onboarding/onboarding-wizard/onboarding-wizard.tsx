@@ -12,10 +12,11 @@ import { SpeciesStep, type SpeciesLookup } from "./species-step/species-step";
 import { useFirstPlant } from "./use-first-plant";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./onboarding-wizard.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
-const ACTIONS = "flex flex-col gap-3 sm:flex-row";
 type Token = () => Promise<string | undefined>;
 type Flow = ReturnType<typeof useFirstPlant>;
 
@@ -26,7 +27,7 @@ function Buttons(props: {
 }) {
   const { f } = props;
   return (
-    <div className={ACTIONS}>
+    <ControlRow stack>
       {f.index === 1 && (
         <>
           <SaveButton f={f}>{FIRST_PLANT_STEPS[1]?.actionLabel}</SaveButton>
@@ -38,7 +39,7 @@ function Buttons(props: {
       <Button ref={props.skipRef} type="button" variant="ghost" onClick={props.onSkip}>
         {ui("skip")}
       </Button>
-    </div>
+    </ControlRow>
   );
 }
 
@@ -142,31 +143,33 @@ export function OnboardingWizard(props: {
   useReturnFocus(skip.pending, skipRef);
   const waiting = skip.pending && f.created === null;
   return (
-    <div className="flex flex-col gap-3" ref={f.box}>
-      <PageHeader large headingId="today-title" title={ui("today")} />
-      {waiting && <SkippedLine onUndo={skip.undo} from={skipRef} />}
-      <div hidden={waiting} className={waiting ? undefined : "contents"}>
-        {f.created !== null ? (
-          <CreatedStep
-            name={f.created.name}
-            specimenId={f.created.id}
-            api={props.api}
-            token={props.token}
-            onOpen={props.onCreated}
-          />
-        ) : (
-          <Steps
-            f={f}
-            lookup={props.lookup}
-            api={props.api}
-            token={props.token}
-            onChoosePlant={props.onChoosePlant}
-            onSkip={skip.start}
-            skipRef={skipRef}
-            entry={props.entry}
-          />
-        )}
-      </div>
+    <div ref={f.box}>
+      <Stack>
+        <PageHeader large headingId="today-title" title={ui("today")} />
+        {waiting && <SkippedLine onUndo={skip.undo} from={skipRef} />}
+        <div hidden={waiting} className={waiting ? undefined : "contents"}>
+          {f.created !== null ? (
+            <CreatedStep
+              name={f.created.name}
+              specimenId={f.created.id}
+              api={props.api}
+              token={props.token}
+              onOpen={props.onCreated}
+            />
+          ) : (
+            <Steps
+              f={f}
+              lookup={props.lookup}
+              api={props.api}
+              token={props.token}
+              onChoosePlant={props.onChoosePlant}
+              onSkip={skip.start}
+              skipRef={skipRef}
+              entry={props.entry}
+            />
+          )}
+        </div>
+      </Stack>
     </div>
   );
 }

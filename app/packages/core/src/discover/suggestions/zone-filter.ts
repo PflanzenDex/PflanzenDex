@@ -4,7 +4,7 @@ import type { CollectorCard } from "../../pokedex";
 import { FIRST_ADULT_ZONE } from "../../light";
 import type { ZoneStock } from "../../wishlist";
 import { zoneEmptyOf } from "./deck";
-import type { NoSuggestions, Suggestion, ZoneFilter } from "./types";
+import type { NoSuggestions, ZoneFilter } from "./types";
 
 /** The name of the account's zone, or "Zone n" when the account has no such zone (no stock, P-08). */
 const zoneNameOf = (zone: number, stock: readonly ZoneStock[]): string | null =>
@@ -49,7 +49,7 @@ export function zoneFilterOf(
  */
 export function emptyOf(
   zone: number | undefined,
-  inZone: readonly Suggestion[],
+  inZone: readonly unknown[],
   deckEmpty: NoSuggestions | null,
   catalog: { readonly cards: readonly CollectorCard[]; readonly stock: readonly ZoneStock[] },
 ): NoSuggestions | null {

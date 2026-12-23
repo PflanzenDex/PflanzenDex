@@ -20,37 +20,14 @@ import {
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PathNotes } from "@/wishlist";
-import { DeletionNotice } from "@/privacy";
 import { useWishHandOver } from "@/app/flows/add-plant/wish-to-specimen";
 import { UnlocksProvider, isShownLocked, lockMark, useUnlocks } from "@/app/flows/unlock";
 import { SignedInFeatures } from "@/app/flows/unlock/model/keeper-switches/keeper-switches";
 import { StartPageSkeleton } from "../start-frame/start-frame";
+import { FrameColumn } from "./frame-column/frame-column";
 
 /** The route table is its own chunk: the sign-in screens do not carry it (DS-08, US-QS-14). */
 const AppRoutes = lazyPage(() => import("@/app/routes").then((m) => ({ default: m.AppRoutes })));
-
-/** Another account signed in in another tab (US-QS-07): its own chunk, mounted once for the signed-in shell; it draws nothing while the account is the tab's own. */
-const OtherTabNotice = lazyPage(() =>
-  import("./other-tab-notice/other-tab-notice").then((m) => ({ default: m.OtherTabNotice })),
-);
-
-/** The notice of another tab's account, in its boundary: a failed chunk shows nothing, the refused write still says why (P-10). */
-const OtherTabSlot = () => (
-  <ChunkErrorBoundary resetKey="other-tab-notice" errorView={() => null}>
-    <Suspense fallback={null}>
-      <OtherTabNotice />
-    </Suspense>
-  </ChunkErrorBoundary>
-);
-
-/** The notice of a requested account deletion (US-ACC-04, issue 2056), in its own chunk: it draws nothing while no deletion is requested. A failed chunk shows nothing, "Daten und Datenschutz" still names the state (P-10). */
-const DeletionSlot = (props: { token: Session["token"] }) => (
-  <ChunkErrorBoundary resetKey="deletion-notice" errorView={() => null}>
-    <Suspense fallback={null}>
-      <DeletionNotice api={api} token={props.token} />
-    </Suspense>
-  </ChunkErrorBoundary>
-);
 
 /** The number of the app icon (US-QS-29): its own chunk, mounted once for the signed-in shell; it draws nothing. */
 const AppBadge = lazyPage(() =>
@@ -160,23 +137,18 @@ export function SignedInFrame({
           </Suspense>
         </ChunkErrorBoundary>
         <SignedInShell account={account}>
-          {/* The width cap of the page is lifted for a destination with layers: its frame takes the main column and caps only its content, so a pushed page fits beside it in the pane (US-QS-15, #1027). */}
-          <div className="mx-auto w-full max-w-180 has-[[data-layer-host]]:max-w-none">
-            <div className="mx-auto w-full max-w-180">
-              {/* Another account signed in in another tab: this tab's writes are refused, the notice says so (US-QS-07). */}
-              <OtherTabSlot />
-              <DeletionSlot token={s.token} />
-              {navState?.hint && (
-                <p role="alert" className="mb-3 rounded-lg border border-border p-3">
-                  {navState.hint}
-                </p>
-              )}
-              {(wishPath.notes.wish || wishPath.notes.notice) && (
+          <FrameColumn
+            api={api}
+            token={s.token}
+            hint={navState?.hint}
+            notes={
+              (wishPath.notes.wish || wishPath.notes.notice) && (
                 <Suspense fallback={null}>
                   <PathNotes {...wishPath.notes} />
                 </Suspense>
-              )}
-            </div>
+              )
+            }
+          >
             {/* While the route table loads, the page skeleton of the start frame stays, so the start is one picture (issue 1876). */}
             <RouteBoundary resetKey={pathname} fallback={<StartPageSkeleton />}>
               <AppRoutes
@@ -191,7 +163,7 @@ export function SignedInFrame({
                 handOver={wishPath.handOver}
               />
             </RouteBoundary>
-          </div>
+          </FrameColumn>
         </SignedInShell>
       </SignedInFeatures>
     </UnlocksProvider>

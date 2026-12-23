@@ -1,5 +1,6 @@
 import {
   appError,
+  discoverDecisionDraftSchema,
   execute,
   failed,
   measurementAssess,
@@ -82,8 +83,9 @@ export function draftTypes(
         }),
     },
     // A "Yes"/"No" on a suggestion of Discover (US-ENT-08): adopting runs `discover.decide` like the swipe buttons.
+    // "later" is refused here (US-ENT-12): a draft stores no postponement, and the check runs again on adoption.
     discover_decision: {
-      schema: discover.schema,
+      schema: discoverDecisionDraftSchema,
       adopt: (userId, content, key) => discover.decide(userId, content, key),
     },
     wish: {

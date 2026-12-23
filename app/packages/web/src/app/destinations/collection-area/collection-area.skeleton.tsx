@@ -11,6 +11,7 @@ import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { SammlungShape } from "../../sammlung-view";
 import table from "./collection-area.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -86,24 +87,22 @@ export function CollectionRouteSkeleton({ shape }: { shape: SammlungShape }) {
   // height of the loaded page and nothing below the title moves when the page replaces the fallback.
   return (
     <LayerHost placeholder className="min-h-0">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="mb-1.5 flex flex-col gap-1.5">
-          {/* The title is the page's header (US-QS-32): in the top bar below lg, where the page's own header goes. */}
-          <PageHeader
-            large
-            fallback
-            title={t("title")}
-            {...(arranged
-              ? { action: <HeaderBlock className="h-11 w-24 shrink-0 page-bar:h-9" /> }
-              : {})}
-            {...(shape.view === MODE.wishlist ? { actions: WISHLIST_BAR } : {})}
-          />
-          {/* The count line of `SammlungHeader` (F-0018): its box at once, its bar after the delay. */}
-          <HeaderBlock className="h-5 w-24 py-[3px]" />
-          <HeaderBlock className="h-[52px] w-72 max-w-full" />
-        </div>
+      <Stack dense fill>
+        {/* The title is the page's header (US-QS-32): in the top bar below lg, where the page's own header goes. */}
+        <PageHeader
+          large
+          fallback
+          title={t("title")}
+          {...(arranged
+            ? { action: <HeaderBlock className="h-11 w-24 shrink-0 page-bar:h-9" /> }
+            : {})}
+          {...(shape.view === MODE.wishlist ? { actions: WISHLIST_BAR } : {})}
+        />
+        {/* The count line of `SammlungHeader` (F-0018): its box at once, its bar after the delay. */}
+        <HeaderBlock className="h-5 w-24 py-[3px]" />
+        <HeaderBlock className="h-[52px] w-72 max-w-full" />
         <CollectionModeSkeleton shape={shape} />
-      </div>
+      </Stack>
     </LayerHost>
   );
 }

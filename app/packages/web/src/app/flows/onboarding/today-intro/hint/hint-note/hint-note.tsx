@@ -7,6 +7,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { FUNCTION_UNLOCKED, isGestureOccasion, type NoteOccasion } from "../hint-api";
 import table from "../hint.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { GestureChips } from "./gesture-chips/gesture-chips";
 import { useHintSave } from "./use-hint-save";
 
@@ -79,42 +81,43 @@ export function HintNote(props: {
     <aside
       aria-label={t("note.label")}
       role="status"
-      className={cn(
-        "flex flex-wrap items-center gap-3 rounded-xl border border-border px-3 py-2",
-        gesture && SHORT_FLUSH,
-      )}
+      className={cn("rounded-xl border border-border px-3 py-2", gesture && SHORT_FLUSH)}
     >
-      {/* The text asks for 12 rem (flex basis), so at 200 % text the close icon wraps below it instead of squeezing the
-          words (SG-TYPE-04); min-w-0 lets it shrink to the row, so a 360 px phone never scrolls sideways. */}
-      {/* A hint is secondary content: 14 px (`text-sm`, SG-TYPE-02). */}
-      <div className="grid min-w-0 flex-1 basis-48 gap-1.5">
-        <p className={cn("m-0 text-sm", gesture && SHORT_HIDDEN)}>
-          <NoteText occasion={occasion} />
-        </p>
-        {gesture && (
-          <>
-            <p className={cn("m-0 text-sm", SHORT_ONLY)}>{t(SHORT_SENTENCE[occasion])}</p>
-            <GestureChips occasion={occasion} />
-          </>
+      <ControlRow>
+        {/* The text asks for 12 rem (flex basis), so at 200 % text the close icon wraps below it instead of squeezing the
+            words (SG-TYPE-04); min-w-0 lets it shrink to the row, so a 360 px phone never scrolls sideways. */}
+        {/* A hint is secondary content: 14 px (`text-sm`, SG-TYPE-02). */}
+        <div className="min-w-0 flex-1 basis-48">
+          <Stack dense>
+            <p className={cn("m-0 text-sm", gesture && SHORT_HIDDEN)}>
+              <NoteText occasion={occasion} />
+            </p>
+            {gesture && (
+              <>
+                <p className={cn("m-0 text-sm", SHORT_ONLY)}>{t(SHORT_SENTENCE[occasion])}</p>
+                <GestureChips occasion={occasion} />
+              </>
+            )}
+          </Stack>
+        </div>
+        <NetworkSlot visible={false}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("note.close")}
+            needsNetwork
+            onClick={close}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </Button>
+        </NetworkSlot>
+        {failed && (
+          <p className="m-0 w-full text-sm" role="alert">
+            {t("note.failed")}
+          </p>
         )}
-      </div>
-      <NetworkSlot visible={false}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("note.close")}
-          needsNetwork
-          onClick={close}
-        >
-          <X aria-hidden="true" className="size-4" />
-        </Button>
-      </NetworkSlot>
-      {failed && (
-        <p className="m-0 w-full text-sm" role="alert">
-          {t("note.failed")}
-        </p>
-      )}
+      </ControlRow>
     </aside>
   );
 }

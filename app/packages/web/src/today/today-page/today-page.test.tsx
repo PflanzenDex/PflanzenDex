@@ -3,7 +3,9 @@ import { cleanup, render as plainRender, screen, waitFor, within } from "@testin
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { TodayList } from "@pflanzendex/core";
 import { TodayPage } from "./today-page";
+import { Below } from "./today-list/today-list";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -295,7 +297,7 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     expect(region.getAttribute("tabindex")).toBeNull();
     expect(region.className).not.toContain("overflow-y-auto");
     // The notice comes first, then the heading and the rows; its room is taken from the region, not from the frame.
-    const [first] = Array.from(region.children);
+    const [first] = Array.from(region.firstElementChild?.children ?? []);
     expect(first?.textContent).toBe("Neu in PflanzenDéx");
     const list = within(region).getByRole("grid", { name: "Weitere Aufgaben" });
     expect(
@@ -326,8 +328,8 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} lead={null} />);
     await screen.findByText("Stand: 03.10.2026");
     const region = screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" });
-    expect(region?.childElementCount ?? 0).toBe(0);
-    expect(region?.className ?? "").toContain("empty:hidden");
+    expect(region?.firstElementChild?.childElementCount ?? 0).toBe(0);
+    expect(region?.className ?? "").toContain("has-[>:empty]:hidden");
   });
 
   it("US-QS-32 · SG-LIST-02 without a notice the further tasks flow in the page: no scroll region of their own", async () => {
@@ -338,6 +340,30 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" })).toBeNull();
   });
+
+  it.each([
+    ["without a notice", undefined],
+    ["with a notice", notice],
+  ])(
+    "US-QS-18 · US-QS-15 %s the further tasks stay mounted while the later line comes and goes",
+    (_case, lead) => {
+      const list = (upcoming: number) =>
+        ({ date: "2026-10-03", upcoming, items: FURTHER }) as unknown as TodayList;
+      const tasks = (upcoming: number) => (
+        <MemoryRouter initialEntries={["/today"]}>
+          <Below list={list(upcoming)} {...(lead ? { lead } : {})} />
+        </MemoryRouter>
+      );
+      const view = plainRender(tasks(0));
+      const grid = screen.getByRole("grid", { name: "Weitere Aufgaben" });
+      view.rerender(tasks(2));
+      expect(screen.getByText("2 Termine später")).toBeTruthy();
+      expect(screen.getByRole("grid", { name: "Weitere Aufgaben" })).toBe(grid);
+      view.rerender(tasks(0));
+      expect(screen.queryByText("2 Termine später")).toBeNull();
+      expect(screen.getByRole("grid", { name: "Weitere Aufgaben" })).toBe(grid);
+    },
+  );
 });
 
 describe("US-QS-14 Heute mixes no two secondary styles", () => {
@@ -446,12 +472,16 @@ describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and
     const tasks = screen
       .getByRole("heading", { level: 2, name: "Weitere Aufgaben" })
       .closest("section") as HTMLElement;
-    // 8 px between the rows and the label inside a section, 16 px of margin on top of the page's 8 px between sections.
+    // 24 px between the sections and 8 px between the label and the rows inside one.
+    const sections = now.parentElement as HTMLElement;
+    expect(sections.className).toContain("gap-6");
+    expect(sections.contains(tasks)).toBe(true);
     for (const section of [now, tasks]) {
-      expect(section.className).toContain("mt-4");
-      expect(section.className).toContain("gap-2");
+      expect(section.firstElementChild?.className).toContain("gap-2");
     }
-    expect(now.parentElement?.className).toContain("gap-2");
+    // 24 px above the first section: the 8 px of the page and 16 px of the wrapper of the sections.
+    expect(sections.parentElement?.className).toContain("mt-4");
+    expect(sections.parentElement?.parentElement?.className).toContain("gap-2");
   });
 
   it("US-QS-32 · F-0027 the label 'Weitere Aufgaben' is a section label: 16 px semibold, not 14 px", async () => {
@@ -478,7 +508,9 @@ describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and
       />,
     );
     const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
-    expect(region.className).toContain("mt-4");
+    // The region and the later line are one section of the page: their box is one of the page's sections.
+    const box = region.parentElement?.parentElement;
+    expect(box?.parentElement?.className).toContain("gap-6");
   });
 });
 

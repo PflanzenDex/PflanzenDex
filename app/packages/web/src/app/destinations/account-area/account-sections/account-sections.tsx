@@ -20,6 +20,8 @@ import {
 // would move shared modules into the first load (+1.5 kB gzip measured), so it stays in this chunk.
 import { WhatsNewPage } from "../whats-new/whats-new-page/whats-new-page";
 import table from "./account-sections.de.json";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -32,21 +34,20 @@ function LocksHere(props: { locks: Locks | undefined; ids: readonly string[] }) 
 }
 
 /**
- * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers. Two columns once the
- * column they sit in is 32 rem wide (a container query: a pane beside them can narrow it, US-QS-15, issue 1640); the two
- * tracks are equal, so a wide part cannot squeeze the rows. Calm mode shows none of them (US-ACH-08).
+ * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers, in the columns of cards:
+ * two once the column they sit in is 32 rem wide, three from 48 rem (a container query: a pane beside them can narrow it,
+ * US-QS-15, issue 1640); the tracks are equal, so a wide part cannot squeeze the rows. Calm mode shows none of them
+ * (US-ACH-08).
  */
 function AchievementsParts(props: { api: string; token: Token }) {
   const visible = useAchievementsVisible(props.api, props.token);
   if (!visible) return null;
   return (
-    <div className="@container">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 @lg:grid-cols-2">
-        <AchievementsOverviewSection api={props.api} token={props.token} />
-        <CareRhythmSection api={props.api} token={props.token} />
-        <YearInReviewSection api={props.api} token={props.token} />
-      </div>
-    </div>
+    <Columns kind="cards">
+      <AchievementsOverviewSection api={props.api} token={props.token} />
+      <CareRhythmSection api={props.api} token={props.token} />
+      <YearInReviewSection api={props.api} token={props.token} />
+    </Columns>
   );
 }
 
@@ -99,10 +100,10 @@ export function SectionContent({ section, ...p }: SectionProps & { section: Acco
       return <SettingsContent api={p.api} token={p.token} />;
     case "achievements":
       return (
-        <div className="flex min-w-0 flex-col gap-3">
+        <Stack>
           <LocksHere locks={p.locks} ids={["care_rhythm", "anniversaries", "year_in_review"]} />
           <AchievementsParts api={p.api} token={p.token} />
-        </div>
+        </Stack>
       );
     case "reminders":
       return <RemindersSection api={p.api} token={p.token} />;

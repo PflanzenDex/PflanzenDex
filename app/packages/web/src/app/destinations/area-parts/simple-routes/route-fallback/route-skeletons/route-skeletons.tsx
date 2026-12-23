@@ -10,6 +10,7 @@ import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/f
 import { FriendCollectionSkeleton } from "@/social";
 import { PANE_CARD, PROFILE_CARD, ProfileSkeleton } from "@/catalog";
 import table from "./route-skeletons.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -23,10 +24,12 @@ const t = texts(table);
 export function FriendsRouteSkeleton() {
   return (
     <LayerHost placeholder className="min-h-0">
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-        {/* The title is the page's header: in the top bar below lg, where the page puts it (issue 2230). */}
-        <PageHeader large fallback title={t("friends.title")} />
-        <FriendsPageBody />
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Stack fill>
+          {/* The title is the page's header: in the top bar below lg, where the page puts it (issue 2230). */}
+          <PageHeader large fallback title={t("friends.title")} />
+          <FriendsPageBody />
+        </Stack>
       </section>
     </LayerHost>
   );
@@ -80,7 +83,7 @@ export function ProfileRouteSkeleton() {
         </div>
       ) : (
         <div className={PROFILE_CARD}>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <ProfileSkeleton />
           </div>
         </div>

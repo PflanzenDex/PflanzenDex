@@ -3,6 +3,8 @@ import { Button } from "@/shared/ui/button";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./today-filter.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -13,22 +15,28 @@ const t = texts(table);
  */
 export function TodayFilter(props: { onClear: () => void; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <PageHeader large headingId="today-title" title={t("page.title")} />
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
-        <p className="min-w-0 text-sm">
-          <span className="font-semibold">{t("filter.shown")}</span> {t("filter.hidden")}
-        </p>
-        <Button variant="tinted" size="sm" onClick={props.onClear}>
-          {t("filter.clear")}
-        </Button>
-      </div>
-      <section aria-labelledby="filter-title" className="flex min-w-0 flex-col gap-2">
-        <h2 id="filter-title" className="sr-only">
-          {t("filter.title")}
-        </h2>
-        {props.children}
-      </section>
+    <div className="flex min-w-0 flex-1 flex-col">
+      <Stack dense>
+        <PageHeader large headingId="today-title" title={t("page.title")} />
+        <div className="rounded-lg border border-border p-3">
+          <ControlRow justify="split">
+            <p className="min-w-0 text-sm">
+              <span className="font-semibold">{t("filter.shown")}</span> {t("filter.hidden")}
+            </p>
+            <Button variant="tinted" size="sm" onClick={props.onClear}>
+              {t("filter.clear")}
+            </Button>
+          </ControlRow>
+        </div>
+        <section aria-labelledby="filter-title">
+          <Stack dense>
+            <h2 id="filter-title" className="sr-only">
+              {t("filter.title")}
+            </h2>
+            {props.children}
+          </Stack>
+        </section>
+      </Stack>
     </div>
   );
 }

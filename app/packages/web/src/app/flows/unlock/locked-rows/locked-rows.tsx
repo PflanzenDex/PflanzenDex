@@ -13,6 +13,7 @@ import {
 } from "../model/unlock-texts";
 import type { UnlockEntry } from "../model/unlock-api";
 import { useUnlocks } from "../model/unlocks/unlocks";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const t = texts(table);
 
@@ -40,11 +41,11 @@ export function LockedRows(props: { only?: readonly string[] }) {
     { label: t("locked.group.time"), entries: locked.filter((e) => lockMark(e) === "Bald") },
   ].filter((g) => g.entries.length > 0);
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <PageSections>
       {groups.map((g) => (
         <LockedGroup key={g.label} label={g.label} level={2} entries={g.entries} />
       ))}
-    </div>
+    </PageSections>
   );
 }
 

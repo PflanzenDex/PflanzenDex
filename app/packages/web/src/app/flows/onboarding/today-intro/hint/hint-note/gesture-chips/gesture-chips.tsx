@@ -3,6 +3,7 @@ import { Badge } from "@/shared/ui/badge";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { GestureOccasion } from "../../hint-api";
 import table from "../../hint.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const t = texts(table);
 
@@ -28,18 +29,17 @@ const chipsOf = (occasion: GestureOccasion) =>
  */
 export function GestureChips({ occasion }: { occasion: GestureOccasion }) {
   return (
-    <ul
-      aria-hidden="true"
-      className="m-0 flex list-none flex-wrap gap-1.5 p-0 [@media(max-height:780px)]:hidden"
-    >
-      {chipsOf(occasion).map(({ text, Arrow }) => (
-        <li key={text}>
-          <Badge variant="outline">
-            <Arrow aria-hidden="true" className="size-3.5" />
-            {t(text)}
-          </Badge>
-        </li>
-      ))}
-    </ul>
+    <div aria-hidden="true" className="[@media(max-height:780px)]:hidden">
+      <ControlRow as="ul">
+        {chipsOf(occasion).map(({ text, Arrow }) => (
+          <li key={text}>
+            <Badge variant="outline">
+              <Arrow aria-hidden="true" className="size-3.5" />
+              {t(text)}
+            </Badge>
+          </li>
+        ))}
+      </ControlRow>
+    </div>
   );
 }

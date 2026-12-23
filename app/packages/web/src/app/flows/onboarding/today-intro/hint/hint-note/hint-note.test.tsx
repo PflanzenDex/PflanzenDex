@@ -199,7 +199,7 @@ describe.each(GESTURE_OCCASIONS)("US-ENT-01 · US-TAU-02 the gesture note %s", (
     expect(arrows[1]).toContain("lucide-arrow-up");
     expect(arrows[2]).toContain("lucide-arrow-right");
     // The sentence says the same, so a screen reader skips the chips instead of reading the answers twice.
-    expect(chips[0]?.closest("ul")?.getAttribute("aria-hidden")).toBe("true");
+    expect(chips[0]?.closest("[aria-hidden]")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("US-ENT-01 · US-TAU-02 US-QS-15 a short window (below 780 px of height) shows a short text with the words of its buttons and no chips", async () => {
@@ -213,7 +213,7 @@ describe.each(GESTURE_OCCASIONS)("US-ENT-01 · US-TAU-02 the gesture note %s", (
     expect(short.className).toMatch(/(^|\s)hidden(\s|$)/);
     expect(short.className).toContain("[@media(max-height:780px)]:block");
     expect(screen.getByText(deck.sentence).className).toContain(GONE_WHEN_SHORT);
-    expect(status.querySelector("ul")?.className).toContain(GONE_WHEN_SHORT);
+    expect(status.querySelector("ul")?.parentElement?.className).toContain(GONE_WHEN_SHORT);
   });
 
   it("US-ENT-01 · US-TAU-02 NFR-13 the long and the short text are never both shown, so a screen reader reads one of them: each part is switched by display, not by opacity or size", async () => {
