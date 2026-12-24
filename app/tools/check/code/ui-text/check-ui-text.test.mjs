@@ -40,6 +40,29 @@ describe("FR-QG-26 rule ui-text/no-literal-text", () => {
     });
   });
 
+  it("FR-QG-26 reports German texts and user-facing sentences in plain .ts modules", () => {
+    const filename = "a.ts";
+    tester.run("no-literal-text", rule, {
+      valid: [
+        { filename, code: 'const s = t("error.offline");' },
+        { filename, code: 'const s = { className: "flex gap-2", kind: "not found" };' },
+        { filename, code: 'throw new Error("context is missing");' },
+        { filename: "a.tsx", code: 'const s = { message: "Name fehlt" };' },
+      ],
+      invalid: [
+        { filename, code: 'const s = "Bitte melde dich neu an.";', errors: [literal] },
+        { filename, code: "const s = `${n} Blätter`;", errors: [literal] },
+        { filename, code: 'const s = { message: "Name fehlt" };', errors: [literal] },
+        {
+          filename,
+          code: 'const s = { message: "Bitte gib einen Namen ein" };',
+          errors: [literal],
+        },
+        { filename, code: 'z.string().min(1, "Name fehlt, bitte ergänzen");', errors: [literal] },
+      ],
+    });
+  });
+
   it("FR-QG-26 the rule takes no option, so no file can get an allowance", () => {
     assert.deepEqual(rule.meta.schema, []);
     tester.run("no-literal-text", rule, {
