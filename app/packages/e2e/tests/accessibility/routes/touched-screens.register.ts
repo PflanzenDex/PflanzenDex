@@ -80,6 +80,9 @@ function commandLineTests(): void {
     expect(none.status, none.stderr).toBe(0);
     expect(none.stdout).toContain("ui-shards=[]");
     expect(none.stdout).toContain("ui-count=0");
+    const range = run(["HEAD...HEAD"]);
+    expect(range.status, range.stderr).toBe(0);
+    expect(range.stdout).toContain("ui-count=0");
   });
 }
 

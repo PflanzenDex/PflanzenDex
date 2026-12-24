@@ -2,8 +2,10 @@
 // (ci-wait.fixtures.json: pull request, changed files, check runs, workflow runs, and the jobs of the head's ci.yml, trimmed
 // to the fields that the reading uses; read 2026-11-06). A state "at a time" is made from those final records.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { evidenceOf } from "./ci-reuse.mjs";
 import { report, stateLine } from "./ci-report.mjs";
@@ -138,6 +140,61 @@ test("US-DEV-13 (issue 1608): every job of ci.yml is judged, except ci-status an
     [],
     "a judged job that ci.yml does not define",
   );
+});
+
+/** A repository as the checkout of a pull request run: the PR changes one document, `dev` got an app file after the branch. */
+function movedDev() {
+  const dir = mkdtempSync(join(tmpdir(), "ci-changes-"));
+  const git = (...args) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+  const commit = (path) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), "x\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", path);
+  };
+  git("init", "-q", "-b", "dev");
+  commit("start.txt");
+  git("switch", "-q", "-c", "pr");
+  commit("docs/a.md");
+  git("switch", "-q", "dev");
+  commit("app/packages/web/src/other-pr.tsx");
+  git("merge", "-q", "--no-ff", "-m", "merge ref", "pr");
+  return { dir, before: git("rev-parse", "HEAD^1").trim() };
+}
+
+test("US-DEV-13 (issue 2662): the changes job reads the pull request's own files when dev has moved on, as the verdict does", () => {
+  const { dir, before } = movedDev();
+  const file = join(mkdtempSync(join(tmpdir(), "ci-changes-output-")), "output");
+  const outputOf = (event, pushBefore = "") => {
+    writeFileSync(file, "");
+    const run = spawnSync(
+      "bash",
+      ["-eo", "pipefail", "-c", stepScript(readFileSync(CI_YML, "utf8"), "filter")],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, EVENT: event, PUSH_BEFORE: pushBefore, GITHUB_OUTPUT: file },
+      },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const lines = readFileSync(file, "utf8").trim().split("\n");
+    return Object.fromEntries(lines.map((line) => line.split(/=(.*)/s).slice(0, 2)));
+  };
+  assert.deepEqual(outputOf("pull_request"), {
+    range: "HEAD^1...HEAD^2",
+    "one-screen": "false",
+    app: "false",
+    docs: "true",
+    ui: "false",
+  });
+  const every = { range: "", app: "true", "one-screen": "true", docs: "true", ui: "true" };
+  assert.deepEqual(outputOf("workflow_dispatch"), every);
+  assert.deepEqual(outputOf("push", "0".repeat(40)), every);
+  assert.equal(outputOf("push", before).range, `${before}..HEAD`);
 });
 
 test("US-QG-01 (issue 1608): every matrix shard is needed by the results job, and that job is judged", () => {
@@ -848,11 +905,11 @@ const ALL_PASSED = {
   A11Y_ROUTES_MERGE: "success",
 };
 
-/** The bash of the step `name` in ci.yml: the lines of its `run: |` block, which are indented deeper than the `run:` key. */
-function stepScript(ciText, name) {
+/** The bash of the step with the name or the id `step` in ci.yml: the lines of its `run: |` block, which are indented deeper than the `run:` key. */
+function stepScript(ciText, step) {
   const lines = ciText.split("\n");
-  const at = lines.findIndex((l) => l.trim() === `- name: ${name}`);
-  assert.ok(at >= 0, `step ${name}`);
+  const at = lines.findIndex((l) => [`- name: ${step}`, `- id: ${step}`].includes(l.trim()));
+  assert.ok(at >= 0, `step ${step}`);
   const runAt = lines.findIndex((l, i) => i > at && l.trim() === "run: |");
   const indent = lines[runAt].indexOf("run:") + 2;
   const body = [];
