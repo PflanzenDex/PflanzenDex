@@ -179,12 +179,16 @@ export async function repotInto(page: Page, name: string): Promise<string | null
 
 /** The facts of the plant overview: the last repot and the pot, shown whether the repot switch is on or off. */
 export async function factsShown(page: Page): Promise<{ last: boolean; pot: boolean }> {
+  // The facts are rows of the group of the overview: the value is the `dd` after the label's `dt`.
+  const value = (label: string) => page.locator(`dt:text-is("${label}") + dd`);
   return {
     // The labels stand before the read has answered, so only an answered value counts (issue 3109).
     last: await shownWithin(
-      page.getByText(/^Zuletzt umgetopft: (?!nicht geladen)/).first(),
+      value("Zuletzt umgetopft")
+        .filter({ hasText: /^(?!nicht geladen)./ })
+        .first(),
       LONG_MS,
     ),
-    pot: await shownWithin(page.getByText(/^Topf: DC /).first(), LONG_MS),
+    pot: await shownWithin(value("Topf").filter({ hasText: /^DC / }).first(), LONG_MS),
   };
 }

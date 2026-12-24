@@ -108,12 +108,13 @@ describe("US-QS-23 the growth trend of the overview", () => {
     expect(document.body.textContent).not.toMatch(/cm\/Jahr|Trend:/);
   });
 
-  it("US-QS-32 the dot of the growth line sticks to the trend, so a line never ends with ' ·'", async () => {
+  it("US-QS-23 · #2200 the trend takes a line of its own: no ' · ' joins it to the growth", async () => {
     server({ "GET /specimens/e1/measurements": () => json(200, view({ growth: growth({}) })) });
     show();
     const trend = await screen.findByText("Trend: stabil");
-    // The dot is part of the trend's element (with a no-break space), so a line break can come before it, never after it.
-    expect(trend.textContent).toBe("· Trend: stabil");
+    expect(trend.textContent).toBe("Trend: stabil");
+    expect(trend.className.split(" ")).toContain("basis-full");
+    expect(trend.closest("p")?.textContent).not.toContain("·");
   });
 
   it("US-QS-23 · P-10 a failed load says so and offers a retry", async () => {

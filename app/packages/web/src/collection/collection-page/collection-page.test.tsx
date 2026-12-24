@@ -12,6 +12,7 @@ import { CreatePlant } from "../specimens/create/create-plant/create-plant";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { factRows } from "@/shared/testing/fact-rows";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -303,8 +304,9 @@ describe("US-BES-06 cards on the collection page", () => {
     URL.createObjectURL = vi.fn(() => "blob:card");
     render(page());
     await openPlant("Bogenhanf");
-    // The plant's name is its species' name: "Art" would tell the title again, so the line holds the status alone (Q14).
-    expect(await screen.findByText("Status: Pflanze")).toBeTruthy();
+    // The plant's name is its species' name: "Art" would tell the title again, so the group has no row for it (Q14).
+    await waitFor(() => expect(factRows()).toContainEqual(["Status", "Pflanze"]));
+    expect(factRows().map(([label]) => label)).not.toContain("Art");
     // US-QS-32 · SG-PHOTO-05: the photo is a button that opens the viewer of the app, not a link to a new tab.
     const photo = await screen.findByRole("button", { name: "Foto von Bogenhanf groß öffnen" });
     expect(photo.querySelector("img")?.getAttribute("src")).toBe("blob:card");

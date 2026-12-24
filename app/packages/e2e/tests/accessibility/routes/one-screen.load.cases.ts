@@ -61,7 +61,7 @@ const PLANT_FACTS = {
   byStep: true,
   inPlace: {
     blocks: '[role="tabpanel"] > div > *',
-    labels: ["Zuletzt gegossen:", "Zuletzt umgetopft:", "Topf:"],
+    labels: ["Zuletzt gegossen:", "Zuletzt umgetopft", "Topf"],
   },
 } as const;
 

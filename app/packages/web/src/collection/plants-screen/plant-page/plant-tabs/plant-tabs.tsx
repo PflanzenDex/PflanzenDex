@@ -105,7 +105,11 @@ export function plantTabs(
         access={p.photoAccess}
         note={note("first_plant_saved")}
         growth={opensPage && growthLine ? <GrowthLink>{growthLine}</GrowthLink> : growthLine}
-        facts={<RepotFacts card={card} access={p.photoAccess} />}
+        facts={(show) => (
+          <RepotFacts card={card} access={p.photoAccess}>
+            {show}
+          </RepotFacts>
+        )}
         lastHost={lastHost}
         onTreat={() => tab.choose("pflege")}
       />

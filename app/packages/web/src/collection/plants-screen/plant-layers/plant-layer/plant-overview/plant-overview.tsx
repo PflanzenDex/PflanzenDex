@@ -5,15 +5,18 @@ import { Button } from "@/shared/ui/button";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
-import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import {
+  FactGrid,
+  type Fact,
+} from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
 import { Photo } from "../../../../specimens/cards/photo/photo";
 import {
   Measurement,
-  Provenance,
+  provenanceText,
   STATUS_TEXT,
   Treatment,
 } from "../../../../specimens/cards/specimen-card/specimen-card";
@@ -56,23 +59,46 @@ function Chips({ card }: { card: SpecimenCard }) {
 const plain = (text: string): string => text.replace(/\s+/gu, " ").trim().toLowerCase();
 
 /**
- * "Art: … · Status: …", with "Art" left out where the title already names the species (issue 1967, F-0196, Q14, M4, SG-LIST-07):
- * a plant under the name of its species ("Bogenhanf") and a plant with a name of its own whose title is composed with the species
- * ("Echte Aloe – Zweite"). An unknown species still reads "Art: unbekannt" (P-08).
+ * The row "Art", left out where the title already names the species (issue 1967, F-0196, Q14, M4, SG-LIST-07): a plant under the
+ * name of its species ("Bogenhanf") and a plant with a name of its own whose title is composed with the species ("Echte Aloe –
+ * Zweite"). An unknown species still has its row, which reads "unbekannt" (P-08).
  */
-function factsLine(card: SpecimenCard): string {
-  const status = t("overview.status", { status: STATUS_TEXT[card.status] });
+function speciesRows(card: SpecimenCard): Fact[] {
   const named = card.speciesName === null || !plain(card.name).includes(plain(card.speciesName));
-  if (!named) return status;
-  return `${t("overview.species", { species: card.speciesName ?? UNKNOWN })} · ${status}`;
+  return named ? [{ label: t("facts.species"), value: card.speciesName }] : [];
+}
+
+/**
+ * The facts of the plant as one group of label and value rows (#2200, SG-LIST-12): the open treatment, the recorded facts of
+ * other areas (the repot facts), the species, the state and, for a received plant, from whom and when. The state of the plant
+ * has no row of its own beside these: its quality is in the last measurement, its open treatment in the row "Behandlung", and
+ * "Qualität: Behandeln" told the one as the other (issue 1889, F-0083, Q14).
+ */
+function Facts({ card, recorded }: { card: SpecimenCard; recorded: readonly Fact[] }) {
+  const received = card.provenance
+    ? [{ label: t("facts.received"), value: provenanceText(card.provenance) }]
+    : [];
+  return (
+    <FactGrid
+      unknownRows
+      className="text-base"
+      facts={[
+        { label: t("facts.treatment"), value: <Treatment card={card} /> },
+        ...recorded,
+        ...speciesRows(card),
+        { label: t("facts.status"), value: STATUS_TEXT[card.status] },
+        ...received,
+      ]}
+    />
+  );
 }
 
 /**
  * "Überblick" (US-QS-23): fits the page without scroll on a phone. The chips and the calm note of the first plant, then the
  * latest photo as a thumbnail beside the last measurement and the line "Zuletzt gegossen" under it (`lastHost`, issues 3110
  * and 3124), the growth trend of the own history (a slot of `care`, P-08), the
- * open treatment, "Behandlung planen", the species and status line and the row "Notizen". The quick actions "Messen", "Gießen" and
- * "Foto" stand under the title of the page, above the tabs, not here (`QuickActions`, owner decision 2026-11-22, issue 2424).
+ * group of facts (`Facts`), "Behandlung planen" and the row "Notizen". The quick actions "Messen", "Gießen" and "Foto" stand
+ * under the title of the page, above the tabs, not here (`QuickActions`, owner decision 2026-11-22, issue 2424).
  */
 export function PlantOverview(props: {
   card: SpecimenCard;
@@ -81,14 +107,19 @@ export function PlantOverview(props: {
   note?: ReactNode;
   /** The growth trend; without it the overview says "unbekannt". */
   growth?: ReactNode;
-  /** Recorded facts of other areas, read only (the repot facts); they stay while the area's keeper switch is off (US-ONB-09). */
-  facts?: ReactNode;
+  /**
+   * Recorded facts of other areas, read only (the repot facts): the slot hands their rows to `show`, which draws the one group
+   * of facts with them in it. They stay while the area's keeper switch is off, because facts stay and advice goes (P-12,
+   * US-ONB-09).
+   */
+  facts?: (show: (recorded: readonly Fact[]) => ReactNode) => ReactNode;
   /** Receives the place for "Zuletzt gegossen" (`SlotContext.lastHost`); empty, with watering switched off, it takes no height (SG-SHAPE-09). */
   lastHost?: Ref<HTMLDivElement>;
   /** Opens the planning of a treatment (tab "Pflege"). */
   onTreat: () => void;
 }) {
   const { card } = props;
+  const show = (recorded: readonly Fact[]) => <Facts card={card} recorded={recorded} />;
   return (
     // The column is exactly as wide as the layer (NFR-13): a `Stack` stretches its blocks and lets them shrink (`min-w-0`).
     <Stack>
@@ -108,11 +139,7 @@ export function PlantOverview(props: {
       {card.lastMeasurement
         ? (props.growth ?? <Quiet>{t("overview.growth", { value: UNKNOWN })}</Quiet>)
         : null}
-      <div className="text-sm">
-        <Treatment card={card} />
-      </div>
-      {/* Recorded facts of other areas (the repot facts) stay here whether their keeper switch is on or off: facts stay, advice goes (P-12, US-ONB-09). */}
-      {props.facts}
+      {props.facts ? props.facts(show) : show([])}
       {/* "Behandlung planen" acts in place (it selects the tab Pflege): a tinted button, no row with a chevron that would promise a view
           (SG-TOUCH-02, SG-BTN-01, m8). */}
       <ControlRow>
@@ -120,12 +147,6 @@ export function PlantOverview(props: {
           {t("overview.treat")}
         </Button>
       </ControlRow>
-      {/* The species and the status break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). The species
-          stands only where the plant has a name of its own: under its species' name it would tell the title again (Q14). The
-          state of the plant has no line of its own here: its quality is in the last measurement, its open treatment in the
-          treatment line, and "Qualität: Behandeln" told the one as the other (issue 1889, F-0083, Q14). */}
-      <Quiet>{metaParts(factsLine(card))}</Quiet>
-      <Provenance value={card.provenance} />
       {/* "Notizen" pushes the page of the notes (US-BES-18): a neutral row with the chevron, the one row that opens a view
           (SG-BTN-01, SG-COLOR-02, SG-TOUCH-02). */}
       <GroupedList>

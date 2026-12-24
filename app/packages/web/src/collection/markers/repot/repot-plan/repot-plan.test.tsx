@@ -12,6 +12,7 @@ import {
   router,
   type Post,
 } from "./repot-test-helpers/repot-test-helpers";
+import { factRows } from "@/shared/testing/fact-rows";
 
 // US-BES-19: the part "Umtopfen" of the plant layer's tab Pflege, through what the keeper sees: the hints with their
 // reason and source, the season, the pots, the observations on one line, and the layer that ticks them. The fake server
@@ -412,8 +413,8 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     });
     renderCollection();
     await openPlant("Bogenhanf");
-    expect(await screen.findByText("Zuletzt umgetopft: 05.03.2026")).toBeTruthy();
-    expect(screen.getByText(/^Topf: Terrakotta/)).toBeTruthy();
+    await waitFor(() => expect(factRows()).toContainEqual(["Zuletzt umgetopft", "05.03.2026"]));
+    expect(factRows()).toContainEqual(["Topf", "Terrakotta, 12 cm"]);
   });
 
   it("US-ONB-09 · P-08 a plant never repotted says unbekannt, with the switch on or off", async () => {
@@ -421,8 +422,8 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
       fakeRepotServer({ plan: { hidden, lastRepot: null, currentPot: null } });
       renderCollection();
       await openPlant("Bogenhanf");
-      expect(await screen.findByText("Zuletzt umgetopft: unbekannt")).toBeTruthy();
-      expect(screen.getByText("Topf: unbekannt")).toBeTruthy();
+      await waitFor(() => expect(factRows()).toContainEqual(["Zuletzt umgetopft", "unbekannt"]));
+      expect(factRows()).toContainEqual(["Topf", "unbekannt"]);
       cleanup();
       vi.unstubAllGlobals();
     }

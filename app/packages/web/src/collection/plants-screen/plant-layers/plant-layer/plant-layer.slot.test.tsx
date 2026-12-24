@@ -12,8 +12,8 @@ import { EMPTY_DISTRIBUTION } from "../../../insights/distribution-test-helpers"
 import { PlantsScreen } from "../../plants-screen";
 import { pagesOf, summaryOf } from "../../../specimens/tests/plants-test-helpers";
 import type { PlantSlots } from "../layer-ids";
-import { metaLine } from "@/shared/testing/meta-parts";
 import table from "../plant-layers.de.json";
+import { factRows } from "@/shared/testing/fact-rows";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -131,8 +131,9 @@ describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result und
     // Directly below the row at the top of the page: the focus stays on the button, so nothing moves.
     expect(row.nextElementSibling).toBe(host);
     expect(row.querySelector("p")).toBeNull();
-    // The 'Art · Status' line of the overview stays as it is.
-    expect(screen.getByText(metaLine("Art: Aloe vera · Status: Pflanze"))).toBeTruthy();
+    // The facts of the overview stay as they are.
+    expect(factRows()).toContainEqual(["Art", "Aloe vera"]);
+    expect(factRows()).toContainEqual(["Status", "Pflanze"]);
   });
 });
 

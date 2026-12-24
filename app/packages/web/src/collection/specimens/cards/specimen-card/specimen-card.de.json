@@ -9,8 +9,8 @@
   "on": "am {date}",
   "etiolatedNote": "Vergeilt/dünn: kein Erfolgssignal, auch bei Wachstum. Siehe Erfolgskriterien der Art.",
   "noteSummary": "Notiz der Messung",
-  "received": "Erhalten von {from} am {date}",
+  "received": "{from} am {date}",
   "aFriend": "einem Freund",
-  "treatment": "Behandlung: {reason}",
+  "treatmentNone": "keine offene",
   "moreTreatments": "+{count}\u00a0weitere"
 }

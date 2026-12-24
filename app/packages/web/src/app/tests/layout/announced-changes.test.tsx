@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProposalForm } from "../../../catalog/proposal/proposal-form/proposal-form";
 import { PlantOverview } from "../../../collection/plants-screen/plant-layers/plant-layer/plant-overview/plant-overview";
+import { factRows } from "@/shared/testing/fact-rows";
 
 afterEach(cleanup);
 
@@ -97,6 +98,6 @@ describe("US-QS-10 · a status is also text (1.4.1, 1.3.3)", () => {
 
   it("US-QS-10 the status of a specimen is spoken as words (care phase of the specimen: plant, cutting, archived)", () => {
     list([card({ status: "cutting" })]);
-    expect(screen.getByText(/Status: Steckling/)).toBeTruthy();
+    expect(factRows()).toContainEqual(["Status", "Steckling"]);
   });
 });
