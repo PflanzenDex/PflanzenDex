@@ -176,7 +176,7 @@ describe("US-QS-32 · SG-BTN-01 the hint card: the way to the fix is a tinted ac
 });
 
 describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain openers, one filled action", () => {
-  it("US-QS-32 · SG-BTN-01 · SG-COLOR-02 · m8 on the overview 'Behandeln' is a tinted button, 'Notizen' the one neutral row with a chevron, and no control of the overview is filled", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-COLOR-02 · m8 on the overview 'Behandlung planen' is a tinted button, 'Notizen' the one neutral row with a chevron, and no control of the overview is filled", () => {
     inRouter(
       <LayerHost>
         <PlantOverview
@@ -186,7 +186,7 @@ describe("US-QS-32 · SG-BTN-01 the plant layer: one tinted action, plain opener
         />
       </LayerHost>,
     );
-    const treat = button("Behandeln");
+    const treat = button("Behandlung planen");
     const notes = screen.getByRole("link", { name: "Notizen" });
     expect(isTinted(treat)).toBe(true);
     expect(treat.querySelector("svg")).toBeNull();

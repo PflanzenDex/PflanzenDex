@@ -27,7 +27,7 @@ export default defineFlow({
       giessen: page.getByRole("group", { name: "Schnellaktionen" }).getByRole("button").nth(1),
       messen: page.getByRole("button", { name: /^Messen: / }),
       foto: page.getByRole("button", { name: /^Foto: / }),
-      behandeln: page.getByRole("button", { name: "Behandeln", exact: true }),
+      behandeln: page.getByRole("button", { name: "Behandlung planen", exact: true }),
       verlauf: page.getByRole("tab", { name: "Verlauf", exact: true }),
       pflege: page.getByRole("tab", { name: "Pflege", exact: true }),
     };

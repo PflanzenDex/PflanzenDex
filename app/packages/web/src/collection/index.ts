@@ -18,7 +18,7 @@ export const CareProfileSection = lazyPage(() =>
 export const SpeciesCare = lazyPage(() =>
   import("./care-profile-page/species-care/species-care").then((m) => ({ default: m.SpeciesCare })),
 );
-/** The page a scanned pot label opens (US-BES-17): the plant with "Gegossen" and "Messen", its own address `/label/:id`. */
+/** The page a scanned pot label opens (US-BES-17): the plant with its quick actions, its own address `/label/:id`. */
 export const PotLabelPage = lazyPage(() =>
   import("./other-pages/pot-label-page/pot-label-page").then((m) => ({
     default: m.PotLabelPage,

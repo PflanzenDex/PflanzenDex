@@ -3,7 +3,6 @@ import type { MeasurementRow } from "@pflanzendex/core";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadMeasurementView } from "../../shared/api/measurements-api";
 import { MeasurementPhoto } from "../../measure/measurement-header/measurement-photo";
@@ -27,9 +26,9 @@ function Entry(props: {
     // A row of the group of the list, not a card of its own (SG-SHAPE-03).
     <div className="min-w-0 px-4 py-3 [overflow-wrap:anywhere]">
       <TextPair>
-        <p className="font-semibold">
-          {metaParts(`${valueText(row.value)} · ${dateText(row.date)}`)}
-        </p>
+        {/* The value titles the entry; its date and its quality stand under it, with no " · " (issue 2200). */}
+        <p className="font-semibold">{valueText(row.value)}</p>
+        <p className="text-muted-foreground">{dateText(row.date)}</p>
         <p className="text-muted-foreground">{QUALITY_NAME[row.quality]}</p>
         {row.note ? <p className="text-muted-foreground">{row.note}</p> : null}
         {row.photo ? (

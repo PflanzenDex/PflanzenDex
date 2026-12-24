@@ -60,7 +60,7 @@ export function GrowthChart({
           note={
             <p className="m-0 text-sm text-muted-foreground tabular-nums">
               {t("range.label")}{" "}
-              <span data-range className="font-semibold whitespace-nowrap text-foreground">
+              <span data-range className="font-semibold text-foreground">
                 {rangeText(low, high)}
               </span>
             </p>

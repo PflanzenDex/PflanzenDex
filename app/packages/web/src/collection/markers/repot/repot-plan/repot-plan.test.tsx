@@ -3,7 +3,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { UNKNOWN_SHEET_CAP_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
-import { filledIn, isNeutral, isPlain, isTinted } from "@/shared/ui/button.roles";
+import { filledIn, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { openPlant, openTab } from "../../../specimens/tests/plants-test-helpers";
 import {
   fakeRepotServer,
@@ -12,6 +12,7 @@ import {
   router,
   type Post,
 } from "./repot-test-helpers/repot-test-helpers";
+import { factRows } from "@/shared/testing/fact-rows";
 
 // US-BES-19: the part "Umtopfen" of the plant layer's tab Pflege, through what the keeper sees: the hints with their
 // reason and source, the season, the pots, the observations on one line, and the layer that ticks them. The fake server
@@ -115,10 +116,16 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     for (const sign of ["Wurzeln aus dem Topf", "Erde trocknet zu schnell", "Pflanze kippt"])
       expect(section.getAllByText((text) => text.includes(sign))).toHaveLength(1);
     expect(section.queryByText(/^Beobachtungen: /)).toBeNull();
-    expect(section.getByText("Wurzeln aus dem Topf (notiert am 13.11.2026)")).toBeTruthy();
+    const noted = within(section.getByRole("region", { name: "Beobachtungen" }));
+    expect(noted.getAllByRole("listitem")).toHaveLength(3);
+    // The signs are the reasons: no line says there is none, and no list of hints repeats them.
+    expect(section.queryByText("Gerade kein Grund zum Umtopfen.")).toBeNull();
+    expect(section.queryByRole("list", { name: "Hinweise zum Umtopfen" })).toBeNull();
   });
 
-  it("US-BES-19 an observation hint names its sign and the day it was ticked", async () => {
+  it("US-BES-19 · SG-FMT-01 a sign noted within 7 days names its day relatively", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-11-04T10:00:00"));
     fakeRepotServer({
       plan: {
         hints: [{ reason: "roots_out", tickedOn: "2026-11-02", source: "keeper_observation" }],
@@ -126,7 +133,9 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     });
     renderCollection();
     const section = within((await openPlan()) as HTMLElement);
-    expect(section.getByText("Wurzeln aus dem Topf (notiert am 02.11.2026)")).toBeTruthy();
+    const noted = within(section.getByRole("region", { name: "Beobachtungen" }));
+    expect(noted.getByText("Wurzeln aus dem Topf")).toBeTruthy();
+    expect(noted.getByText("vor 2 Tagen")).toBeTruthy();
   });
 
   it("US-BES-19 in dormancy the hint suggests repotting in spring, and an unknown phase says so (P-09)", async () => {
@@ -213,7 +222,10 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     await openPlan();
     const heading = screen.getByRole("heading", { level: 2, name: "Freie Töpfe" });
     const umtopfen = screen.getByRole("heading", { level: 2, name: "Umtopfen" });
-    expect(screen.queryAllByRole("heading", { level: 3 })).toEqual([]);
+    // The one sub-heading is the group "Beobachtungen" of "Umtopfen"; the label of the pots closes it at its own level.
+    const [noted, ...more] = screen.queryAllByRole("heading", { level: 3 });
+    expect([noted?.textContent, more.length]).toEqual(["Beobachtungen", 0]);
+    expect(noted?.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(umtopfen.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
       0,
     );
@@ -401,8 +413,8 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     });
     renderCollection();
     await openPlant("Bogenhanf");
-    expect(await screen.findByText("Zuletzt umgetopft: 05.03.2026")).toBeTruthy();
-    expect(screen.getByText(/^Topf: Terrakotta/)).toBeTruthy();
+    await waitFor(() => expect(factRows()).toContainEqual(["Zuletzt umgetopft", "05.03.2026"]));
+    expect(factRows()).toContainEqual(["Topf", "Terrakotta, 12 cm"]);
   });
 
   it("US-ONB-09 · P-08 a plant never repotted says unbekannt, with the switch on or off", async () => {
@@ -410,8 +422,8 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
       fakeRepotServer({ plan: { hidden, lastRepot: null, currentPot: null } });
       renderCollection();
       await openPlant("Bogenhanf");
-      expect(await screen.findByText("Zuletzt umgetopft: unbekannt")).toBeTruthy();
-      expect(screen.getByText("Topf: unbekannt")).toBeTruthy();
+      await waitFor(() => expect(factRows()).toContainEqual(["Zuletzt umgetopft", "unbekannt"]));
+      expect(factRows()).toContainEqual(["Topf", "unbekannt"]);
       cleanup();
       vi.unstubAllGlobals();
     }
@@ -488,16 +500,17 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
 });
 
 describe("US-BES-19 the part stays short: the observations are one line and their own layer", () => {
-  it("US-BES-19 · SG-BTN-01 the observations show on one line; 'Umtopfen eintragen' is the one tinted action, 'Beobachtungen notieren' a neutral row with a chevron", async () => {
+  it("US-BES-19 · #1967 F-0196 · SG-BTN-01 without signs the group holds one line; 'Umtopfen eintragen' is the one tinted action, 'Beobachtungen notieren' the plain action of the group", async () => {
     fakeRepotServer();
     renderCollection();
     const section = within((await openPlan()) as HTMLElement);
-    expect(section.getByText("Beobachtungen: keine")).toBeTruthy();
+    const noted = within(section.getByRole("region", { name: "Beobachtungen" }));
+    expect(noted.getByText("Keine Beobachtungen")).toBeTruthy();
+    expect(noted.queryByRole("listitem")).toBeNull();
     const umgetopft = section.getByRole("button", { name: "Umtopfen eintragen" });
-    const notieren = section.getByRole("link", { name: "Beobachtungen notieren" });
+    const notieren = noted.getByRole("link", { name: "Beobachtungen notieren" });
     expect(isTinted(umgetopft)).toBe(true);
-    expect(isNeutral(notieren)).toBe(true);
-    expect(notieren.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(isPlain(notieren)).toBe(true);
   });
 
   it("US-BES-19 the ticked observations are listed once with their day, in the order of the plan", async () => {
@@ -511,10 +524,11 @@ describe("US-BES-19 the part stays short: the observations are one line and thei
     });
     renderCollection();
     const section = within((await openPlan()) as HTMLElement);
-    const hints = within(section.getByRole("list", { name: "Hinweise zum Umtopfen" }));
-    expect(hints.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Wurzeln aus dem Topf (notiert am 02.11.2026)",
-      "Pflanze kippt (notiert am 02.11.2026)",
+    const noted = within(section.getByRole("region", { name: "Beobachtungen" }));
+    // One row per sign, the day under the name (SG-LIST-04); older than 7 days, so the date is absolute.
+    expect(noted.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Wurzeln aus dem Topf 02.11.2026",
+      "Pflanze kippt 02.11.2026",
     ]);
   });
 

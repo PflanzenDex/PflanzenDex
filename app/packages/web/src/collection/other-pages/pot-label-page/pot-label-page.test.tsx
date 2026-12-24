@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ERROR_TEXTS, type Specimen } from "@pflanzendex/core";
+import { defaultReminderSettings, ERROR_TEXTS, type Specimen } from "@pflanzendex/core";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
@@ -32,6 +32,25 @@ const specimen = (over: Partial<Specimen> = {}): Specimen => ({
   ...over,
 });
 
+const measurementView = {
+  specimenId: "e1",
+  growthMeasure: "height",
+  etiolationSigns: null,
+  measurements: [],
+  last: null,
+  lastRating: null,
+  growth: { count: 0, ratePerYear: null, trend: null, signal: null },
+};
+
+/** What the state lines and the due rules read for the plant `e1`, without an entry anywhere. */
+const NOTHING_LOGGED: Record<string, unknown> = {
+  "/specimens/e1/watering": { lastWateredOn: null },
+  "/specimens/e1/fertilizing": { lastFertilizedOn: null },
+  "/specimens/e1/measurements": measurementView,
+  "/watering/due": { due: [] },
+  "/reminders/settings": defaultReminderSettings(),
+};
+
 type Call = { method: string; path: string; body: unknown };
 /** Answers by "METHOD path"; a request without a route answers the unknown-plant refusal. Every call is recorded. */
 function server(routes: Record<string, () => Response>): Call[] {
@@ -46,26 +65,15 @@ function server(routes: Record<string, () => Response>): Call[] {
         path: u.pathname,
         body: init?.body ? JSON.parse(String(init.body)) : undefined,
       });
-      // The label reads the plant's fertilizing too (US-MON-09): nothing is logged unless a test says otherwise.
-      const fertilizing = method === "GET" && u.pathname.endsWith("/fertilizing");
+      // The label reads the state of each action too (US-BES-17, Q-136): nothing is logged or due unless a test says so.
+      const state = method === "GET" ? NOTHING_LOGGED[u.pathname] : undefined;
       const make =
-        routes[`${method} ${u.pathname}`] ??
-        (fertilizing ? () => json(200, { lastFertilizedOn: null }) : undefined);
+        routes[`${method} ${u.pathname}`] ?? (state ? () => json(200, state) : undefined);
       return make ? make() : json(404, { error: { code: "specimen.not_found", text: "x" } });
     }),
   );
   return calls;
 }
-
-const measurementView = {
-  specimenId: "e1",
-  growthMeasure: "height",
-  etiolationSigns: null,
-  measurements: [],
-  last: null,
-  lastRating: null,
-  growth: { count: 0, ratePerYear: null, trend: null, signal: null },
-};
 
 function Address() {
   const at = useLocation();
@@ -132,11 +140,11 @@ afterEach(() => {
 });
 
 describe("US-BES-17 a scanned pot label opens the plant with quick actions", () => {
-  it("US-BES-17 an own active plant shows its name, the large actions Gegossen and Messen, and a link to its normal view", async () => {
+  it("US-BES-17 an own active plant shows its name, the large actions Gießen eintragen and Messen, and a link to its normal view", async () => {
     server({ "GET /specimens/e1": () => json(200, specimen()) });
     show();
     expect(await screen.findByRole("heading", { level: 1, name: "Aloe vera" })).toBeTruthy();
-    const water = screen.getByRole("button", { name: "Gegossen" });
+    const water = screen.getByRole("button", { name: "Gießen eintragen" });
     const measure = screen.getByRole("button", { name: "Messen" });
     expect(water.className).toContain("min-h-[48px]");
     expect(measure.className).toContain("min-h-[48px]");
@@ -144,14 +152,14 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect(link.getAttribute("href")).toBe("/collection/plant/e1");
   });
 
-  it("US-BES-17 Gegossen writes the watering once for today and confirms it", async () => {
+  it("US-BES-17 Gießen eintragen writes the watering once for today and confirms it", async () => {
     const calls = server({
       "GET /specimens/e1": () => json(200, specimen()),
       "POST /watering": () => json(200, { date: "2026-11-06", specimens: ["e1"], created: 1 }),
     });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Gegossen" }));
+    await user.click(await screen.findByRole("button", { name: "Gießen eintragen" }));
     expect((await screen.findByRole("status")).textContent).toBe("Heute als gegossen eingetragen.");
     const writes = calls.filter((c) => c.method === "POST");
     expect(writes).toHaveLength(1);
@@ -159,14 +167,14 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect(writes[0]?.body).toHaveProperty("timeZone");
   });
 
-  it("US-QS-15 · issue 1650 Gegossen keeps the focus while and after the watering is written", async () => {
+  it("US-QS-15 · issue 1650 Gießen eintragen keeps the focus while and after the watering is written", async () => {
     const calls = server({
       "GET /specimens/e1": () => json(200, specimen()),
       "POST /watering": () => json(200, { date: "2026-11-06", specimens: ["e1"], created: 1 }),
     });
     const user = userEvent.setup();
     show();
-    const water = await screen.findByRole("button", { name: "Gegossen" });
+    const water = await screen.findByRole("button", { name: "Gießen eintragen" });
     await user.click(water);
     expect(water).not.toHaveProperty("disabled", true);
     await screen.findByRole("status");
@@ -182,7 +190,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Gegossen" }));
+    await user.click(await screen.findByRole("button", { name: "Gießen eintragen" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["specimen.archived"]);
     expect(alert.textContent).not.toContain("raw server text");
@@ -291,7 +299,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
       await screen.findByRole("heading", { level: 2, name: "Etikett ohne Pflanze" }),
     ).toBeTruthy();
     const foreignHtml = foreign.innerHTML;
-    expect(screen.queryByRole("button", { name: "Gegossen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gießen eintragen" })).toBeNull();
     cleanup();
     const { container: unknownLabel } = show("unbekannt");
     expect(
@@ -362,7 +370,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect(screen.getByText("Archiviert am 01.10.2026")).toBeTruthy();
     expect(screen.getByText("Grund: verschenkt")).toBeTruthy();
     expect(screen.getByText("Fangdatum: 04.03.2026")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Gegossen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gießen eintragen" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Messen" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Zur Sammlung" })).toBeNull();
     const restore = screen.getByRole("button", { name: "Pflanze wiederherstellen" });
@@ -398,7 +406,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     const user = userEvent.setup();
     show();
     await user.click(await screen.findByRole("button", { name: "Pflanze wiederherstellen" }));
-    expect(await screen.findByRole("button", { name: "Gegossen" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Gießen eintragen" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pflanze wiederherstellen" })).toBeNull();
     await waitFor(() => expect(document.activeElement).not.toBe(document.body));
     expect(
@@ -520,15 +528,15 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
   });
 });
 
-describe("US-MON-09 Gedüngt on a scanned pot label", () => {
-  it("US-MON-09 Gedüngt writes the fertilizing once for today in the keeper's zone and confirms it", async () => {
+describe("US-MON-09 Düngen eintragen on a scanned pot label", () => {
+  it("US-MON-09 Düngen eintragen writes the fertilizing once for today in the keeper's zone and confirms it", async () => {
     const calls = server({
       "GET /specimens/e1": () => json(200, specimen()),
       "POST /fertilizing": () => json(200, { date: "2026-11-07", specimenId: "e1", created: 1 }),
     });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Gedüngt" }));
+    await user.click(await screen.findByRole("button", { name: "Düngen eintragen" }));
     expect((await screen.findByRole("status")).textContent).toBe("Als gedüngt eingetragen.");
     const writes = calls.filter((c) => c.method === "POST");
     expect(writes).toHaveLength(1);
@@ -578,7 +586,7 @@ describe("US-MON-09 Gedüngt on a scanned pot label", () => {
     expect(await screen.findByText("Zuletzt gedüngt: noch nie")).toBeTruthy();
   });
 
-  it("US-MON-09 after Gedüngt the line shows the new date", async () => {
+  it("US-MON-09 after Düngen eintragen the line shows the new date", async () => {
     let logged: string | null = null;
     server({
       "GET /specimens/e1": () => json(200, specimen()),
@@ -591,7 +599,7 @@ describe("US-MON-09 Gedüngt on a scanned pot label", () => {
     const user = userEvent.setup();
     show();
     expect(await screen.findByText("Zuletzt gedüngt: noch nie")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Gedüngt" }));
+    await user.click(screen.getByRole("button", { name: "Düngen eintragen" }));
     expect(await screen.findByText("Zuletzt gedüngt: 07.11.2026")).toBeTruthy();
   });
 
@@ -613,7 +621,7 @@ describe("US-MON-09 Gedüngt on a scanned pot label", () => {
     expect(await screen.findByText("Zuletzt gedüngt: 02.11.2026")).toBeTruthy();
   });
 
-  it("US-MON-09 a refused Gedüngt shows the German text of its code, never the raw server text (P-10)", async () => {
+  it("US-MON-09 a refused Düngen eintragen shows the German text of its code, never the raw server text (P-10)", async () => {
     server({
       "GET /specimens/e1": () => json(200, specimen()),
       "POST /fertilizing": () =>
@@ -621,13 +629,13 @@ describe("US-MON-09 Gedüngt on a scanned pot label", () => {
     });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Gedüngt" }));
+    await user.click(await screen.findByRole("button", { name: "Düngen eintragen" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["specimen.archived"]);
     expect(alert.textContent).not.toContain("raw server text");
   });
 
-  it("US-MON-09 an archived plant offers no Gedüngt and no fertilizing line (P-09, P-10)", async () => {
+  it("US-MON-09 an archived plant offers no Düngen eintragen and no fertilizing line (P-09, P-10)", async () => {
     server({
       "GET /specimens/e1": () =>
         json(
@@ -637,15 +645,15 @@ describe("US-MON-09 Gedüngt on a scanned pot label", () => {
     });
     show();
     expect(await screen.findByRole("heading", { level: 1, name: "Aloe vera" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Gedüngt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Düngen eintragen" })).toBeNull();
     expect(screen.queryByText(/Zuletzt gedüngt/)).toBeNull();
   });
 
-  it("US-MON-09 with the keeper switch for pot labels off the scan logs nothing and shows no Gedüngt (P-12)", async () => {
+  it("US-MON-09 with the keeper switch for pot labels off the scan logs nothing and shows no Düngen eintragen (P-12)", async () => {
     const calls = server({ "GET /specimens/e1": () => json(200, specimen()) });
     show("e1", false);
     expect(await screen.findByTestId("address")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Gedüngt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Düngen eintragen" })).toBeNull();
     expect(calls.filter((c) => c.path.endsWith("/fertilizing"))).toHaveLength(0);
   });
 });
@@ -656,15 +664,82 @@ describe("US-QS-14 issue 1697 · the pot label show their shaped skeleton once",
 });
 
 describe("US-QS-32 · SG-BTN-01 the pot label: no outline button (FX-39 sweep 4)", () => {
-  it("US-QS-32 · SG-BTN-01 'Gegossen' is the one filled button, 'Gedüngt' is tinted, 'Messen' (it opens the form) is plain", async () => {
+  it("US-QS-32 · SG-BTN-01 with nothing due no button is filled: 'Gießen eintragen' is tinted, the other two are plain", async () => {
     server({ "GET /specimens/e1": () => json(200, specimen()) });
     const { container } = show();
-    const water = await screen.findByRole("button", { name: "Gegossen" });
-    const fertilize = screen.getByRole("button", { name: "Gedüngt" });
+    const water = await screen.findByRole("button", { name: "Gießen eintragen" });
+    const fertilize = screen.getByRole("button", { name: "Düngen eintragen" });
     const measure = screen.getByRole("button", { name: "Messen" });
-    expect(filledIn(container)).toEqual([water]);
-    expect(isTinted(fertilize)).toBe(true);
-    expect(isPlain(measure)).toBe(true);
-    for (const button of [fertilize, measure]) expect(hasOwnBorder(button)).toBe(false);
+    await screen.findByText("Letzte Messung: noch keine");
+    expect(filledIn(container)).toEqual([]);
+    expect(isTinted(water)).toBe(true);
+    for (const button of [fertilize, measure]) expect(isPlain(button)).toBe(true);
+    for (const button of [water, fertilize, measure]) expect(hasOwnBorder(button)).toBe(false);
+  });
+});
+
+/** The text of the state line that stands with the button `name`: the pair of one action. */
+const stateOf = (name: string) => {
+  const pair = screen.getByRole("button", { name }).parentElement as HTMLElement;
+  return pair.textContent?.replace(name, "").replace(/\u00a0/g, " ");
+};
+const filled = () => filledIn(document.body).map((b) => b.textContent);
+const measuredOn = (date: string) => ({ ...measurementView, last: { id: "m1", date, value: 41 } });
+
+describe("US-BES-17 Q-136 each action of the label says its state beside it", () => {
+  const today = () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
+  };
+
+  it("US-BES-17 Q-136 an action without an entry says so, never an invented value (P-08)", async () => {
+    server({ "GET /specimens/e1": () => json(200, specimen()) });
+    show();
+    await screen.findByText("Zuletzt gegossen: noch nie");
+    await screen.findByText("Letzte Messung: noch keine");
+    await screen.findByText("Zuletzt gedüngt: noch nie");
+    expect(stateOf("Gießen eintragen")).toBe("Zuletzt gegossen: noch nie");
+    expect(stateOf("Düngen eintragen")).toBe("Zuletzt gedüngt: noch nie");
+    expect(stateOf("Messen")).toBe("Letzte Messung: noch keine");
+    expect(filled()).toEqual([]);
+  });
+
+  it("US-BES-17 Q-136 the lines name the last watering, fertilizing and measurement", async () => {
+    today();
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /specimens/e1/watering": () => json(200, { lastWateredOn: "2026-11-28" }),
+      "GET /specimens/e1/fertilizing": () => json(200, { lastFertilizedOn: "2026-11-30" }),
+      "GET /specimens/e1/measurements": () => json(200, measuredOn("2026-11-09")),
+    });
+    show();
+    await screen.findByText(/^Letzte Messung: 41/);
+    await screen.findByText("Zuletzt gegossen: vor 3 Tagen");
+    await screen.findByText("Zuletzt gedüngt: gestern");
+    expect(stateOf("Messen")).toBe("Letzte Messung: 41 cm am 09.11.2026");
+    expect(filled()).toEqual([]);
+  });
+
+  it("US-BES-17 SG-BTN-02 a due watering has the filled style, also when the measurement is due", async () => {
+    today();
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /watering/due": () => json(200, { due: [{ specimenId: "e1" }] }),
+      "GET /specimens/e1/measurements": () => json(200, measuredOn("2026-10-01")),
+    });
+    show();
+    await waitFor(() => expect(filled()).toEqual(["Gießen eintragen"]));
+  });
+
+  it("US-BES-17 SG-BTN-02 when only the measurement is older than the setting, Messen has the filled style", async () => {
+    today();
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /watering/due": () => json(200, { due: [{ specimenId: "another" }] }),
+      "GET /specimens/e1/measurements": () => json(200, measuredOn("2026-10-01")),
+    });
+    show();
+    await waitFor(() => expect(filled()).toEqual(["Messen"]));
+    expect(isTinted(screen.getByRole("button", { name: "Gießen eintragen" }))).toBe(true);
   });
 });

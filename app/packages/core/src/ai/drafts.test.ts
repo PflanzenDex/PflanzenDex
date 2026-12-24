@@ -218,3 +218,62 @@ describe("US-KI-09 drafts instead of writing", () => {
     expect(adopted).toEqual([]);
   });
 });
+
+describe("US-KI-09 issue 3208 · a marker draft names its plant", () => {
+  const SPECIMEN = "00000000-0000-4000-8000-000000000009";
+  const collections: Record<string, { id: string; name: string }[]> = {
+    anna: [{ id: SPECIMEN, name: "Aloe vera – rot" }],
+    ben: [{ id: "00000000-0000-4000-8000-000000000010", name: "Ficus" }],
+  };
+  const asked: string[] = [];
+  const plants = {
+    specimens: async (userId: string) => {
+      asked.push(userId);
+      return (collections[userId] ?? []) as never;
+    },
+  };
+  const draft = async (
+    s: ReturnType<typeof setup>,
+    userId: string,
+    type: string,
+    content: unknown,
+  ) =>
+    s.drafts.create(
+      userId,
+      {
+        connectionId: "c1",
+        type,
+        reference: null,
+        content,
+        contentKey: JSON.stringify(content),
+        source: "write",
+      },
+      now,
+    );
+
+  it("US-KI-09 issue 3208 names the plant of a marker draft, for a new marker and for a removal", async () => {
+    const s = setup();
+    await draft(s, "anna", "set_specimen_marker", { specimenId: SPECIMEN, marker: "blau" });
+    await draft(s, "anna", "set_specimen_marker", { specimenId: SPECIMEN, marker: null });
+    const rows = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    expect(rows.map((r) => r.plantName)).toEqual(["Aloe vera – rot", "Aloe vera – rot"]);
+  });
+
+  it("US-KI-09 issue 3208 P-04 the plant of another account has no name in the inbox", async () => {
+    const s = setup();
+    await draft(s, "ben", "set_specimen_marker", { specimenId: SPECIMEN, marker: "blau" });
+    asked.length = 0;
+    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "ben", now);
+    expect(row?.plantName).toBeNull();
+    expect(asked).toEqual(["ben"]);
+  });
+
+  it("US-KI-09 issue 3208 reads no plants when no draft changes a marker", async () => {
+    const s = setup();
+    await draft(s, "anna", "wish", { name: "Aloe" });
+    asked.length = 0;
+    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    expect(row).not.toHaveProperty("plantName");
+    expect(asked).toEqual([]);
+  });
+});

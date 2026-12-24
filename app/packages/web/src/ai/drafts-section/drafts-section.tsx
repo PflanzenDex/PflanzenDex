@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { MARKER_WRITE } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -49,7 +50,18 @@ const STATUS_TEXT: Record<AiDraftRow["status"], string> = {
   expired: ui("drafts.status.expired"),
 };
 
+/** A marker draft names the plant and the new marker, or says that the marker is removed (US-KI-09, issue 3208). */
+const markerTitle = (d: AiDraftRow) => {
+  const { marker } = (d.content ?? {}) as { marker?: unknown };
+  const next = typeof marker === "string" ? marker.trim() : "";
+  const plant = d.plantName ?? ui("drafts.marker.unknownPlant");
+  return next
+    ? `${TYPE_TEXT[d.type]}: ${ui("drafts.marker.set", { marker: next, plant })}`
+    : ui("drafts.marker.removed", { plant });
+};
+
 const title = (d: AiDraftRow) => {
+  if (d.type === MARKER_WRITE) return markerTitle(d);
   const content = d.content as {
     name?: unknown;
     latinName?: unknown;

@@ -1,10 +1,14 @@
 // The page that prints the QR pot labels (US-BES-17, FR-BES-25): the keeper chooses plants and a format, "Etiketten drucken" opens the print dialog.
-import { useState } from "react";
 import { Navigate } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { ADD_PLANT_ADDRESS, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  ADD_PLANT_ADDRESS,
+  PATHS,
+  plantAddress,
+} from "@/shared/patterns/navigation/navigation/navigation";
+import { usePlaceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { errorText } from "@/shared/lib/error-text";
@@ -18,6 +22,7 @@ import {
   type LabelFormatProps,
   type LabelPlant,
 } from "./label-sheet/label-sheet";
+import { useLabelChoice } from "./use-label-choice";
 import { useLabelCultivars } from "./use-label-cultivars";
 import table from "./print-labels-page.de.json";
 import { PrintLabelsSkeleton } from "./print-labels-page.skeleton";
@@ -35,12 +40,18 @@ export function PrintLabelsPage(props: { api: string; token: Token } & Partial<L
   return <LabelsView {...props} format={props.format ?? "sheet"} />;
 }
 
+/** Opened from a plant (owner answer Q-133), the way back leads there; else to the Sammlung. */
+function useLabelsBack(plantId: string) {
+  const toPlant = usePlaceBack(ui("backToPlant"), plantAddress(plantId));
+  return plantId ? toPlant : { label: ui("back"), to: PATHS.collection };
+}
+
 function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
   const { api, token } = props;
   const list = useCardPages(api, token);
   const rows = useRowPageSize();
-  // The chosen plants are kept as cards: the choice survives a reload of the list and the printed plant stays exact.
-  const [chosen, setChosen] = useState<SpecimenCard[]>([]);
+  const { plantId, unread, chosen, choose, toggle } = useLabelChoice(api, token);
+  const back = useLabelsBack(plantId);
   const [format, chooseFormat] = useLabelFormatChoice(props);
   // The sample label shows the first chosen plant, else the first of the list: its species is read too.
   const shown = chosen[0] ?? list.cards[0];
@@ -51,20 +62,17 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
     name: c.name,
     cultivar: cultivars.cultivarOf(c.speciesId),
   });
-  const toggle = (card: SpecimenCard) =>
-    setChosen((cur) =>
-      cur.some((c) => c.id === card.id) ? cur.filter((c) => c.id !== card.id) : [...cur, card],
-    );
   const status = list.status === "ready" && list.cards.length === 0 ? "empty" : list.status;
 
   return (
     // One screen (US-QS-15, DS-61): the frame fills the free height, and the list pages by what is left of it (issue 1413).
     <div className="flex min-h-0 min-w-0 flex-col">
-      <FullView
-        headingId="print-labels-title"
-        title={ui("heading")}
-        back={{ label: ui("back"), to: PATHS.collection }}
-      >
+      <FullView headingId="print-labels-title" title={ui("heading")} back={back}>
+        {unread ? (
+          <p role="status" className="text-sm">
+            {ui("presetFailed")}
+          </p>
+        ) : null}
         <RequestState
           status={status}
           {...(list.error ? { errorText: errorText(list.error.code) } : {})}
@@ -85,7 +93,7 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
             rows={rows}
             chosen={chosen}
             onToggle={toggle}
-            onChoose={(cards) => setChosen([...cards])}
+            onChoose={(cards) => choose([...cards])}
             sample={shown ? labelOf(shown) : undefined}
             format={format}
             onFormat={chooseFormat}

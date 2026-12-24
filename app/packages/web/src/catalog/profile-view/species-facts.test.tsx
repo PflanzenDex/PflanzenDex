@@ -127,7 +127,9 @@ describe("US-POK-09 Herkunft of the species page: genus, family and the sources 
     render(<SpeciesProfile species={{ ...species, fieldSources }} parts={{ sourceLink }} />);
     const panel = await open("Herkunft");
     expect(valueOf("Gattung")).toBe("Aloe");
-    expect(valueOf("Familie")).toBe("Affodillgewächse (Asphodelaceae)");
+    // The German name, the scientific one in italics on the line below (issue 1985).
+    expect(valueOf("Familie")).toBe("AffodillgewächseAsphodelaceae");
+    expect(within(panel).getByText("Asphodelaceae").tagName).toBe("I");
     expect(within(panel).getByRole("link", { name: "GBIF" }).getAttribute("href")).toBe(GBIF);
     expect(within(panel).getByRole("link", { name: "Wikipedia" }).parentElement?.textContent).toBe(
       "Quelle: Wikipedia",

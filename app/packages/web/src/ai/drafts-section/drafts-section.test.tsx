@@ -107,6 +107,39 @@ describe("US-KI-09 inbox of AI drafts", () => {
     expect(screen.queryByRole("button", { name: "Wunsch: Alt übernehmen" })).toBeNull();
   });
 
+  it("US-KI-09 issue 3208 a marker draft reads 'Kennzeichen' and names the plant and the new marker", async () => {
+    fakeServer([
+      row({
+        type: "set_specimen_marker",
+        plantName: "Aloe vera – rot",
+        content: { specimenId: "s1", marker: "blau" },
+      }),
+    ]);
+    show();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("Kennzeichen: „blau“ für Aloe vera – rot");
+    expect(list.textContent).not.toContain("Markierung");
+    expect(
+      screen.getByRole("button", { name: "Kennzeichen: „blau“ für Aloe vera – rot übernehmen" }),
+    ).toBeTruthy();
+  });
+
+  it("US-KI-09 issue 3208 a draft that removes a marker says so; a plant without a name stays stated (P-08)", async () => {
+    fakeServer([
+      row({
+        id: "r1",
+        type: "set_specimen_marker",
+        plantName: "Aloe vera – rot",
+        content: { specimenId: "s1", marker: null },
+      }),
+      row({ id: "r2", type: "set_specimen_marker", plantName: null, content: { marker: "  " } }),
+    ]);
+    show();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("Kennzeichen entfernen: Aloe vera – rot");
+    expect(list.textContent).toContain("Kennzeichen entfernen: unbekannte Pflanze");
+  });
+
   it("US-ENT-08 names a decision of Discover with the species and the answer", async () => {
     fakeServer([
       row({ type: "discover_decision", content: { species: "Ficus carica", decision: "yes" } }),

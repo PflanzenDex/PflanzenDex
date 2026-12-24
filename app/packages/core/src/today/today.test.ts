@@ -423,7 +423,8 @@ describe("US-EQU-04 a due device check in the today list", () => {
       target: "equipment",
       text: "Timer A wurde zuletzt am 01.08.2026 geprüft.",
     });
-    expect(r.value.items[1]?.nextAction.length).toBeGreaterThan(0);
+    // The next action names the button of "Geräte" (issue 1873).
+    expect(r.value.items[1]?.nextAction).toContain("„Prüfung eintragen“");
   });
 
   it("US-EQU-04 · US-QS-32 a device never checked reads 'wurde noch nie geprüft.' as one sentence", async () => {
