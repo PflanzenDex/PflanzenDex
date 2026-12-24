@@ -1,17 +1,19 @@
 import * as React from "react";
 import type { NavigateFunction, useLocation, useNavigationType } from "react-router";
-import { BELOW, FROM_APP, LAYER_GUARD, belowOf, guardState, stateFlag } from "./use-layer";
+import {
+  belowFor,
+  stackEntries,
+  type Address,
+  type Below,
+} from "../../../platform/routing/history-guard/history-guard";
+import { layerGuard } from "./use-layer";
 import {
   isClosing,
   setClosing,
   setGuarded,
   walkOverGuard,
   withoutLayer,
-  type Below,
 } from "./use-layer.history";
-
-/** The address of a history entry, the way a layer or a form is named: path, query and hash. */
-export type Address = { pathname: string; search: string; hash: string };
 
 /** The values of the latest render; the effects of the guard read them after the render. */
 export type Latest = {
@@ -42,25 +44,12 @@ export type Refs = {
 };
 
 /** The address of a history entry without its key and state. */
-export const addressOf = ({ pathname, search, hash }: Address): Address => ({
-  pathname,
-  search,
-  hash,
-});
-
-/** Whether the landed entry is the one directly below the layer: the same path and query (issue 2145). */
-export const isBelow = (landed: Below, below: Below | null): boolean =>
-  below !== null && landed.pathname === below.pathname && landed.search === below.search;
-
-/** Pushes the guard entry above the layer at `at` (US-QS-32): it keeps the app flag of the layer below it. */
-export function pushGuard(navigate: NavigateFunction, at: Address, fromApp: boolean): void {
-  void navigate(at, { state: guardState(fromApp) });
-}
+const addressOf = ({ pathname, search, hash }: Address): Address => ({ pathname, search, hash });
 
 /** Pushes the guard entry above the layer that the latest render shows (US-QS-32). */
 export function guardHere(c: Latest, guarded: { current: boolean }): void {
   setGuarded(c.id, guarded, true);
-  pushGuard(c.navigate, addressOf(c.location), stateFlag(c.location.state, FROM_APP));
+  layerGuard.pushGuard(c.navigate, addressOf(c.location), layerGuard.isFromApp(c.location.state));
 }
 
 /**
@@ -84,13 +73,12 @@ export function closeHere(refs: Refs, id: string): void {
  * layer's entry; an in-layer replace without state keeps the one before (issue 2145).
  */
 export function nameLayer(refs: Refs, location: Latest["location"]): void {
-  if (stateFlag(location.state, LAYER_GUARD)) return;
+  if (layerGuard.isGuard(location.state)) return;
   // Without a recorded entry below, the list the layer is addressed from is it (as a reload or a link gets).
-  const below = belowOf(location.state) ??
-    refs.named.current?.below ?? {
-      pathname: location.pathname,
-      search: withoutLayer(location.search),
-    };
+  const below = belowFor(location.state, refs.named.current?.below, () => ({
+    pathname: location.pathname,
+    search: withoutLayer(location.search),
+  }));
   refs.named.current = { at: addressOf(location), below };
 }
 
@@ -111,21 +99,23 @@ export function isHeld(p: {
 }): boolean {
   const { refs } = p;
   return (
-    p.type === "POP" &&
     !p.open &&
-    !stateFlag(p.state, LAYER_GUARD) &&
     !isClosing(p.id) &&
     refs.guarded.current &&
     refs.dirty.current &&
-    isBelow(p.landed, refs.named.current?.below ?? null)
+    layerGuard.landedBelow({
+      type: p.type,
+      state: p.state,
+      landed: p.landed,
+      below: refs.named.current?.below ?? null,
+    })
   );
 }
 
 /** Puts a held layer back on the entry it had, above the entry below it, with the guard above it (issue 2145). */
 export function reopenLayer(c: Latest, guarded: { current: boolean }, named: Named): void {
-  void c.navigate(named.at, { state: { [FROM_APP]: true, [BELOW]: named.below } });
+  layerGuard.reopen(c.navigate, named);
   setGuarded(c.id, guarded, true);
-  pushGuard(c.navigate, named.at, true);
 }
 
 /**
@@ -153,11 +143,9 @@ export function useLayerOrdering(
     const c = refs.latest.current;
     const { pathname, search, hash } = c.location;
     const list = withoutLayer(search);
-    void c.navigate({ pathname, search: list, hash }, { replace: true });
-    void c.navigate(
-      { pathname, search, hash },
-      { state: { [FROM_APP]: true, [BELOW]: { pathname, search: list } } },
-    );
+    stackEntries(c.navigate, { pathname, search: list, hash }, [
+      { at: { pathname, search, hash }, state: layerGuard.entryState({ pathname, search: list }) },
+    ]);
   }, [key, open, fromApp, guardEntry, refs]);
 }
 

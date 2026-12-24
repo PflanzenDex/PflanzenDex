@@ -1,20 +1,17 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { BELOW } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { quietFrom } from "@/shared/platform/routing/route-focus/quiet-steps";
 import { walkOverGuard } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
-  FROM_APP,
-  GUARD,
   SHEET_PARAM,
   fallbackBelow,
+  formGuard,
   formOf,
   formSearch,
   onPlantPage,
   originIsArchive,
   plantsListSearch,
-  stateFlag,
   type FormAddress,
   type FormKind,
 } from "./form-address";
@@ -125,7 +122,7 @@ function useFormInput(
           search: formSearch(c.location.search, kind, plantId),
           hash: c.location.hash,
         },
-        { state: { [FROM_APP]: true, [BELOW]: below } },
+        { state: formGuard.entryState(below) },
       );
     },
     [latest, setNotice],
@@ -159,7 +156,7 @@ export function useFormAddress(enabled: boolean): FormAddress {
   const navigate = useNavigate();
   const type = useNavigationType();
   const current = enabled ? formOf(location.search) : null;
-  const fromApp = stateFlag(location.state, FROM_APP) || stateFlag(location.state, GUARD);
+  const fromApp = formGuard.isFromApp(location.state) || formGuard.isGuard(location.state);
   const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [refs] = useState<Refs>(() => ({

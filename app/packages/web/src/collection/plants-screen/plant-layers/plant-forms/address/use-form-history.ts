@@ -1,16 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
-import { BELOW, belowOf } from "@/shared/patterns/responsive/layer-sheet/use-layer";
-import type { Below } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
-import { isBelow } from "@/shared/patterns/responsive/layer-sheet/layer-sheet.history";
-import {
-  FROM_APP,
-  GUARD,
-  fallbackBelow,
-  guardState,
-  stateFlag,
-  type FormKind,
-} from "./form-address";
+import { belowFor, type Below } from "@/shared/platform/routing/history-guard/history-guard";
+import { fallbackBelow, formGuard, type FormKind } from "./form-address";
 
 export type Ref<T> = MutableRefObject<T>;
 /** The values of the latest render: the handlers and the effects read them after the render. */
@@ -58,13 +49,12 @@ export function useLatest(value: Latest): Ref<Latest> {
 /** Keeps the last form the address named, on its own entry and not on the guard above it (issue 2145). */
 export function useKeepNamed(refs: Refs, location: Latest["location"], current: Latest["current"]) {
   useLayoutEffect(() => {
-    if (!current || stateFlag(location.state, GUARD)) return;
+    if (!current || formGuard.isGuard(location.state)) return;
     const { pathname, search, hash } = location;
     // Without a recorded entry below (the push of a reload is not seen yet), the plant's layer is it (US-QS-32).
-    const below =
-      belowOf(location.state) ??
-      refs.named.current?.below ??
-      fallbackBelow({ pathname, search }, current.plantId);
+    const below = belowFor(location.state, refs.named.current?.below, () =>
+      fallbackBelow({ pathname, search }, current.plantId),
+    );
     refs.named.current = {
       at: { pathname, search, hash },
       kind: current.kind,
@@ -93,11 +83,14 @@ export function isHeldForm(p: {
   return (
     p.enabled &&
     p.current === null &&
-    p.type === "POP" &&
-    !stateFlag(p.state, GUARD) &&
     (refs.settling.current || refs.pushing.current || refs.dirty.current) &&
     !refs.leaving.current &&
-    isBelow(p.landed, refs.named.current?.below ?? null)
+    formGuard.landedBelow({
+      type: p.type,
+      state: p.state,
+      landed: p.landed,
+      below: refs.named.current?.below ?? null,
+    })
   );
 }
 
@@ -115,9 +108,9 @@ export function pushGuard(c: Latest, refs: Refs): void {
   const below = refs.named.current?.below ?? fallbackBelow(c.location, c.current?.plantId);
   void c.navigate(
     { pathname, search, hash },
-    { replace: true, state: { [FROM_APP]: true, [BELOW]: below } },
+    { replace: true, state: formGuard.entryState(below) },
   );
-  void c.navigate({ pathname, search, hash }, { state: guardState(true) });
+  formGuard.pushGuard(c.navigate, { pathname, search, hash }, true);
 }
 
 /**
@@ -129,7 +122,7 @@ export function pushGuard(c: Latest, refs: Refs): void {
  */
 export function armGuard(c: Latest, refs: Refs): void {
   if (!c.current || !refs.dirty.current || refs.guarded.current) return;
-  if (refs.leaving.current || refs.settling.current || stateFlag(c.location.state, GUARD)) return;
+  if (refs.leaving.current || refs.settling.current || formGuard.isGuard(c.location.state)) return;
   refs.guarded.current = true;
   pushGuard(c, refs);
 }
