@@ -152,6 +152,14 @@ describe("US-QS-23 Verlauf", () => {
     expect(screen.getByTestId("address").textContent).toBe("");
   });
 
+  it("US-QS-23 · SG-SHAPE-03 the measurements are rows of one group with a hairline, not a card each", async () => {
+    server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
+    show();
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    expect(list.className).toContain("[&>li+li]:before:inset-x-4");
+    expect(list.innerHTML).not.toContain("border-border");
+  });
+
   it("US-QS-23 · US-QS-15 in a layer the measurements are one scrolling list too, newest first, with no pages and no position in the address (issue 2418)", async () => {
     setViewportWidth(1024);
     server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
