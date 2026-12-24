@@ -120,6 +120,14 @@ describe("US-KI-07 connected AI clients", () => {
     expect(list.textContent).toContain("Zuletzt genutzt:");
   });
 
+  it("US-QS-32 the word beside the select of the rights keeps its width and is never cut in two", async () => {
+    // The layer body breaks a word anywhere, so a word that may shrink beside a full width field reads "Rech / t".
+    fakeServer([row()]);
+    show();
+    const word = await screen.findByText("Recht", { selector: "span" });
+    expect(word.className).toContain("shrink-0");
+  });
+
   it("US-KI-07 changes the right and revokes", async () => {
     const calls = fakeServer([row()]);
     const user = userEvent.setup();

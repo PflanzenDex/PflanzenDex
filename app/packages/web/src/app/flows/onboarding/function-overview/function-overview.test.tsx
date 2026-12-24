@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { UNLOCK_FUNCTIONS } from "@pflanzendex/core";
@@ -14,6 +14,8 @@ import { FUNCTION_PURPOSES } from "./function-layer/function-purposes";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./function-overview.de.json";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { UNKNOWN_SHEET_CAP_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
 
 // A phone (US-QS-32): the functions are one scrolling list and each function opens as a layer.
 beforeAll(() => setViewportWidth(390));
@@ -97,6 +99,7 @@ async function openFunction(name: string) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -365,6 +368,26 @@ describe("US-ONB-06 function overview", () => {
     show([], 500);
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 a failed load leaves the address of a function alone: the failure shows, no notice beside it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() => json(500, { error: { code: "x.y" } })),
+    );
+    render(
+      <MemoryRouter initialEntries={["/konto?sheet=function-wishlist"]}>
+        <LayerHost>
+          <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+            <FunctionOverview api="http://api.test" token={async () => "tok"} />
+          </UnlocksProvider>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("alert");
+    await act(async () => void vi.advanceTimersByTime(UNKNOWN_SHEET_CAP_MS + 50));
+    expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
   });
 });
 

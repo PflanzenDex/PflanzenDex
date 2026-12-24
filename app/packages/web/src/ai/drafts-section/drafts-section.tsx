@@ -126,30 +126,28 @@ function List(props: { api: string; token: Token; rows: readonly AiDraftRow[] })
   const again = useInvalidate(KEY);
   const write = useWriteAction(props.token, again);
   return (
-    <div className="max-w-xl">
-      <Stack>
-        <p className="m-0 text-sm text-muted-foreground">{ui("drafts.intro")}</p>
-        {props.rows.length === 0 ? (
-          <EmptySheet
-            title={ui("drafts.emptyTitle")}
-            description={ui("drafts.empty")}
-            layer={NEW_TASK_LAYER}
-            label={ui("step.newTask")}
-          />
-        ) : (
-          <ScrollEntries
-            items={props.rows}
-            pageSize={2}
-            label={ui("drafts.label")}
-            getKey={(row) => row.id}
-            renderItem={(row) => (
-              <Draft api={props.api} row={row} busy={write.running} run={write.run} />
-            )}
-          />
-        )}
-        <WriteNotes error={write.error} status={write.message} />
-      </Stack>
-    </div>
+    <Stack>
+      <p className="m-0 text-sm text-muted-foreground">{ui("drafts.intro")}</p>
+      {props.rows.length === 0 ? (
+        <EmptySheet
+          title={ui("drafts.emptyTitle")}
+          description={ui("drafts.empty")}
+          layer={NEW_TASK_LAYER}
+          label={ui("step.newTask")}
+        />
+      ) : (
+        <ScrollEntries
+          items={props.rows}
+          pageSize={2}
+          label={ui("drafts.label")}
+          getKey={(row) => row.id}
+          renderItem={(row) => (
+            <Draft api={props.api} row={row} busy={write.running} run={write.run} />
+          )}
+        />
+      )}
+      <WriteNotes error={write.error} status={write.message} />
+    </Stack>
   );
 }
 

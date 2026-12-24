@@ -245,6 +245,21 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
     expect(tool("claim_task").request({ taskId: "t" })).not.toHaveProperty("idempotencyKey");
   });
 
+  it("US-BES-03 set_specimen_marker takes a text, null or nothing in it, and requires the argument (issue 2844)", () => {
+    const mark = tool("set_specimen_marker");
+    const args = { specimen: "Aloe – blau", idempotencyKey: "k" };
+    expect(checkArguments(mark, { ...args, marker: null })).toEqual([]);
+    expect(checkArguments(mark, { ...args, marker: "" })).toEqual([]);
+    expect(checkArguments(mark, args)).not.toEqual([]);
+    expect(mark.request({ ...args, marker: null })).toEqual({
+      method: "POST",
+      path: `/mcp/specimens/${encodeURIComponent("Aloe – blau")}/marker`,
+      body: { marker: null },
+      idempotencyKey: "k",
+    });
+    expect(mark.description).toContain("specimen.name_taken");
+  });
+
   it("US-KI-14 FR-KI-14 the measurement and watering tools are class write and build the requests of the app's routes", () => {
     const measure = tool("record_measurement");
     expect([measure.operation, toolRight(measure)]).toEqual(["record_measurement", "write"]);

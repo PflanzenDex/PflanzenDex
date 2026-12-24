@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { CircleAlert, Sprout, type LucideIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { useReportFailure } from "./empty-state.report";
 
 /**
  * What the next step does: runs a handler, opens a plain address (`href`), or leads to another address of the app (`to`,
@@ -29,7 +30,7 @@ export type EmptyStateProps = {
   action?: EmptyStateAction;
   /** A second, plain action beside the filled one (SG-BTN-01, tertiary: text only), e.g. "Zur Sammlung" (US-QS-32). */
   secondary?: EmptyStateAction;
-  /** `error` is announced as an alert; `empty` is plain content. */
+  /** `error` is announced as an alert and tells the frame around that the page shows a failure; `empty` is plain content. */
   variant?: "empty" | "error";
   /** The lucide mark of an empty state (SG-ICON-01, SG-ILLU-02); `Sprout` when the caller passes none. The error has its own mark. */
   icon?: LucideIcon | undefined;
@@ -118,6 +119,8 @@ export function EmptyState({
   titleRef,
 }: EmptyStateProps) {
   const Title = level === 1 ? "h1" : level === 3 ? "h3" : "h2";
+  // A failure the keeper sees: the frame then does not call an address unknown (US-QS-32, issue 3188).
+  useReportFailure(variant === "error");
   return (
     <div
       role={variant === "error" ? "alert" : undefined}

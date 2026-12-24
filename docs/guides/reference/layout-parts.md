@@ -7,6 +7,7 @@ A page sets no distance of its own. The layout parts set the distances (US-QS-15
 - A part takes no distance and no class. If a page needs another arrangement, use a variant that has a name. Add a variant before you add a part.
 - A part renders a `div`. `as` names another element from a closed set. For a list, pass `as="ul"` or `as="ol"`, and `label` for its name.
 - A `section`, `FormRoot`, `SkeletonGroup`, `aside`, bordered box or `label` keeps its element. Put the part inside it. Text classes, borders and padding stay on that element.
+- The frame sets the width of a page: no page, form or skeleton sets a width of its own for its column. A box with a width for a reason stays: the sign-in frame, sheets and dialogs, the plot of a chart (SG-SHAPE-10).
 
 ## Before and after
 

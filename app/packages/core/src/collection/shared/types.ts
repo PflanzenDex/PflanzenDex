@@ -109,13 +109,13 @@ export interface SpecimenStore {
     | "species_unknown"
   >;
   /**
-   * Sets marker and name of one specimen in one statement (US-BES-03); the ID and everything else stay. An archived
-   * specimen stays unchanged (its name stays taken, US-BES-07); a taken marker or name changes nothing.
+   * Sets marker (`null`: none) and name of one specimen in one statement (US-BES-03); the ID and everything else stay.
+   * An archived specimen stays unchanged (its name stays taken, US-BES-07); a taken marker or name changes nothing.
    */
   mark(
     userId: string,
     id: string,
-    values: { readonly name: string; readonly marker: string },
+    values: { readonly name: string; readonly marker: string | null },
   ): Promise<SpecimenRow | "not_found" | "archived" | "name_taken" | "marker_taken">;
   /**
    * Sets status, date and reason in one statement (US-BES-07). An already archived specimen stays unchanged, so that

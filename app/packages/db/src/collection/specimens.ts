@@ -112,7 +112,7 @@ export class SpecimenPostgres {
   async mark(
     userId: string,
     id: string,
-    w: { readonly name: string; readonly marker: string },
+    w: { readonly name: string; readonly marker: string | null },
   ): Promise<SpecimenRow | "not_found" | "archived" | "name_taken" | "marker_taken"> {
     const sql = `update specimen set name = $2, marker = $3 where id = $1 and status <> 'archived'
          returning ${COLUMNS}`;

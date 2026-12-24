@@ -2,6 +2,7 @@ import { isOnline } from "@/shared/platform/browser/network";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError, Response } from "@/shared/request/response";
 import refusalTable from "./write-action/write-action.de.json";
+import requestTable from "@/shared/request/request.de.json";
 
 export type { ApiError, Response } from "@/shared/request/response";
 
@@ -30,9 +31,11 @@ export type Write<D = unknown> = (
   body?: unknown,
 ) => Promise<Response<unknown, D>>;
 
+const requestText = texts(requestTable);
+
 const NETWORK_ERROR: ApiError<never> = {
   code: "network.not_reachable",
-  text: "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+  text: requestText("unreachable"),
 };
 
 /**
@@ -41,7 +44,7 @@ const NETWORK_ERROR: ApiError<never> = {
  */
 const OFFLINE_WRITE_ERROR: ApiError<never> = {
   code: "network.not_reachable",
-  text: "Keine Verbindung. Deine Eingabe bleibt hier stehen.",
+  text: requestText("offline"),
 };
 
 /**
@@ -92,7 +95,7 @@ export async function call<T, D = unknown>(
     if (res.status === 401)
       return {
         ok: false,
-        error: { code: "access.not_signed_in", text: "Bitte melde dich neu an." },
+        error: { code: "access.not_signed_in", text: requestText("signIn") },
       };
     return { ok: false, error: body.error ?? NETWORK_ERROR };
   } catch {

@@ -136,7 +136,7 @@ export function AchievementsOverviewSection(props: { api: string; token: Token }
       load={load}
       loadingText={loading}
       loadingFallback={
-        <SkeletonGroup label={loading} className="min-w-0 max-w-xl">
+        <SkeletonGroup label={loading} className="min-w-0">
           <Stack dense>
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
