@@ -64,7 +64,7 @@ export function InvitationPage(props: {
   return (
     <section
       aria-labelledby="invitation-title"
-      className="w-full max-w-md min-w-0 rounded-2xl border border-border bg-card p-5"
+      className="w-full max-w-md min-w-0 rounded-2xl border border-border bg-card p-6"
     >
       <Stack>
         <h1 id="invitation-title" className="text-xl font-semibold">
