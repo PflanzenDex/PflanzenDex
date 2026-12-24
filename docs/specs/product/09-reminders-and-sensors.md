@@ -128,17 +128,17 @@ Owner decisions: issue 1605 (2026-11-06 and 2026-11-07). Fertilizing is a log of
 
 Acceptance criteria:
 
-- Given the plant open from a scan, when I tap "Gedüngt", then fertilizing is logged for today in my time zone (NFR-08) through a validating operation (P-03), and the view confirms it; a refused write says why (P-10).
-- Given the plant was already logged as fertilized today, when I tap "Gedüngt" again or the request repeats, then there is still one entry for that day (US-QS-03).
+- Given the plant open from a scan, when I tap "Düngen eintragen", then fertilizing is logged for today in my time zone (NFR-08) through a validating operation (P-03), and the view confirms it; a refused write says why (P-10).
+- Given the plant was already logged as fertilized today, when I tap "Düngen eintragen" again or the request repeats, then there is still one entry for that day (US-QS-03).
 - Given the plant open from a scan, then the view shows the date of the latest fertilizing, or "noch nie" when none is logged (P-08, P-09).
 - Given an archived plant, then nothing can be logged: the label page offers no actions (US-BES-17), and the operation refuses it.
 - Given a plant of another account or an unknown plant, when fertilizing is logged for it, then the answer is the same "not found" and nothing is written (P-04, P-05).
-- Given the keeper switch for pot labels is off, then the label page shows the plant's normal view without "Gedüngt"; logged entries stay (P-12).
+- Given the keeper switch for pot labels is off, then the label page shows the plant's normal view without "Düngen eintragen"; logged entries stay (P-12).
 - Given I export my data, then the fertilizing entries are in the export (US-ACC-04).
 
-Limits of the first version: no amount, no product, no schedule and no reminder; no entry for an earlier day; no list of past entries and no way to remove one; no action outside the label page. The AI interface gets no tool for it yet, the same gap as for "Gegossen" (KI-R10, FR-KI-14).
+Limits of the first version: no amount, no product, no schedule and no reminder; no entry for an earlier day; no list of past entries and no way to remove one; no action outside the label page. The AI interface gets no tool for it yet, the same gap as for "Gießen eintragen" (KI-R10, FR-KI-14).
 
-State of implementation (issue 1605). Built: the operation `monitoring.fertilize` (`POST /fertilizing`, `Idempotency-Key`) with the table `fertilizing_log` (migration `0110`, one entry per plant and day), the read `GET /specimens/:id/fertilizing` (the latest date, or none), the button "Gedüngt" beside "Gegossen" and "Messen" on the pot label page with the line "Zuletzt gedüngt", and the entries in the data export. Each criterion has a test named US-MON-09 in core, the database, the API and the web. Open: the owner's check of a real phone scan of a printed label, by hand; the entries of the pot label are not yet in the AI interface (see above).
+State of implementation (issue 1605). Built: the operation `monitoring.fertilize` (`POST /fertilizing`, `Idempotency-Key`) with the table `fertilizing_log` (migration `0110`, one entry per plant and day), the read `GET /specimens/:id/fertilizing` (the latest date, or none), the button "Düngen eintragen" with "Gießen eintragen" and "Messen" on the pot label page with the line "Zuletzt gedüngt", and the entries in the data export. Each criterion has a test named US-MON-09 in core, the database, the API and the web. Open: the owner's check of a real phone scan of a printed label, by hand; the entries of the pot label are not yet in the AI interface (see above).
 
 ## Requirements
 
