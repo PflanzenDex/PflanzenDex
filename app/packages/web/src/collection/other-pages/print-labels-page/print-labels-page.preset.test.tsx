@@ -37,8 +37,8 @@ const card = (id: string, name: string): SpecimenCard => ({
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
-/** The list holds the first page without the second plant; the read by id knows it, unless it is gone. */
-function server(gone = false) {
+/** The list holds the first page without the second plant; the read by id knows both, unless the plant is gone. */
+function server({ gone = false, hold = Promise.resolve() } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
@@ -48,7 +48,11 @@ function server(gone = false) {
         const cards = first ? [card("p1", "Erste")] : [];
         return json(200, { cards, total: 2, next: first ? "p1" : null });
       }
-      if (path === "/specimens/p2/card" && !gone) return json(200, card("p2", "Zweite"));
+      const one = /^\/specimens\/(p1|p2)\/card$/.exec(path)?.[1];
+      if (one && !gone) {
+        await hold;
+        return json(200, card(one, one === "p1" ? "Erste" : "Zweite"));
+      }
       return json(404, { error: { code: "specimen.not_found", text: "x" } });
     }),
   );
@@ -81,6 +85,40 @@ describe("US-BES-17 · Q-133 'Etiketten drucken' opened for one plant", () => {
     expect(sheet.textContent).toContain("Zweite");
   });
 
+  /** The read of the named plant answers only when the test lets it. */
+  function held() {
+    let release = () => {};
+    const hold = new Promise<void>((done) => {
+      release = done;
+    });
+    server({ hold });
+    return () => release();
+  }
+  const row = () => screen.findByRole("checkbox", { name: /Erste/ });
+
+  it("P-10 keeps the named plant when another one is ticked before it is read", async () => {
+    const release = held();
+    show("/collection/labels?plant=p2");
+    await userEvent.click(await row());
+    release();
+    expect(await screen.findByRole("button", { name: "2\u00a0Etiketten drucken" })).toBeTruthy();
+    const sheet = screen.getByRole("region", { name: "Etiketten zum Drucken" });
+    expect(sheet.textContent).toContain("Zweite");
+    expect(sheet.textContent).toContain("Erste");
+  });
+
+  it("an un-tick of the named plant holds, also when its read answers afterwards", async () => {
+    const release = held();
+    show("/collection/labels?plant=p1");
+    await userEvent.click(await row());
+    await userEvent.click(await row());
+    release();
+    // The read has answered: the hint under the button still asks for a plant.
+    await new Promise((done) => setTimeout(done, 50));
+    expect(((await row()) as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByRole("region", { name: "Etiketten zum Drucken" })).toBeNull();
+  });
+
   it("leads back to the plant, not to the list", async () => {
     server();
     show("/collection/labels?plant=p2");
@@ -90,7 +128,7 @@ describe("US-BES-17 · Q-133 'Etiketten drucken' opened for one plant", () => {
   });
 
   it("P-10 says so when the plant cannot be read, and lets the keeper choose", async () => {
-    server(true);
+    server({ gone: true });
     show("/collection/labels?plant=p2");
     expect(
       await screen.findByText(

@@ -86,7 +86,8 @@ export function treeTotalsOf(rows: readonly TreeRow[], caught: ReadonlySet<strin
 /**
  * The groups the milestones count (US-POK-11): the families, genera and orders of the tree, each with its species. A
  * family carries its German name where the catalog states one (F-0222); a genus or an order has none, so its title is
- * the Latin name. A species without family or order is in no such group, so it has no milestone of that kind.
+ * the Latin name. The groups stand in the order of the names they show. A species without family or order is in no such
+ * group, so it has no milestone of that kind.
  */
 export function milestoneTreeOf(rows: readonly TreeRow[]): MilestoneTree {
   return {
@@ -99,6 +100,9 @@ export function milestoneTreeOf(rows: readonly TreeRow[]): MilestoneTree {
     orders: groupsOf(rows, (r) => r.order),
   };
 }
+
+/** The name a group shows: its German one, else the Latin one (issue 1985). */
+const shownName = (g: TreeGroup) => g.german ?? g.name;
 
 function groupsOf(
   rows: readonly TreeRow[],
@@ -122,5 +126,8 @@ function groupsOf(
       german: german.get(name) ?? null,
       species: species.toSorted(byLatin),
     }))
-    .toSorted((a, b) => a.name.localeCompare(b.name, "de"));
+    .toSorted(
+      (a, b) =>
+        shownName(a).localeCompare(shownName(b), "de") || a.name.localeCompare(b.name, "de"),
+    );
 }

@@ -231,6 +231,27 @@ describe("US-POK-11 the groups of the milestones come from the tree", () => {
     ]);
   });
 
+  it("US-POK-11 issue 1985 the groups stand in the order of the names they show, not of the Latin ones", () => {
+    const families: readonly (readonly [string, string | null])[] = [
+      ["Araceae", "Aronstabgew\u00e4chse"],
+      ["Asphodelaceae", "Affodillgew\u00e4chse"],
+      ["Cactaceae", "Kakteengew\u00e4chse"],
+      ["Crassulaceae", "Dickblattgew\u00e4chse"],
+      ["Moraceae", null],
+    ];
+    const named = families.map(([family, familyGerman]) => ({
+      ...row(`${family} sp`, family, null),
+      familyGerman,
+    }));
+    expect(milestoneTreeOf(named).families.map((g) => g.name)).toEqual([
+      "Asphodelaceae",
+      "Araceae",
+      "Crassulaceae",
+      "Cactaceae",
+      "Moraceae",
+    ]);
+  });
+
   it("US-POK-11 the groups do not depend on the order of the rows (the same milestones on every read)", () => {
     expect(milestoneTreeOf([...rows].reverse())).toEqual(milestoneTreeOf(rows));
   });
