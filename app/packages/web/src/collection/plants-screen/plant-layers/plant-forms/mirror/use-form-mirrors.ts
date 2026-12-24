@@ -39,7 +39,13 @@ export function useFormMirrors(p: {
     setOpen: marked.setOpen,
     failed,
     target: card
-      ? { id: card.id, name: card.name, marker: card.marker, speciesName: card.speciesName }
+      ? {
+          id: card.id,
+          name: card.name,
+          marker: card.marker,
+          speciesId: card.speciesId,
+          speciesName: card.speciesName,
+        }
       : undefined,
   });
   useAddressedForm({

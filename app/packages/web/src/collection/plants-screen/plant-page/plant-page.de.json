@@ -4,6 +4,7 @@
   "notFound": "Diese Pflanze gibt es nicht in deiner Sammlung",
   "notFound.action": "Zur Sammlung",
   "archiveFailed": "Die Pflanze konnte nicht archiviert werden.",
+  "markUndoFailed": "Das Rückgängigmachen hat nicht geklappt.",
   "back.plant": "Zurück zu {name}",
   "notes.title": "Notizen",
   "signs.title": "Beobachtungen"
