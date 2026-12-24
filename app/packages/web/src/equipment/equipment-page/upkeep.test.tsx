@@ -140,6 +140,31 @@ describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", 
       body: { specimenId: "p1", locationId: null },
     });
   });
+  it("US-EQU-06 · US-QS-32 · SG-FEED-03 on the page an assignment changes the row in place: no notice, and the focus stays on the row", async () => {
+    const fetchFn = fakeServer();
+    const answer = fetchFn.getMockImplementation() as typeof fetch;
+    let target: { kind: string; id: string; name: string } | null = null;
+    fetchFn.mockImplementation(async (url, init) => {
+      if (init?.method === "POST") target = { kind: "specimen", id: "p1", name: "Aloe" };
+      if (new URL(String(url)).pathname === "/equipment/sensors")
+        return response(200, { ...SENSORS, sensors: [{ ...SENSORS.sensors[0], target }] });
+      return answer(url, init);
+    });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
+    const user = userEvent.setup();
+    const row = await screen.findByRole("button", {
+      name: "Zugeordnet zu Nicht zugeordnet Feuchtesensor",
+    });
+    await user.click(row);
+    await user.click(await screen.findByRole("button", { name: "Aloe" }));
+    // The list is read again after the write; the same row then says the new place, so the page did not rebuild it.
+    await vi.waitFor(() => expect(row.textContent).toContain("Aloe"));
+    await vi.waitFor(() => expect(document.activeElement).toBe(row));
+    expect(row.isConnected).toBe(true);
+    expect(screen.getByRole("button", { name: /^Rückgängig: Zuordnung/ })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/gesichert/)).toBeNull();
+  });
   it("US-QS-32 · SG-FEED-02 a saved assignment is announced once: the write stays quiet and the row says the result", async () => {
     const fetchFn = fakeServer();
     const announce = vi.fn();
