@@ -104,12 +104,18 @@ function setStop(el: HTMLElement, on: boolean): void {
 
 /**
  * Gives the grid its one tab stop (roving tabindex): the control of `place` has a `tabindex` of 0, every other control of
- * every row has -1. It sets an attribute only when it differs, so the call never makes a change of its own.
+ * every row has -1. The one exception is the row of the stop when it holds a control that uses the arrow keys itself (a
+ * select, a text field): Left and Right cannot leave such a control, so all controls of that row stay in the Tab order
+ * (2.1.1, US-QS-08). It sets an attribute only when it differs, so the call never makes a change of its own.
  */
 export function rove(box: HTMLElement, place: Place): void {
   const rows = rowsOf(box);
   const stop = stopOf(rows, place);
-  for (const row of rows) for (const control of controlsOf(row)) setStop(control, control === stop);
+  for (const row of rows) {
+    const controls = controlsOf(row);
+    const open = stop !== undefined && controls.includes(stop) && controls.some(ownsArrows);
+    for (const control of controls) setStop(control, open || control === stop);
+  }
 }
 
 /** Where a control stands: its row by key and number, its number among the controls of the row that can take the focus. */
