@@ -16,7 +16,7 @@ describe("US-QS-15 issue 2147 · the list a layer closes to", () => {
       withoutLayer(
         "?view=plants&from=40&sheet=plant-e1&tab=pflege&teil=profil&course=leaves&vfrom=2&verlauf=3&ofrom=1&lfrom=4",
       ),
-    ).toBe("?view=plants&from=40&lfrom=4");
+    ).toBe("?view=plants&from=40");
   });
 
   it("US-QS-15 issue 2147 · a layer on an address without other parts leaves the bare list address", () => {

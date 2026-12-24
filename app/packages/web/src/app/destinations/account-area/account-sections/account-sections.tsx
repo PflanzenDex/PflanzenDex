@@ -20,7 +20,6 @@ import {
 // would move shared modules into the first load (+1.5 kB gzip measured), so it stays in this chunk.
 import { WhatsNewPage } from "../whats-new/whats-new-page/whats-new-page";
 import table from "./account-sections.de.json";
-import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { AccountSectionSkeleton } from "../account-area.skeleton";
@@ -39,11 +38,11 @@ function LocksHere(props: { locks: Locks | undefined; ids: readonly string[] }) 
 }
 
 /**
- * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers, in the columns of cards:
- * two once the column they sit in is 32 rem wide, three from 48 rem (a container query: a pane beside them can narrow it,
- * US-QS-15, issue 1640); the tracks are equal, so a wide part cannot squeeze the rows. Calm mode shows none of them
- * (US-ACH-08). Until the setting is known the section shows its skeleton, and a setting that cannot be loaded is its
- * error with "Erneut versuchen", never an empty section (US-QS-32, P-10, issue 3207).
+ * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers, one inset grouped list
+ * (SG-SHAPE-03): the overview draws the group and takes the other parts as its further rows, so the rows take the width of
+ * their column (US-QS-15, issue 1640). Calm mode shows none of them (US-ACH-08). Until the setting is known the section
+ * shows its skeleton, and a setting that cannot be loaded is its error with "Erneut versuchen", never an empty section
+ * (US-QS-32, P-10, issue 3207).
  */
 function AchievementsParts(props: { api: string; token: Token }) {
   const { api } = props;
@@ -63,11 +62,10 @@ function AchievementsParts(props: { api: string; token: Token }) {
     >
       {({ calmMode }) =>
         calmMode ? null : (
-          <Columns kind="cards">
-            <AchievementsOverviewSection api={props.api} token={props.token} />
+          <AchievementsOverviewSection api={props.api} token={props.token}>
             <CareRhythmSection api={props.api} token={props.token} />
             <YearInReviewSection api={props.api} token={props.token} />
-          </Columns>
+          </AchievementsOverviewSection>
         )
       }
     </LoadFrame>

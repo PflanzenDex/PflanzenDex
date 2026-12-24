@@ -32,7 +32,7 @@ export async function equipmentCheckItems(
       d.lastCheckedOn === null
         ? `${d.name} wurde noch nie geprüft.`
         : `${d.name} wurde zuletzt am ${germanDate(d.lastCheckedOn)} geprüft.`,
-    nextAction: "Prüfe das Gerät und bestätige es unter Geräte mit „Jetzt geprüft“.",
+    nextAction: "Prüfe das Gerät und bestätige es unter Geräte mit „Prüfung eintragen“.",
     target: "equipment",
   }));
 }

@@ -1,18 +1,22 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ACHIEVEMENT_GROUP_COLLECTING } from "@pflanzendex/core";
 import { SPECIES_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
+import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Button } from "@/shared/ui/button";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { errorText } from "@/shared/lib/error-text";
 import { useInvalidate, useWriteAction } from "../../shared/data";
-import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { useRequest } from "@/shared/request/use-request";
+import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { loadAchievements, markSeen, type AchievementsOverview } from "../achievements-api";
 import { GROUP_TITLES } from "./texts";
 import { FirstStep } from "./first-step/first-step";
@@ -77,45 +81,63 @@ function sectionGroups(overview: Shown): SectionGroup<AchievementSection>[] {
 const noPlant = (overview: Shown) =>
   overview.groups.some((g) => g.open.some((i) => i.missing === "no_specimen"));
 
-function Groups({ overview, api, token }: { overview: Shown; api: string; token: Token }) {
+/** What stands above the rows: the mark of the new achievements (US-ACH-03) and the first step (SG-ONB-02, P-09). */
+function Notices({ overview, api, token }: { overview: Shown; api: string; token: Token }) {
   const newIds = overview.groups.flatMap((g) => g.earned.filter((i) => i.isNew).map((i) => i.id));
-  const allEarned = overview.groups.every((g) => g.open.length === 0);
-  const earned = overview.groups.reduce((n, g) => n + g.earned.length, 0);
-  const groups = sectionGroups(overview);
   return (
     <>
       {newIds.length > 0 && <NewNotice api={api} token={token} ids={newIds} />}
       {overview.firstStep && <FirstStep step={overview.firstStep} noPlant={noPlant(overview)} />}
-      <LayerPart
-        id="earned"
-        title={text("title")}
-        value={earned === 0 ? text("value.none") : text("value.some", { count: earned })}
-      >
-        <Stack dense>
-          <GroupSections
-            label={text("title")}
-            level={3}
-            // The sections of a group are not achievements, so "Das waren alle n" would count something else than the headings.
-            endMarker={false}
-            groups={groups}
-            list={{
-              listLabel: text("title"),
-              pageSize: groups.length,
-              getKey: (s) => s.kind,
-              renderItem: (s) => <StateSection section={s} card={CARDS[s.kind]} />,
-            }}
-          />
-          <p className="m-0 text-sm">
-            {text("pokedex.before")}{" "}
-            <Link to={SPECIES_MODE_ADDRESS} className="underline">
-              {text("pokedex.link")}
-            </Link>
-            .
-          </p>
-          {allEarned && <p className="m-0 text-sm text-muted-foreground">{text("allEarned")}</p>}
-        </Stack>
-      </LayerPart>
     </>
+  );
+}
+
+/** The row "Erfolge" and its layer with the groups. */
+function EarnedRow({ overview }: { overview: Shown }) {
+  const allEarned = overview.groups.every((g) => g.open.length === 0);
+  const earned = overview.groups.reduce((n, g) => n + g.earned.length, 0);
+  const groups = sectionGroups(overview);
+  return (
+    <LayerPart
+      id="earned"
+      title={text("title")}
+      value={earned === 0 ? text("value.none") : text("value.some", { count: earned })}
+    >
+      <Stack dense>
+        <GroupSections
+          label={text("title")}
+          level={3}
+          // The sections of a group are not achievements, so "Das waren alle n" would count something else than the headings.
+          endMarker={false}
+          groups={groups}
+          list={{
+            listLabel: text("title"),
+            pageSize: groups.length,
+            getKey: (s) => s.kind,
+            renderItem: (s) => <StateSection section={s} card={CARDS[s.kind]} />,
+          }}
+        />
+        <p className="m-0 text-sm">
+          {text("pokedex.before")}{" "}
+          <Link to={SPECIES_MODE_ADDRESS} className="underline">
+            {text("pokedex.link")}
+          </Link>
+          .
+        </p>
+        {allEarned && <p className="m-0 text-sm text-muted-foreground">{text("allEarned")}</p>}
+      </Stack>
+    </LayerPart>
+  );
+}
+
+/** The row "Erfolge" while it loads (DS-52), at the top of the group; shows after the delay (DS-57). */
+function PendingRow() {
+  return (
+    <DelayedSkeleton>
+      <SkeletonGroup label={text("loading")} className="min-w-0">
+        <GroupedRowSkeleton bare />
+      </SkeletonGroup>
+    </DelayedSkeleton>
   );
 }
 
@@ -124,31 +146,33 @@ function Groups({ overview, api, token }: { overview: Shown; api: string; token:
  * the data that is missing. Derived from the own data on every visit; no percentage, no score, no comparison with others
  * (FR-ACH-04). The list is one layer "Erfolge" in pages by group (US-QS-15, SG-LIST-06); every group is a section of one list, with its earned and its open
  * achievements as the sections "Erreicht" and "Noch offen", a state without achievements is not shown. In calm mode
- * nothing is shown (US-ACH-08).
+ * nothing is shown (US-ACH-08). The row "Erfolge" and the rows of `children` (rhythm, year in review) are one inset
+ * grouped list (SG-SHAPE-03); a failed read says so above it, and the other rows stay.
  */
-export function AchievementsOverviewSection(props: { api: string; token: Token }) {
+export function AchievementsOverviewSection(props: {
+  api: string;
+  token: Token;
+  children?: ReactNode;
+}) {
   const load = useCallback((t: string) => loadAchievements(props.api, t), [props.api]);
-  const loading = text("loading");
+  const r = useRequest({ queryKey: ["achievements", "overview"], token: props.token, load });
+  if (r.value?.calmMode) return null;
+  const shown = r.status === "ready" && r.value && !r.value.calmMode ? r.value : null;
   return (
-    <LoadFrame
-      queryKey={["achievements", "overview"]}
-      token={props.token}
-      load={load}
-      loadingText={loading}
-      loadingFallback={
-        <SkeletonGroup label={loading} className="min-w-0">
-          <Stack dense>
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-          </Stack>
-        </SkeletonGroup>
-      }
-    >
-      {(overview) =>
-        overview.calmMode ? null : (
-          <Groups overview={overview} api={props.api} token={props.token} />
-        )
-      }
-    </LoadFrame>
+    <Stack>
+      {shown && <Notices overview={shown} api={props.api} token={props.token} />}
+      {r.status === "error" && (
+        <RequestState
+          status="error"
+          {...(r.error ? { errorText: r.error.text } : {})}
+          onRetry={r.retry}
+        />
+      )}
+      <LayerPartGroup>
+        {r.status === "pending" && <PendingRow />}
+        {shown && <EarnedRow overview={shown} />}
+        {props.children}
+      </LayerPartGroup>
+    </Stack>
   );
 }

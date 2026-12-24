@@ -7,10 +7,11 @@ import {
 } from "@pflanzendex/core";
 import { Quiet } from "../parts/parts";
 import { dateText, valueText } from "../../model/text";
-import { NO_OPEN_TREATMENT, overdueChip, summaryDate } from "@/shared/lib/format";
+import { overdueChip, summaryDate } from "@/shared/lib/format";
 import { currentTimeZone } from "../../../../shared/data";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
-import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./specimen-card.de.json";
 
@@ -54,21 +55,18 @@ export function Measurement({ card }: { card: SpecimenCard }) {
   const when = summaryDate(m.date, localToday(new Date(), currentTimeZone()));
   return (
     <>
-      {/* The line breaks between its " · " parts and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
-      <p>
-        {metaParts(
-          <>
-            {ui("last", { value: valueText(m.value) })}
-            {" · "}
-            <strong data-quality={m.quality} className={qualityMark({ quality: m.quality })}>
-              {QUALITY_TEXT[m.quality]}
-            </strong>{" "}
-            {when === dateText(m.date) ? ui("on", { date: when }) : when}
-          </>,
-        )}
-      </p>
+      {/* Two lines and no " · " between facts (issue 2200): the value, then the quality word with its date. */}
+      <TextPair>
+        <p>{ui("last", { value: valueText(m.value) })}</p>
+        <p>
+          <strong data-quality={m.quality} className={qualityMark({ quality: m.quality })}>
+            {QUALITY_TEXT[m.quality]}
+          </strong>{" "}
+          {when === dateText(m.date) ? ui("on", { date: when }) : when}
+        </p>
+      </TextPair>
       {m.quality === QUALITY_ETIOLATED && (
-        <p className="border-l-4 border-warning-border bg-warning px-2 py-1.5 text-sm text-warning-foreground">
+        <p className="border-l-4 border-warning-border bg-warning px-2 py-2 text-sm text-warning-foreground">
           {ui("etiolatedNote")}
         </p>
       )}
@@ -82,39 +80,33 @@ export function Measurement({ card }: { card: SpecimenCard }) {
   );
 }
 
-/** From whom a received specimen came and when (US-SOZ-13); an own specimen has no such line. */
-export function Provenance({ value }: { value: SpecimenCard["provenance"] }) {
-  if (!value) return null;
-  return (
-    <Quiet>
-      {ui("received", {
-        from: value.from ?? ui("aFriend"),
-        date: dateText(value.date.slice(0, 10)),
-      })}
-    </Quiet>
-  );
-}
+/** From whom a received specimen came and when (US-SOZ-13): the value of the row "Erhalten von". */
+export const provenanceText = (value: NonNullable<SpecimenCard["provenance"]>): string =>
+  ui("received", { from: value.from ?? ui("aFriend"), date: dateText(value.date.slice(0, 10)) });
 
+/** The value of the row "Behandlung": the open treatment with its due state and the count of further ones, or "keine offene". */
 export function Treatment({ card }: { card: SpecimenCard }) {
   const b = card.treatment;
-  if (!b) return <Quiet>{NO_OPEN_TREATMENT}</Quiet>;
+  if (!b) return <>{ui("treatmentNone")}</>;
   return (
-    <p>
-      {metaParts(
+    // The three parts are text of the value, with no " · " (issue 2200): they wrap between each other and keep the
+    // alignment of their row, and the due state stays whole.
+    <>
+      <span className="inline-block">{b.reason}</span>{" "}
+      <span
+        data-due={b.dueDate.kind}
+        className={cn("inline-block", dueMark({ kind: b.dueDate.kind }))}
+      >
+        {(b.dueDate.kind === "overdue" ? overdueChip(b.dueDate.text) : null) ?? b.dueDate.text}
+      </span>
+      {card.moreTreatments > 0 ? (
         <>
-          {ui("treatment", { reason: b.reason })}
-          {" · "}
-          <span data-due={b.dueDate.kind} className={dueMark({ kind: b.dueDate.kind })}>
-            {(b.dueDate.kind === "overdue" ? overdueChip(b.dueDate.text) : null) ?? b.dueDate.text}
+          {" "}
+          <span className="inline-block text-muted-foreground">
+            {ui("moreTreatments", { count: card.moreTreatments })}
           </span>
-          {card.moreTreatments > 0 && " · "}
-          {card.moreTreatments > 0 && (
-            <span className="text-muted-foreground">
-              {ui("moreTreatments", { count: card.moreTreatments })}
-            </span>
-          )}
-        </>,
-      )}
-    </p>
+        </>
+      ) : null}
+    </>
   );
 }

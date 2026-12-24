@@ -8,7 +8,7 @@ import {
   GROUP,
   HAIRLINE,
   INTERACTIVE,
-  OBJECT_ROW,
+  objectRow,
   ROW,
   SURFACE,
   VALUE_ROW,
@@ -157,7 +157,7 @@ export function GroupedRow(props: GroupedRowProps) {
   const chevron = interactive && !destructive && !hasOwnTrailing;
   const look = cn(
     ROW,
-    object && OBJECT_ROW,
+    object && objectRow(props.leading),
     props.dense && "py-2",
     props.value !== undefined && VALUE_ROW,
     interactive && (warning ? FOCUS : INTERACTIVE),

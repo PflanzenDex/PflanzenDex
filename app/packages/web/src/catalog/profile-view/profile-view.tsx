@@ -69,7 +69,7 @@ function Identity({ species, picture }: Pick<ProfileProps, "species" | "picture"
  * Each action takes at least the width of its whole label (`min-w-fit flex-1` on each button, also on `repropose`), so a
  * pill holds one line (SG-SHAPE-02) and two stack at full width when they do not fit side by side (SG-BTN-08, issues 1217
  * and 1875). `fit-content`, not `nowrap`: a label longer than the whole row, e.g. at a large text size, wraps in its button
- * and the page does not scroll sideways (NFR-13).
+ * and the page does not scroll sideways (NFR-13). The buttons are 44 px high (SG-BTN-07).
  */
 function Actions({ species, onChoose, repropose, parts }: ProfileProps) {
   if (!onChoose && !repropose) return null;
@@ -84,8 +84,7 @@ function Actions({ species, onChoose, repropose, parts }: ProfileProps) {
             <Button
               type="button"
               variant="tinted"
-              size="touch"
-              className="min-w-fit flex-1"
+              className="min-w-fit flex-1 px-4"
               onClick={onChoose}
             >
               {t("choose")}

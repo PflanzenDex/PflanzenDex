@@ -1,6 +1,5 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Plus } from "lucide-react";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import {
   LayerHost,
@@ -10,6 +9,11 @@ import {
 import { dropPageParts, PAGE_PARAM } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { Button } from "@/shared/ui/button";
 import { useSay } from "@/shared/platform/announcer/use-say";
+import {
+  AddAction,
+  ReportCount,
+} from "@/shared/patterns/navigation/page-header/add-action/add-action";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useInvalidate } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -55,24 +59,36 @@ function usePart(): [Part, (value: Part) => void] {
 
 /**
  * The "+" in the bar (SG-HEAD-05): named after what it creates, "Angebot anlegen" (the offer; owner decision 2026-12-17 replaces Q-71). It opens the layer `?sheet=offer` that
- * the loaded page holds, and it is the same step as the one of the empty list.
+ * the loaded page holds, and it is the same step as the one of the empty list. It waits inactive until the offers are there.
  */
-function OfferAction() {
+function OfferAction({ ready }: { ready: boolean }) {
   const layer = useLayer(OFFER_LAYER);
   return (
-    <Button
-      type="button"
-      size="icon"
-      aria-label={t("exchange.offer")}
-      aria-haspopup="dialog"
-      onClick={(event) => layer.openLayer(event.currentTarget)}
-    >
-      <Plus aria-hidden="true" className="size-5" />
-    </Button>
+    <AddAction
+      label={t("exchange.offer")}
+      opensDialog
+      onAdd={ready ? (from) => layer.openLayer(from) : undefined}
+    />
   );
 }
 
-function Body(props: { data: ExchangeData; api: string; token: Token; onWritten: () => void }) {
+/**
+ * The actions of the bar. My empty list carries the one action in its empty state, so the bar has no "+" then (SG-LIST-02);
+ * the other parts of the switch have no such step and keep it.
+ */
+function useOfferActions(count: number | null): PageActions | undefined {
+  const [part] = usePart();
+  if (part === "mine" && count === 0) return undefined;
+  return [<OfferAction key="offer" ready={count !== null} />];
+}
+
+function Body(props: {
+  data: ExchangeData;
+  api: string;
+  token: Token;
+  onWritten: () => void;
+  onCount: (count: number | null) => void;
+}) {
   const { api } = props;
   const layer = useLayer(OFFER_LAYER);
   const say = useSay();
@@ -80,6 +96,7 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
   return (
     // The part's list takes the free height of the page, page by page (US-QS-20, issue 1157).
     <Stack dense fill>
+      <ReportCount count={props.data.offers.length} onChange={props.onCount} />
       <ControlRow>
         <SegmentedControl
           label={t("exchange.parts")}
@@ -124,6 +141,9 @@ export function ExchangePage(props: { api: string; token: Token }) {
   const { api, token } = props;
   const reload = useInvalidate(OFFERS_KEY);
   const load = useCallback((t: string) => loadExchange(api, t), [api]);
+  // How many offers of mine there are; unknown while they load or after a failed load.
+  const [count, setCount] = useState<number | null>(null);
+  const actions = useOfferActions(count);
   return (
     // One screen (US-QS-15, issue 1157): the frame fills the window and the lists page by the free height.
     <LayerHost className="min-h-0">
@@ -131,7 +151,7 @@ export function ExchangePage(props: { api: string; token: Token }) {
         headingId="exchange-title"
         title={t("exchange.title")}
         back={{ label: t("exchange.back"), to: "/friends" }}
-        actions={[<OfferAction key="offer" />]}
+        {...(actions ? { actions } : {})}
       >
         <div>
           <Button asChild variant="plain" size="touch" className="w-auto">
@@ -146,7 +166,9 @@ export function ExchangePage(props: { api: string; token: Token }) {
           loadingText={t("exchange.loading")}
           loadingFallback={<ExchangeSkeleton label={t("exchange.loading")} />}
         >
-          {(data: ExchangeData) => <Body data={data} api={api} token={token} onWritten={reload} />}
+          {(data: ExchangeData) => (
+            <Body data={data} api={api} token={token} onWritten={reload} onCount={setCount} />
+          )}
         </LoadFrame>
       </FullView>
     </LayerHost>

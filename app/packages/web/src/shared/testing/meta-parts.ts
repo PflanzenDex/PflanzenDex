@@ -25,10 +25,3 @@ export function expectWholeParts(
   if (line !== undefined) expect(plain(boxes[0]?.parentElement?.textContent)).toBe(line);
   return boxes;
 }
-
-/**
- * A `getByText` matcher for a line that `metaParts` split: no element holds the text of the line as its own text any more, so
- * the line is the element whose children are the parts and whose text, read as a keeper reads it, is `text`.
- */
-export const metaLine = (text: string) => (_: string, el: Element | null) =>
-  !!el?.querySelector(":scope > [data-meta-part]") && plain(el.textContent) === text;

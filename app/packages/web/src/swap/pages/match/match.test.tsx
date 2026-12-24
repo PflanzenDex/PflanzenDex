@@ -1106,6 +1106,33 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it.each([
+    ["Anfragen", /^Anfragen:/, "swap.not_found", /Diese Anfrage gibt es nicht\./],
+    ["Ablehnen", /^Ablehnen:/, "server.unknown", /Fehler aufgetreten/],
+  ])(
+    "US-TAU-02 P-10 a Rückgängig of %s refused at the end of the deck shows the reason as an alert (issue 3020)",
+    async (_label, action, code, reason) => {
+      const refused = async () => response(404, { error: { code, text: "x" } });
+      server(
+        [card(1)],
+        undefined,
+        [],
+        async (_id, method) =>
+          method === "DELETE" ? refused() : response(200, { answeredOn: "2026-10-18" }),
+        refused,
+      );
+      open();
+      await current();
+      await press(action);
+      await screen.findByRole("heading", { name: "Für jetzt durch" });
+      expect(screen.queryByRole("alert")).toBeNull();
+      await press("Rückgängig");
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toMatch(reason);
+      expect(screen.getByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
+    },
+  );
+
   it("US-TAU-02 SG-FEED-03 the line and its Rückgängig go after 8 s, the card shows again and the request stays", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const posts = server([card(1), card(2)]);

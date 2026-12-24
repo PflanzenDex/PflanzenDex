@@ -23,9 +23,9 @@ type Props = { api: string; token: Token; specimenId: string };
 
 /**
  * "Neue Blätter" in the tab "Verlauf" of a plant (US-WAC-07): the count, the comparison of the newest leaf, the last
- * leaves newest first in pages, a quick "Neues Blatt" with today's date, and the details (date, sizes, note) in a form.
+ * leaves newest first in pages, a quick "Blatt festhalten" with today's date, and the details (date, sizes, note) in a form.
  * Without leaves it says what to do next (P-09). With the keeper switch off the logged leaves stay readable, without
- * "Neues Blatt", the form and the removal: recorded facts stay visible, only the writes go (P-12, US-ONB-09).
+ * "Blatt festhalten", the form and the removal: recorded facts stay visible, only the writes go (P-12, US-ONB-09).
  */
 export function PlantLeaves(props: Props) {
   const on = useFeature("leaf_log");

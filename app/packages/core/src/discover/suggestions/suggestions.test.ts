@@ -83,6 +83,21 @@ describe("US-ENT-01 suggestions", () => {
     expect(aloe?.reasons.join(" ")).not.toMatch(/%|match/i);
   });
 
+  it("US-ENT-01 issue 1985 names a new family in German where the name is known", () => {
+    const [aloe] = candidatesOf(
+      [
+        card("Ficus lyrata", { state: "caught" }),
+        card("Aloe vera", { family: "Asphodelaceae", familyGerman: "Affodillgew\u00e4chse" }),
+      ],
+      [],
+    );
+    expect(aloe?.reasons[0]).toBe(
+      "Neue Familie: Affodillgew\u00e4chse fehlt dir noch im Pok\u00e9dex.",
+    );
+    // The key of the family stays the Latin name.
+    expect(aloe?.family).toBe("Asphodelaceae");
+  });
+
   it("US-ENT-01 puts species of a new family first and keeps the tree order otherwise", () => {
     const cards = [
       card("Ficus lyrata", { state: "caught" }),

@@ -108,12 +108,13 @@ describe("US-QS-23 the growth trend of the overview", () => {
     expect(document.body.textContent).not.toMatch(/cm\/Jahr|Trend:/);
   });
 
-  it("US-QS-32 the dot of the growth line sticks to the trend, so a line never ends with ' ·'", async () => {
+  it("US-QS-23 · #2200 the trend takes a line of its own: no ' · ' joins it to the growth", async () => {
     server({ "GET /specimens/e1/measurements": () => json(200, view({ growth: growth({}) })) });
     show();
     const trend = await screen.findByText("Trend: stabil");
-    // The dot is part of the trend's element (with a no-break space), so a line break can come before it, never after it.
-    expect(trend.textContent).toBe("· Trend: stabil");
+    expect(trend.textContent).toBe("Trend: stabil");
+    expect(trend.className.split(" ")).toContain("basis-full");
+    expect(trend.closest("p")?.textContent).not.toContain("·");
   });
 
   it("US-QS-23 · P-10 a failed load says so and offers a retry", async () => {
@@ -122,6 +123,10 @@ describe("US-QS-23 the growth trend of the overview", () => {
     expect(await screen.findByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });
 });
+
+/** The text lines of an entry of "Verlauf", as a keeper reads them. */
+const linesOf = (entry: Element): string[] =>
+  Array.from(entry.querySelectorAll("p"), (line) => plain(line.textContent));
 
 describe("US-QS-23 Verlauf", () => {
   const measurements = [7, 6, 5, 4, 3, 2, 1].map((n) => row(n));
@@ -152,42 +157,39 @@ describe("US-QS-23 Verlauf", () => {
     expect(screen.getByTestId("address").textContent).toBe("");
   });
 
+  it("US-QS-23 · SG-SHAPE-03 the measurements are rows of one group with a hairline, not a card each", async () => {
+    server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
+    show();
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    expect(list.className).toContain("[&>li+li]:before:inset-x-4");
+    expect(list.innerHTML).not.toContain("border-border");
+  });
+
   it("US-QS-23 · US-QS-15 in a layer the measurements are one scrolling list too, newest first, with no pages and no position in the address (issue 2418)", async () => {
     setViewportWidth(1024);
     server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
     show(undefined, true);
     const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
     expect(within(list).getAllByRole("row")).toHaveLength(7);
-    expect(
-      within(list)
-        .getAllByText(/\d\d\.10\.2026/)
-        .slice(0, 4)
-        .map((e) => plain(e.parentElement?.textContent)),
-    ).toEqual([
-      "17 cm · 07.10.2026",
-      "16 cm · 06.10.2026",
-      "15 cm · 05.10.2026",
-      "14 cm · 04.10.2026",
+    expect(within(list).getAllByRole("row").slice(0, 4).map(linesOf)).toEqual([
+      ["17 cm", "07.10.2026", "Gesund"],
+      ["16 cm", "06.10.2026", "Gesund"],
+      ["15 cm", "05.10.2026", "Gesund"],
+      ["14 cm", "04.10.2026", "Gesund"],
     ]);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
     expect(screen.getByTestId("address").textContent).toBe("");
   });
 
-  it("US-QS-15 SG-TYPE-05 at 360 px the value and the date of an entry are one part each, so the date never breaks inside (issue 2640)", async () => {
-    setViewportWidth(360);
+  it("US-QS-23 · #2200 an entry is titled by its value alone, its date and its quality each on a line of its own, with no ' · '", async () => {
     server({ "GET /specimens/e1/measurements": () => json(200, view({ measurements })) });
     show();
     const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
     const first = within(list).getAllByRole("row")[0] as HTMLElement;
-    const parts = Array.from(first.querySelectorAll<HTMLElement>("[data-meta-part]"));
-    expect(parts.map((p) => plain(p.textContent))).toEqual(["17 cm ·", "07.10.2026"]);
-    for (const part of parts)
-      expect(part.className.split(" ")).toEqual(
-        expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
-      );
-    expect(plain(parts[0]?.parentElement?.textContent)).toBe("17 cm · 07.10.2026");
-    expect(parts[0]?.parentElement?.className.split(" ")).toContain("font-semibold");
+    expect(linesOf(first)).toEqual(["17 cm", "07.10.2026", "Gesund"]);
+    expect(first.querySelector("p")?.className.split(" ")).toContain("font-semibold");
+    expect(first.textContent).not.toContain("·");
   });
 
   it("US-QS-23 the photos of the measurements are fetched privately and shown in the page", async () => {

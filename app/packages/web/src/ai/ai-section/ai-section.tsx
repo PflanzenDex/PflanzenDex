@@ -1,5 +1,5 @@
-import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
 import { AiClientsSection } from "../clients-section/clients-section";
 import { HowTo } from "../clients-section/how-to/how-to";
 import { HOWTO_LAYER, NEW_TASK_LAYER } from "../clients-section/connect-step/connect-step";
@@ -20,7 +20,7 @@ type Token = () => Promise<string | undefined>;
  */
 export function AiSection(props: { api: string; token: Token }) {
   return (
-    <Columns kind="cards">
+    <LayerPartGroup>
       <LayerPart id={HOWTO_LAYER} title={ui("howTo.title")} value={ui("section.howto.value")}>
         <HowTo address={`${props.api.replace(/\/$/, "")}/mcp`} />
       </LayerPart>
@@ -47,6 +47,6 @@ export function AiSection(props: { api: string; token: Token }) {
       <LayerPart id="log" title={ui("section.log.title")} value={ui("section.log.value")}>
         <LogSection {...props} />
       </LayerPart>
-    </Columns>
+    </LayerPartGroup>
   );
 }

@@ -65,7 +65,7 @@ function TitleRow(props: { title: string; actions?: PageActions; action?: ReactN
     <div
       ref={row}
       data-title-row=""
-      className="lg:sticky lg:top-0 lg:z-20 lg:bg-background lg:pb-1.5"
+      className="lg:sticky lg:top-0 lg:z-20 lg:bg-background lg:pb-2"
     >
       <PageHeader large sticky={false} {...props} />
     </div>

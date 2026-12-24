@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Replenishment } from "@pflanzendex/core";
 import { FeaturesProvider } from "@/shared/data";
-import { isPlain, isTinted } from "@/shared/ui/button.roles";
+import { isTinted } from "@/shared/ui/button.roles";
 import { groupsOf, Nachschub, zonesText } from "./nachschub";
 
 afterEach(cleanup);
@@ -29,17 +28,12 @@ const replenishment = (
   nextAction: zones.length ? "Erfasse einen Wunsch." : null,
 });
 
-function Where() {
-  const { search } = useLocation();
-  return <output data-testid="where">{search}</output>;
-}
 /** `features` are the keeper's switches as the shell provides them (US-ONB-09); without any, every function is on. */
 const view = (r: Replenishment, features?: Record<string, boolean>) =>
   render(
     <FeaturesProvider features={features}>
       <MemoryRouter initialEntries={["/collection?view=wishlist"]}>
         <Nachschub replenishment={r} />
-        <Where />
       </MemoryRouter>
     </FeaturesProvider>,
   );
@@ -76,36 +70,18 @@ describe("US-QS-32 F-0162 Q-110 the Nachschub row", () => {
     expect(screen.getByText("Für Zone 3 sind nur 2 Wünsche da.")).toBeTruthy();
   });
 
-  it("US-QS-32 Q-110 'Wunsch erfassen' opens the form with the emptiest zone prefilled", async () => {
+  it("US-QS-32 · SG-LIST-02 J0-37 the card has no add button: the '+' of the top bar adds", () => {
     view(replenishment([zone(2, 1), zone(4, 0)]));
-    await userEvent.click(screen.getByRole("button", { name: "Wunsch erfassen" }));
-    const search = new URLSearchParams(screen.getByTestId("where").textContent ?? "");
-    expect(search.get("sheet")).toBe("new-wish");
-    expect(search.get("wzone")).toBe("z4");
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("Wunsch erfassen")).toBeNull();
   });
 
-  it("US-QS-32 SG-BTN-02 one tinted action and one plain one: 'Wunsch erfassen' and 'Entdecken'", () => {
+  it("US-QS-32 SG-BTN-02 'Entdecken' is the card's one action, tinted", () => {
     view(replenishment([zone(4, 0)]));
-    expect(isTinted(screen.getByRole("button", { name: "Wunsch erfassen" }))).toBe(true);
     const discover = screen.getByRole("link", { name: "Entdecken für Zone 4" });
     expect(discover.getAttribute("href")).toBe("/discover?view=suggestions&zone=4");
-    expect(isPlain(discover)).toBe(true);
+    expect(isTinted(discover)).toBe(true);
     expect(discover.textContent).toBe("Entdecken");
-  });
-
-  it("US-WUN-02 #3139 SG-BTN-08 both actions share one row where both labels fit, so the card is as tall with one action as with two", () => {
-    view(replenishment([zone(4, 1)]));
-    const actions = [
-      screen.getByRole("button", { name: "Wunsch erfassen" }),
-      screen.getByRole("link", { name: /Entdecken/ }),
-    ];
-    for (const action of actions) {
-      const classes = action.className.split(/\s+/);
-      // Full width is what stacked them; they take their own width and share the room that is left.
-      expect(classes).not.toContain("w-full");
-      expect(classes).toContain("grow");
-      expect(classes).toContain("sm:grow-0");
-    }
   });
 
   it("US-QS-32 Q-110 'Entdecken' is offered only when the catalog offers species for the zone", () => {
@@ -121,24 +97,22 @@ describe("US-QS-32 F-0162 Q-110 the Nachschub row", () => {
     expect(screen.queryByRole("link", { name: "Entdecken für Zone 4" })).toBeNull();
   });
 
-  it("US-WUN-02 US-ENT-07 no action 'Entdecken' while discoverZone is null, 'Wunsch erfassen' stays", () => {
+  it("US-WUN-02 US-ENT-07 no action 'Entdecken' while discoverZone is null, the lines stay", () => {
     view(replenishment([zone(2, 1), zone(4, 0)], null));
     expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
+    expect(screen.getByText("Für Zone 4 ist noch kein Wunsch da.")).toBeTruthy();
   });
 
-  it("US-ONB-09 US-WUN-02 no 'Entdecken' while the function 'discover' is off, 'Wunsch erfassen' stays", () => {
+  it("US-ONB-09 US-WUN-02 no 'Entdecken' while the function 'discover' is off, the lines stay", () => {
     view(replenishment([zone(4, 0)]), { discover: false });
     expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();
     expect(screen.getByText("Für Zone 4 ist noch kein Wunsch da.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
   });
 
   it("US-ONB-09 US-WUN-02 'Entdecken' stands while the function 'discover' is on", () => {
     view(replenishment([zone(4, 0)]), { discover: true });
     const discover = screen.getByRole("link", { name: "Entdecken für Zone 4" });
     expect(discover.getAttribute("href")).toBe("/discover?view=suggestions&zone=4");
-    expect(screen.getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
   });
 
   it("US-QS-32 P-09 without a shortage the row does not exist", () => {

@@ -59,6 +59,12 @@ describe("US-QS-15 · SG-LIST-11 the letter index of a long list sorted by name"
     expect(list.parentElement?.className).toContain("flex-1");
   });
 
+  it("US-QS-15 · SG-SHAPE-07 the rows and the strip stand 8 px apart", () => {
+    show(names);
+    const column = (strip() as HTMLElement).closest("[data-letter-column]") as HTMLElement;
+    expect((column.parentElement as HTMLElement).className.split(" ")).toContain("gap-2");
+  });
+
   it("US-QS-15 dims the letters without an entry and keeps them", () => {
     show(names);
     const letters = [...(strip() as HTMLElement).children];

@@ -225,15 +225,11 @@ describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () =
     expect(await screen.findByText("Für Zone 2, 3 und 4 ist noch kein Wunsch da.")).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0162 'Wunsch erfassen' of the row opens the form with the zone prefilled", async () => {
+  it("US-QS-32 · SG-LIST-02 J0-37 the row has no add button of its own", async () => {
     fakeServer(short(1, [3]));
     view(page());
     const row = await screen.findByRole("region", { name: "Nachschub" });
-    await userEvent.click(within(row).getByRole("button", { name: "Wunsch erfassen" }));
-    const layer = await screen.findByRole("dialog", { name: "Neuer Wunsch" });
-    expect(
-      (within(layer).getByLabelText("Ziel-Lichtzone (optional)") as HTMLSelectElement).value,
-    ).toBe("z3");
+    expect(within(row).queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
   });
 
   it("US-QS-32 · F-0162 'Entdecken' is offered only when the catalog has a species for the zone", async () => {

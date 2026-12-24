@@ -51,36 +51,44 @@ jobs:
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
+        # A pull request run checks out the merge commit: HEAD^1 is dev, HEAD^2 the head. Three dots give the pull request's own
+        # files, the list the merge verdict reads. The base in the event can be older than dev, so its diff held foreign files
+        # and the verdict disagreed with this job (issue 2662).
         run: |
-          base="$PUSH_BEFORE"
-          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; fi
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+          range=""
+          if [ "$EVENT" = "pull_request" ]; then
+            range="HEAD^1...HEAD^2"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            range="$PUSH_BEFORE..HEAD"
+          fi
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+          if [ -z "$range" ]; then
             { echo "app=true"; echo "one-screen=true"; echo "docs=true"; echo "ui=true"; } >> "$GITHUB_OUTPUT"; exit 0
           fi
+          files="$(git diff --name-only "$range")" # a range that git cannot read fails the job here, it never reads as "no change"
           # QG-U8: the one-screen run only when the UI, the e2e package, the demo seed it measures or the gate files change
           # (issues 1137, 1164).
-          if git diff --name-only "$base" HEAD | grep -qE '^(app/packages/(web|e2e)/|app/packages/api/perf/(demo-seed|catalog-seed)/|app/config/gates/|Makefile$|\.github/)'; then
+          if grep -qE '^(app/packages/(web|e2e)/|app/packages/api/perf/(demo-seed|catalog-seed)/|app/config/gates/|Makefile$|\.github/)' <<< "$files"; then
             echo "one-screen=true" >> "$GITHUB_OUTPUT"
           else
             echo "one-screen=false" >> "$GITHUB_OUTPUT"
           fi
-          if git diff --name-only "$base" HEAD | grep -qE '^(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)'; then
+          if grep -qE '^(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
           # US-QG-02 (issue 1389): documentation changed, so the docs and spec gates run (job `docs-gates`). Every `.md` file
           # counts, the link check reads all of them; `.agents/` and `.claude/skills/` hold the skill check.
-          if git diff --name-only "$base" HEAD | grep -qE '^(docs/|\.agents/|\.claude/skills/|\.markdownlint-cli2\.jsonc$)|\.md$'; then
+          if grep -qE '^(docs/|\.agents/|\.claude/skills/|\.markdownlint-cli2\.jsonc$)|\.md$' <<< "$files"; then
             echo "docs=true" >> "$GITHUB_OUTPUT"
           else
             echo "docs=false" >> "$GITHUB_OUTPUT"
           fi
           # US-QG-02 (issue 1608): the UI gates (`app-ui`, `ds-snapshots`, `lighthouse`) run for an app change that is not
           # workflow or dev tooling, a hook, documentation or Markdown. A file counts when it is an app path and not in that set.
-          if git diff --name-only "$base" HEAD | grep -qP '^(?!(app/tools/workflow/|app/tools/dev/|\.claude/hooks/|docs/|\.agents/|\.claude/skills/)|.*\.md$)(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)'; then
+          if grep -qP '^(?!(app/tools/workflow/|app/tools/dev/|\.claude/hooks/|docs/|\.agents/|\.claude/skills/)|.*\.md$)(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)' <<< "$files"; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           else
             echo "ui=false" >> "$GITHUB_OUTPUT"
@@ -88,23 +96,20 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      # US-QG-02 (issue 2666): the screens that the diff touches, by the touched-screens mapper (it reads the diff itself, git diff
-      # base HEAD). It prints ui-screens (empty: every screen), ui-shards (the matrix of ui-shard: one shard per 17 screens, at most
-      # five) and ui-count. No web, e2e or gate path: no screen and no shard. A workflow_dispatch run has no base: every screen.
+      # US-QG-02 (issue 2666): the screens that the diff touches, by the touched-screens mapper (it reads the diff itself, by the
+      # range of the step `filter`). It prints ui-screens (empty: every screen), ui-shards (the matrix of ui-shard: one shard per
+      # 17 screens, at most MAX_SHARDS) and ui-count. No web, e2e or gate path: no screen and no shard. A workflow_dispatch run has no
+      # range: every screen.
       - id: screens
         env:
           ONE_SCREEN: ${{ steps.filter.outputs.one-screen }}
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
+          RANGE: ${{ steps.filter.outputs.range }}
         run: |
-          base="$PUSH_BEFORE"
-          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; fi
           if [ "$ONE_SCREEN" != "true" ]; then
             { echo "ui-screens="; echo "ui-shards=[]"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          BASE="$base" make touched-screens >> "$GITHUB_OUTPUT"
+          BASE="$RANGE" make touched-screens >> "$GITHUB_OUTPUT"
 
   # US-QG-02 (issue 404): a title/body edit starts a run on an unchanged commit. A green `app-*`, `ds-snapshots`, `one-screen`,
   # `a11y-routes` or `lighthouse` job of that head commit is reused (issue 1184: the two gates were skipped on edits without
@@ -697,9 +702,9 @@ jobs:
       - env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_BASE_REF: ${{ github.base_ref }}
-        run: make changelog-check
+        # HEAD is the merge commit, its first parent the dev it was made with (issue 2662).
+        run: PR_BASE_SHA="$(git rev-parse HEAD^1)" make changelog-check
 
   # QG-C4: the file layout is checked for every change without an app path, also when only `docs/` or the repo root changed
   # (the `app-*` jobs are skipped for those). `app-gates` runs the same check (`pnpm run gates` has the `layout` step) for an

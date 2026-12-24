@@ -398,13 +398,14 @@ describe("US-QS-14 · US-BES-09 a section of another module below the profile", 
     expect(opener.className).not.toMatch(/(^| )h-\d/);
   });
 
-  it("NFR-13 the card around the profile shrinks its padding as the text grows: 16 px at normal text, 8 px at 200 % (issue 1216)", async () => {
+  it("US-QS-15 SG-SHAPE-08 no card around the profile on a page of its own: no card surface and no padding of its own above its tabs, so the content starts at the page margin (issue 3071)", async () => {
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
-    const card = (await screen.findByRole("tablist")).closest(".bg-card");
-    expect(card?.className).toContain("px-[max(8px,calc(24px_-_0.5rem))]");
-    expect(card?.className).toContain("py-[max(8px,calc(24px_-_0.5rem))]");
-    expect(card?.className).not.toMatch(/(^| )px-4( |$)/);
+    const tabs = await screen.findByRole("tablist");
+    for (let node = tabs.parentElement; node; node = node.parentElement) {
+      expect(node.className).not.toMatch(/(^| )(bg-card|rounded-2xl|border-border)( |$)/);
+      expect(node.className).not.toMatch(/(^| |:)p[xylrse]?-/);
+    }
   });
 });
 

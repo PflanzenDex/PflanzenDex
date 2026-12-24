@@ -1,0 +1,6 @@
+{
+  "title": "Wertebereich bei großer Schrift",
+  "line": "Die Zeile „Werte“ unter der Messkurve bricht bei sehr großer Schrift um, statt über den Rand zu laufen.",
+  "area": "Sammlung",
+  "kind": "fix"
+}

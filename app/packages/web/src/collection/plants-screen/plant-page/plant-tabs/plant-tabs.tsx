@@ -42,6 +42,7 @@ export function moreItems(
   card: SpecimenCard,
   h: Handlers,
   archive: (() => void) | undefined,
+  printLabel?: () => void,
 ): MenuItem[] {
   const run = (act: ((e: SpecimenCard) => void) | undefined, label: string): MenuItem[] =>
     act ? [{ label, onSelect: () => act(card) }] : [];
@@ -49,6 +50,7 @@ export function moreItems(
     ...run(h.onRepot, card.status === CUTTING_STATUS ? t("menu.repot") : t("menu.repotPlant")),
     ...run(h.onMark, t("menu.mark")),
     ...run(h.onCatchDate, t("menu.catchDate")),
+    ...(printLabel ? [{ label: t("menu.printLabel"), onSelect: printLabel }] : []),
     ...(archive ? [{ label: t("menu.archive"), onSelect: archive }] : []),
   ];
 }
@@ -103,7 +105,11 @@ export function plantTabs(
         access={p.photoAccess}
         note={note("first_plant_saved")}
         growth={opensPage && growthLine ? <GrowthLink>{growthLine}</GrowthLink> : growthLine}
-        facts={<RepotFacts card={card} access={p.photoAccess} />}
+        facts={(show) => (
+          <RepotFacts card={card} access={p.photoAccess}>
+            {show}
+          </RepotFacts>
+        )}
         lastHost={lastHost}
         onTreat={() => tab.choose("pflege")}
       />

@@ -428,3 +428,32 @@ describe("US-QS-32 · SG-BTN-01 the achievements overview: no outline button (FX
     expect(hasOwnBorder(mark)).toBe(false);
   });
 });
+
+describe("US-QS-15 the achievement rows are one group", () => {
+  function withRow(answer: () => Promise<Response>) {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(answer));
+    render(
+      <MemoryRouter>
+        <LayerHost>
+          <AchievementsOverviewSection api="http://api" token={token}>
+            <button type="button">Weitere Zeile</button>
+          </AchievementsOverviewSection>
+        </LayerHost>
+      </MemoryRouter>,
+    );
+    return screen.getByRole("button", { name: "Weitere Zeile" }).parentElement as HTMLElement;
+  }
+
+  it("US-QS-15 SG-SHAPE-03 the loading row and the other rows share one group", async () => {
+    const group = withRow(() => new Promise<Response>(() => undefined));
+    expect(group.className.split(" ")).toContain("rounded-card");
+    expect(group.contains(await screen.findByRole("status"))).toBe(true);
+  });
+
+  it("US-QS-15 SG-SHAPE-06 a failed read stands above the group, not as a card inside it", async () => {
+    const group = withRow(() => response(400, {}));
+    const retry = await screen.findByRole("button", { name: "Erneut versuchen" });
+    expect(group.contains(retry)).toBe(false);
+    expect(screen.getByRole("button", { name: "Weitere Zeile" })).toBeTruthy();
+  });
+});

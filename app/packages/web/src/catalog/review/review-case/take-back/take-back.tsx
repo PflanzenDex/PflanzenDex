@@ -81,7 +81,7 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
 export function TakeBackSection(props: { caseId: string; actions: CaseActions }) {
   return (
     <GroupedList label={t("section")} free>
-      <div className="min-w-0 rounded-card bg-card p-4">
+      <div className="min-w-0 rounded-card bg-card p-3">
         <TakeBack {...props} />
       </div>
     </GroupedList>

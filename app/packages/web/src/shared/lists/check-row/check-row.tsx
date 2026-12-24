@@ -44,8 +44,9 @@ export const CheckRow = forwardRef<HTMLInputElement, CheckRowProps>(function Che
       // inside the row (`ring-inset`, an inset outline in forced colors), so a group that clips its rows never cuts it (WCAG 2.4.7).
       className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control bg-transparent focus-visible:ring-inset focus-visible:ring-offset-0 aria-invalid:outline-offset-[-2px]"
       rowClassName={cn(
-        "group relative min-w-0 gap-0 rounded-control p-1 [&>span]:min-w-0 [&>span]:flex-1",
-        props.plain === true ? "min-h-11" : "min-h-14",
+        "group relative min-w-0 gap-0 rounded-control py-2 pr-4 [&>span]:min-w-0 [&>span]:flex-1",
+        // A row of an inset group (SG-SHAPE-08): the text 16 px inside, or the thumbnail 8 px inside and the text at 72 px.
+        props.plain === true ? "min-h-11 pl-4" : "min-h-14 pl-2",
         props.className,
       )}
       checked={props.checked}
@@ -54,7 +55,7 @@ export const CheckRow = forwardRef<HTMLInputElement, CheckRowProps>(function Che
       onChange={props.onChange}
       onBlur={props.onBlur}
     >
-      <span className="flex min-w-0 items-center gap-3">
+      <span className="flex min-w-0 items-center gap-2">
         {props.plain === true ? null : <Thumbnail src={props.src} alt="" />}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="break-words font-semibold">{props.title}</span>
@@ -70,5 +71,9 @@ export const CheckRow = forwardRef<HTMLInputElement, CheckRowProps>(function Che
       </span>
     </Checkbox>
   );
-  return props.bare === true ? row : <li className={cn("min-w-0", HAIRLINE)}>{row}</li>;
+  if (props.bare === true) return row;
+  // The hairline starts where the text starts (SG-SHAPE-08).
+  return (
+    <li className={cn("min-w-0", HAIRLINE, props.plain !== true && "before:left-[72px]")}>{row}</li>
+  );
 });

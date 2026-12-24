@@ -42,7 +42,7 @@ type RowFit = { name: string; textRem: number; inside: boolean };
 
 /**
  * The rows that the page shows. `object`: a due plant of the page "Gießen" (WL-3), a row of the object shape with one button
- * "Gießen bei <name>" beside its text or, when both do not fit, below it (issue 2322); the text keeps its column.
+ * "Gießen eintragen bei <name>" beside its text or, when both do not fit, below it (issue 2322); the text keeps its column.
  * `box`: a row that is a label with a checkbox, as in the plant picker of "Behandlung planen" (the check row, F-0109,
  * US-QS-32); its text is the second span of the row's line, after the thumbnail.
  */
@@ -107,7 +107,7 @@ test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
     account,
   }, info) => {
     await openSheet({ page, account, info }, "/today/watering", { "/watering/plan": DUE });
-    await expect(page.getByRole("button", { name: "Gießen bei Efeu" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gießen eintragen bei Efeu" })).toBeVisible();
     await expectRowsFit(page, "object");
   });
 });

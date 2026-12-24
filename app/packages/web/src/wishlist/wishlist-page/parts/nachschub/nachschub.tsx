@@ -4,10 +4,7 @@ import type { Replenishment, ReplenishZone } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useAccountId, useFeature } from "@/shared/data";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import table from "../../../wishlist.de.json";
-import { NEW_WISH_LAYER, ZONE_PARAM } from "../../layers/wishlist-layers/wishlist-layers";
-import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { rememberRestock } from "@/shared/platform/browser/restock-lines/remember-restock-lines";
 
@@ -35,6 +32,10 @@ export function groupsOf(
   }
   return groups.sort((a, b) => a.open - b.open);
 }
+
+/** The zone a new wish starts with while the row stands: the first one of its first line, the thinnest (Q-110). */
+export const restockZoneOf = (zones: readonly ReplenishZone[]): string | null =>
+  groupsOf(zones)[0]?.zones[0]?.zoneId ?? null;
 
 function lineOf(open: number, zones: readonly ReplenishZone[]): string {
   const where = zonesText(zones.map((z) => z.zoneNumber));
@@ -64,25 +65,23 @@ function useKeptLines(zones: readonly ReplenishZone[]) {
 
 /**
  * The restock row above the wishes (F-0162, Q-110): what the hints about zones below the buffer said, as one short card.
- * One line per count ("Für Zone 4 ist nur 1 Wunsch da."), "Wunsch erfassen" with the emptiest zone prefilled, and "Entdecken"
- * for the first warned zone that has an undecided catalog species (`discoverZone`, US-ENT-07), which is not always the
- * emptiest zone. "Entdecken" goes while the function "discover" is switched off (US-ONB-09, P-12). Without a shortage the
- * row does not exist (P-09). The actions share one row where their labels fit (SG-BTN-08) and grow into it, so the card is as
- * tall with one action as with two, as its loading picture draws it (issue 3139). It keeps its lines on the device for
- * this account, so that picture has as many lines the next time.
+ * One line per count ("Für Zone 4 ist nur 1 Wunsch da.") and "Entdecken" for the first warned zone that has an undecided
+ * catalog species (`discoverZone`, US-ENT-07), which is not always the emptiest zone. "Entdecken" goes while the function
+ * "discover" is switched off (US-ONB-09, P-12). A wish is added with the "+" of the top bar and never with a button here
+ * (SG-LIST-02, finding J0-37); while the row stands, that form starts with the zone of its first line (`restockZoneOf`).
+ * Without a shortage the row does not exist (P-09). It keeps its lines on the device for this account, so its loading picture
+ * has as many lines the next time (issue 3139).
  */
 export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   const heading = useId();
-  const { openLayer } = useLayer(NEW_WISH_LAYER);
   const discover = useFeature("discover");
   const discoverZone = discover ? replenishment.discoverZone : null;
   const lines = useKeptLines(replenishment.zones);
-  const first = lines[0]?.zones[0];
-  if (!first) return null;
+  if (lines.length === 0) return null;
   return (
     <section
       aria-labelledby={heading}
-      className="rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
+      className="rounded-card bg-card p-3 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
     >
       <Stack dense>
         <h2 id={heading} className="m-0 text-base font-semibold">
@@ -93,28 +92,16 @@ export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
             {line.text}
           </p>
         ))}
-        <ControlRow>
-          <Button
-            type="button"
-            variant="tinted"
-            size="touch"
-            className="w-auto grow sm:grow-0"
-            aria-haspopup="dialog"
-            onClick={(event) => openLayer(event.currentTarget, { [ZONE_PARAM]: first.zoneId })}
-          >
-            {t("nachschub.add")}
+        {discoverZone !== null ? (
+          <Button asChild variant="tinted" size="touch" className="w-full sm:w-auto sm:self-start">
+            <Link
+              to={`/discover?view=suggestions&zone=${discoverZone}`}
+              aria-label={t("nachschub.discoverLabel", { zones: zonesText([discoverZone]) })}
+            >
+              {t("nachschub.discover")}
+            </Link>
           </Button>
-          {discoverZone !== null ? (
-            <Button asChild variant="plain" size="touch" className="w-auto grow sm:grow-0">
-              <Link
-                to={`/discover?view=suggestions&zone=${discoverZone}`}
-                aria-label={t("nachschub.discoverLabel", { zones: zonesText([discoverZone]) })}
-              >
-                {t("nachschub.discover")}
-              </Link>
-            </Button>
-          ) : null}
-        </ControlRow>
+        ) : null}
       </Stack>
     </section>
   );

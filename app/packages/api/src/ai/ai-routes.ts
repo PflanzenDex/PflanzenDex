@@ -116,14 +116,8 @@ export function aiAccessRoutes(
 
   const clock = opt.clock ?? (() => new Date());
   const drafts = new DraftsPostgres(pool);
-  routes.route(
-    "/",
-    draftRoutes(
-      pool,
-      { drafts, types: draftTypes(pool, ports.discover, ports.writes), log },
-      clock,
-    ),
-  );
+  const types = draftTypes(pool, ports.discover, ports.writes);
+  routes.route("/", draftRoutes(pool, { drafts, types, log, plants: ports.collection }, clock));
   const tasks = new TasksPostgres(pool);
   routes.route("/", taskRoutes(pool, { tasks, connections }, opt.resource, clock));
   routes.route(
@@ -133,7 +127,7 @@ export function aiAccessRoutes(
       log,
       ...ports,
       drafts,
-      types: draftTypes(pool, ports.discover, ports.writes),
+      types,
       tasks,
     }),
   );

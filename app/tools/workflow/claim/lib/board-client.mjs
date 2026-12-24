@@ -6,8 +6,8 @@
 // So the board is read here with small queries: the field ids and options once per run, one issue's items, and the whole
 // board in pages of 100 with plain field values (no nested connection per item).
 // The claim writes its status with two GraphQL mutations (addProjectItem, setItemOption, #1487): `gh project item-add` made four
-// requests for one item (owner, project, resource lookups, then the mutation) and `item-edit` one more. issue-board.mjs and
-// project-status.mjs keep the gh project writes (addBoardItem, editBoardField).
+// requests for one item (owner, project, resource lookups, then the mutation) and `item-edit` one more. issue-board.mjs keeps the
+// gh project writes (addBoardItem, editBoardField). project-status.mjs moves many items at once (item-options.mjs beside it, issue 1929).
 import { graphql, graphqlIds, json } from "./claim-client.mjs";
 
 export const PROJECT_NUMBER = "2"; // "PflanzenDex Roadmap"

@@ -82,10 +82,12 @@ describe("US-EQU-04 operation and maintenance of a device", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("US-EQU-04 'Jetzt geprüft' sends today's date", async () => {
+  it("US-EQU-04 'Prüfung eintragen' sends today's date", async () => {
     const a = actions();
     render(<Maintenance item={device()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Jetzt geprüft: Timer A" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Prüfung eintragen: Timer A" }));
     expect(a.onChecked).toHaveBeenCalledWith(
       expect.objectContaining({ id: "d1" }),
       expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
@@ -162,7 +164,7 @@ describe("US-EQU-04 operation and maintenance of a device", () => {
   it("US-EQU-04 · issue 1961 a pot that already holds an entry keeps the part, so nothing disappears (P-10)", () => {
     const item = device({ type: "Pot", checkIntervalDays: 90 });
     render(<Maintenance item={item} actions={actions()} />);
-    expect(screen.getByRole("button", { name: "Jetzt geprüft: Timer A" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Prüfung eintragen: Timer A" })).toBeTruthy();
   });
 });
 
@@ -196,11 +198,13 @@ describe("US-QS-32 dates of a device in its operation list", () => {
     expect(valueOf("Zuletzt geprüft")).toBe("noch nie");
   });
 
-  it("US-QS-32 after 'Jetzt geprüft' the line reads 'heute'", async () => {
+  it("US-QS-32 after 'Prüfung eintragen' the line reads 'heute'", async () => {
     clockAt("2026-11-15T12:00:00Z");
     const a = actions();
     const { rerender } = render(<Maintenance item={device()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Jetzt geprüft: Timer A" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Prüfung eintragen: Timer A" }));
     expect(a.onChecked).toHaveBeenCalledWith(expect.objectContaining({ id: "d1" }), "2026-11-15");
     rerender(<Maintenance item={device({ lastCheckedOn: "2026-11-15" })} actions={a} />);
     expect(valueOf("Zuletzt geprüft")).toBe("heute");
