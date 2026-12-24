@@ -1,11 +1,13 @@
 import { zoneLabel } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../plant-layers/plant-layers.de.json";
+import placeTable from "./location-groups.de.json";
 
 const t = texts(table);
+const ui = texts(placeTable);
 
-/** A no-break space joins the number and its unit (SG-TYPE-07). */
-const count = (n: number) => (n === 1 ? "1\u00a0Pflanze" : `${n}\u00a0Pflanzen`);
+/** A no-break space joins the number and its unit (SG-TYPE-07); the table holds it. */
+const count = (n: number) => (n === 1 ? ui("count.one") : ui("count.other", { count: n }));
 
 /**
  * The line under the name of a location: its zone and the number of plants (FR-BES-23: the full count of the server). The name
@@ -23,7 +25,7 @@ export function groupFacts(zone: string | null | undefined, n: number): string {
 }
 
 /** The place name of a group; the plants without a known place form "Standort unbekannt" (P-08, P-10). */
-export const UNKNOWN_PLACE = "Standort unbekannt";
+export const UNKNOWN_PLACE = ui("unknownPlace");
 
 /** A location of the server's summary with its number of plants (US-QS-14). */
 export interface LocationCount {

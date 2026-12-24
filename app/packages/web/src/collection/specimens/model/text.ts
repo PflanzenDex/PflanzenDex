@@ -2,6 +2,10 @@ import { zoneLabel } from "@pflanzendex/core";
 import type { SpecimenCard, ZoneSource } from "@pflanzendex/core";
 import type { ApiError } from "../../../shared/data";
 import { UNKNOWN } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./model.de.json";
+
+const ui = texts(table);
 
 export { UNKNOWN, dateText, valueText } from "@/shared/lib/format";
 
@@ -23,11 +27,11 @@ export function nameConflict(error: ApiError): NameConflict | null {
 
 /** Where the effective zone comes from (FR-LIC-02, #592): the same rule as the distribution. */
 export const ZONE_SOURCE_TEXT: Record<ZoneSource, string> = {
-  specimen: "von dir für diese Pflanze gesetzt",
-  location: "vom Standort",
-  profile: "aus deinem Pflegeprofil",
-  species: "aus dem Lichtbedarf der Art",
-  cutting: "Stecklingslicht",
+  specimen: ui("zoneSource.specimen"),
+  location: ui("zoneSource.location"),
+  profile: ui("zoneSource.profile"),
+  species: ui("zoneSource.species"),
+  cutting: ui("zoneSource.cutting"),
 };
 export const zoneText = (card: SpecimenCard): string =>
   card.lightZone && card.lightZoneSource
