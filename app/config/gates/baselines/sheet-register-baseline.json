@@ -1,5 +1,5 @@
 {
-  "maxEntries": 32,
+  "maxEntries": 31,
   "entries": [
     {
       "kind": "layer",
@@ -106,12 +106,6 @@
     {
       "kind": "layer",
       "id": "costs",
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-      "step": "wishes and devices"
-    },
-    {
-      "kind": "layer",
-      "id": "items",
       "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
       "step": "wishes and devices"
     },

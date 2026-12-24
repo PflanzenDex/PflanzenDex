@@ -4,7 +4,7 @@ import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
 import { MATCH_HELP_PATH, isExchangePath, isMatchCardPath } from "./friends-address";
 import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
-import { COLLECTION_DEVICE_BASE } from "./device-address";
+import { COLLECTION_DEVICE_BASE, COLLECTION_DEVICES_PATH } from "./device-address";
 import { COLLECTION_PROFILE_BASE, PROFILE_BASE } from "./species-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE } from "./plant-address";
@@ -33,7 +33,10 @@ export {
 } from "./species-address";
 export {
   COLLECTION_DEVICE_BASE,
+  COLLECTION_DEVICES_PATH,
   EQUIPMENT_MODE_ADDRESS,
+  UNPRICED_DEVICES_ADDRESS,
+  UNPRICED_TAB,
   deviceAddress,
   deviceIdOfPath,
   legacyDeviceAddress,
@@ -164,6 +167,7 @@ const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
   [MATCH_PATH]: "title.match",
   [ARCHIVE_PATH]: "title.archive",
   [MILESTONES_PATH]: "title.milestones",
+  [COLLECTION_DEVICES_PATH]: "title.devices",
   [MATCH_HELP_PATH]: "title.matchHelp",
 };
 /**

@@ -34,11 +34,11 @@ async function createWish(ctx: FlowContext, name: string): Promise<boolean> {
   await page.getByRole("button", { name: WISH_OPEN, exact: true }).click({ timeout: SHORT_MS });
   const layer = layerOf(page, WISH_OPEN);
   await layer
-    .getByRole("combobox", { name: "Art des Wunsches", exact: true })
+    .getByRole("combobox", { name: "Art", exact: true })
     .selectOption({ index: 1 }, { timeout: SHORT_MS })
     .catch(() => undefined);
   await layer
-    .getByRole("textbox", { name: /^Name des Wunsches/ })
+    .getByRole("textbox", { name: "Name", exact: true })
     .fill(name, { timeout: SHORT_MS })
     .catch(() => undefined);
   await layer

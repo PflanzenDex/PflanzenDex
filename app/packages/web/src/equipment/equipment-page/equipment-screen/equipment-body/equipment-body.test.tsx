@@ -29,7 +29,7 @@ const WISHES = {
   bought: [],
   discarded: [],
 };
-/** The text of a tile; `/^Geräte/` also names the tile "Geräte-Wünsche", so the first button of the name is the row. */
+/** The text of a tile that opens a layer. */
 const tileText = (name: RegExp) => plain(screen.getAllByRole("button", { name })[0]?.textContent);
 
 describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", () => {
@@ -37,9 +37,7 @@ describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", 
     changeServer([]);
     showEquipment("/");
     expect(await screen.findByText("Noch kein Gerät erfasst")).toBeTruthy();
-    expect(
-      screen.getByText("Lampen, Töpfe, Substrat und mehr. Nur Art und Name sind nötig."),
-    ).toBeTruthy();
+    expect(screen.getByText("Lampen, Töpfe, Substrat und mehr.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Kosten/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Bedarf/ })).toBeNull();
     const user = userEvent.setup();
@@ -71,7 +69,24 @@ describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", 
     showEquipment("/");
     await screen.findByRole("button", { name: /^Bedarf/ });
     expect(tileText(/^Bedarf/)).toContain("nichts fehlt");
-    expect(tileText(/^Geräte/)).toContain("1 Gerät");
+    // "Geräte" is a list of its own page, so its row is a link (SG-NAV-04, issue 3104).
+    expect(plain(screen.getByRole("link", { name: /^Geräte/ }).textContent)).toContain("1 Gerät");
+  });
+});
+
+describe("US-QS-32 · P-08 · issue 1911 devices alone do not make the need known", () => {
+  it("US-QS-32 without a lamp the tile reads 'unbekannt' and the layer offers the form of a lamp", async () => {
+    changeServer(OWNED, { missingBasis: "lamp" });
+    const user = userEvent.setup();
+    showEquipment("/");
+    await screen.findByRole("button", { name: /^Bedarf/ });
+    expect(tileText(/^Bedarf/)).toContain("unbekannt");
+    await user.click(screen.getByRole("button", { name: "Bedarf unbekannt" }));
+    const layer = await screen.findByRole("dialog", { name: "Bedarf" });
+    expect(within(layer).queryByText(/fehlt nichts/)).toBeNull();
+    await user.click(within(layer).getByRole("button", { name: "Lampe erfassen" }));
+    const form = await screen.findByRole("dialog", { name: "Neues Gerät" });
+    expect((within(form).getByLabelText("Art") as HTMLSelectElement).value).toBe("Lamp");
   });
 });
 
@@ -79,7 +94,7 @@ describe("US-QS-32 · issue 2302 each tile holds its value once, in one element"
   it("US-QS-32 the name of a tile is its title and its value, each once, in the visible order (WCAG 2.5.3)", async () => {
     changeServer(OWNED, { wishes: WISHES });
     showEquipment("/");
-    expect(await screen.findByRole("button", { name: "Geräte 1\u00a0Gerät" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Geräte 1\u00a0Gerät" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Bedarf nichts fehlt" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Geräte-Wünsche 1 offen" })).toBeTruthy();
   });
@@ -87,7 +102,7 @@ describe("US-QS-32 · issue 2302 each tile holds its value once, in one element"
   it("US-QS-32 the value is one element: there is no copy of it that a width hides", async () => {
     changeServer(OWNED);
     showEquipment("/");
-    const tile = await screen.findByRole("button", { name: "Geräte 1\u00a0Gerät" });
+    const tile = await screen.findByRole("link", { name: "Geräte 1\u00a0Gerät" });
     expect(within(tile).getAllByText("1 Gerät")).toHaveLength(1);
     expect(tile.querySelectorAll(".hidden, [class*='@min-[18rem]:hidden']")).toHaveLength(0);
     expect(tile.querySelector("[data-row-meta]")).toBeNull();

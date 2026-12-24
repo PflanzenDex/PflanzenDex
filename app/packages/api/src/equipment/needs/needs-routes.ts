@@ -1,5 +1,5 @@
 import {
-  equipmentNeeds,
+  equipmentNeedView,
   equipmentRecommendations,
   type ProductEntry,
   type ZoneStockSource,
@@ -26,7 +26,7 @@ export function addNeedRoutes(
   },
 ): void {
   const needsOf = (userId: string) =>
-    equipmentNeeds(
+    equipmentNeedView(
       {
         equipment: ports.equipment,
         // Shared with the stock of the zones (NFR-12): one read of the zones per GET request.
@@ -38,7 +38,7 @@ export function addNeedRoutes(
     );
   routes.get(
     "/equipment/needs",
-    readOnly(async (c) => c.json({ needs: await needsOf(c.get("account").id) })),
+    readOnly(async (c) => c.json(await needsOf(c.get("account").id))),
   );
   if (ports.features)
     routes.use("/equipment/recommendations", featureGate(ports.features, "recommendations"));
@@ -47,7 +47,7 @@ export function addNeedRoutes(
     readOnly(async (c) =>
       c.json({
         recommendations: equipmentRecommendations(
-          await needsOf(c.get("account").id),
+          (await needsOf(c.get("account").id)).needs,
           ports.products,
         ),
       }),

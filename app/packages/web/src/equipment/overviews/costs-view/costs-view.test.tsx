@@ -16,7 +16,7 @@ afterEach(cleanup);
 const render = (ui: ReactElement) => plainRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 /** The row that opens the records without a price, when there is one. */
-const unpricedRow = () => screen.queryByRole("button", { name: /ohne Preis$/ });
+const unpricedRow = () => screen.queryByRole("link", { name: /ohne Preis$/ });
 
 describe("US-EQU-09 cost view", () => {
   it("US-EQU-09 shows the sum per type and in total", () => {
@@ -34,7 +34,9 @@ describe("US-EQU-09 cost view", () => {
     render(<CostsView items={[item("Lamp", 10), item("Pump", null)]} />);
     const row = unpricedRow() as HTMLElement;
     expect(plain(row.textContent)).toBe("1 Gerät ohne Preis");
-    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
+    // It opens a page, not a layer (issue 3104, SG-NAV-04).
+    expect(row.getAttribute("href")).toBe("/collection/devices?tab=unpriced");
+    expect(row.getAttribute("aria-haspopup")).toBeNull();
     expect(row.querySelector("svg")).not.toBeNull();
   });
 

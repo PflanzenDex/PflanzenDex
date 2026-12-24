@@ -291,13 +291,22 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
 
   it("the form has number, date, quality (healthy preset), note and the optional photo (US-WAC-05)", () => {
     const html = renderToString(<MeasureForm unit="cm" onSend={async () => null} />);
-    expect(html).toContain("Messwert (cm, in Schritten von 0,5)");
+    // SG-FORM-01, Q-35: the label names the value, the unit is a suffix in the field, the step only in the error.
+    expect(html).toMatch(/>Messwert</);
+    expect(html).toMatch(/aria-hidden="true"[^>]*>cm</);
+    expect(html).not.toContain("in Schritten von");
     expect(html).toMatch(/<input[^>]*placeholder="TT.MM.JJJJ"[^>]*>/);
     expect(html).toMatch(/<input[^>]*value="\d{2}\.\d{2}\.\d{4}"[^>]*>/);
     expect(html).toMatch(/<option value="healthy" selected/);
     expect(html).toContain("Vergeilt/dünn");
     expect(html).toContain("Notiz (optional)");
     expect(html).toContain("Foto (optional)");
+  });
+
+  it("US-WAC-01 a value that is no number is refused with the step in the error text (SG-FORM-01, Q-35)", () => {
+    expect(measurementSchema.shape.value.safeParse("abc").error?.issues[0]?.message).toBe(
+      "Gib eine Zahl ab 0 an, in Schritten von 0,5, zum Beispiel 12,5.",
+    );
   });
 
   it('US-WAC-02 the quality choice offers healthy (preset) and etiolated/thin with "Wie erkennen?" closed', () => {

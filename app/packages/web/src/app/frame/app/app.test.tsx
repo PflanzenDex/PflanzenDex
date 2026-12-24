@@ -938,7 +938,7 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
   ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],
-  ["Sammlung: Geräte", "/collection?view=equipment&sheet=items", "Sammlung"],
+  ["Sammlung: Kosten", "/collection?view=equipment&sheet=costs", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
   ["Einstellungen: Wunschliste", "/account/settings?sheet=wishlist", "Einstellungen"],

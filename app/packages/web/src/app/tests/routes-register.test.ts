@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_SECTIONS } from "@/app/destinations/account-area/account-model/account-model";
 import {
+  COLLECTION_DEVICES_PATH,
   EXCHANGE_PATH,
   FRIENDS_PAGES,
   IMPORT_PATH,
@@ -44,6 +45,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     MILESTONES_PATH,
     ARCHIVE_PATH,
     IMPORT_PATH,
+    COLLECTION_DEVICES_PATH,
     EXCHANGE_PATH,
     MATCH_PATH,
     MATCH_CARD_PATTERN,
@@ -86,6 +88,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "MILESTONES_PATH",
     "ARCHIVE_PATH",
     "IMPORT_PATH",
+    "COLLECTION_DEVICES_PATH",
     "EXCHANGE_PATH",
     "MATCH_PATH",
     "MATCH_CARD_PATTERN",

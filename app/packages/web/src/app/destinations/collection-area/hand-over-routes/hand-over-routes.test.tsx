@@ -273,10 +273,23 @@ describe("US-QS-32 · US-EQU-01 the page of a device has its own address, and th
     expect(screen.getByTestId("where").textContent).toBe("/collection/device/e1");
   });
 
-  it("US-QS-32 the list of the devices and its layers stay as they are", async () => {
+  it("US-QS-32 the old sheet of the list redirects to the page of the list, filtered when the sheet was", async () => {
     setViewportWidth(360);
-    render(app("/collection?view=equipment&sheet=items"));
+    for (const [old, page] of [
+      ["/collection?view=equipment&sheet=items", "/collection/devices"],
+      ["/collection?sheet=items&tab=unpriced", "/collection/devices?tab=unpriced"],
+    ] as const) {
+      const view = render(app(old));
+      expect((await screen.findByTestId("area")).textContent).toBe("collection");
+      expect(screen.getByTestId("where").textContent).toBe(page);
+      view.unmount();
+    }
+  });
+
+  it("US-QS-32 the other layers of the equipment keep their address", async () => {
+    setViewportWidth(360);
+    render(app("/collection?view=equipment&sheet=costs"));
     await screen.findByTestId("area");
-    expect(screen.getByTestId("where").textContent).toBe("/collection?view=equipment&sheet=items");
+    expect(screen.getByTestId("where").textContent).toBe("/collection?view=equipment&sheet=costs");
   });
 });

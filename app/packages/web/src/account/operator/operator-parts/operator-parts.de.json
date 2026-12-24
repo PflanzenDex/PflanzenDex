@@ -1,5 +1,6 @@
 {
-  "days.label": "Gültig für (Tage)",
+  "days.label": "Gültig für",
+  "days.unit": "Tage",
   "code.create": "Code erstellen",
   "code.section": "Neuer Einladungscode",
   "code.label": "Einladungscode",

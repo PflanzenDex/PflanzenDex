@@ -8,6 +8,7 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea } from "../../area-parts/lazy-areas";
 import {
   ARCHIVE_PATH,
+  COLLECTION_DEVICES_PATH,
   PATHS,
   legacyArchiveAddress,
   legacyComparisonAddress,
@@ -54,10 +55,11 @@ type Wiring = { api: string; token: Token; h: HandOver };
  * The route of "Sammlung", of its species page (`page`) and of the page of a plant (its address decides, `usePlantPageId`): from 1024 px the species page is
  * in the pane of the area, beside the list it was chosen in (split view, DS-59), and all routes render the same element, so the
  * list keeps its state (scroll, loaded rows, search) while the pane changes. Below 1024 px the species page is a page of its
- * own and the list is not shown (SG-NAV-04). The plant, the wish and the device are pages of their own at every width (US-QS-32,
- * F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old address of their layers redirects
- * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`,
- * `legacyMilestonesAddress`, `legacyArchiveAddress`, `legacyComparisonAddress`, `legacySpeciesSheet`).
+ * own and the list is not shown (SG-NAV-04). The plant, the wish, the device and the list of the devices are pages of their
+ * own at every width (US-QS-32, F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old
+ * address of their layers redirects to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`,
+ * `legacyDeviceAddress`, `legacyMilestonesAddress`, `legacyArchiveAddress`, `legacyComparisonAddress`,
+ * `legacySpeciesSheet`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   const { api, token, h } = props;
@@ -165,6 +167,12 @@ export function handOverRoutes(api: string, token: Token, h: HandOver) {
     <Route
       key="device"
       path={pushedPagePattern("collection", "device")}
+      element={<CollectionRoute {...wiring} page={null} />}
+    />,
+    // The list "Geräte" is a page too, with the area's own element: a held deletion survives the step to a device and back.
+    <Route
+      key="devices"
+      path={COLLECTION_DEVICES_PATH}
       element={<CollectionRoute {...wiring} page={null} />}
     />,
   ];
