@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Species } from "../../../../catalog";
+import { appError } from "../../../../kernel";
 import { execute } from "../../../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../../../kernel/test-helpers";
 import { testSpecies } from "../../../../collection/shared/test-helpers";
@@ -188,7 +189,7 @@ describe("US-SOZ-11 the handover counts only when both sides confirmed", () => {
     await run({}, RECIPIENT);
     store.refuseReceive = "name_taken";
     const r = await run({}, GIVER);
-    expect(errorOf(r)).toBe("specimen.name_taken");
+    expect(errorOf(r)).toBe("swap.recipient_marker_needed");
     expect([store.archived, store.created, store.finished]).toEqual([[], [], null]);
     expect(store.confirmed).toEqual({ giver: false, recipient: true });
     expect(store.status).toBe("accepted");
@@ -267,5 +268,28 @@ describe("US-BES-07 US-SOZ-11 the archive reason names the recipient, whoever co
     await run({}, RECIPIENT);
     await run({}, GIVER);
     expect(store.archived[0]?.reason).toBe("Verschenkt an einem Freund");
+  });
+});
+
+describe("US-SOZ-11 QG-D2 the giver's refusal of a handover carries the code only", () => {
+  const plant = (id: string, marker: string | null) =>
+    handoverSpecimen({ id, speciesId: "sp1", name: `Echte Aloe ${marker ?? id}`, marker });
+  const only = { ok: false, error: appError("swap.recipient_marker_needed") };
+
+  it.each([
+    ["no marker yet", null, [plant("x1", "rot")]],
+    ["a plant without a marker", "neu", [plant("x1", null), plant("x2", "blau")]],
+    ["the marker in use", "neu", [plant("x1", "neu")]],
+  ])("the giver confirms last, %s", async (_name, marker, later) => {
+    await run({ marker }, RECIPIENT);
+    store.recipientHas = later;
+    expect(await run({}, GIVER)).toEqual(only);
+    expect([store.archived, store.created, store.finished]).toEqual([[], [], null]);
+  });
+
+  it("the giver confirms last and the new plant's name is taken", async () => {
+    await run({}, RECIPIENT);
+    store.refuseReceive = "name_taken";
+    expect(await run({}, GIVER)).toEqual(only);
   });
 });

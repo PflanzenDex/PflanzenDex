@@ -61,6 +61,9 @@ let releaseTaxa: (() => Promise<void>) | undefined;
 const [subA, subB, subC, subD, subE, subOp, subF, subG, subH] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
   () => `soz11-${randomUUID()}`,
 ) as [string, string, string, string, string, string, string, string, string];
+// Fresh recipients of the two refusals of the giver.
+const subI = `soz11-${randomUUID()}`;
+const subJ = `soz11-${randomUUID()}`;
 // The display name an account gets from its sign-in (the token's `name`); a friend's row stores it.
 const nameOf = (sub: string) => `Name ${sub.slice(-4)}`;
 const reviewer: TokenVerifier = async (token) => {
@@ -148,7 +151,7 @@ beforeAll(async () => {
   releaseTaxa = await holdTaxonLock(admin);
   await migrate(pool);
   app = createApp({ reviewer, pool, clock: () => clockNow });
-  for (const sub of [subA, subB, subC, subD, subE, subOp, subF, subG, subH])
+  for (const sub of [subA, subB, subC, subD, subE, subOp, subF, subG, subH, subI, subJ])
     await call(sub, "GET", "/account");
   await admin.query(
     "insert into account_role (account, role) select id, 'operator' from account where subject = $1",
@@ -181,10 +184,12 @@ beforeAll(async () => {
   await befriend(subA, subF);
   await befriend(subA, subG);
   await befriend(subA, subH);
+  await befriend(subA, subI);
+  await befriend(subA, subJ);
 }, 120_000);
 afterAll(async () => {
   const accounts = "select id from account where subject = any($1)";
-  const subs = [[subA, subB, subC, subD, subE, subOp, subF, subG, subH]];
+  const subs = [[subA, subB, subC, subD, subE, subOp, subF, subG, subH, subI, subJ]];
   await admin.query(`delete from swap where account_id in (${accounts})`, subs);
   await admin.query(`delete from offer where account_id in (${accounts})`, subs);
   await admin.query(`delete from care_profile where account_id in (${accounts})`, subs);
@@ -433,6 +438,26 @@ describe("US-SOZ-11 the handover through the API", () => {
     }[];
     expect(mine.find((x) => x.id === ok.body.receivedSpecimenId)?.marker).toBe("rot");
   });
+
+  it.each([
+    ["specimen.marker_required", () => subI, [] as string[], {}, [undefined]],
+    ["specimen.markers_missing", () => subJ, [undefined], { marker: "neu" }, ["blau"]],
+  ])(
+    "US-QG-05 QG-D2 the giver's refusal of a handover carries the code only; the recipient gets %s with its data",
+    async (code, who, before, body, later) => {
+      const sub = who();
+      for (const marker of before) await specimen(sub, marker);
+      const a = await accepted(`R${code.length}`, "swap", sub);
+      expect((await confirm(sub, a.swapId, body)).body.status).toBe("waiting");
+      for (const marker of later) await specimen(sub, marker);
+      const refused = await confirm(subA, a.swapId);
+      expect(refused.status).toBe(409);
+      expectExactKeys(refused.body, { error: { code: true, text: true } }, "giver handover");
+      expect(refused.body.error.code).toBe("swap.recipient_marker_needed");
+      const own = await confirm(sub, a.swapId, body);
+      expect(own.body.error).toMatchObject({ code, data: expect.anything() });
+    },
+  );
 
   it("the same Idempotency-Key answers once", async () => {
     const a = await accepted("H5");

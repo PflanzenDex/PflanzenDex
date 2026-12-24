@@ -22,6 +22,7 @@ import { OFFER_MODE_GIVE_AWAY, OFFER_TYPE_PLANT } from "../../../offer/types";
 import type { Species } from "../../../../catalog";
 import type { HandoverContext, HandoverSteps, HandoverStore } from "./ports";
 import { plan } from "./plan";
+import { forCaller } from "./refusal";
 
 const MARKER_LIMITS = { min: 1, max: 40 } as const;
 
@@ -145,10 +146,11 @@ async function prepare(
 async function confirmed(
   deps: HandoverDependencies,
   steps: HandoverSteps,
-  call: { input: Input; userId: string; today: string },
+  call: { input: Input; userId: string; today: string; role: HandoverContext["role"] },
 ): Promise<Verdict> {
   const { input, userId, today } = call;
   const ctx = await steps.confirm(input.swapId, input.marker);
+  call.role = ctx.role;
   if (ctx.outcome === "already_handed_over")
     return { commit: false, value: ok({ status: "handed_over", receivedSpecimenId: null }) };
   if (ctx.outcome !== "ok")
@@ -172,7 +174,8 @@ async function confirmed(
  * when the naming rule asks for one (assumption, decided by the PO: asked at the recipient's own confirmation; the
  * markers of further existing specimens are not asked here and refuse with `specimen.markers_missing`). If any step
  * is refused (taken name, species not visible to the recipient, specimen gone) nothing is written, the swap stays
- * `accepted` and the error says why (P-10). The same Idempotency-Key replays the first answer (US-QS-03).
+ * `accepted` and the error says why (P-10); a refusal of the naming rule reaches the giver as
+ * `swap.recipient_marker_needed`. The same Idempotency-Key replays the first answer (US-QS-03).
  */
 export const swapHandover = (deps: HandoverDependencies) =>
   defineOperation<Input, HandoverResult>({
@@ -180,11 +183,12 @@ export const swapHandover = (deps: HandoverDependencies) =>
     schema,
     run: async ({ userId }, input) => {
       const today = localToday(deps.clock(), input.timeZone);
+      const call = { input, userId, today, role: null as HandoverContext["role"] };
       const done = await deps.swaps.handover<Result<HandoverResult>>(userId, (steps) =>
-        confirmed(deps, steps, { input, userId, today }),
+        confirmed(deps, steps, call),
       );
-      return typeof done === "object" && "refused" in done
-        ? failed(appError(CODE[done.refused]))
-        : done;
+      const result =
+        typeof done === "object" && "refused" in done ? failed(appError(CODE[done.refused])) : done;
+      return forCaller(call.role, result);
     },
   });
