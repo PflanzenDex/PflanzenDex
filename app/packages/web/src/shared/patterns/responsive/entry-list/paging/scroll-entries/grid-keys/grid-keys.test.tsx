@@ -431,6 +431,39 @@ describe("US-QS-08 · SG-LIST-01 Left and Right move between the controls of a r
     await user.keyboard("{ArrowRight}{ArrowDown}{Home}");
     expect(document.activeElement).toBe(input);
   });
+
+  it("US-QS-08 Tab reaches the button beside a select in a row, then leaves the list", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <button type="button">Davor</button>
+        <ScrollEntries
+          items={["a", "b"]}
+          pageSize={4}
+          label="Pflanzen"
+          getKey={(t) => t}
+          renderItem={(t) => (
+            <div>
+              <select aria-label={`Standort ${t}`}>
+                <option>Fensterbank</option>
+              </select>
+              <button type="button">{`Setzen ${t}`}</button>
+            </div>
+          )}
+        />
+        <a href="#unten">Unten</a>
+      </MemoryRouter>,
+    );
+    screen.getByRole("button", { name: "Davor" }).focus();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Standort a" }));
+    await user.tab();
+    expect(focused()).toBe("Setzen a");
+    await user.tab();
+    expect(focused()).toBe("Unten");
+    await user.tab({ shift: true });
+    expect(focused()).toBe("Setzen a");
+  });
 });
 
 describe("US-QS-08 · SG-LIST-01 the last loaded row asks for the next part", () => {

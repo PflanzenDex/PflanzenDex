@@ -1,5 +1,6 @@
 // UI texts live in message tables (FR-QG-26, ADR 0004): JSX text, user-facing props and announcer
-// messages in app/packages/web/src may not be string literals. A text with no letter (punctuation, numbers,
+// messages in app/packages/web/src may not be string literals, and a plain .ts module holds no German text and no
+// sentence in a user-facing property (issue 3038). A text with no letter (punctuation, numbers,
 // symbols such as "·" or "–") is not a UI text. The rule takes no option: no file has an allowance (issue 2944).
 
 const LETTER = /\p{L}/u;
@@ -64,6 +65,33 @@ function isMessageCall(callee) {
   return name === "announce";
 }
 
+// Plain .ts modules hold texts outside JSX: text maps, schema messages, label functions (issue 3038). Two signs show one:
+// a German letter or a common German word anywhere, or two words in a row as the value of a user-facing property.
+const GERMAN = /[äöüÄÖÜß]|\b(du|bist|bitte|nicht|kein|keine|wird|sobald|deine|dein)\b/i;
+const SENTENCE = /\p{L}{2,}\s+\p{L}{2,}/u;
+
+function textOf(node) {
+  if (node.type === "TemplateLiteral")
+    return node.quasis.map((q) => q.value.cooked ?? "").join(" ");
+  return typeof node.value === "string" ? node.value : "";
+}
+
+function moduleVisitors(found) {
+  const german = (node) => {
+    if (GERMAN.test(textOf(node))) found.add(node);
+  };
+  return {
+    Literal: german,
+    TemplateLiteral: german,
+    Property(node) {
+      if (node.computed || node.key.type !== "Identifier" || !isUserFacingProp(node.key.name))
+        return;
+      for (const literal of literalNodes(node.value))
+        if (SENTENCE.test(textOf(literal))) found.add(literal);
+    },
+  };
+}
+
 const noLiteralText = {
   meta: {
     type: "problem",
@@ -77,11 +105,12 @@ const noLiteralText = {
     },
   },
   create(context) {
-    const found = [];
-    const add = (nodes) => found.push(...nodes);
+    const found = new Set();
+    const add = (nodes) => nodes.forEach((node) => found.add(node));
     return {
+      ...(context.filename.endsWith(".ts") ? moduleVisitors(found) : {}),
       JSXText(node) {
-        if (hasLetter(node.value)) found.push(node);
+        if (hasLetter(node.value)) found.add(node);
       },
       JSXExpressionContainer(node) {
         if (node.parent.type === "JSXElement" || node.parent.type === "JSXFragment")

@@ -1,11 +1,14 @@
 import { z } from "zod";
 import type { Sibling } from "../../markers/marker/marker-rule";
 import { requiredDate, dateValue } from "@/shared/ui/input.date-schema";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./model.de.json";
+
+const t = texts(table);
 
 /** Fast client feedback in German (DS-47, DS-49); the server operation validates again (P-03). */
-export const MARKER_MISSING =
-  "Gib ein Kennzeichen an, damit du die Töpfe dieser Art unterscheiden kannst.";
-export const MARKERS_MISSING = "Vergib zuerst alle fehlenden Kennzeichen, bevor du sicherst.";
+export const MARKER_MISSING = t("marker.missing");
+export const MARKERS_MISSING = t("markers.missing");
 
 /** The create form (US-BES-02, US-BES-03, US-BES-04, FR-BES-04): all fields hold text, an empty text means unknown. */
 export const createSchema = (rule: { required: boolean; missing: readonly Sibling[] }) =>
@@ -42,7 +45,7 @@ export const markerSchema = (emptied: string | null) =>
   });
 export type MarkerFields = z.infer<ReturnType<typeof markerSchema>>;
 
-export const CATCH_DATE_MISSING = "Gib ein Fangdatum an: heute oder ein früheres Datum.";
+export const CATCH_DATE_MISSING = t("catchDate.missing");
 
 /** The form to correct the catch date of a specimen (US-BES-11); the server checks the date again (P-03). */
 export const catchDateSchema = z.object({
@@ -50,7 +53,7 @@ export const catchDateSchema = z.object({
 });
 export type CatchDateFields = z.infer<typeof catchDateSchema>;
 
-export const REPOT_DATE_MISSING = "Gib ein Datum an: heute oder ein früheres Datum.";
+export const REPOT_DATE_MISSING = t("repotDate.missing");
 
 /**
  * The form to pot a cutting (US-BES-04) or repot a plant (US-BES-19); the server checks the date again (P-03). `potId` is

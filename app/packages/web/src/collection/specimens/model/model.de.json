@@ -1,0 +1,11 @@
+{
+  "marker.missing": "Gib ein Kennzeichen an, damit du die Töpfe dieser Art unterscheiden kannst.",
+  "markers.missing": "Vergib zuerst alle fehlenden Kennzeichen, bevor du sicherst.",
+  "catchDate.missing": "Gib ein Fangdatum an: heute oder ein früheres Datum.",
+  "repotDate.missing": "Gib ein Datum an: heute oder ein früheres Datum.",
+  "zoneSource.specimen": "von dir für diese Pflanze gesetzt",
+  "zoneSource.location": "vom Standort",
+  "zoneSource.profile": "aus deinem Pflegeprofil",
+  "zoneSource.species": "aus dem Lichtbedarf der Art",
+  "zoneSource.cutting": "Stecklingslicht"
+}
