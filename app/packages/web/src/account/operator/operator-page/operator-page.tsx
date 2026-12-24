@@ -11,7 +11,7 @@ import { DeadlineRow } from "../deletion-section/deletion-section";
 import { InvitationsArea, OperatorLinkRow, OperatorRow } from "../operator-parts/operator-parts";
 import { sectionPath } from "../operator-parts/operator-sections";
 import { RegistrationSwitch } from "../operator-parts/registration-switch/registration-switch";
-import { OperatorPageSkeleton } from "./operator-page.skeleton";
+import { OPERATOR_LOADING, OperatorPageSkeleton } from "./operator-page.skeleton";
 import { LayerNotice } from "./layer-notice/layer-notice";
 import { OPERATOR_KEY, useOperatorActions, type Actions, type Token } from "./operator-actions";
 import { useOperatorUndo, type OperatorUndo } from "./use-operator-undo";
@@ -105,8 +105,8 @@ export function OperatorPage(props: { api: string; token: Token }) {
           queryKey={[...OPERATOR_KEY, "overview"]}
           token={token}
           load={load}
-          loadingText={ui("operator.loading")}
-          loadingFallback={<OperatorPageSkeleton label={ui("operator.loading")} />}
+          loadingText={OPERATOR_LOADING}
+          loadingFallback={<OperatorPageSkeleton label={OPERATOR_LOADING} />}
         >
           {(overview: OperatorOverview) => (
             <>

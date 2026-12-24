@@ -26,8 +26,6 @@ export const SpeciesPicture = lazyPage(() =>
   })),
 );
 export { SpeciesPictureSkeleton } from "./pokedex-detail/species-picture/species-picture.skeleton";
-// The skeleton of the species mode, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
-export { PokedexPageSkeleton } from "./pokedex-page/pokedex-page.skeleton";
 // What the species page shows of the account's own catch, and the link of its source lines (US-POK-09): the catalog does
 // not import the pokedex, the app hands them over (ADR 0003). Lazy, they belong to the species page.
 export const SpeciesKeeper = lazyPage(() =>

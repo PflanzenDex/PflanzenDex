@@ -14,6 +14,7 @@ import {
   startTitleOf,
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
+import { SAMMLUNG_VIEW_KEY } from "@/shared/patterns/navigation/navigation/sammlung-address";
 import { routeFallbackOf } from "@/app/destinations/area-parts/simple-routes/route-fallback/route-fallback";
 import { DiscoverRouteSkeleton } from "@/app/destinations/discover-area/discover-area.skeleton";
 import { FriendsRouteSkeleton } from "@/app/destinations/area-parts/simple-routes/route-fallback/route-skeletons/route-skeletons";
@@ -72,14 +73,14 @@ const largeTitleOf = (container: HTMLElement) => ({
 const LARGE = (title: string) => ({ h1: title, bar: title, barH1: null, large: true });
 
 describe("US-QS-32 one loading picture from the app start to the page (SG-STATE-02, F-0060, issue 1876)", () => {
-  it("US-QS-32 · SG-STATE-02 the start frame draws both bars with the boxes of the shell and the page skeleton in main", () => {
+  it("US-QS-32 · SG-STATE-02 the start frame draws both bars with the boxes of the shell and the page skeleton in main", async () => {
     const end = beginAppStart();
     try {
       const { container } = frameAt("/collection");
       expect(screen.getByRole("main")).toBeTruthy();
       expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
       // The page skeleton shows at once at the start (Q-27): one status with its loading text.
-      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(await screen.findAllByRole("status")).toHaveLength(1);
       const bar = container.querySelector("[data-start-bar]");
       expect(bar?.className).toContain("tall-window:fixed");
       expect(bar?.getAttribute("aria-hidden")).toBe("true");
@@ -508,6 +509,102 @@ describe("US-QS-32 the start hands the body of Freunde and Entdecken over to the
       expect(container.querySelectorAll("h1")).toHaveLength(1);
       expect(largeTitleOf(container)).toEqual(LARGE("Entdecken"));
       expect(shapeOf(container.querySelector("main") as HTMLElement)).toEqual(before);
+    } finally {
+      end();
+    }
+  });
+});
+
+/** A cold start of `/collection` and the route's fallback of the same address, as the shell takes the picture over. */
+async function coldSammlung(search: string) {
+  const start = startingAt(`${PATHS.collection}${search}`);
+  const main = start.container.querySelector("main") as HTMLElement;
+  // The body of the mode is a chunk of its own, what stands before it is in `start-frame.cold.test.tsx`.
+  await within(main).findByRole("status");
+  const route = render(
+    <MemoryRouter>{routeFallbackOf(PATHS.collection, search, fallbackState)}</MemoryRouter>,
+  );
+  return { ...start, main, route };
+}
+
+describe("US-QS-32 a cold start of Sammlung shows one skeleton in the final shape of the page (SG-STATE-02, issue 2252)", () => {
+  const MODES = [
+    ["the plants", "?view=plants", "Sammlung wird geladen …"],
+    ["the plants by care phase", "?view=plants&group=phase", "Pflegephasen werden geladen …"],
+    ["the species", "?view=species", "Arten werden geladen …"],
+    ["the wishlist", "?view=wishlist", "Wunschliste wird geladen …"],
+    ["the equipment", "?view=equipment", "Geräte werden geladen …"],
+  ] as const;
+
+  it.each(MODES)(
+    'US-QS-32 · SG-STATE-02 %s (%s): the large title, the room of "+" and of the switch, then the body the route draws',
+    async (_name, search, label) => {
+      const { container, main, route, end } = await coldSammlung(search);
+      try {
+        expect(largeTitleOf(container)).toEqual(LARGE("Sammlung"));
+        expect(container.querySelectorAll("h1")).toHaveLength(1);
+        expect(within(main).getByRole("status").textContent).toContain(label);
+        expect(main.querySelector(".h-\\[52px\\]")).not.toBeNull();
+        // "+" of the loaded page stands in the bar: its room is there from the first frame (SG-HEAD-05).
+        expect(container.querySelector("[data-app-bar-slot] .size-11")).not.toBeNull();
+        expect(shapeOf(main)).toEqual(shapeOf(route.container));
+      } finally {
+        end();
+      }
+    },
+  );
+
+  it("US-QS-32 · SG-STATE-02 the management of locations: its title in the bar with the room of the way back, no large title, its own body", async () => {
+    const { container, main, route, end } = await coldSammlung("?view=plants&manage=locations");
+    try {
+      const bar = container.querySelector("[data-app-bar-slot]") as HTMLElement;
+      expect(bar.querySelector("h1")?.textContent).toBe("Standorte und Lichtzonen");
+      expect(main.querySelector(".text-large-title")).toBeNull();
+      expect(bar.querySelector(".h-11.w-11")).not.toBeNull();
+      expect(bar.querySelector(".size-11")).toBeNull();
+      expect(within(main).getByRole("status").textContent).toContain(
+        "Standorte und Lichtzonen werden geladen …",
+      );
+      expect(shapeOf(main)).toEqual(shapeOf(route.container));
+      expect(route.container.querySelector("h1")?.textContent).toBe("Standorte und Lichtzonen");
+    } finally {
+      end();
+    }
+  });
+
+  it("US-QS-32 the species: the start keeps the place of the rank opener above the search, so nothing moves when it arrives", async () => {
+    const { main, end } = await coldSammlung("?view=species");
+    try {
+      const rank = main.querySelector("[data-skeleton='rank']");
+      expect(rank?.className).toContain("h-11");
+      expect(rank?.nextElementSibling?.querySelector(".h-11")).not.toBeNull();
+    } finally {
+      end();
+    }
+  });
+
+  it("US-QS-32 /collection without a mode in the address shows the mode remembered on this device", async () => {
+    window.localStorage.setItem(SAMMLUNG_VIEW_KEY, "wishlist");
+    const { main, end } = await coldSammlung("");
+    try {
+      expect(within(main).getByRole("status").textContent).toContain("Wunschliste wird geladen …");
+    } finally {
+      end();
+    }
+  });
+
+  it("US-QS-32 a failed account load on /collection keeps the title and draws no room for a control", () => {
+    const { container } = frameAt(PATHS.collection, <p role="alert">Konto nicht geladen.</p>);
+    expect(largeTitleOf(container)).toEqual(LARGE("Sammlung"));
+    expect(container.querySelector(".size-11")).toBeNull();
+  });
+
+  it("US-QS-32 · issue 2252 /discover?view=catalog: the switch keeps the loaded height, the catalog its rows of thumbnails", () => {
+    const { container, end } = startingAt(`${PATHS.discover}?view=catalog`);
+    try {
+      const main = container.querySelector("main") as HTMLElement;
+      expect(main.querySelector(".h-\\[52px\\]")).not.toBeNull();
+      expect(main.querySelectorAll('[class~="size-[56px]"]')).toHaveLength(3);
     } finally {
       end();
     }

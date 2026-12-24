@@ -84,6 +84,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("US-QS-32 the heading line of the catalog keeps its height (issue 2252)", () => {
+  it.each([
+    ["without hits", []],
+    ["with hits", many(1)],
+  ])("US-QS-32 %s the heading is 44 px high, as the opener beside it", (_name, hits) => {
+    search(hits);
+    const heading = screen.getByRole("heading", { level: 2, name: "Katalog" });
+    expect(heading.className).toContain("min-h-11");
+  });
+});
+
 describe("US-BES-01 search", () => {
   it("the search field has a label and searches by Latin or German name", () => {
     search([]);

@@ -1,11 +1,5 @@
 {
   "manage.title": "Standorte und Lichtzonen",
   "manage.back": "Zurück zur Sammlung",
-  "title": "Sammlung",
-  "loading.plants": "Sammlung wird geladen …",
-  "loading.species": "Arten werden geladen …",
-  "loading.wishlist": "Wunschliste wird geladen …",
-  "loading.equipment": "Geräte werden geladen …",
-  "loading.phases": "Pflegephasen werden geladen …",
-  "loading.light": "Standorte und Lichtzonen werden geladen …"
+  "title": "Sammlung"
 }

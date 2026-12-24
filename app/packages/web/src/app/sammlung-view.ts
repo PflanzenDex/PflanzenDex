@@ -1,21 +1,27 @@
 import { useSearchParams } from "react-router";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
-import { useFeatures } from "@/shared/data";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { GROUP_PARAM, MANAGE_PARAM } from "../shared/patterns/navigation/navigation/navigation";
 import { SAMMLUNG_VIEW_KEY } from "../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { texts } from "@/shared/lib/text-rules/texts";
+import {
+  VIEW_IDS,
+  VIEW_PARAM,
+  collectionShapeOf,
+  sammlungViewOf,
+  useOfferedView,
+  type SammlungView,
+} from "./destinations/collection-area/collection-mode";
 import table from "./app.de.json";
 
 const ui = texts(table);
 
-export type SammlungView = "plants" | "species" | "wishlist" | "equipment";
+// The mode itself lives in the light module the start frame reads (issue 2252).
+export { VIEW_PARAM, sammlungViewOf, useOfferedView, type SammlungView };
 /** How the species list of the species mode is ordered: by name, or from easy to hard (US-BES-05). */
 export type SpeciesSort = "pokedex" | "difficulty";
 
-/** The query parameter of the mode in the address, e.g. `/collection?view=species` (US-QS-14). */
-export const VIEW_PARAM = "view";
 /** Per-device convenience only: the address always wins, and a failing storage changes nothing (DS-10). The key lives in the navigation (SG-NAV-03). */
 export const VIEW_KEY = SAMMLUNG_VIEW_KEY;
 
@@ -23,12 +29,15 @@ export const VIEW_KEY = SAMMLUNG_VIEW_KEY;
  * The four modes of the switch. The labels are short so that the switch stands in one row on a 360 px phone at normal
  * text (issue 1100); the views keep their full names as headings ("Wunschliste", "Equipment").
  */
-export const SAMMLUNG_VIEWS: readonly { value: SammlungView; label: string }[] = [
-  { value: "plants", label: ui("sammlung.view.plants") },
-  { value: "species", label: ui("sammlung.view.species") },
-  { value: "wishlist", label: ui("sammlung.view.wishlist") },
-  { value: "equipment", label: ui("sammlung.view.equipment") },
-];
+const VIEW_LABELS: Record<SammlungView, string> = {
+  plants: ui("sammlung.view.plants"),
+  species: ui("sammlung.view.species"),
+  wishlist: ui("sammlung.view.wishlist"),
+  equipment: ui("sammlung.view.equipment"),
+};
+export const SAMMLUNG_VIEWS: readonly { value: SammlungView; label: string }[] = VIEW_IDS.map(
+  (value) => ({ value, label: VIEW_LABELS[value] }),
+);
 
 /** The query parameter of the arrangement of the species, e.g. `/collection?view=species&sort=difficulty` (US-QS-14). */
 export const SORT_PARAM = "sort";
@@ -38,36 +47,6 @@ export const SPECIES_SORTS: readonly { value: SpeciesSort; label: string }[] = [
   { value: "pokedex", label: ui("sammlung.sort.name") },
   { value: "difficulty", label: ui("sammlung.sort.difficulty") },
 ];
-
-const parse = (v: string | null | undefined): SammlungView | null =>
-  SAMMLUNG_VIEWS.find((o) => o.value === v)?.value ?? null;
-
-/**
- * Whether a mode is offered: Wunschliste and Geräte follow the keeper's switches of the wishlist and the equipment (US-ONB-09);
- * the plants and the species always are.
- */
-export function useOfferedView(): (v: SammlungView) => boolean {
-  const features = useFeatures();
-  const offered: Partial<Record<SammlungView, boolean>> = {
-    wishlist: features?.wishlist !== false,
-    equipment: features?.equipment !== false,
-  };
-  return (v) => offered[v] ?? true;
-}
-
-/**
- * The mode the address, the device and the switches give (US-QS-14), as a plain function: the route's fallback draws the
- * same shape before the area is there (issue 1727, as "Entdecken" in issue 1697). From the address, else the one
- * remembered on this device, else the plants; a mode that is not offered (US-ONB-09) falls back to the plants.
- */
-export function sammlungViewOf(
-  search: string,
-  stored: string | null,
-  offered: (v: SammlungView) => boolean,
-): SammlungView {
-  const asked = parse(new URLSearchParams(search).get(VIEW_PARAM)) ?? parse(stored) ?? "plants";
-  return offered(asked) ? asked : "plants";
-}
 
 /** The arrangement of the species from the address: `sort=difficulty` or the name order (US-BES-05). */
 const speciesSortOf = (params: URLSearchParams): SpeciesSort =>
@@ -95,13 +74,8 @@ export function sammlungShapeOf(
   offered: (v: SammlungView) => boolean,
 ): SammlungShape {
   const params = new URLSearchParams(search);
-  const view = sammlungViewOf(search, stored, offered);
-  return {
-    view,
-    sort: speciesSortOf(params),
-    group: plantGroupOf(params),
-    managing: view === "plants" && params.get(MANAGE_PARAM) === "locations",
-  };
+  const { view, managing } = collectionShapeOf(search, stored, offered);
+  return { view, sort: speciesSortOf(params), group: plantGroupOf(params), managing };
 }
 
 /**
