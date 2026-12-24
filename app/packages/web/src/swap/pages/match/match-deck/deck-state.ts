@@ -23,6 +23,8 @@ export interface DeckState {
   readonly last: "no" | "later" | "yes" | null;
   readonly notice: string | null;
   readonly error: string | null;
+  /** How many writes were refused: the key of the error banner, so a repeated refusal is a new alert (P-10, issue 3228). */
+  readonly refusals: number;
   /** True once the keeper moved, so the focus follows to the new view (SC 2.4.3). */
   readonly moved: boolean;
 }
@@ -52,6 +54,7 @@ export const initialDeck = (
   last: null,
   notice: null,
   error: null,
+  refusals: 0,
   moved: false,
 });
 
@@ -107,6 +110,7 @@ function undo(s: DeckState): DeckState {
     entries: without(s.entries, card.offerId),
     last: null,
     notice: null,
+    error: null,
     moved: true,
   };
 }
@@ -115,7 +119,7 @@ function undo(s: DeckState): DeckState {
 function reconsider(s: DeckState, offerId: string): DeckState {
   const card = s.entries.find((e) => e.offerId === offerId)?.card;
   const rest = without(s.entries, offerId);
-  if (!card) return { ...s, entries: rest };
+  if (!card) return { ...s, entries: rest, error: null };
   return {
     ...s,
     entries: rest,
@@ -156,13 +160,20 @@ export function deckReducer(s: DeckState, a: DeckAction): DeckState {
       return next(s, a.notice, null);
     case "refused":
       // The notice that lies over the card leaves with its "Rückgängig", so nothing appears above the card (issue 3072).
-      return { ...s, error: a.error, last: null, notice: hasAnswerUndo(s) ? null : s.notice };
+      return {
+        ...s,
+        error: a.error,
+        refusals: s.refusals + 1,
+        last: null,
+        notice: hasAnswerUndo(s) ? null : s.notice,
+      };
     case "undo":
       return undo(s);
     case "reconsider":
       return reconsider(s, a.offerId);
     case "remove":
-      return { ...s, entries: without(s.entries, a.offerId) };
+      // A successful write: the reason of an earlier refusal is gone (issue 3228).
+      return { ...s, entries: without(s.entries, a.offerId), error: null };
     case "again": {
       // The Later cards first, then the cards not yet decided (none at the end of the deck), each card once.
       const rest = s.round.slice(s.pos);

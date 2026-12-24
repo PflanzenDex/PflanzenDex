@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { useOnline } from "@/shared/platform/browser/network";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
 import { offlineReason } from "./button.network-gate";
 import { useFormBarHost, type BarSlots } from "./form-bar.host";
 import { useFormBarRegion, usePageBar } from "./form-bar.page";
@@ -40,6 +41,8 @@ function HostBar(props: FormBarProps & { slots: BarSlots | null; close: () => vo
   const status = useStatusText(props);
   const attached = slots !== null;
   React.useLayoutEffect(() => (attached ? register?.() : undefined), [attached, register]);
+  // The status line under the title is the layer's one offline sentence then, so no note stands beside it (issue 3223).
+  useReportNetworkNeed("bar", attached && props.needsNetwork === true);
   if (!slots) return null;
   const cancel = props.onCancel ?? props.close;
   return (

@@ -8,7 +8,8 @@ import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { FriendCollectionSkeleton } from "@/social";
-import { PANE_CARD, PROFILE_PAGE, ProfileSkeleton } from "@/catalog";
+import { PROFILE_PAGE, ProfileSkeleton } from "@/catalog";
+import { PANE_CARD } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import table from "./route-skeletons.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 

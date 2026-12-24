@@ -35,14 +35,15 @@ const CONTENT_COLUMN = "mx-auto flex w-full min-h-0 min-w-0 max-w-180 flex-1 fle
 /**
  * How long an address that names no mounted layer may wait before the page says so (US-QS-32, SG-NAV-09). A layer that
  * mounts only once its data is there (a plant, a wish, a list) needs this time, and a fast one shows no notice at all, so
- * a layer that is only slow never flashes it. The hold runs while no request of the page is in flight (`useRequestsIdle`): a layer
- * whose data is still on its way is not unknown; `UNKNOWN_SHEET_CAP_MS` ends the wait of a page that never stops fetching, and a
- * notice that has shown stays (`useSheetHold`). Starting value, assumption; a layer that mounts later takes the notice away.
+ * a layer that is only slow never flashes it. The hold runs while nothing of the page loads (`useSheetHold`): a layer
+ * whose code or data is still on its way is not unknown, however long that takes. `UNKNOWN_SHEET_CAP_MS` ends the wait
+ * of a page that keeps fetching data it has, and a notice that has shown stays. Starting value, assumption; a layer that
+ * mounts later takes the notice away.
  * While the page shows a failure (an `EmptyState` of variant error), its layers may not mount, so the address is not judged:
  * the page shows its own error with the retry, and no notice, also after the cap (issue 3188).
  */
 export const UNKNOWN_SHEET_HOLD_MS = 1500;
-/** The longest an address waits for the page to be idle before the notice shows anyway (US-QS-32): a page that never stops fetching. Starting value, assumption. */
+/** The longest an address waits for a loaded page to stop fetching before the notice shows anyway (US-QS-32). Starting value, assumption. */
 export const UNKNOWN_SHEET_CAP_MS = 6000;
 
 /** The layers that are mounted in a frame and in the frames inside it, by id, and the way a layer reports itself (US-QS-32). */

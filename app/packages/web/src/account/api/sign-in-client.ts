@@ -106,6 +106,23 @@ function refused(mgr: UserManager, hasState: boolean): Promise<void> {
 const currentUser = (mgr: UserManager): Promise<User | undefined> =>
   mgr.getUser().then((u) => (u && !u.expired ? u : undefined));
 
+// The words of oidc-client-ts for a `state` it does not hold (any more): the return was used already, or this browser never
+// asked for it. A test against the library holds them.
+const UNKNOWN_STATE = "No matching state found in storage";
+
+// Such a return changes nothing: the library's checks of state and code stay as they are. A keeper who is signed in stays
+// so, as after a refused `error` return: Back after a sign-in reaches the sign-in service again, which answers with a return
+// the library has used up already (issue 3215). Every other failure, and this one without a live sign-in, is the error it
+// is (P-10).
+function keptSignIn(mgr: UserManager, refused: unknown): Promise<User> {
+  if (!(refused instanceof Error) || refused.message !== UNKNOWN_STATE)
+    return Promise.reject(refused);
+  return currentUser(mgr).then((user) => {
+    if (user) return user;
+    throw refused;
+  });
+}
+
 export function processReturn(mgr: UserManager): Promise<User | undefined> {
   const q = new URLSearchParams(window.location.search);
   if (q.has("code") && q.has("state")) {
@@ -117,7 +134,7 @@ export function processReturn(mgr: UserManager): Promise<User | undefined> {
       },
       (e: unknown) => {
         restoreAddress(undefined);
-        throw e;
+        return keptSignIn(mgr, e);
       },
     );
   }

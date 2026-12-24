@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation, type LinkProps } from "react-router";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
+import { placeOf, RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/scroll-memory";
 import { isPlainClick, useTabSwitch } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { barAddress } from "../../lock-origin";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
@@ -57,7 +58,8 @@ export const isCurrent = (pathname: string, item: NavItem): boolean =>
  * plants of "Sammlung", the suggestions of "Entdecken"); on the start page the page scrolls to the top. The focus stays on
  * the link (the state `keepFocus`, RouteFocus moves nothing). Other destinations and modified clicks follow the link. The
  * address is the destination's `href` (`leadsTo` while it is switched off); `onClick` runs first, as on a link. A tab that is chosen
- * takes the place directly above "Heute" in the history, so Back at its start page goes to "Heute" (`useTabSwitch`, SG-NAV-05).
+ * takes the place directly above "Heute" in the history, so Back at its start page goes to "Heute" (`useTabSwitch`, SG-NAV-05);
+ * one that was shown before comes back at the address and the scroll position it was left at (`placeOf`, SG-NAV-02).
  * The destination is current on its own pages and on
  * the addresses it also holds (`isCurrent`): "Konto" on "Prüfliste" and "Betreiber" (SG-NAV-01); the link then says so with
  * `aria-current` and to its class and children. Shared by the bottom bar and the side navigation.
@@ -90,7 +92,10 @@ export function ReselectLink({
         if (event.defaultPrevented || !isPlainClick(event)) return;
         event.preventDefault();
         if (!state.isActive) {
-          switchTab(target);
+          // A tab keeps its state (SG-NAV-02, issue 3216): the address it showed last, with its mode and filter, at its place.
+          const place = item.leadsTo ? undefined : placeOf(item.href);
+          if (!place) switchTab(target);
+          else switchTab(item.href + place.search, place.scrolled ? { [RESUME_PLACE]: true } : {});
           return;
         }
         if (item.remember) writeStored(item.remember.key, item.remember.value);

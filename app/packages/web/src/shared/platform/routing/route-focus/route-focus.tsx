@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from "react-router";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { OLD_PARTS, LIST_PARTS } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { RESUME_PLACE } from "../scroll-memory/scroll-memory";
 import { saidAlready, takeQuiet } from "./quiet-steps";
 import { claimedTitle, focusIt, mainHeading, mainRegion } from "./view-start";
 import type { createFocusMover } from "./focus-moves";
@@ -121,6 +122,10 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
   const keepFocus = (state as { keepFocus?: boolean } | null)?.keepFocus === true;
   const type = useNavigationType();
   const said = saidAlready(state, type);
+  // A tab chosen again returns to its scroll position: the focus stays on the tab, which is on screen, and the title is said.
+  // Only that arrival counts, as in ScrollMemory: a later step on the page may carry the state of the tab switch along.
+  const resumed =
+    type !== "POP" && (state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
   const title = titleOf(pathname);
   const announcer = useAnnounce();
   const previous = useRef<string | null>(null);
@@ -161,8 +166,8 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
     const sameView = view.current === here;
     // A redirect of the app (`<Navigate replace>`: the root address or an old one) before the person has navigated on
     // this page is the arrival at the first view, not a view change they made (issue 1423): the focus stays where it is.
-    const arrival =
-      left !== null && type === "REPLACE" && !navigated.current && pathname !== viewPath.current;
+    const moved = pathname !== viewPath.current;
+    const arrival = left !== null && type === "REPLACE" && !navigated.current && moved;
     if (left !== null && left !== key && type !== "REPLACE") navigated.current = true;
     previous.current = key;
     view.current = here;
@@ -170,7 +175,7 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
     const opener = layerOpener({ left, key, type, keepFocus, sameView });
     if (opener !== null) void loadMover(mover).then((m) => m?.remember(opener));
     if (left === null || staysPut({ left, key, keepFocus, sameView })) return;
-    if (arrival) return void announcer?.announce(shownTitle);
+    if (arrival || (resumed && moved)) return void announcer?.announce(shownTitle);
     return moveWhenLoaded({
       mover: loadMover(mover),
       left,
@@ -180,7 +185,7 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
         if (!said) announcer?.announce(shownTitle);
       },
     });
-  }, [key, type, title, announcer, keepFocus, here, pathname, said]);
+  }, [key, type, title, announcer, keepFocus, here, pathname, said, resumed]);
 
   return null;
 }
