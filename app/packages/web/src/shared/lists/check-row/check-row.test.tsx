@@ -119,6 +119,20 @@ describe("US-QS-32 · SG-CTRL-02 a list in which the keeper chooses several entr
     expect(box.className).not.toContain("focus-visible:ring-offset-2");
   });
 
+  it("US-QS-32 · SG-SHAPE-08 the row of a group starts its text 16 px inside, after a thumbnail at 72 px", () => {
+    const { unmount } = render(<Choice />);
+    const thumbed = screen.getByRole("checkbox", { name: /Aloe/ }).closest("label") as HTMLElement;
+    // 8 px before the 56 px thumbnail and 8 px after it.
+    expect(thumbed.className.split(" ")).toContain("pl-2");
+    expect(thumbed.querySelector("span")?.className.split(" ")).toContain("gap-2");
+    expect(thumbed.closest("li")?.className).toContain("before:left-[72px]");
+    unmount();
+    render(<Choice plain />);
+    const plain = screen.getByRole("checkbox", { name: /Aloe/ }).closest("label") as HTMLElement;
+    expect(plain.className.split(" ")).toContain("pl-4");
+    expect(plain.closest("li")?.className).not.toContain("before:left-[72px]");
+  });
+
   it("US-QS-32 · P-10 a refused choice names the box invalid, and its outline lies inside the row", () => {
     render(
       <GroupedList label="Pflanzen" level={2}>

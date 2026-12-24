@@ -7,6 +7,7 @@ import { SearchInput } from "@/shared/ui/search-input";
 import { Select } from "@/shared/ui/select";
 import { Label } from "@/shared/ui/label";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -117,6 +118,7 @@ function PickList(props: {
       label={ui("pick.label")}
       resetKey={props.resetKey}
       getKey={(s) => s.id}
+      listClassName={OBJECT_GROUP}
       renderItem={(s, index) => (
         <CheckRow
           bare
