@@ -80,8 +80,14 @@ export function ExportCard(props: { api: string; token: Token }) {
       opener={<ExportOpener />}
       primaryAction={
         message === null ? (
-          <Button type="button" disabled={running} onClick={() => void download()}>
-            {running ? t("running") : t("action")}
+          <Button
+            type="button"
+            pending={running}
+            pendingLabel={t("running")}
+            {...(running ? {} : { "aria-label": t("actionName") })}
+            onClick={() => void download()}
+          >
+            {t("action")}
           </Button>
         ) : undefined
       }

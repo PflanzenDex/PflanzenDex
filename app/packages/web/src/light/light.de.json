@@ -91,6 +91,7 @@
   "zone.daylightHelp": "Diese Zone braucht keine Lampe.",
   "zone.save": "Sichern",
   "zone.createLabel": "Lichtzone anlegen",
+  "zone.create": "Anlegen",
   "zone.editLabel": "{name} ändern",
   "zone.created": "Lichtzone angelegt.",
   "zone.saved": "Lichtzone gesichert.",

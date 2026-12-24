@@ -77,6 +77,21 @@ function MonthRow(props: { control: Control<CostFields>; max: string }) {
   );
 }
 
+/** The fields as the stored figure fills them; the same object until the figure changes. */
+function useStoredFields(cost: OperatorCostFigure | null): CostFields {
+  const cents = cost?.amountCents;
+  const currency = cost?.currency ?? "EUR";
+  const month = cost?.month ?? thisMonth();
+  return useMemo(
+    () => ({
+      amount: cents === undefined ? "" : (cents / 100).toFixed(2).replace(".", ","),
+      currency,
+      month,
+    }),
+    [cents, currency, month],
+  );
+}
+
 /** The operator enters the real hosting cost of one month (US-ACC-05, NFR-16); a new entry replaces the old one. */
 export function CostForm(props: {
   cost: OperatorCostFigure | null;
@@ -85,17 +100,7 @@ export function CostForm(props: {
   onSave: (figure: OperatorCostFigure) => Promise<boolean>;
 }) {
   const formId = useId();
-  const cents = props.cost?.amountCents;
-  const currency = props.cost?.currency ?? "EUR";
-  const month = props.cost?.month ?? thisMonth();
-  const stored = useMemo<CostFields>(
-    () => ({
-      amount: cents === undefined ? "" : (cents / 100).toFixed(2).replace(".", ","),
-      currency,
-      month,
-    }),
-    [cents, currency, month],
-  );
+  const stored = useStoredFields(props.cost);
   const form = useFieldForm<CostFields>({
     resolver: zodResolver(costSchema),
     defaultValues: stored,
@@ -133,7 +138,13 @@ export function CostForm(props: {
           />
           <MonthRow control={form.control} max={thisMonth()} />
           {/* The save stands after the last field with "Abbrechen", in the bar of the layer "Monatliche Kosten", never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-          <FormBar formId={formId} inactive={props.running} busy={props.running} needsNetwork>
+          <FormBar
+            formId={formId}
+            confirmName={t("saveName")}
+            inactive={props.running}
+            busy={props.running}
+            needsNetwork
+          >
             {t("save")}
           </FormBar>
         </Stack>

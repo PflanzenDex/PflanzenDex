@@ -4,7 +4,7 @@
   "state.locked": "Noch gesperrt",
   "state.off": "Ausgeschaltet",
   "state.operatorOff": "Ausgeschaltet",
-  "unlock.button": "Jetzt freischalten",
+  "unlock.button": "Freischalten",
   "unlock.buttonAria": "{name}: Jetzt freischalten",
   "unlock.done": "{name} ist jetzt freigeschaltet. {empty}",
   "way": "Öffnet sich von selbst: {ways}.",

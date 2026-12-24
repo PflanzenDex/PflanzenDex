@@ -165,7 +165,12 @@ export function LightZoneForm(props: {
                 <p>{refusalText(error)}</p>
               </ErrorNotice>
             )}
-            <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+            <FormBar
+              formId={FORM_ID}
+              confirmName={tx("submitName")}
+              pending={form.formState.isSubmitting}
+              needsNetwork
+            >
               {tx("submit")}
             </FormBar>
           </Stack>

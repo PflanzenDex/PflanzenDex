@@ -73,7 +73,12 @@ export function WishForm(props: {
             <Stack>
               <FieldGroups key={saved} form={form} access={props.access} zones={props.zones} />
               {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-              <FormBar formId={formId} pending={pending} pendingText={ui("form.saving")}>
+              <FormBar
+                formId={formId}
+                confirmName={ui("form.saveName")}
+                pending={pending}
+                pendingText={ui("form.saving")}
+              >
                 {ui("form.save")}
               </FormBar>
             </Stack>

@@ -103,7 +103,12 @@ export function EquipmentForm(props: {
                 <OptionalFields control={form.control} />
               </FormMoreFields>
               {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04, issue 1941). */}
-              <FormBar formId={formId} pending={pending} pendingText={t("form.saving")}>
+              <FormBar
+                formId={formId}
+                confirmName={t("form.saveName")}
+                pending={pending}
+                pendingText={t("form.saving")}
+              >
                 {t("form.save")}
               </FormBar>
             </Stack>

@@ -147,7 +147,8 @@ export function ZoneForm(props: { start?: LightZone; onSave: Save; onCancel?: ()
           />
           <SaveBar
             formId={formId}
-            label={z ? ui("zone.save") : ui("zone.createLabel")}
+            label={z ? ui("zone.save") : ui("zone.create")}
+            name={z ? undefined : ui("zone.createLabel")}
             running={sent.running}
             onCancel={props.onCancel}
           />

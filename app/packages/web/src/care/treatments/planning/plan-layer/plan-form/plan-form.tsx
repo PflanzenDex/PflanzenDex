@@ -107,9 +107,7 @@ export function PlanForm(props: {
   });
   const { view, setView, onInvalid, firstPlant } = usePlanView(form);
   const chosen = useWatch({ control: form.control, name: "specimenIds" });
-  const submit = form.handleSubmit(async (values) => {
-    await props.onSend(toTreatmentInput(values));
-  }, onInvalid);
+  const submit = form.handleSubmit((values) => props.onSend(toTreatmentInput(values)), onInvalid);
   return (
     <Form {...form}>
       <FormRoot id={PLAN_FORM_ID} aria-label={ui("formLabel")} onSubmit={submit}>
@@ -139,7 +137,12 @@ export function PlanForm(props: {
             </Stack>
           </div>
           {/* "Abbrechen" and the save stand in the bar of the layer at every width (SG-SHEET-04): the list of plants is long, and the bar of a dialog stays under it, so the save is always in view. */}
-          <FormBar formId={PLAN_FORM_ID} pending={props.running} needsNetwork>
+          <FormBar
+            formId={PLAN_FORM_ID}
+            confirmName={ui("saveName")}
+            pending={props.running}
+            needsNetwork
+          >
             {ui("save")}
           </FormBar>
         </Stack>

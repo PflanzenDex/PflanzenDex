@@ -104,7 +104,12 @@ export function PotForm(props: {
               <p>{refusalText(error)}</p>
             </ErrorNotice>
           ) : null}
-          <FormBar formId={POT_FORM} pending={form.formState.isSubmitting} needsNetwork>
+          <FormBar
+            formId={POT_FORM}
+            confirmName={t("potStep.saveName")}
+            pending={form.formState.isSubmitting}
+            needsNetwork
+          >
             {t("potStep.save")}
           </FormBar>
         </Stack>
