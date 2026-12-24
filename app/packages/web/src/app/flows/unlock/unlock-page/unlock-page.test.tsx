@@ -484,6 +484,18 @@ describe("US-QS-14 · US-ONB-05 the unlock pages are one card with buttons", () 
   });
 });
 
+describe("US-QS-15 · SG-STATE-09 a locked page is a state that fills the page", () => {
+  it("US-QS-15 · US-ONB-05 has 24 px padding, 16 px between its parts and its button in the middle", async () => {
+    server(() => [swapping()]);
+    page("/unlock/swapping");
+    const unlock = await screen.findByRole("button", { name: "Jetzt freischalten" });
+    const card = unlock.closest(".bg-card") as HTMLElement;
+    expect(card.className).toContain("p-6");
+    expect((card.firstElementChild as HTMLElement).className).toContain("gap-4");
+    expect((unlock.parentElement as HTMLElement).className).toContain("justify-center");
+  });
+});
+
 describe("US-QS-15 the unlock pages are one screen (DS-61, NFR-13)", () => {
   it("US-QS-15 a locked function's card is the one-screen frame: at 200 % text only its content region scrolls", async () => {
     server(() => [swapping()]);
