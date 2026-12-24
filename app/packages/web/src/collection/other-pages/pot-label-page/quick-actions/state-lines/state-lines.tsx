@@ -5,8 +5,8 @@ import { useLastWatered } from "@/monitoring";
 import { currentTimeZone } from "@/shared/data";
 import { onDate, summaryDate, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
-import table from "../pot-label-page.de.json";
-import { StateLine, type StateRead } from "./state-line";
+import table from "../../pot-label-page.de.json";
+import { StateLine, type StateRead } from "../state-line/state-line";
 
 type Token = () => Promise<string | undefined>;
 const ui = texts(table);

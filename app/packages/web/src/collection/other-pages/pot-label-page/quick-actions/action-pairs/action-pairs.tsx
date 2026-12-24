@@ -7,10 +7,10 @@ import { dailyRun, type useWriteAction } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Button } from "@/shared/ui/button";
-import { LastFertilized } from "../last-fertilized/last-fertilized";
-import table from "../pot-label-page.de.json";
-import { LastMeasured, LastWatered } from "./state-lines";
-import { useLabelState } from "./use-label-state";
+import { LastFertilized } from "../../last-fertilized/last-fertilized";
+import table from "../../pot-label-page.de.json";
+import { LastMeasured, LastWatered } from "../state-lines/state-lines";
+import { useLabelState } from "../use-label-state";
 
 type Token = () => Promise<string | undefined>;
 const ui = texts(table);

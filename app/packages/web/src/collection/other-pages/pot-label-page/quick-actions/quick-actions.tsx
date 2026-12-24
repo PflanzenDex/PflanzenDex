@@ -12,7 +12,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import table from "../pot-label-page.de.json";
-import { ActionPairs } from "./action-pairs";
+import { ActionPairs } from "./action-pairs/action-pairs";
 
 type Token = () => Promise<string | undefined>;
 const ui = texts(table);

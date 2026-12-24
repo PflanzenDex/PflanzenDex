@@ -4,7 +4,7 @@ import { loadLastFertilized } from "@/monitoring";
 import { currentTimeZone, useRequest } from "@/shared/data";
 import { summaryDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { StateLine } from "../quick-actions/state-line";
+import { StateLine } from "../quick-actions/state-line/state-line";
 import table from "../pot-label-page.de.json";
 
 type Token = () => Promise<string | undefined>;
