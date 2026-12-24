@@ -44,6 +44,29 @@ const caught = (species: string, extra: Partial<CaughtSpecies> = {}): CaughtSpec
   ...extra,
 });
 
+describe("US-POK-03 the card carries the credit of its stored picture", () => {
+  const credit = {
+    fileUrl: "https://commons.wikimedia.org/wiki/File:Ficus.jpg",
+    license: "CC-BY-SA-4.0",
+    author: "Anna Beispiel",
+  } as const;
+
+  it("US-POK-03 passes source, license and author of the picture to the card", () => {
+    const [card] = collectorCards([row("Ficus benjamina", { imageCredit: credit })], [], []);
+    expect(card?.imageCredit).toEqual(credit);
+  });
+
+  it("US-POK-03 P-08 a picture without a known license has no credit; the card never makes one up", () => {
+    const [plain, nullCredit] = collectorCards(
+      [row("Ficus benjamina"), row("Ficus lyrata", { imageCredit: null })],
+      [],
+      [],
+    );
+    expect(plain?.imageCredit).toBeNull();
+    expect(nullCredit?.imageCredit).toBeNull();
+  });
+});
+
 describe("US-POK-01 collector cards", () => {
   it("US-POK-01 numbers the cards consecutively in tree order (order, family, genus, species)", () => {
     const cards = collectorCards(

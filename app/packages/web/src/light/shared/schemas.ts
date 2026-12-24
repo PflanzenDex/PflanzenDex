@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../light.de.json";
+
+const ui = texts(table);
 
 /** Limits as the server enforces them (assumption: mirrored from the API operations, the server decides, P-03). */
 export const LUX_LIMITS = [1, 200000] as const;
@@ -12,9 +16,9 @@ const whole = (text: string, [min, max]: readonly [number, number]) => {
 /** The limits read as German numbers, thousands grouped: "200.000" (Q-124, SG-FMT). */
 const grouped = (n: number) => new Intl.NumberFormat("de-DE").format(n);
 const between = ([min, max]: readonly [number, number]) =>
-  `Gib eine ganze Zahl zwischen ${grouped(min)} und ${grouped(max)} ein.`;
+  ui("form.between", { min: grouped(min), max: grouped(max) });
 
-const name = z.string().trim().min(1, "Gib einen Namen ein.").max(NAME_MAX);
+const name = z.string().trim().min(1, ui("form.name")).max(NAME_MAX);
 const required = (limits: readonly [number, number]) =>
   z.string().refine((t) => whole(t, limits), between(limits));
 const optional = (limits: readonly [number, number]) =>

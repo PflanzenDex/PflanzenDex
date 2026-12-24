@@ -6,6 +6,10 @@ import { loadSpecies, searchSpecies } from "../../../catalog";
 import { linkWishSpecimen, type PathNotice as Notice, type WishToPlant } from "../../../wishlist";
 import { PATHS, plantAddress } from "../../../shared/patterns/navigation/navigation/navigation";
 import { pushedPageKindOf } from "../../../shared/patterns/navigation/pushed-page/pushed-page";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./add-plant.de.json";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -23,13 +27,12 @@ async function speciesOf(api: string, token: Token, wish: WishToPlant): Promise<
   return full.ok ? full.value : null;
 }
 
-const NOT_IN_CATALOG = (w: WishToPlant) =>
-  `„${w.title}“ ist noch nicht im Katalog. Suche die Art unter ihrem Namen oder schlage sie vor; danach legst du die Pflanze an und der Wunsch wird verknüpft.`;
+const NOT_IN_CATALOG = (w: WishToPlant) => ui("notInCatalog", { title: w.title });
 
 /** The German texts of all error codes are a big table: it loads with the first failure, not with the shell (DS-08). */
 async function failureText(w: WishToPlant, code: string | undefined): Promise<string> {
   const { errorText } = await import("@/shared/lib/error-text");
-  return `Die Pflanze ist angelegt, aber die Verknüpfung mit dem Wunsch „${w.title}“ hat nicht geklappt. ${errorText(code)}`;
+  return ui("linkFailed", { title: w.title, error: errorText(code) });
 }
 
 /** Links the wish to its new specimen and says what happened; a failure offers a retry (P-10). */

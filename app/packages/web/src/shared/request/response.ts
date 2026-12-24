@@ -1,3 +1,6 @@
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./request.de.json";
+
 /** API error with a stable code (FR-QG-11); `D` is the shape of optional extra data of the error. */
 export interface ApiError<D = unknown> {
   code: string;
@@ -20,4 +23,7 @@ export interface ApiError<D = unknown> {
 export type Response<T, D = unknown> = { ok: true; value: T } | { ok: false; error: ApiError<D> };
 
 /** The answer of a request that has no token: nothing is sent, the keeper signs in again (P-04). */
-export const SIGN_IN: ApiError = { code: "access.not_signed_in", text: "Bitte melde dich neu an." };
+export const SIGN_IN: ApiError = {
+  code: "access.not_signed_in",
+  text: texts(table)("signIn"),
+};
