@@ -1,28 +1,7 @@
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
-import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
-import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-
-/**
- * Placeholder with the layout of the species page on a phone: the row of search and "Filter", then the list's heading and a
- * page of object rows in one group, the shape of the loaded page (DS-52, DS-53, US-QS-32 FX-35 step 5), so the cold load
- * does not shift.
- */
-export function PokedexPageSkeleton({ label }: { label: string }) {
-  return (
-    <SkeletonGroup label={label} className="min-w-0">
-      <Stack dense>
-        <ControlRow nowrap align="bottom">
-          <Skeleton className="h-11 min-w-0 flex-1" />
-          <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
-        </ControlRow>
-        <ObjectRowsSkeleton rows={4} heading />
-      </Stack>
-    </SkeletonGroup>
-  );
-}
 
 /** The bar of a rank card: the box of the loaded `h-2` bar, empty (P-08: no value in a placeholder). */
 function BarSkeleton() {

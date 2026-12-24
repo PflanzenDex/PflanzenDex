@@ -46,6 +46,13 @@ describe("US-QS-32 a page of a read topic while its code is on its way", () => {
     expect((await screen.findByRole("status")).textContent).toContain("Standorte und Lichtzonen");
   });
 
+  it("US-QS-32 the management of locations keeps its title and way back while its code is on its way (issue 2252)", async () => {
+    renderAt("/collection?view=plants&manage=locations", LOCATIONS);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Standorte und Lichtzonen");
+    expect(screen.getByRole("link", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    expect((await screen.findByRole("status")).textContent).toContain("Standorte und Lichtzonen");
+  });
+
   it("US-QS-32 the list of a mode keeps the title area of the Sammlung, so its fallback has no heading", async () => {
     renderAt("/collection?view=equipment", EQUIPMENT);
     expect((await screen.findByRole("status")).textContent).toContain("Geräte werden geladen");
