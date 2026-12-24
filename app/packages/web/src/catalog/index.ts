@@ -18,7 +18,7 @@ export const loadSpecies = async (
   ...args: Parameters<typeof import("./species-api").loadSpecies>
 ) => (await import("./species-api")).loadSpecies(...args);
 // The difficulty words of the catalog, the same as the comparison and the search read them (US-QS-32).
-export { DIFFICULTY } from "./shared/difficulty";
+export { DIFFICULTY } from "./shared/difficulty/difficulty";
 // What the app adds to the species page from other modules (US-POK-09, US-BES-09).
 export type { CareSlot, SpeciesParts } from "./profile-view/species-parts";
 // The species profile's skeleton and the card around it: the route's fallback of the profile is in the app's route fallbacks,
