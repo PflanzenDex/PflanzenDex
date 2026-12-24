@@ -95,7 +95,7 @@ describe("US-POK-03 SG-PHOTO-03 the collector card credits its stored picture un
   const card = (extra: Partial<Card> = {}): Card => ({
     number: 7,
     species: "Ficus benjamina",
-    state: "missing",
+    state: "caught",
     order: null,
     germanName: "Birkenfeige",
     germanNameFull: "Birkenfeige (Zimmerlinde)",
@@ -109,7 +109,7 @@ describe("US-POK-03 SG-PHOTO-03 the collector card credits its stored picture un
     imageUrl: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Ficus_benjamina.jpg",
     sourceUrl: ARTICLE,
     family: "Moraceae",
-    caughtDate: null,
+    caughtDate: { date: "2026-03-12", source: "caught_at" },
     specimenCount: 0,
     natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
     appRarity: null,
