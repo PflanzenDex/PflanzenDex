@@ -1,25 +1,17 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import {
-  BRAND_HREF,
   DEFAULT_BAR_SLOTS,
-  DISCOVER_ADDRESS,
-  DISCOVER_VIEW_KEY,
-  FRIENDS_ADDRESS,
-  OPERATOR_ADDRESS,
   barSlot,
   barWords,
   barWordsStyle,
   bottomBar,
-  isTabStart,
   stackedItem,
   stackedLabel,
   stackedPill,
-  startTitleOf,
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { PageSkeleton } from "@/shared/patterns/states/page-skeleton/page-skeleton";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
   PageTitle,
@@ -27,36 +19,7 @@ import {
 } from "@/shared/patterns/navigation/page-header/page-title/page-title";
 import { cn } from "@/shared/lib/utils";
 import { useTitleGone } from "@/shared/patterns/navigation/page-header/large-title/title-gone";
-import { TodaySkeletonBody } from "@/shared/patterns/skeletons/today-skeleton-body/today-skeleton-body";
-import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
-import { OperatorRouteBody } from "@/account";
-import { DiscoverBody } from "@/app/destinations/discover-area/discover-body/discover-body";
-import { discoverViewOf, useSuggestionsOn } from "@/app/destinations/discover-area/discover-mode";
-import { readStored } from "@/shared/platform/browser/storage";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
-
-/**
- * The skeleton body of the address, the body its route shows while it loads (issue 2230): "Heute" for the root and for
- * "Heute" (the root redirects there), "Betreiber" for its page, and since issue 2243 "Freunde" and "Entdecken" (the mode of
- * "Entdecken" from the address, the device and the switches, as the route's fallback reads it). Every other address keeps
- * the generic page skeleton; "Sammlung" among them, its bodies are not in the start chunk (issue 2243, measured).
- */
-function StartBody(props: { pathname: string; search: string }) {
-  // No account and no feature state before the shell loads: every function counts as on (`useFeature`), as the route's
-  // fallback reads it then, so the start and the route pick the same mode (issue 2243).
-  const suggestionsOn = useSuggestionsOn();
-  const address = props.pathname === "/" ? BRAND_HREF : props.pathname;
-  if (address === BRAND_HREF) return <TodaySkeletonBody />;
-  if (address === OPERATOR_ADDRESS) return <OperatorRouteBody />;
-  if (address === FRIENDS_ADDRESS) return <FriendsPageBody />;
-  if (address === DISCOVER_ADDRESS)
-    return (
-      <DiscoverBody
-        view={discoverViewOf(props.search, readStored(DISCOVER_VIEW_KEY) ?? null, suggestionsOn)}
-      />
-    );
-  return <PageSkeleton />;
-}
+import { StartColumn, useStartPage, type StartPage } from "./start-page/start-page";
 
 /**
  * The bottom bar of the start: the same box as the shell's bar, with its five tabs (`DEFAULT_BAR_SLOTS`, SG-NAV-01). The pill
@@ -99,13 +62,15 @@ function StartBar() {
 export function StartPageSkeleton() {
   const { pathname, search } = useLocation();
   const narrow = !useIsLg();
-  const title = startTitleOf(pathname, narrow);
+  const page = useStartPage(pathname, search, narrow);
+  const { title, large, lead, room } = page;
   return (
     <div className="mx-auto w-full min-w-0 max-w-180">
-      <Stack dense>
-        {title !== null ? <PageTitle title={title} large={isTabStart(pathname, narrow)} /> : null}
-        <StartBody pathname={pathname} search={search} />
-      </Stack>
+      <StartColumn
+        page={page}
+        title={title !== null ? <PageTitle {...{ title, large, lead, room }} /> : null}
+        body={page.body}
+      />
     </div>
   );
 }
@@ -122,11 +87,14 @@ export function StartPageSkeleton() {
 export function StartFrame({ body }: { body?: ReactNode }) {
   const { pathname, search } = useLocation();
   const narrow = !useIsLg();
-  const title = startTitleOf(pathname, narrow);
-  const inBar = title !== null && narrow;
+  const start = useStartPage(pathname, search, narrow);
+  // An error in the main column is no loading picture: no room pulses beside it.
+  const page: StartPage =
+    body === undefined ? start : { ...start, flush: false, lead: null, room: null, body };
   // The start page of a tab shows its large title in the content, and the bar holds its hidden place (US-QS-32, SG-HEAD-01);
   // the start can be taller than the window, so the bar's copy and its hairline follow the scroll here too.
-  const large = isTabStart(pathname, narrow);
+  const { title, large, lead, room } = page;
+  const inBar = title !== null && narrow;
   const heading = useRef<HTMLHeadingElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const gone = useTitleGone(heading, slot, large && inBar);
@@ -142,7 +110,7 @@ export function StartFrame({ body }: { body?: ReactNode }) {
         <div className={topBar}>
           {inBar && title !== null ? (
             <div data-app-bar-slot="" ref={setSlot} className="flex min-w-0 flex-1 items-center">
-              <TitleRow title={title} inBar large={large} gone={gone} />
+              <TitleRow {...{ title, large, lead, room, gone }} inBar />
             </div>
           ) : (
             // No brand in the bar (SG-HEAD-02): the bar stays empty and holds the height of a title row.
@@ -151,12 +119,20 @@ export function StartFrame({ body }: { body?: ReactNode }) {
         </div>
         <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(5rem+env(safe-area-inset-bottom))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
           <div className="mx-auto w-full min-w-0 max-w-180">
-            <Stack dense>
-              {title !== null && (!inBar || large) ? (
-                <TitleRow title={title} inBar={false} large={large} headingRef={heading} />
-              ) : null}
-              {body ?? <StartBody pathname={pathname} search={search} />}
-            </Stack>
+            <StartColumn
+              page={page}
+              title={
+                title !== null && (!inBar || large) ? (
+                  <TitleRow
+                    {...{ title, large }}
+                    {...(inBar ? {} : { lead, room })}
+                    inBar={false}
+                    headingRef={heading}
+                  />
+                ) : null
+              }
+              body={page.body}
+            />
           </div>
         </main>
       </div>

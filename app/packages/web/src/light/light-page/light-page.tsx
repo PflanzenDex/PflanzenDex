@@ -4,7 +4,7 @@ import { RequestState } from "@/shared/patterns/states/request-state/request-sta
 import { useQueryClient, useRepeatKey, useReload, useRequest } from "../../shared/data";
 import { LightView } from "../views/light-view/light-view";
 import { buildActions } from "./light-actions";
-import { LightPageSkeleton } from "./light-page.skeleton";
+import { LightPageSkeleton } from "@/shared/patterns/skeletons/collection-mode-skeletons/collection-mode-skeletons";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError, LightData, Response } from "../shared/light-api/light-api";

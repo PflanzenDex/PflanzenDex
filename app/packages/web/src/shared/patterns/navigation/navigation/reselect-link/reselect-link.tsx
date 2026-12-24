@@ -6,13 +6,14 @@ import { placeOf, RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/s
 import { isPlainClick, useTabSwitch } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { barAddress } from "../../lock-origin";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
+import { SAMMLUNG_VIEW_KEY } from "../sammlung-address";
 
 /**
  * The per-device copy of the mode of "Sammlung" and "Entdecken" (DS-10; the address always wins). The view modules read the
- * keys from here, beside the link that writes them (issue 2242). The key of "Entdecken" lives in the light navigation module,
- * which the start frame reads (issue 2243).
+ * keys from here, beside the link that writes them (issue 2242). Both keys live in light modules, which the start frame
+ * reads (issue 2243, issue 2252).
  */
-export const SAMMLUNG_VIEW_KEY = "pflanzendex.collection-view";
+export { SAMMLUNG_VIEW_KEY };
 
 /**
  * What a tap on the current destination does besides going to its start (SG-NAV-03, US-QS-32): "Sammlung" opens its plants

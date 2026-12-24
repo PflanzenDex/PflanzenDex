@@ -10,7 +10,7 @@ import {
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { CollectionModeSkeleton, WaitingBar } from "./collection-area.skeleton";
+import { CollectionModeSkeleton, ManageWaiting, WaitingBar } from "./collection-area.skeleton";
 import table from "./collection-area.de.json";
 
 const t = texts(table);
@@ -39,6 +39,15 @@ function ReadPageWaiting({ page, shape }: { page: ReadPage; shape: Shape }) {
   );
 }
 
+/** A mode until its code is there: its skeleton, the management of locations with its header (its area has none, issue 2252). */
+function ModeWaiting({ shape }: { shape: Shape }) {
+  return shape.managing ? (
+    <ManageWaiting shape={shape} />
+  ) : (
+    <CollectionModeSkeleton shape={shape} />
+  );
+}
+
 /** What stands for a mode until its code is there: the waiting bar and the skeleton of its shape, a read page with its header. */
 export function Waiting(props: {
   report: ComponentProps<typeof WaitingBar>["report"];
@@ -49,7 +58,7 @@ export function Waiting(props: {
     <>
       <WaitingBar report={props.report} />
       {page === null ? (
-        <CollectionModeSkeleton shape={props.shape} />
+        <ModeWaiting shape={props.shape} />
       ) : (
         <ReadPageWaiting page={page} shape={props.shape} />
       )}

@@ -1,4 +1,4 @@
-import { useRef, type Ref } from "react";
+import { useRef, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
@@ -24,6 +24,9 @@ import { barCopyFade, useTitleGone } from "../large-title/title-gone";
  * `large` is the start page of a tab (US-QS-32, SG-HEAD-01): the large title is the h1 in the content, and the bar's row holds
  * only the hidden place of the title's copy, which the page's header shows after the content has scrolled. The bar keeps the
  * height it has with the page, and a skeleton has no scroll to follow.
+ *
+ * `lead` holds the room of the way back before the title and `room` that of a trailing action after it (issue 2252): a
+ * loading picture has no controls, only their boxes.
  */
 export function TitleRow(props: {
   title: string;
@@ -33,6 +36,8 @@ export function TitleRow(props: {
   gone?: boolean;
   /** The ref of the large title, which `useTitleGone` watches. */
   headingRef?: Ref<HTMLHeadingElement>;
+  lead?: ReactNode;
+  room?: ReactNode;
 }) {
   if (props.large === true && props.inBar)
     return (
@@ -45,6 +50,7 @@ export function TitleRow(props: {
         >
           {props.title}
         </span>
+        {props.room}
       </div>
     );
   return (
@@ -53,6 +59,7 @@ export function TitleRow(props: {
       data-large-title={props.large === true ? "" : undefined}
       className={cn(props.inBar ? BAR_ROW_ONE : contentRow, props.large === true && largeTitleRow)}
     >
+      {props.lead}
       <h1
         ref={props.headingRef}
         data-route-fallback=""
@@ -67,6 +74,7 @@ export function TitleRow(props: {
       >
         {props.title}
       </h1>
+      {props.room}
     </div>
   );
 }
@@ -76,9 +84,15 @@ export function TitleRow(props: {
  * header, and renders into the bar while it holds the claim, so the bar does not change between the start and the page;
  * without a bar, or from `lg`, it stays in the content. It is light (no button, no icon): the start frame and the Heute
  * skeleton both use it, and the start chunk must not load the page header. `large`: the start page of a tab, the title is
- * the large title in the content and the bar holds its hidden place (US-QS-32).
+ * the large title in the content and the bar holds its hidden place (US-QS-32). `lead` and `room` as in `TitleRow`: the
+ * trailing room goes where the actions go, into the bar below `lg`.
  */
-export function PageTitle(props: { title: string; large?: boolean }) {
+export function PageTitle(props: {
+  title: string;
+  large?: boolean;
+  lead?: ReactNode;
+  room?: ReactNode;
+}) {
   const narrow = !useIsLg();
   const bar = useAppBarSlot();
   const element = bar?.element ?? null;
@@ -89,13 +103,15 @@ export function PageTitle(props: { title: string; large?: boolean }) {
   // A loading page can be taller than the window: the bar's copy and its hairline follow the scroll as the page's header does.
   const heading = useRef<HTMLHeadingElement>(null);
   const gone = useTitleGone(heading, element, large && inBar && owned);
-  if (!inBar) return <TitleRow title={props.title} inBar={false} large={large} />;
+  const { title, lead, room } = props;
+  const parts = { title, lead, room };
+  if (!inBar) return <TitleRow {...parts} inBar={false} large={large} />;
   if (!owned) return null;
-  if (!large) return createPortal(<TitleRow title={props.title} inBar />, element);
+  if (!large) return createPortal(<TitleRow {...parts} inBar />, element);
   return (
     <>
-      <TitleRow title={props.title} inBar={false} large headingRef={heading} />
-      {createPortal(<TitleRow title={props.title} inBar large gone={gone} />, element)}
+      <TitleRow title={title} inBar={false} large headingRef={heading} />
+      {createPortal(<TitleRow {...parts} inBar large gone={gone} />, element)}
     </>
   );
 }

@@ -59,6 +59,12 @@ describe("CollectionRouteSkeleton (US-QS-14, DS-52, DS-57, issue 1727)", () => {
     },
   );
 
+  it("US-QS-32 the species keep the place of the rank opener above the search (issue 2252)", async () => {
+    const { container } = render(<CollectionModeSkeleton shape={shape({ view: "species" })} />);
+    await screen.findByRole("status");
+    expect(container.querySelector("[data-skeleton='rank']")?.className).toContain("h-11");
+  });
+
   it("US-QS-14 issue 1727 · a fast load draws no block: the header keeps its height, the blocks wait for the delay (DS-52, DS-57)", async () => {
     const { container } = render(<CollectionRouteSkeleton shape={shape({ view: "species" })} />);
     expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0);
@@ -68,7 +74,14 @@ describe("CollectionRouteSkeleton (US-QS-14, DS-52, DS-57, issue 1727)", () => {
     expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
   });
 
-  it.each(MODES)(
+  it("US-QS-32 the locations: their title and way back stand in the header, as the loaded view has them, with no switch and no '+' (issue 2252)", () => {
+    const { container } = render(<CollectionRouteSkeleton shape={shape({ managing: true })} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Standorte und Lichtzonen");
+    expect(screen.getByRole("link", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    expect(container.querySelector("[data-page-header] .size-11")).toBeNull();
+  });
+
+  it.each(MODES.filter(([, mode]) => !mode.managing))(
     'US-QS-32 %s: nothing but the switch stands under the title, and the bar keeps the room of "+" alone (issue 3070)',
     (_name, mode) => {
       const { container } = render(<CollectionRouteSkeleton shape={mode} />);

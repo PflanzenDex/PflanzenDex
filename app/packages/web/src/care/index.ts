@@ -39,8 +39,6 @@ export const PlantCare = lazyPage(() =>
 );
 // The skeleton of the open treatments in the shape of two entries, the layer's skeleton on "Heute" (US-QS-14, issue 1697).
 export { OpenTreatmentsSkeleton } from "./treatments/open-treatments/open-treatments.skeleton";
-// The skeleton of the care phases, the mode's skeleton of "Sammlung" grouped by phase (US-QS-14, issue 1727).
-export { CarePhasesSkeleton } from "./phases/care-phases-page/care-phases-page.skeleton";
 // The growth line while its chunk loads, in the height of the loaded line: the fallback of the growth slot (US-QS-32, issue 2318).
 export { PlantGrowthSkeleton } from "./plant-detail/plant-growth/plant-growth.skeleton";
 // The open treatments as a count, the same request and key as the layer: the app icon's number (US-QS-29).
