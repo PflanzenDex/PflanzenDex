@@ -435,6 +435,26 @@ describe("US-KI-12 every other area through the AI client", () => {
   });
 });
 
+// US-EQU-07 US-KI-12: why an empty need list is unknown reaches the AI client as the app answers it (P-08, KI-R10).
+describe("US-EQU-07 US-KI-12 the reason of an unknown need", () => {
+  const subN = `ki12-need-${randomUUID()}`;
+  afterAll(async () => {
+    await admin.query("delete from account where subject = $1", [subN]);
+  });
+  const missingBasis = async (sub: string) => ({
+    tool: (await tool(sub, "list_equipment_needs")).body["missingBasis"],
+    app: (await call(web(sub), "GET", "/equipment/needs")).body["missingBasis"],
+  });
+
+  it("US-EQU-07 list_equipment_needs returns the app's missingBasis: null with a need, else what is missing", async () => {
+    expect(await missingBasis(subA)).toEqual({ tool: null, app: null });
+    await call(web(subN), "GET", "/account");
+    expect(await missingBasis(subN)).toEqual({ tool: "device", app: "device" });
+    await call(web(subN), "POST", "/equipment", { type: "Pump", name: `Pumpe ${tag}` });
+    expect(await missingBasis(subN)).toEqual({ tool: "zone", app: "zone" });
+  });
+});
+
 /** The arguments a tool needs, for account B. */
 const argsOf = (name: (typeof AREA_NAMES)[number]): Json => {
   const needs = AREA_READS[name].needs;

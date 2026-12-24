@@ -34,7 +34,7 @@ export const EQUIPMENT_TOOLS: readonly McpTool[] = [
   area(
     "list_equipment_needs",
     "What is missing",
-    "The equipment needs the app derives (supply running low, a zone or a wish's zone without an active lamp, a broken device without replacement), each with reason, source and next step. An empty list means nothing is missing only if missingBasis is null; otherwise the need is unknown until a device, light zone or lamp (the named value) is recorded.",
+    "The equipment needs the app derives (supply running low, a zone or a wish's zone without an active lamp, a broken device without replacement), each with reason, source and next step. total 0 means nothing is missing only if missingBasis is null; otherwise the need is unknown until a device, light zone or lamp (the named value) is recorded.",
   ),
   area(
     "list_equipment_checks_due",
