@@ -176,6 +176,15 @@ describe("US-POK-09 Herkunft of the species page: genus, family and the sources 
     expect(valueOf("Quelle")).toBe("unbekannt");
   });
 
+  it("US-POK-09 never prints the file name a catalog seed wrote as source (Q-94)", async () => {
+    render(
+      <SpeciesProfile species={{ ...species, source: "catalog seed V001__start-list.json" }} />,
+    );
+    const panel = await open("Herkunft");
+    expect(panel.textContent).not.toContain("catalog seed");
+    expect(valueOf("Quelle")).toBe("unbekannt");
+  });
+
   it("US-POK-09 links a web address of the species by its host, without user data, and keeps other text", async () => {
     render(
       <SpeciesProfile

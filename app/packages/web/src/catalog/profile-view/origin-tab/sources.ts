@@ -1,4 +1,4 @@
-import { START_LIST_SOURCE, type FieldSource } from "@pflanzendex/core";
+import { isOperatorSourceNote, type FieldSource } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { SpeciesView } from "../../species-api";
 import table from "../profile-view.de.json";
@@ -51,9 +51,9 @@ export function storyOf(species: SpeciesView): Story {
   return { text: story, shown: german, credit: german ? providerLine(source) : null };
 }
 
-/** The species' own source: a web address is a linked line, the note of the start list is never printed (Q-94). */
+/** The species' own source: a web address is a linked line, a note of the system for the operator is never printed (Q-94). */
 function ownLines(source: string | null): SourceLine[] {
-  if (!source || source === START_LIST_SOURCE) return [];
+  if (!source || isOperatorSourceNote(source)) return [];
   const url = webAddress(source);
   return [url ? { name: url.hostname, href: url.href } : { name: source, href: null }];
 }

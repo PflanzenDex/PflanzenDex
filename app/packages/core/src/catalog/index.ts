@@ -27,6 +27,8 @@ export {
   SPECIES_LIMITS,
   GROWTH_MEASURES,
   START_LIST_SOURCE,
+  catalogSeedSource,
+  isOperatorSourceNote,
   speciesHints,
   speciesLoad,
   speciesLoadWithSources,
