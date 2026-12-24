@@ -84,6 +84,22 @@ describe("US-ACH-06 anniversaries on the Today list", () => {
     expect(screen.queryByRole("button", { name: /Zur Sammlung/ })).toBeNull();
   });
 
+  it("US-QS-32 · SG-SHAPE-03 the anniversaries are rows of one group with a hairline, not a card each", async () => {
+    server({
+      status: 200,
+      body: { calmMode: false, items: [item(), item({ specimenId: "s2", name: "Ficus" })] },
+    });
+    show();
+    const rows = await screen.findAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect((rows[0]?.parentElement as HTMLElement).className).toContain("bg-card");
+    for (const row of rows) {
+      expect(row.className).toContain("before:");
+      expect(row.className).not.toContain("shadow");
+      expect(row.className).not.toContain("rounded");
+    }
+  });
+
   it("US-ACH-06 without a photo no image is shown", async () => {
     server({
       status: 200,
