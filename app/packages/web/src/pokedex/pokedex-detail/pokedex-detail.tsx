@@ -12,6 +12,7 @@ import { Chips, catchDateText } from "../pokedex-cards/pokedex-cards";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../pokedex-page/pokedex-page.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { SpeciesPicture } from "./species-picture/species-picture";
 
 const ui = texts(table);
 
@@ -80,10 +81,38 @@ function usePlantsAddress(c: CaughtSpecies, source: PlantsSource | undefined): s
 }
 
 /**
+ * The catalog picture of the species with its source and license (US-POK-03, issue 2979); without one the missing image is
+ * said and nothing is invented (P-08).
+ */
+function Picture({
+  species: c,
+  source,
+}: {
+  species: CaughtSpecies;
+  source: PlantsSource | undefined;
+}) {
+  const missing = (
+    <div className="grid min-h-24 place-items-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
+      {ui("detail.noImage")}
+    </div>
+  );
+  if (source === undefined) return missing;
+  return (
+    <SpeciesPicture
+      api={source.api}
+      token={source.token}
+      speciesId={c.speciesId}
+      species={c.species}
+      family={c.familyLatin}
+      fallback={missing}
+    />
+  );
+}
+
+/**
  * The details of one caught species (US-POK-09), the content of its layer (US-QS-22): "Schließen" and Escape belong to
  * the layer. The facts are the rows of one flat group (SG-SHAPE-03, SG-LIST-04): genus, family, the catch date once, and
- * "Deine Pflanzen" with the count, which opens the plant (US-QS-32, F-0218). Image and short text come with the taxonomy
- * build (US-POK-03): until then the missing image is said and nothing is invented (P-08).
+ * "Deine Pflanzen" with the count, which opens the plant (US-QS-32, F-0218).
  */
 export function SpeciesDetail(props: { species: CaughtSpecies; plants?: PlantsSource }) {
   const { species: c } = props;
@@ -94,9 +123,7 @@ export function SpeciesDetail(props: { species: CaughtSpecies; plants?: PlantsSo
       aria-label={ui("detail.label", { species: c.species })}
     >
       <Stack>
-        <div className="grid min-h-24 place-items-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
-          {ui("detail.noImage")}
-        </div>
+        <Picture species={c} source={props.plants} />
         {/* The sheet title is the German name, or the scientific name when there is none: the body names the species only once more, in italics (US-QS-32). */}
         {germanNameOf(c.species, c.germanName) !== null && (
           <p className="text-sm text-muted-foreground">

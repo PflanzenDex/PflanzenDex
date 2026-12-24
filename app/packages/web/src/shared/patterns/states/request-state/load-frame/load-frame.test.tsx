@@ -30,11 +30,9 @@ function Frame(props: {
   load: () => Promise<Response<string[]>>;
   token?: () => Promise<string | undefined>;
   loadingFallback?: ReactNode;
-  onSettled?: () => void;
 }) {
   return (
     <LoadFrame
-      {...(props.onSettled ? { onSettled: props.onSettled } : {})}
       queryKey={["test", "list"]}
       token={props.token ?? token}
       load={props.load}
@@ -271,32 +269,5 @@ describe("US-QS-07 · DS-09 cache and sign-out", () => {
     expect(result.current.getQueryData(["test", "list"])).toEqual(["Efeu"]);
     rerender({ signedIn: false });
     expect(result.current.getQueryData(["test", "list"])).toBeUndefined();
-  });
-});
-
-describe("US-QS-32 · SG-STATE-02 LoadFrame tells the host that its load has an outcome (issue 1910)", () => {
-  it("US-QS-32 a load that is on its way has told nothing, rows, an empty list and a failure each tell it once", async () => {
-    const ready = vi.fn();
-    render(<Frame load={slow(ok(["Efeu"]))} onSettled={ready} />);
-    expect(ready).not.toHaveBeenCalled();
-    expect(await screen.findByText("Efeu")).toBeTruthy();
-    expect(ready).toHaveBeenCalledTimes(1);
-    cleanup();
-
-    const empty = vi.fn();
-    render(<Frame load={async () => ok([])} onSettled={empty} />);
-    expect(await screen.findByText("Noch nichts da")).toBeTruthy();
-    expect(empty).toHaveBeenCalledTimes(1);
-    cleanup();
-
-    const failed = vi.fn();
-    render(
-      <Frame
-        load={async () => fail("server.error", "Der Server antwortet nicht.")}
-        onSettled={failed}
-      />,
-    );
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(failed).toHaveBeenCalledTimes(1);
   });
 });

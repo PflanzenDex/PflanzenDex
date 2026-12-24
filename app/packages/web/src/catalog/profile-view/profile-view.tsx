@@ -35,14 +35,20 @@ type ProfileProps = {
   repropose?: ReactNode;
   /** The lines of the page, e.g. a saved proposal (US-QS-32): in the pane they stand first in the region under the bar. */
   notice?: ReactNode;
+  /** The catalog picture of the species (US-POK-03), built by another module; `fallback` stands where it has none. */
+  picture?: ((species: Species, fallback: ReactNode) => ReactNode) | undefined;
 };
 
-/** The photo slot and the status of the species, and the reason of a rejection (P-10). */
-function Identity({ species }: { species: Species }) {
+/**
+ * The catalog picture of the species or, where it has none, the photo slot; the status of the species, and the reason of a
+ * rejection (P-10).
+ */
+function Identity({ species, picture }: Pick<ProfileProps, "species" | "picture">) {
+  const slot = <PhotoSlot />;
   return (
     <Stack dense>
       <ControlRow>
-        <PhotoSlot />
+        {picture ? picture(species, slot) : slot}
         <Badge variant="outline" className="self-start">
           {STATUS[species.reviewStatus]}
         </Badge>
@@ -133,7 +139,7 @@ export function SpeciesProfile(props: ProfileProps) {
         <PaneRegion data-pane-body="" className={PANE_BODY}>
           <Stack>
             {props.notice}
-            <Identity species={species} />
+            <Identity {...props} />
             <Actions {...props} />
             <Facts species={species} />
           </Stack>
@@ -146,7 +152,7 @@ export function SpeciesProfile(props: ProfileProps) {
       <Stack fill>
         <Stack dense>
           <Heading {...props} bar={false} />
-          <Identity species={species} />
+          <Identity {...props} />
         </Stack>
         <Actions {...props} />
         <Facts species={species} fill />

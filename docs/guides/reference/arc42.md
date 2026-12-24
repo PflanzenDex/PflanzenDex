@@ -240,7 +240,7 @@ Notes: a foreign or unknown specimen yields the same `specimen.not_found` (no in
 
 ### 6.3 Background jobs
 
-The job worker runs in the API process and takes jobs from the PostgreSQL queue (`JobQueue`, each job handed out once even with several processes). Periodic checks enqueue work: the taxonomy build when the catalog differs from the stored tree (hourly), due reminders (every 5 minutes, starting value; delivered by Web Push once the operator sets the VAPID keys, ADR 0015) and, only when switched on (`CATALOG_FILL=on`, `ATTRIBUTE_FILL=on`), the catalog fill from open sources and the attribute fill. On start the API refuses a database role that is a superuser or has `BYPASSRLS` (`DB_ROLE_CHECK=enforce`), because such a role would bypass the row rules. External sources are fetched throttled and cached; a failed job is visible to the operator and blocks no user function (NFR-17, NFR-18).
+The job worker runs in the API process and takes jobs from the PostgreSQL queue (`JobQueue`, each job handed out once even with several processes). Periodic checks enqueue work: the taxonomy build when the catalog differs from the stored tree (hourly), due reminders (every 5 minutes, starting value; delivered by Web Push once the operator sets the VAPID keys, ADR 0015) and, only when switched on (`CATALOG_FILL=on`, `ATTRIBUTE_FILL=on`, `TAXON_IMAGES=on`), the catalog fill from open sources, the attribute fill and the picture backfill (daily). On start the API refuses a database role that is a superuser or has `BYPASSRLS` (`DB_ROLE_CHECK=enforce`), because such a role would bypass the row rules. External sources are fetched throttled and cached; a failed job is visible to the operator and blocks no user function (NFR-17, NFR-18).
 
 ## 7. Deployment view
 

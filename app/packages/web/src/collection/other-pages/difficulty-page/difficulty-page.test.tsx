@@ -421,16 +421,15 @@ describe("US-QS-22 the comparison fits one screen", () => {
 });
 
 describe("US-QS-14 · US-BES-05 the comparison hosted by the Sammlung", () => {
-  it("US-QS-14 · US-BES-05 with a host it has no main heading, names its section and reports the count line", async () => {
+  it("US-QS-14 · US-BES-05 · US-QS-32 with a host it has no main heading, names its section and counts in the heading of the list", async () => {
     fakeServer(() => response(200, { rows: [row(), row({ speciesId: "sp2", difficulty: 3 })] }));
-    const onCaption = vi.fn();
-    const shown = view(<DifficultyPage api="http://api" token={token} host={{ onCaption }} />);
+    view(<DifficultyPage api="http://api" token={token} host={{}} />);
     await screen.findByRole("grid", { name: "Artenvergleich" });
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Artenvergleich" })).toBeTruthy();
-    expect(onCaption).toHaveBeenLastCalledWith("2 Arten im Vergleich");
-    shown.unmount();
-    expect(onCaption).toHaveBeenLastCalledWith(null);
+    expect(screen.getByRole("heading", { level: 3, name: /^Alle\s·\s2\sArten$/ })).toBeTruthy();
+    // The number stands once (F-0122).
+    expect(screen.queryByText(/2 Arten im Vergleich/)).toBeNull();
   });
 });
 

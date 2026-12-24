@@ -92,7 +92,7 @@ export function CollectorRank(props: { caught: number; tree?: TreeTotals | null 
 
 /**
  * The progress as one row (US-QS-22, US-QS-32): the button carries no count, so its label never shows the total; the
- * count is in the caption under "Sammlung" and in the layer "Fortschritt". The rank itself can still change once the
+ * count is in the heading of the species list (or of its families) and in the layer "Fortschritt". The rank itself can still change once the
  * tree arrives, because it comes from the tree's count of species. Species that do not count yet are named below the
  * button, so they do not vanish (P-10). The button opens the layer "Fortschritt" with the bar, the orders and the way
  * to the milestones.

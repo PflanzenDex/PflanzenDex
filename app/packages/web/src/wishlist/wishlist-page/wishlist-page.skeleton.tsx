@@ -51,7 +51,7 @@ function NachschubSkeleton() {
 /**
  * Placeholder with the layout of the wishlist on a phone (DS-52, DS-53, US-QS-32, F-0113), the sections of the loaded page, so
  * the cold load does not shift: the restock card, which the page shows while a zone is below its buffer, then the group of wish
- * rows with the 56 px thumbnail. Its height at 360 px is that of the loaded page with two wishes. For the page of a wish or a
+ * rows with the 56 px thumbnail under its heading with the count. Its height at 360 px is that of the loaded page with two wishes. For the page of a wish or a
  * list of the bought wishes (`page`) it is a title line, a short group of facts and the two actions.
  */
 export function WishlistPageSkeleton({ label, page }: { label: string; page?: boolean }) {
@@ -70,7 +70,7 @@ export function WishlistPageSkeleton({ label, page }: { label: string; page?: bo
         ) : (
           <>
             <NachschubSkeleton />
-            <ObjectRowsSkeleton rows={2} />
+            <ObjectRowsSkeleton rows={2} heading />
           </>
         )}
       </Stack>

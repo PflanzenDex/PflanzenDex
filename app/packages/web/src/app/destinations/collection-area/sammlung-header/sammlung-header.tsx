@@ -16,11 +16,10 @@ const t = texts(table);
 
 /**
  * The title area of the destination "Sammlung" (US-QS-14, US-QS-32) and, 8 px under its switch, the `body`: the one main
- * heading, in the top bar below `lg`, and a small count line when the shown view has loaded, then the switch between the
- * views. With `reserveCaption` the line keeps its height while there is no count yet, so the switch keeps its place when the
- * count arrives (SG-STATE-02, F-0018). The caller sets it only while the count is on its way: a view that has loaded without
- * a count (an empty wishlist) or failed leaves no empty band (US-QS-32, issue 1910). The name stays the same in every mode;
- * the selected segment names the mode (SG-HEAD-01). Takes data and callbacks only (DS-44).
+ * heading, in the top bar below `lg`, then the switch between the views. Nothing stands between them, so the switch keeps
+ * its place from the first paint on (SG-STATE-02, issue 3070); the count of a list stands in the list's own heading. The
+ * name stays the same in every mode; the selected segment names the mode (SG-HEAD-01). Takes data and callbacks only
+ * (DS-44).
  */
 export function SammlungHeader<V extends string>(
   props: ControlsProps<V> & {
@@ -28,7 +27,7 @@ export function SammlungHeader<V extends string>(
     title?: string;
     /** A control beside the heading, e.g. the opener of the layer "Ansicht" (US-QS-19); it goes into the bar below `lg`. */
     action?: ReactNode;
-    /** Up to two trailing actions of a list page: "+" and "Mehr" (SG-HEAD-05, US-WUN-03); they replace `action`. */
+    /** Up to two trailing actions of a list page, "+" last (SG-HEAD-05, US-WUN-03); they replace `action`. */
     actions?: PageActions;
     /** The list or the cards of the chosen view. */
     body?: ReactNode;
@@ -77,9 +76,6 @@ type ControlsProps<V extends string> = {
   view: V;
   options: readonly SegmentedOption<V>[];
   onChoose: (v: V) => void;
-  caption: string | null;
-  /** Keep the count line's height while `caption` is null and the count is on its way; never for good (US-QS-32, issue 1910). */
-  reserveCaption?: boolean;
   /** The name of the switch; the default is the Sammlung. */
   switchLabel?: string;
   /** A second control that belongs to the chosen view, e.g. the arrangement of the species. */
@@ -89,11 +85,6 @@ type ControlsProps<V extends string> = {
 function Controls<V extends string>(props: ControlsProps<V>) {
   return (
     <>
-      {props.caption ? (
-        <p className="text-sm text-muted-foreground">{props.caption}</p>
-      ) : props.reserveCaption ? (
-        <CaptionReserve />
-      ) : null}
       <SegmentedControl
         label={props.switchLabel ?? t("switchLabel")}
         options={props.options}
@@ -103,14 +94,4 @@ function Controls<V extends string>(props: ControlsProps<V>) {
       {props.children}
     </>
   );
-}
-
-/**
- * The place of the count line while there is no count (SG-STATE-02, F-0018): an empty box of the line's height (`text-sm`,
- * 1.25 rem, so it grows with the text size like the line). It draws nothing, and it stands only while the count loads: a view
- * whose load failed says so in its body and gives the box back (P-10, US-QS-32). The route's fallback of "Sammlung" reserves
- * the same box.
- */
-function CaptionReserve() {
-  return <div aria-hidden="true" data-caption-reserve="" className="h-5" />;
 }

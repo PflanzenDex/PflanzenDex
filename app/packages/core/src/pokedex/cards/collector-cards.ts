@@ -2,7 +2,7 @@
 // from the ownership, never stored (P-01). Unknown values stay `null` and the interface shows "unbekannt" (P-08).
 import { SPECIES_POOR_MAX } from "../browse";
 import { appRarityOf, NO_APP_RARITY, type AppRarity, type AppRarityBasis } from "../rarity";
-import type { IucnCategory } from "../taxonomy";
+import type { IucnCategory, PictureCredit } from "../taxonomy";
 import type { CatchDate, CaughtSpecies } from "../types";
 
 /** Rarity in nature (US-POK-13): each value with the link to its source and the retrieval date; `null` = unknown. */
@@ -35,6 +35,8 @@ export interface TaxonCardRow {
   readonly summaryLanguage: "de" | "en" | null;
   /** Link only: the image itself is not stored (P-05). */
   readonly imageUrl: string | null;
+  /** Credit of the picture (US-POK-03); absent or `null` = none known, the article link is then its only credit. */
+  readonly imageCredit?: PictureCredit | null;
   readonly pageUrl: string | null;
   readonly genusSpeciesCount: number | null;
   readonly natureRarity: NatureRarityRow;
@@ -74,6 +76,12 @@ export interface CollectorCard {
   readonly difficulty: number | null;
   readonly lightZone: number | null;
   readonly imageUrl: string | null;
+  /**
+   * Source, license and author of a stored picture (US-POK-03, SG-PHOTO-03): the card credits the Commons file page under
+   * the picture. `null` = a picture of the build without a known license (the article link credits it) or no picture.
+   * Absent in data of an older reader; read as `null`.
+   */
+  readonly imageCredit?: PictureCredit | null;
   /** Wikipedia article the text and image come from (CC BY-SA, FR-POK-07). */
   readonly sourceUrl: string | null;
   readonly family: string | null;
@@ -138,6 +146,7 @@ function cardOf(number: number, t: TaxonCardRow, ctx: CardContext): CollectorCar
     difficulty: f.difficulty,
     lightZone: f.lightZone,
     imageUrl: t.imageUrl,
+    imageCredit: t.imageCredit ?? null,
     sourceUrl: t.pageUrl,
     family: t.family,
     order: t.order,

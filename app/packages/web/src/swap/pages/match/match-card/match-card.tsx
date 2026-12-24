@@ -5,7 +5,7 @@ import { Fact, FactList } from "@/shared/patterns/display/card/card-facts/card-f
 import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
 import { matchCardAddress } from "@/shared/patterns/navigation/navigation/friends-address";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { WikipediaSource } from "@/pokedex";
+import { PictureSource } from "@/pokedex";
 import { cn } from "@/shared/lib/utils";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
@@ -46,8 +46,9 @@ function Picture({ c }: { c: Card }) {
       shortReserve="34rem"
       credit={
         c.imageSourceUrl !== null || shown ? (
-          <WikipediaSource
+          <PictureSource
             label={t("card.pictureCredit")}
+            credit={c.imageCredit}
             sourceUrl={c.imageSourceUrl}
             shown={shown}
             className={cn(LINE_HIT, "inline-flex min-h-11 items-center text-muted-foreground")}

@@ -1,6 +1,5 @@
-// Suggestions (US-ENT-01): the species of the catalog tree that the keeper neither owns nor has a wish for, ordered
-// by the shares they have (space, new family; US-ENT-03, FR-ENT-02), then the tree order (FR-ENT-05: same data, same
-// deck, same order). Reasons name own data only and carry no percentage (FR-ENT-06, P-08).
+// Suggestions (US-ENT-01): the catalog species the keeper neither owns nor wishes, ordered by their shares (US-ENT-03,
+// FR-ENT-02), then the tree order (FR-ENT-05). Reasons name own data only, no percentage (FR-ENT-06, P-08).
 import { pokedexOwnership, readCollectorCards, type CollectorCard } from "../../pokedex";
 import { REPLENISH_BUFFER, wishNameKey, type ZoneStock } from "../../wishlist";
 import {
@@ -77,6 +76,7 @@ export function suggestionOf(card: CollectorCard, reasons: readonly string[]): S
     lightZone: card.lightZone,
     difficulty: card.difficulty,
     imageUrl: card.imageUrl,
+    imageCredit: card.imageCredit ?? null,
     sourceUrl: card.sourceUrl,
     attributes: NO_ATTRIBUTES,
     reasons,

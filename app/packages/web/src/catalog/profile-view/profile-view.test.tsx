@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import type { Species } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SpeciesProfile } from "./profile-view";
@@ -184,5 +185,32 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     expect(bar?.className).toContain("border-b");
     expect(bar?.className).toContain("px-5");
     expect(bar?.querySelector("[data-page-header]")?.className).toContain("min-h-[44px]");
+  });
+});
+
+describe("US-POK-03 the picture of the species at the top of the profile", () => {
+  it("US-POK-03 the wired picture gets the species and stands before the status", () => {
+    const picture = vi.fn((s: Species) => <p>Bild {s.latinName}</p>);
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} picture={picture} />);
+    const shown = screen.getByText(`Bild ${species.latinName}`);
+    const row = shown.parentElement;
+    expect(row?.firstElementChild).toBe(shown);
+    expect(row?.childElementCount).toBe(2);
+  });
+
+  it("US-POK-03 the photo slot is the fallback the picture may show instead", () => {
+    const fallbacks: ReactNode[] = [];
+    render(
+      <SpeciesProfile
+        species={species}
+        onChoose={vi.fn()}
+        picture={(_, fallback) => {
+          fallbacks.push(fallback);
+          return fallback;
+        }}
+      />,
+    );
+    expect(fallbacks.length).toBeGreaterThan(0);
+    expect(fallbacks[0]).toBeTruthy();
   });
 });

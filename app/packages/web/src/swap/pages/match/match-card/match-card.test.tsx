@@ -122,6 +122,33 @@ describe("US-QS-32 · SG-PHOTO-03 the Wikipedia credit sits directly under the p
     expect(caption?.compareDocumentPosition(name) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it("US-POK-03 a stored catalog picture is credited with its author, license and Commons file page, not with the article (SG-PHOTO-03)", () => {
+    const { container } = render(
+      <MatchCard
+        card={card({
+          imageCredit: {
+            fileUrl: "https://commons.wikimedia.org/wiki/File:Aloe.jpg",
+            license: "CC0-1.0",
+            author: null,
+          },
+        })}
+      />,
+    );
+    const caption = container.querySelector("figure[data-card-picture] figcaption");
+    expect(caption?.textContent).toBe("Bild: CC0 1.0 (Wikimedia Commons)");
+    expect(caption?.querySelector("a")?.getAttribute("href")).toBe(
+      "https://commons.wikimedia.org/wiki/File:Aloe.jpg",
+    );
+  });
+
+  it("US-POK-03 a stored picture of a species without an article keeps the credit with the Commons file page", () => {
+    const fileUrl = "https://commons.wikimedia.org/wiki/File:Aloe.jpg";
+    const imageCredit = { fileUrl, license: "CC-BY-SA-4.0", author: "Ada Beispiel" };
+    render(<MatchCard card={card({ imageSourceUrl: null, imageCredit })} />);
+    expect(screen.getByRole("link", { name: /Ada Beispiel/ }).getAttribute("href")).toBe(fileUrl);
+    expect(screen.queryByText(/Link unbekannt/)).toBeNull();
+  });
+
   it("US-QS-32 · SG-PHOTO-03 a picture without a known page names its source and license, without a link", () => {
     render(<MatchCard card={card({ imageSourceUrl: null })} />);
     expect(screen.getByText("Bild: Wikipedia (CC BY-SA), Link unbekannt")).toBeTruthy();

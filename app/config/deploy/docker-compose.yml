@@ -277,6 +277,9 @@ services:
       CATALOG_FILL: ${CATALOG_FILL:-}
       ATTRIBUTE_FILL: ${ATTRIBUTE_FILL:-}
       TAXONOMY_BUILD: ${TAXONOMY_BUILD:-}
+      # Catalog pictures with source and license (US-POK-03, issue 2979): `on` starts the backfill from Wikipedia, Wikidata
+      # and Wikimedia Commons for species without a stored picture. Empty: off.
+      TAXON_IMAGES: ${TAXON_IMAGES:-}
       # Removal of the user at the sign-in service (US-ACC-04, issue 1673): all four or none; empty keeps it manual.
       IDENTITY_ADMIN_URL: ${IDENTITY_ADMIN_URL:-}
       IDENTITY_TOKEN_URL: ${IDENTITY_TOKEN_URL:-}
