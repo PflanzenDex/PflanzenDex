@@ -1,6 +1,7 @@
 import * as React from "react";
 import { LayerSheet, useLayer } from "../layer-sheet";
 import { OpenRow } from "./layer-part.row";
+import { OutsideLayerPartGroup } from "./layer-part.group";
 
 /**
  * A row of a list that opens its layer (US-QS-15, US-QS-17): the name, where given a sentence about it (`body`), one line of
@@ -57,9 +58,11 @@ export function LayerPart({
   return (
     <>
       {opener ?? <LayerOpenRow id={id} title={title} value={value} />}
-      <LayerSheet id={id} title={title} primaryAction={primaryAction}>
-        {children}
-      </LayerSheet>
+      <OutsideLayerPartGroup>
+        <LayerSheet id={id} title={title} primaryAction={primaryAction}>
+          {children}
+        </LayerSheet>
+      </OutsideLayerPartGroup>
     </>
   );
 }
