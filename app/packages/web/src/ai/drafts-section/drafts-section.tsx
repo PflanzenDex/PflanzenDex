@@ -37,7 +37,7 @@ function Draft(props: {
     <div className="rounded-lg border border-border p-3">
       <Stack dense>
         <MetaLine justify="split" align="baseline">
-          <strong className="break-all">{title(row)}</strong>
+          <strong className="break-words">{title(row)}</strong>
           <span>{STATUS_TEXT[row.status]}</span>
         </MetaLine>
         <p className="m-0 text-sm text-muted-foreground">
