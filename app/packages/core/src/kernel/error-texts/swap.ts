@@ -11,6 +11,8 @@ export const SWAP_ERROR_TEXTS = {
     "Diese Anfrage ist noch nicht bei dir angekommen. Lade die Seite in einem Moment neu und antworte dann; es wurde nichts geändert.",
   "swap.friendship_ended":
     "Ihr seid nicht mehr befreundet. Die Anfrage wurde abgebrochen; es wurde nichts übergeben.",
+  "swap.recipient_marker_needed":
+    "Die Übergabe geht noch nicht: Bei der anderen Person fehlt ein Kennzeichen. Bitte sie, ihre Pflanzen dieser Art zu kennzeichnen. Geht es dann noch nicht, brich die Vereinbarung ab, damit sie neu anfragen kann.",
   "swap.own_offer": "Das ist dein eigenes Angebot. Du kannst es nicht selbst anfragen.",
   "swap.undo_window_closed":
     "Diese Anfrage ist schon bei deinem Freund angekommen und lässt sich nicht mehr zurücknehmen. Es wurde nichts geändert.",

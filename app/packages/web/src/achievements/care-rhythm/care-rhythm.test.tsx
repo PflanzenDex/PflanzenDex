@@ -128,7 +128,7 @@ describe("US-ACH-04 explicit pause", () => {
     });
     await screen.findByLabelText("Von");
     fireEvent.change(screen.getByLabelText("Von"), { target: { value: "2026-07-01" } });
-    fireEvent.change(screen.getByLabelText("Bis (einschließlich)"), {
+    fireEvent.change(screen.getByLabelText("Bis einschließlich"), {
       target: { value: "2026-07-14" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Urlaub eintragen" }));
@@ -146,7 +146,7 @@ describe("US-ACH-04 explicit pause", () => {
     );
     await screen.findByLabelText("Von");
     fireEvent.change(screen.getByLabelText("Von"), { target: { value: "2026-07-01" } });
-    const until = screen.getByLabelText<HTMLInputElement>("Bis (einschließlich)");
+    const until = screen.getByLabelText<HTMLInputElement>("Bis einschließlich");
     fireEvent.change(until, { target: { value: "2026-07-14" } });
     fireEvent.click(screen.getByRole("button", { name: "Urlaub eintragen" }));
     const alert = await screen.findByRole("alert");
@@ -159,7 +159,7 @@ describe("US-ACH-04 explicit pause", () => {
     const calls = showWithWrites(answer(), () => new Response("{}", { status: 201 }));
     await screen.findByLabelText("Von");
     fireEvent.change(screen.getByLabelText("Von"), { target: { value: "2026-11-24" } });
-    const until = screen.getByLabelText<HTMLInputElement>("Bis (einschließlich)");
+    const until = screen.getByLabelText<HTMLInputElement>("Bis einschließlich");
     fireEvent.change(until, { target: { value: "2027-01-12" } });
     fireEvent.blur(until);
     expect((await screen.findByRole("alert")).textContent).toBe(
@@ -204,7 +204,7 @@ describe("US-ACH-04 explicit pause", () => {
       const calls = showWithWrites(answer(), () => new Response("{}", { status: 201 }));
       await screen.findByLabelText("Von");
       fireEvent.change(screen.getByLabelText("Von"), { target: { value: "2026-11-24" } });
-      const until = screen.getByLabelText<HTMLInputElement>("Bis (einschließlich)");
+      const until = screen.getByLabelText<HTMLInputElement>("Bis einschließlich");
       fireEvent.change(until, { target: { value: "2027-01-12" } });
       fireEvent.click(screen.getByRole("button", { name: "Urlaub eintragen" }));
       const alert = await screen.findByRole("alert");

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createRef } from "react";
+import userEvent from "@testing-library/user-event";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Input } from "./input";
 
@@ -120,5 +121,55 @@ describe("Input (US-QS-07, DS-15, DS-19, DS-38)", () => {
     const cls = screen.getByLabelText("Name").className;
     expect(cls).toContain("rounded-control");
     expect(cls).toContain("bg-card");
+  });
+});
+
+/** A controlled grouped field as a form has it. */
+function Grouped() {
+  const [value, setValue] = useState("1.500");
+  return (
+    <Input aria-label="Lux" grouped value={value} onChange={(e) => setValue(e.target.value)} />
+  );
+}
+
+/** A paste or a drop as a browser reports it: its own event carries the text, the input event after it need not. */
+function arrive(field: HTMLElement, way: "paste" | "drop", text: string, result: string) {
+  const carried = { getData: () => text };
+  if (way === "paste") fireEvent.paste(field, { clipboardData: carried });
+  else fireEvent.drop(field, { dataTransfer: carried });
+  const inputType = way === "paste" ? "insertFromPaste" : "insertFromDrop";
+  fireEvent.input(field, { target: { value: result }, inputType });
+}
+
+describe("SG-FMT-02 · issue 1961 text that arrives at once in a grouped number field", () => {
+  it.each(["paste", "drop"] as const)(
+    "SG-FMT-02 · issue 1961 a %s over the whole number keeps its own point",
+    (way) => {
+      render(<Grouped />);
+      const lux = screen.getByRole<HTMLInputElement>("textbox", { name: "Lux" });
+      arrive(lux, way, "1.5", "1.5");
+      expect(lux.value).toBe("1.5");
+    },
+  );
+
+  it.each(["paste", "drop"] as const)(
+    "SG-FMT-02 · issue 1961 a %s of a digit behind a grouped number is read like a typed one",
+    (way) => {
+      render(<Grouped />);
+      const lux = screen.getByRole<HTMLInputElement>("textbox", { name: "Lux" });
+      arrive(lux, way, "0", "1.5000");
+      expect(lux.value).toBe("15000");
+    },
+  );
+
+  it("SG-FMT-02 · issue 1961 the keeper's paste: over the selection the text stays, behind the number it extends it", async () => {
+    render(<Grouped />);
+    const lux = screen.getByRole<HTMLInputElement>("textbox", { name: "Lux" });
+    await userEvent.click(lux);
+    await userEvent.paste("0");
+    expect(lux.value).toBe("15000");
+    await userEvent.tripleClick(lux);
+    await userEvent.paste("1.5");
+    expect(lux.value).toBe("1.5");
   });
 });

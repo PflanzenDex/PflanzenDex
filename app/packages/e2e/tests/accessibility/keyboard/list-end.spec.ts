@@ -174,27 +174,26 @@ test.describe("US-QS-15 the list of a page scrolls in its own box", () => {
       )
       .toBeLessThanOrEqual(barTop + 0.5);
 
-    // Another destination and Back: the page stands where it was, and the address holds no position. The Sammlung stays
-    // mounted behind the other destination, so this does not tell the restore of `ScrollMemory` from the kept list; the
-    // restore of a list that mounts again is pinned by the unit test of `ScrollMemory` (US-QS-32, SG-NAV-02).
-    const place = await page.evaluate(() => {
-      const at = Math.floor(window.scrollY / 2);
-      window.scrollTo({ top: at, behavior: "instant" });
-      return at;
-    });
+    // The page of a plant and system Back (SG-NAV-02, SG-NAV-05): the Sammlung stands where it was, and the address holds no
+    // position. Back at "Heute" leaves the app, so a switch of the tab is no way back into the list.
+    const link = plantList(page)
+      .getByRole("link")
+      .nth(MANY / 2);
+    await link.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const place = await page.evaluate(() => window.scrollY);
     expect(place).toBeGreaterThan(0);
     await page.waitForTimeout(300);
-    await page.getByRole("link", { name: "Heute", exact: true }).click();
-    await expect(page).toHaveURL(/\/today/);
-    // Heute is on the screen before Back: the address changes at once, its first load (a lazy area) takes a moment (issue 2535).
-    await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+    const stands = () =>
+      expect
+        .poll(() => page.evaluate((at) => Math.abs(window.scrollY - at), place), {
+          message: "the list does not come back to its place",
+        })
+        .toBeLessThan(2);
+    await link.click();
+    await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
     await page.goBack();
     await expect(plantList(page)).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY), {
-        message: "Back does not bring the page back to its place",
-      })
-      .toBeGreaterThan(place - 2);
+    await stands();
     expect(new URL(page.url()).search, "the address holds a position").not.toMatch(/from|page/);
   });
 });

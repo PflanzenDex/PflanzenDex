@@ -44,6 +44,7 @@ function Fields(props: {
               if (props.focusRef) props.focusRef.current = el;
             }}
             inputMode="decimal"
+            grouped
             autoComplete="off"
             placeholder={t("placeholder")}
           />

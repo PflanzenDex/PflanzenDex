@@ -238,7 +238,7 @@ describe("US-BES-10 · Q-166 'Erneut vorschlagen' opens 'Art vorschlagen' with t
     expect((within(dialog).getByLabelText(/Erfolgskriterien/) as HTMLTextAreaElement).value).toBe(
       "Aufrecht.",
     );
-    expect((within(dialog).getByLabelText(/Lichtbedarf/) as HTMLInputElement).value).toBe("15000");
+    expect((within(dialog).getByLabelText(/Lichtbedarf/) as HTMLInputElement).value).toBe("15.000");
     expect((within(dialog).getByLabelText(/Deutscher Name/) as HTMLInputElement).value).toBe(
       "Bogenhanf",
     );
@@ -261,6 +261,8 @@ describe("US-BES-10 · Q-166 'Erneut vorschlagen' opens 'Art vorschlagen' with t
     expect(s.posts[0]?.body).toMatchObject({
       latinName: "Dracaena trifasciata",
       germanName: "Bogenhanf, korrigiert",
+      // The field shows "15.000" (SG-FMT-02); the number that goes out is the rejected one, not 15.
+      lightDemandLux: 15000,
       etiolationSigns: "Blätter kippen.",
       successCriteria: "Aufrecht.",
     });

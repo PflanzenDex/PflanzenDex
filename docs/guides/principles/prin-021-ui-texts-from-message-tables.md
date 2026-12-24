@@ -11,7 +11,7 @@ Texts in message tables can be reviewed, translated and kept consistent; a liter
 
 ## How it is measured
 
-Literal UI texts per file, counted by the ESLint rule `ui-text/no-literal-text`. The target is zero in every file, and there is no baseline that could allow one (issue 2944): every `.tsx` file of `app/packages/web` reads its texts from a message table, and a new literal fails the gate. Texts in `.ts` modules (text maps, schema messages) are outside the rule (issue 3038).
+Literal UI texts per file, counted by the ESLint rule `ui-text/no-literal-text`. The target is zero in every file, and there is no baseline that could allow one (issue 2944): every `.tsx` file and every `.ts` module (issue 3038) of `app/packages/web` reads its texts from a message table, and a new literal fails the gate. In a `.ts` module the rule sees German letters, common German words and sentences in user-facing properties; it does not see a single word without such a sign.
 
 ## Checked by
 

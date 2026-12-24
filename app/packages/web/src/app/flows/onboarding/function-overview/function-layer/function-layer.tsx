@@ -53,7 +53,7 @@ export const STATE_WORD: Record<OverviewState, string> = {
 
 /**
  * One function as its layer (US-QS-15): the sentence about its use, how it opens, its link and, when one tap may open
- * it, the one filled action "Jetzt freischalten". A feature outside the core has the keeper's switch (US-ONB-09); a core
+ * it, the one filled action "Freischalten". A feature outside the core has the keeper's switch (US-ONB-09); a core
  * feature says in one sentence why it has none. Its answer (the message or a refusal) shows in the layer (P-10).
  */
 /** The keeper's switch of a feature outside the core (US-ONB-09): one box, and the sentence what switching does. */
@@ -130,8 +130,9 @@ function SwitchPart(props: {
 
 /**
  * One function as its layer (US-QS-15): the sentence about its use, how it opens, its link and, when one tap may open
- * it, the one filled action "Jetzt freischalten". A feature outside the core has the keeper's switch (US-ONB-09); a core
- * feature says in one sentence why it has none. Its answer shows in the layer (P-10).
+ * it, the one filled action "Freischalten" (SG-SHEET-10; its name keeps "Jetzt freischalten" and the function). A feature
+ * outside the core has the keeper's switch (US-ONB-09); a core feature says in one sentence why it has none. Its answer
+ * shows in the layer (P-10).
  */
 export function FunctionLayer(props: {
   entry: UnlockEntry;
@@ -154,7 +155,7 @@ export function FunctionLayer(props: {
           <Button
             type="button"
             aria-label={t("unlock.buttonAria", { name })}
-            disabled={write.running}
+            blocked={write.running}
             onClick={() => props.onUnlock(entry.id)}
           >
             {t("unlock.button")}

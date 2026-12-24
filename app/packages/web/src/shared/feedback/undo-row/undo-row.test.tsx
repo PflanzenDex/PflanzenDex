@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -228,5 +228,89 @@ describe("US-QS-15 · US-QS-32 · SG-FEED-05 the undo row of a control that stay
     render(<UndoRow result="Gegossen heute" subject="Aloe" keepFocus onUndo={() => undefined} />);
     const row = screen.getByText("Gegossen heute").closest("p") as HTMLElement;
     expect(row.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
+  });
+});
+
+/** A list whose rows show an undo: the undo either leaves its row (`keep`) or takes the row with it. */
+function Rows(props: { names: string[]; done: string; keep: boolean }) {
+  const [names, setNames] = useState(props.names);
+  const [done, setDone] = useState<string | null>(props.done);
+  const undo = (name: string) => {
+    setDone(null);
+    if (!props.keep) setNames((now) => now.filter((n) => n !== name));
+  };
+  return (
+    <main>
+      <button type="button">Neu</button>
+      <ul>
+        {names.map((name) => (
+          <li key={name}>
+            <button type="button">{name} öffnen</button>
+            {done === name && (
+              <UndoRow result="Gegossen" subject={name} onUndo={() => undo(name)} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+const focusedText = () => document.activeElement?.textContent;
+
+describe("US-QS-15 · issue 3144 the focus stays at its place when 'Rückgängig' goes away", () => {
+  const both = ["Aloe", "Ficus"];
+  const undo = (name: string) => screen.getByRole("button", { name: `Rückgängig: ${name}` });
+
+  it("US-QS-15 goes to the control of its row when the row stays", async () => {
+    render(<Rows names={both} done="Ficus" keep />);
+    expect(document.activeElement).toBe(undo("Ficus"));
+    await userEvent.click(undo("Ficus"));
+    expect(focusedText()).toBe("Ficus öffnen");
+  });
+
+  it("US-QS-15 goes to the row that took its place when the row leaves, and to the one before for the last row", async () => {
+    const first = render(<Rows names={both} done="Aloe" keep={false} />);
+    await userEvent.click(undo("Aloe"));
+    expect(focusedText()).toBe("Ficus öffnen");
+    first.unmount();
+    render(<Rows names={both} done="Ficus" keep={false} />);
+    await userEvent.click(undo("Ficus"));
+    expect(focusedText()).toBe("Aloe öffnen");
+  });
+
+  it("US-QS-15 goes to the first control above when the list is empty, never to the body", async () => {
+    render(<Rows names={["Aloe"]} done="Aloe" keep={false} />);
+    await userEvent.click(undo("Aloe"));
+    expect(focusedText()).toBe("Neu");
+  });
+
+  it("US-QS-15 takes no text field, whose focus would open the phone's keyboard, and nothing when the caller owns it", async () => {
+    const row = (undo: boolean, ownsFocus: boolean) => (
+      <main>
+        <input aria-label="Suche" />
+        {undo && (
+          <UndoRow result="Gelöscht" subject="Aloe" onUndo={vi.fn()} ownsFocus={ownsFocus} />
+        )}
+        <button type="button">Weiter</button>
+      </main>
+    );
+    const { rerender } = render(row(true, false));
+    rerender(row(false, false));
+    await Promise.resolve();
+    expect(focusedText()).toBe("Weiter");
+    rerender(<main />);
+    const owned = render(row(true, true));
+    owned.rerender(row(false, true));
+    await Promise.resolve();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("US-QS-15 leaves the focus alone when the undo did not hold it", async () => {
+    const { rerender } = render(<UndoRow result="Gegossen" subject="Aloe" onUndo={vi.fn()} />);
+    (document.activeElement as HTMLElement).blur();
+    rerender(<UndoRow result="Gegossen" subject="Aloe" />);
+    await Promise.resolve();
+    expect(document.activeElement).toBe(document.body);
   });
 });

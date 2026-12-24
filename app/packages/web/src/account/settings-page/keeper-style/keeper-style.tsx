@@ -87,13 +87,13 @@ function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleSta
     <section aria-label={ui("question")}>
       <Stack dense>
         <h3 className="m-0 text-base font-semibold">{ui("question")}</h3>
-        <StyleButtons disabled={saving} onPick={(s) => void save(s)} />
+        <StyleButtons busy={saving} onPick={(s) => void save(s)} />
         <Refusal error={error} />
         <div>
           <Button
             type="button"
             variant="secondary"
-            disabled={saving}
+            blocked={saving}
             onClick={() => void save("few")}
           >
             {ui("later")}

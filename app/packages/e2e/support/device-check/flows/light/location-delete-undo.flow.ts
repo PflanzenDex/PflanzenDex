@@ -36,7 +36,7 @@ async function createLocation(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: "Neuer Standort" }).click();
   const form = page.getByRole("form", { name: "Standort anlegen" });
   await form.getByLabel("Name").fill(name);
-  await page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }).click();
+  await page.locator("button[data-form-bar]", { hasText: "Anlegen" }).click();
   await rowOf(page, name).first().waitFor({ timeout: SHOW_MS });
 }
 

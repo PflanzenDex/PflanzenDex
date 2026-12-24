@@ -173,6 +173,7 @@
   "swap.not_found",
   "swap.not_visible_yet",
   "swap.own_offer",
+  "swap.recipient_marker_needed",
   "swap.undo_window_closed",
   "swap.wrong_state",
   "system.database_unavailable",

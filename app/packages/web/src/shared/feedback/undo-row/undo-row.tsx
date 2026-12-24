@@ -1,6 +1,16 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { mergeRefs } from "@/shared/lib/utils";
+import { useFocusNear } from "./use-focus-near";
 import table from "./undo-row.de.json";
 
 const ui = texts(table);
@@ -12,20 +22,26 @@ export function UndoWord() {
 
 /**
  * The undo itself (SG-FEED-03): a real button whose name starts with the visible word (2.5.3). While a write of the undo runs
- * it stays focusable (`aria-disabled`, F-0094) and a tap does nothing. Its place and size are the caller's: at the end of a
- * result line (`UndoRow`) or alone at the end of a label row (`ChangeLine`).
+ * it stays focusable (`aria-disabled`, F-0094) and a tap does nothing. When it goes away while it holds the focus, the
+ * focus goes to the row or control it belonged to (`useFocusNear`, US-QS-15), unless the caller moves it itself
+ * (`ownsFocus`). Its place and size are the caller's: at the end of a result line (`UndoRow`) or alone at the end of a
+ * label row (`ChangeLine`).
  */
 export function UndoButton(props: {
   ref?: Ref<HTMLButtonElement>;
   subject: string;
   onUndo: () => void;
   busy?: boolean | undefined;
+  ownsFocus?: boolean | undefined;
   className: string;
   children?: ReactNode;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const ref = useMemo(() => mergeRefs(button, props.ref), [props.ref]);
+  useFocusNear(button, !props.ownsFocus);
   return (
     <Button
-      ref={props.ref}
+      ref={ref}
       type="button"
       variant="plain"
       size="sm"
@@ -63,6 +79,8 @@ export function UndoRow(props: {
   from?: RefObject<HTMLElement | null> | undefined;
   /** The row never takes the focus, `from` or not: the control that caused the change keeps it (issue 2536). */
   keepFocus?: boolean | undefined;
+  /** The caller moves the focus when the undo goes away while it holds it; by default it goes to what took the row's place. */
+  ownsFocus?: boolean | undefined;
 }) {
   const undo = useRef<HTMLButtonElement>(null);
   const { from, keepFocus } = props;
@@ -91,6 +109,7 @@ export function UndoRow(props: {
             subject={props.subject}
             onUndo={props.onUndo}
             busy={props.busy}
+            ownsFocus={props.ownsFocus}
             // `-ml-2` takes back the 8 px of padding on its leading side, so the word stands flush with the line above when wrapped.
             className="-ml-2 px-2 font-semibold"
           />
