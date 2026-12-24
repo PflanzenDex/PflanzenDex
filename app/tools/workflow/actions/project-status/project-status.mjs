@@ -5,12 +5,8 @@
 // next step closes them with `close`, because the job token, not the App token, has the issues permission.
 import { appendFileSync, readFileSync } from "node:fs";
 import { json, realClient } from "../../claim/lib/claim-client.mjs";
-import {
-  editBoardField,
-  listBoardItems,
-  projectMeta,
-  STATUS_FIELD,
-} from "../../claim/lib/board-client.mjs";
+import { listBoardItems, projectMeta, STATUS_FIELD } from "../../claim/lib/board-client.mjs";
+import { setItemOptions } from "./item-options.mjs";
 import {
   applyChanges,
   closedChanges,
@@ -41,17 +37,39 @@ export async function missingPriority(client, numbers, items) {
   });
 }
 
+/** The moves of one request (issue 1929). The release of 0.3.0 had 105 moves, one request each, and hit the job limit. */
+export const BATCH = 25;
+
+/**
+ * Sets the statuses `changes`, up to BATCH in one request, and logs each move once its request is done. A failed request does
+ * not stop the others; at the end the call throws and names every issue whose move is not confirmed (P-10). A rerun is safe:
+ * the changes come from the board as it is then, so only the items that are still behind come back.
+ */
 export async function setStatuses(client, items, changes) {
   if (!changes.length) return;
   const meta = await projectMeta(client, OWNER);
   const field = meta.fields.find((f) => f.name === STATUS_FIELD);
-  for (const { issue, status } of changes) {
+  const moves = changes.map(({ issue, status }) => {
     const option = field.options.find((o) => o.name === status);
     if (!option) throw new Error(`project field "${STATUS_FIELD}" has no option "${status}"`);
     const item = items.find((i) => i.issue === issue);
-    await editBoardField(client, { meta, itemId: item.id, field, option });
-    console.log(`#${issue}: ${item.status} -> ${status}`);
+    return { issue, itemId: item.id, optionId: option.id, line: `${item.status} -> ${status}` };
+  });
+  const failed = [];
+  for (let at = 0; at < moves.length; at += BATCH) {
+    const batch = moves.slice(at, at + BATCH);
+    try {
+      await setItemOptions(client, { projectId: meta.id, fieldId: field.id, moves: batch });
+      for (const { issue, line } of batch) console.log(`#${issue}: ${line}`);
+    } catch (e) {
+      failed.push(...batch.map((m) => m.issue));
+      console.error(`project-status: ${batch.length} move(s) not confirmed: ${e.message}`);
+    }
   }
+  if (failed.length)
+    throw new Error(
+      `${failed.length} of ${moves.length} board moves are not confirmed: ${failed.map((n) => `#${n}`).join(" ")}. Rerun the job: it moves only what is still behind.`,
+    );
 }
 
 const OPEN_ISSUES = ["issue", "list", "--state", "open", "--limit", "1000", "--json", "number"];
@@ -122,10 +140,7 @@ async function moveOnEvent(client, items, file, env) {
     .map((i) => i.issue);
   const sweep = closedChanges(items, await closedReasons(client, stale));
   const moved = transitions(pr, applyChanges(items, sweep), open);
-  await setStatuses(client, items, [
-    ...sweep.filter((s) => !moved.some((m) => m.issue === s.issue)),
-    ...moved,
-  ]);
+  // The list to close is written before the moves, so the workflow can close the issues although a move failed (issue 1929).
   if (pr.merged && pr.base === "main") {
     const close = releasedOpenIssues(pr, items, openIssues);
     console.log(
@@ -133,6 +148,10 @@ async function moveOnEvent(client, items, file, env) {
     );
     if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `close=${close.join(" ")}\n`);
   }
+  await setStatuses(client, items, [
+    ...sweep.filter((s) => !moved.some((m) => m.issue === s.issue)),
+    ...moved,
+  ]);
   return 0;
 }
 

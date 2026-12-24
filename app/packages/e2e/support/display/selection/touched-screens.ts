@@ -5,9 +5,8 @@ import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Screen } from "../one-screen/register.types";
 
-// The touched-screens mapper of the UI gates (US-QG-02, issue 2666): the screens that a diff touches, so that a pull request
-// runs one-screen and the keyboard walk for those only. Plain Node (`node touched-screens.ts <base-sha>`): node:* modules and type
-// imports only. `make touched-screens` runs it for the job `changes` of ci.yml.
+// The touched-screens mapper of the UI gates (US-QG-02, issue 2666): the screens that a diff touches, so that a pull request runs
+// one-screen and the keyboard walk for those only. `make touched-screens` runs it (plain Node: node:* and type imports only).
 
 /** A shard holds 17 screens: about 100 s of stack start plus about 9 s per screen (run 46146654948: 33 screens in 419 s). */
 export const SCREENS_PER_SHARD = 17;
@@ -179,7 +178,7 @@ export function readScreens(): Screen[] {
   return JSON.parse(readFileSync(new URL("../screens.json", import.meta.url), "utf8")) as Screen[];
 }
 
-/** `node touched-screens.ts [base-sha]`: no base, or an all-zero base, means every screen; else the diff from the base to HEAD. */
+/** `[base-sha | range]`: none or all zeros means every screen; else the diff base..HEAD or the range (`HEAD^1...HEAD^2`, #2662). */
 function main(argv: readonly string[]): number {
   const base = argv[0] ?? "";
   const screens = readScreens();
@@ -189,7 +188,8 @@ function main(argv: readonly string[]): number {
     );
     return 0;
   }
-  const diff = execFileSync("git", ["diff", "--name-only", base, "HEAD"], { encoding: "utf8" });
+  const range = base.includes("..") ? base : `${base}..HEAD`;
+  const diff = execFileSync("git", ["diff", "--name-only", range], { encoding: "utf8" });
   process.stdout.write(
     outputLines(touchedScreens(diff.split("\n").filter(Boolean), screens)).join("\n") + "\n",
   );

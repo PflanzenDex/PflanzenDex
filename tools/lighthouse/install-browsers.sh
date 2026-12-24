@@ -52,10 +52,10 @@ if [ -n "$CACHE" ]; then
   sudo tee /etc/apt/apt.conf.d/99pflanzendex-keep-packages > /dev/null <<'CONF'
 Binary::apt::APT::Keep-Downloaded-Packages "true";
 CONF
-  # Restore: the packages of an earlier complete install (`cp -n` never overwrites a file apt has already put there).
+  # Restore: the packages of an earlier complete install (`--update=none` never overwrites a file apt has already put there).
   if ls "$CACHE"/*.deb > /dev/null 2>&1; then
     echo "browsers: restoring the cached system packages from $CACHE"
-    sudo cp -n "$CACHE"/*.deb "$ARCHIVES"/
+    sudo cp --update=none "$CACHE"/*.deb "$ARCHIVES"/
   else
     echo "browsers: no cached system packages in $CACHE, the mirror is used"
   fi
