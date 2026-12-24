@@ -16,8 +16,9 @@ const setOnline = (online: boolean) =>
 const TITLE = "Du bist offline";
 const BODY =
   "Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.";
-// The note of a sheet or layer: one line, no title and no body (owner decision, issue 1866).
-const SHORT = "Du bist offline. Änderungen warten.";
+// The note of a sheet or layer: one line, no title and no body (owner decision, issue 1866). Without a write that is kept
+// and sent later it says only that the device is offline (issue 3223).
+const SHORT = "Du bist offline.";
 
 function SayBuffered() {
   const announcer = useAnnounce();

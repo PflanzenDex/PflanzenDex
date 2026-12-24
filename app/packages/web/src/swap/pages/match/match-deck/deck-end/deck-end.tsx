@@ -5,7 +5,7 @@ import {
 } from "@/shared/patterns/elements/empty-state/empty-state";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Banner } from "@/shared/patterns/states/banner/banner";
+import { Banner, REFUSAL } from "@/shared/patterns/states/banner/banner";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../../swap.de.json";
@@ -14,9 +14,6 @@ import { UndoButton } from "../match-actions/match-actions";
 import { ResultLine } from "../result-line/result-line";
 
 const t = texts(table);
-
-/** A refusal comes into view: a press on a row of the long lists below may leave the error above the window (P-10). */
-const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
 
 /** The counts above zero as one meta line, "1 angefragt · 2 abgelehnt"; zero counts are left out, so no line stands for an empty deck. */
 function countsOf(requested: number, later: number, declined: number): string | null {
@@ -50,7 +47,7 @@ function endAction(
  * declined (only the counts above zero), the one action that fits, the line that new offers come by themselves, and the answer
  * lists below. Calm mode shows no counts (US-TAU-07, US-ACH-08). The card is the shared compact `EmptyState` with its meta line
  * (US-QS-32, issue 2769 item 6), not a hand-built section. A refused write says why under the card, where "Rückgängig" stood,
- * in the error banner the deck uses (P-10, issue 3020).
+ * in the error banner the deck uses, which comes into view also after a press on the long lists below (issue 3020, issue 3228).
  */
 export function End(props: {
   calm: boolean;
@@ -86,7 +83,7 @@ export function End(props: {
         {...(action ? { action } : {})}
       />
       {s.error !== null && (
-        <Banner ref={intoView} variant="error">
+        <Banner key={s.refusals} {...REFUSAL} variant="error">
           {s.error}
         </Banner>
       )}

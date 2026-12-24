@@ -17,7 +17,8 @@ import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
 import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
-import { PANE_CARD, PROFILE_PAGE } from "../profile-view/profile-card";
+import { PANE_CARD } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
+import { PROFILE_PAGE } from "../profile-view/profile-card";
 import { ProfileError } from "./profile-error/profile-error";
 import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
 import type { SpeciesPageProps } from "./species-page.props";
@@ -104,7 +105,9 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   return (
     <Stack fill>
       {!pane && notes}
-      {profile.status === "pending" && <ProfileSkeleton pane={pane} />}
+      {profile.status === "pending" && (
+        <ProfileSkeleton pane={pane} {...(pane ? { notice: notes } : {})} />
+      )}
       {profile.status === "error" && profile.error && (
         <ProfileError
           error={profile.error}

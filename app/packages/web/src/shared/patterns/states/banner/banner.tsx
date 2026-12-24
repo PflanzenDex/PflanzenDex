@@ -140,4 +140,19 @@ function RefusalClose({ error }: { error: { dismiss?: (() => void) | undefined }
   );
 }
 
-export { Banner, RefusalClose, bannerVariants };
+/** A new refusal comes into view and takes the focus when no control holds it, as after a "Rückgängig" that left with it. */
+function showRefusal(el: HTMLDivElement | null) {
+  if (!el) return;
+  el.scrollIntoView?.({ block: "nearest" });
+  const active = document.activeElement;
+  if (active === null || active === document.body) el.focus({ preventScroll: true });
+}
+
+/**
+ * For the error Banner of a refused action (P-10, US-QS-14): spread it on the banner and give the banner a `key` that changes
+ * with every refusal, so a second identical one is a new alert, read and brought into view again. The focus never falls to
+ * the page body.
+ */
+const REFUSAL = { ref: showRefusal, tabIndex: -1 } as const;
+
+export { Banner, REFUSAL, RefusalClose, bannerVariants };

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
 import { isUnanswered, newRepeatKey, type Response } from "../api";
 
 /**
@@ -170,12 +171,8 @@ export const runRepeat = async <T, D = unknown>(
   return r;
 };
 
-/**
- * The repeat-guard keys of user actions (US-QS-03). `run` takes the key of the action, sends with it and settles the answer
- * in one step. `take` and `settle` are for the cases where the send happens in between (a buffered write, a multi-step
- * action). The scope is required: a call site names its target and the input that decides its body.
- */
-export function useRepeatKey() {
+/** The keys alone, for `useWriteAction`, whose writes are kept offline. Every other write takes `useRepeatKey`. */
+export function useHeldKeys() {
   return useMemo(
     () => ({
       take,
@@ -187,4 +184,15 @@ export function useRepeatKey() {
     }),
     [],
   );
+}
+
+/**
+ * The repeat-guard keys of user actions (US-QS-03). `run` takes the key of the action, sends with it and settles the answer
+ * in one step. `take` and `settle` are for the cases where the send happens in between (a buffered write, a multi-step
+ * action). The scope is required: a call site names its target and the input that decides its body. A write sent this way
+ * does not pass the outbox, so offline it is refused: the layer around it does not say that changes wait (issue 3223).
+ */
+export function useRepeatKey() {
+  useReportNetworkNeed("direct");
+  return useHeldKeys();
 }

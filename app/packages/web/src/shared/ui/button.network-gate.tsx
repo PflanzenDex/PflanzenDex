@@ -3,6 +3,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useOnline } from "@/shared/platform/browser/network";
+import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
 import table from "./button.de.json";
 
 const t = texts(table);
@@ -85,6 +86,7 @@ export function useNetworkGate<E extends HTMLElement>(
   const ownId = React.useId();
   const offline = !online;
   const reasonId = slot ?? ownId;
+  useReportNetworkNeed("control");
   return {
     offline,
     inline: offline && slot === null,

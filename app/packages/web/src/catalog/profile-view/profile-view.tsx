@@ -8,7 +8,10 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import { profileHints } from "./profile-hints";
-import { PANE_BAR, PANE_BODY } from "./profile-card";
+import {
+  PANE_BAR,
+  PANE_BODY,
+} from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import { PhotoSlot, ProfileTabs } from "./profile-view.tabs";
 import { RejectionReason } from "../shared/rejection-reason/rejection-reason";
 import { STATUS } from "../shared/text";

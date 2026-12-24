@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { LayerScope } from "@/shared/ui/layer-scope";
+import { NetworkScope } from "@/shared/platform/browser/network-need/network-need";
 import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/sheet";
 import { OfflineNote } from "@/shared/patterns/states/offline-note/offline-note";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
@@ -101,10 +102,12 @@ function HostedChildren(
   return createPortal(
     <FormBarHostContext.Provider value={props.barHost}>
       <LayerScope.Provider value>
-        {props.note ? (
-          <OfflineNote where="sheet" className={props.sheet ? "mb-4" : undefined} />
-        ) : null}
-        {props.children}
+        <NetworkScope>
+          {props.note ? (
+            <OfflineNote where="sheet" className={props.sheet ? "mb-4" : undefined} />
+          ) : null}
+          {props.children}
+        </NetworkScope>
       </LayerScope.Provider>
     </FormBarHostContext.Provider>,
     props.host,

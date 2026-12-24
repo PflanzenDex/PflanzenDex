@@ -861,3 +861,26 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has 
     expect(body()).toBeNull();
   });
 });
+
+describe("US-QS-32 · SG-HEAD-02 issue 2962 the line of a saved proposal in the pane does not wait for the profile", () => {
+  beforeEach(() => setViewportWidth(1280));
+
+  it("US-QS-32 while the profile loads the line already stands first in the region under the bar, and it stays there", async () => {
+    fakeServer();
+    delayLoads();
+    render(
+      pageAt([{ pathname: "/discover/species/a1", state: { proposalSaved: true } }], {
+        embedded: true,
+      }),
+    );
+    const early = await screen.findByText(/Vorschlag gesichert/);
+    expect(screen.queryByRole("heading")).toBeNull();
+    const body = () => document.querySelector<HTMLElement>("[data-pane-body]");
+    expect(body()?.firstElementChild?.firstElementChild).toBe(early);
+    await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    expect(body()?.firstElementChild?.firstElementChild).toBe(
+      screen.getByText(/Vorschlag gesichert/),
+    );
+    expect(screen.getAllByText(/Vorschlag gesichert/)).toHaveLength(1);
+  });
+});
