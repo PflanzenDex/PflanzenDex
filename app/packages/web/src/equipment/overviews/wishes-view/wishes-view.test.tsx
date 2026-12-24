@@ -96,24 +96,56 @@ const clockAt = (instant: string) => {
 };
 
 describe("US-EQU-08 equipment wishes in the equipment page", () => {
-  it("US-EQU-08 shows open wishes with unknown price as unknown and counts them apart from plants", async () => {
+  /** Opens the sheet of the open wish "Growlight X" from its row. */
+  const openSheet = async () => {
+    const row = await screen.findByRole("button", { name: /^Growlight X/ });
+    await userEvent.setup().click(row);
+    return screen.findByRole("dialog", { name: "Growlight X" });
+  };
+
+  it("US-EQU-08 · issue 1943 · P-08 an unknown price and product id are left out of the row, and the sheet says 'unbekannt'", async () => {
     fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
     view();
     const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
-    expect(plain(list.textContent)).toContain("Produkt-ID unbekannt");
-    expect(plain(list.textContent)).toContain("Preis unbekannt");
+    const row = plain(within(list).getByRole("row").textContent);
+    expect(row).toContain("Lampe");
+    expect(row).not.toMatch(/unbekannt|Produkt-ID|Preis/);
+    expectWholeParts(await openSheet(), ["Lampe ·", "Produkt-ID unbekannt ·", "Preis unbekannt"]);
   });
 
-  it("US-QS-15 SG-TYPE-05 at 360 px the type, the product id and the price of a wish are one part each (issue 2675)", async () => {
+  it("US-QS-15 SG-TYPE-05 · issue 1943 at 360 px an open row is type and price, one part each, and the sheet has all facts (issue 2675)", async () => {
     setViewportWidth(360);
-    fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
+    fakeServer({ open: [wish({ priceEur: 79 })], bought: [], discarded: [] });
     view();
     const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
-    expectWholeParts(within(list).getByRole("row"), [
-      "Lampe ·",
-      "Produkt-ID unbekannt ·",
-      "Preis unbekannt",
+    expectWholeParts(within(list).getByRole("row"), ["Lampe ·", "79,00 €"]);
+    expectWholeParts(await openSheet(), ["Lampe ·", "Produkt-ID GL-1 ·", "Preis 79,00 €"]);
+  });
+
+  it("US-EQU-08 · issue 1943 · P-10 a bought or discarded row opens no sheet, so it names a known product id and nothing for an unknown one", async () => {
+    const unknown = { priceEur: null, productId: null };
+    fakeServer({
+      open: [],
+      bought: [wish({ id: "w2", name: "Heizmatte", status: "bought", ...unknown })],
+      discarded: [
+        wish({ id: "w3", name: "Ventilator", status: "discarded" }),
+        wish({ id: "w4", name: "Thermometer", status: "discarded", ...unknown }),
+      ],
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Gekauft \(1\)/ }));
+    const bought = screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" });
+    expect(plain(within(bought).getByRole("row").textContent)).toBe("Heizmatte Lampe");
+    await user.click(screen.getByRole("button", { name: /Verworfen \(2\)/ }));
+    const rows = within(
+      screen.getByRole("grid", { name: "Verworfene Geräte-Wünsche" }),
+    ).getAllByRole("row");
+    expect(rows.map((r) => plain(r.textContent))).toEqual([
+      "Ventilator Lampe · 49,90 € · Produkt-ID GL-1",
+      "Thermometer Lampe",
     ]);
+    for (const r of rows) expect(within(r).queryByRole("button")).toBeNull();
   });
 
   it("US-EQU-08 'Gekauft' opens the equipment form with name, product id, type and price filled in", async () => {
@@ -442,9 +474,9 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     );
     const text = (name: string) =>
       plain(rows.find((r) => r.textContent?.includes(name))?.textContent ?? "");
-    expect(text("Heizmatte")).toContain("Preis 49,90 € · gekauft heute");
-    expect(text("Ventilator")).toContain("Preis 49,90 € · gekauft vor 3 Tagen");
-    expect(text("Thermometer")).toContain("Preis 49,90 € · gekauft am 03.10.2026");
+    expect(text("Heizmatte")).toContain("49,90 € · gekauft heute · Produkt-ID GL-1");
+    expect(text("Ventilator")).toContain("49,90 € · gekauft vor 3 Tagen · Produkt-ID GL-1");
+    expect(text("Thermometer")).toContain("49,90 € · gekauft am 03.10.2026 · Produkt-ID GL-1");
   });
 
   it("US-EQU-08 a bought wish without a stored date shows no date and no placeholder (P-08)", async () => {
@@ -459,7 +491,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     const row = within(screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" })).getByRole(
       "row",
     );
-    expect(plain(row.textContent)).toBe("Heizmatte Lampe · Produkt-ID GL-1 · Preis 49,90 €");
+    expect(plain(row.textContent)).toBe("Heizmatte Lampe · 49,90 € · Produkt-ID GL-1");
   });
 
   it("US-EQU-08 open and discarded rows show no purchase date", async () => {
@@ -491,9 +523,9 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     const list = screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" });
     expectWholeParts(within(list).getByRole("row"), [
       "Lampe ·",
-      "Produkt-ID GL-1 ·",
-      "Preis 49,90 € ·",
-      "gekauft am 03.10.2026",
+      "49,90 € ·",
+      "gekauft am 03.10.2026 ·",
+      "Produkt-ID GL-1",
     ]);
   });
 });

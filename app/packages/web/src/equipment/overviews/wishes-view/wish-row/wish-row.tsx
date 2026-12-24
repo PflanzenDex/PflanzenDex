@@ -21,8 +21,7 @@ const t = texts(table);
 /** The sheet of an open equipment wish (`?sheet=equipment-wish-<id>`, issue 1943). */
 export const wishLayerId = (id: string): string => `equipment-wish-${id}`;
 
-const price = (w: EquipmentWishRow) =>
-  w.priceEur === null ? t("wishes.unknown") : `${w.priceEur.toFixed(2).replace(".", ",")} €`;
+const amount = (priceEur: number): string => `${priceEur.toFixed(2).replace(".", ",")} €`;
 
 /** "gekauft vor 3 Tagen" or "gekauft am 03.10.2026" under "Gekauft"; no date is stored, so none is shown (P-08, US-EQU-08). */
 const boughtOn = (w: EquipmentWishRow): string[] =>
@@ -34,13 +33,26 @@ const boughtOn = (w: EquipmentWishRow): string[] =>
       ]
     : [];
 
-/** The type, the product id and the price of a wish; an unknown value says so (P-08). */
-const about = (w: EquipmentWishRow): string =>
+/** All facts of an open wish, as its sheet says them; an unknown value says so (P-08). */
+const facts = (w: EquipmentWishRow): string =>
   [
     TYPE_LABELS[w.equipmentType],
     t("wishes.productId", { productId: w.productId ?? t("wishes.unknown") }),
-    t("wishes.price", { price: price(w) }),
+    t("wishes.price", { price: w.priceEur === null ? t("wishes.unknown") : amount(w.priceEur) }),
+  ].join(" · ");
+
+/** The meta line of a row (issue 1943): the type and a known price; an unknown price is left out, the sheet says it. */
+const inRow = (w: EquipmentWishRow): string[] => [
+  TYPE_LABELS[w.equipmentType],
+  ...(w.priceEur === null ? [] : [amount(w.priceEur)]),
+];
+
+/** A bought or discarded wish opens no sheet, so its row also carries the date and a known product id (P-10). */
+const closedMeta = (w: EquipmentWishRow): string =>
+  [
+    ...inRow(w),
     ...boughtOn(w),
+    ...(w.productId === null ? [] : [t("wishes.productId", { productId: w.productId })]),
   ].join(" · ");
 
 /** The sheet of an open wish: what it says, and "Verwerfen", which asks nothing and can be undone (SG-FEED-03, Q-28). */
@@ -50,7 +62,7 @@ function WishSheet(props: { wish: EquipmentWishRow; busy: boolean; onDiscard: ()
     <LayerSheet id={wishLayerId(w.id)} title={w.name}>
       <Stack>
         {/* The type, the product id and the price break between them and not inside one (SG-TYPE-05, issue 2675). */}
-        <p className="m-0 text-sm text-muted-foreground">{metaParts(about(w))}</p>
+        <p className="m-0 text-sm text-muted-foreground">{metaParts(facts(w))}</p>
         <Button
           size="touch"
           variant="destructive-plain"
@@ -129,7 +141,7 @@ function OpenWish(props: { wish: EquipmentWishRow; actions: WishActions }) {
         <ObjectRow
           id={layerOpenerId(wishLayerId(w.id))}
           title={w.name}
-          meta={about(w)}
+          meta={inRow(w).join(" · ")}
           haspopup="dialog"
           expanded={layer.open}
           onClick={(event) => layer.openLayer(event.currentTarget)}
@@ -158,5 +170,5 @@ function OpenWish(props: { wish: EquipmentWishRow; actions: WishActions }) {
 export function WishRow(props: { wish: EquipmentWishRow; actions?: WishActions | undefined }) {
   const { wish: w, actions } = props;
   if (actions) return <OpenWish wish={w} actions={actions} />;
-  return <ObjectRow title={w.name} meta={about(w)} />;
+  return <ObjectRow title={w.name} meta={closedMeta(w)} />;
 }
