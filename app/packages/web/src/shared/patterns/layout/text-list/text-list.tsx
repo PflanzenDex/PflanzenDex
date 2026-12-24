@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 
 // The markers of the two kinds; the indent keeps them inside the box.
 const KINDS = {
@@ -13,5 +14,7 @@ const KINDS = {
  */
 export function TextList(props: { kind: keyof typeof KINDS; children: ReactNode }) {
   const { element: List, marker } = KINDS[props.kind];
-  return <List className={`m-0 flex min-w-0 flex-col gap-1 pl-5 ${marker}`}>{props.children}</List>;
+  return (
+    <List className={cn("m-0 flex min-w-0 flex-col gap-1 pl-5", marker)}>{props.children}</List>
+  );
 }
