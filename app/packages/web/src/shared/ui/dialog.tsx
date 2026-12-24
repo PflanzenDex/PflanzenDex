@@ -84,8 +84,11 @@ function DialogCorner(props: { closeLabel: string }) {
  * Modal dialog (US-QS-07, DS-23, DS-40): focus trap, Esc closes, focus returns to the trigger (Radix). The title stays, and
  * what the dialog holds is its scroll region when it is longer than the dialog (US-QS-15, DS-61); the top bar of a form (`bar`,
  * US-QS-32) stays above it. The margin and the padding
- * of the region are 1 rem and cancel each other: the region reaches into the padding of the dialog, so the focus ring of a
- * control at its edge is not clipped, and the layer inside it (`LayerBody`, the same 1 rem) adds no sideways scroll.
+ * of the region cancel each other: the region reaches into the padding of the dialog, so the focus ring of a control at its
+ * edge is not clipped, and the layer inside it (`LayerBody`, the same 1 rem at the sides) adds no sideways scroll. At the
+ * sides and the bottom they are 1 rem. At the top they are 0.5 rem, so what scrolls is clipped with a gap below the title or
+ * the description instead of at it (US-QS-27, issue 2995); the region of `LayerBody` takes the same 0.5 rem here, so that it
+ * starts where this one does and its focus ring stays whole.
  */
 const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
   (
@@ -130,7 +133,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           <div
             ref={setRegion}
             data-scroll-region=""
-            className="-m-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="-mx-4 -mb-4 -mt-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-4 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_[data-layer-body]>[data-scroll-region]]:-mt-2 [&_[data-layer-body]>[data-scroll-region]]:pt-2"
           >
             <LayerScope.Provider value>{children}</LayerScope.Provider>
           </div>
