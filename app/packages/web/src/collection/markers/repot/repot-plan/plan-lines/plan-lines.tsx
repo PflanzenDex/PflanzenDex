@@ -5,48 +5,55 @@ import {
   type RepotHint,
   type RepotPlan,
 } from "@pflanzendex/core";
-import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
-import { signLabel } from "../observations/observations";
 import { nameHasSize, potSizeText } from "../pot-text";
 import table from "../../repot.de.json";
 
 const t = texts(table);
 
-/** The hints of the plan, or "Gerade kein Grund zum Umtopfen." (P-09); the season advice follows the hints. */
+/** The time hint of the plan, the one hint that is no sign. */
+type IntervalHint = Extract<RepotHint, { reason: "interval" }>;
+
+/**
+ * The time hint of the plan and the season advice, or "Gerade kein Grund zum Umtopfen." while there is no reason at all (P-09).
+ * The ticked signs are reasons too, and they stand once, in their own group below (`SignsGroup`, issue 1967, F-0196).
+ */
 export function HintList(props: {
   hints: readonly RepotHint[];
   season: RepotPlan["seasonAdvice"];
 }) {
   if (props.hints.length === 0) return <Quiet>{t("plan.none")}</Quiet>;
+  const interval = props.hints.filter((hint): hint is IntervalHint => hint.reason === "interval");
+  const season = seasonText(props.season);
+  if (interval.length === 0 && season === null) return null;
   return (
     <TextPair>
-      <Stack as="ul" dense label={t("plan.hints")}>
-        {props.hints.map((hint) => (
-          <li key={hint.reason}>
-            <TextPair>
-              <HintText hint={hint} />
-            </TextPair>
-          </li>
-        ))}
-      </Stack>
-      {props.season === "spring" ? <p>{t("season.spring")}</p> : null}
-      {props.season === "phase_unknown" ? <p>{t("season.unknown")}</p> : null}
+      {interval.length > 0 ? (
+        <Stack as="ul" dense label={t("plan.hints")}>
+          {interval.map((hint) => (
+            <li key={hint.reason}>
+              <TextPair>
+                <HintText hint={hint} />
+              </TextPair>
+            </li>
+          ))}
+        </Stack>
+      ) : null}
+      {season === null ? null : <p>{season}</p>}
     </TextPair>
   );
 }
 
-/** One hint: the time hint names how long ago and its source; an observation names itself and its day (P-08). */
-function HintText({ hint }: { hint: RepotHint }) {
-  if (hint.reason !== "interval")
-    return (
-      <span>
-        {t("hint.sign", { label: signLabel(hint.reason), date: dateText(hint.tickedOn) })}
-      </span>
-    );
+function seasonText(season: RepotPlan["seasonAdvice"]): string | null {
+  if (season === "spring") return t("season.spring");
+  return season === "phase_unknown" ? t("season.unknown") : null;
+}
+
+/** The time hint names how long ago and its source (P-08). */
+function HintText({ hint }: { hint: IntervalHint }) {
   return (
     <>
       <span>
@@ -75,13 +82,4 @@ export function CurrentPot(props: { pot: PlanPot | null }) {
         : t("pot.current", { name: pot.name, size: potSizeText(pot) })}
     </p>
   );
-}
-
-/**
- * "Beobachtungen: keine" where none is ticked. Ticked ones are the hints above with their day, so no joined line repeats them
- * (issue 1967, F-0196, Q14: each fact once per view).
- */
-export function SignsNone(props: { hints: readonly RepotHint[] }) {
-  if (props.hints.some((h) => h.reason !== "interval")) return null;
-  return <p>{t("plan.signsNone")}</p>;
 }

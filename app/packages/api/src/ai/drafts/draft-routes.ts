@@ -4,6 +4,7 @@ import {
   aiDrafts,
   aiLog,
   type AiLogStore,
+  type CollectionReadSource,
   type DraftStore,
   type DraftTypes,
 } from "@pflanzendex/core";
@@ -20,7 +21,13 @@ import { body, write, type AuthEnv } from "../../kernel";
  */
 export function draftRoutes(
   pool: Pool,
-  stores: { drafts: DraftStore; types: DraftTypes; log: AiLogStore },
+  stores: {
+    drafts: DraftStore;
+    types: DraftTypes;
+    log: AiLogStore;
+    /** The account's plants, for the plant name of a marker draft in the inbox (issue 3208). */
+    plants: Pick<CollectionReadSource, "specimens">;
+  },
   clock: () => Date,
 ): Hono<AuthEnv> {
   const { drafts, types, log } = stores;
@@ -29,7 +36,9 @@ export function draftRoutes(
   const routes = new Hono<AuthEnv>();
   routes.get("/ai/log", async (c) => c.json({ log: await aiLog({ log }, c.get("account").id) }));
   routes.get("/ai/drafts", async (c) =>
-    c.json({ drafts: await aiDrafts(deps, c.get("account").id, clock()) }),
+    c.json({
+      drafts: await aiDrafts({ ...deps, plants: stores.plants }, c.get("account").id, clock()),
+    }),
   );
   routes.post("/ai/drafts/:id/adopt", async (c) =>
     write(c, writes, aiAdoptDraft(deps, clock), {

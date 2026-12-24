@@ -18,6 +18,8 @@ export const SPECIMEN_WRITES = [
 ] as const;
 export type SpecimenWrite = (typeof SPECIMEN_WRITES)[number];
 
+/** The write whose draft the inbox names by its plant (US-KI-09, issue 3208). */
+export const MARKER_WRITE = "set_specimen_marker" as const;
 /** The two writes with their own before/after and data rules (US-KI-14, US-WAC-01, US-MON-05): named once, compared by name. */
 export const MEASUREMENT_WRITE = "record_measurement" as const;
 export const WATERING_WRITE = "record_watering" as const;

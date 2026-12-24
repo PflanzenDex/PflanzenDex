@@ -24,20 +24,14 @@ import type {
   NameField,
   Species,
   SpeciesCreation,
+  SpeciesFacts,
   SpeciesHit,
   SpeciesName,
   SpeciesSearch,
   SpeciesSearchOptions,
   SpeciesValues,
 } from "@pflanzendex/core";
-export interface SpeciesFacts {
-  readonly speciesId: string;
-  readonly latinName: string;
-  readonly germanName: string | null;
-  readonly difficulty: number | null;
-  readonly lightZone: number | null;
-}
-export type { Species, SpeciesCreation, SpeciesName, SpeciesValues };
+export type { Species, SpeciesCreation, SpeciesFacts, SpeciesName, SpeciesValues };
 
 const BY_IDS = `select ${SELECTION} from species a where a.id = any($1::uuid[]) and ${VISIBLE}`;
 

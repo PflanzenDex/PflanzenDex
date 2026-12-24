@@ -79,7 +79,7 @@ afterEach(() => {
 });
 
 describe("US-WAC-07 the new-leaf log of a plant", () => {
-  it('US-WAC-07 one tap on "Neues Blatt" records a leaf of today without a size, and the list shows it', async () => {
+  it('US-WAC-07 one tap on "Blatt festhalten" records a leaf of today without a size, and the list shows it', async () => {
     let leaves: LeafRow[] = [];
     const posts = server({
       "GET /specimens/e1/leaves": () => json(200, view(leaves)),
@@ -91,7 +91,7 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     const user = userEvent.setup();
     show();
     expect(await screen.findByText("Noch kein Blatt erfasst.")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Neues Blatt" }));
+    await user.click(screen.getByRole("button", { name: "Blatt festhalten" }));
     expect(await screen.findByText("1 Blatt")).toBeTruthy();
     expect(posts).toHaveLength(1);
     expect(posts[0]).toMatchObject({ method: "POST", path: "/specimens/e1/leaves" });
@@ -99,7 +99,7 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     expect(posts[0]?.body).toHaveProperty("timeZone");
   });
 
-  it("US-QS-32 · SG-STATE-01 · issue 2233 an empty log is one line: Neues Blatt and Mit Details above are its steps", async () => {
+  it("US-QS-32 · SG-STATE-01 · issue 2233 an empty log is one line: Blatt festhalten and Mit Details above are its steps", async () => {
     server({ "GET /specimens/e1/leaves": () => json(200, view([])) });
     const user = userEvent.setup();
     show();
@@ -148,16 +148,16 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
   it("US-WAC-07 the two buttons of the log share one row of two equal columns, so they do not wrap on a phone", async () => {
     server({ "GET /specimens/e1/leaves": () => json(200, view([])) });
     show();
-    const quick = await screen.findByRole("button", { name: "Neues Blatt" });
+    const quick = await screen.findByRole("button", { name: "Blatt festhalten" });
     const details = screen.getByRole("button", { name: "Mit Details" });
     expect(quick.parentElement).toBe(details.parentElement);
     expect(quick.parentElement?.className).toContain("grid-cols-2");
   });
 
-  it("US-QS-15 · US-QS-32 · SG-BTN-02 'Neues Blatt' is tinted, 'Mit Details' beside it is plain: the plant layer keeps its one filled action elsewhere", async () => {
+  it("US-QS-15 · US-QS-32 · SG-BTN-02 'Blatt festhalten' is tinted, 'Mit Details' beside it is plain: the plant layer keeps its one filled action elsewhere", async () => {
     server({ "GET /specimens/e1/leaves": () => json(200, view([])) });
     const { container } = show();
-    const quick = await screen.findByRole("button", { name: "Neues Blatt" });
+    const quick = await screen.findByRole("button", { name: "Blatt festhalten" });
     const details = screen.getByRole("button", { name: "Mit Details" });
     expect(isTinted(quick)).toBe(true);
     expect(isFilled(details)).toBe(false);
@@ -294,20 +294,20 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     const posts = server({ "GET /specimens/e1/leaves": () => json(200, view([leaf(9)])) });
     show(false);
     expect(await screen.findByText("1 Blatt")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Neues Blatt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Blatt festhalten" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Mit Details" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Blatt entfernen/ })).toBeNull();
     expect(posts).toHaveLength(0);
   });
 
-  it('US-WAC-07 the "Neues Blatt" button is reachable and usable with the keyboard', async () => {
+  it('US-WAC-07 the "Blatt festhalten" button is reachable and usable with the keyboard', async () => {
     const posts = server({
       "GET /specimens/e1/leaves": () => json(200, view([])),
       "POST /specimens/e1/leaves": () => json(201, leaf(3)),
     });
     const user = userEvent.setup();
     show();
-    const button = await screen.findByRole("button", { name: "Neues Blatt" });
+    const button = await screen.findByRole("button", { name: "Blatt festhalten" });
     expect(button.tabIndex).toBeGreaterThanOrEqual(0);
     button.focus();
     expect(document.activeElement).toBe(button);
@@ -553,7 +553,7 @@ describe("US-QS-03 · P-10 a key conflict of a new leaf can be dismissed", () =>
     });
     const user = userEvent.setup();
     show();
-    const newLeaf = await screen.findByRole("button", { name: "Neues Blatt" });
+    const newLeaf = await screen.findByRole("button", { name: "Blatt festhalten" });
     await user.click(newLeaf);
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Deine erste Eingabe ist gesichert.");

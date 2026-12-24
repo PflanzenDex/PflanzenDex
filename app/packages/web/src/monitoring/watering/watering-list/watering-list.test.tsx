@@ -184,7 +184,7 @@ describe("US-MON-05 WL-2 the groups of the page Gießen", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fakeServer([overdue, today]);
     show();
-    fireEvent.click(await button("Gießen bei Aloe"));
+    fireEvent.click(await button("Gießen eintragen bei Aloe"));
     await button("Rückgängig: Gießen bei Aloe");
     expect(announced()).toBe("Aloe als gegossen eingetragen.");
     act(() => vi.advanceTimersByTime(8000));
@@ -208,7 +208,14 @@ describe("US-MON-05 WL-3 the row of a plant", () => {
     show();
     expect(await screen.findByText("Monty")).toBeTruthy();
     expect(plain(rowOf("Monty"))).toContain("Monstera · Zuletzt vor 16 Tagen · alle 14 Tage");
-    expect(screen.getByRole("button", { name: "Gießen bei Monty" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Gießen eintragen bei Monty" })).toBeTruthy();
+  });
+
+  it("US-MON-05 WL-3 issue 1873 the row button reads 'Gießen eintragen' and its name starts with that text", async () => {
+    fakeServer([overdue]);
+    show();
+    const water = await screen.findByRole("button", { name: "Gießen eintragen bei Ficus" });
+    expect(water.textContent).toBe("Gießen eintragen");
   });
 
   it("US-MON-05 WL-3 SG-PHOTO-02 a plant without a photo has the drawn placeholder as its thumbnail", async () => {
@@ -238,7 +245,7 @@ describe("US-MON-05 WL-4 one plant", () => {
     const posts = fakeServer([overdue, today]);
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     const undo = await button("Rückgängig: Gießen bei Ficus");
     expect(posts).toHaveLength(1);
     expect(posts[0]?.specimenIds).toEqual(["s1"]);
@@ -252,7 +259,7 @@ describe("US-MON-05 WL-4 one plant", () => {
     fakeServer([overdue, today]);
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     await button("Rückgängig: Gießen bei Ficus");
     const items = screen.getAllByRole("row").map((li) => li.textContent);
     expect(items[0]).toContain("Ficus");
@@ -263,7 +270,7 @@ describe("US-MON-05 WL-4 one plant", () => {
     fakeServer([overdue, today]);
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     const undo = await button("Rückgängig: Gießen bei Ficus");
     expect(document.activeElement).toBe(undo);
   });
@@ -272,7 +279,7 @@ describe("US-MON-05 WL-4 one plant", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fakeServer([overdue, today]);
     show();
-    fireEvent.click(await button("Gießen bei Ficus"));
+    fireEvent.click(await button("Gießen eintragen bei Ficus"));
     await button("Rückgängig: Gießen bei Ficus");
     act(() => vi.advanceTimersByTime(8000));
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
@@ -334,9 +341,9 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     const posts = fakeServer([overdue, today]);
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     await user.click(await button("Rückgängig: Gießen bei Ficus"));
-    await button("Gießen bei Ficus");
+    await button("Gießen eintragen bei Ficus");
     expect(posts.undos).toEqual([
       { specimenIds: ["s1"], date: "2026-10-10", timeZone: expect.any(String) },
     ]);
@@ -362,9 +369,9 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     fakeServer([overdue, today]);
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     await user.click(await button("Rückgängig: Gießen bei Ficus"));
-    const again = await button("Gießen bei Ficus");
+    const again = await button("Gießen eintragen bei Ficus");
     await vi.waitFor(() => expect(document.activeElement).toBe(again));
   });
 
@@ -388,16 +395,18 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     );
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     await user.click(await button("Rückgängig: Gießen bei Ficus"));
     await vi.waitFor(() => expect(undone).toBe(true));
     // The list still shows the watered plant under Später: no row to focus yet.
     expect(document.activeElement).not.toBe(
-      screen.getByRole("button", { name: "Gießen bei Ficus" }),
+      screen.getByRole("button", { name: "Gießen eintragen bei Ficus" }),
     );
     open();
     await vi.waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Gießen bei Ficus" })),
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Gießen eintragen bei Ficus" }),
+      ),
     );
   });
 
@@ -425,7 +434,7 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     fakeServer([overdue, today], { created: 0 });
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     await vi.waitFor(() => expect(announced()).toBe("Als gegossen eingetragen."));
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
   });
@@ -434,7 +443,7 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     fakeServer([overdue, today], { removed: 0 });
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     await user.click(await button("Rückgängig: Gießen bei Ficus"));
     await vi.waitFor(() =>
       expect(announced()).toBe("Nichts mehr rückgängig zu machen – der Eintrag ist schon weg."),
@@ -457,7 +466,7 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     );
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     await user.click(await button("Rückgängig: Gießen bei Ficus"));
     expect((await screen.findByRole("alert")).textContent).toBe("Diese Pflanze gibt es nicht.");
     expect(screen.getByRole("button", { name: "Rückgängig: Gießen bei Ficus" })).toBeTruthy();
@@ -476,7 +485,7 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     );
     const user = userEvent.setup();
     show();
-    await user.click(await button("Gießen bei Ficus"));
+    await user.click(await button("Gießen eintragen bei Ficus"));
     expect((await screen.findByRole("alert")).textContent).toBe("Diese Pflanze gibt es nicht.");
     expect(screen.getByText("Ficus")).toBeTruthy();
   });

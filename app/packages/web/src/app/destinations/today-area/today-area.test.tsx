@@ -689,7 +689,7 @@ describe("US-QS-26 Heute narrowed to the watering tasks by its address", () => {
   it("US-QS-26 · US-MON-05 WL-3 each watering row keeps its one button: it writes the watering on the row of the filtered list", async () => {
     fakeServer({ due: DUE });
     show("/today?tasks=watering");
-    expect(await screen.findByRole("button", { name: "Gießen bei Ficus" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Gießen eintragen bei Ficus" })).toBeTruthy();
   });
 
   it('US-QS-26 the button "Alle Aufgaben zeigen" clears the filter: the address loses it and the whole day with its tiles shows again', async () => {
@@ -850,9 +850,9 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     const layer = await page("Gießen");
     const names = (await within(layer).findAllByText(/^Gieß \d+$/)).map((el) => el.textContent);
     expect(names).toEqual(Array.from({ length: 10 }, (_, i) => `Gieß ${i + 1}`));
-    expect(within(layer).getAllByRole("button", { name: /^Gießen bei Gieß \d+$/ })).toHaveLength(
-      10,
-    );
+    expect(
+      within(layer).getAllByRole("button", { name: /^Gießen eintragen bei Gieß \d+$/ }),
+    ).toHaveLength(10);
     expect(within(layer).queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(positionsBehind(layer)).toEqual([]);
@@ -1276,7 +1276,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     const user = userEvent.setup();
     show("/today/watering");
     expect(await screen.findByText(/Läuse/)).toBeTruthy();
-    const watering = await screen.findByRole("button", { name: "Gießen bei Ficus" });
+    const watering = await screen.findByRole("button", { name: "Gießen eintragen bei Ficus" });
     const todayBefore = requestsTo("/today");
     const dueBefore = requestsTo("/watering/plan");
     await user.click(watering);
@@ -1299,7 +1299,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     const posts = fakeServer({ due: DUE, items: [todayItem] });
     const user = userEvent.setup();
     show("/today/watering");
-    const watering = await screen.findByRole("button", { name: "Gießen bei Ficus" });
+    const watering = await screen.findByRole("button", { name: "Gießen eintragen bei Ficus" });
     const countBefore = requestsTo("/watering/due");
     await user.click(watering);
     await waitFor(() => expect(posts).toContain("/watering"));

@@ -104,7 +104,8 @@ export const aiGetSpecies = (deps: ReadDependencies, call: ReadCall) =>
       if (!id.ok) return id;
       const species = await deps.source.species(call.userId, id.value);
       if (!species) return failed(appError("species.not_found", { data: { nearest: [] } }));
-      return ok({ species, dataFields: SPECIES_DATA.map((f) => `species.${f}`) });
+      const data = [...SPECIES_DATA, "familyGerman"];
+      return ok({ species, dataFields: data.map((f) => `species.${f}`) });
     },
     effect: () => "one species",
   });

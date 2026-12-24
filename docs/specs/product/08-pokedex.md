@@ -117,6 +117,7 @@ Acceptance criteria:
 - Given a species that I have not caught and do not wish for, when its page is reached from the catalog, then it offers "Wunsch erfassen" (tinted) with "Pflanze anlegen" plain beside it; a wished one offers "Pflanze anlegen", a caught one "Weitere Pflanze anlegen" (Q-143, issue 1873).
 - Given an old link to the sheet of a species (`?sheet=species-<name>`), when I open it, then I land on the species page; for a name I have not caught, the list says that there is no such view.
 - Back and the back control lead to the list as it was, with the order, the filter and the search (issue 1984).
+- Given a family with a German name, when a view names it ("Herkunft", the headings of the order "Familie", milestones, suggestion reasons, cards and search hits), then it shows the German name, else the scientific one; where both show, the scientific name stands in italics on the line below, never in brackets (issue 1985, F-0222). The headings of the order "Familie" stand in the order of the shown names.
 - For Missing: actions "to the wishlist" (US-WUN, `Source: Pokédex`; counts as yes for Discover, US-ENT-05) and, if a friend has it, "Friend has it" (US-SOZ-07).
 
 Status 🟨: the species page is implemented with the facts of the catalog, the group of the catch, cultivar chips, the source lines and the actions above. Missing: the larger image and the full short text (taxonomy build, US-POK-03), the Missing cards and their two actions (no species list of the tree, no wishlist US-WUN, no friends US-SOZ).

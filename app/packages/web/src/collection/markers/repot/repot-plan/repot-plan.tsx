@@ -12,9 +12,9 @@ import { useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { LoadingNote, ErrorNotice } from "../../../specimens/cards/parts/parts";
 import { loadRepotPlan, REPOT_PLAN_KEY, type RepotPlanView } from "../repot-api";
-import { SignsOpener } from "./signs-opener/signs-opener";
+import { SignsGroup } from "./signs-group/signs-group";
 import { FreePots } from "./free-pots/free-pots";
-import { CurrentPot, HintList, SignsNone } from "./plan-lines/plan-lines";
+import { CurrentPot, HintList } from "./plan-lines/plan-lines";
 import table from "../repot.de.json";
 
 const t = texts(table);
@@ -61,7 +61,7 @@ function Anchored(props: { id: string | undefined; children: React.ReactNode }) 
   );
 }
 
-/** The lines of the plan: the last repot and the pot, the hints, the observations and the two actions in one row. */
+/** The lines of the plan: the last repot and the pot, the time hint, the action "Umtopfen eintragen" and the group of the signs. */
 function PlanLines(props: { view: RepotPlanView; onRepot: () => void }) {
   const { view } = props;
   return (
@@ -76,22 +76,21 @@ function PlanLines(props: { view: RepotPlanView; onRepot: () => void }) {
           <CurrentPot pot={view.currentPot} />
         </div>
         <HintList hints={view.hints} season={view.seasonAdvice} />
-        <SignsNone hints={view.hints} />
         <ControlRow>
           <Button type="button" variant="tinted" onClick={props.onRepot}>
             {t("plan.repot")}
           </Button>
         </ControlRow>
-        <SignsOpener>{t("plan.signsOpen")}</SignsOpener>
+        <SignsGroup hints={view.hints} />
       </Stack>
     </div>
   );
 }
 
 /**
- * The section "Umtopfen" of the tab Pflege (US-BES-19, FR-BES-27): the last repot, the current pot, the repot hints with their
- * reason, source and the observations ticked, the season and the two actions in one row; the free pots follow as a section of
- * their own (`FreePots`). Each fact stands once (issue 1967, Q14): the ticked observations are the hints with their day. The
+ * The section "Umtopfen" of the tab Pflege (US-BES-19, FR-BES-27): the last repot, the current pot, the time hint with its
+ * source, the season, the action "Umtopfen eintragen" and the group "Beobachtungen"; the free pots follow as a section of
+ * their own (`FreePots`). Each fact stands once (issue 1967, Q14): a ticked observation is one row of that group. The
  * observations are ticked on their own page (`?page=signs`), so the section stays short on a phone (issue 1328). Its label is the
  * heading of the section of a scrolling tab, no second segmented control (issue 1968, Q11).
  */

@@ -7,7 +7,7 @@ import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE, COLLECTION_DEVICES_PATH } from "./device-address";
 import { COLLECTION_PROFILE_BASE, PROFILE_BASE } from "./species-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
-import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS } from "./plant-address";
+import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS, PHASES_ADDRESS } from "./plant-address";
 import { READ_PAGE_TITLES } from "./read-address";
 import { todaySectionOf } from "./today-sections";
 import table from "./nav-list/nav-list.de.json";
@@ -45,8 +45,10 @@ export {
 export { READ_PAGE_PATHS, legacyReadAddress, readPageOf, type ReadPage } from "./read-address";
 export {
   COLLECTION_PLANT_BASE,
+  GROUP_PARAM,
   MANAGE_ADDRESS,
   MANAGE_PARAM,
+  PHASES_ADDRESS,
   PLANTS_MODE_ADDRESS,
   PLANT_LOCATION_TAB,
   PLANT_SUBPAGE_PARAM,
@@ -103,6 +105,10 @@ export const ADD_PLANT_ADDRESS = `${PATHS.collection}?view=plants&sheet=${NEW_PL
 export const ADD_PLANT_PATH = `${PATHS.collection}/new`;
 /** The print of the QR pot labels of the plants (US-BES-17); a sub-page of the Sammlung, shown only while "pot_labels" is on. */
 export const LABELS_PATH = `${PATHS.collection}/labels`;
+/** `plant=<id>`: the plant that is already picked on the print page (owner answer Q-133). */
+export const LABELS_PLANT_PARAM = "plant";
+export const labelsAddress = (plantId: string): string =>
+  `${LABELS_PATH}?${LABELS_PLANT_PARAM}=${encodeURIComponent(plantId)}`;
 export const IMPORT_PATH = `${PATHS.collection}/import`;
 /** The page of the milestones, below the species of the Sammlung (US-POK-11, Q-96). */
 export const MILESTONES_PATH = `${PATHS.collection}/milestones`;
@@ -145,10 +151,6 @@ export const LEGACY_SETTINGS_PATH = "/settings";
 export const LEGACY_CARE_PHASES_PATH = "/care-phases";
 export const LEGACY_CARE_PROFILE_PATH = "/care-profile";
 export const LEGACY_LIGHT_PATH = "/light";
-/** The query parameter that groups the plants of the Sammlung. */
-export const GROUP_PARAM = "group";
-/** The plants grouped by care phase, with "Umstellen" (US-PHA-01, US-PHA-03). */
-export const PHASES_ADDRESS = `${PATHS.collection}?view=plants&${GROUP_PARAM}=phase`;
 /** The address a link inside the app opens for a view: the three merged views lead to their place in the Sammlung. */
 export const viewAddress = (v: LinkTarget): string =>
   v === "species"

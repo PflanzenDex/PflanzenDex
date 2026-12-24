@@ -10,8 +10,8 @@ import { PlantOverview } from "../../plants-screen/plant-layers/plant-layer/plan
 import { loadAllCardsOf, loadCard, loadCardPage, loadCardSummary } from "./cards-api";
 import { answerCardRead } from "../tests/cards-fake";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
-import { expectWholeParts } from "@/shared/testing/meta-parts";
-import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { factRows } from "@/shared/testing/fact-rows";
+import { plain } from "@/shared/testing/plain-text";
 import { Measurement, Treatment } from "./specimen-card/specimen-card";
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
@@ -55,6 +55,14 @@ function CardList({ cards }: { cards: SpecimenCard[] }) {
   );
 }
 const html = (cards: SpecimenCard[]) => renderToString(<CardList cards={cards} />);
+/** The label and value rows of one card, as the group of "Überblick" shows them. */
+const rows = (extra: Partial<SpecimenCard> = {}) => {
+  const view = rtl(<CardList cards={[card(extra)]} />);
+  const found = factRows(view.container);
+  view.unmount();
+  return found;
+};
+const labels = (extra: Partial<SpecimenCard> = {}) => rows(extra).map(([label]) => label);
 
 // The card reads answered from `cards` as the API answers them (pages, summary, one card), the calls kept for the checks.
 const fakeCardsFetch = (cards: SpecimenCard[]) =>
@@ -148,40 +156,39 @@ describe("US-BES-06 client of the cards API", () => {
 
 describe("US-SOZ-13 card: from whom a specimen was received", () => {
   it("shows from whom and when for a received specimen", () => {
-    const h = html([card({ provenance: { from: "Ben", date: "2026-10-10T10:00:00.000Z" } })]);
-    expect(h).toContain("Erhalten von Ben am 10.10.2026");
+    const found = rows({ provenance: { from: "Ben", date: "2026-10-10T10:00:00.000Z" } });
+    expect(found).toContainEqual(["Erhalten von", "Ben am 10.10.2026"]);
   });
 
   it("a giver without a display name is called 'einem Freund', nothing is made up (P-08)", () => {
-    const h = html([card({ provenance: { from: null, date: "2026-10-10T10:00:00.000Z" } })]);
-    expect(h).toContain("Erhalten von einem Freund am 10.10.2026");
+    const found = rows({ provenance: { from: null, date: "2026-10-10T10:00:00.000Z" } });
+    expect(found).toContainEqual(["Erhalten von", "einem Freund am 10.10.2026"]);
   });
 
-  it("an own specimen has no such line", () => {
-    expect(html([card()])).not.toContain("Erhalten von");
+  it("an own specimen has no such row", () => {
+    expect(labels()).not.toContain("Erhalten von");
   });
 });
 
 describe("US-BES-06 Karte: Inhalt", () => {
-  it("US-QS-32 · #1967 F-0196 · Q14 a plant under the name of its species shows no line 'Art'", () => {
-    const h = html([card()]);
-    expect(h).not.toContain("Art:");
-    expect(h).toContain("Status: Pflanze");
+  it("US-QS-32 · #1967 F-0196 · Q14 a plant under the name of its species has no row 'Art'", () => {
+    expect(labels()).not.toContain("Art");
+    expect(rows()).toContainEqual(["Status", "Pflanze"]);
   });
 
   it("shows name, species, light zone, status and location", () => {
-    const h = html([card({ name: "Fensterblatt", speciesName: "Bogenhanf" })]);
-    expect(h).toContain("Art: Bogenhanf");
+    const extra = { name: "Fensterblatt", speciesName: "Bogenhanf" };
+    expect(rows(extra)).toContainEqual(["Art", "Bogenhanf"]);
+    expect(rows(extra)).toContainEqual(["Status", "Pflanze"]);
+    const h = html([card(extra)]);
     expect(h).toContain("Lichtzone: Zone 3 (vom Standort)");
-    expect(h).toContain("Status: Pflanze");
     expect(h).toContain("Standort: Regal Süd");
   });
 
   it('missing values are called "unknown", nothing is invented (P-08)', () => {
-    const h = html([
-      card({ speciesName: null, location: null, lightZone: null, lightZoneSource: null }),
-    ]);
-    expect(h).toContain("Art: unbekannt");
+    const extra = { speciesName: null, location: null, lightZone: null, lightZoneSource: null };
+    expect(rows(extra)).toContainEqual(["Art", "unbekannt"]);
+    const h = html([card(extra)]);
     expect(h).toContain("Lichtzone: unbekannt");
     expect(h).toContain("Standort: unbekannt");
   });
@@ -195,8 +202,8 @@ describe("US-BES-06 Karte: Inhalt", () => {
   });
 
   it("shows the levels of the status in words", () => {
-    expect(html([card({ status: "cutting" })])).toContain("Status: Steckling");
-    expect(html([card({ status: "archived" })])).toContain("Status: Archiviert");
+    expect(rows({ status: "cutting" })).toContainEqual(["Status", "Steckling"]);
+    expect(rows({ status: "archived" })).toContainEqual(["Status", "Archiviert"]);
   });
 
   it("without a photo a placeholder with text is shown, not just an image", () => {
@@ -352,8 +359,8 @@ describe("US-BES-06 Karte: offene Behandlung", () => {
     dueDate: { kind, days, text },
   });
 
-  it('without open treatment: "Keine offene Behandlung."', () => {
-    expect(html([card()])).toContain("Keine offene Behandlung.");
+  it('US-QS-23 · #2200 without open treatment the row "Behandlung" says "keine offene"', () => {
+    expect(rows()).toContainEqual(["Behandlung", "keine offene"]);
   });
 
   it("shows reason and due date, overdue items are highlighted", () => {
@@ -375,9 +382,8 @@ describe("US-BES-06 Karte: offene Behandlung", () => {
   });
 });
 
-describe("US-QS-15 SG-TYPE-05 the lines of a specimen card break only between their parts (issue 2675)", () => {
+describe("US-QS-23 · #2200 the measurement and the treatment join no facts with ' · '", () => {
   beforeEach(() => {
-    setViewportWidth(360);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
   });
@@ -391,42 +397,29 @@ describe("US-QS-15 SG-TYPE-05 the lines of a specimen card break only between th
     reason: "Neem spritzen",
     dueDate: { kind: "soon" as const, days: 2, text: "in 2 Tg." },
   };
+  const lines = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll("p"), (p) => plain(p.textContent));
 
-  it("US-QS-15 at 360 px the last measurement is two parts: the value, then the quality and the date", () => {
-    const { container } = rtl(<Measurement card={measured("healthy")} />);
-    expectWholeParts(
-      container,
-      ["Letzte Messung: 12,5 cm ·", "Gesund am 01.10.2026"],
-      "Letzte Messung: 12,5 cm · Gesund am 01.10.2026",
-    );
-    // The marked word stays one element inside its part (DS-38).
-    expect(
-      container.querySelector("[data-meta-part] > strong[data-quality='healthy']"),
-    ).toBeTruthy();
-  });
+  it.each([
+    ["healthy", "Gesund am 01.10.2026"],
+    ["etiolated", "Vergeilt/dünn am 01.10.2026"],
+  ] as const)(
+    "US-QS-23 · #2200 the last measurement is two lines: the value, then the quality (%s) and the date",
+    (quality, second) => {
+      const { container } = rtl(<Measurement card={measured(quality)} />);
+      expect(lines(container).slice(0, 2)).toEqual(["Letzte Messung: 12,5 cm", second]);
+      // The marked word stays one element (DS-38).
+      expect(container.querySelector(`strong[data-quality='${quality}']`)).toBeTruthy();
+      expect(container.textContent).not.toContain("·");
+    },
+  );
 
-  it("US-QS-15 the etiolated quality keeps its warning mark inside the second part", () => {
-    const { container } = rtl(<Measurement card={measured("etiolated")} />);
-    expectWholeParts(container, ["Letzte Messung: 12,5 cm ·", "Vergeilt/dünn am 01.10.2026"]);
-    expect(
-      container.querySelector("[data-meta-part] > strong[data-quality='etiolated']"),
-    ).toBeTruthy();
-  });
-
-  it("US-QS-15 the open treatment is two parts, and a third one for '+N weitere'", () => {
+  it("US-QS-23 · #2200 the open treatment is its reason and its due state, and '+N weitere' as a third part", () => {
     const one = rtl(<Treatment card={card({ treatment: due })} />);
-    expectWholeParts(
-      one.container,
-      ["Behandlung: Neem spritzen ·", "in 2 Tg."],
-      "Behandlung: Neem spritzen · in 2 Tg.",
-    );
+    expect(plain(one.container.textContent)).toBe("Neem spritzen in 2 Tg.");
     one.unmount();
     const more = rtl(<Treatment card={card({ treatment: due, moreTreatments: 2 })} />);
-    expectWholeParts(
-      more.container,
-      ["Behandlung: Neem spritzen ·", "in 2 Tg. ·", "+2 weitere"],
-      "Behandlung: Neem spritzen · in 2 Tg. · +2 weitere",
-    );
-    expect(more.container.querySelector("[data-due='soon']")).toBeTruthy();
+    expect(plain(more.container.textContent)).toBe("Neem spritzen in 2 Tg. +2 weitere");
+    expect(more.container.querySelector("[data-due='soon']")?.textContent).toBe("in 2 Tg.");
   });
 });

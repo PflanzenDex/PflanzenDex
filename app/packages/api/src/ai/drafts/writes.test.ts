@@ -638,6 +638,9 @@ describe("US-BES-03 removing a marker through the AI client (issue 2844)", () =>
     );
     expect(draft.body["mode"]).toBe("draft");
     expect((await specimen(subD, f.blue["id"]))["marker"]).toBe("blau");
+    // US-KI-09 issue 3208: the inbox names the plant the draft is about.
+    const inbox = await call(web(subD), "GET", "/ai/drafts");
+    expect(inbox.body["drafts"][0]["plantName"]).toBe((await specimen(subD, f.blue["id"]))["name"]);
     const path = `/ai/drafts/${draft.body["draft"]["id"]}/adopt`;
     expect((await call(web(subD), "POST", path, {})).status).toBe(200);
     expect((await specimen(subD, f.blue["id"]))["marker"]).toBeNull();

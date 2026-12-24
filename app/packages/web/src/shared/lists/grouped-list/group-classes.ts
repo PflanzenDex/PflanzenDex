@@ -63,8 +63,8 @@ export const ROW_GROUP = `${ENTRY_LIST} ${ROWS_OF_GROUP} ${ROW_HAIRLINE}`;
  * action do not fit beside each other, and the action then moves below the text on a line of its own. The text part keeps at
  * least its basis, given in rem so it grows with the text size: a name keeps two lines beside the action.
  */
-/** The text part of an object row: the 56 px thumbnail and two lines of name (starting value, tuned by measurement). */
-export const OBJECT_TEXT = "grow basis-[calc(56px_+_8rem)]";
+/** The text part of an object row: the 56 px thumbnail and 10 rem, so at 390 px a meta line keeps its words beside a short button and a longer one moves below. */
+export const OBJECT_TEXT = "grow basis-[calc(56px_+_10rem)]";
 /** The heading of a group with an action beside it: it keeps at least 8 rem, in rem so it grows with the text size (issue 2524). */
 export const HEADING_TEXT = "grow basis-32";
 /** An action beside a row: it keeps its size and sits at the trailing edge of its own line when the row wraps. */

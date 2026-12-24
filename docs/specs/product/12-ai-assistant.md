@@ -128,6 +128,7 @@ Acceptance criteria:
 - Inbox "Drafts" in the app (and in "Hints", P-10): per draft type, reference, source, connection, time and, where there is a previous value, the change compared to the current state.
 - Per draft: adopt or discard; there is no step to change a draft (owner decision 2026-11-10: after adopting, the keeper edits the result as usual). Adopting runs through the same validating operation as the form (date local, `Assessed_By: AI suggestion accepted`).
 - A draft is never adopted automatically. Unprocessed drafts expire and remain viewable as discarded.
+- Given a draft that sets or removes a marker, when I look at it, then its type reads "Kennzeichen" and its title names the plant and the new marker, or says that the marker is removed (issue 3208). Built.
 
 ### US-KI-10 · Log of AI actions and undo · 🟨 new
 

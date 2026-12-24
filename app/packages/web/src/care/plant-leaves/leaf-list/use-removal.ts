@@ -25,7 +25,7 @@ function inputOf(leaf: Leaf): LeafInput {
 /**
  * The removal of a leaf and its undo (US-WAC-07, issue 2436). The removal runs at once; the row stays for `UNDO_MS` as
  * "Blatt vom <Datum> entfernt · Rückgängig" (SG-FEED-03). The undo records the leaf again through the same validating
- * operation as "Neues Blatt" (P-03), as a new leaf with the same date, sizes and note; a refused undo keeps the row with the
+ * operation as "Blatt festhalten" (P-03), as a new leaf with the same date, sizes and note; a refused undo keeps the row with the
  * text of its code and a new window (P-10). Count and comparison come from the reload after each step.
  */
 export function useRemoval(

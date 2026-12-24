@@ -85,6 +85,22 @@ describe("US-KI-12 every other area through the AI client", () => {
     expect(fields).toContain("items[].imageCredit.author");
   });
 
+  it("US-KI-12 issue 1985 the German names of a card and of a family are named as data (FR-KI-07)", async () => {
+    const zone = { timeZone: "Europe/Berlin" };
+    const reads = [
+      ["list_pokedex_cards", "cards", zone, ["familyGerman", "germanNameFull"]],
+      ["get_pokedex_ownership", "caught", zone, ["familyGerman"]],
+      ["get_difficulty_comparison", "rows", {}, ["familyGerman"]],
+    ] as const;
+    for (const [name, list, input, names] of reads) {
+      const deps = fakes();
+      (deps.areas as Record<string, unknown>)[name] = async () => ok({ [list]: [] });
+      const r = await aiAreaRead(name)(deps, call("anna", input));
+      const fields = r.ok ? (r.value as { dataFields: string[] }).dataFields : [];
+      expect(fields).toEqual(expect.arrayContaining(names.map((f) => `items[].${f}`)));
+    }
+  });
+
   it("US-KI-12 a time zone is required where the app needs 'today' (NFR-08)", async () => {
     const r = await aiAreaRead("list_care_phases")(fakes(), call("anna", {}));
     expect(!r.ok && r.error.code).toBe("input.invalid");

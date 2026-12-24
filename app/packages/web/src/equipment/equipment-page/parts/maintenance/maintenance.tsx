@@ -61,7 +61,7 @@ const holdsUpkeep = (item: EquipmentRow) =>
 
 /**
  * Operation and maintenance of a device (US-EQU-04): what the keeper entered and the manufacturer's lifetime with its
- * source; what is missing reads "unbekannt", no wear value is invented (P-08). "Jetzt geprüft" restarts the interval.
+ * source; what is missing reads "unbekannt", no wear value is invented (P-08). "Prüfung eintragen" restarts the interval.
  * The part belongs to the kinds that run (Q-104). A record of another kind keeps it while it holds an entry, so nothing
  * disappears and a due check can still be confirmed (P-10). A consumable has none of this.
  */

@@ -85,7 +85,7 @@ export const withUnit = (value: number, unit: string): string =>
 
 const OVERDUE_SINCE = /überfällig seit (\d+) (?:Tag(?:en)?|Tg\.)/;
 
-/** The one text for a plant without an open treatment, on "Überblick" and on "Pflege" (SG-COPY-03, SG-COPY-01). */
+/** The sentence for a plant without an open treatment on "Pflege" (SG-COPY-01); on "Überblick" the row "Behandlung" says it. */
 export const NO_OPEN_TREATMENT = ui("format.noTreatment");
 
 /** "10 Tage überfällig" for a text that says "überfällig seit 10 Tagen" (US-QS-18); `null` when it does not say so. */

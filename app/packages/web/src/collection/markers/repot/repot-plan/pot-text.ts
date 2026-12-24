@@ -29,6 +29,10 @@ export const nameHasSize = (pot: PlanPot): boolean => {
 export const potItemText = (pot: PlanPot): string =>
   nameHasSize(pot) ? pot.name : t("pot.item", { name: pot.name, size: potSizeText(pot) });
 
+/** The recorded pot as the value of the row "Topf" of "Überblick": the label says what it is, so name and size stand alone. */
+export const potFactText = (pot: PlanPot): string =>
+  nameHasSize(pot) ? pot.name : t("pot.fact", { name: pot.name, size: potSizeText(pot) });
+
 /** The recorded pot in the choice: with "(bisheriger Topf)", and the size unless the name holds it. */
 export const potCurrentItemText = (pot: PlanPot): string =>
   nameHasSize(pot)
