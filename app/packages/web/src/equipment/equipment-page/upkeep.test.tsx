@@ -84,11 +84,11 @@ afterEach(() => {
 });
 
 describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", () => {
-  it("US-EQU-04 'Jetzt geprüft' and the operation data are sent to the device", async () => {
+  it("US-EQU-04 'Prüfung eintragen' and the operation data are sent to the device", async () => {
     const fetchFn = fakeServer();
     view(<EquipmentPage api="http://api" token={token} />, "/collection/device/t1");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Jetzt geprüft: Timer A" }));
+    await user.click(await screen.findByRole("button", { name: "Prüfung eintragen: Timer A" }));
     expect((await lastPost(fetchFn)).path).toBe("/equipment/t1/checked");
     const form = screen.getByRole("form", { name: "Betriebsdaten für Timer A" });
     await user.type(within(form).getByRole("textbox", { name: "Prüfintervall (optional)" }), "30");
