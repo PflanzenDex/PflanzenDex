@@ -74,6 +74,13 @@ describe("US-TAU-02 deck state", () => {
     expect([s.notice, s.last, s.error]).toEqual([null, null, "y"]);
   });
 
+  it("US-TAU-06 passing the refusal card takes the message away and changes nothing else", () => {
+    let s = initialDeck([c("a"), c("b")], [], 2);
+    s = deckReducer(s, { type: "gone", notice: "weg" });
+    const before = deckReducer(s, { type: "refused", error: "x" });
+    expect(deckReducer(before, { type: "dismiss" })).toEqual({ ...before, error: null });
+  });
+
   it("US-TAU-02 the Später cards form the next round", () => {
     let s = initialDeck([c("a")]);
     s = deckReducer(s, later(c("a")));

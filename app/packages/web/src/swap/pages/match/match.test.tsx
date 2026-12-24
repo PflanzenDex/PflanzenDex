@@ -291,7 +291,10 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     await current();
     await press(/^Anfragen:/);
     expect(await screen.findByText(/Fehler aufgetreten/)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Echte Aloe 1", hidden: true })).toBeTruthy();
+    await press("Weiter");
+    expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
+    expect(screen.queryByText(/Fehler aufgetreten/)).toBeNull();
   });
 });
 
@@ -325,7 +328,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     await current();
     await press(/^Ablehnen:/);
     expect(await screen.findByText(/Fehler aufgetreten/)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Echte Aloe 1", hidden: true })).toBeTruthy();
   });
 
   it("US-TAU-02 Rückgängig takes back the stored Ablehnen", async () => {
@@ -1057,7 +1060,7 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await askFirst();
     await press("Rückgängig");
     expect(await screen.findByText(/schon bei deinem Freund angekommen/)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Echte Aloe 2", hidden: true })).toBeTruthy();
     expect(undoButton()).toBeNull();
     expect(resultText()).toBe("");
   });
@@ -1074,11 +1077,11 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
         "Diese Anfrage gibt es nicht. Sieh in der Tauschbörse unter „Anfragen“ nach.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Echte Aloe 2", hidden: true })).toBeTruthy();
     expect(undoButton()).toBeNull();
   });
 
-  it("US-TAU-02 P-10 the error of a refused Rückgängig stands above the decision buttons inside the pinned element, as an alert (issue 3002)", async () => {
+  it("US-TAU-06 P-10 a refused Rückgängig comes as its own card on the next one, and the row has Weiter alone", async () => {
     server([card(1), card(2)], undefined, [], undefined, async () =>
       response(404, { error: { code: "swap.not_found", text: "x" } }),
     );
@@ -1087,23 +1090,69 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await press("Rückgängig");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Diese Anfrage gibt es nicht.");
-    // The pinned element carries the alert, so the row never covers it; it stands above the row's top edge and takes no
-    // height of the row.
-    const row = screen.getByRole("button", { name: /^Anfragen:/ }).closest("[data-decision-row]");
-    const holder = alert.parentElement as HTMLElement;
-    expect(holder.parentElement).toBe(row);
-    expect(holder.className).toContain("absolute");
-    expect(holder.className).toContain("bottom-full");
-    expect(row?.contains(resultLine())).toBe(false);
-    for (const name of [/^Anfragen:/, /^Ablehnen:/, /^Später:/]) {
-      const button = screen.getByRole("button", { name });
-      expect(alert.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
-    // The one alert stands once, and the next answer takes it away.
+    // It is a card of the stack, not a message over the row, and it takes the focus (issue 3228).
+    const row = screen.getByRole("button", { name: "Weiter" }).closest("[data-decision-row]");
+    expect(row?.contains(alert)).toBe(false);
+    expect(document.activeElement).toBe(alert);
+    // The card under it is hidden and inert, and no button decides it.
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getByRole("article", { hidden: true }).closest("[inert]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Anfragen|Ablehnen|Später):/ })).toBeNull();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
-    await press(/^Ablehnen:/);
-    await screen.findByRole("heading", { name: "Für jetzt durch" });
-    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("US-TAU-06 Weiter passes the refusal card: the next card stands complete, nothing is written and no count changes", async () => {
+    server([card(1), card(2)], async () =>
+      response(500, { error: { code: "server.unknown", text: "x" } }),
+    );
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("alert");
+    const count = screen.getByText("Karte 1 von 2");
+    await press("Weiter");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    const next = await current();
+    expect(within(next).getByRole("heading", { name: "Echte Aloe 1" })).toBe(
+      document.activeElement,
+    );
+    expect(next.closest("[inert]")).toBeNull();
+    expect(screen.getByText("Karte 1 von 2")).toBe(count);
+    for (const name of [/^Anfragen:/, /^Ablehnen:/, /^Später:/])
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+  });
+
+  it("US-TAU-06 a swipe passes the refusal card as Weiter does, and writes nothing", async () => {
+    const posts = server([card(1), card(2)], async () =>
+      response(500, { error: { code: "server.unknown", text: "x" } }),
+    );
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    const alert = await screen.findByRole("alert");
+    fireEvent.pointerDown(alert, { clientX: 300, clientY: 100 });
+    fireEvent.pointerMove(alert, { clientX: 40, clientY: 105 });
+    fireEvent.pointerUp(alert, { clientX: 40, clientY: 105 });
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(await current()).toBeTruthy();
+    expect(posts).toHaveLength(1);
+    expect(posts.answers).toEqual([]);
+  });
+
+  it("US-TAU-06 the same refusal of a later answer is a new card with a new alert", async () => {
+    server([card(1), card(2)], async () =>
+      response(500, { error: { code: "server.unknown", text: "x" } }),
+    );
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    const first = await screen.findByRole("alert");
+    await press("Weiter");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await press(/^Anfragen:/);
+    const second = await screen.findByRole("alert");
+    expect(second).not.toBe(first);
+    expect(document.activeElement).toBe(second);
   });
 
   it.each([

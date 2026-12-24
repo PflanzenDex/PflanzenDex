@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import type { MatchEntry } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -124,5 +126,70 @@ describe("US-QS-32 issue 2769 item 7 the cards for later have one action under o
     show([entry({ answer: "no" })]);
     const heading = screen.getByRole("heading", { name: /^Abgelehnt/ });
     expect(heading.getAttribute("tabindex")).toBeNull();
+  });
+});
+
+/** The lists as the deck holds them: an action removes its row once it is saved. */
+function Lists(props: { entries: MatchEntry[] }) {
+  const [entries, setEntries] = useState(props.entries);
+  const drop = (offerId: string) => setEntries((all) => all.filter((e) => e.offerId !== offerId));
+  return (
+    <AnswerLists
+      entries={entries}
+      busy={false}
+      onShowLater={vi.fn()}
+      onReconsider={drop}
+      onRemove={drop}
+    />
+  );
+}
+
+const ended = (offerId: string, speciesGerman: string) =>
+  entry({ offerId, speciesGerman, state: "unavailable" });
+const action = (name: RegExp) => screen.getByRole("button", { name });
+
+describe("US-TAU-06 · SC 2.4.3 removing a row of the lists keeps the focus near it (issue 3241)", () => {
+  const drawn = (entries: MatchEntry[]) =>
+    render(
+      <MemoryRouter>
+        <main>
+          <Lists entries={entries} />
+        </main>
+      </MemoryRouter>,
+    );
+
+  it("US-TAU-06 the action of the next row takes the focus of a removed row", async () => {
+    drawn([ended("o1", "Echte Aloe"), ended("o2", "Fensterblatt")]);
+    action(/entfernen.*Echte Aloe/).focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(document.activeElement).toBe(action(/entfernen.*Fensterblatt/)));
+  });
+
+  it("US-TAU-06 with its list empty, a control of the other list takes it", async () => {
+    drawn([ended("o1", "Echte Aloe"), entry({ offerId: "o2", answer: "no" })]);
+    action(/entfernen/).focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(document.activeElement).toBe(action(/Wieder ansehen/)));
+  });
+
+  it("US-TAU-06 a button whose write runs keeps the focus and does nothing on a second press", async () => {
+    const onRemove = vi.fn();
+    render(
+      <MemoryRouter>
+        <AnswerLists
+          entries={[ended("o1", "Echte Aloe")]}
+          busy
+          onShowLater={vi.fn()}
+          onReconsider={vi.fn()}
+          onRemove={onRemove}
+        />
+      </MemoryRouter>,
+    );
+    const remove = action(/entfernen/);
+    remove.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(remove.getAttribute("aria-disabled")).toBe("true");
+    expect(remove.hasAttribute("disabled")).toBe(false);
   });
 });

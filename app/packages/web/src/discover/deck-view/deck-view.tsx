@@ -1,5 +1,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Banner } from "@/shared/patterns/states/banner/banner";
+import { Banner, REFUSAL } from "@/shared/patterns/states/banner/banner";
+import {
+  RefusalRow,
+  useRefusal,
+} from "@/shared/patterns/elements/swipe-card/refusal-card/refusal-card";
 import {
   RequestState,
   type RequestStatus,
@@ -57,9 +61,9 @@ function Cards(props: {
   front: Front;
   state: StackState;
   large: boolean;
-  notice: ReactNode;
+  refusal: ReturnType<typeof useRefusal>;
 }) {
-  const { deck, front, large, notice } = props;
+  const { deck, front, large, refusal } = props;
   return (
     <div className={stackColumn(large)}>
       <Stack dense fill>
@@ -73,17 +77,40 @@ function Cards(props: {
           onExited={deck.exited}
           large={large}
           line={<DecisionLine result={deck.result} onUndo={deck.takeBack} over />}
+          refusal={refusal}
         />
-        {front.card === undefined ? (
-          <PassAction onPass={deck.pass} notice={notice} />
+        {refusal.refusal !== null ? (
+          // "Weiter" alone while the refusal lies on the card, so nothing decides the covered card.
+          <RefusalRow state={refusal} />
+        ) : front.card === undefined ? (
+          <PassAction onPass={deck.pass} />
         ) : (
           <>
             <p className="sr-only">{t("deck.hint")}</p>
-            <Actions onDecide={deck.decide} notice={notice} />
+            <Actions onDecide={deck.decide} />
           </>
         )}
       </Stack>
     </div>
+  );
+}
+
+/** With no card to lie on, the result of the last decision and its error stand under what is shown (F-0231). */
+function WithoutCard(props: {
+  result: ReturnType<typeof useDeck>["result"];
+  onUndo: () => void;
+  state: StackState;
+}) {
+  const { result, state } = props;
+  return (
+    <>
+      {result && <DecisionLine result={result} onUndo={props.onUndo} />}
+      {state.error !== null && (
+        <Banner key={state.refusals} {...REFUSAL} variant="error">
+          {state.error}
+        </Banner>
+      )}
+    </>
   );
 }
 
@@ -106,11 +133,16 @@ export function DeckView(
   useOnDecided(state.confirmed, props.onDecided);
   // Kept current, as the decision row is: a text size set while the stack is open lays it out again (issue 2622, US-QS-32).
   const large = useLargeText();
+  // A refused write lies on the card as its own card until the keeper passes it (US-ENT-12).
+  const refusal = useRefusal(
+    state.error === null ? null : { id: state.refusals, text: state.error },
+    store.dismissError,
+  );
   const onKeyDown = useDeckKeys({
-    onFly: front === null ? undefined : deck.fly,
+    // The arrows pass the refusal while it lies on the card, and decide the card otherwise.
+    onFly: front === null ? undefined : refusal.refusal !== null ? refusal.fly : deck.fly,
     onUndo: result?.undoable ? takeBack : undefined,
   });
-  const error = state.error === null ? null : <Banner variant="error">{state.error}</Banner>;
   return (
     <Stack dense fill>
       {state.zoneFilter !== null && (front !== null || state.empty === null) && (
@@ -130,16 +162,10 @@ export function DeckView(
               <DeckEmpty empty={state.empty} filter={state.zoneFilter} titleRef={deck.title} />
             )
           ) : (
-            <Cards deck={deck} front={front} state={state} large={large} notice={error} />
+            <Cards deck={deck} front={front} state={state} large={large} refusal={refusal} />
           )}
         </RequestState>
-        {/* With no card to lie on, the result of the last decision and its error stand under what is shown (F-0231). */}
-        {front === null && (
-          <>
-            {result && <DecisionLine result={result} onUndo={takeBack} />}
-            {error}
-          </>
-        )}
+        {front === null && <WithoutCard result={result} onUndo={takeBack} state={state} />}
       </div>
     </Stack>
   );

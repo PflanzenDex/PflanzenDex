@@ -1,5 +1,7 @@
 import { MATCH_ANSWER_LATER, MATCH_ANSWER_NO, type MatchEntry } from "@pflanzendex/core";
+import { useRef } from "react";
 import { Link } from "react-router";
+import { useFocusNear } from "@/shared/feedback/undo-row/use-focus-near";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
@@ -35,6 +37,9 @@ function EntryRow(props: {
   const { e, busy } = props;
   const closed = e.state !== "open";
   const act = closed ? t("match.entry.remove") : props.label;
+  // The row leaves once its action is saved: the focus goes to what stands in its place, never to the page (issue 3241).
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusNear(button, true);
   return (
     <li className="border-b border-border py-2 last:border-b-0">
       <TextPair>
@@ -52,9 +57,11 @@ function EntryRow(props: {
         )}
         {(closed || props.label) && (
           <Button
+            ref={button}
             variant="plain"
             size="touch"
-            disabled={busy}
+            // Not `disabled`: the button keeps the focus while its write runs.
+            blocked={busy}
             aria-label={t("match.entry.act.aria", { action: act, name: entryName(e) })}
             onClick={() => props.onAct(e)}
           >

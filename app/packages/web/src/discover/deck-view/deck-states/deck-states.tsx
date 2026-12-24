@@ -1,5 +1,5 @@
 import type { NoSuggestions, ZoneFilter } from "@pflanzendex/core";
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import { Link } from "react-router";
 import { DecisionRow } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
@@ -18,10 +18,9 @@ const t = texts(table);
 
 /**
  * "Wünschen", and below it "Kein Interesse · Später", as the decision row of the decks; the buttons are the way without a
- * swipe gesture (NFR-13). All three write, so none works offline (US-QS-30). `notice` is the error of a decision that was not
- * saved: it stands above the row, over the card.
+ * swipe gesture (NFR-13). All three write, so none works offline (US-QS-30).
  */
-export function Actions(props: { onDecide: (verdict: Verdict) => void; notice?: ReactNode }) {
+export function Actions(props: { onDecide: (verdict: Verdict) => void }) {
   const decide = (verdict: Verdict) => ({
     onClick: () => props.onDecide(verdict),
     needsNetwork: true,
@@ -31,19 +30,13 @@ export function Actions(props: { onDecide: (verdict: Verdict) => void; notice?: 
       yes={{ label: t("deck.yes"), ...decide("yes") }}
       no={{ label: t("deck.no"), ...decide("no") }}
       later={{ label: t("deck.later"), ...decide("later") }}
-      notice={props.notice}
     />
   );
 }
 
 /** The one button under the summary card (US-ENT-12): it writes nothing, so it works offline too. */
-export function PassAction(props: { onPass: () => void; notice?: ReactNode }) {
-  return (
-    <DecisionRow
-      yes={{ label: t("deck.summary.next"), onClick: props.onPass }}
-      notice={props.notice}
-    />
-  );
+export function PassAction(props: { onPass: () => void }) {
+  return <DecisionRow yes={{ label: t("deck.summary.next"), onClick: props.onPass }} />;
 }
 
 /** The name of the zone the stack is filtered to: the account's name for it, else "Zone n" (US-ENT-07, P-08). */
