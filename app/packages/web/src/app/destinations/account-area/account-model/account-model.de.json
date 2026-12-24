@@ -1,0 +1,16 @@
+{
+  "profile.title": "Profil",
+  "profile.loading": "Profil wird geladen …",
+  "settings.title": "Einstellungen",
+  "settings.loading": "Einstellungen werden geladen …",
+  "achievements.title": "Erfolge und Rückblick",
+  "achievements.loading": "Erfolge und Rückblick werden geladen …",
+  "reminders.title": "Erinnerungen",
+  "reminders.loading": "Erinnerungen werden geladen …",
+  "aiClients.title": "KI-Clients",
+  "aiClients.loading": "KI-Clients werden geladen …",
+  "functions.title": "Was die App kann",
+  "functions.loading": "Funktionen werden geladen …",
+  "data.title": "Daten und Datenschutz",
+  "data.loading": "Daten und Datenschutz werden geladen …"
+}

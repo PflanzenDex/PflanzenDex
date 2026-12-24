@@ -6,6 +6,8 @@ import {
   type Response,
   type WriteOptions,
 } from "../shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
+import requestTable from "@/shared/request/request.de.json";
 
 type FetchFn = typeof fetch;
 
@@ -39,7 +41,7 @@ export type ExportFile = { blob: Blob; missingPhotos: number; photos: number };
 
 const UNREACHABLE: ApiError = {
   code: "network.not_reachable",
-  text: "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+  text: texts(requestTable)("unreachable"),
 };
 
 /** Fetches the ZIP archive with all own data (US-ACC-04); the count of photos in it and of those the store no longer holds comes along. */

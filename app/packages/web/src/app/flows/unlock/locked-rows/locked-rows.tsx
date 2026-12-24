@@ -8,8 +8,8 @@ import {
   functionName,
   isShownLocked,
   lockAddress,
-  lockMark,
   lockSentence,
+  waitsOnlyForTime,
 } from "../model/unlock-texts";
 import type { UnlockEntry } from "../model/unlock-api";
 import { useUnlocks } from "../model/unlocks/unlocks";
@@ -35,10 +35,10 @@ export function LockedRows(props: { only?: readonly string[] }) {
   if (locked.length === 0) return null;
   // Inside a destination (`only`) the rows sit below the heading of their part: one level down, one heading.
   if (only) return <LockedGroup label={t("locked.title")} level={3} entries={locked} />;
-  // "Bald" is the mark of a function that only time opens (`lockMark`).
+  // A function that only time opens is marked "Bald" (`lockMark`) and listed under time.
   const groups = [
-    { label: t("locked.group.plants"), entries: locked.filter((e) => lockMark(e) !== "Bald") },
-    { label: t("locked.group.time"), entries: locked.filter((e) => lockMark(e) === "Bald") },
+    { label: t("locked.group.plants"), entries: locked.filter((e) => !waitsOnlyForTime(e)) },
+    { label: t("locked.group.time"), entries: locked.filter((e) => waitsOnlyForTime(e)) },
   ].filter((g) => g.entries.length > 0);
   return (
     <PageSections>

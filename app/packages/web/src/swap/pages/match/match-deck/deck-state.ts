@@ -4,6 +4,10 @@ import {
   type MatchCard as Card,
   type MatchEntry,
 } from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../../swap.de.json";
+
+const ui = texts(table);
 
 /** The state of the deck (US-TAU-01/02/06): where the keeper is, the stored answers and what the last write said. */
 export interface DeckState {
@@ -173,4 +177,5 @@ export function deckReducer(s: DeckState, a: DeckAction): DeckState {
 }
 
 /** The name a card goes by: German name, else Latin, else "unknown" (P-08). */
-export const cardTitle = (c: Card) => c.speciesGerman ?? c.speciesLatin ?? "Art unbekannt";
+export const cardTitle = (c: Card) =>
+  c.speciesGerman ?? c.speciesLatin ?? ui("card.unknownSpecies");

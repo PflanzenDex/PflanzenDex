@@ -96,7 +96,7 @@ export function everywhereSignOutAction(
       const r = await endEverywhere(api, user.access_token);
       if (!r.ok) return showError(everywhereText(r.error));
       await leaveEverywhere(mgr);
-      setState({ kind: "signedOut", hint: "Du bist auf allen Geräten abgemeldet." });
+      setState({ kind: "signedOut", hint: t("everywhere.done") });
     } catch {
       showError(t("everywhere.failed"));
     } finally {

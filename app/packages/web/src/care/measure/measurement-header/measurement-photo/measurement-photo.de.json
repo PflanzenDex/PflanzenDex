@@ -3,5 +3,7 @@
   "alt": "Foto der Messung vom {date}",
   "saved": "Gesichert: {measurement}.",
   "photoSaving": "Foto wird gesichert …",
-  "savedPhotoFailed": "Die Messung ist gesichert, das Foto nicht. {reason}"
+  "savedPhotoFailed": "Die Messung ist gesichert, das Foto nicht. {reason}",
+  "problem.type": "Wähle ein Foto als JPEG, PNG oder WebP.",
+  "problem.size": "Das Foto ist zu groß. Erlaubt sind bis zu {mb} MB."
 }

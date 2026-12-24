@@ -6,7 +6,11 @@ import {
   REPLENISH_BUFFER_LIMITS as BUFFER,
 } from "@pflanzendex/core";
 import { z } from "zod";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { OCCASIONS, type AccountProfile } from "./api/account-api";
+import table from "./schemas.de.json";
+
+const ui = texts(table);
 
 /** A whole lux value as typed: digits, with or without German grouping ("10000", "10.000"); `null` otherwise. */
 export function parseLux(text: string): number | null {
@@ -45,10 +49,13 @@ export const profileSchema = z.object({
   noRecommendations: z.boolean(),
   rarityConsent: z.boolean(),
   /** Whole number as text; the server decides again (P-03). */
-  replenishBuffer: z.string().refine((text) => {
-    const n = Number(text);
-    return /^\d+$/.test(text.trim()) && n >= BUFFER.min && n <= BUFFER.max;
-  }, `Gib eine ganze Zahl von ${BUFFER.min} bis ${BUFFER.max} ein.`),
+  replenishBuffer: z.string().refine(
+    (text) => {
+      const n = Number(text);
+      return /^\d+$/.test(text.trim()) && n >= BUFFER.min && n <= BUFFER.max;
+    },
+    ui("replenish", { min: BUFFER.min, max: BUFFER.max }),
+  ),
   /** Four whole lux values, one field each, descending (US-LIC-03); the server decides again (P-03). */
   positionThresholds: z.array(z.string()).superRefine((texts, ctx) => {
     let above: number | null = null;
@@ -58,7 +65,7 @@ export const profileSchema = z.object({
         ctx.addIssue({
           code: "custom",
           path: [i],
-          message: `Gib eine ganze Zahl von ${formatLux(THRESHOLDS.min)} bis ${formatLux(THRESHOLDS.max)} Lux ein.`,
+          message: ui("lux", { min: formatLux(THRESHOLDS.min), max: formatLux(THRESHOLDS.max) }),
         });
         return;
       }
@@ -66,7 +73,7 @@ export const profileSchema = z.object({
         ctx.addIssue({
           code: "custom",
           path: [i],
-          message: "Der Wert muss kleiner sein als der Wert darüber.",
+          message: ui("order"),
         });
       above = n;
     });
@@ -123,7 +130,7 @@ function thresholdsToSave(texts: readonly string[], stored: number[] | null): nu
 }
 
 export const invitationCodeSchema = z.object({
-  code: z.string().trim().min(1, "Gib deinen Einladungscode ein."),
+  code: z.string().trim().min(1, ui("inviteCode")),
 });
 export type InvitationCodeFields = z.infer<typeof invitationCodeSchema>;
 
@@ -131,10 +138,13 @@ export type InvitationCodeFields = z.infer<typeof invitationCodeSchema>;
 export const DAYS = INVITATION_VALIDITY_DAYS;
 
 export const invitationDaysSchema = z.object({
-  days: z.string().refine((text) => {
-    const n = Number(text);
-    return text.trim() !== "" && Number.isInteger(n) && n >= DAYS.min && n <= DAYS.max;
-  }, `Gib eine ganze Zahl zwischen ${DAYS.min} und ${DAYS.max} ein.`),
+  days: z.string().refine(
+    (text) => {
+      const n = Number(text);
+      return text.trim() !== "" && Number.isInteger(n) && n >= DAYS.min && n <= DAYS.max;
+    },
+    ui("days", { min: DAYS.min, max: DAYS.max }),
+  ),
 });
 export type InvitationDaysFields = z.infer<typeof invitationDaysSchema>;
 
@@ -153,16 +163,11 @@ export function parseAmount(text: string): number | null {
 }
 
 export const costSchema = z.object({
-  amount: z
-    .string()
-    .refine(
-      (a) => parseAmount(a) !== null,
-      "Gib einen Betrag bis 1.000.000 mit höchstens zwei Nachkommastellen ein, zum Beispiel 12,50.",
-    ),
+  amount: z.string().refine((a) => parseAmount(a) !== null, ui("cost")),
   currency: z
     .string()
     .trim()
-    .regex(/^[A-Za-z]{3}$/, "Gib die Währung mit drei Buchstaben an, zum Beispiel EUR."),
-  month: z.string().regex(/^\d{4}-\d{2}$/, "Wähle den Monat, zu dem die Kosten gehören."),
+    .regex(/^[A-Za-z]{3}$/, ui("currency")),
+  month: z.string().regex(/^\d{4}-\d{2}$/, ui("month")),
 });
 export type CostFields = z.infer<typeof costSchema>;

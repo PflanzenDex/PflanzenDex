@@ -251,5 +251,7 @@
   "entry.offer": "Angebot",
   "entry.request": "Anfrage",
   "entry.toExchange": "Zur Tauschbörse",
-  "requests.noneOpen": "Keine offene Anfrage."
+  "requests.noneOpen": "Keine offene Anfrage.",
+  "match.notice.no": "Abgelehnt: {title}. Der Freund erfährt davon nichts.",
+  "match.notice.later": "Später: {title}. Du findest die Karte unter „Später ansehen“."
 }
