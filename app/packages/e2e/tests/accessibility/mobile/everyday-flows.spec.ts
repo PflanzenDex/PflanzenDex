@@ -143,7 +143,7 @@ async function tickOffTreatment(page: Page): Promise<void> {
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
   await expectFitsWidth(page, "Heute");
-  await page.getByRole("link", { name: /^(\d+ Behandlungen|Behandlungen \d+.*)$/ }).click();
+  await page.getByRole("link", { name: /^\d+ Behandlung(en)?$/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Behandlungen" })).toBeVisible();
   await expectFitsWidth(page, "Behandlungen");
   await page.getByRole("button", { name: "Behandlung planen" }).first().click();

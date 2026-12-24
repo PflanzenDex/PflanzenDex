@@ -329,23 +329,23 @@ afterEach(() => {
 });
 
 describe("US-QS-18 Heute fits one screen", () => {
-  it("US-QS-18 with an urgent treatment first, exactly one control opens the page Behandlungen: it names the count and the overdue ones, and no treatments tile exists", async () => {
+  it("US-QS-18 Q-39 with an urgent treatment first, it is one amber row and the tile Behandlungen stays: no second entry (issue 1875)", async () => {
     fakeServer({ items: [todayItem] });
     show();
     expect(await screen.findByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
-    // The line breaks between "1 ·" and "1 überfällig": the dot has a no-break space before it, which reads as a space (US-QS-15).
-    const entry = await screen.findByRole("link", { name: /^Behandlungen 1.· 1.überfällig$/ });
-    expect(entry.textContent).toBe("Behandlungen 1 · 1 überfällig");
-    expect(entry.getAttribute("href")).toBe("/today/treatments");
-    // The action of the row is the entry; the summary line no longer carries the treatments.
-    expect(screen.queryByRole("button", { name: /^Zu Behandlung/ })).toBeNull();
-    expect(screen.queryByText(/Behandlung offen/)).toBeNull();
+    const row = await screen.findByRole("link", { name: /Läuse/ });
+    expect(row.getAttribute("href")).toBe("/today/treatments");
+    expect(row.className).toContain("bg-warning");
     const tiles = within(screen.getByRole("list", { name: "Themen" }));
-    expect(tiles.queryByRole("link", { name: /Behandeln|Behandlungen/ })).toBeNull();
-    expect(tiles.getAllByRole("listitem")).toHaveLength(2);
-    expect(tiles.getByRole("link", { name: /^0 Gießen$/ })).toBeTruthy();
-    expect(tiles.getByRole("link", { name: /^1 Fehlt noch$/ })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /^Behandlungen/ })).toHaveLength(1);
+    expect((await tiles.findByRole("link", { name: /^1 Behandlung$/ })).getAttribute("href")).toBe(
+      "/today/treatments",
+    );
+    expect(tiles.getAllByRole("listitem")).toHaveLength(3);
+    // The count stands once, in the tile: no entry of its own beside it (SG-LIST-05).
+    expect(screen.queryByRole("link", { name: /^Behandlungen/ })).toBeNull();
+    // The line under the title always names the treatments; the amber row is the cue, so it carries no tint.
+    const line = screen.getByText(/1 Behandlung offen, davon 1 überfällig/).closest("p");
+    expect(line?.className).not.toContain("bg-warning");
     // The topics are pages of the stack: no section of them stands on the overview.
     expect(screen.queryByRole("heading", { level: 2, name: "Behandlungen" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -365,7 +365,7 @@ describe("US-QS-18 Heute fits one screen", () => {
     expect(screen.getByText(/1 Behandlung offen, davon 1 überfällig/)).toBeTruthy();
   });
 
-  it("US-QS-18 · P-10 a treatments load that is still running or failed stays visible on the entry or tile", async () => {
+  it("US-QS-18 · P-10 a failed treatments load stays visible on the tile", async () => {
     fakeServer({ items: [todayItem] });
     const fetchFn = vi.mocked(fetch);
     const base = fetchFn.getMockImplementation();
@@ -375,8 +375,8 @@ describe("US-QS-18 Heute fits one screen", () => {
         : (base as typeof fetch)(url, init),
     );
     show();
-    const entry = await screen.findByRole("link", { name: /^Behandlungen/ });
-    await waitFor(() => expect(entry.textContent).toContain("nicht geladen"));
+    const tile = await screen.findByRole("link", { name: /Behandlungen$/ });
+    await waitFor(() => expect(tile.textContent).toContain("unbekannt"));
   });
 
   it("US-QS-18 as many category tiles stand in a row as their labels fit, and they stack when the text is larger (issue 1019)", async () => {
@@ -412,8 +412,8 @@ describe("US-QS-18 Heute fits one screen", () => {
       .getAllByRole("link")
       .map((b) => b.textContent);
     expect(names.at(-1)).toBe("2 Neu bei Freunden");
-    // The most urgent item is a treatment: its entry stands on the row, so the tiles are the two categories and the news.
-    expect(names).toHaveLength(3);
+    // Also with a treatment on the row the tiles are the three categories and the news (owner decision Q-39).
+    expect(names).toHaveLength(4);
     await user.click(within(tiles).getByRole("link", { name: /Neu bei Freunden$/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Neu bei Freunden" })).toBeTruthy();
     expect(screen.getByText("Clara: 2 × Glücksfeder")).toBeTruthy();
@@ -606,11 +606,11 @@ describe("US-QS-18 Heute fits one screen", () => {
     );
   });
 
-  it("US-QS-18 · TE-07 the Behandlungen entry in Jetzt dran opens the page Behandlungen", async () => {
+  it("US-QS-18 · TE-07 the treatment row in Jetzt dran opens the page Behandlungen", async () => {
     fakeServer({ items: [todayItem] });
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("link", { name: /^Behandlungen/ }));
+    await user.click(await screen.findByRole("link", { name: /Läuse/ }));
     expect(await page("Behandlungen")).toBeTruthy();
     expect(address()).toBe("/today/treatments");
   });
@@ -673,7 +673,7 @@ describe("US-QS-26 Heute narrowed to the watering tasks by its address", () => {
     expect(await screen.findByText("Ficus")).toBeTruthy();
     expect(screen.getByText("Basilikum")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Themen" })).toBeNull();
-    expect(screen.queryByRole("link", { name: /^Behandlungen/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Behandlung/ })).toBeNull();
     expect(screen.queryByText(/überfällig seit 2 Tagen/)).toBeNull();
     expect(address()).toBe("/today?tasks=watering");
   });
@@ -1118,7 +1118,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     const user = userEvent.setup();
     show();
     expect(await screen.findByText(/Läuse/)).toBeTruthy();
-    await user.click(await screen.findByRole("link", { name: /^Behandlungen/ }));
+    await user.click(await screen.findByRole("link", { name: /Läuse/ }));
     const layer = await page("Behandlungen");
     await user.click(
       await within(layer).findByRole("button", {

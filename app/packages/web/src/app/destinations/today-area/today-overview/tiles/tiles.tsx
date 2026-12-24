@@ -81,7 +81,6 @@ const draw: DrawTile = (n, label, section) => (
  * runs into its neighbour (issue 1019).
  */
 export function Tiles(props: {
-  treatmentFirst: boolean;
   treatments: CategoryCount;
   watering: CategoryCount;
   hints: CategoryCount;
@@ -89,13 +88,11 @@ export function Tiles(props: {
 }) {
   return (
     <Columns kind="tiles" as="ul" label={t("tiles.label")}>
-      {!props.treatmentFirst && (
-        <CategoryTile
-          id="treatments"
-          label={plural.word("tiles.treatments", treatmentsCount(props.treatments))}
-          category={props.treatments}
-        />
-      )}
+      <CategoryTile
+        id="treatments"
+        label={plural.word("tiles.treatments", treatmentsCount(props.treatments))}
+        category={props.treatments}
+      />
       <CategoryTile id="watering" label={t("tiles.watering")} category={props.watering} />
       <CategoryTile id="hints" label={t("tiles.hints")} category={props.hints} />
       {props.more?.map((x) => (
