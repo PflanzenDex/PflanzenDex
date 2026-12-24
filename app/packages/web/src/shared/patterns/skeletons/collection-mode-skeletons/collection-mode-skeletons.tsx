@@ -9,8 +9,9 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 /*
  * The loading shapes of the modes of "Sammlung" (DS-52, DS-53, US-QS-32, SG-STATE-02, issue 2252): the one source of each
  * mode's picture. The start frame and the route's fallback draw them before the mode's code is there, and the mode's page
- * draws the same one while its data loads, so nothing changes its shape until the content arrives. Part of the first load:
- * keep them light, with no header, no icon and no text table of their own (the caller gives the label).
+ * draws the same one while its data loads, so nothing changes its shape until the content arrives. The start frame loads
+ * them as a chunk of their own, for the first load has no room for them; keep them light all the same, with no header, no
+ * icon and no text table of their own (the caller gives the label).
  */
 
 /**

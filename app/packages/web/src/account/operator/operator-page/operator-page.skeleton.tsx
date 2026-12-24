@@ -1,7 +1,7 @@
 import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { texts } from "@/shared/lib/text-rules/texts";
-import table from "./operator-loading.de.json";
+import table from "./operator-loading/operator-loading.de.json";
 import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
 
 const t = texts(table);
