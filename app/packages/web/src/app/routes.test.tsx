@@ -62,7 +62,10 @@ const response = (status: number, body: unknown) =>
 const renderAt = (path: string, answer: unknown = { candidates: [], zones: [], hint: null }) => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => response(200, answer)),
+    // The locations read answers with its own key (`loadLocations` reads `locations`), the rest with `answer`.
+    vi.fn(async (url: RequestInfo | URL) =>
+      response(200, new URL(String(url)).pathname === "/locations" ? { locations: [] } : answer),
+    ),
   );
   return render(
     <MemoryRouter initialEntries={[path]}>

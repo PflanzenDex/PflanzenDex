@@ -12,7 +12,10 @@ import { PARAM } from "../use-layer.history";
 export function useRequestsIdle(): boolean {
   const client = React.useContext(QueryClientContext);
   return React.useSyncExternalStore(
-    (notify) => (client ? client.getQueryCache().subscribe(notify) : () => undefined),
+    // The cache reports a request that starts during another component's render at once; React refuses to update this
+    // frame inside that render, so the report waits for the microtask after it.
+    (notify) =>
+      client ? client.getQueryCache().subscribe(() => queueMicrotask(notify)) : () => undefined,
     () => (client ? client.isFetching() === 0 : true),
     () => true,
   );

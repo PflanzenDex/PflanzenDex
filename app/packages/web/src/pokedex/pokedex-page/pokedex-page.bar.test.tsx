@@ -24,7 +24,7 @@ describe("US-QS-32 · SG-HEAD-01 the species page on its own puts its title into
         const path = new URL(String(url)).pathname;
         const body =
           path === "/pokedex/ownership"
-            ? { caught: [], unidentified: [] }
+            ? { ownership: { caught: [], unidentified: [] } }
             : path === "/pokedex/tree"
               ? { tree: null }
               : { cards: [] };
