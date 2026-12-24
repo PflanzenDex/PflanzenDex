@@ -100,6 +100,23 @@ describe("US-QS-32 · SG-LIST-01 a dense row (issue 1854)", () => {
   });
 });
 
+describe("US-QS-32 · SG-SHAPE-08 the inset of an object row", () => {
+  it("US-QS-32 · SG-SHAPE-08 an object row without a thumbnail starts its text 16 px inside the group, one with a thumbnail 8 px", () => {
+    render(
+      wrap(
+        <GroupedList>
+          <GroupedRow variant="object" title="Ohne Bild" to="/a" />
+          <GroupedRow variant="object" title="Mit Bild" to="/b" leading={<span />} />
+        </GroupedList>,
+      ),
+    );
+    const plain = screen.getByRole("link", { name: "Ohne Bild" }).className.split(" ");
+    expect(plain).toContain("px-4");
+    expect(plain).not.toContain("px-2");
+    expect(screen.getByRole("link", { name: "Mit Bild" }).className.split(" ")).toContain("px-2");
+  });
+});
+
 describe("US-QS-32 GroupedRow (SG-LIST-04, SG-TYPE-02, SG-COLOR-02)", () => {
   it("US-QS-32 a navigation row is a link and shows a chevron", () => {
     render(
