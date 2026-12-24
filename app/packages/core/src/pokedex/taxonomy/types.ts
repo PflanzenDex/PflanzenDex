@@ -24,11 +24,11 @@ export interface TaxonText {
 }
 
 /**
- * The free licenses a stored catalog picture may carry (US-POK-03): the four of the researched attributes. The set is the
- * check of the table `taxon_image` too; any other license stays unknown and the picture is not stored (P-08).
+ * The license id of a stored catalog picture (US-POK-03): a free license of the shared rule `isFreeLicense`, written as
+ * `PD`, `CC0-1.0` or `CC-BY[-SA]-<version>[-<PORT>]`. The table `taxon_image` checks the same form; any other license
+ * stays unknown and the picture is not stored (P-08).
  */
-export const IMAGE_LICENSES = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-SA-3.0"] as const;
-export type ImageLicense = (typeof IMAGE_LICENSES)[number];
+export type ImageLicense = "PD" | "CC0-1.0" | `CC-BY-${string}`;
 
 /** What a card shows under a catalog picture (SG-PHOTO-03): the Commons file page, the license and the author. */
 export interface PictureCredit {

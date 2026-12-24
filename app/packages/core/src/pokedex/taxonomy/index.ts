@@ -10,6 +10,7 @@ export {
 export type { TaxonomyDependencies } from "./build";
 export { shortText } from "./enrich";
 export {
+  IMAGE_BACKFILL_BATCH,
   IMAGE_BACKFILL_JOB_TYPE,
   imageLicenseOf,
   orderImageBackfill,
@@ -22,7 +23,7 @@ export type {
   ImageReport,
   ImageStatus,
 } from "./images";
-export { IMAGE_LICENSES, IUCN_CATEGORIES } from "./types";
+export { IUCN_CATEGORIES } from "./types";
 export type {
   CatalogNames,
   GenusCount,

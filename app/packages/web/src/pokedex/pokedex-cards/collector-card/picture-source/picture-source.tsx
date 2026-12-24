@@ -19,9 +19,17 @@ export interface PictureCreditView {
 /** The file page is a page of Commons and https; anything else is no credit link (a link never leads off Wikimedia). */
 const FILE_PAGE = "https://commons.wikimedia.org/wiki/File:";
 
-/** "CC-BY-SA-4.0" reads "CC BY-SA 4.0", "CC0-1.0" reads "CC0 1.0": the license as people write it. */
+/**
+ * The license as people write it: "CC-BY-SA-4.0" reads "CC BY-SA 4.0", "CC0-1.0" reads "CC0 1.0", a ported one keeps its
+ * place ("CC BY-SA 3.0 DE") and public domain reads in the keeper's words.
+ */
 export const licenseName = (id: string): string =>
-  id.replace(/^CC-/, "CC ").replace(/-(\d)/, " $1");
+  id === "PD"
+    ? t("credit.publicDomain")
+    : id
+        .replace(/^CC-/, "CC ")
+        .replace(/-(\d)/, " $1")
+        .replace(/(\d)-([A-Z]{2,3})$/, "$1 $2");
 
 /**
  * The credit of a card picture (US-POK-03, FR-POK-07, SG-PHOTO-03, SG-PHOTO-04): where the picture has a stored license, the

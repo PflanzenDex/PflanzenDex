@@ -1,20 +1,19 @@
+import { isFreeLicense } from "../../../kernel";
 import type { ImageLicense } from "../types";
 
-// The license names of Wikimedia Commons (`LicenseShortName`) that the catalog may show, each as the id of the table. The
-// match is exact after trimming, lower case and one space between words: "CC BY-SA 3.0 de", "CC BY 2.0", "GFDL", "PD-old"
-// and a missing name are no match, so the picture is not stored and its license stays unknown (P-08). Public domain is left
-// out until the allow list names it.
-const BY_NAME: ReadonlyMap<string, ImageLicense> = new Map([
-  ["cc0", "CC0-1.0"],
-  ["cc0 1.0", "CC0-1.0"],
-  ["cc by 4.0", "CC-BY-4.0"],
-  ["cc by-sa 4.0", "CC-BY-SA-4.0"],
-  ["cc by-sa 3.0", "CC-BY-SA-3.0"],
-]);
+// The license ids of the table `taxon_image` from the names Commons writes (`LicenseShortName`). Which licenses are free
+// is the rule of the wish image too (`isFreeLicense`, US-WUN-04): public domain, CC0, CC BY and CC BY-SA, never NC or ND.
+// A name that is not free or is missing keeps the picture out; its license is never guessed (P-08).
 
 /** The license id of a Commons license name, `null` when the catalog may not show a picture under it. */
 export function imageLicenseOf(shortName: string): ImageLicense | null {
-  return BY_NAME.get(shortName.trim().toLowerCase().replace(/\s+/g, " ")) ?? null;
+  const name = shortName.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!isFreeLicense(name)) return null;
+  if (name.startsWith("cc0")) return "CC0-1.0";
+  const [cc, kind, version = "", locale] = name.split(" ");
+  if (cc !== "cc") return "PD";
+  const port = locale === undefined ? "" : `-${locale.toUpperCase()}`;
+  return `CC-${kind === "by" ? "BY" : "BY-SA"}-${version}${port}`;
 }
 
 /** Longest author the table keeps and a card shows; a longer one is not cut (a cut name is wrong), the file page names it. */

@@ -64,6 +64,9 @@ describe("US-POK-03 the credit of a stored catalog picture", () => {
     ["CC-BY-4.0", "CC BY 4.0"],
     ["CC-BY-SA-4.0", "CC BY-SA 4.0"],
     ["CC-BY-SA-3.0", "CC BY-SA 3.0"],
+    ["CC-BY-2.5", "CC BY 2.5"],
+    ["CC-BY-SA-3.0-DE", "CC BY-SA 3.0 DE"],
+    ["PD", "gemeinfrei"],
   ])("US-POK-03 the license %s reads %s", (id, name) => expect(licenseName(id)).toBe(name));
 
   it("US-POK-03 a picture without a stored license keeps the article link as its credit, as before (no license is claimed)", () => {

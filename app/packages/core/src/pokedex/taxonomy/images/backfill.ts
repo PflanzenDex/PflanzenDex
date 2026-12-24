@@ -4,6 +4,7 @@ import { normalizeNames } from "../build/build";
 import { enrichText } from "../enrich";
 import type { CatalogNames, TaxonImage, TaxonImageStore } from "../types";
 import { creditAuthor, imageLicenseOf } from "./license";
+import { imageSlice, type ImageWindow } from "./window";
 
 export const IMAGE_BACKFILL_JOB_TYPE = "pokedex.backfill_images";
 
@@ -115,16 +116,18 @@ const NO_COUNTS: Record<ImageStatus, number> = {
  * are independent: a source failure for one is reported and the run goes on (never all or nothing), and each picture is
  * written as soon as it is found, so a stopped run keeps what it did. A rerun only asks the species that still have no
  * picture (idempotent). `write: false` is the dry run: it asks the sources and writes nothing. `onReport` sees each species
- * as it ends, for a live log.
+ * as it ends, for a live log. `window` limits a run of the job; without it all species are asked (the operator command).
  */
 export async function runImageBackfill(
   deps: ImageBackfillDependencies & {
     readonly write: boolean;
     readonly now: () => Date;
     readonly onReport?: (report: ImageReport) => void;
+    readonly window?: ImageWindow;
   },
 ): Promise<ImageBackfillResult> {
-  const candidates = await deps.store.missing(normalizeNames(await deps.names.latinNames()));
+  const missing = await deps.store.missing(normalizeNames(await deps.names.latinNames()));
+  const candidates = deps.window ? await imageSlice(missing, deps.window) : missing;
   const reports: ImageReport[] = [];
   const counts = { ...NO_COUNTS };
   const refusedLicenses: Record<string, number> = {};

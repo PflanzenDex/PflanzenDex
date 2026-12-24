@@ -2,8 +2,9 @@ import type { SourceRequest } from "./types";
 
 // Wikimedia Commons as an image source (US-WUN-04, US-POK-03): only its own addresses are accepted, so an address that
 // a keeper typed or a foreign answer carried can never make the server contact another host (no hotlinking, no SSRF).
-// The rules of what a feature may do with a file (which licenses, how long a credit is) belong to that feature; this file
-// only addresses a Commons file and reads what the Commons API says about it, without trusting its shape.
+// Which licenses are free is one shared rule (`free-license.ts`); what a feature does with a file (how long a credit is,
+// how it is stored) belongs to that feature. This file only addresses a Commons file and reads what the Commons API says
+// about it, without trusting its shape.
 
 const FILE_PAGE = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:([^/?#@\s]+)$/;
 const UPLOAD =
@@ -87,8 +88,11 @@ const firstInfo = (data: unknown): Partial<ImageInfo> | undefined => {
  */
 export function commonsInfo(data: unknown): CommonsInfo | null {
   const info = firstInfo(data);
-  const { url, descriptionurl } = info ?? {};
-  if (!url?.startsWith("https://upload.wikimedia.org/") || !descriptionurl) return null;
+  // A foreign answer: an address that is no text is no address, never an exception.
+  const url: unknown = info?.url;
+  const descriptionurl: unknown = info?.descriptionurl;
+  if (typeof url !== "string" || !url.startsWith("https://upload.wikimedia.org/")) return null;
+  if (typeof descriptionurl !== "string" || descriptionurl === "") return null;
   const meta = info?.extmetadata ?? {};
   return {
     downloadUrl: url,

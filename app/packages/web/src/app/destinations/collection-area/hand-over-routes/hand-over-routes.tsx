@@ -17,6 +17,7 @@ import {
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { careProfile } from "./care-profile/care-profile";
+import { catalogPicture } from "./catalog-picture/catalog-picture";
 import { FullPage, PageContent, type ShownPage, type Token } from "./shown-page/shown-page";
 
 /** The start page and the further-plant flow find species through the catalog without importing it (ADR 0003). */
@@ -119,6 +120,7 @@ function DiscoverRoute(props: Wiring & { page: ShownPage | null }) {
       token={token}
       onChoose={h.choose}
       profileSection={careProfile(api, token)}
+      profilePicture={catalogPicture(api, token)}
       {...(h.searchStart ? { searchStart: h.searchStart } : {})}
       {...(page ? { page } : {})}
       {...(h.account ? { account: h.account } : {})}

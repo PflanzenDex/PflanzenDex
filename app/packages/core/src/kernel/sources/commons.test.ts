@@ -66,4 +66,11 @@ describe("US-POK-03 US-WUN-04 a Commons file is addressed and read without trust
     expect(commonsInfo(answer({ ...file, url: "https://evil.test/x.jpg" }))).toBeNull();
     expect(commonsInfo(answer({ url: file.url }))).toBeNull();
   });
+
+  it("US-POK-03 an address that is no text is no file, never an exception", () => {
+    for (const url of [7, {}, ["x"], null, true])
+      expect(commonsInfo(answer({ ...file, url })), JSON.stringify(url)).toBeNull();
+    for (const descriptionurl of [7, {}, ["x"], null, ""])
+      expect(commonsInfo(answer({ ...file, descriptionurl }))).toBeNull();
+  });
 });

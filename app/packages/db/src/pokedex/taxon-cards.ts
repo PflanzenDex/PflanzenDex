@@ -3,8 +3,8 @@
 // Shared by all accounts: no user data.
 export type IucnCategory = "LC" | "NT" | "VU" | "EN" | "CR" | "EW" | "EX" | "DD";
 
-/** The free licenses a stored catalog picture may carry; the same four as `IMAGE_LICENSES` in `core` and the check of `taxon_image`. */
-export type ImageLicense = "CC0-1.0" | "CC-BY-4.0" | "CC-BY-SA-4.0" | "CC-BY-SA-3.0";
+/** A free license of a stored catalog picture; the same forms as `ImageLicense` in `core` and the check of `taxon_image`. */
+export type ImageLicense = "PD" | "CC0-1.0" | `CC-BY-${string}`;
 
 /** The credit of a stored catalog picture (SG-PHOTO-03): its Commons file page, license and author; `author` null = unknown. */
 export interface PictureCredit {

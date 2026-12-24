@@ -205,7 +205,7 @@ describe("US-POK-03 the picture backfill finds a catalog picture with source and
   });
 
   it("US-POK-03 P-08 a license that is not on the list keeps the picture out and is counted by name", async () => {
-    const licenses = ["CC BY 2.0", "CC BY-SA 3.0 de", "GFDL", "Public domain", ""];
+    const licenses = ["CC BY-NC 4.0", "CC BY-ND 2.0", "GFDL", "Fair use", ""];
     for (const LicenseShortName of licenses) {
       const { result, saved } = run({
         ...withArticle,
@@ -347,27 +347,60 @@ describe("US-POK-03 the picture backfill is ordered only when species lack a pic
   });
 });
 
-describe("US-POK-03 only the four free licenses of the list are shown", () => {
+describe("US-POK-03 a run of the job asks one slice of the species", () => {
+  const species = ["Aloe vera", "Crassula ovata", "Ficus benjamina"].map((n) => ({
+    latinName: n,
+    lookupName: n,
+  }));
+
+  it("US-POK-03 the next run goes on behind the slice, so species without a picture never starve the rest", async () => {
+    const { client, seen } = sourcesOf(withArticle);
+    const { store, saved } = storeOf(species);
+    const ordered: { after: string; asked: number }[] = [];
+    const runAfter = (after: string | null) =>
+      runImageBackfill({
+        names: names(...species.map((s) => s.latinName)),
+        store,
+        sources: client,
+        now: NOW,
+        write: true,
+        window: {
+          after,
+          size: 2,
+          orderRest: async (next) => void ordered.push({ after: next, asked: seen.length }),
+        },
+      });
+    const first = await runAfter(null);
+    expect(first.reports.map((r) => r.latinName)).toEqual(["Aloe vera", "Crassula ovata"]);
+    expect(first.counts).toMatchObject({ no_article: 2, stored: 0 });
+    // Ordered before the first request: a run that fails cannot end the pass.
+    expect(ordered).toEqual([{ after: "Crassula ovata", asked: 0 }]);
+    const second = await runAfter("Crassula ovata");
+    expect(second.reports.map((r) => r.latinName)).toEqual(["Ficus benjamina"]);
+    expect([...saved.keys()]).toEqual(["Ficus benjamina"]);
+    expect(ordered).toHaveLength(1);
+  });
+});
+
+describe("US-POK-03 US-WUN-04 the catalog shows the licenses that the wish image may store", () => {
   it.each([
     ["CC BY-SA 4.0", "CC-BY-SA-4.0"],
     ["cc by-sa 4.0", "CC-BY-SA-4.0"],
     [" CC  BY-SA 3.0 ", "CC-BY-SA-3.0"],
+    ["CC BY-SA 3.0 de", "CC-BY-SA-3.0-DE"],
+    ["CC BY-SA 2.5", "CC-BY-SA-2.5"],
+    ["CC BY 2.0", "CC-BY-2.0"],
     ["CC BY 4.0", "CC-BY-4.0"],
     ["CC0", "CC0-1.0"],
     ["CC0 1.0", "CC0-1.0"],
+    ["Public domain", "PD"],
+    ["PD-old-70", "PD"],
   ])("%s is %s", (name, id) => expect(imageLicenseOf(name)).toBe(id));
 
-  it.each([
-    "CC BY-SA 3.0 de",
-    "CC BY-SA 2.5",
-    "CC BY 3.0",
-    "CC BY-NC 4.0",
-    "CC BY-ND 4.0",
-    "GFDL",
-    "Public domain",
-    "PD-self",
-    "",
-  ])("%j is unknown", (name) => expect(imageLicenseOf(name)).toBeNull());
+  it.each(["CC BY-NC 4.0", "CC BY-ND 4.0", "CC BY-NC-SA 2.0", "GFDL", "Fair use", ""])(
+    "%j is not free",
+    (name) => expect(imageLicenseOf(name)).toBeNull(),
+  );
 
   it("US-POK-03 the author is plain text of at most 100 characters, else unknown", () => {
     expect(creditAuthor("Anna Beispiel")).toBe("Anna Beispiel");

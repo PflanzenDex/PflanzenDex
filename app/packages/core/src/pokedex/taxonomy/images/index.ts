@@ -9,3 +9,4 @@ export type {
   ImageStatus,
 } from "./backfill";
 export { imageLicenseOf } from "./license";
+export { IMAGE_BACKFILL_BATCH } from "./window";

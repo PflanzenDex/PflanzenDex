@@ -181,10 +181,19 @@ describe("US-POK-03 stored catalog pictures with source and license", () => {
     expect(r.rows).toEqual([{ license: "CC-BY-SA-4.0", author: "Anna Beispiel" }]);
   });
 
-  it("US-POK-03 P-08 the table refuses a license outside the free list, a foreign host and a cut author", async () => {
-    await expect(
-      images.save(stored("A b", { license: "CC-BY-NC-4.0" as "CC0-1.0" })),
-    ).rejects.toThrow(/taxon_image_license_check/);
+  it("US-POK-03 US-WUN-04 the table takes public domain and every CC BY and CC BY-SA version", async () => {
+    const free = ["PD", "CC0-1.0", "CC-BY-2.0", "CC-BY-2.5", "CC-BY-SA-3.0-DE", "CC-BY-SA-4.0"];
+    for (const [i, license] of free.entries())
+      await images.save(stored(`Free ${i}`, { license: license as "PD" }));
+    const r = await pool.query("select license from taxon_image order by latin_name");
+    expect(r.rows.map((row) => row.license)).toEqual(free);
+  });
+
+  it("US-POK-03 P-08 the table refuses a license that is not free, a foreign host and a cut author", async () => {
+    for (const license of ["CC-BY-NC-4.0", "CC-BY-ND-2.0", "CC-BY", "GFDL", ""])
+      await expect(images.save(stored("A b", { license: license as "PD" }))).rejects.toThrow(
+        /taxon_image_license_check/,
+      );
     await expect(
       images.save(stored("A b", { imageUrl: "https://example.com/a.jpg" })),
     ).rejects.toThrow(/taxon_image_image_url_check/);
