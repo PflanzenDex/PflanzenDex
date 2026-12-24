@@ -272,6 +272,10 @@ describe("US-KI-14 keep the specimens through the AI client", () => {
     );
     expect(created.body["mode"]).toBe("draft");
     expect(await count(subD)).toBe(before);
+    // US-KI-14 issue 3233: the inbox names the species of the drafted new plant.
+    const inbox = await call(web(subD), "GET", "/ai/drafts");
+    const listed = inbox.body["drafts"].find((x: Json) => x["id"] === created.body["draft"]["id"]);
+    expect(listed["speciesName"]).toBe(`Schreibprobe ${tag} dora`);
     const adopt = await call(web(subD), "POST", `/ai/drafts/${r.body["draft"]["id"]}/adopt`, {});
     expect(adopt.status).toBe(200);
     expect((await specimen(subD, d.blue["id"]))["marker"]).toBe("gelb");
@@ -511,6 +515,10 @@ describe("US-KI-14 measurements and watering through the AI client", () => {
     );
     expect(w.body).toMatchObject({ mode: "draft" });
     const sentOn = w.body["draft"]["content"]["date"];
+    // US-KI-14 issue 3233: the inbox names the watered plant before the keeper adopts.
+    const inbox = await call(web(subD), "GET", "/ai/drafts");
+    const row = inbox.body["drafts"].find((x: Json) => x["id"] === w.body["draft"]["id"]);
+    expect(row["plantName"]).toBe((await specimen(subD, d.blue["id"]))["name"]);
     // Adopted three days later by an app whose clock has moved on: the day stored in the draft counts, not the adoption day.
     const later = createApp({ ...options(), clock: () => new Date(Date.now() + 3 * 86_400_000) });
     const res = await later.request(`/ai/drafts/${w.body["draft"]["id"]}/adopt`, {

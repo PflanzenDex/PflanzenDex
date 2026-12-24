@@ -1,4 +1,4 @@
-// The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name, the plant or the day it names.
+// The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name, the plant(s) and the day.
 import { MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -33,25 +33,46 @@ const QUALITY_TEXT: Record<string, string> = {
   etiolated: ui("drafts.quality.etiolated"),
 };
 
+/** The plant a draft changes, as the API names it; `null` = not in the account (P-04, P-08). */
+const plantText = (d: AiDraftRow) => d.plantName ?? ui("drafts.plant.unknown");
+
 /** A marker draft names the plant and the new marker, or says that the marker is removed (US-KI-09, issue 3208). */
 const markerTitle = (d: AiDraftRow) => {
   const { marker } = (d.content ?? {}) as { marker?: unknown };
   const next = typeof marker === "string" ? marker.trim() : "";
-  const plant = d.plantName ?? ui("drafts.marker.unknownPlant");
+  const plant = plantText(d);
   return next
     ? `${TYPE_TEXT[d.type]}: ${ui("drafts.marker.set", { marker: next, plant })}`
     : ui("drafts.marker.removed", { plant });
 };
 
-/** A watering draft names the day it logs: the day the AI client sent it (US-KI-14). An open draft from before has none. */
-const wateringTitle = (d: AiDraftRow) => {
-  const { date } = (d.content ?? {}) as { date?: unknown };
-  return typeof date === "string" && date ? `${WATERING_LABEL}: ${dateText(date)}` : WATERING_LABEL;
+/** The plants of a watering: the first one by name and, if there are more, how many others (US-KI-14). */
+const wateredText = (d: AiDraftRow) => {
+  const { specimenIds } = (d.content ?? {}) as { specimenIds?: unknown };
+  const others = Array.isArray(specimenIds) ? new Set(specimenIds).size - 1 : 0;
+  const plant = plantText(d);
+  return others > 0 ? ui("drafts.watering.more", { plant, count: others }) : plant;
 };
 
-export const title = (d: AiDraftRow) => {
-  if (d.type === MARKER_WRITE) return markerTitle(d);
-  if (d.type === WATERING_WRITE) return wateringTitle(d);
+/**
+ * A watering draft names its plants and the day it logs: the day the AI client sent it (US-KI-14). An open draft from
+ * before has no day.
+ */
+const wateringTitle = (d: AiDraftRow) => {
+  const { date } = (d.content ?? {}) as { date?: unknown };
+  const what = `${WATERING_LABEL}: ${wateredText(d)}`;
+  return typeof date === "string" && date ? `${what}, ${dateText(date)}` : what;
+};
+
+/** A drafted new plant names what its content names, else its species, or that the species is unknown (US-KI-14). */
+const newPlantTitle = (d: AiDraftRow) => {
+  const { name } = (d.content ?? {}) as { name?: unknown };
+  const own = typeof name === "string" && name ? name : undefined;
+  return `${TYPE_TEXT[d.type]}: ${own ?? d.speciesName ?? ui("drafts.species.unknown")}`;
+};
+
+/** Any other draft names what its content names: the entry, the decided species or the judged quality. */
+const contentTitle = (d: AiDraftRow) => {
   const content = d.content as {
     name?: unknown;
     latinName?: unknown;
@@ -66,4 +87,13 @@ export const title = (d: AiDraftRow) => {
     content?.name ?? content?.latinName ?? decided ?? QUALITY_TEXT[String(content?.quality)];
   const name = typeof label === "string" ? label : "";
   return `${TYPE_TEXT[d.type] ?? d.type}${name ? `: ${name}` : ""}`;
+};
+
+export const title = (d: AiDraftRow) => {
+  if (d.type === MARKER_WRITE) return markerTitle(d);
+  if (d.type === WATERING_WRITE) return wateringTitle(d);
+  // Core `aiDrafts` sets `speciesName` for a drafted new plant only, and `plantName` for a change of a plant only.
+  if (d.speciesName !== undefined) return newPlantTitle(d);
+  if (d.plantName !== undefined) return `${TYPE_TEXT[d.type] ?? d.type}: ${plantText(d)}`;
+  return contentTitle(d);
 };

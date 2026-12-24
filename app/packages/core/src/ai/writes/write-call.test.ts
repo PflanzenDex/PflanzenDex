@@ -31,6 +31,7 @@ const source: CollectionReadSource = {
   searchSpecies: async () => ({ species: [], more: false }),
   exactSpecies: async () => [],
   species: async (_u, id) => (id === uuid(1) ? {} : null),
+  speciesName: async () => null,
   specimens: async (u) => (u === "anna" ? [blue, second] : u === "ben" ? [benPlant] : []),
   specimen: async () => null,
   locations: async (u) =>

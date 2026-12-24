@@ -11,8 +11,7 @@ import {
   type Result,
   type Schema,
 } from "../kernel";
-import type { CollectionReadSource } from "./reads/types";
-import { MARKER_WRITE } from "./writes/specimen-write-specs";
+import { withDraftNames, type DraftNameSource } from "./writes/draft-names";
 
 export type DraftStatus = "open" | "adopted" | "discarded" | "expired";
 
@@ -27,8 +26,13 @@ export interface AiDraft {
   readonly status: DraftStatus;
   readonly createdAt: string;
   readonly decidedAt: string | null;
-  /** Only in the inbox, only for a marker draft: the plant's current name; `null` = unknown (P-08). */
+  /**
+   * Only in the inbox, only for a draft that changes a plant: its current name (a watering: the first of the watered
+   * ones); `null` = unknown (P-08).
+   */
   readonly plantName?: string | null;
+  /** Only in the inbox, only for a drafted new plant: the name of its species; `null` = unknown (P-08). */
+  readonly speciesName?: string | null;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -81,27 +85,16 @@ export const DRAFT_EXPIRY_DAYS = 14;
 
 /**
  * The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). With the
- * account's plants as a source, a marker draft also carries the plant's name (issue 3208); only the own plants are read, so
- * a foreign specimen stays unnamed (P-04).
+ * account's collection as a source, a draft that changes a plant also carries the plant's name (issues 3208, 3233) and a
+ * drafted new plant the name of its species (`withDraftNames`, P-04).
  */
 export async function aiDrafts(
-  deps: Pick<DraftDependencies, "drafts"> & {
-    readonly plants?: Pick<CollectionReadSource, "specimens">;
-  },
+  deps: Pick<DraftDependencies, "drafts"> & { readonly plants?: DraftNameSource },
   userId: string,
   now: Date,
 ): Promise<readonly AiDraft[]> {
   const drafts = await deps.drafts.list(userId, now);
-  // A marker draft holds the specimen, not its name (issue 3208).
-  if (!deps.plants || !drafts.some((d) => d.type === MARKER_WRITE)) return drafts;
-  // Only the names are read, so no date of the plants is derived from the time zone.
-  const plants = await deps.plants.specimens(userId, "UTC");
-  const names = new Map(plants.map((p) => [p.id, p.name]));
-  return drafts.map((d) => {
-    if (d.type !== MARKER_WRITE) return d;
-    const id = (d.content as { specimenId?: unknown } | null)?.specimenId;
-    return { ...d, plantName: (typeof id === "string" && names.get(id)) || null };
-  });
+  return deps.plants ? withDraftNames(deps.plants, userId, drafts) : drafts;
 }
 
 const decision = shape({ id: idField("id") });

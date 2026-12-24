@@ -73,6 +73,7 @@ function source(): CollectionReadSource {
     }),
     exactSpecies: async () => [],
     species: async (_u, id) => [aloe, ficus].find((s) => s.id === id) ?? null,
+    speciesName: async () => null,
     specimens: async (u) => (mine(u) ? rows : []),
     specimen: async (u, id) => (mine(u) ? (rows.find((r) => r.id === id) ?? null) : null),
     locations: async (u) =>
