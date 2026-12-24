@@ -182,7 +182,7 @@ describe("routeFallbackOf: the species page beside its list from 1024 px (US-QS-
     },
   );
 
-  it("US-QS-32 below 1024 px the shape is the padded card of the page, with no pane bar", async () => {
+  it("US-QS-32 · US-QS-15 below 1024 px the shape is the column of the page, with no card and no pane bar", async () => {
     setViewportWidth(768);
     await expectOneLoadingStatus(
       <MemoryRouter>{routeFallbackOf("/collection/species/adiantum", "", state)}</MemoryRouter>,
@@ -190,6 +190,7 @@ describe("routeFallbackOf: the species page beside its list from 1024 px (US-QS-
     );
     expect(document.querySelector("[data-pane-bar]")).toBeNull();
     expect(document.querySelector("[data-pane-body]")).toBeNull();
+    expect(document.querySelector(".rounded-2xl.border")).toBeNull();
   });
 });
 

@@ -17,7 +17,7 @@ import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
 import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
-import { PANE_CARD, PROFILE_CARD } from "../profile-view/profile-card";
+import { PANE_CARD, PROFILE_PAGE } from "../profile-view/profile-card";
 import { ProfileError } from "./profile-error/profile-error";
 import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
 import type { SpeciesPageProps } from "./species-page.props";
@@ -32,10 +32,11 @@ const CARE_LAYER = "care";
 /** History state of the page that a saved proposal opened: it says so in one line, until the keeper leaves the page (US-QS-32). */
 const PROPOSAL_SAVED = "proposalSaved";
 /**
- * The opener of the care profile in the action bar: 48 px at normal text, more when its label grows with the text size. The
- * side padding is 20 px at any text size (`px-5` at normal text), so "Pflegeprofil" fits the button at 200 % (issue 1217).
+ * The opener of the care profile in the action bar: 44 px at normal text (SG-BTN-07), more when its label grows with the
+ * text size. The side padding is 20 px at any text size (`px-5` at normal text), so "Pflegeprofil" fits the button at 200 %
+ * (issue 1217).
  */
-const CARE_OPENER = "h-auto min-h-12 min-w-min flex-1 px-[20px] py-0";
+const CARE_OPENER = "h-auto min-h-11 min-w-fit flex-1 px-[20px] py-0";
 
 function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
   return (
@@ -164,7 +165,7 @@ export function SpeciesPage(props: SpeciesPageProps) {
   // The profile in the side pane is a card without padding: its title bar and its region carry their own (US-QS-32, DS-59).
   const pane = props.embedded === true && Boolean(props.openId);
   return (
-    <div className={pane ? PANE_CARD : PROFILE_CARD}>
+    <div className={pane ? PANE_CARD : PROFILE_PAGE}>
       {props.openId ? (
         <ProfilePage {...props} openId={props.openId} />
       ) : (

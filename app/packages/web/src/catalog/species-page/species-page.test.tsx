@@ -390,21 +390,19 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
     const opener = await screen.findByRole("button", { name: "Mein Pflegeprofil" });
-    expect(opener.className).toContain("min-h-12");
-    expect(opener.className).toContain("min-w-min");
-    expect(opener.className).not.toMatch(/(^| )h-12( |$)/);
+    expect(opener.className).toContain("min-h-11"); // SG-BTN-07: 44 px
+    expect(opener.className).toContain("min-w-fit");
+    expect(opener.className).not.toMatch(/(^| )h-(11|12)( |$)/);
     expect(opener.className).toContain("px-[20px]");
   });
 
-  it("NFR-13 the card around the profile shrinks its padding as the text grows: 16 px at normal text, 8 px at 200 % (issue 1216)", async () => {
+  it("US-QS-15 no card around the profile on a page of its own: no border and no card surface above its actions (issue 3071)", async () => {
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
-    const card = (await screen.findByRole("button", { name: "Mein Pflegeprofil" })).closest(
-      ".rounded-2xl",
-    );
-    expect(card?.className).toContain("px-[max(8px,calc(24px_-_0.5rem))]");
-    expect(card?.className).toContain("py-[max(8px,calc(24px_-_0.5rem))]");
-    expect(card?.className).not.toMatch(/(^| )px-4( |$)/);
+    const opener = await screen.findByRole("button", { name: "Mein Pflegeprofil" });
+    for (let node = opener.parentElement; node; node = node.parentElement) {
+      expect(node.className).not.toMatch(/(^| )(bg-card|rounded-2xl|border-border)( |$)/);
+    }
   });
 });
 

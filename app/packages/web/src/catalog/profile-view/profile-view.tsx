@@ -61,8 +61,9 @@ function Identity({ species, picture }: Pick<ProfileProps, "species" | "picture"
 }
 
 /**
- * Each action takes at least the width of its longest word (`min-w-min flex-1` on each button, also on `repropose` and
- * `extra`), so the row stacks when the words no longer fit side by side (issue 1217).
+ * Each action takes at least the width of its label on one line (`min-w-fit flex-1` on each button, also on `repropose` and
+ * `extra`), so the row stacks when both labels do not fit side by side (SG-BTN-08, issue 1217); a label wraps only when the
+ * button alone is wider than the row. The buttons are 44 px high (SG-BTN-07).
  */
 function Actions(props: ProfileProps) {
   if (!props.onChoose && !props.repropose && !props.extra) return null;
@@ -71,7 +72,7 @@ function Actions(props: ProfileProps) {
       <ControlRow>
         {props.repropose}
         {props.onChoose && (
-          <Button type="button" size="touch" className="min-w-min flex-1" onClick={props.onChoose}>
+          <Button type="button" className="min-w-fit flex-1 px-4" onClick={props.onChoose}>
             {t("choose")}
           </Button>
         )}

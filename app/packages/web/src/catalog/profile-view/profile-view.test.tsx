@@ -94,7 +94,7 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     );
     const { bar } = parts();
     const choose = within(bar).getByRole("button", { name: "Diese Art wählen" });
-    expect(choose.className).toContain("min-w-min");
+    expect(choose.className).toContain("min-w-fit");
     expect(choose.className).not.toContain("min-w-0");
     expect(bar.textContent).toBe("Diese Art wählenMein Pflegeprofil");
   });
