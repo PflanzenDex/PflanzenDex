@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { TodayItem, TodayKind } from "@pflanzendex/core";
 import { cn } from "@/shared/lib/utils";
@@ -7,9 +6,6 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { useFeature } from "@/shared/data";
 import { HAIRLINE, HEADING_TEXT, ROW_ACTION } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
-import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
-import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { todayAddress, viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Button } from "@/shared/ui/button";
@@ -29,9 +25,6 @@ const KIND: Record<TodayKind, Parameters<typeof t>[0]> = {
   equipment_check_due: "kind.equipmentCheckDue",
 };
 
-// Flat like every row of a page (US-QS-32, SG-SHAPE-05): the card colour, no shadow in the flow of the page.
-const CARD = "min-w-0 rounded-card bg-card p-3 text-card-foreground [overflow-wrap:anywhere]";
-const URGENT = "border-warning-border bg-warning text-warning-foreground";
 export const isTreatment = (item: TodayItem) =>
   item.kind === "treatment_overdue" || item.kind === "treatment_due";
 
@@ -138,45 +131,12 @@ function PageRow(props: RowProps & { to: string }) {
   );
 }
 
-/** The most urgent treatment with its one "Behandlungen" entry as its action (US-QS-18): a card in the urgent tint. */
-function TreatmentCard(props: { item: TodayItem; date?: string | undefined; entry: ReactNode }) {
-  return (
-    <div className={cn(CARD, URGENT)}>
-      <ControlRow>
-        <div className="min-w-0 grow basis-36">
-          <TextPair>
-            <MetaLine>
-              <p className="w-fit rounded-control border border-current px-2 text-sm font-semibold tabular-nums">
-                {chipOf(props.item)}
-              </p>
-              {props.date && (
-                <p className="text-sm opacity-80">{t("stand", { date: props.date })}</p>
-              )}
-            </MetaLine>
-            {/* The sentence wraps as far as it needs: it is the thing the row says, so it is never cut (SG-TYPE-05, WCAG 1.4.4). */}
-            <p className="text-base">{lineOf(props.item)}</p>
-          </TextPair>
-        </div>
-        {props.entry}
-      </ControlRow>
-    </div>
-  );
-}
-
 /**
  * One item as a row of "Heute" (US-QS-18, US-QS-32): the state as its title, one meta line with the item's text, and the whole
- * row as its target. A row links to the view or the page it opens. `treatmentEntry` is
- * the one "Behandlungen" entry of a most urgent treatment: the row is then that card. A buffer warning with `discoverZone` has
- * the second action "Entdecken" beside it.
+ * row as its target. A row links to the view or the page it opens. A buffer warning with `discoverZone` has the second
+ * action "Entdecken" beside it.
  */
-export function TodayRow(props: {
-  item: TodayItem;
-  date?: string | undefined;
-  treatmentEntry?: ReactNode;
-  bare?: boolean | undefined;
-}) {
-  if (props.treatmentEntry !== undefined)
-    return <TreatmentCard item={props.item} date={props.date} entry={props.treatmentEntry} />;
+export function TodayRow(props: RowProps) {
   const opens = opensOf(props.item);
   if ("page" in opens) return <PageRow {...props} to={todayAddress(opens.page)} />;
   const to = "view" in opens ? viewAddress(opens.view) : opens.address;

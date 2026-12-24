@@ -150,39 +150,42 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     expect(layerRows).toHaveLength(1);
   });
 
-  it("US-QS-18 one control opens the treatments layer when a treatment is most urgent: it replaces the action and names the count", async () => {
+  it("US-QS-18 Q-39 a most urgent treatment is one amber row of a group that opens Behandlungen, and the tiles stay (issue 1875)", async () => {
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [OVERDUE, PHASE] }));
     render(
       <TodayPage
         api="http://api"
         token={token}
         onOpen={() => undefined}
-        treatmentsEntry={<button type="button">Behandlungen 5 · 2 überfällig</button>}
-        tiles={(first) => (first ? null : <p>Kachel Behandlungen</p>)}
+        summary={(treatmentFirst) => <p>{treatmentFirst ? "Zeile zuerst" : "Zeile später"}</p>}
+        tiles={<p>Kacheln</p>}
       />,
     );
-    expect(
-      await screen.findByRole("button", { name: "Behandlungen 5 · 2 überfällig" }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /„Aloe“/ })).toBeNull();
-    expect(screen.queryByText("Kachel Behandlungen")).toBeNull();
+    const row = await screen.findByRole("link", { name: /^10\s+Tage überfällig „Aloe“/ });
+    // One group and one leading edge: the row is an item of a group, never a card with a second entry inside (SG-SHAPE-06).
+    expect(row.parentElement?.tagName).toBe("LI");
+    expect(row.className).toContain("bg-warning");
+    expect(row.getAttribute("href")).toBe("/today/treatments");
+    const now = screen.getByText("Jetzt dran").closest("section") as HTMLElement;
+    expect(within(now).getAllByRole("link")).toHaveLength(1);
+    expect(within(now).queryByRole("button")).toBeNull();
+    // The count of the treatments lives in the tile row, also with a treatment on the row.
+    expect(screen.getByText("Kacheln")).toBeTruthy();
+    expect(screen.getByText("Zeile zuerst")).toBeTruthy();
   });
 
-  it("US-QS-18 the treatments stay a tile when another item is the most urgent", async () => {
+  it("US-QS-18 Q-39 the summary hears that another item is the most urgent, and the treatment is not listed again", async () => {
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE, OVERDUE] }));
     render(
       <TodayPage
         api="http://api"
         token={token}
         onOpen={() => undefined}
-        treatmentsEntry={<button type="button">Eintrag</button>}
-        tiles={(first) => (first ? null : <p>Kachel Behandlungen</p>)}
+        summary={(treatmentFirst) => <p>{treatmentFirst ? "Zeile zuerst" : "Zeile später"}</p>}
       />,
     );
-    expect(await screen.findByText("Kachel Behandlungen")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Eintrag" })).toBeNull();
-    // The treatment item is not listed again as a further task.
-    expect(screen.queryByRole("button", { name: /„Aloe“/ })).toBeNull();
+    expect(await screen.findByText("Zeile später")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /„Aloe“/ })).toBeNull();
   });
 
   it("US-QS-18 · A-02 · US-QS-32 the further tasks are compact rows: the action sentence is not repeated on every row, one scrolling list on a phone", async () => {
@@ -272,7 +275,7 @@ describe("US-QS-18 the most urgent item of Heute", () => {
         token={token}
         onOpen={() => undefined}
         summary={() => <p>Zusammenfassung</p>}
-        tiles={() => <p>Kacheln</p>}
+        tiles={<p>Kacheln</p>}
       />,
     );
     expect(await screen.findByText("Der Server antwortet nicht.")).toBeTruthy();
@@ -381,52 +384,12 @@ describe("US-QS-14 Heute mixes no two secondary styles", () => {
     expect(grey.map((b) => b.textContent)).toEqual([]);
   });
 
-  it("US-QS-18 the Jetzt dran row wraps its action below the text when there is no room at a larger text size; the text column keeps a 9 rem basis (issue 1019)", async () => {
+  it("US-QS-18 at 200 % text the rows of the further tasks do not count towards the height of their section (issue 1113)", async () => {
     fakeServer(() =>
       response(200, { date: "2026-10-03", upcoming: 2, items: [OVERDUE, PHASE, INCOMPLETE] }),
     );
-    // The most urgent treatment keeps its one "Behandlungen" entry as its action (US-QS-18), so the card stays.
-    render(
-      <TodayPage
-        api="http://api"
-        token={token}
-        onOpen={vi.fn()}
-        treatmentsEntry={
-          <button type="button" className="max-w-full">
-            Behandlungen
-          </button>
-        }
-      />,
-    );
-    const action = await screen.findByRole("button", { name: "Behandlungen" });
-    const row = action.parentElement;
-    expect(row?.className).toContain("flex-wrap");
-    const text = row?.firstElementChild;
-    expect(text?.className).toContain("basis-36");
-    expect(text?.className).toContain("min-w-0");
-    // The action may take less than its text, never more than the row (it wraps below the text instead).
-    expect(action.className).toContain("max-w-full");
-  });
-
-  it("US-QS-18 at 200 % text the row actions keep their words whole: a fixed 12 px side padding, and the rows of the further tasks do not count towards the height of their section (issue 1113)", async () => {
-    fakeServer(() =>
-      response(200, { date: "2026-10-03", upcoming: 2, items: [OVERDUE, PHASE, INCOMPLETE] }),
-    );
-    render(
-      <TodayPage
-        api="http://api"
-        token={token}
-        onOpen={vi.fn()}
-        treatmentsEntry={
-          <button type="button" className="px-[12px]">
-            Behandlungen
-          </button>
-        }
-      />,
-    );
-    const action = await screen.findByRole("button", { name: "Behandlungen" });
-    expect(action.className).toContain("px-[12px]");
-    const tasks = screen.getByRole("region", { name: "Weitere Aufgaben" });
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
+    const tasks = await screen.findByRole("region", { name: "Weitere Aufgaben" });
     expect(tasks.querySelector("ul")?.className).not.toContain("[contain:size]");
   });
 });
@@ -465,7 +428,7 @@ describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and
         api="http://api"
         token={token}
         onOpen={vi.fn()}
-        tiles={() => <ul data-testid="tiles" className="mt-4" />}
+        tiles={<ul data-testid="tiles" className="mt-4" />}
       />,
     );
     const now = (await screen.findByText("Jetzt dran")).closest("section") as HTMLElement;
@@ -511,6 +474,25 @@ describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and
     // The region and the later line are one section of the page: their box is one of the page's sections.
     const box = region.parentElement?.parentElement;
     expect(box?.parentElement?.className).toContain("gap-6");
+  });
+
+  it("US-QS-32 · W-16 · SG-SHAPE-07 the notice and 'Weitere Aufgaben' are two sections 24 px apart, not 8 px", async () => {
+    fakeServer(() =>
+      response(200, { date: "2026-10-03", upcoming: 0, items: [PHASE, INCOMPLETE] }),
+    );
+    render(
+      <TodayPage
+        api="http://api"
+        token={token}
+        onOpen={vi.fn()}
+        lead={<p role="status">Neu in PflanzenDéx</p>}
+      />,
+    );
+    const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
+    const parts = region.firstElementChild as HTMLElement;
+    expect(parts.className.split(" ")).toContain("gap-6");
+    expect(parts.children).toHaveLength(2);
+    expect(parts.children[1]?.getAttribute("aria-labelledby")).toBe("tasks-title");
   });
 });
 

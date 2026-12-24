@@ -37,7 +37,7 @@ const SHORT_SENTENCE = {
  */
 const SHORT_HIDDEN = "[@media(max-height:780px)]:hidden";
 const SHORT_ONLY = "hidden [@media(max-height:780px)]:block";
-/** The row of a short note is as high as its 44 px close icon: no padding above or below, so the note takes 46 px, not 62. */
+/** The row of a short note is as high as its 44 px close icon: no padding above or below, so the note takes 46 px, not 68. */
 const SHORT_FLUSH = "[@media(max-height:780px)]:py-0";
 
 /**
@@ -81,7 +81,11 @@ export function HintNote(props: {
     <aside
       aria-label={t("note.label")}
       role="status"
-      className={cn("rounded-xl border border-border px-3 py-2", gesture && SHORT_FLUSH)}
+      // 12 px to the content with the border inside the padding (SG-SHAPE-08): 11 px and the 1 px border.
+      className={cn(
+        "rounded-xl border border-border p-[calc(--spacing(3)-1px)]",
+        gesture && SHORT_FLUSH,
+      )}
     >
       <ControlRow>
         {/* The text asks for 12 rem (flex basis), so at 200 % text the close icon wraps below it instead of squeezing the
