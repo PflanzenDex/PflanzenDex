@@ -1,6 +1,10 @@
 import { WISH_LIMITS } from "@pflanzendex/core";
 import { z } from "zod";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { WishInput } from "./wishlist-api";
+import table from "./wishlist.de.json";
+
+const ui = texts(table);
 
 /** An https address without credentials (the same rule as the server, which decides in the end). */
 export function isPlainHttps(text: string): boolean {
@@ -31,7 +35,7 @@ export function storedPicturePath(
  */
 export const wishSchema = z
   .object({
-    name: z.string().trim().min(WISH_LIMITS.name.min, "Gib einen Namen ein."),
+    name: z.string().trim().min(WISH_LIMITS.name.min, ui("schema.name")),
     german: z.string(),
     targetZoneId: z.string(),
     difficulty: z.string(),
@@ -42,18 +46,10 @@ export const wishSchema = z
   .superRefine((f, ctx) => {
     const issue = (path: "imageUrl" | "imageSource", message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
-    if (f.imageUrl !== "" && !isPlainHttps(f.imageUrl))
-      issue(
-        "imageUrl",
-        "Die Bild-Adresse muss mit https:// beginnen und darf keine Zugangsdaten enthalten.",
-      );
-    if (f.imageUrl !== "" && f.imageSource === "")
-      issue("imageSource", "Ein Bild gehört mit seiner Quelle zusammen: Gib die Quelle an.");
+    if (f.imageUrl !== "" && !isPlainHttps(f.imageUrl)) issue("imageUrl", ui("schema.imageUrl"));
+    if (f.imageUrl !== "" && f.imageSource === "") issue("imageSource", ui("schema.imageSource"));
     if (f.imageUrl === "" && f.imageSource !== "")
-      issue(
-        "imageUrl",
-        "Eine Quelle gehört zu einem Bild: Gib die Bild-Adresse an oder lösche die Quelle.",
-      );
+      issue("imageUrl", ui("schema.sourceWithoutImage"));
   });
 
 export type WishFields = z.infer<typeof wishSchema>;

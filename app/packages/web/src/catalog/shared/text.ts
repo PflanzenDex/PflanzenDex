@@ -22,12 +22,12 @@ export const GROWTH: Record<GrowthMeasure, string> = {
   leaf_length: ui("growth.leafLength"),
 };
 export const STATUS: Record<Species["reviewStatus"], string> = {
-  proposal: "Vorschlag",
-  ai_unreviewed: "KI-erstellt, ungeprüft",
-  curated: "Kuratiert",
-  reviewed: "Geprüft",
-  rejected: "Zurückgewiesen",
-  merged: "Zusammengeführt",
+  proposal: ui("status.proposal"),
+  ai_unreviewed: ui("status.aiUnreviewed"),
+  curated: ui("status.curated"),
+  reviewed: ui("status.reviewed"),
+  rejected: ui("status.rejected"),
+  merged: ui("status.merged"),
 };
 
 export const lux = (n: number | null) =>
@@ -35,7 +35,7 @@ export const lux = (n: number | null) =>
 /** Difficulty and default level may be unknown (P-08, #1003): never a guessed "Leicht" or "Zone 2". */
 export const difficultyText = (d: number | null) =>
   d === null ? UNKNOWN : (DIFFICULTY[d] ?? UNKNOWN);
-export const levelText = (l: number | null) => (l === null ? UNKNOWN : `Zone ${l}`);
+export const levelText = (l: number | null) => (l === null ? UNKNOWN : ui("level.zone", { n: l }));
 /** The growth measure may be unknown (P-08, #1005): never a guessed "Höhe". */
 export const growthText = (m: GrowthMeasure | null) => (m === null ? UNKNOWN : GROWTH[m]);
 
@@ -54,24 +54,24 @@ export function badge(species: Species): string {
     species.reviewStatus === PROPOSAL_STATUS_PROPOSAL ||
     species.reviewStatus === DECISION_STATUS_REJECTED
   )
-    return `${STATUS[species.reviewStatus]}, nur für dich sichtbar`;
+    return ui("badge.private", { status: STATUS[species.reviewStatus] });
   return STATUS[species.reviewStatus];
 }
 
 /** The labels of the species fields by key (US-QS-32): typed, so a lookup by an unknown key does not compile. */
 export const FIELDS = {
-  latinName: "Lateinischer Name",
-  germanName: "Deutscher Name",
-  englishName: "Englischer Name",
-  synonyms: "Synonyme",
-  familyGerman: "Familie (deutsch)",
-  familyLatin: "Familie (lateinisch)",
-  difficulty: "Schwierigkeit",
-  standardLevel: "Standard-Lichtzone",
-  lightDemandLux: "Lichtbedarf",
-  dormancyFrom: "Ruhephase von",
-  dormancyUntil: "Ruhephase bis",
-  growthMeasure: "Wachstumsmaß",
-  etiolationSigns: "Vergeilungsanzeichen",
-  successCriteria: "Erfolgskriterien",
+  latinName: ui("field.latinName"),
+  germanName: ui("field.germanName"),
+  englishName: ui("field.englishName"),
+  synonyms: ui("field.synonyms"),
+  familyGerman: ui("field.familyGerman"),
+  familyLatin: ui("field.familyLatin"),
+  difficulty: ui("field.difficulty"),
+  standardLevel: ui("field.standardLevel"),
+  lightDemandLux: ui("field.lightDemandLux"),
+  dormancyFrom: ui("field.dormancyFrom"),
+  dormancyUntil: ui("field.dormancyUntil"),
+  growthMeasure: ui("field.growthMeasure"),
+  etiolationSigns: ui("field.etiolationSigns"),
+  successCriteria: ui("field.successCriteria"),
 } as const satisfies Record<string, string>;
