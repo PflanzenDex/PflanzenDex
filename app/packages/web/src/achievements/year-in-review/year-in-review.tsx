@@ -1,11 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
-import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import {
+  LayerPart,
+  LayerOpenRow,
+} from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
-import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-import { dateText, valueText } from "@/shared/lib/format";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { dateText, UNKNOWN, valueText } from "@/shared/lib/format";
 import { useStoredPhoto } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
@@ -38,38 +42,55 @@ function Photo(props: { api: string; token: Token; url: string; photo: YearPhoto
 
 type Year = Extract<YearAnswer, { calmMode: false }>;
 
+/** The largest healthy growth as one row: unknown says what is needed (P-08). */
+function GrowthRow({ growth }: { growth: Year["growth"] }) {
+  return (
+    <GroupedRow
+      title={t("fact.growth")}
+      value={growth ? valueText(growth.growth) : UNKNOWN}
+      meta={
+        growth
+          ? t("growthMeta", {
+              name: growth.name,
+              from: dateText(growth.from),
+              until: dateText(growth.until),
+            })
+          : t("growthNeeded")
+      }
+    />
+  );
+}
+
+/** What each row is counted from, said once (P-08): the rows stay label and number. */
+function CountingRules() {
+  return (
+    <details className="text-sm text-muted-foreground">
+      <DisclosureSummary className="inline-flex w-auto gap-2 text-primary">
+        {t("counting")}
+      </DisclosureSummary>
+      <TextPair as="ul">
+        {FACTS.map(([key, label, basis]) => (
+          <li key={key}>{t("rule", { label: t(label), basis: t(basis) })}</li>
+        ))}
+        <li>{t("rule", { label: t("fact.growth"), basis: t("basis.growth") })}</li>
+      </TextPair>
+    </details>
+  );
+}
+
 function Facts({ v }: { v: Year }) {
   if (!v.hasData) {
     return <p className="m-0 text-sm text-muted-foreground">{t("noData", { year: v.year })}</p>;
   }
   return (
     <>
-      <TextPair as="ul">
-        {FACTS.map(([key, label, basis]) => (
-          <li key={key}>
-            <span className="font-semibold tabular-nums">{v.counts[key]}</span> {t(label)}{" "}
-            <span className="text-sm text-muted-foreground">({t(basis)})</span>
-          </li>
+      <GroupedList>
+        {FACTS.map(([key, label]) => (
+          <GroupedRow key={key} title={t(label)} value={v.counts[key]} />
         ))}
-      </TextPair>
-      <p className="m-0">
-        {v.growth ? (
-          <>
-            {t("growth", {
-              name: v.growth.name,
-              growth: valueText(v.growth.growth),
-              from: dateText(v.growth.from),
-              until: dateText(v.growth.until),
-            })}{" "}
-            <span className="text-sm text-muted-foreground">{t("growthBasis")}</span>
-          </>
-        ) : (
-          <>
-            {t("growthUnknown")}{" "}
-            <span className="text-sm text-muted-foreground">{t("growthNeeded")}</span>
-          </>
-        )}
-      </p>
+        <GrowthRow growth={v.growth} />
+      </GroupedList>
+      <CountingRules />
     </>
   );
 }
@@ -96,9 +117,41 @@ function Photos(props: { api: string; token: Token; photos: NonNullable<Year["ph
   );
 }
 
+/** The two year buttons at both ends; the status of a loading year stands between them, so they never move (US-QS-07). */
+function YearPager(props: {
+  year: number;
+  refreshing: boolean;
+  choose: (y: number | null) => void;
+}) {
+  const { year, refreshing, choose } = props;
+  const running = new Date().getFullYear();
+  return (
+    <ControlRow justify="split">
+      <Button type="button" variant="plain" onClick={() => choose(year - 1)}>
+        {t("previous")}
+      </Button>
+      <span className="min-w-0 grow basis-0 text-center text-sm text-muted-foreground">
+        {refreshing && (
+          <DelayedSkeleton>
+            <span role="status">{t("refreshing")}</span>
+          </DelayedSkeleton>
+        )}
+      </span>
+      <Button
+        type="button"
+        variant="plain"
+        disabled={year >= running}
+        onClick={() => choose(year + 1 >= running ? null : year + 1)}
+      >
+        {t("next")}
+      </Button>
+    </ControlRow>
+  );
+}
+
 /** The layer's content: the year is loaded only while the layer is open (US-QS-15). */
-function YearBody(props: { api: string; token: Token }) {
-  const { api, token } = props;
+function YearBody(props: { api: string; token: Token; onShown: (year: number | null) => void }) {
+  const { api, token, onShown } = props;
   const [year, setYear] = useState<number | null>(null);
   const load = useCallback((t: string) => loadYear(api, t, year), [api, year]);
   const r = useRequest({
@@ -110,38 +163,17 @@ function YearBody(props: { api: string; token: Token }) {
   const v = r.value;
   const loading = useHeldLoader(r.status === "pending" && v === undefined);
   const refreshing = useHeldLoader(r.placeholder);
+  const shown = v && !v.calmMode && v.counts ? v.year : null;
+  useEffect(() => {
+    onShown(shown);
+    return () => onShown(null);
+  }, [shown, onShown]);
   if (loading) return <YearSkeleton />;
   if (!v) return null;
   if (v.calmMode || !v.counts) return null;
-  const running = new Date().getFullYear();
   return (
     <Stack>
-      {/* The status sits beside the year, so the buttons below do not move while the other year loads (US-QS-07). */}
-      <p className="m-0 font-semibold">
-        <MetaLine as="span" align="baseline">
-          {t("heading", { year: v.year })}
-          {refreshing && (
-            <DelayedSkeleton>
-              <span role="status" className="text-sm font-normal text-muted-foreground">
-                {t("refreshing")}
-              </span>
-            </DelayedSkeleton>
-          )}
-        </MetaLine>
-      </p>
-      <ControlRow>
-        <Button type="button" variant="plain" onClick={() => setYear(v.year - 1)}>
-          {t("previous")}
-        </Button>
-        <Button
-          type="button"
-          variant="plain"
-          disabled={v.year >= running}
-          onClick={() => setYear(v.year + 1 >= running ? null : v.year + 1)}
-        >
-          {t("next")}
-        </Button>
-      </ControlRow>
+      <YearPager year={v.year} refreshing={refreshing} choose={setYear} />
       <Facts v={v} />
       {v.photos && <Photos api={api} token={token} photos={v.photos} />}
     </Stack>
@@ -149,16 +181,20 @@ function YearBody(props: { api: string; token: Token }) {
 }
 
 /**
- * The year in review (US-ACH-07) as the row "Jahresrückblick" and its layer: counted facts of one calendar year from the
- * own data, each with its basis, the largest healthy growth by the specimen's own rate and the first and last photo of
- * the year. Unknown stays "unbekannt" and says what is needed (P-08); an empty year says what would fill it (P-09). No
- * percentage, no "besser als letztes Jahr", no comparison with others (FR-ACH-04); private, never shared in this epic
- * (P-05). Calm mode, a read error or an unexpected answer show nothing (US-ACH-08).
+ * The year in review (US-ACH-07) as the row "Jahresrückblick" and its layer, titled with the year it shows: counted facts
+ * of one calendar year from the own data, the counting rules once, the largest healthy growth and two photos. Unknown
+ * stays "unbekannt" (P-08), an empty year says what would fill it (P-09). No percentage, no "besser als letztes Jahr",
+ * no comparison (FR-ACH-04); private (P-05). Calm mode, a read error or an unexpected answer show nothing (US-ACH-08).
  */
 export function YearInReviewSection(props: { api: string; token: Token }) {
+  const [shown, setShown] = useState<number | null>(null);
   return (
-    <LayerPart id="year" title={t("title")} value={t("subtitle")}>
-      <YearBody api={props.api} token={props.token} />
+    <LayerPart
+      id="year"
+      title={t("heading", { year: shown ?? new Date().getFullYear() })}
+      opener={<LayerOpenRow id="year" title={t("title")} value={t("subtitle")} />}
+    >
+      <YearBody api={props.api} token={props.token} onShown={setShown} />
     </LayerPart>
   );
 }
