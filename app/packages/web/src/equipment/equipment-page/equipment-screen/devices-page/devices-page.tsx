@@ -2,11 +2,13 @@ import type { MouseEvent, ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { equipmentCosts } from "@pflanzendex/core";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
-import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { UNPRICED_TAB } from "@/shared/patterns/navigation/navigation/navigation";
+import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { useDevicesBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import type { EquipmentData } from "../../../equipment-api";
 import table from "../../../equipment.de.json";
@@ -16,6 +18,7 @@ import type { useRecord } from "../use-record/use-record";
 import { DeviceList } from "./device-list/device-list";
 
 const t = texts(table);
+const plural = plurals(table);
 
 type Filter = "all" | typeof UNPRICED_TAB;
 
@@ -73,13 +76,15 @@ function PriceFilter(props: {
 }
 
 /**
- * The records the filter lets through, as rows. Without a record the list says so in one line and offers the next step: to
- * record one, or, filtered, to leave the page once the last price is entered (SG-STATE-01, US-QS-32, US-EQU-09).
+ * The records the filter lets through, as rows. The count heads the list (SG-LIST-08); while the filter stands above it, its
+ * segments carry the counts instead. Without a record the list says so in one line and offers the next step: to record one,
+ * or, filtered, to leave the page once the last price is entered (SG-STATE-01, US-QS-32, US-EQU-09).
  */
 function Records(props: {
   data: EquipmentData;
   del: ReturnType<typeof useDelete>;
   filter: Filter;
+  headed: boolean;
   onRecord: (event: MouseEvent<HTMLElement>) => void;
   onDone: () => void;
 }) {
@@ -98,12 +103,40 @@ function Records(props: {
         }
       />
     );
-  return (
+  const list = (
     <DeviceList
       rows={rows}
       zones={data.zones.zones}
       del={del}
       label={t(unpriced ? "unpriced.label" : "items.label")}
+    />
+  );
+  return props.headed ? (
+    <GroupedList
+      free
+      sticky="page"
+      level={2}
+      label={plural.counted("items.head", data.items.length)}
+    >
+      {list}
+    </GroupedList>
+  ) : (
+    list
+  );
+}
+
+/**
+ * The bar of the page "Geräte": the way back, the title and the "+" (SG-HEAD-04, SG-HEAD-05). The screen draws it above the
+ * load state, so nothing in it moves while the list loads or after a failed load (SG-STATE-02).
+ */
+export function DevicesHeader(props: { headingId: string; actions: PageActions | undefined }) {
+  const back = useDevicesBack();
+  return (
+    <PageHeader
+      headingId={props.headingId}
+      title={t("page.title")}
+      back={back}
+      {...(props.actions ? { actions: props.actions } : {})}
     />
   );
 }
@@ -124,23 +157,20 @@ export function DevicesPage(props: {
   const back = useDevicesBack();
   const sheet = useSearchParams()[0].get("sheet");
   const [filter, choose] = useFilter();
+  const missing = equipmentCosts(data.items).total.missing;
   return (
-    <FullView title={t("page.title")} back={back}>
+    <Stack>
       {sheet === null ? props.outcome : null}
-      <PriceFilter
-        total={data.items.length}
-        missing={equipmentCosts(data.items).total.missing}
-        value={filter}
-        onChange={choose}
-      />
+      <PriceFilter total={data.items.length} missing={missing} value={filter} onChange={choose} />
       <Records
         data={data}
         del={del}
         filter={filter}
+        headed={missing === 0 && filter === "all"}
         onRecord={(event) => record.openLayer(event.currentTarget)}
         onDone={back.onBack}
       />
       <NewLayer data={data} record={record} />
-    </FullView>
+    </Stack>
   );
 }

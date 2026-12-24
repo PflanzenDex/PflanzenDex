@@ -8,6 +8,7 @@ import {
   readRecentSearches,
   writeRecentSearches,
 } from "@/shared/platform/browser/recent-searches/recent-searches";
+import { restockKey } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PrivacySection } from "./privacy-section";
 
@@ -377,6 +378,17 @@ describe("US-ENT-13 the recent searches and the account deletion", () => {
     await userEvent.click(withdraw);
     expect(await screen.findByText(/Die Löschung ist zurückgenommen/)).toBeTruthy();
     expect(readRecentSearches("acc-1")).toEqual([]);
+  });
+
+  it("US-WUN-02 an accepted request drops the restock lines of this account only", async () => {
+    fakeServer();
+    inAccount();
+    window.localStorage.setItem(restockKey("acc-1"), "[]");
+    window.localStorage.setItem(restockKey("acc-2"), "[]");
+    await confirmDeletion();
+    await screen.findByRole("button", { name: /^Löschung zurücknehmen/ });
+    expect(window.localStorage.getItem(restockKey("acc-1"))).toBeNull();
+    expect(window.localStorage.getItem(restockKey("acc-2"))).toBe("[]");
   });
 
   it("US-ENT-13 a failed request keeps the list", async () => {

@@ -178,13 +178,26 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
     expect(plus.disabled).toBe(true);
   });
 
-  it("US-QS-32 · F-0165 · P-09 an empty list is the empty state alone with its one filled action; the '+' stays in the bar", async () => {
+  it("US-QS-32 · F-0165 · SG-STATE-01 · P-09 an empty list is the empty state alone with its one filled action; the bar holds 'Mehr' and no '+'", async () => {
     stubWishlist(EMPTY_LIST);
     renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("heading", { name: "Noch keine Wünsche" });
     const content = within(screen.getByRole("main"));
     expect(content.getByText("Hier steht, welche Pflanze als nächste einzieht.")).toBeTruthy();
     expect(content.getAllByRole("button", { name: "Wunsch erfassen" })).toHaveLength(1);
-    expect(within(barOf()).getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
+    await waitFor(() =>
+      expect(within(barOf()).queryByRole("button", { name: "Wunsch erfassen" })).toBeNull(),
+    );
+    expect(within(barOf()).getByRole("button", { name: "Mehr" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-HEAD-05 the '+' is the last item of the bar, after 'Mehr' (issue 3070)", async () => {
+    stubWishlist(ONE_WISH);
+    renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
+    await screen.findByRole("grid", { name: "Offene Kandidaten" });
+    const names = within(barOf())
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names).toEqual(["Mehr", "Wunsch erfassen"]);
   });
 });

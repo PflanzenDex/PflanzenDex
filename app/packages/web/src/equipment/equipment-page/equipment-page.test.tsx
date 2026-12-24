@@ -25,6 +25,13 @@ const view = (ui: ReactElement, url = "/") =>
     </AnnouncerProvider>,
   );
 
+/** The "+" of the bar waits inactive while the list loads (SG-BTN-05): it opens the form once the list is there. */
+async function readyAdd() {
+  const button = () => screen.getByRole("button", { name: "Gerät erfassen" });
+  await waitFor(() => expect(button()).toHaveProperty("disabled", false));
+  return button();
+}
+
 /** What the shared live region says (DS-69). */
 const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";
 
@@ -605,7 +612,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
   it("US-QS-22 'Gerät erfassen' is the one primary action and opens the form as a layer", async () => {
     fakeServer([item()]);
     view(<EquipmentPage api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Gerät erfassen" }));
+    await userEvent.click(await readyAdd());
     const layer = await screen.findByRole("dialog", { name: "Neues Gerät" });
     expect(within(layer).getByLabelText("Art")).toBeTruthy();
     // The optional fields sit behind "Mehr Angaben" (US-QS-22).
@@ -625,7 +632,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
   it("US-QS-24 'Neues Gerät' starts with Mehr Angaben closed, has no heading inside the form that repeats the layer title, and saves from the bar, not a sticky footer", async () => {
     fakeServer([item()]);
     view(<EquipmentPage api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Gerät erfassen" }));
+    await userEvent.click(await readyAdd());
     const layer = await screen.findByRole("dialog", { name: "Neues Gerät" });
     const section = within(layer).getByRole("region", { name: "Gerät erfassen" });
     expect(within(section).queryByRole("heading")).toBeNull();
@@ -1129,17 +1136,12 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
 });
 
 describe("US-QS-32 · DS-52 the placeholder of the equipment has the shape of the loaded page", () => {
-  it("US-QS-32 · DS-52 one block of the default button (44 px, the full width) and the six parts; no help line", () => {
+  it("US-QS-32 · DS-52 the six parts only: the add action is in the bar, so no block stands above the list", () => {
     const { container } = render(<EquipmentPageSkeleton label="Geräte werden geladen …" />);
     const status = container.querySelector("[role=status]") as HTMLElement;
-    const column = status.querySelector(":scope > div") as HTMLElement;
-    const blocks = Array.from(column.children).filter((el) => el.tagName === "DIV");
-    // The one block is the button of the page (Body: "Gerät erfassen", min-h 44 px, the column width); the list follows it.
-    expect(blocks).toHaveLength(1);
-    const button = blocks[0] as HTMLElement;
-    expect(button.className.split(" ")).toEqual(expect.arrayContaining(["h-11", "w-full"]));
-    expect(button.className).not.toContain("w-40");
+    expect(status.querySelector(".h-11.w-full")).toBeNull();
     expect(status.querySelector(".h-10")).toBeNull();
+    expect(status.querySelectorAll("ul")).toHaveLength(1);
     expect(status.querySelectorAll("li")).toHaveLength(6);
   });
 });

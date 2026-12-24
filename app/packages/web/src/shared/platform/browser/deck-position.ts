@@ -1,5 +1,5 @@
 import type { Suggestion } from "@pflanzendex/core";
-import { readStored, removeStored, writeStored } from "./storage";
+import { readStored, removeStored, removeStoredByPrefix, writeStored } from "./storage";
 
 /**
  * The cards in hand of the suggestion stack, kept on this device only (US-ENT-12, issue 2067). It lives in `shared`, not
@@ -63,12 +63,5 @@ export function saveDeckCards(account: string, day: string, cards: readonly Sugg
  * account that leaves, and a shared device keeps no card of anybody who signed out (P-05).
  */
 export function forgetDeckPositions(): void {
-  const prefix = `${DECK_POSITION_KEY}.`;
-  try {
-    const store = window.localStorage;
-    const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
-    for (const key of keys) if (key?.startsWith(prefix)) removeStored(key);
-  } catch {
-    // A device whose storage throws kept nothing: there is nothing to drop.
-  }
+  removeStoredByPrefix(`${DECK_POSITION_KEY}.`);
 }

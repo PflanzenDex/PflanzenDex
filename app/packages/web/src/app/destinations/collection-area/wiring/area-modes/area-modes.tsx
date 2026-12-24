@@ -14,7 +14,7 @@ import { WishlistPage, type WishToPlant } from "@/wishlist";
 import { EquipmentPage } from "@/equipment";
 import type { SpeciesLookup } from "@/app/flows/onboarding/onboarding-wizard/species-step/species-step";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
+import type { ReportActions } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import { useQueryClient } from "@/shared/data";
 import { plantSlots } from "../plant-slots/plant-slots";
 import type { PlantGroup } from "../../../../sammlung-view";
@@ -67,12 +67,9 @@ export type ModeProps = AreaProps & {
   onCloseManage: () => void;
   onOpenManage: () => void;
   host: {
-    onCaption: (t: string | null) => void;
-    /** The mode's request has an outcome, with a count line or without one (US-QS-32, SG-STATE-02, issue 1910). */
-    onSettled?: () => void;
     onFullView: (open: boolean) => void;
-    /** The trailing actions of the mode's bar (SG-HEAD-05); only the wishlist reports them. */
-    onActions: (actions: PageActions | null) => void;
+    /** The trailing actions of the mode's bar (SG-HEAD-05): "+", and "Mehr" before it for the wishlist. */
+    onActions: ReportActions;
   };
   /** The plant of the measure view, once it is known. */
   measure: { id: string; name: string } | null;
@@ -87,6 +84,25 @@ export type ModeProps = AreaProps & {
   formPlant: FormPlant;
 };
 
+/** A species is caught by creating a plant, so "+" of every view of plants and species starts the same flow (US-QS-32). */
+const addOf = (p: ModeProps) => p.onAdd ?? p.onSpeciesChoose;
+
+/** The species of the account: the caught ones, or their comparison by difficulty (US-QS-14). */
+function SpeciesMode(p: ModeProps) {
+  const { api, token, host } = p;
+  return p.sort === SORT.difficulty ? (
+    <DifficultyPage api={api} token={token} host={host} onAdd={addOf(p)} />
+  ) : (
+    <PokedexPage
+      api={api}
+      token={token}
+      host={host}
+      onAdd={addOf(p)}
+      {...(p.onOpenSpecies ? { onOpenSpecies: p.onOpenSpecies } : {})}
+    />
+  );
+}
+
 /** The shown mode of the area: its view, or the list of the plants with its forms (US-QS-14, US-QS-15). */
 export function ModeBody(p: ModeProps) {
   const { api, token, host } = p;
@@ -100,17 +116,7 @@ export function ModeBody(p: ModeProps) {
         {...(p.onCreateSpecimen ? { onCreateSpecimen: p.onCreateSpecimen } : {})}
       />
     );
-  if (p.view === MODE.species)
-    return p.sort === SORT.difficulty ? (
-      <DifficultyPage api={api} token={token} host={host} />
-    ) : (
-      <PokedexPage
-        api={api}
-        token={token}
-        host={host}
-        {...(p.onOpenSpecies ? { onOpenSpecies: p.onOpenSpecies } : {})}
-      />
-    );
+  if (p.view === MODE.species) return <SpeciesMode {...p} />;
   if (p.managing)
     return (
       <FullView
@@ -123,7 +129,7 @@ export function ModeBody(p: ModeProps) {
     );
   const plants =
     p.group === GROUP.phase ? (
-      <CarePhasesPage api={api} token={token} host={host} />
+      <CarePhasesPage api={api} token={token} host={host} onAdd={addOf(p)} />
     ) : (
       <PlantsMode {...p} />
     );

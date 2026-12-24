@@ -7,9 +7,9 @@ import type { WishToPlant } from "../actions/actions";
 import { loadWishlist, type Wishlist } from "../wishlist-api";
 import { Body } from "./parts/body/body";
 import { Frame } from "./parts/frame/frame";
-import { ReportCaption, useReportFullView, type Host } from "./parts/host/host";
+import { useReportFullView, type Host } from "./parts/host/host";
 import { usePushed } from "./parts/pushed/pushed";
-import { ReportCounts, useBarActions, type HistoryCounts } from "./parts/bar-actions/bar-actions";
+import { useBarActions, type HistoryCounts } from "./parts/bar-actions/bar-actions";
 import { WishlistPageSkeleton } from "./wishlist-page.skeleton";
 
 const t = texts(table);
@@ -33,9 +33,10 @@ export function WishlistPage(props: {
   const { api, token, onCreateSpecimen, host } = props;
   const reload = useInvalidate(KEY);
   const [counts, setCounts] = useState<HistoryCounts | null>(null);
+  const [failed, setFailed] = useState(false);
   const pushed = usePushed();
   useReportFullView(host, pushed !== null);
-  const ownActions = useBarActions(host, counts);
+  const ownActions = useBarActions(host, counts, failed);
   const load = useCallback((tok: string) => loadWishlist(api, tok), [api]);
   const heading = pushed?.sub ? t(`sub.${pushed.sub}`) : t("wish.title");
   return (
@@ -47,27 +48,18 @@ export function WishlistPage(props: {
         loadingText={t("page.loading")}
         loadingFallback={<WishlistPageSkeleton label={t("page.loading")} page={pushed !== null} />}
         {...(pushed ? { heading } : {})}
-        {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
+        onFailed={setFailed}
       >
         {(data: Wishlist) => (
-          <>
-            <ReportCounts
-              counts={{
-                bought: data.bought.bought.length,
-                discarded: data.discarded.discarded.length,
-              }}
-              onChange={setCounts}
-            />
-            <ReportCaption host={host} open={data.list.candidates.length} />
-            <Body
-              data={data}
-              api={api}
-              token={token}
-              pushed={pushed}
-              onWritten={reload}
-              {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
-            />
-          </>
+          <Body
+            data={data}
+            api={api}
+            token={token}
+            pushed={pushed}
+            onWritten={reload}
+            onCounts={setCounts}
+            {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
+          />
         )}
       </LoadFrame>
     </Frame>

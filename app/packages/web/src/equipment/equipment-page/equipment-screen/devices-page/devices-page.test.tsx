@@ -30,7 +30,13 @@ const unpricedRow = async () =>
     name: /ohne Preis$/,
   });
 
-const page = () => screen.findByRole("region", { name: "Geräte" });
+const added = () => screen.getAllByRole("button", { name: "Gerät erfassen" });
+/** The page with its list: its bar stands before that, and its "+" waits inactive until the list is there (SG-BTN-05). */
+const page = async () => {
+  const region = await screen.findByRole("region", { name: "Geräte" });
+  await waitFor(() => expect(added().map((b) => b.hasAttribute("disabled"))).not.toContain(true));
+  return region;
+};
 /** The devices on the page, by the names of their links. */
 const links = async () =>
   within(await page())
@@ -72,9 +78,60 @@ describe("US-QS-32 · US-EQU-01 the list 'Geräte' is a page of its own, not a s
     const list = await page();
     expect(list.textContent).toContain("Noch kein Gerät erfasst.");
     expect(screen.queryByRole("group", { name: "Filter" })).toBeNull();
+    // An empty list has no heading and no "+": the action of its empty section is the only one (SG-LIST-02, SG-LIST-08).
+    expect(within(list).queryByRole("heading", { level: 2 })).toBeNull();
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Gerät erfassen" })).toHaveLength(1),
+    );
     await user.click(within(list).getByRole("button", { name: "Gerät erfassen" }));
     expect(await screen.findByRole("dialog", { name: "Neues Gerät" })).toBeTruthy();
     expect(where()).toBe(`${LIST}?sheet=new`);
+  });
+});
+
+describe("US-QS-32 · SG-HEAD-05 the bar and the count of the page 'Geräte' (issue 3070)", () => {
+  it("US-QS-32 · SG-HEAD-05 the one add action is the '+' of the page's bar, and it opens 'Neues Gerät'", async () => {
+    changeServer([PRICED, SOIL]);
+    const user = userEvent.setup();
+    showEquipment(LIST);
+    await page();
+    expect(added()).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Gerät erfassen" }));
+    expect(await screen.findByRole("dialog", { name: "Neues Gerät" })).toBeTruthy();
+    expect(where()).toBe(`${LIST}?sheet=new`);
+  });
+
+  it("US-QS-32 · SG-STATE-02 while the list loads, its bar already holds the title, the way back and the inactive '+'", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    showEquipment(LIST);
+    expect(screen.getByRole("heading", { level: 1, name: "Geräte" })).toBeTruthy();
+    expect(back()).toBeTruthy();
+    expect(added()).toHaveLength(1);
+    expect(added()[0]).toHaveProperty("disabled", true);
+  });
+
+  it("US-QS-32 · SG-STATE-02 a failed load keeps the bar as it was, under one main heading", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+    showEquipment(LIST);
+    await screen.findByRole("button", { name: "Erneut versuchen" }, { timeout: 5000 });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(back()).toBeTruthy();
+    expect(added()[0]).toHaveProperty("disabled", true);
+  });
+
+  it("US-QS-32 · SG-LIST-08 the count heads the list; with the price filter its segments carry the counts", async () => {
+    changeServer([PRICED]);
+    showEquipment(LIST);
+    const list = await page();
+    expect(
+      await within(list).findByRole("heading", { level: 2, name: "Alle · 1\u00a0Gerät" }),
+    ).toBeTruthy();
+    cleanup();
+    changeServer([PRICED, PUMP]);
+    showEquipment(LIST);
+    await page();
+    expect(await screen.findByRole("group", { name: "Filter" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
   });
 });
 

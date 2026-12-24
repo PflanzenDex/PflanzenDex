@@ -135,10 +135,15 @@ afterEach(() => {
 const openView = async () =>
   userEvent.click(await screen.findByRole("button", { name: "Ansicht" }));
 
+/** All plants, counted in the heading of their list (US-QS-32). */
+const allHeading = () => screen.findByRole("heading", { name: /^Alle\s·\s4\sPflanzen$/ });
+/** Grouped, every group counts itself and no total heading stands: its list says the plants are there. */
+const listsLoaded = () => screen.findAllByRole("grid", { name: "Pflanzen" });
+
 describe("US-QS-19 the first screen of the plants", () => {
   it("US-QS-19 holds the heading with the count, one row of modes, one insight row and a page of tiles", async () => {
     renderAt("/collection?view=plants");
-    expect(await screen.findByText("4 Pflanzen")).toBeTruthy();
+    expect(await allHeading()).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(screen.getAllByRole("group", { name: "Ansicht der Sammlung" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Lichtzonen" })).toBeTruthy();
@@ -151,7 +156,7 @@ describe("US-QS-19 the first screen of the plants", () => {
 
   it("US-QS-19 · US-QS-22 the area asks the frame to fit one screen for every mode", async () => {
     const { container } = renderAt("/collection?view=plants");
-    await screen.findByText("4 Pflanzen");
+    await allHeading();
     expect(container.querySelector("[data-scroll-region]")).toBeNull();
     for (const mode of ["Arten", "Wünsche"]) {
       await userEvent.click(screen.getByRole("button", { name: mode }));
@@ -168,7 +173,7 @@ describe("US-QS-19 the first screen of the plants", () => {
 describe("US-QS-19 the plants can be grouped by care phase or by location", () => {
   it("US-QS-32 · US-QS-19 · SG-HEAD-05 the plants show all by default; the menu Ansicht holds the grouping, the archive and the manage action, and opening it writes nothing into the address", async () => {
     renderAt("/collection?view=plants");
-    expect(await screen.findByText("4 Pflanzen")).toBeTruthy();
+    expect(await allHeading()).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Gruppierung der Pflanzen" })).toBeNull();
     await openView();
     expect(await screen.findByRole("menu", { name: "Ansicht" })).toBeTruthy();
@@ -299,7 +304,9 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
   it("US-QS-15 · US-QS-19 · US-PHA-01 · SG-LIST-06 grouped by care phase both phases stand in their fixed order; the empty one is a quiet line, not a control", async () => {
     renderAt("/collection?view=plants&group=phase");
     expect(await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ })).toBeTruthy();
-    expect(await screen.findByText("1 Pflanze mit Pflegephase")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /^Ruhephase\s/ })).toBeTruthy();
+    // Each phase heading counts its plants, so no line under the title does (US-QS-32, issue 3070).
+    expect(screen.queryByText(/mit Pflegephase$/)).toBeNull();
     // The fixed set: both phases are there, the one without a plant too (SG-LIST-06), as the headings of the page's one list.
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Ruhephase · 1\u00a0Pflanze",
@@ -320,7 +327,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
 
   it("US-QS-32 · US-QS-19 choosing a grouping changes the address, starts at the first entry, returns the focus to Ansicht and announces it", async () => {
     renderAt("/collection?view=plants&from=6");
-    await screen.findByText("4 Pflanzen");
+    await allHeading();
     await openView();
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Nach Standort" }));
     expect(screen.queryByRole("menu", { name: "Ansicht" })).toBeNull();
@@ -338,7 +345,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
 
   it("US-QS-32 · SG-CTRL-02 · SG-NAV-05 the chosen grouping is the checked radio entry with the check mark of the icon set, and choosing replaces the history entry", async () => {
     renderAt("/collection?view=plants");
-    await screen.findByText("4 Pflanzen");
+    await allHeading();
     await openView();
     const chosen = screen.getByRole("menuitemradio", { name: "Alle" });
     expect(chosen.textContent).toBe("Alle");
@@ -354,7 +361,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
 
   it("US-QS-32 tapping the chosen grouping again closes the menu and keeps the address of the list", async () => {
     renderAt("/collection?view=plants&group=location");
-    await screen.findByText("4 Pflanzen");
+    await listsLoaded();
     await openView();
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=plants&group=location",
@@ -368,7 +375,7 @@ describe("US-QS-19 the plants can be grouped by care phase or by location", () =
 
   it("US-QS-32 · US-QS-19 an unknown group in the address shows all plants; the species mode opens its own menu Ansicht (issue 1096)", async () => {
     renderAt("/collection?view=plants&group=unsinn");
-    expect(await screen.findByText("4 Pflanzen")).toBeTruthy();
+    expect(await allHeading()).toBeTruthy();
     await openView();
     expect(checked("Alle")).toBe(true);
     await userEvent.keyboard("{Escape}");
@@ -420,7 +427,7 @@ describe("US-QS-19 Standorte und Lichtzonen verwalten opens the management in th
 describe("US-QS-32 the menu Ansicht follows the menu rules", () => {
   it("US-QS-32 · DS-40 Enter opens the menu on the chosen entry, Escape closes it and the focus returns to Ansicht", async () => {
     renderAt("/collection?view=plants&group=location");
-    await screen.findByText("4 Pflanzen");
+    await listsLoaded();
     const opener = screen.getByRole("button", { name: "Ansicht" });
     opener.focus();
     await userEvent.keyboard("{Enter}");
@@ -470,14 +477,14 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansic
       path,
     );
 
-  it("US-QS-32 · SG-HEAD-05 the bar holds '+' named 'Pflanze anlegen' and then 'Ansicht'; the content holds no add button, and the '+' starts the way to a new plant", async () => {
+  it("US-QS-32 · SG-HEAD-05 the bar holds 'Ansicht' and then '+' named 'Pflanze anlegen', last (issue 3070); the content holds no add button, and the '+' starts the way to a new plant", async () => {
     const onSpeciesChoose = vi.fn();
     inBar("/collection?view=plants", onSpeciesChoose);
-    const plus = await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
-    const opener = within(barOf()).getByRole("button", { name: "Ansicht" });
-    expect(plus.compareDocumentPosition(opener)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const opener = await within(barOf()).findByRole("button", { name: "Ansicht" });
+    const plus = within(barOf()).getByRole("button", { name: "Pflanze anlegen" });
+    expect(plus.compareDocumentPosition(opener)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     expect(within(barOf()).getAllByRole("button")).toHaveLength(2);
-    await screen.findByText("4 Pflanzen");
+    await allHeading();
     expect(
       within(screen.getByRole("main")).queryByRole("button", { name: "Pflanze anlegen" }),
     ).toBeNull();
@@ -485,13 +492,23 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansic
     expect(onSpeciesChoose).toHaveBeenCalledOnce();
   });
 
-  it("US-QS-32 · SG-HEAD-05 the '+' joining the bar does not mount 'Ansicht' again, so a focus on it stays", async () => {
+  it("US-QS-32 · SG-HEAD-05 · SG-BTN-05 the '+' waits inactive and alone while the list loads; it stays the same button when the list comes, and 'Ansicht' comes left of it", async () => {
     inBar("/collection?view=plants");
-    const opener = await screen.findByRole("button", { name: "Ansicht" });
-    expect(within(barOf()).queryByRole("button", { name: "Pflanze anlegen" })).toBeNull();
-    opener.focus();
-    await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
-    expect(opener.isConnected).toBe(true);
+    const plus = await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
+    expect(plus).toHaveProperty("disabled", true);
+    expect(within(barOf()).queryByRole("button", { name: "Ansicht" })).toBeNull();
+    const opener = await within(barOf()).findByRole("button", { name: "Ansicht" });
+    expect(within(barOf()).getByRole("button", { name: "Pflanze anlegen" })).toBe(plus);
+    expect(plus).toHaveProperty("disabled", false);
+    expect(opener.compareDocumentPosition(plus)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("US-QS-32 · SG-HEAD-05 another grouping loads its list without mounting 'Ansicht' again, so a focus on it stays", async () => {
+    inBar("/collection?view=plants");
+    const opener = await within(barOf()).findByRole("button", { name: "Ansicht" });
+    await userEvent.click(opener);
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: /Pflegephase/ }));
+    await screen.findAllByRole("heading", { name: /Ruhe|Wachstum/ });
     expect(within(barOf()).getByRole("button", { name: "Ansicht" })).toBe(opener);
     expect(document.activeElement).toBe(opener);
   });

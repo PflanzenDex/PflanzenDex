@@ -1,23 +1,20 @@
 import type { ReactNode } from "react";
 import { SammlungHeader } from "@/app/destinations/collection-area/sammlung-header/sammlung-header";
-import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { SAMMLUNG_VIEWS, useOfferedView, type SammlungView } from "../../../sammlung-view";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import type { ShortcutId } from "@/shared/platform/device/keyboard/register";
 import { ViewMenu } from "../view-menu/view-menu";
-
-/** The modes whose bar carries trailing actions that the mode itself reports (the plants: "+"; the wishlist: "+" and "Mehr", SG-HEAD-05). */
-const REPORTS_ACTIONS: Partial<Record<SammlungView, true>> = { plants: true, wishlist: true };
+import { barEntries, type ModeBar } from "./mode-bar";
 
 /**
- * The trailing actions of the bar (SG-HEAD-05, at most two): what the mode reports and, for the modes that arrange their
- * entries, the menu "Ansicht" after it. A mode that reports nothing yet (it is still loading) shows the menu alone.
+ * The trailing actions of the bar (SG-HEAD-05, at most two): for the modes that arrange their entries the menu "Ansicht",
+ * and last what the mode reports ("+", for the wishlist "Mehr" and "+"), so "+" stands at the same place in every view
+ * (US-QS-32). A mode that reports nothing (an empty list) shows the menu alone; while a list loads, `barEntries` decides.
  */
-function trailingOf(reported: PageActions | undefined, menu: ReactNode) {
-  if (reported && menu && reported.length === 1) return { actions: [reported[0], menu] as const };
-  if (reported) return { actions: reported };
-  if (menu) return { action: menu };
-  return {};
+function trailingOf(bar: ModeBar, menu: ReactNode) {
+  const [first, last] = barEntries(bar, menu);
+  if (last) return { actions: [first, last] as const };
+  return first ? { actions: [first] as const } : {};
 }
 
 /** The modes that have a shortcut of their own (US-QS-11): the species mode, the wishes the wishlist. */
@@ -29,22 +26,15 @@ const SHORTCUT_OF_VIEW: Partial<Record<SammlungView, ShortcutId>> = {
 /**
  * The title area of the Sammlung: the switch and, beside the heading, the menu "Ansicht" that arranges the plants or the
  * species (SG-HEAD-05, issue 1096, US-QS-32: in the top bar below `lg`). Geräte has nothing to arrange, so it has no
- * action: no invisible stand-in keeps an empty row (F-0112). The plants hand in their "+" and the wishlist its two trailing
- * actions, "+" and "Mehr" (`actions`, SG-HEAD-05, US-WUN-03), once their list is there; the plants' "+" stands before "Ansicht".
- * The mode's `body` stands under the switch; with `bare` it stands alone (`SammlungHeader`).
+ * menu: no invisible stand-in keeps an empty row (F-0112). Every mode hands in its "+", the wishlist also "Mehr" (`actions`,
+ * SG-HEAD-05, US-WUN-03); "+" is the last item of the bar. The mode's `body` stands under the switch; with `bare` it stands
+ * alone (`SammlungHeader`).
  */
 export function AreaHeader(props: {
   view: SammlungView;
-  caption: string | null;
-  /**
-   * The shown mode has an outcome: its count in `caption`, or none for good (an empty wishlist, a failed load). Until then an
-   * empty line of the count's height stands under the title, so the count does not push the list (SG-STATE-02, US-QS-32);
-   * afterwards no line stands that holds nothing, so the head is only as tall as its content.
-   */
-  settled: boolean;
   onChoose: (v: SammlungView) => void;
-  /** The trailing actions the shown mode reports; only the plants and the wishlist have them. */
-  actions?: PageActions | null;
+  /** What the shown mode reports for the bar. */
+  bar: ModeBar;
   body: ReactNode;
   bare: boolean;
 }) {
@@ -62,12 +52,10 @@ export function AreaHeader(props: {
       view={props.view}
       options={options}
       onChoose={props.onChoose}
-      caption={props.caption}
-      reserveCaption={!props.settled}
       body={props.body}
       bare={props.bare}
       {...trailingOf(
-        props.actions && REPORTS_ACTIONS[props.view] ? props.actions : undefined,
+        props.bar,
         props.view === "plants" || props.view === "species" ? (
           <ViewMenu key="view" view={props.view} />
         ) : null,

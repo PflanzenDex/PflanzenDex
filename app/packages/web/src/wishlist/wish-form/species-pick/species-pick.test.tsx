@@ -86,19 +86,37 @@ describe("US-QS-32 · issue 1964 the species search tells no hit from a failed s
 describe("US-QS-32 · F-0171 the pick shows as the value of its field, with 'Art ändern'", () => {
   const chosen = { latin: "Ficus lyrata", german: "Geigenfeige" };
 
-  it("US-QS-32 · F-0171 a picked species shows both names at 16 px, the scientific one in italics, and no search field", () => {
+  it("US-QS-32 · F-0171 · F-0174 · Q-76 a picked species is titled by its German name at 16 px, the scientific name in italics on the line below, and no search field", () => {
     renderPick({ chosen });
-    const value = screen.getByText("Ficus lyrata").closest("p") as HTMLElement;
-    expect(value.textContent).toBe("Ficus lyrata (Geigenfeige)");
-    expect(value.className).toContain("text-base");
-    expect(screen.getByText("Ficus lyrata").tagName).toBe("I");
+    const title = screen.getByText("Geigenfeige");
+    const latin = screen.getByText("Ficus lyrata");
+    expect(title.className.split(/\s+/)).toContain("text-base");
+    expect(title.textContent).toBe("Geigenfeige");
+    expect(latin.tagName).toBe("I");
+    expect(title.nextElementSibling?.contains(latin)).toBe(true);
+    // Title and meta line are 4 px apart, by the layout part of two lines (SG-SHAPE-07).
+    expect(title.parentElement?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["flex-col", "gap-1"]),
+    );
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.getByText("Art")).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0171 a species without a German name shows only the scientific name", () => {
+  it("US-QS-32 · F-0174 · Q-76 · P-08 without a German name the scientific name alone is the title, in italics", () => {
     renderPick({ chosen: { latin: "Ficus lyrata", german: null } });
-    expect(screen.getByText("Ficus lyrata").closest("p")?.textContent).toBe("Ficus lyrata");
+    const latin = screen.getByText("Ficus lyrata");
+    expect(latin.tagName).toBe("I");
+    const title = latin.parentElement as HTMLElement;
+    expect(title.className.split(/\s+/)).toContain("text-base");
+    expect(title.nextElementSibling).toBeNull();
+  });
+
+  it("US-QS-32 · F-0171 a long name wraps in its column and 'Art ändern' stays beside it", () => {
+    renderPick({ chosen });
+    const change = screen.getByRole("button", { name: "Art ändern" });
+    // The row never wraps and the button never gives way, so the name's column takes the breaks.
+    expect(change.parentElement?.className.split(/\s+/)).not.toContain("flex-wrap");
+    expect(change.className.split(/\s+/)).toContain("shrink-0");
   });
 
   it("US-QS-32 · F-0171 'Art ändern' is a plain button of its own and hands the change to the form", async () => {
