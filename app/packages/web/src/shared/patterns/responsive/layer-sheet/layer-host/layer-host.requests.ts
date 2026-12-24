@@ -1,17 +1,7 @@
 import * as React from "react";
-import { QueryClientContext, type QueryClient } from "@tanstack/react-query";
+import { QueryClientContext } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { PARAM } from "../use-layer.history";
-
-/** A fact read from the cache of the data layer, followed as it changes; `without` where no data layer is around (a test, a story). */
-function useCacheFact(read: (client: QueryClient) => boolean, without: boolean): boolean {
-  const client = React.useContext(QueryClientContext);
-  return React.useSyncExternalStore(
-    (notify) => (client ? client.getQueryCache().subscribe(notify) : () => undefined),
-    () => (client ? read(client) : without),
-    () => without,
-  );
-}
 
 /**
  * Whether no request of the data layer is running (US-QS-32, SG-STATE-02). A layer that needs its data mounts only once the
@@ -20,22 +10,11 @@ function useCacheFact(read: (client: QueryClient) => boolean, without: boolean):
  * idle.
  */
 export function useRequestsIdle(): boolean {
-  return useCacheFact((client) => client.isFetching() === 0, true);
-}
-
-/**
- * Whether a query the page shows has failed and holds no data (US-QS-32, SG-NAV-09, issue 3188): the layers that would mount
- * with that data never mounted, so an address that names one of them says nothing yet, and the page shows its own error
- * with its retry. A failed refetch that keeps the last data has mounted its layers and does not count.
- */
-function useLoadFailed(): boolean {
-  return useCacheFact(
-    (client) =>
-      client
-        .getQueryCache()
-        .findAll({ type: "active" })
-        .some(({ state }) => state.status === "error" && state.data === undefined),
-    false,
+  const client = React.useContext(QueryClientContext);
+  return React.useSyncExternalStore(
+    (notify) => (client ? client.getQueryCache().subscribe(notify) : () => undefined),
+    () => (client ? client.isFetching() === 0 : true),
+    () => true,
   );
 }
 
@@ -44,12 +23,16 @@ function useLoadFailed(): boolean {
  * (`held`). The hold is over once the address has stood unknown, that is, no layer of the frame has that id, for `ms` while no
  * request ran, or, at the latest, after `capMs`, so a page that keeps fetching still says so. Once it is over it stays over
  * until the address changes or a layer of that id mounts: a request of another part of the page that starts later does not
- * withdraw the notice. The notice shows then. While a load of the page has failed the address is not judged: the hold is
- * never over, also for a notice already held (issue 3188).
+ * withdraw the notice. The notice shows then. While the page shows a failure (`failed`) the address is not judged: the hold
+ * is never over, also for a notice already held (issue 3188).
  */
-export function useSheetHold(known: ReadonlySet<string>, ms: number, capMs: number) {
+export function useSheetHold(
+  known: ReadonlySet<string>,
+  ms: number,
+  capMs: number,
+  failed: boolean,
+) {
   const sheet = useSearchParams()[0].get(PARAM);
-  const failed = useLoadFailed();
   const unknown = sheet !== null && !known.has(sheet) && !failed;
   const idle = useRequestsIdle();
   const [over, setOver] = React.useState<string | null>(null);

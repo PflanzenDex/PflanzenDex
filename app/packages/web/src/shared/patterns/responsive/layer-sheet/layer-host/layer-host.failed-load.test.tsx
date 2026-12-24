@@ -2,9 +2,11 @@
 import { useEffect } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { createQueryClient } from "@/shared/request/query-client";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -55,20 +57,29 @@ function Loaded(props: { reachable: () => boolean }) {
   );
 }
 
-/** A frame around `Loaded` at `at`, with the data layer of the app. */
-function renderLoading(at: string, reachable: () => boolean) {
+/** A frame around `page` at `at`, with the data layer of the app. */
+function renderFrame(at: string, page: React.ReactNode) {
   const client = createQueryClient();
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[at]}>
         <LayerHost>
           <h1>Seite</h1>
-          <Loaded reachable={reachable} />
+          {page}
         </LayerHost>
       </MemoryRouter>
     </QueryClientProvider>,
   );
   return client;
+}
+
+const renderLoading = (at: string, reachable: () => boolean) =>
+  renderFrame(at, <Loaded reachable={reachable} />);
+
+/** A second load of a page that fails and draws nothing, as a part that only adds to the page does. */
+function Silent() {
+  useQuery({ queryKey: ["extra"], queryFn: () => Promise.reject(new Error("down")), retry: false });
+  return null;
 }
 
 describe("US-QS-32 · SG-NAV-09 an address that names a layer whose data did not load (issue 3188)", () => {
@@ -124,6 +135,39 @@ describe("US-QS-32 · SG-NAV-09 an address that names a layer whose data did not
     await press("Erneut versuchen");
     await wait(UNKNOWN_SHEET_HOLD_MS + 50);
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · SG-NAV-09 only a failure that the page shows holds back the notice (issue 3188)", () => {
+  it("US-QS-32 a secondary load fails and the page shows no error: an unknown address still gets the notice", async () => {
+    const client = renderFrame(
+      "/sammlung?sheet=gibt-es-nicht",
+      <>
+        <Loaded reachable={() => true} />
+        <Silent />
+      </>,
+    );
+    await wait(100);
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(client.getQueryState(["extra"])?.status).toBe("error");
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 a refusal in a Banner does not hold back the notice", async () => {
+    renderFrame("/sammlung?sheet=gibt-es-nicht", <Banner variant="error">{DOWN}</Banner>);
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 a failure shown in a frame within the frame holds back the notice of the outer one", async () => {
+    renderFrame(
+      "/sammlung?sheet=art",
+      <LayerHost>
+        <EmptyState variant="error" title={DOWN} />
+      </LayerHost>,
+    );
+    await wait(UNKNOWN_SHEET_CAP_MS + 50);
+    expect(screen.queryByText(TITLE)).toBeNull();
   });
 });
 

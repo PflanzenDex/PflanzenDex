@@ -3,6 +3,10 @@ import { useSearchParams } from "react-router";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import {
+  FailureReportContext,
+  useFailureReports,
+} from "@/shared/patterns/elements/empty-state/empty-state.report";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { dropLayerParts } from "../use-layer.history";
 import { PageSlot } from "./page-slot/page-slot";
@@ -34,8 +38,8 @@ const CONTENT_COLUMN = "mx-auto flex w-full min-h-0 min-w-0 max-w-180 flex-1 fle
  * a layer that is only slow never flashes it. The hold runs while no request of the page is in flight (`useRequestsIdle`): a layer
  * whose data is still on its way is not unknown; `UNKNOWN_SHEET_CAP_MS` ends the wait of a page that never stops fetching, and a
  * notice that has shown stays (`useSheetHold`). Starting value, assumption; a layer that mounts later takes the notice away.
- * While a load of the page has failed with no data, its layers cannot mount, so the address is not judged: the page shows
- * its own error with the retry, and no notice, also after the cap (issue 3188).
+ * While the page shows a failure (an `EmptyState` of variant error), its layers may not mount, so the address is not judged:
+ * the page shows its own error with the retry, and no notice, also after the cap (issue 3188).
  */
 export const UNKNOWN_SHEET_HOLD_MS = 1500;
 /** The longest an address waits for the page to be idle before the notice shows anyway (US-QS-32): a page that never stops fetching. Starting value, assumption. */
@@ -149,21 +153,30 @@ export function LayerHost({ children, className, placeholder, page, ...rest }: L
   // Every `LayerSheet` inside reports itself, and a frame inside a frame reports to the one around it: an address that names
   // none of them gets the notice of the outermost frame (US-QS-32, SG-NAV-09).
   const { known, register } = useLayerRegistry(outer?.register);
+  // Failures shown inside report themselves the same way (`EmptyState` of variant error).
+  const failures = useFailureReports();
   const value = React.useMemo(() => ({ register }), [register]);
   // The hold counts only while no request runs: a layer that waits for its data is not unknown (SG-STATE-02).
-  const { sheet, held } = useSheetHold(known, UNKNOWN_SHEET_HOLD_MS, UNKNOWN_SHEET_CAP_MS);
+  const { sheet, held } = useSheetHold(
+    known,
+    UNKNOWN_SHEET_HOLD_MS,
+    UNKNOWN_SHEET_CAP_MS,
+    failures.failed,
+  );
   const frame = cn("flex min-w-0 flex-col lg:flex-row lg:gap-4", className);
   return (
     <LayerHostContext.Provider value={value}>
-      <div data-layer-host="" {...rest} className={frame}>
-        <div className={CONTENT_COLUMN}>
-          {outer === null && placeholder !== true && held && sheet !== null ? (
-            <UnknownSheet sheet={sheet} />
-          ) : null}
-          {children}
+      <FailureReportContext.Provider value={failures.report}>
+        <div data-layer-host="" {...rest} className={frame}>
+          <div className={CONTENT_COLUMN}>
+            {outer === null && placeholder !== true && held && sheet !== null ? (
+              <UnknownSheet sheet={sheet} />
+            ) : null}
+            {children}
+          </div>
+          <div className={PANE_SLOT}>{page ? <PageSlot>{page}</PageSlot> : null}</div>
         </div>
-        <div className={PANE_SLOT}>{page ? <PageSlot>{page}</PageSlot> : null}</div>
-      </div>
+      </FailureReportContext.Provider>
     </LayerHostContext.Provider>
   );
 }
