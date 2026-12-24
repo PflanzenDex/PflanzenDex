@@ -1,0 +1,12 @@
+{
+  "error.generic": "Es ist ein Fehler aufgetreten. Versuche es später erneut.",
+  "format.today": "heute",
+  "format.yesterday": "gestern",
+  "format.tomorrow": "morgen",
+  "format.ago": "vor {n}\u00a0Tagen",
+  "format.in": "in {n}\u00a0Tagen",
+  "format.on": "am {date}",
+  "format.noTreatment": "Keine offene Behandlung.",
+  "format.overdue.one": "{count} Tag überfällig",
+  "format.overdue.other": "{count} Tage überfällig"
+}

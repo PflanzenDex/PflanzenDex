@@ -1,7 +1,13 @@
 import { errorText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { call, type BufferedRequest, type Response } from "@/shared/data/api";
 import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
+import requestTable from "@/shared/request/request.de.json";
+import table from "./announcer.de.json";
 import type { Api } from "./context";
+
+const ui = texts(table);
+const requestText = texts(requestTable);
 
 /**
  * One write that waits (US-QS-10): the request as plain data (method, URL, body and the repeat-guard key of its action,
@@ -82,7 +88,7 @@ async function sendEntry(entry: Entry): Promise<Response<unknown>> {
   const t = await entry.token();
   if (!sameAccount(entry)) return changedAccount();
   if (!t)
-    return { ok: false, error: { code: "access.not_signed_in", text: "Bitte melde dich neu an." } };
+    return { ok: false, error: { code: "access.not_signed_in", text: requestText("signIn") } };
   const { method, url, body, key } = entry.request;
   return call<unknown>(fetch, url, t, { method, body, key });
 }
@@ -101,14 +107,16 @@ export async function deliverBuffered(): Promise<void> {
     if (!r.ok && r.error.code === "network.not_reachable") break;
     entries.shift();
     // A delivered silent write (no success text) is not named: an empty text would read "Nachträglich gesendet: ".
-    if (!r.ok) refused.add(`Nicht gesendet: ${errorText(r.error.code)}`);
+    if (!r.ok) refused.add(ui("outbox.refused", { error: errorText(r.error.code) }));
     else if (entry.success) sent.push(entry.success);
     entry.after();
     entry.done(r);
   }
   delivering = false;
   if (sent.length + refused.size === 0) return;
-  const head = sent.length > 1 ? `${sent.length} Änderungen nachträglich gesendet.` : "";
-  const one = sent.length === 1 ? `Nachträglich gesendet: ${sent[0]}` : "";
+  const head = sent.length > 1 ? ui("outbox.many", { n: sent.length }) : "";
+  const [onlySent] = sent;
+  const one =
+    onlySent !== undefined && sent.length === 1 ? ui("outbox.one", { text: onlySent }) : "";
   say([one, head, ...refused].filter(Boolean).join(" "), false);
 }

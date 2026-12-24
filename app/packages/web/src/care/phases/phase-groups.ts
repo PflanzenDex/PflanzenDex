@@ -1,5 +1,9 @@
 import type { LightLocation, PhasesRow } from "@pflanzendex/core";
 import { locationText } from "../shared/text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./phases.de.json";
+
+const ui = texts(table);
 
 /** A specimen whose target location is known and differs from where it stands (comparison by ID, FR-PHA-03). */
 export const needsSwitch = (z: PhasesRow): boolean =>
@@ -28,8 +32,9 @@ export function switchedText(
   rows: readonly PhasesRow[],
   locations: readonly LightLocation[],
 ): string {
-  const target = locationText(locations, rows[0]?.targetLocationId ?? null);
-  return rows.length === 1
-    ? `„${rows[0]?.name}“ steht jetzt am Standort „${target}“.`
-    : `${rows.length} Pflanzen stehen jetzt am Standort „${target}“.`;
+  const [first] = rows;
+  const target = locationText(locations, first?.targetLocationId ?? null);
+  return first !== undefined && rows.length === 1
+    ? ui("switched.one", { name: first.name, target })
+    : ui("switched.many", { n: rows.length, target });
 }

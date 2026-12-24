@@ -1,7 +1,11 @@
 import { daysBetween } from "@pflanzendex/core";
-import { NBSP } from "./text-rules/texts";
+import { NBSP, plurals, texts } from "./text-rules/texts";
+import table from "./lib.de.json";
 
 export { NBSP };
+
+const ui = texts(table);
+const plural = plurals(table);
 
 /** P-08: what is missing is called "unknown" and is never filled with a value. */
 export const UNKNOWN = "unbekannt";
@@ -19,10 +23,10 @@ const RELATIVE_DAYS = 7;
 function relativeDay(iso: string, today: string): string | null {
   const days = daysBetween(today, iso);
   if (Math.abs(days) > RELATIVE_DAYS) return null;
-  if (days === 0) return "heute";
-  if (days === -1) return "gestern";
-  if (days === 1) return "morgen";
-  return days < 0 ? `vor ${-days}${NBSP}Tagen` : `in ${days}${NBSP}Tagen`;
+  if (days === 0) return ui("format.today");
+  if (days === -1) return ui("format.yesterday");
+  if (days === 1) return ui("format.tomorrow");
+  return days < 0 ? ui("format.ago", { n: -days }) : ui("format.in", { n: days });
 }
 
 /**
@@ -38,7 +42,7 @@ export function summaryDate(iso: string, today: string): string {
  * beyond. The relative word replaces "am", so "am heute" never appears.
  */
 export function onDate(iso: string, today: string): string {
-  return relativeDay(iso, today) ?? `am ${dateText(iso)}`;
+  return relativeDay(iso, today) ?? ui("format.on", { date: dateText(iso) });
 }
 
 /** A number in German notation, thousands grouped, at most one decimal: "1.231", "12,5" (SG-FMT-02). */
@@ -82,14 +86,14 @@ export const withUnit = (value: number, unit: string): string =>
 const OVERDUE_SINCE = /überfällig seit (\d+) (?:Tag(?:en)?|Tg\.)/;
 
 /** The one text for a plant without an open treatment, on "Überblick" and on "Pflege" (SG-COPY-03, SG-COPY-01). */
-export const NO_OPEN_TREATMENT = "Keine offene Behandlung.";
+export const NO_OPEN_TREATMENT = ui("format.noTreatment");
 
 /** "10 Tage überfällig" for a text that says "überfällig seit 10 Tagen" (US-QS-18); `null` when it does not say so. */
 export function overdueChip(text: string): string | null {
   const m = OVERDUE_SINCE.exec(text);
   if (!m) return null;
   const n = Number(m[1]);
-  return `${n}${NBSP}${n === 1 ? "Tag" : "Tage"} überfällig`;
+  return plural.counted("format.overdue", n);
 }
 
 /** The text without the "überfällig seit N Tagen" part the chip already says (US-QS-18). */
