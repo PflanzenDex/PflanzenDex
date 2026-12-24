@@ -145,7 +145,11 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
         />
       </MemoryRouter>,
     );
-    expect(document.querySelectorAll("dl")).toHaveLength(1);
+    // One group on the group surface, as the row "Notizen" stands on it (SG-LIST-12); no bare grid of facts.
+    expect(document.querySelector("dl")).toBeNull();
+    const group = screen.getByText("Behandlung").closest("ul") as HTMLElement;
+    expect(within(group).getAllByRole("listitem")).toHaveLength(4);
+    expect(group.className.split(" ")).toEqual(expect.arrayContaining(["rounded-card", "bg-card"]));
     expect(factRows()).toEqual([
       ["Behandlung", "Neem in 2 Tg. +1 weitere"],
       ["Art", "Ficus benjamina"],
@@ -155,7 +159,27 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(document.body.textContent).not.toContain("·");
   });
 
-  it("US-QS-23 · US-QS-32 · #2200 the recorded facts of another area stand in the same group, between the treatment and the species", () => {
+  it("US-QS-23 · #2200 the parts of the treatment are text of the value, so they keep the alignment of their row; the due state stays whole", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{
+            ...CARD,
+            treatment: { reason: "Neem", dueDate: { kind: "soon", days: 2, text: "in 2 Tg." } },
+            moreTreatments: 1,
+          }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const value = screen.getByText("Neem").parentElement as HTMLElement;
+    expect(value.className.split(" ")).toContain("@min-[18rem]:text-right");
+    for (const part of [screen.getByText("in 2 Tg."), screen.getByText("+1 weitere")])
+      expect(part.className.split(" ")).toContain("inline-block");
+  });
+
+  it("US-QS-23 · US-QS-32 · #2200 the recorded facts of another area stand in the same group, after the species and the status, which stay above the fold of a phone", () => {
     render(
       <MemoryRouter>
         <PlantOverview
@@ -168,17 +192,17 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     );
     expect(factRows()).toEqual([
       ["Behandlung", "keine offene"],
-      ["Topf", "Terrakotta"],
       ["Art", "Ficus benjamina"],
       ["Status", "Pflanze"],
+      ["Topf", "Terrakotta"],
     ]);
   });
 
-  it("US-QS-32 · SG-TYPE-02 (#1868) the values of the group are body text, not the secondary size", () => {
+  it("US-QS-32 · SG-TYPE-02 (#1868) a value of the group is the value of its row, body text from a phone row on, not a meta line", () => {
     overview();
-    const grid = document.querySelector("dl")?.parentElement as HTMLElement;
-    expect(grid.className.split(" ")).toContain("text-base");
-    expect(grid.className.split(" ")).not.toContain("text-sm");
+    const value = screen.getByText("keine offene");
+    expect(value.className.split(" ")).toContain("@min-[18rem]:text-base");
+    expect(value.hasAttribute("data-row-meta")).toBe(false);
   });
 
   it("US-QS-23 shows the texts of the table, with unknown values as unbekannt", () => {

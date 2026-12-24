@@ -179,8 +179,8 @@ export async function repotInto(page: Page, name: string): Promise<string | null
 
 /** The facts of the plant overview: the last repot and the pot, shown whether the repot switch is on or off. */
 export async function factsShown(page: Page): Promise<{ last: boolean; pot: boolean }> {
-  // The facts are rows of the group of the overview: the value is the `dd` after the label's `dt`.
-  const value = (label: string) => page.locator(`dt:text-is("${label}") + dd`);
+  // The facts are rows of the group of the overview: the value stands after its label in the row.
+  const value = (label: string) => page.locator(`li span:text-is("${label}") + span`);
   return {
     // The labels stand before the read has answered, so only an answered value counts (issue 3109).
     last: await shownWithin(

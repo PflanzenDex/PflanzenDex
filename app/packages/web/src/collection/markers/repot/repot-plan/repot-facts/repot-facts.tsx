@@ -22,7 +22,7 @@ function pending(failed: boolean): Fact[] {
   return rows(value, value);
 }
 
-/** The two rows of the answered plan; what was never recorded is `null`, which the grid reads as "unbekannt" (SG-STATE-06). */
+/** The two rows of the answered plan; what was never recorded is `null`, which the group reads as "unbekannt" (SG-STATE-06). */
 const answered = (view: RepotPlanView): Fact[] =>
   rows(
     view.lastRepot === null ? null : dateText(view.lastRepot),

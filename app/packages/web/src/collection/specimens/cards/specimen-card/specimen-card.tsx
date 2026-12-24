@@ -10,8 +10,8 @@ import { dateText, valueText } from "../../model/text";
 import { overdueChip, summaryDate } from "@/shared/lib/format";
 import { currentTimeZone } from "../../../../shared/data";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
-import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./specimen-card.de.json";
 
@@ -89,20 +89,24 @@ export function Treatment({ card }: { card: SpecimenCard }) {
   const b = card.treatment;
   if (!b) return <>{ui("treatmentNone")}</>;
   return (
-    // The three parts wrap between each other; they stand apart by the gap of a meta line, with no " · " (issue 2200).
-    <MetaLine as="span">
-      <span>{b.reason}</span>{" "}
-      <span data-due={b.dueDate.kind} className={dueMark({ kind: b.dueDate.kind })}>
+    // The three parts are text of the value, with no " · " (issue 2200): they wrap between each other and keep the
+    // alignment of their row, and the due state stays whole.
+    <>
+      <span className="inline-block">{b.reason}</span>{" "}
+      <span
+        data-due={b.dueDate.kind}
+        className={cn("inline-block", dueMark({ kind: b.dueDate.kind }))}
+      >
         {(b.dueDate.kind === "overdue" ? overdueChip(b.dueDate.text) : null) ?? b.dueDate.text}
       </span>
       {card.moreTreatments > 0 ? (
         <>
           {" "}
-          <span className="text-muted-foreground">
+          <span className="inline-block text-muted-foreground">
             {ui("moreTreatments", { count: card.moreTreatments })}
           </span>
         </>
       ) : null}
-    </MetaLine>
+    </>
   );
 }

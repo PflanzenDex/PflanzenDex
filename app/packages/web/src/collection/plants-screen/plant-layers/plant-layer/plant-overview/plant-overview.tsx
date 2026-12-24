@@ -4,12 +4,12 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import {
-  FactGrid,
+  isUnknown,
   type Fact,
 } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
@@ -69,27 +69,30 @@ function speciesRows(card: SpecimenCard): Fact[] {
 }
 
 /**
- * The facts of the plant as one group of label and value rows (issue 2200, SG-LIST-12): the open treatment, the recorded facts of
+ * The facts of the plant as one grouped list of label and value rows (issue 2200, SG-LIST-12): the open treatment, the recorded facts of
  * other areas (the repot facts), the species, the state and, for a received plant, from whom and when. The state of the plant
  * has no row of its own beside these: its quality is in the last measurement, its open treatment in the row "Behandlung", and
- * "Qualität: Behandeln" told the one as the other (issue 1889, F-0083, Q14).
+ * "Qualität: Behandeln" told the one as the other (issue 1889, F-0083, Q14). A row whose value was never recorded reads
+ * "unbekannt" (P-08). The species and the status come before the recorded facts, so they stay above the fold of a phone
+ * (US-QS-23).
  */
 function Facts({ card, recorded }: { card: SpecimenCard; recorded: readonly Fact[] }) {
   const received = card.provenance
     ? [{ label: t("facts.received"), value: provenanceText(card.provenance) }]
     : [];
+  const facts: Fact[] = [
+    { label: t("facts.treatment"), value: <Treatment card={card} /> },
+    ...speciesRows(card),
+    { label: t("facts.status"), value: STATUS_TEXT[card.status] },
+    ...recorded,
+    ...received,
+  ];
   return (
-    <FactGrid
-      unknownRows
-      className="text-base"
-      facts={[
-        { label: t("facts.treatment"), value: <Treatment card={card} /> },
-        ...recorded,
-        ...speciesRows(card),
-        { label: t("facts.status"), value: STATUS_TEXT[card.status] },
-        ...received,
-      ]}
-    />
+    <GroupedList>
+      {facts.map((f) => (
+        <GroupedRow key={f.label} title={f.label} value={isUnknown(f.value) ? UNKNOWN : f.value} />
+      ))}
+    </GroupedList>
   );
 }
 
