@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BRAND_HREF,
   DISCOVER_ADDRESS,
@@ -8,7 +8,12 @@ import {
   isTabStart,
   startTitleOf,
 } from "@/shared/patterns/navigation/nav-item";
-import { COLLECTION_ADDRESS } from "@/shared/patterns/navigation/navigation/sammlung-address";
+import {
+  COLLECTION_ADDRESS,
+  managesLocations,
+  SAMMLUNG_VIEW_KEY,
+  VIEW_PARAM,
+} from "@/shared/patterns/navigation/navigation/sammlung-address";
 import { PageSkeleton } from "@/shared/patterns/states/page-skeleton/page-skeleton";
 import { TodaySkeletonBody } from "@/shared/patterns/skeletons/today-skeleton-body/today-skeleton-body";
 import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
@@ -17,15 +22,40 @@ import { DiscoverBody } from "@/app/destinations/discover-area/discover-body/dis
 import { discoverViewOf, useSuggestionsOn } from "@/app/destinations/discover-area/discover-mode";
 import { readStored } from "@/shared/platform/browser/storage";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { useCollectionShape } from "@/app/destinations/collection-area/collection-mode";
+import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import {
   AddRoom,
   BackRoom,
   COLLECTION_TITLE,
   CollectionBody,
-  CollectionModeSkeleton,
   MANAGE_TITLE,
 } from "@/app/destinations/collection-area/collection-body/collection-body";
+
+/*
+ * The body of a mode of "Sammlung" is a chunk of its own, for the first load has no room for the shapes of all modes (DS-08,
+ * issue 2252). The title and the rooms of the switch and of the bar stand from the first frame, the body appears below them.
+ */
+const ModeBody = lazyPage(() =>
+  import("@/app/destinations/collection-area/collection-mode-body/collection-mode-body").then(
+    (m) => ({ default: m.CollectionStartBody }),
+  ),
+);
+
+/**
+ * Draws that body without Suspense, whose fallback would hold the reveal for about 300 ms (issue 1645). A chunk that does
+ * not arrive leaves the place empty: the route's own code fails then too and shows the error with its retry (P-10).
+ */
+function StartModeBody({ search }: { search: string }) {
+  const [Body, setBody] = useState(() => ModeBody.loaded());
+  useEffect(() => {
+    if (!Body)
+      void ModeBody.load().then(
+        (loaded) => setBody(() => loaded),
+        () => undefined,
+      );
+  }, [Body]);
+  return Body && <Body search={search} />;
+}
 
 /** What the start draws in the main column: the title with its rooms, and the body of the address below it. */
 export type StartPage = {
@@ -50,7 +80,6 @@ export function useStartPage(pathname: string, search: string, narrow: boolean):
   // No account and no feature state before the shell loads: every function counts as on (`useFeature`), as the route's
   // fallback reads it then, so the start and the route pick the same mode (issue 2243).
   const suggestionsOn = useSuggestionsOn();
-  const shape = useCollectionShape(search);
   const address = pathname === "/" ? BRAND_HREF : pathname;
   const page = {
     title: startTitleOf(pathname, narrow),
@@ -67,20 +96,16 @@ export function useStartPage(pathname: string, search: string, narrow: boolean):
   }
   if (address !== COLLECTION_ADDRESS) return { ...page, body: <PageSkeleton /> };
   // The management of locations is a view of its own with a way back, not a mode under the switch (US-LIC).
-  if (shape.managing)
-    return {
-      title: MANAGE_TITLE,
-      large: false,
-      flush: false,
-      lead: <BackRoom />,
-      body: <CollectionModeSkeleton shape={shape} />,
-    };
+  const params = new URLSearchParams(search);
+  const body = <StartModeBody search={search} />;
+  if (managesLocations(params, params.get(VIEW_PARAM) ?? readStored(SAMMLUNG_VIEW_KEY)))
+    return { title: MANAGE_TITLE, large: false, flush: false, lead: <BackRoom />, body };
   return {
     title: COLLECTION_TITLE,
     large: true,
     flush: true,
     room: <AddRoom />,
-    body: <CollectionBody shape={shape} />,
+    body: <CollectionBody>{body}</CollectionBody>,
   };
 }
 

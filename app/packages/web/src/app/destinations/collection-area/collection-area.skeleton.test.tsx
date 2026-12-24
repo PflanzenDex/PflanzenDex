@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import type { SammlungShape } from "../../sammlung-view";
-import { CollectionModeSkeleton, CollectionRouteSkeleton } from "./collection-area.skeleton";
+import { CollectionRouteSkeleton } from "./collection-area.skeleton";
+import { CollectionModeSkeleton } from "./collection-mode-body/collection-mode-body";
 
 /** The frame of the shape reads the address (the room of a layer on its way, US-QS-32), so a shape renders inside a router. */
 const render = (ui: ReactElement) => renderPlain(<MemoryRouter>{ui}</MemoryRouter>);

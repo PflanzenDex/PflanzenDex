@@ -12,12 +12,10 @@ import {
   AddRoom,
   COLLECTION_TITLE,
   CollectionBody,
-  CollectionModeSkeleton,
   MANAGE_BACK,
   MANAGE_TITLE,
 } from "./collection-body/collection-body";
-
-export { CollectionModeSkeleton };
+import { CollectionModeSkeleton } from "./collection-mode-body/collection-mode-body";
 
 /** What the bar holds while a view is on its way: only the room of "+", last (SG-HEAD-05, US-QS-32). */
 function waitingBar(): PageActions {
@@ -70,7 +68,9 @@ export function CollectionRouteSkeleton({ shape }: { shape: CollectionShape }) {
           <div data-title-row="" className="lg:pb-2">
             <PageHeader large fallback title={COLLECTION_TITLE} actions={waitingBar()} />
           </div>
-          <CollectionBody shape={shape} />
+          <CollectionBody>
+            <CollectionModeSkeleton shape={shape} />
+          </CollectionBody>
         </>
       )}
     </LayerHost>

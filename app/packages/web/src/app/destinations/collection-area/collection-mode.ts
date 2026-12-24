@@ -1,21 +1,22 @@
 import { useFeatures } from "@/shared/data";
 import {
   GROUP_PARAM,
-  MANAGE_PARAM,
+  managesLocations,
   SAMMLUNG_VIEW_KEY,
+  VIEW_PARAM,
 } from "@/shared/patterns/navigation/navigation/sammlung-address";
 import { readStored } from "@/shared/platform/browser/storage";
 
 /*
- * The mode of "Sammlung" (US-QS-14) without its labels and hooks of the area: the start frame reads it, so this module stays
- * light (issue 2252). `sammlung-view.ts` builds on it, so the start, the route's fallback and the page pick the same mode.
+ * The mode of "Sammlung" (US-QS-14) without its labels and hooks of the area: the skeleton of the start reads it, so this
+ * module stays light (issue 2252). `sammlung-view.ts` builds on it, so the start, the route's fallback and the page pick
+ * the same mode.
  */
 
 export type SammlungView = "plants" | "species" | "wishlist" | "equipment";
 /** The modes of the switch, in its order. */
 export const VIEW_IDS: readonly SammlungView[] = ["plants", "species", "wishlist", "equipment"];
-/** The query parameter of the mode in the address, e.g. `/collection?view=species`. */
-export const VIEW_PARAM = "view";
+export { VIEW_PARAM };
 
 const parse = (v: string | null): SammlungView | null => VIEW_IDS.find((id) => id === v) ?? null;
 
@@ -58,11 +59,11 @@ export function collectionShapeOf(
   return {
     view,
     group: params.get(GROUP_PARAM) ?? "all",
-    managing: view === "plants" && params.get(MANAGE_PARAM) === "locations",
+    managing: managesLocations(params, view),
   };
 }
 
-/** The shape of the address as the device and the switches give it, for the start frame (issue 2252). */
+/** The shape of the address as the device and the switches give it, for the start's skeleton (issue 2252). */
 export function useCollectionShape(search: string): CollectionShape {
   return collectionShapeOf(search, readStored(SAMMLUNG_VIEW_KEY) ?? null, useOfferedView());
 }

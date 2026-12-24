@@ -7,13 +7,13 @@ import {
   useLightReferenceBack,
   useReadPage,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { CollectionModeSkeleton, ManageWaiting, WaitingBar } from "./collection-area.skeleton";
-import table from "./collection-area.de.json";
-
-const t = texts(table);
+import { ManageWaiting, WaitingBar } from "./collection-area.skeleton";
+import {
+  CollectionModeSkeleton,
+  EQUIPMENT_LOADING,
+} from "./collection-mode-body/collection-mode-body";
 
 type Shape = ComponentProps<typeof CollectionModeSkeleton>["shape"];
 
@@ -32,7 +32,7 @@ function ReadPageWaiting({ page, shape }: { page: ReadPage; shape: Shape }) {
         <CollectionModeSkeleton shape={shape} />
       ) : (
         <DelayedSkeleton>
-          <EquipmentPageSkeleton label={t("loading.equipment")} page="part" />
+          <EquipmentPageSkeleton label={EQUIPMENT_LOADING} page="part" />
         </DelayedSkeleton>
       )}
     </Stack>
