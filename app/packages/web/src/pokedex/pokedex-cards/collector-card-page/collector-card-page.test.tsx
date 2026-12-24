@@ -149,3 +149,17 @@ describe("US-QS-32 · US-POK-01 the page of a collector card ('Mehr')", () => {
     );
   });
 });
+
+describe("US-QS-32 · SG-HEAD-02 issue 2962 the collector card in the pane", () => {
+  it("US-QS-32 at 1024 px the card has one title and one way back, both in the bar of the pane", async () => {
+    setViewportWidth(1024);
+    show("Ficus%20benjamina", true);
+    const title = await screen.findByRole("heading", { level: 2, name: "Birkenfeige" });
+    const bar = document.querySelector("[data-pane-bar]") as HTMLElement;
+    expect(bar.contains(title)).toBe(true);
+    expect(screen.getAllByRole("heading", { name: "Birkenfeige" })).toHaveLength(1);
+    const back = screen.getAllByRole("button", { name: "Zurück zur Sammlung" });
+    expect(back).toHaveLength(1);
+    expect(bar.contains(back[0] as HTMLElement)).toBe(true);
+  });
+});
