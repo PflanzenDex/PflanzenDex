@@ -132,7 +132,7 @@ export function useSession() {
       window.sessionStorage.removeItem(LIVE);
       setState({
         kind: "signedOut",
-        hint: "Deine Sitzung wurde beendet. Bitte melde dich neu an.",
+        hint: t("session.ended"),
       });
     };
     // A failed library rejects the manager: load tells the person about it, so the listeners do not attach here, and the

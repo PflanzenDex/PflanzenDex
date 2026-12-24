@@ -2,6 +2,8 @@ import { useSearchParams } from "react-router";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { DISCOVER_VIEW_KEY } from "@/shared/patterns/navigation/nav-item";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./discover-area.de.json";
 import {
   DISCOVER_VIEW_PARAM,
   discoverViewOf,
@@ -14,9 +16,11 @@ export { discoverViewOf, useSuggestionsOn, type DiscoverView };
 /** Per-device convenience only: the address always wins, and a failing storage changes nothing (DS-10). The key lives in the navigation (SG-NAV-03). */
 export { DISCOVER_VIEW_KEY };
 
+const ui = texts(table);
+
 export const DISCOVER_VIEWS: readonly { value: DiscoverView; label: string }[] = [
-  { value: "suggestions", label: "Vorschläge" },
-  { value: "catalog", label: "Katalog" },
+  { value: "suggestions", label: ui("view.suggestions") },
+  { value: "catalog", label: ui("view.catalog") },
 ];
 
 /**

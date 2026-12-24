@@ -5,6 +5,10 @@ import { useAnnounce } from "@/shared/platform/announcer/context";
 import { GROUP_PARAM, MANAGE_PARAM } from "../shared/patterns/navigation/navigation/navigation";
 import { SAMMLUNG_VIEW_KEY } from "../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./app.de.json";
+
+const ui = texts(table);
 
 export type SammlungView = "plants" | "species" | "wishlist" | "equipment";
 /** How the species mode is arranged: the name order, or the comparison by difficulty (US-BES-05). */
@@ -20,10 +24,10 @@ export const VIEW_KEY = SAMMLUNG_VIEW_KEY;
  * text (issue 1100); the views keep their full names as headings ("Wunschliste", "Equipment").
  */
 export const SAMMLUNG_VIEWS: readonly { value: SammlungView; label: string }[] = [
-  { value: "plants", label: "Pflanzen" },
-  { value: "species", label: "Arten" },
-  { value: "wishlist", label: "Wünsche" },
-  { value: "equipment", label: "Geräte" },
+  { value: "plants", label: ui("sammlung.view.plants") },
+  { value: "species", label: ui("sammlung.view.species") },
+  { value: "wishlist", label: ui("sammlung.view.wishlist") },
+  { value: "equipment", label: ui("sammlung.view.equipment") },
 ];
 
 /** The query parameter of the arrangement of the species, e.g. `/collection?view=species&sort=difficulty` (US-QS-14). */
@@ -31,8 +35,8 @@ export const SORT_PARAM = "sort";
 /** The name order is the arrangement that needs no address part. */
 const DEFAULT_SORT: SpeciesSort = "pokedex";
 export const SPECIES_SORTS: readonly { value: SpeciesSort; label: string }[] = [
-  { value: "pokedex", label: "Name" },
-  { value: "difficulty", label: "Schwierigkeit" },
+  { value: "pokedex", label: ui("sammlung.sort.name") },
+  { value: "difficulty", label: ui("sammlung.sort.difficulty") },
 ];
 
 const parse = (v: string | null | undefined): SammlungView | null =>
@@ -147,9 +151,9 @@ export function useSpeciesSort(): { sort: SpeciesSort; choose: (s: SpeciesSort) 
 /** How the plants are arranged: all, grouped by care phase (US-PHA-01) or by location and zone (US-LIC). */
 export type PlantGroup = "all" | "phase" | "location";
 export const PLANT_GROUPS: readonly { value: PlantGroup; label: string }[] = [
-  { value: "all", label: "Alle" },
-  { value: "phase", label: "Nach Pflegephase" },
-  { value: "location", label: "Nach Standort" },
+  { value: "all", label: ui("sammlung.group.all") },
+  { value: "phase", label: ui("sammlung.group.phase") },
+  { value: "location", label: ui("sammlung.group.location") },
 ];
 
 /**

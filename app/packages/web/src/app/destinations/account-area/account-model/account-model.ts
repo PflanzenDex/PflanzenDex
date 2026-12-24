@@ -1,8 +1,10 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PATHS, type AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../whats-new/whats-new.de.json";
+import sectionTable from "./account-model.de.json";
 
 const t = texts(table);
+const section = texts(sectionTable);
 
 /** The path segment of each section (US-QS-17); `accountAddress` derives the same segments. */
 export const ACCOUNT_SECTIONS = {
@@ -38,22 +40,18 @@ export const LEGACY_ACCOUNT_ANCHORS: Readonly<Record<string, AccountSection>> = 
 
 /** The sections of "Konto" in the order of the index (US-QS-17): key, name and the loading text. */
 export const SECTIONS: readonly { key: AccountSection; title: string; loading: string }[] = [
-  { key: "profile", title: "Profil", loading: "Profil wird geladen …" },
-  { key: "settings", title: "Einstellungen", loading: "Einstellungen werden geladen …" },
+  { key: "profile", title: section("profile.title"), loading: section("profile.loading") },
+  { key: "settings", title: section("settings.title"), loading: section("settings.loading") },
   {
     key: "achievements",
-    title: "Erfolge und Rückblick",
-    loading: "Erfolge und Rückblick werden geladen …",
+    title: section("achievements.title"),
+    loading: section("achievements.loading"),
   },
-  { key: "reminders", title: "Erinnerungen", loading: "Erinnerungen werden geladen …" },
-  { key: "aiClients", title: "KI-Clients", loading: "KI-Clients werden geladen …" },
-  { key: "functions", title: "Was die App kann", loading: "Funktionen werden geladen …" },
+  { key: "reminders", title: section("reminders.title"), loading: section("reminders.loading") },
+  { key: "aiClients", title: section("aiClients.title"), loading: section("aiClients.loading") },
+  { key: "functions", title: section("functions.title"), loading: section("functions.loading") },
   { key: "news", title: t("section.title"), loading: t("section.loading") },
-  {
-    key: "data",
-    title: "Daten und Datenschutz",
-    loading: "Daten und Datenschutz werden geladen …",
-  },
+  { key: "data", title: section("data.title"), loading: section("data.loading") },
 ];
 
 /**
