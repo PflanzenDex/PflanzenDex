@@ -1,5 +1,4 @@
 import { MATCH_ANSWERS, type EmptyReason, type MatchCard as Card } from "@pflanzendex/core";
-import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import {
@@ -25,15 +24,9 @@ export const SIGN = (c: Card) =>
   t("match.sign", { title: title(c), name: c.ownerName ?? t("match.someone") });
 /**
  * "Anfragen", and below it "Ablehnen · Später", as the decision row of the decks; the buttons are the way without a swipe
- * (NFR-13, FR-TAU-08). Each button names the plant and the friend. `notice` is the error banner of a refused answer or undo:
- * it stands above the row, inside the pinned element, so it is read at once and never covered (P-10, US-TAU-02, issue 3002).
+ * (NFR-13, FR-TAU-08). Each button names the plant and the friend.
  */
-export function Actions(props: {
-  card: Card;
-  onAnswer: (a: Answer) => void;
-  busy: boolean;
-  notice?: ReactNode;
-}) {
+export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy: boolean }) {
   const who = SIGN(props.card);
   const answer = (label: string, a: Answer) => ({
     label,
@@ -47,7 +40,6 @@ export function Actions(props: {
       no={answer(t("match.action.no"), "no")}
       later={answer(t("match.action.later"), LATER)}
       disabled={props.busy}
-      notice={props.notice}
     />
   );
 }

@@ -58,34 +58,42 @@ export const isPlainClick = (event: {
 }): boolean =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-/** A rebuild in flight: a second tap while the browser walks back would start another walk. */
-let rebuilding = false;
+/**
+ * The path of the tab a walk back is on its way to, else `null`: a second tap while the browser walks would start another
+ * walk, and the entries it passes are no place of anyone (`ScrollMemory`).
+ */
+let walking: string | null = null;
+export const walkingTo = (): string | null => walking;
+
+/** The tab to build on top of "Heute": the address of its start page, the state of its entry and a step on top of it. */
+type Target = {
+  to: string;
+  state: Record<string, unknown> | undefined;
+  then: (() => void) | undefined;
+};
 
 /**
  * Builds the stack again: back to the first entry, "Heute" in its place when it is something else (a direct link), then the
  * tab on top. The walk back is one `go(-idx)` and ends in a `popstate`; where none comes, the tab is pushed as a plain link,
- * so a tap is never lost.
+ * so a tap is never lost. `then` runs once the tab's entry is there.
  */
-function rebuild(
-  navigate: NavigateFunction,
-  idx: number,
-  to: string,
-  state: Record<string, unknown> | undefined,
-): void {
-  if (rebuilding) return;
+function rebuild(navigate: NavigateFunction, idx: number, { to, state, then }: Target): void {
+  if (walking !== null) return;
   const home = pathOf(to) === HOME;
   const arrive = () => {
     if (window.location.pathname !== HOME) void navigate(HOME, { replace: true });
     if (!home) void navigate(to, { state });
+    then?.();
   };
   if (idx === 0) return arrive();
-  rebuilding = true;
+  walking = pathOf(to);
   const done = (popped: boolean) => {
     window.removeEventListener("popstate", onPop);
     window.clearTimeout(timer);
-    rebuilding = false;
-    if (popped) arrive();
-    else void navigate(to, { state });
+    walking = null;
+    if (popped) return arrive();
+    void navigate(to, { state });
+    then?.();
   };
   const onPop = () => done(true);
   const timer = window.setTimeout(() => done(false), REBUILD_WAIT_MS);
@@ -95,19 +103,26 @@ function rebuild(
 
 /**
  * The switch of a tab (SG-NAV-05, SG-NAV-03): `to` is the address of the tab's start page, `extra` the history state it carries
- * (`keepFocus`). The step comes from `planTabSwitch`; the entry that a tab owns above "Heute" holds `ABOVE_HOME`.
+ * (`keepFocus`), `then` a step on top of it (the page a tab brings back), run once the start page's entry is there. The step
+ * comes from `planTabSwitch`; the entry that a tab owns above "Heute" holds `ABOVE_HOME`.
  */
-export function useTabSwitch(): (to: string, extra?: Record<string, unknown>) => void {
+export function useTabSwitch(): (
+  to: string,
+  extra?: Record<string, unknown>,
+  then?: () => void,
+) => void {
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
-  return (to, extra = {}) => {
+  return (to, extra = {}, then) => {
     const idx = historyIdx();
     const home = pathOf(to) === HOME;
     const step = planTabSwitch({ idx, pathname, state }, pathOf(to));
     const own = idx === undefined || home ? extra : { ...extra, [ABOVE_HOME]: true };
     const carried = Object.keys(own).length > 0 ? own : undefined;
-    if (step === "back") void navigate(-1);
-    else if (step === "rebuild") rebuild(navigate, idx ?? 0, to, carried);
-    else void navigate(to, { state: carried, replace: step === "replace" });
+    // "back" is a walk of one entry: it is waited for like the rebuild.
+    if (step === "back" || step === "rebuild")
+      return rebuild(navigate, idx ?? 0, { to, state: carried, then });
+    void navigate(to, { state: carried, replace: step === "replace" });
+    then?.();
   };
 }

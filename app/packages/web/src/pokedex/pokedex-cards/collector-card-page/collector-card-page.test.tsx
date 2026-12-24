@@ -114,20 +114,22 @@ describe("US-QS-32 · US-POK-01 the page of a collector card ('Mehr')", () => {
     expect(screen.getByTestId("where").textContent).toBe("/collection?view=species");
   });
 
-  it("US-QS-32 while the card loads the page has a title (the species of the address) and a loading text, not an empty page", () => {
+  it("US-QS-32 · SG-NAV-09 while the card loads the title is a word for the page, not the id of the address", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
     );
     show("Ficus%20benjamina");
-    expect(screen.getByRole("heading", { level: 1, name: "Ficus benjamina" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Karte" })).toBeTruthy();
+    expect(screen.queryByText("Ficus benjamina")).toBeNull();
   });
 
   it("US-QS-32 · SG-NAV-09 · P-10 a species without a card says so, keeps the address and leads back to the Sammlung with a replace", async () => {
     show("Nicht%20da");
     expect(await screen.findByText(table["gone.title"])).toBeTruthy();
     expect(screen.getByText(table["gone.description"])).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Nicht da" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Karte" })).toBeTruthy();
+    expect(screen.queryByText("Nicht da")).toBeNull();
     expect(screen.getByTestId("where").textContent).toBe("/collection/card/Nicht%20da");
     await userEvent.click(screen.getByRole("link", { name: "Zurück zur Sammlung" }));
     expect(screen.getByTestId("where").textContent).toBe("/collection?view=species");

@@ -315,7 +315,8 @@ describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper
     await refusedOnce();
     expect(undoButton()).not.toBeNull();
     expect(text()).toBe("Geigenfeige auf der Wunschliste · Rückgängig");
-    expect(screen.getByRole("heading", { name: "Aloe vera" })).toBeTruthy();
+    // The card stays, under the refusal card.
+    expect(screen.getByRole("heading", { name: "Aloe vera", hidden: true })).toBeTruthy();
   });
 
   it("US-ENT-04 the second try after a refusal takes the decision back: the card returns, the error and the line go", async () => {
@@ -330,7 +331,8 @@ describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper
 
   it("US-ENT-10 Backspace tries again after a refusal, as the button does", async () => {
     const { server } = await refusedOnce();
-    fireEvent.keyDown(screen.getByRole("heading", { name: "Aloe vera" }), { key: "Backspace" });
+    // The focus is on the refusal card, and the key of the deck still works from there.
+    fireEvent.keyDown(screen.getByRole("alert"), { key: "Backspace" });
     await next("Ficus lyrata");
     expect(server.undos).toHaveLength(2);
   });

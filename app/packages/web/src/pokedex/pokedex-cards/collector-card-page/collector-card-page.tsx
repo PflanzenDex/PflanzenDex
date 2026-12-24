@@ -30,7 +30,7 @@ export function CollectorCardPage(props: {
     <CardPage
       tab="collection"
       embedded={props.embedded}
-      title={card ? cardName(card) : species || t("gone.title")}
+      title={card ? cardName(card) : t("title")}
       status={cards.status}
       errorText={cards.error?.text}
       onRetry={cards.retry}

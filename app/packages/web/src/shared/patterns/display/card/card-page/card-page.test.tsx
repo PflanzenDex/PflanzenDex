@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CardSection } from "../card-more/card-more";
 import { CardPage } from "./card-page";
@@ -18,6 +19,9 @@ const gone = { title: "Nicht da" };
 const sections = (
   <CardSection title="Gesundheit">
     <p>Keine Behandlung bekannt</p>
+    <GroupedList>
+      <GroupedRow title="Gattung" value="28 Arten" />
+    </GroupedList>
   </CardSection>
 );
 
@@ -133,6 +137,19 @@ describe("US-QS-32 · SG-HEAD-02 issue 2962 a card page in the pane has the titl
     expect(body()?.className).toContain("overflow-y-auto");
     expect(body()?.hasAttribute("data-scroll-region")).toBe(true);
     expect(body()?.textContent).toContain("Keine Behandlung bekannt");
+  });
+
+  it("US-QS-32 · SG-SHAPE-06 issue 3239 a group of the card shows flat rows on the text edge in the pane, not a surface on the card", () => {
+    pane({ status: "ready" });
+    const group = body()?.querySelector("ul")?.className ?? "";
+    expect(group).not.toContain("bg-card");
+    expect(group).toContain("[&>li>*]:px-0");
+    expect(group).toContain("[&>li]:before:inset-x-0");
+  });
+
+  it("US-QS-32 · SG-SHAPE-03 issue 3239 on a page of its own the group keeps its surface", () => {
+    show({ found: true });
+    expect(document.querySelector("ul")?.className).toContain("bg-card");
   });
 
   it("US-QS-32 a page of its own has no pane bar", () => {

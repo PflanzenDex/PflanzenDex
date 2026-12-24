@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
 import { CardSection } from "../card-more/card-more";
 import { CardPage } from "./card-page";
@@ -48,8 +49,23 @@ const sections = (
 
 export const Collection: Story = { args: { children: sections } };
 export const Discover: Story = { args: { tab: "discover", children: sections } };
-/** Beside the list, from 1024 px: the name is a level-2 heading. */
-export const Embedded: Story = { args: { embedded: true, children: sections } };
-export const Loading: Story = { args: { status: "pending", title: "Monstera deliciosa" } };
+/** Beside the list, from 1024 px: the name is a level-2 heading, and a grouped list shows flat rows on the card. */
+export const Embedded: Story = {
+  args: {
+    embedded: true,
+    children: (
+      <>
+        {sections}
+        <CardSection title="Merkmale">
+          <GroupedList>
+            <GroupedRow title="Gattung" value="28 Arten" />
+            <GroupedRow title="Lichtzone" value="3" />
+          </GroupedList>
+        </CardSection>
+      </>
+    ),
+  },
+};
+export const Loading: Story = { args: { status: "pending", title: "Karte" } };
 /** A species without a card says so and offers the way back (SG-NAV-09, P-10). */
-export const Gone: Story = { args: { children: null } };
+export const Gone: Story = { args: { children: null, title: "Karte" } };

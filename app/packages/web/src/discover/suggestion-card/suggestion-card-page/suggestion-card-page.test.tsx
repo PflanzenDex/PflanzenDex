@@ -161,11 +161,20 @@ describe("US-QS-32 · US-ENT-01 the page of a suggestion card ('Mehr')", () => {
     expect(screen.getByTestId("where").textContent).toBe("/discover?view=suggestions");
   });
 
+  it("US-QS-32 · SG-NAV-09 while the card loads the title is a word for the page, not the id of the address", () => {
+    fetchFn.mockImplementation(() => new Promise<Response>(() => undefined));
+    show("Aloe%20vera");
+    expect(screen.getByRole("heading", { level: 1, name: "Karte" })).toBeTruthy();
+    expect(screen.queryByText("Aloe vera")).toBeNull();
+  });
+
   it("US-QS-32 · SG-NAV-09 · P-10 a species in no stack says so, keeps the address and leads back to Entdecken with a replace", async () => {
     show("Nicht%20da");
     expect(await screen.findByText(table["cardPage.gone.title"])).toBeTruthy();
     expect(screen.getByText(table["cardPage.gone.description"])).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Nicht da" })).toBeTruthy();
+    // The title is a word for the page, never the id of the address (SG-NAV-09, issue 3240).
+    expect(screen.getByRole("heading", { level: 1, name: "Karte" })).toBeTruthy();
+    expect(screen.queryByText("Nicht da")).toBeNull();
     expect(screen.getByTestId("where").textContent).toBe("/discover/card/Nicht%20da");
     await userEvent.click(screen.getByRole("link", { name: "Zurück zu Entdecken" }));
     expect(screen.getByTestId("where").textContent).toBe("/discover?view=suggestions");

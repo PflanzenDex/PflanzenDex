@@ -43,7 +43,7 @@ function StepLink(props: ComponentProps<typeof Link>) {
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    if (inAppBelow(state)) void navigate(-1);
+    if (inAppBelow(state, typeof to === "string" ? to : to.pathname)) void navigate(-1);
     else void navigate(to, { replace: true, state: toState });
   };
   return <Link {...rest} to={to} state={toState} onClick={step} />;

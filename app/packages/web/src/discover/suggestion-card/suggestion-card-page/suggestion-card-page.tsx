@@ -63,7 +63,7 @@ export function SuggestionCardPage(props: {
     <CardPage
       tab="discover"
       embedded={props.embedded}
-      title={found?.species ?? (species || t("cardPage.gone.title"))}
+      title={found?.species ?? t("cardPage.title")}
       status={inHand === undefined ? read.status : "ready"}
       errorText={read.error?.text}
       onRetry={read.retry}

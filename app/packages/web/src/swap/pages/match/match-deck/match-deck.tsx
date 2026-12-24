@@ -1,7 +1,10 @@
 import type { EmptyReason, MatchCard as Card, MatchEntry } from "@pflanzendex/core";
 import type { ReactNode, Ref } from "react";
-import { Banner, REFUSAL } from "@/shared/patterns/states/banner/banner";
 import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
+import {
+  RefusalCard,
+  useRefusal,
+} from "@/shared/patterns/elements/swipe-card/refusal-card/refusal-card";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -49,6 +52,8 @@ interface CurrentProps {
   /** The ref of the badge "Angefragt" of the line, which takes the focus after a new request (SG-BASE-01). */
   badge: Ref<HTMLSpanElement>;
   lists: ReactNode;
+  /** A refused answer or undo as a card on the stack (P-10, US-TAU-06). */
+  refusal: ReturnType<typeof useRefusal>;
 }
 
 function Current(props: CurrentProps) {
@@ -83,37 +88,38 @@ function Current(props: CurrentProps) {
           )
         }
       >
-        <SwipeCard
-          key={c.offerId}
-          exit={props.exit}
-          stamps={STAMPS}
-          stacked={s.pos + 1 < s.round.length}
-          disabled={props.busy}
-          onSwipe={props.swipe}
-          onExited={props.finish}
-          // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes its
-          // chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
-          className="flex-none"
-        >
-          <MatchCard card={c} />
-        </SwipeCard>
+        <RefusalCard state={props.refusal}>
+          <SwipeCard
+            key={c.offerId}
+            exit={props.exit}
+            stamps={STAMPS}
+            stacked={s.pos + 1 < s.round.length}
+            disabled={props.busy}
+            onSwipe={props.swipe}
+            onExited={props.finish}
+            // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes
+            // its chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
+            className="flex-none"
+          >
+            <MatchCard card={c} />
+          </SwipeCard>
+        </RefusalCard>
       </OverCard>
       <BelowCard
         c={c}
         busy={props.busy}
         answer={props.answer}
         lists={props.lists}
-        // The error stands above the decision row, inside the pinned element: it is read at once (role alert) and nothing
-        // covers it (P-10, US-TAU-02, issue 3002). After a "Rückgängig" that left with it, it takes the focus (issue 3228).
-        notice={
-          s.error !== null ? (
-            <Banner key={s.refusals} {...REFUSAL} variant="error" className="w-full">
-              {s.error}
-            </Banner>
-          ) : null
-        }
+        refusal={props.refusal}
       />
     </Stack>
+  );
+}
+
+/** A refused write lies on the card as its own card until the keeper passes it (US-TAU-06). */
+function useDeckRefusal({ s, dispatch }: ReturnType<typeof useDeck>) {
+  return useRefusal(s.error === null ? null : { id: s.refusals, text: s.error }, () =>
+    dispatch({ type: "dismiss" }),
   );
 }
 
@@ -144,6 +150,7 @@ export function MatchDeck(props: {
 }) {
   const deck = useDeck(props);
   const { s, dispatch, busy, current } = deck;
+  const refusal = useDeckRefusal(deck);
   const lists = (
     <AnswerLists
       entries={s.entries}
@@ -184,6 +191,7 @@ export function MatchDeck(props: {
       badge={deck.badge}
       undo={deck.undo}
       lists={lists}
+      refusal={refusal}
     />
   );
 }
