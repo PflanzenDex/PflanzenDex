@@ -169,9 +169,9 @@ function movedDev() {
 test("US-DEV-13 (issue 2662): the changes job reads the pull request's own files when dev has moved on, as the verdict does", () => {
   const { dir, before } = movedDev();
   const file = join(mkdtempSync(join(tmpdir(), "ci-changes-output-")), "output");
-  const outputOf = (event, pushBefore = "") => {
+  const runOf = (event, pushBefore) => {
     writeFileSync(file, "");
-    const run = spawnSync(
+    return spawnSync(
       "bash",
       ["-eo", "pipefail", "-c", stepScript(readFileSync(CI_YML, "utf8"), "filter")],
       {
@@ -180,6 +180,9 @@ test("US-DEV-13 (issue 2662): the changes job reads the pull request's own files
         env: { PATH: process.env.PATH, EVENT: event, PUSH_BEFORE: pushBefore, GITHUB_OUTPUT: file },
       },
     );
+  };
+  const outputOf = (event, pushBefore = "") => {
+    const run = runOf(event, pushBefore);
     assert.equal(run.status, 0, run.stderr);
     const lines = readFileSync(file, "utf8").trim().split("\n");
     return Object.fromEntries(lines.map((line) => line.split(/=(.*)/s).slice(0, 2)));
@@ -195,6 +198,7 @@ test("US-DEV-13 (issue 2662): the changes job reads the pull request's own files
   assert.deepEqual(outputOf("workflow_dispatch"), every);
   assert.deepEqual(outputOf("push", "0".repeat(40)), every);
   assert.equal(outputOf("push", before).range, `${before}..HEAD`);
+  assert.notEqual(runOf("push", "1".repeat(40)).status, 0, "an unknown range is no empty diff");
 });
 
 test("US-QG-01 (issue 1608): every matrix shard is needed by the results job, and that job is judged", () => {

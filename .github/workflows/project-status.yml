@@ -24,7 +24,7 @@ concurrency:
 jobs:
   status:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15 # the release of 0.3.0 had 105 moves and ran into 5 minutes (issue 1929)
     permissions:
       contents: read
       pull-requests: read
@@ -49,9 +49,10 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: make project-status
-      # Only a merged PR into main writes `close` (the released issues that are still open, numbers only).
+      # Only a merged PR into main writes `close` (the released issues that are still open, numbers only). It is written before the
+      # moves, so the issues are closed also when a move failed; the job stays red then (issue 1929).
       - name: Close released issues
-        if: steps.status.outputs.close != ''
+        if: ${{ !cancelled() && steps.status.outputs.close != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

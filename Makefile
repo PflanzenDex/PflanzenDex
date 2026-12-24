@@ -571,7 +571,7 @@ ci-ui: ## Part 3 of `make ci`: build, initial JS budget and the blocking conform
 nightly-a11y-check: ## Release check (US-QG-02, issue 2666): the last commit status nightly-a11y of the dev head (the second parent of HEAD) must be green; red, pending or missing refuses; a hotfix (one parent) passes with a note (needs gh; CI: GH_TOKEN)
 	node $(APP)/tools/workflow/a11y-nightly/release-check.mjs
 
-touched-screens: ## CI only (US-QG-02, issue 2666): the screens that the diff since BASE (a commit id; empty: every screen) touches, as the output lines ui-screens, ui-shards and ui-count of the job changes (BASE from the environment; no make expansion of it)
+touched-screens: ## CI only (US-QG-02, issue 2666): the screens that the diff since BASE (a commit id or a range; empty: every screen) touches, as the output lines ui-screens, ui-shards and ui-count of the job changes (BASE from the environment; no make expansion of it)
 	@node $(APP)/packages/e2e/support/display/selection/touched-screens.ts "$$BASE"
 
 a11y-warning-report: ## CI only (US-QG-02, issue 2666): the rolling issue a11y-nightly gets the counts of the warning tier (WARN_DIR: the three results files; RUN_URL: the link of the run; GH_TOKEN and GH_REPO); report only, never fails the job
