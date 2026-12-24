@@ -41,9 +41,14 @@ describe("US-QS-32 · US-EQU-01 who owns the header of the area", () => {
     onPlant: false,
     onWish: false,
     onDevice: false,
+    onArchive: false,
     fullView: false,
     managing: false,
   } as const;
+
+  it("US-BES-07 the archive page brings its own header (issue 1855)", () => {
+    expect(ownsHeader({ ...base, view: "plants", onArchive: true })).toBe(true);
+  });
 
   it("US-QS-32 the page of a device brings its own header, the list of the devices keeps the one of the area", () => {
     expect(ownsHeader({ ...base, onDevice: true })).toBe(true);

@@ -493,7 +493,7 @@ describe("US-SOZ-11 confirming the handover", () => {
 
 describe("US-SOZ-11 the giver's plant goes into the archive; a cutting or offshoot stays in the collection (Q-149, Q-85)", () => {
   const accepted = (extra: Record<string, unknown> = {}) => side({ status: "accepted", ...extra });
-  const ARCHIVE_HREF = "/collection?view=plants&sheet=archive";
+  const ARCHIVE_HREF = "/collection/archive";
 
   it("before the giver confirms a plant handover the page says the plant goes into the archive once the friend confirmed", async () => {
     server({ received: [accepted({ type: "plant", specimenName: "Probe Pflanze A" })] });

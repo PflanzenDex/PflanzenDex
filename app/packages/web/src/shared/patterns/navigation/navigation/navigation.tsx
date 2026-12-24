@@ -96,6 +96,13 @@ export function legacyMilestonesAddress(pathname: string, search: string): strin
   const sheet = new URLSearchParams(search).get("sheet");
   return pathname === PATHS.collection && sheet === "milestones" ? MILESTONES_PATH : null;
 }
+/** The page of the archive, below the plants of the Sammlung (US-BES-07, issue 1855). */
+export const ARCHIVE_PATH = `${PATHS.collection}/archive`;
+/** Where the old address of the Archiv layer leads (`/collection?view=plants&sheet=archive`), else `null`. */
+export function legacyArchiveAddress(pathname: string, search: string): string | null {
+  const sheet = new URLSearchParams(search).get("sheet");
+  return pathname === PATHS.collection && sheet === "archive" ? ARCHIVE_PATH : null;
+}
 export const LEGACY_SPECIES_PATH = "/species";
 export const CATALOG_ADDRESS = `${PATHS.discover}?view=catalog`;
 /** The proposal layer of the catalog (`?sheet=propose`, US-QS-21): "Art vorschlagen" opens its form at once, not the list (F-0240). */
@@ -147,6 +154,13 @@ export const viewAddress = (v: LinkTarget): string =>
             ? ADD_PLANT_ADDRESS
             : PATHS[v];
 
+/** The pages with one fixed address each and their titles. */
+const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
+  [MATCH_PATH]: "title.match",
+  [ARCHIVE_PATH]: "title.archive",
+  [MILESTONES_PATH]: "title.milestones",
+  [MATCH_HELP_PATH]: "title.matchHelp",
+};
 /**
  * The page title of the address (US-QS-09, WCAG 2.4.2): the name of the navigation entry, so title, entry and heading
  * agree; a species profile has its own address below its tab (`/discover/species`, `/collection/species`). Unknown addresses redirect, so they only get the product.
@@ -157,8 +171,8 @@ export function viewTitle(pathname: string): string {
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));
   if (isExchangePath(pathname)) return pageTitle(ui("title.exchange"));
-  if (pathname === MATCH_PATH) return pageTitle(ui("title.match"));
-  if (pathname === MATCH_HELP_PATH) return pageTitle(ui("title.matchHelp"));
+  const fixed = FIXED_TITLES[pathname];
+  if (fixed !== undefined) return pageTitle(ui(fixed));
   if (isMatchCardPath(pathname)) return pageTitle(ui("title.card"));
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle(ui("title.friend"));
   if (pathname.startsWith("/unlock/")) return pageTitle(ui("title.unlock"));

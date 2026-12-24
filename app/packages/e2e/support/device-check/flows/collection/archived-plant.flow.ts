@@ -61,7 +61,7 @@ async function restoreAndCheck(ctx: FlowContext): Promise<void> {
 async function cycle(ctx: FlowContext): Promise<void> {
   const { page, base } = ctx;
   await archiveFirstPlant(page, base);
-  await page.goto(`${base}/collection?view=plants&sheet=archive`);
+  await page.goto(`${base}/collection/archive`);
   const row = page.getByRole("link").filter({ hasText: "Archiviert am" }).first();
   await row.waitFor({ timeout: 15_000 }).catch(() => undefined);
   await settle(page);
@@ -81,7 +81,7 @@ async function cycle(ctx: FlowContext): Promise<void> {
 export default defineFlow({
   name: "archived-plant",
   title: "A row of the archive opens the page of the archived plant (US-QS-32, F-0128)",
-  screen: "collection-view-plants-sheet-archive",
+  screen: "collection-archive",
   async run(ctx) {
     await oneAtATime(ctx.page, "archived-plant", () => cycle(ctx));
   },

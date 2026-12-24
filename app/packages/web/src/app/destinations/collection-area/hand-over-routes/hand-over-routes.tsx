@@ -6,7 +6,9 @@ import type { WishToPlant } from "@/wishlist";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
 import {
+  ARCHIVE_PATH,
   PATHS,
+  legacyArchiveAddress,
   legacyDeviceAddress,
   legacyMilestonesAddress,
   legacyPlantAddress,
@@ -52,7 +54,7 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * own and the list is not shown (SG-NAV-04). The plant, the wish and the device are pages of their own at every width (US-QS-32,
  * F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old address of their layers redirects
  * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`,
- * `legacyMilestonesAddress`).
+ * `legacyMilestonesAddress`, `legacyArchiveAddress`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   const { api, token, h, open } = props;
@@ -62,7 +64,8 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
     legacyPlantAddress(pathname, search) ??
     legacyWishAddress(pathname, search) ??
     legacyDeviceAddress(pathname, search) ??
-    legacyMilestonesAddress(pathname, search);
+    legacyMilestonesAddress(pathname, search) ??
+    legacyArchiveAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
   if (props.page && !split)
     return (
@@ -165,6 +168,12 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
     <Route
       key="plant"
       path={pushedPagePattern("collection", "plant")}
+      element={<CollectionRoute {...wiring} page={null} />}
+    />,
+    // The archive is a page of the Sammlung at every width (US-BES-07, issue 1855); it renders the area's own element too.
+    <Route
+      key="archive"
+      path={ARCHIVE_PATH}
       element={<CollectionRoute {...wiring} page={null} />}
     />,
     // The page of a wish is a page of the Sammlung at every width (F-0163); it renders the area's own element like the plant.

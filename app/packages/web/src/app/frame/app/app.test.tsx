@@ -913,7 +913,6 @@ const PAGE_ADDRESSES: readonly (readonly [string, string, string])[] = [
  * (in Konto the heading of the section that holds the layer).
  */
 const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
-  ["Sammlung: Archiv", "/collection?view=plants&sheet=archive", "Sammlung"],
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
   ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],

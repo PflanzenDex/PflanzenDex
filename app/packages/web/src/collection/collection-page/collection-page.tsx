@@ -1,7 +1,9 @@
+import { useLocation } from "react-router";
 import { useInvalidate } from "../../shared/data";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "./collection-page.de.json";
 import { CollectionPageSkeleton } from "./collection-page.skeleton";
 import { PageFrame, Plain } from "../specimens/cards/parts/parts";
@@ -50,9 +52,12 @@ export function CollectionPage(props: Props) {
   const zoned = useLightZone(api, token, afterAction, say);
   const hooks = { potted, marked, caught, zoned };
   const opened = [potted.open, marked.open, caught.open, zoned.open];
-  // A list behind a row of the sheet "Lichtzonen" is a full view with its own heading, like a form (US-LIC-05).
+  // A list behind a row of the sheet "Lichtzonen" is a full view with its own heading, like a form (US-LIC-05), and so is the
+  // archive (US-BES-07, issue 1855).
   const zoneList = useZoneList() !== null;
-  useHostReport(props.host, request.value?.summary.total, opened.some(Boolean) || zoneList);
+  const archiveShown = useLocation().pathname === ARCHIVE_PATH;
+  const fullView = opened.some(Boolean) || zoneList || archiveShown;
+  useHostReport(props.host, request.value?.summary.total, fullView);
   useFormMirrors({
     form,
     plant: formPlant,

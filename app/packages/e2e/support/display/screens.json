@@ -641,28 +641,26 @@
     "title": "Pflanzen in einer Lichtzone"
   },
   {
-    "id": "collection-view-plants-sheet-archive",
+    "id": "collection-archive",
     "account": "test2",
-    "path": "/collection?view=plants&sheet=archive",
-    "kind": "sheet",
+    "path": "/collection/archive",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
-    "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
-    "title": "Archiv",
-    "unstable": "The empty-address finding of the archive sheet comes and goes between CI runs (PR #2793: run 47309610543 passed it, run 47317665520 found it); issue 2794 finds why."
+    "title": "Archiv"
   },
   {
     "id": "collection-plant-archived",
     "account": "test3",
-    "path": "/collection?view=plants&sheet=archive",
+    "path": "/collection/archive",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants&sheet=archive",
+    "parent": "/collection/archive",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 0
       }
     ],

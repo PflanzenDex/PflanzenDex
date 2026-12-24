@@ -79,7 +79,7 @@ function useHostState(view: SammlungView, key: string) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view, choose, onPlant, onWish, onDevice } = useAreaView();
+  const { view, choose, onPlant, onWish, onDevice, onArchive } = useAreaView();
   const { sort } = useSpeciesSort();
   const { group } = usePlantGroup();
   const manage = useManage();
@@ -91,7 +91,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
     view,
     modeKey({ view, sort, group, managing }),
   );
-  const own = ownsHeader({ view, onPlant, onWish, onDevice, fullView, managing });
+  const own = ownsHeader({ view, onPlant, onWish, onDevice, onArchive, fullView, managing });
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

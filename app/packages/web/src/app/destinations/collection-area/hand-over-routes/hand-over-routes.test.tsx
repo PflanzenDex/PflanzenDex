@@ -236,16 +236,19 @@ describe("US-QS-32 · FX-41.2 the page of a plant has its own address, and the o
     },
   );
 
-  it("US-QS-32 a form that was opened from the archive keeps the list, and a list without a plant stays as it is", async () => {
+  it("US-QS-32 a form that was opened from the archive keeps the list", async () => {
     setViewportWidth(360);
     const archive = "/collection?view=plants&form=catch-date&plant=e9&origin=archive";
     render(app(archive));
     await screen.findByTestId("area");
     expect(screen.getByTestId("where").textContent).toBe(archive);
-    cleanup();
+  });
+
+  it("US-BES-07 the old address of the archive layer leads to the archive page (issue 1855)", async () => {
+    setViewportWidth(360);
     render(app("/collection?view=plants&sheet=archive"));
     await screen.findByTestId("area");
-    expect(screen.getByTestId("where").textContent).toBe("/collection?view=plants&sheet=archive");
+    expect(screen.getByTestId("where").textContent).toBe("/collection/archive");
   });
 });
 

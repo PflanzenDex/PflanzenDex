@@ -1,5 +1,5 @@
 {
-  "maxEntries": 35,
+  "maxEntries": 34,
   "entries": [
     {
       "kind": "layer",
@@ -102,12 +102,6 @@
       "id": "profil-*",
       "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
       "step": "plant page"
-    },
-    {
-      "kind": "layer",
-      "id": "archive",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "collection"
     },
     {
       "kind": "layer",

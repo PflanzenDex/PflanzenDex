@@ -69,8 +69,8 @@ export const UNKNOWN_ADDRESSES: readonly UnknownAddress[] = [
   { id: "empty:hints", home: "today-hints", account: "test5", path: "/today/hints" },
   {
     id: "empty:archive",
-    home: "collection-view-plants-sheet-archive",
+    home: "collection-archive",
     account: "test7",
-    path: "/collection?view=plants&sheet=archive",
+    path: "/collection/archive",
   },
 ];

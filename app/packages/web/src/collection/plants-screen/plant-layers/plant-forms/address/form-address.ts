@@ -1,6 +1,7 @@
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
+  ARCHIVE_PATH,
   COLLECTION_PLANT_BASE,
   plantAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -8,7 +9,6 @@ import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-lay
 import { useRequest } from "../../../../../shared/data";
 import { loadCard } from "../../../../specimens/cards/cards-api";
 import { COLLECTION_KEY, type Token } from "../../../../specimens/hooks/use-collection";
-import { ARCHIVE_LAYER } from "../../layer-ids";
 import table from "./address.de.json";
 
 const t = texts(table);
@@ -24,10 +24,11 @@ export const PLANT_PARAM = "plant";
 /** The layer parameter, which a form drops: a layer and a form are never open at once (SG-SHEET-03). */
 export const SHEET_PARAM = "sheet";
 /**
- * Where a form was opened from, when that is not the plant's layer: `origin=archive` for a form opened from the Archiv layer
- * (US-QS-32). The address carries it, so a reload puts the same layer below the form.
+ * Where a form was opened from, when that is not the plant's page: `origin=archive` of an old address of a form that was
+ * opened from the archive (US-QS-32). The address carries it, so a reload puts the archive page below the form.
  */
 export const ORIGIN_PARAM = "origin";
+const ARCHIVE_ORIGIN = "archive";
 /**
  * The forms that are full views with an address (US-QS-15); the other plant forms stay as they are. The archive is no form
  * since issue 2436: an old `?form=archive-plant` is an unknown form and the list shows (US-BES-07).
@@ -48,9 +49,9 @@ export function formOf(search: string): { kind: FormKind; plantId: string } | nu
   return kind && plantId ? { kind, plantId } : null;
 }
 
-/** Whether the address names the Archiv layer as the one the form was opened from (`ORIGIN_PARAM`). */
+/** Whether the address names the archive as the place the form was opened from (`ORIGIN_PARAM`). */
 export const originIsArchive = (search: string): boolean =>
-  new URLSearchParams(search).get(ORIGIN_PARAM) === ARCHIVE_LAYER;
+  new URLSearchParams(search).get(ORIGIN_PARAM) === ARCHIVE_ORIGIN;
 
 /** The parameters of a form leave the search: the form, its plant and its origin. */
 function dropFormParts(params: URLSearchParams): void {
@@ -61,16 +62,14 @@ function dropFormParts(params: URLSearchParams): void {
 
 /**
  * The address of a form of a plant, opened from the entry with `search`: the layer is dropped (a layer and a form are never
- * open at once), and the Archiv layer stays as the form's `origin` (US-QS-32).
+ * open at once).
  */
 export function formSearch(search: string, kind: FormKind, plantId: string): string {
   const params = new URLSearchParams(search);
-  const archive = params.get(SHEET_PARAM) === ARCHIVE_LAYER;
   params.delete(SHEET_PARAM);
   dropFormParts(params);
   params.set(FORM_PARAM, kind);
   params.set(PLANT_PARAM, plantId);
-  if (archive) params.set(ORIGIN_PARAM, ARCHIVE_LAYER);
   return `?${params}`;
 }
 
@@ -112,22 +111,13 @@ export function plantsListSearch(search: string): string {
   return `?${params}`;
 }
 
-/** The search of the Archiv layer, the entry below a form opened from it (US-QS-32): no form, no tab of a plant. */
-export function archiveSearch(search: string): string {
-  const params = new URLSearchParams(search);
-  dropFormParts(params);
-  dropLayerParts(params);
-  params.set(SHEET_PARAM, ARCHIVE_LAYER);
-  return `?${params}`;
-}
-
 /**
- * The entry below a form that the history does not name yet (a reload): the Archiv layer when the address says the form came
- * from there, else the page of the plant or its label (the form is opened on it, or its address names the plant), else the list.
+ * The entry below a form that the history does not name yet (a reload): the archive page when the address says the form
+ * came from there, else the page of the plant or its label (the form is opened on it, or its address names the plant), else the list.
  */
 export function fallbackBelow(location: { pathname: string; search: string }, plantId?: string) {
   const { pathname, search } = location;
-  if (originIsArchive(search)) return { pathname, search: archiveSearch(search) };
+  if (originIsArchive(search)) return { pathname: ARCHIVE_PATH, search: "" };
   if (onPlantPage(pathname) || onLabelPage(pathname))
     return { pathname, search: pageSearch(search) };
   if (plantId) return { pathname: plantAddress(plantId), search: pageSearch(search) };
