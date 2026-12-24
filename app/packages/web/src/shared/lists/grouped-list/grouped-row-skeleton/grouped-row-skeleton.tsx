@@ -14,7 +14,7 @@ export function GroupedRowSkeleton() {
     <ul aria-hidden="true" className={GROUP}>
       <li>
         <div className="flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-base">
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
             <SkeletonLine className="w-1/4" />
             <SkeletonLine className="w-1/2 text-sm" />
           </span>

@@ -67,7 +67,7 @@ export function AuthFrame(props: { children: ReactNode }) {
       <div
         role="region"
         aria-label={t("frame.region")}
-        className="flex flex-col justify-start bg-muted px-4 py-1.5 md:justify-center md:p-12"
+        className="flex flex-col justify-start bg-muted px-4 py-1 md:justify-center md:p-12"
       >
         <Stack align="center">
           <ShelfDrawing />
