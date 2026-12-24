@@ -162,6 +162,22 @@ describe("US-QS-32 · SG-NAV-02 issue 3216 a tab keeps its state", () => {
     expect(window.scrollY).toBe(10);
   });
 
+  it("US-QS-32 a later view change on the same page moves the focus again, although it keeps the state of the tab switch", async () => {
+    start("/today");
+    await tap("Sammlung");
+    await tap("Filtern");
+    await shows("/collection?view=species&filter=easy");
+    scrollPage(320);
+    await tap("Heute");
+    await shows("/today");
+    await tap("Sammlung");
+    await shows("/collection?view=species&filter=easy");
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Sammlung" }));
+    await tap("Umschalten");
+    await shows("/collection?view=plants");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading")));
+  });
+
   it("US-QS-32 · SG-NAV-03 the tab that is open already still goes to its start page and then to the top", async () => {
     start("/today");
     await tap("Sammlung");

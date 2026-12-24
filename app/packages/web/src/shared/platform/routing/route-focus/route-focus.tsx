@@ -123,6 +123,7 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
   const type = useNavigationType();
   const said = saidAlready(state, type);
   // A tab chosen again returns to its scroll position: the focus stays on the tab, which is on screen, and the title is said.
+  // Only that arrival counts, as in ScrollMemory: a later step on the page may carry the state of the tab switch along.
   const resumed =
     type !== "POP" && (state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
   const title = titleOf(pathname);
@@ -165,8 +166,8 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
     const sameView = view.current === here;
     // A redirect of the app (`<Navigate replace>`: the root address or an old one) before the person has navigated on
     // this page is the arrival at the first view, not a view change they made (issue 1423): the focus stays where it is.
-    const arrival =
-      left !== null && type === "REPLACE" && !navigated.current && pathname !== viewPath.current;
+    const moved = pathname !== viewPath.current;
+    const arrival = left !== null && type === "REPLACE" && !navigated.current && moved;
     if (left !== null && left !== key && type !== "REPLACE") navigated.current = true;
     previous.current = key;
     view.current = here;
@@ -174,7 +175,7 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
     const opener = layerOpener({ left, key, type, keepFocus, sameView });
     if (opener !== null) void loadMover(mover).then((m) => m?.remember(opener));
     if (left === null || staysPut({ left, key, keepFocus, sameView })) return;
-    if (arrival || resumed) return void announcer?.announce(shownTitle);
+    if (arrival || (resumed && moved)) return void announcer?.announce(shownTitle);
     return moveWhenLoaded({
       mover: loadMover(mover),
       left,
