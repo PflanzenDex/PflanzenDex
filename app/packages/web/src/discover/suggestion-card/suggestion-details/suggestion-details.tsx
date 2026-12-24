@@ -3,6 +3,7 @@ import { WikipediaSource } from "@/pokedex";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { TextList } from "@/shared/patterns/layout/text-list/text-list";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AttributeSources, attributeRows } from "../attribute-view/attribute-view";
@@ -70,11 +71,13 @@ export function SuggestionDetails({ s }: { s: Suggestion }) {
         <Attributes s={s} />
       </CardSection>
       <CardSection title={t("card.section.reasons")}>
-        <ul className="m-0 grid list-disc gap-1 pl-5 text-sm">
-          {s.reasons.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
+        <div className="text-sm">
+          <TextList kind="bulleted">
+            {s.reasons.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </TextList>
+        </div>
       </CardSection>
       {sources.length > 0 && (
         <CardSection title={t("card.section.sources")}>

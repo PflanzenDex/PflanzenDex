@@ -1,4 +1,7 @@
 import { useCallback, useState } from "react";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { NewTask } from "./new-task/new-task";
 import { Button } from "@/shared/ui/button";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -42,45 +45,47 @@ function Task(props: {
   const { row } = props;
   const name = `${row.title}: ${row.label}`;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <strong className="break-all">{name}</strong>
-        <span>{STATUS_TEXT[row.status]}</span>
-      </div>
-      {row.status === "in_progress" && row.clientName && (
-        <p className="m-0 text-sm text-muted-foreground">
-          {ui("tasks.working", { name: row.clientName })}
-        </p>
-      )}
-      {row.status === "done" && (
-        <p className="m-0 text-sm text-muted-foreground">{ui("tasks.resultInDrafts")}</p>
-      )}
-      {row.prompt && (
-        <>
-          <details>
-            <DisclosureSummary>{ui("tasks.viewText")}</DisclosureSummary>
-            <pre className="m-0 mt-2 whitespace-pre-wrap break-words text-sm">{row.prompt}</pre>
-          </details>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              aria-label={ui("tasks.openLabel", { name })}
-              onClick={() => props.onCopy(row.prompt ?? "")}
-            >
-              {ui("tasks.open")}
-            </Button>
-            <Button
-              variant="plain"
-              size="sm"
-              disabled={props.busy}
-              aria-label={ui("tasks.cancelLabel", { name })}
-              onClick={props.onCancel}
-            >
-              {ui("tasks.cancel")}
-            </Button>
-          </div>
-        </>
-      )}
+    <div className="rounded-lg border border-border p-3">
+      <Stack dense>
+        <MetaLine justify="split" align="baseline">
+          <strong className="break-all">{name}</strong>
+          <span>{STATUS_TEXT[row.status]}</span>
+        </MetaLine>
+        {row.status === "in_progress" && row.clientName && (
+          <p className="m-0 text-sm text-muted-foreground">
+            {ui("tasks.working", { name: row.clientName })}
+          </p>
+        )}
+        {row.status === "done" && (
+          <p className="m-0 text-sm text-muted-foreground">{ui("tasks.resultInDrafts")}</p>
+        )}
+        {row.prompt && (
+          <>
+            <details>
+              <DisclosureSummary>{ui("tasks.viewText")}</DisclosureSummary>
+              <pre className="m-0 whitespace-pre-wrap break-words text-sm">{row.prompt}</pre>
+            </details>
+            <ControlRow>
+              <Button
+                size="sm"
+                aria-label={ui("tasks.openLabel", { name })}
+                onClick={() => props.onCopy(row.prompt ?? "")}
+              >
+                {ui("tasks.open")}
+              </Button>
+              <Button
+                variant="plain"
+                size="sm"
+                disabled={props.busy}
+                aria-label={ui("tasks.cancelLabel", { name })}
+                onClick={props.onCancel}
+              >
+                {ui("tasks.cancel")}
+              </Button>
+            </ControlRow>
+          </>
+        )}
+      </Stack>
     </div>
   );
 }
@@ -108,33 +113,35 @@ function List(props: {
   const copy = async (text: string) =>
     setCopied((await copyText(text)) ? ui("tasks.copied") : ui("tasks.copyFailed"));
   return (
-    <div className="flex min-w-0 max-w-xl flex-col gap-3">
-      <MoreHelp more={ui("tasks.more")}>{ui("tasks.intro")}</MoreHelp>
-      {props.rows.length === 0 ? (
-        <NoTasks clientConnected={props.clientConnected} />
-      ) : (
-        <ScrollEntries
-          items={props.rows}
-          pageSize={PAGE}
-          label={ui("tasks.label")}
-          getKey={(row) => row.id}
-          renderItem={(row) => (
-            <Task
-              row={row}
-              busy={write.running}
-              onCopy={(t) => void copy(t)}
-              onCancel={() =>
-                void write.run(
-                  (t, opts) => cancelTask(props.api, t, row.id, opts),
-                  ui("tasks.cancelled"),
-                  entityKey("task", row.id, "cancel"),
-                )
-              }
-            />
-          )}
-        />
-      )}
-      <WriteNotes error={write.error} status={write.message ?? copied} />
+    <div className="min-w-0 max-w-xl">
+      <Stack>
+        <MoreHelp more={ui("tasks.more")}>{ui("tasks.intro")}</MoreHelp>
+        {props.rows.length === 0 ? (
+          <NoTasks clientConnected={props.clientConnected} />
+        ) : (
+          <ScrollEntries
+            items={props.rows}
+            pageSize={PAGE}
+            label={ui("tasks.label")}
+            getKey={(row) => row.id}
+            renderItem={(row) => (
+              <Task
+                row={row}
+                busy={write.running}
+                onCopy={(t) => void copy(t)}
+                onCancel={() =>
+                  void write.run(
+                    (t, opts) => cancelTask(props.api, t, row.id, opts),
+                    ui("tasks.cancelled"),
+                    entityKey("task", row.id, "cancel"),
+                  )
+                }
+              />
+            )}
+          />
+        )}
+        <WriteNotes error={write.error} status={write.message ?? copied} />
+      </Stack>
     </div>
   );
 }

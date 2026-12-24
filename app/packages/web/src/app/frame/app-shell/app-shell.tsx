@@ -9,6 +9,8 @@ import {
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { SHORTCUT_MODE } from "@/shared/platform/device/keyboard/keys";
 import { SHORTCUT_TARGETS } from "./shortcut-targets";
+import { PAGE_MARGIN } from "@/shared/patterns/layout/page-sections/page-margin";
+import { cn } from "@/shared/lib/utils";
 import { TopBanner } from "./top-banner/top-banner";
 import { ShortcutOverview } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -165,7 +167,10 @@ export function AppShell({
               <main
                 id={MAIN_ID}
                 tabIndex={-1}
-                className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
+                className={cn(
+                  "flex-1 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))] tall-window:lg:pb-6",
+                  PAGE_MARGIN.inside,
+                )}
               >
                 {titleOf ? <RouteFocus titleOf={titleOf} /> : null}
                 <ScrollMemory />

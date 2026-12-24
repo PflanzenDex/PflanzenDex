@@ -3,6 +3,7 @@
 // The contrast of every pair is in style-contrast.test.ts; this file pins the values and the structure of tokens.css.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PAGE_MARGIN } from "@/shared/patterns/layout/page-sections/page-margin";
 
 const css = readFileSync(new URL("../../../styles/tokens.css", import.meta.url), "utf8");
 const darkAt = css.search(/^@media \(prefers-color-scheme: dark\)/m);
@@ -190,8 +191,9 @@ describe("US-QS-32 the page has no filling view (DS-58): the frame rules of the 
   it("US-QS-32 no rule of the frame holds the page to the window: the filling view and the one-screen markers are gone", () => {
     expect(css).not.toContain("data-fit-fill");
     expect(css).not.toContain("data-fit-screen");
-    // The side padding of main keeps its gutters: 1 rem, 1.5 rem from md, 2.5 rem from xl.
-    expect(shell).toMatch(/className="flex-1 px-4 [^"]*md:px-6[^"]*xl:px-10"/);
+    // The side padding of main keeps its gutters: 1 rem, 1.5 rem from md, 2.5 rem from xl (`PAGE_MARGIN`, issue 3121).
+    expect(PAGE_MARGIN.inside).toMatch(/^px-4 [^"]*md:px-6[^"]*xl:px-10$/);
+    expect(shell).toMatch(/className=\{cn\(\s*"flex-1 [^"]*",\s*PAGE_MARGIN\.inside,?\s*\)\}/);
   });
 });
 

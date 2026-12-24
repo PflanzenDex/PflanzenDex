@@ -21,11 +21,6 @@ export function Plain({ children, className }: { children: ReactNode; className?
   return <div className={cn("min-w-0", className)}>{children}</div>;
 }
 
-/**
- * The care profiles: two columns once their container is 42 rem wide, so the page shows two and the 384 px pane of the
- * species profile one (a container query, not the window width: issue 1182). The parent carries `@container`.
- */
-export const PROFILE_GRID = "m-0 grid list-none grid-cols-1 gap-3 p-0 @2xl:grid-cols-2";
 /** The surface of a card. It brings no distance between its parts: the card holds a part that does (SG-SHAPE-07). */
 export const CARD =
   "grid min-w-0 content-start break-words rounded-card bg-secondary p-3 text-secondary-foreground";

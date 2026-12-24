@@ -1,4 +1,6 @@
 import { REMINDER_OCCASIONS, type ReminderOccasion } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { DateField } from "@/shared/ui/input.date-field";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
@@ -38,11 +40,11 @@ export function PauseRow(props: {
   const { occasion: o, until } = props;
   const id = `pause-${o}`;
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="flex flex-col gap-1">
+    <ControlRow align="bottom">
+      <Stack dense>
         <Label htmlFor={id}>{ui("pause.until", { occasion: OCCASION_TEXT[o] })}</Label>
         <DateField id={id} value={until} onChange={(e) => props.onChange(o, e.target.value)} />
-      </div>
+      </Stack>
       <Button
         type="button"
         variant="tinted"
@@ -63,7 +65,7 @@ export function PauseRow(props: {
           {ui("pause.end")}
         </Button>
       )}
-    </div>
+    </ControlRow>
   );
 }
 
@@ -76,7 +78,7 @@ export function PauseRows(props: {
   onChange: (o: ReminderOccasion, until: string) => void;
 }) {
   return (
-    <FieldSet className="gap-3">
+    <FieldSet>
       <FieldLegend srOnly>{ui("pause.legend")}</FieldLegend>
       <p className="m-0 text-sm text-muted-foreground">{ui("pause.intro")}</p>
       <ScrollEntries

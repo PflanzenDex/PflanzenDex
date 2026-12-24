@@ -8,6 +8,8 @@ const KINDS = {
   fields: "grid-cols-1 items-start gap-3 @md:grid-cols-2",
   // Cards: one column, two from 32rem (a card in a 28rem sheet would be too narrow for its name), three from 48rem.
   cards: "grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3",
+  // Cards that hold fields: one column, two from 42rem (a 24rem pane shows one, a page two).
+  wideCards: "grid-cols-1 gap-3 @2xl:grid-cols-2",
   // Two short fields, side by side at every width.
   pair: "grid-cols-2 items-start gap-3",
   // As many tiles of 104 px or more as fit.
