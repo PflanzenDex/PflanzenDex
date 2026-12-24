@@ -73,7 +73,7 @@ describe("US-QS-14 · page story Heute", () => {
     expect(rows).toHaveLength(3);
     expect(screen.getByText(/^Braucht noch 3.Pflanzen\.$/)).toBeTruthy();
     expect(screen.getByText(/^Braucht noch 4.Pflanzen oder 28.Tage\.$/)).toBeTruthy();
-    expect(screen.getByText(/^Braucht noch 112.Tage\.$/)).toBeTruthy();
+    expect(screen.getByText("Braucht noch deine erste Pflanze.")).toBeTruthy();
     expect(screen.queryByText(/Jetzt freischalten/)).toBeNull();
   });
 

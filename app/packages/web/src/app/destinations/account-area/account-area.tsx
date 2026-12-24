@@ -28,7 +28,7 @@ import {
   isOff,
   sectionOf,
 } from "./account-model/account-model";
-import { SectionContent, type Locks } from "./account-sections/account-sections";
+import { SectionContent } from "./account-sections/account-sections";
 import { useReturnFocus } from "./account-model/use-return-focus";
 import { ProfileEdit } from "./profile-edit/profile-edit";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
@@ -50,8 +50,6 @@ type Props = {
   onEverywhereSignOut: () => void;
   /** The overview "Was die App kann" (US-ONB-06) from the shell, which no area imports; without it the section is missing. */
   overview?: ReactNode;
-  /** The locked rows inside the sections (US-ONB-05): AI access and the achievements; the app wires it. */
-  locks?: Locks;
 };
 
 /**
