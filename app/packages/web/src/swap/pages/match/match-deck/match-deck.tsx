@@ -1,6 +1,6 @@
 import type { EmptyReason, MatchCard as Card, MatchEntry } from "@pflanzendex/core";
 import type { ReactNode, Ref } from "react";
-import { Banner } from "@/shared/patterns/states/banner/banner";
+import { Banner, REFUSAL } from "@/shared/patterns/states/banner/banner";
 import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
@@ -104,10 +104,10 @@ function Current(props: CurrentProps) {
         answer={props.answer}
         lists={props.lists}
         // The error stands above the decision row, inside the pinned element: it is read at once (role alert) and nothing
-        // covers it (P-10, US-TAU-02, issue 3002).
+        // covers it (P-10, US-TAU-02, issue 3002). After a "Rückgängig" that left with it, it takes the focus (issue 3228).
         notice={
           s.error !== null ? (
-            <Banner variant="error" className="w-full">
+            <Banner key={s.refusals} {...REFUSAL} variant="error" className="w-full">
               {s.error}
             </Banner>
           ) : null
