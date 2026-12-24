@@ -73,6 +73,7 @@ export const SPECIMEN_WRITE_SPECS: Readonly<Record<SpecimenWrite, WriteSpec>> = 
   record_watering: {
     refs: { specimens: { kind: "specimen", to: "specimenIds", list: true, max: WATERED_MAX } },
     pass: ["timeZone"],
+    draftDate: true,
   },
 };
 

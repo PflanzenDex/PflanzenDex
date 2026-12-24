@@ -4,12 +4,14 @@
 // of today as a plain value, computed by the same function as the phase list (FR-MON-03).
 import {
   appError,
+  calendarDateField,
   daysBetween,
   defineOperation,
   failed,
   idListField,
   localToday,
   ok,
+  orNull,
   shape,
   timeZoneField,
 } from "../../kernel";
@@ -134,20 +136,28 @@ export interface WateredDependencies {
 const schema = shape({
   specimenIds: idListField("specimenIds", MAX_WATERED),
   timeZone: timeZoneField("timeZone"),
+  /** The day of a draft of the AI client, the day it was sent (US-KI-14); without it today. */
+  date: orNull(calendarDateField("date")),
 });
 
 /**
  * "Gegossen" (US-MON-05): logs a manual watering for each given specimen on today's local date in `timeZone` (NFR-08),
- * in the app or in a message; several specimens in one step. All or nothing: an unknown or foreign specimen
- * (`specimen.not_found`) or an archived one (`specimen.archived`) stops the whole step and names it. The same specimen
- * twice, or the same call repeated, writes one entry per day (US-QS-03). The date is always today: a past watering is
- * not an entry the app accepts yet.
+ * in the app or in a message; several specimens in one step. A draft of the AI client (US-KI-14) passes the day it was
+ * sent as `date`; a later day than today in `timeZone` is refused (`input.invalid` on `date`), an earlier one is logged on
+ * that day. All or nothing: an unknown or foreign specimen (`specimen.not_found`) or an archived one (`specimen.archived`)
+ * stops the whole step and names it. The same specimen twice, or the same call repeated, writes one entry per day
+ * (US-QS-03). A watering entered for an earlier day does not move `lastWatered` back (the latest entry counts).
  */
 export const monitoringWater = (deps: WateredDependencies) =>
   defineOperation({
     name: "monitoring.water",
     schema,
     run: async ({ userId }, input) => {
+      const today = localToday(deps.clock(), input.timeZone);
+      if (input.date !== null && daysBetween(today, input.date) > 0)
+        return failed(
+          appError("input.invalid", { details: [{ field: "date", code: "input.invalid" }] }),
+        );
       const known = new Map((await deps.specimens.list(userId)).map((s) => [s.id, s] as const));
       const ids = [...new Set(input.specimenIds)];
       for (const id of ids) {
@@ -156,7 +166,7 @@ export const monitoringWater = (deps: WateredDependencies) =>
         if (s.status === SPECIMEN_STATUS_ARCHIVED)
           return failed(appError("specimen.archived", { data: { specimenId: id } }));
       }
-      const date = localToday(deps.clock(), input.timeZone);
+      const date = input.date ?? today;
       const { created } = await deps.watering.record(
         userId,
         ids.map((specimenId) => ({ specimenId, date })),

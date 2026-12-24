@@ -106,6 +106,7 @@ export {
   REFERENCE_LENGTH,
   SPECIMEN_WRITES,
   SPECIMEN_WRITE_SPECS,
+  WATERING_WRITE,
 } from "./writes/specimen-write-specs";
 export type { SpecimenWrite } from "./writes/specimen-write-specs";
 export { resolveWrite } from "./writes/specimen-writes";
