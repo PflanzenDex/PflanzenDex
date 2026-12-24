@@ -13,7 +13,7 @@ const t = texts(table);
  */
 export function GuideEndNote(props: { error: ApiError; onRetry: () => void }) {
   return (
-    <div className="rounded-xl border border-border px-3 py-2">
+    <div className="rounded-xl border border-border p-[calc(--spacing(3)-1px)]">
       <ControlRow>
         <div role="alert" className="min-w-0 flex-1">
           <p className="m-0">{t("unsaved")}</p>

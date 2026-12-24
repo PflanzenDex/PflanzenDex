@@ -66,8 +66,10 @@ function Identity({ species, picture }: Pick<ProfileProps, "species" | "picture"
 
 /**
  * "Erneut vorschlagen" for the creator's rejected proposal, else the app's actions or one "Pflanze anlegen" (F-0043).
- * Each button takes at least the width of its longest word (`min-w-min flex-1`), so a row stacks when the words no longer
- * fit side by side (issue 1217).
+ * Each action takes at least the width of its whole label (`min-w-fit flex-1` on each button, also on `repropose`), so a
+ * pill holds one line (SG-SHAPE-02) and two stack at full width when they do not fit side by side (SG-BTN-08, issues 1217
+ * and 1875). `fit-content`, not `nowrap`: a label longer than the whole row, e.g. at a large text size, wraps in its button
+ * and the page does not scroll sideways (NFR-13).
  */
 function Actions({ species, onChoose, repropose, parts }: ProfileProps) {
   if (!onChoose && !repropose) return null;
@@ -83,7 +85,7 @@ function Actions({ species, onChoose, repropose, parts }: ProfileProps) {
               type="button"
               variant="tinted"
               size="touch"
-              className="min-w-min flex-1"
+              className="min-w-fit flex-1"
               onClick={onChoose}
             >
               {t("choose")}

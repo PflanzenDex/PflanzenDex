@@ -143,7 +143,15 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     expect(filledIn(article).map((b) => b.textContent)).toEqual(["Erneut vorschlagen"]);
     expect(again.getAttribute("aria-haspopup")).toBe("dialog");
     expect(again.getAttribute("aria-expanded")).toBe("false");
-    expect(again.className).toContain("min-w-min"); // NFR-13: never narrower than its longest word
+  });
+
+  it("US-QS-32 · SG-SHAPE-02 · NFR-13 'Erneut vorschlagen' is as wide as its whole label, so its pill holds one line (issue 1875)", async () => {
+    server();
+    show();
+    const classes = (await opener()).className.split(" ");
+    expect(classes).toContain("min-w-fit");
+    expect(classes).toContain("flex-1");
+    expect(classes).not.toContain("whitespace-nowrap");
   });
 
   it("US-BES-10 · Q-166 the chip 'Zurückgewiesen' stays and the reason is a neutral block under the title, not an amber hint (SG-COLOR-04)", async () => {

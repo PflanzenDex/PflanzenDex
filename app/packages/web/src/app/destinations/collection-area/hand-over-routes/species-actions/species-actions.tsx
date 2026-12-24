@@ -131,7 +131,7 @@ export function SpeciesActions(props: {
             type="button"
             variant="tinted"
             size="touch"
-            className="min-w-min flex-1"
+            className="min-w-fit flex-1"
             disabled={write.running}
             onClick={wish}
           >
@@ -143,7 +143,7 @@ export function SpeciesActions(props: {
           type="button"
           variant={offer ? "plain" : "tinted"}
           size="touch"
-          className="min-w-min flex-1"
+          className="min-w-fit flex-1"
           onClick={onAdd}
         >
           {ui(caught ? "add.more" : "add.plant")}

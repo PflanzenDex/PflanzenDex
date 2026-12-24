@@ -3,6 +3,7 @@ import { summaryDate } from "@/shared/lib/format";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -27,14 +28,10 @@ const PAGE_SIZE = { phone: 3, md: 6 } as const;
 const laterText = (n: number): string => plural.counted("later", n);
 
 /**
- * The single most urgent item and, below the tiles, the further tasks as compact rows (US-QS-18). Treatment items are
- * not listed again: they are counted in the one "Behandlungen" entry (`treatmentsEntry` on the row, or the tile).
+ * The single most urgent item, as the one row of a group (US-QS-18). Further treatment items are not listed again: the tile
+ * "Behandlungen" counts them (owner decision Q-39).
  */
-function Content(props: {
-  list: TodayList;
-  onOpen: (d: TodayDestination) => void;
-  treatmentsEntry?: ReactNode;
-}) {
+function Content(props: { list: TodayList; onOpen: (d: TodayDestination) => void }) {
   const { list } = props;
   const [first] = list.items;
   const today = localToday(new Date(), currentTimeZone());
@@ -43,13 +40,9 @@ function Content(props: {
   return (
     <>
       {first ? (
-        isTreatment(first) && props.treatmentsEntry ? (
-          <TodayRow item={first} date={stand} treatmentEntry={props.treatmentsEntry} />
-        ) : (
-          <GroupedList>
-            <TodayRow item={first} date={stand} />
-          </GroupedList>
-        )
+        <GroupedList>
+          <TodayRow item={first} date={stand} />
+        </GroupedList>
       ) : (
         <EmptyState
           title={t("empty.title")}
@@ -82,12 +75,13 @@ export function FurtherTasks(props: { list: TodayList }) {
  * The further tasks with their heading (issue 2702): the section of the page and, inside it, the list. A notice that the
  * app wires in (`lead`, the banner "Neu in PflanzenDéx") needs room too, so the region of the page is the box of both: the
  * notice scrolls with the heading and the rows and takes its room from this one region, and nothing else scrolls (SG-LIST-01).
- * The region hides itself while it holds nothing, so a day without a notice and without further tasks shows no box.
+ * The region hides itself while it holds nothing, so a day without a notice and without further tasks shows no box. The notice
+ * and the tasks are two sections of the page, so they stand 24 px apart (SG-SHAPE-07, finding W-16).
  */
 function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode }) {
   return (
     <section aria-label={t("tasks.region")} className="min-w-0 has-[>:empty]:hidden">
-      <Stack dense>
+      <PageSections>
         {props.lead}
         {props.rows && (
           <section aria-labelledby="tasks-title" className="min-w-0">
@@ -99,7 +93,7 @@ function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode })
             </Stack>
           </section>
         )}
-      </Stack>
+      </PageSections>
     </section>
   );
 }
@@ -156,7 +150,6 @@ export function ListState(props: {
   today: Request<TodayList>;
   loading: string;
   onOpen: (d: TodayDestination) => void;
-  treatmentsEntry?: ReactNode;
 }) {
   const { today } = props;
   return (
@@ -166,13 +159,7 @@ export function ListState(props: {
       onRetry={today.retry}
       skeleton={<NowSkeleton label={props.loading} />}
     >
-      {today.value ? (
-        <Content
-          list={today.value}
-          onOpen={props.onOpen}
-          {...(props.treatmentsEntry ? { treatmentsEntry: props.treatmentsEntry } : {})}
-        />
-      ) : null}
+      {today.value ? <Content list={today.value} onOpen={props.onOpen} /> : null}
     </RequestState>
   );
 }

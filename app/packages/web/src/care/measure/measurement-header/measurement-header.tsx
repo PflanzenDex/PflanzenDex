@@ -45,7 +45,7 @@ export function MeasurementHeader({
             {t("last")}
             {view.status === CUTTING_STATUS && <Badge variant="outline">{t("cutting")}</Badge>}
           </dt>
-          <dd className="m-0 break-words text-muted-foreground tabular-nums">
+          <dd className="m-0 break-words text-base text-foreground tabular-nums">
             {last
               ? `${valueText(last.value)} ${onDate(last.date, localToday(new Date(), currentTimeZone()))}`
               : t("none")}

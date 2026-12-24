@@ -81,12 +81,17 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     expect(facts.className).not.toContain("overflow-y-auto");
   });
 
-  it("NFR-13 the action takes at least the width of its longest word, so a label stacks instead of overflowing its button, and it keeps its German label", () => {
+  it("US-QS-32 · SG-SHAPE-02 · SG-BTN-08 · NFR-13 the action is as wide as its whole label, so a pill holds one line and two stack when they do not fit side by side (issue 1875)", () => {
     render(<SpeciesProfile species={species} onChoose={vi.fn()} repropose={again} />);
     const { bar } = parts();
     const choose = within(bar).getByRole("button", { name: "Pflanze anlegen" });
-    expect(choose.className).toContain("min-w-min");
-    expect(choose.className).not.toContain("min-w-0");
+    const classes = choose.className.split(" ");
+    expect(classes).toContain("min-w-fit");
+    expect(classes).toContain("flex-1");
+    // `fit-content`, not `nowrap`: a label longer than the whole row wraps in its button and the page does not scroll sideways.
+    expect(classes).not.toContain("whitespace-nowrap");
+    expect(classes).not.toContain("min-w-0");
+    expect(classes).not.toContain("min-w-min");
     expect(bar.textContent).toBe("Erneut vorschlagenPflanze anlegen");
   });
 });

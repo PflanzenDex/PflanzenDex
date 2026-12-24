@@ -6,9 +6,6 @@ import { WateringList } from "@/monitoring";
 import type { TodayItem } from "@pflanzendex/core";
 import { TodayPage, type TodayDestination } from "@/today";
 import type { LinkTarget } from "@/shared/patterns/navigation/navigation/navigation";
-import { todayAddress } from "@/shared/patterns/navigation/navigation/navigation";
-import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import type { TodayTile } from "../today-area";
@@ -19,72 +16,35 @@ const t = texts(table);
 const plural = plurals(table);
 
 /**
- * The one "Behandlungen" row of the list when the most urgent item is a treatment (US-QS-18, SG-SHAPE-02): the name, and on
- * its second line the count and the overdue ones; it opens the page Behandlungen. A loading or failed load stays visible (P-10).
- */
-export function TreatmentsEntry(props: {
-  treatments: CategoryCount & { urgent: number | undefined };
-}) {
-  const { treatments } = props;
-  return (
-    <GroupedRow
-      bare
-      // The amber row of the card: its warning tone keeps the text colour and drops the grey hover (SG-COLOR-04).
-      tone="warning"
-      to={todayAddress("treatments")}
-      linkState={pushedState()}
-      // The word stays whole at 200 % text: it never breaks inside itself (issue 1113).
-      title={
-        <span className="whitespace-nowrap [overflow-wrap:normal]">{t("name.treatments")}</span>
-      }
-      // A flat fragment: the row breaks between the count and the overdue ones, not inside one (`metaParts`, issue 2675).
-      meta={
-        <>
-          {treatments.status === "ready" && (
-            <span className="font-semibold tabular-nums">{treatments.count}</span>
-          )}
-          {treatments.status === "ready" &&
-            !!treatments.urgent &&
-            t("entry.overdue", { count: treatments.urgent })}
-          {treatments.status === "error"
-            ? t("entry.failed")
-            : treatments.status !== "ready" && t("entry.loading")}
-        </>
-      }
-    />
-  );
-}
-
-/**
- * The summary of the open items per category as text (US-QS-18). The treatments are part of it only while they have no
- * entry of their own on the "Jetzt dran" row (`withTreatments`); the warning tint is only an extra cue for overdue ones.
+ * The summary of the open items per category as text (US-QS-18), the treatments always among them (owner decision Q-39). The
+ * warning tint is only an extra cue for overdue treatments, so it is left out while the most urgent row is a treatment
+ * (`treatmentFirst`): that row is amber already.
  */
 export function TodaySummary(props: {
-  withTreatments: boolean;
+  treatmentFirst: boolean;
   treatments: CategoryCount & { urgent: number | undefined };
   watering: CategoryCount;
   hints: CategoryCount;
 }) {
-  const { treatments, watering, hints, withTreatments } = props;
+  const { treatments, watering, hints, treatmentFirst } = props;
   const parts: string[] = [];
   const failed: string[] = [];
   const add = (c: CategoryCount, name: string, text: (n: number) => string) => {
     if (c.status === "error") failed.push(name);
     else if (c.count) parts.push(text(c.count));
   };
-  if (withTreatments)
-    add(treatments, t("name.treatments"), (n) => {
-      const base = plural.counted("summary.treatments", n);
-      return treatments.urgent
-        ? `${base}, ${t("summary.overdue", { count: treatments.urgent })}`
-        : base;
-    });
+  add(treatments, t("name.treatments"), (n) => {
+    const base = plural.counted("summary.treatments", n);
+    return treatments.urgent
+      ? `${base}, ${t("summary.overdue", { count: treatments.urgent })}`
+      : base;
+  });
   add(watering, t("name.watering"), (n) => plural.counted("summary.watering", n));
   // The category is named as its tile and its page name it, also where it failed (SG-COPY-03, F-0029).
   add(hints, t("name.hints"), (n) => plural.counted("summary.hints", n));
   if (parts.length === 0 && failed.length === 0) return null;
   const tint =
-    withTreatments && treatments.urgent
+    !treatmentFirst && treatments.urgent
       ? "rounded-control border border-warning-border bg-warning px-3 py-2 text-warning-foreground"
       : "text-muted-foreground";
   return (
@@ -159,26 +119,24 @@ export function TodayOverview(props: TodayOverviewProps) {
                   countsPending={[treatments, watering, hints].some((c) => c.status === "pending")}
                   {...(props.lead !== undefined ? { lead: props.lead } : {})}
                   {...(props.withheld ? { withheld: props.withheld } : {})}
-                  treatmentsEntry={<TreatmentsEntry treatments={treatments} />}
                   summary={(treatmentFirst) => (
                     <TitleLine notice={props.notice}>
                       <TodaySummary
-                        withTreatments={!treatmentFirst}
+                        treatmentFirst={treatmentFirst}
                         treatments={treatments}
                         watering={watering}
                         hints={hints}
                       />
                     </TitleLine>
                   )}
-                  tiles={(treatmentFirst) => (
+                  tiles={
                     <Tiles
-                      treatmentFirst={treatmentFirst}
                       treatments={treatments}
                       watering={watering}
                       hints={hints}
                       {...(props.tiles ? { more: props.tiles } : {})}
                     />
-                  )}
+                  }
                 />
               )}
             />
