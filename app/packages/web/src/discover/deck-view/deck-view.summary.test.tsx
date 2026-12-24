@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { errorText } from "@/shared/lib/error-text";
 import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import {
   API,
@@ -9,6 +10,7 @@ import {
   cardsNamed,
   drag,
   measuredCards,
+  refusal,
   stackServer,
   token,
   type ServerOverrides,
@@ -109,6 +111,21 @@ describe("US-ENT-12 the summary card after ten decisions", { timeout: 30_000 }, 
     await userEvent.keyboard("{ArrowLeft}");
     expect(await front(name(11))).toBeTruthy();
     expect(server.posts).toHaveLength(10);
+  });
+
+  it("US-ENT-12 · P-10 a refused Rückgängig lies on it as its own card, and passing that leaves the summary card", async () => {
+    await open(15, { undo: () => refusal(409, "discover.undo_changed") });
+    await tenDecisions(10);
+    const title = await screen.findByRole("heading", { name: counts(10, 10) });
+    await click("Rückgängig");
+    expect((await screen.findByRole("alert")).textContent).toBe(errorText("discover.undo_changed"));
+    expect(title.closest("[inert]")).not.toBeNull();
+    // One "Weiter": the refusal's, not the summary card's.
+    expect(screen.getAllByRole("button", { name: "Weiter" })).toHaveLength(1);
+    await click("Weiter");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByRole("heading", { name: counts(10, 10) })).toBeTruthy();
+    expect(button("Weiter")).toBeTruthy();
   });
 
   it("US-ENT-12 offline it can still be passed, for it writes nothing", async () => {

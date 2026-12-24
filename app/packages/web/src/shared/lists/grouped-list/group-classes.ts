@@ -9,6 +9,12 @@
 export const GROUP =
   "m-0 flex list-none flex-col overflow-hidden rounded-card border border-transparent bg-card p-0 text-card-foreground forced-colors:border-[CanvasText]";
 
+/**
+ * A group on a card of its own colour (the card of the side pane) has no surface to show: its rows stand on the edge of the
+ * text around it, and the hairline with them (SG-SHAPE-06, issue 3239).
+ */
+export const FLAT_GROUP = "m-0 flex list-none flex-col p-0 [&>li]:before:inset-x-0 [&>li>*]:px-0";
+
 /** The HAIRLINE between two rows of a group, from the text's left edge to the right edge (SG-SHAPE-07). */
 export const HAIRLINE =
   "relative before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-border before:content-[''] first:before:hidden";

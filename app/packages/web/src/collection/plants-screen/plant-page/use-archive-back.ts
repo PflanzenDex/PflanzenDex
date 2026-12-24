@@ -14,7 +14,7 @@ export function useArchiveBack(): () => void {
   const navigate = useNavigate();
   const { state } = useLocation();
   return () => {
-    if (openedFromArchive(state) && inAppBelow(state)) void navigate(-1);
+    if (openedFromArchive(state) && inAppBelow(state, ARCHIVE_PATH)) void navigate(-1);
     else void navigate(ARCHIVE_PATH, { replace: true });
   };
 }

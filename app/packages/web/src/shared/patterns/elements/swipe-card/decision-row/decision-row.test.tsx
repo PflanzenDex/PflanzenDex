@@ -101,21 +101,15 @@ describe("US-QS-15 · US-ENT-01 the decision row of a deck: Yes first and full w
     ]);
   });
 
-  it("US-TAU-02 issue 3002 the error of the deck stands above the row inside the pinned element and takes no height of the row", () => {
-    setup({ notice: <div role="alert">Das hat nicht geklappt.</div> });
-    const alert = screen.getByRole("alert");
-    const holder = alert.parentElement as HTMLElement;
-    expect(holder.parentElement).toBe(rowOf("Wünschen"));
-    expect(classesOf(holder)).toContain("absolute");
-    expect(classesOf(holder)).toContain("bottom-full");
-    // Above the buttons in the DOM, as it stands above them.
-    expect(
-      alert.compareDocumentPosition(named("Wünschen")) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("US-TAU-02 without an error there is no holder above the row", () => {
+  it("US-TAU-06 US-ENT-12 the row holds its buttons only: a refused write is a card on the stack, not a message over it", () => {
     setup();
     expect(rowOf("Wünschen").children).toHaveLength(1);
+  });
+
+  it("US-TAU-06 US-ENT-12 one button alone ('Weiter') keeps the height of two rows", () => {
+    render(<DecisionRow yes={{ label: "Weiter", onClick: () => undefined }} />);
+    const lines = rowOf("Weiter").lastElementChild as HTMLElement;
+    expect(buttons()).toHaveLength(1);
+    expect(classesOf(lines.lastElementChild as Element)).toContain("min-h-11");
   });
 });

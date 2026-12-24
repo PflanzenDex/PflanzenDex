@@ -125,7 +125,8 @@ describe("US-ENT-01 the first decided card counts as the dismissal of the note",
     await card();
     await userEvent.click(screen.getByRole("button", { name: "Wünschen" }));
     expect(await screen.findByText(/Fehler aufgetreten/)).toBeTruthy();
-    expect(frontIs("Aspidistra elatior")).toBeTruthy();
+    // The card is back, under the refusal card.
+    expect(screen.getByRole("heading", { name: "Aspidistra elatior", hidden: true })).toBeTruthy();
     expect(decided).not.toHaveBeenCalled();
     expect(screen.getByText("Hinweis: Wischen")).toBeTruthy();
   });

@@ -42,6 +42,8 @@ export interface StackState {
   readonly loadError: ApiError | null;
   /** The text of the last refused write (P-10). */
   readonly error: string | null;
+  /** How many writes were refused: it tells one refusal from the next, so a repeated one is a new alert (P-10, issue 3228). */
+  readonly refusals: number;
   /** The card that just came back onto the top, and the side it left by. */
   readonly returned: { readonly species: string; readonly side: SwipeDirection } | null;
   /** The cards that a refused write brought back, with the order in which they were decided. */
@@ -67,6 +69,7 @@ export const startState = (cards: readonly Suggestion[]): StackState => ({
   answered: false,
   loadError: null,
   error: null,
+  refusals: 0,
   returned: null,
   back: new Map(),
   confirmed: 0,

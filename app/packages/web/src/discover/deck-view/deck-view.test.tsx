@@ -338,7 +338,7 @@ describe("US-QS-32 a decision without an answer shows the text of its request (i
     await userEvent.click(button("Wünschen"));
     expect(await screen.findByText(NO_ANSWER)).toBeTruthy();
     expect(screen.queryByText(GENERIC_ERROR_TEXT)).toBeNull();
-    expect(await screen.findByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ficus lyrata", hidden: true })).toBeTruthy();
   });
 
   it("US-QS-32 a Rückgängig that gets no answer shows the request's own text too", async () => {

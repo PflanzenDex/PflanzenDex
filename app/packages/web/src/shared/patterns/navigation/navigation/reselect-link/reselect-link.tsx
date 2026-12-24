@@ -1,11 +1,22 @@
 import type { ReactNode } from "react";
-import { Link, useLocation, type LinkProps } from "react-router";
+import { Link, useLocation, useNavigate, type LinkProps } from "react-router";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
-import { placeOf, RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/scroll-memory";
-import { isPlainClick, useTabSwitch } from "@/shared/platform/routing/tab-stack/tab-stack";
+import { RESULT_SAID } from "@/shared/platform/routing/route-focus/quiet-steps";
+import {
+  keepPlace,
+  pageLastShown,
+  placeOf,
+  RESUME_PLACE,
+} from "@/shared/platform/routing/scroll-memory/tab-places";
+import {
+  ABOVE_HOME,
+  isPlainClick,
+  useTabSwitch,
+} from "@/shared/platform/routing/tab-stack/tab-stack";
 import { barAddress } from "../../lock-origin";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
+import { pushedFrom } from "../../pushed-page/pushed-page.state";
 
 /**
  * The per-device copy of the mode of "Sammlung" and "Entdecken" (DS-10; the address always wins). The view modules read the
@@ -52,6 +63,40 @@ export const isCurrent = (pathname: string, item: NavItem): boolean =>
   isActivePath(pathname, item.href) ||
   (item.alsoOn ?? []).some((address) => isActivePath(pathname, address));
 
+/** The history state of the page a tab brings back: what it had, without the flags of the step that showed it, on top of `start`. */
+function broughtBack(state: unknown, start: string): Record<string, unknown> {
+  const stepFlags = ["keepFocus", ABOVE_HOME, ...Object.keys(RESULT_SAID)];
+  const kept = Object.entries((state ?? {}) as Record<string, unknown>).filter(
+    ([key]) => !stepFlags.includes(key),
+  );
+  return { ...Object.fromEntries(kept), ...pushedFrom(start), [RESUME_PLACE]: true };
+}
+
+/**
+ * The switch to a destination that is not current (SG-NAV-02, issue 3216): its start page with the mode, filter and place it
+ * had, and on it the page that was shown last above it (a plant, the devices), unless that page was closed. A destination
+ * that is switched off leads where it can be switched on and brings nothing back.
+ */
+function useResumeTab(): (item: NavItem) => void {
+  const switchTab = useTabSwitch();
+  const navigate = useNavigate();
+  return (item) => {
+    if (item.leadsTo) return switchTab(item.leadsTo);
+    const page = pageLastShown((path, state) => isCurrent(barAddress(path, state), item));
+    const place = placeOf(item.href);
+    const reopen =
+      page && page.pathname !== item.href
+        ? () => {
+            keepPlace(item.href);
+            const state = broughtBack(page.state, item.href);
+            void navigate(page.pathname + page.search, { state });
+          }
+        : undefined;
+    const start = item.href + (place?.search ?? "");
+    switchTab(start, place?.scrolled ? { [RESUME_PLACE]: true } : {}, reopen);
+  };
+}
+
 /**
  * A link to a destination of the navigation (SG-NAV-03, owner answer Q07, US-QS-32). A tap on the destination that is current
  * does not follow the link: away from its start page it goes there, and the mode it remembers on this device is set (the
@@ -59,7 +104,8 @@ export const isCurrent = (pathname: string, item: NavItem): boolean =>
  * the link (the state `keepFocus`, RouteFocus moves nothing). Other destinations and modified clicks follow the link. The
  * address is the destination's `href` (`leadsTo` while it is switched off); `onClick` runs first, as on a link. A tab that is chosen
  * takes the place directly above "Heute" in the history, so Back at its start page goes to "Heute" (`useTabSwitch`, SG-NAV-05);
- * one that was shown before comes back at the address and the scroll position it was left at (`placeOf`, SG-NAV-02).
+ * one that was shown before comes back at the address and the scroll position it was left at, with the page that was open
+ * above it (`useResumeTab`, SG-NAV-02).
  * The destination is current on its own pages and on
  * the addresses it also holds (`isCurrent`): "Konto" on "Prüfliste" and "Betreiber" (SG-NAV-01); the link then says so with
  * `aria-current` and to its class and children. Shared by the bottom bar and the side navigation.
@@ -77,6 +123,7 @@ export function ReselectLink({
 }) {
   const { pathname, search, state: entryState } = useLocation();
   const switchTab = useTabSwitch();
+  const resumeTab = useResumeTab();
   // A lock view keeps the destination it was opened from selected (SG-NAV-06).
   const state: ReselectState = { isActive: isCurrent(barAddress(pathname, entryState), item) };
   // A destination that is switched off leads where it can be switched on; `href` still decides which tab is current.
@@ -91,13 +138,7 @@ export function ReselectLink({
         onClick?.(event);
         if (event.defaultPrevented || !isPlainClick(event)) return;
         event.preventDefault();
-        if (!state.isActive) {
-          // A tab keeps its state (SG-NAV-02, issue 3216): the address it showed last, with its mode and filter, at its place.
-          const place = item.leadsTo ? undefined : placeOf(item.href);
-          if (!place) switchTab(target);
-          else switchTab(item.href + place.search, place.scrolled ? { [RESUME_PLACE]: true } : {});
-          return;
-        }
+        if (!state.isActive) return resumeTab(item);
         if (item.remember) writeStored(item.remember.key, item.remember.value);
         const start = item.start ?? target;
         if (pathname + search === start) scrollToTop();

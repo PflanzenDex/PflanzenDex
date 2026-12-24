@@ -154,10 +154,11 @@ describe("US-QS-15 · US-QS-32 Mehr in the layer Sammlerkarten pushes the page o
     expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
   });
 
-  it("US-QS-32 · SG-NAV-09 · P-10 a species without a card says so and keeps its address, with the way back", async () => {
+  it("US-QS-32 · SG-NAV-09 · P-10 a species without a card says so, with the way back and no id in the title", async () => {
     show("/collection/card/Nicht%20da");
     expect(await screen.findByText("Diese Karte gibt es nicht")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Nicht da", level: 1 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Karte", level: 1 })).toBeTruthy();
+    expect(screen.queryByText("Nicht da")).toBeNull();
     expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
   });
 

@@ -1,5 +1,6 @@
 // The view transition of a route change (US-QS-14), loaded after the shell is painted (DS-08).
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
+import { RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/tab-places";
 import { photoChange, sharedPhoto } from "./photo-transition";
 import { routeDirection, type How } from "./route-direction";
 
@@ -16,6 +17,9 @@ const PUSH: How = { action: "PUSH", delta: 1 };
 const calm = () => !motionReduced();
 const keepsFocus = (where: Where) =>
   (where.state as { keepFocus?: boolean } | null)?.keepFocus === true;
+/** The page a tab brings back is part of the switch of the tab, so it cuts too (SG-NAV-02); Back out of it slides as ever. */
+const broughtBack = (to: Where, how: How) =>
+  how.action === "PUSH" && (to.state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
 /**
  * A switch inside a view keeps its place (`keepFocus`), so it is not a view change either. The Back out of a page that was
  * opened beside its list (from 1024 px, with `keepFocus`) moves nothing either.
@@ -65,7 +69,8 @@ export function createTransitions() {
   return {
     settle: () => settle(),
     run(from: Where, to: Where, apply: () => void, how: How = PUSH): boolean {
-      if (!document.startViewTransition || !calm() || how.action === "REPLACE") return false;
+      if (!document.startViewTransition || !calm()) return false;
+      if (how.action === "REPLACE" || broughtBack(to, how)) return false;
       const photo = photoChange(from, to);
       if (photo) {
         const shared = sharedPhoto(photo);

@@ -1,9 +1,8 @@
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router";
 import { useFeature } from "@/shared/data";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { useAnnounce } from "@/shared/platform/announcer/context";
 import { AreaSection } from "@/app/destinations/area-parts/area-section/area-section";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import {
@@ -30,6 +29,7 @@ import {
 } from "./account-model/account-model";
 import { SectionContent } from "./account-sections/account-sections";
 import { useReturnFocus } from "./account-model/use-return-focus";
+import { useSectionStart } from "./account-model/use-section-start";
 import { ProfileEdit } from "./profile-edit/profile-edit";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
@@ -70,15 +70,8 @@ function actionOf(section: AccountSection): { action?: ReactNode } {
 function SectionView(props: Props & { section: AccountSection; byDefault?: boolean }) {
   const { byDefault = false, ...rest } = props;
   const info = SECTIONS.find((s) => s.key === rest.section);
-  const announcer = useAnnounce();
   const id = headingId(ACCOUNT_SECTIONS[rest.section]);
-  useEffect(() => {
-    if (byDefault) return;
-    const heading = document.getElementById(id);
-    heading?.setAttribute("tabindex", "-1");
-    heading?.focus();
-    if (info) announcer?.announce(info.title);
-  }, [id, info, announcer, byDefault]);
+  useSectionStart(id, info?.title, byDefault);
   if (!info) return null;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">

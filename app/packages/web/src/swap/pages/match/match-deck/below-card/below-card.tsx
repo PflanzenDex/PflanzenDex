@@ -1,5 +1,9 @@
 import type { MatchCard as Card } from "@pflanzendex/core";
 import type { ReactNode } from "react";
+import {
+  RefusalRow,
+  type useRefusal,
+} from "@/shared/patterns/elements/swipe-card/refusal-card/refusal-card";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../../swap.de.json";
 import { Actions, type Answer } from "../match-actions/match-actions";
@@ -18,13 +22,17 @@ export function BelowCard(props: {
   busy: boolean;
   answer: (a: Answer) => void;
   lists: ReactNode;
-  /** The error banner of a refused answer or undo: it stands above the decision row, inside the pinned element (issue 3002). */
-  notice?: ReactNode;
+  /** A refused answer or undo lies on the card: the row has "Weiter" alone, so nothing decides the covered card. */
+  refusal: ReturnType<typeof useRefusal>;
 }) {
   const { c } = props;
   return (
     <>
-      <Actions card={c} busy={props.busy} onAnswer={props.answer} notice={props.notice} />
+      {props.refusal.refusal !== null ? (
+        <RefusalRow state={props.refusal} />
+      ) : (
+        <Actions card={c} busy={props.busy} onAnswer={props.answer} />
+      )}
       <section aria-label={t("deck.listsLabel")} className="flex min-w-0 flex-col">
         {props.lists}
       </section>

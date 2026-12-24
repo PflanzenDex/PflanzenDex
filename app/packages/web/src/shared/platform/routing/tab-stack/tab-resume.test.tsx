@@ -118,7 +118,7 @@ describe("US-QS-32 · SG-NAV-02 issue 3216 a tab keeps its state", () => {
     await waitFor(() => expect(window.scrollY).toBe(150));
   });
 
-  it("US-QS-32 a page pushed above the tab is not brought back: the tab shows its start page at the place it was left", async () => {
+  it("US-QS-32 a page pushed above the tab opens again, and the start page below it keeps its place", async () => {
     start("/today");
     await tap("Sammlung");
     await shows("/collection");
@@ -130,6 +130,9 @@ describe("US-QS-32 · SG-NAV-02 issue 3216 a tab keeps its state", () => {
     await shows("/today");
     scrollPage(0);
     await tap("Sammlung");
+    await shows("/collection/plant/p7");
+    await waitFor(() => expect(window.scrollY).toBe(40));
+    window.history.back();
     await shows("/collection");
     await waitFor(() => expect(window.scrollY).toBe(200));
   });

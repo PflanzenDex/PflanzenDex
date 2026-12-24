@@ -42,6 +42,15 @@ const Tab = (props: { open: boolean }) => (props.open ? view : null);
 
 const button = (name: string) => screen.getByRole("button", { name });
 const front = (name: string) => screen.findByRole("heading", { name });
+/** The title of a card under a refusal card: it is on the screen, but no control of it and no name is read. */
+const covered = (name: string) => screen.findByRole("heading", { name, hidden: true });
+const alert = () => screen.findByRole("alert");
+/** A read after the first one finds nothing more. */
+const readsOnce = () => {
+  let reads = 0;
+  const nothing = { suggestions: [], empty: ALL_DECIDED, zoneFilter: null, more: false };
+  return () => (reads++ === 0 ? undefined : Promise.resolve(response(200, nothing)));
+};
 const click = (name: string) => userEvent.click(button(name));
 const below = () => document.querySelector('[data-level="1"] h2')?.textContent;
 /** The result line: a scientific name stands in italics, so the sentence is read as a whole. */
@@ -211,17 +220,62 @@ describe("US-ENT-12 a decision moves on at once and is written behind", () => {
     expect(server.posts[0]?.species).toBe("Art 01");
   });
 
-  it("US-ENT-12 a failed write brings its card back to the front with the error, and ends its result line (P-10)", async () => {
+  it("US-ENT-12 a failed write brings its card back to the front under a refusal card, and ends its result line (P-10)", async () => {
     const wait = slow();
-    await open(4, { decide: () => wait.promise });
+    const { server } = await open(4, { decide: () => wait.promise });
     await click("Wünschen");
     await front("Art 02");
     expect(line()).toContain("Art 01 auf der Wunschliste");
     wait.end(failure());
-    expect(await front("Art 01")).toBeTruthy();
-    expect(screen.getByText(errorText("system.unexpected"))).toBeTruthy();
+    expect((await alert()).textContent).toBe(errorText("system.unexpected"));
+    expect((await covered("Art 01")).closest("[inert]")).not.toBeNull();
     expect(line()).not.toContain("Art 01");
     expect(below()).toBe("Art 02");
+    // "Weiter" alone: nothing decides about the covered card.
+    for (const gone of ["Wünschen", "Kein Interesse", "Später"])
+      expect(screen.queryByRole("button", { name: gone })).toBeNull();
+    await click("Weiter");
+    expect(await front("Art 01")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(button("Wünschen")).toBeTruthy();
+    expect(server.posts).toHaveLength(1);
+  });
+
+  it("US-ENT-12 · US-ENT-10 an arrow key passes the refusal card and decides nothing", async () => {
+    const { server } = await open(4, { decide: () => Promise.resolve(failure()) });
+    await click("Wünschen");
+    await alert();
+    button("Weiter").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(await front("Art 01")).toBeTruthy();
+    expect(server.posts).toHaveLength(1);
+  });
+
+  it("US-ENT-12 · P-10 a second refusal is a new alert, also with the same words", async () => {
+    const waits = [slow(), slow()];
+    let asked = 0;
+    await open(4, { decide: () => waits[asked++]?.promise });
+    await click("Wünschen");
+    await front("Art 02");
+    await click("Wünschen");
+    await front("Art 03");
+    waits[0]?.end(failure());
+    const first = await alert();
+    waits[1]?.end(failure());
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
+    expect(screen.getByRole("alert").textContent).toBe(first.textContent);
+  });
+
+  it("US-ENT-12 · P-10 with no card left the refusal is a banner under the empty state", async () => {
+    await open(1, {
+      decide: () => refusal(409, "discover.not_suggested"),
+      read: readsOnce(),
+    });
+    await click("Wünschen");
+    expect((await alert()).textContent).toBe(errorText("discover.not_suggested"));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Art 01" })).toBeNull());
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
   it("US-ENT-12 a species that is not suggested any more stays away, and the text says why", async () => {
@@ -230,8 +284,8 @@ describe("US-ENT-12 a decision moves on at once and is written behind", () => {
     });
     await click("Wünschen");
     expect(await screen.findByText(errorText("discover.not_suggested"))).toBeTruthy();
-    expect(await front("Art 02")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Art 01" })).toBeNull();
+    expect(await covered("Art 02")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Art 01", hidden: true })).toBeNull();
     expect(line()).not.toContain("Art 01");
     await waitFor(() => expect(server.reads).toHaveLength(2));
   });
@@ -270,8 +324,8 @@ describe("US-ENT-12 a decision moves on at once and is written behind", () => {
     wait.end(failure());
     await new Promise((done) => setTimeout(done, 20));
     rerender(<Tab open />);
-    expect(await front("Art 01")).toBeTruthy();
-    expect(screen.getByText(errorText("system.unexpected"))).toBeTruthy();
+    expect((await alert()).textContent).toBe(errorText("system.unexpected"));
+    expect(await covered("Art 01")).toBeTruthy();
   });
 });
 
@@ -380,12 +434,15 @@ describe("US-ENT-10 · US-ENT-12 the focus stays in the stack", () => {
     await waitFor(() => expect(document.activeElement).toBe(next));
   });
 
-  it("US-ENT-10 a card that comes back after a refused write takes the focus with it", async () => {
+  it("US-ENT-10 · US-ENT-12 after a refused write the refusal card has the focus, and passing it gives it to the card", async () => {
     const wait = slow();
     await inSection({ decide: () => wait.promise });
     await click("Wünschen");
     await front("Art 02");
     wait.end(failure());
+    const refused = await alert();
+    await waitFor(() => expect(document.activeElement).toBe(refused));
+    await click("Weiter");
     const back = await front("Art 01");
     await waitFor(() => expect(document.activeElement).toBe(back));
   });
