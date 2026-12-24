@@ -57,10 +57,4 @@ If a case fits no row, report it to the orchestrator. No page sets its own dista
 
 ## Check
 
-The lint rule `layout/no-hand-set-distance` (issue 3121) reports each distance that a page sets by hand. It reads all web sources outside `shared/`, without tests and stories. It does not report padding, `0` or `auto` margins, horizontal margins, or the gap inside one line. The places that exist already are in `app/config/gates/baselines/hooks-baseline.json`. That list only shrinks. After you convert files, remove their entries. Run this from `app/`:
-
-```bash
-pnpm exec eslint --prune-suppressions --suppressions-location config/gates/baselines/hooks-baseline.json packages/web/src/<area>
-```
-
-Then run `pnpm run lint`. It fails if a file has a distance that the list does not name, or if the list names more than the file has.
+The lint rule `layout/no-hand-set-distance` (issue 3121) reports each distance that a page sets by hand. It reads all web sources outside `shared/`, without tests and stories. It does not report padding, `0` or `auto` margins, horizontal margins, or the gap inside one line. All places that existed are converted. `app/config/gates/baselines/hooks-baseline.json` holds no entry of this rule, and that list only shrinks. So each new distance by hand fails `pnpm run lint`.
