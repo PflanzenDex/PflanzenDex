@@ -570,7 +570,7 @@ Rule: the splash screen is brand green with the icon and the name, in both schem
 
 Acceptance criteria:
 
-- Given the installed app on Android in light or dark mode, when any view shows, then the status bar and the navigation area below the tab bar take the page background of the active scheme (light `#fafafa`, dark `#0b0b0c`, the page tokens), and no brand-green strip shows under the tab bar (US-QS-07).
+- Given the installed app on Android in light or dark mode, when any view shows, then the status bar takes the page background of the active scheme (light `#fafafa`, dark `#0b0b0c`, the page tokens), the navigation area below the tab bar takes it in light mode and is a dark strip in dark mode, and no white or brand-green strip shows under the tab bar (US-QS-07). In dark mode the strip need not match the bar above it exactly: Android draws it (owner decision 2026-11-19; measured on a OnePlus 9 Pro: `rgb(28,16,15)` under a bar of `rgb(22,22,24)`, issue 2275).
 - Given the installed app starts, when the splash screen shows, then it is brand green (`#1b6b4a`) with the icon and the name, in light and in dark.
 - Given a sheet or a dialog opens, when its backdrop dims the page, then the status bar takes the dimmed page colour (black at the scrim opacity of 45 %, a starting value and assumption of US-QS-32, composited over the page background: `#8a8a8a` in light, `#060607` in dark), and when the window has left the screen it takes the page background again.
 - Given two backdrops are on screen at once, when one of them leaves, then the status bar stays dimmed until the last one leaves.

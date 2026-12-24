@@ -77,7 +77,7 @@ function IdentityRow(props: {
   );
 }
 
-/** The identity removals in pages of whole entries (`?lfrom=n` in the layer, as the invitations list does). */
+/** The identity removals, loaded in parts of whole entries as the layer scrolls (SG-LIST-01); the address holds no position. */
 export function IdentityList(props: {
   entries: readonly DeletionEntry[];
   running: boolean;

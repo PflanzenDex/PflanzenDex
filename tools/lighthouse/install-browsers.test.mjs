@@ -160,7 +160,7 @@ test(
     const r = run({ cache: true, cachedDebs: DEBS });
     try {
       assert.equal(r.status, 0, r.stderr);
-      assert.ok(r.calls.some((c) => c.startsWith("sudo cp -n")));
+      assert.ok(r.calls.some((c) => c.startsWith("sudo cp --update=none")));
       assert.ok(r.calls.includes(APT));
       assert.deepEqual(r.archives(), DEBS);
       assert.match(r.stdout, /restoring the cached system packages/);

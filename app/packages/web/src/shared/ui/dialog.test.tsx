@@ -103,4 +103,17 @@ describe("Dialog (US-QS-07, DS-23, DS-40)", () => {
     // The dialog itself no longer scrolls: its height is the limit, and the region takes what the title leaves.
     expect(dialog.className).not.toContain("overflow-y-auto");
   });
+
+  // jsdom lays nothing out, so this holds the classes that keep the gap; the 8 px were measured in Chromium.
+  it("US-QS-27 scrolled text ends below the title, not against it: the region leaves half a gap above (issue 2995)", async () => {
+    render(<Example />);
+    await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    const dialog = screen.getByRole("dialog", { name: "Pflanze löschen" });
+    const classes = String(dialog.querySelector("[data-scroll-region]")?.className).split(" ");
+    // The column has a gap of 1 rem; a margin of -1 rem at the top would take all of it back.
+    expect(classes).toContain("-mt-2");
+    expect(classes).toContain("pt-2");
+    expect(classes).not.toContain("-m-4");
+    expect(classes).not.toContain("-mt-4");
+  });
 });

@@ -48,3 +48,25 @@ describe("US-QS-32 · useLayer: the parameters of openLayer", () => {
     );
   });
 });
+
+describe("US-QS-15 · a layer opened by a reload closes to a list without its old position (issue 2334)", () => {
+  function Closer() {
+    seen = useLocation().search;
+    const { closeLayer } = useLayer("archive");
+    return (
+      <button type="button" onClick={closeLayer}>
+        Schließen
+      </button>
+    );
+  }
+
+  it("US-QS-15 issue 2334 · lfrom and its old name lpage leave the address with the layer", async () => {
+    render(
+      <MemoryRouter initialEntries={["/c?view=plants&sheet=archive&lfrom=24&lpage=2"]}>
+        <Closer />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
+    expect(seen).toBe("?view=plants");
+  });
+});
