@@ -131,7 +131,7 @@ describe("US-WAC-07 the course of a plant: the switch Messungen | Blätter", () 
     show("/collection?course=leaves", false);
     expect(await screen.findByRole("group", { name: GROUP })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Neue Blätter" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Neues Blatt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Blatt festhalten" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Blatt entfernen/ })).toBeNull();
   });
 
