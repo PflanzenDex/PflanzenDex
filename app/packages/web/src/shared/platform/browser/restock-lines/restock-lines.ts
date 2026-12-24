@@ -1,4 +1,4 @@
-import { readStored, removeStored } from "../storage";
+import { readStored, removeStored, removeStoredByPrefix } from "../storage";
 
 /**
  * The lines of the restock card as this device last showed them, one list for each account (US-WUN-02, DS-10, issue 3139,
@@ -33,12 +33,5 @@ export const forgetRestockLinesOf = (account: string): void => {
 
 /** A sign-out drops the lines of every account on this device (P-05): they name zones and counts. */
 export function forgetRestockLines(): void {
-  const prefix = `${RESTOCK_KEY}.`;
-  try {
-    const store = window.localStorage;
-    const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
-    for (const key of keys) if (key?.startsWith(prefix)) removeStored(key);
-  } catch {
-    // A device whose storage throws kept nothing: there is nothing to drop.
-  }
+  removeStoredByPrefix(`${RESTOCK_KEY}.`);
 }

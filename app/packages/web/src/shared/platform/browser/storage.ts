@@ -29,6 +29,20 @@ export function removeStored(key: string): boolean {
   }
 }
 
+/**
+ * Removes every stored value whose key starts with `prefix`: the records of all accounts that a sign-out drops (P-05).
+ * A device whose storage throws kept nothing, so there is nothing to drop (P-10: no crash).
+ */
+export function removeStoredByPrefix(prefix: string): void {
+  try {
+    const store = window.localStorage;
+    const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
+    for (const key of keys) if (key?.startsWith(prefix)) removeStored(key);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 /** The value stored for this browser tab's session, or `undefined` when missing or unavailable (US-QS-27). */
 export function readSessionStored(key: string): string | undefined {
   try {

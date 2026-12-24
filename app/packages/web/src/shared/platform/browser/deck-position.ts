@@ -1,4 +1,4 @@
-import { readStored, removeStored, writeStored } from "./storage";
+import { readStored, removeStored, removeStoredByPrefix, writeStored } from "./storage";
 
 /**
  * The card of the suggestion deck the keeper saw last, kept on this device only (US-ENT-01, issue 2067). It lives in
@@ -48,12 +48,5 @@ export function clearDeckPosition(account: string): void {
  * account that leaves, and a shared device keeps no card of anybody who signed out (P-05).
  */
 export function forgetDeckPositions(): void {
-  const prefix = `${DECK_POSITION_KEY}.`;
-  try {
-    const store = window.localStorage;
-    const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
-    for (const key of keys) if (key?.startsWith(prefix)) removeStored(key);
-  } catch {
-    // A device whose storage throws kept nothing: there is nothing to drop.
-  }
+  removeStoredByPrefix(`${DECK_POSITION_KEY}.`);
 }
