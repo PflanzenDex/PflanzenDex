@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { normalize, parseLatin, type AttributeFact } from "@pflanzendex/core";
+import { normalize, parseLatin, START_LIST_SOURCE, type AttributeFact } from "@pflanzendex/core";
 import {
   CatalogLoadPostgres,
   ensureOperatorAccount,
@@ -14,10 +14,9 @@ export const OPERATOR_SUBJECT = "catalog-load";
 /**
  * Marks every loaded species (P-08): names and family are operator-entered taxonomic facts; difficulty, default level
  * and lux need stay unknown (null) until a value with a source is entered (#1003). The fill job adds sourced fields later.
- * The text is shown to users, so it is German (US-QS-24); migration 0098 renames the rows written before.
+ * The species page never prints it (Q-94); the text is `START_LIST_SOURCE` of core, which the page compares with.
  */
-export const START_SOURCE =
-  "Kuratierter Startkatalog (Betreiber): Namen und Familie sind taxonomische Fakten, vom Betreiber eingetragen; Schwierigkeit und Lichtbedarf unbekannt, bis eine Quelle genannt wird";
+export const START_SOURCE = START_LIST_SOURCE;
 /** The operator releases its own entries as CC0 (names and taxonomy are facts). Assumption, revisable by the PO (E-25). */
 export const START_LICENSE = "CC0-1.0";
 

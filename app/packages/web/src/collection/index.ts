@@ -14,6 +14,10 @@ export const HintsPage = lazyPage(() =>
 export const CareProfileSection = lazyPage(() =>
   import("./care-profile-page/care-profile-page").then((m) => ({ default: m.CareProfileSection })),
 );
+/** The care values of a species page (US-BES-09, issue 1985): those of the keeper's care profile where there is one. */
+export const SpeciesCare = lazyPage(() =>
+  import("./care-profile-page/species-care/species-care").then((m) => ({ default: m.SpeciesCare })),
+);
 /** The page a scanned pot label opens (US-BES-17): the plant with "Gegossen" and "Messen", its own address `/label/:id`. */
 export const PotLabelPage = lazyPage(() =>
   import("./other-pages/pot-label-page/pot-label-page").then((m) => ({
@@ -34,11 +38,6 @@ export const ImportPage = lazyPage(() =>
 );
 /** The entry "Aus Datei importieren" where plants are added (US-BES-18); hidden while "csv_import" is off. */
 export { ImportEntry } from "./other-pages/import-page/views/import-entry/import-entry";
-export const DifficultyPage = lazyPage(() =>
-  import("./other-pages/difficulty-page/difficulty-page").then((m) => ({
-    default: m.DifficultyPage,
-  })),
-);
 export { loadCardPage, loadCardSummary, loadSpecimenCount } from "./specimens/cards/cards-api";
 export { createSpecimen, setSpecimenLocation } from "./specimens/model/specimens-api";
 export { careProfileLayerId } from "./plants-screen/plant-layers/plant-layer/plant-care-tab/care-profile-layer-id";
@@ -72,8 +71,6 @@ export { createStart } from "./specimens/model/create-start";
 export type { CreateFields } from "./specimens/model/schemas";
 export { createSchema } from "./specimens/model/schemas";
 export type { MeasureStart, PlantSlots } from "./plants-screen/plant-layers/layer-ids";
-/** The layer of the archive of the Sammlung (US-BES-07): its address is `?sheet=<ARCHIVE_LAYER>`, read by the swap requests. */
-export { ARCHIVE_LAYER } from "./plants-screen/plant-layers/layer-ids";
 export {
   type FormAddress,
   type FormPlant,
@@ -85,8 +82,7 @@ export { UnsavedInputDialog } from "@/shared/patterns/responsive/unsaved-input-d
 export { HintsPageSkeleton } from "./other-pages/hints-page/hints-page.skeleton";
 // The skeleton of the care profile in the shape of its card, the section's skeleton on a species profile (US-QS-14, issue 1697).
 export { CareProfileSectionSkeleton } from "./care-profile-page/care-profile-page.skeleton";
-// The skeletons of the plants and of the species comparison, the mode's skeletons on "Sammlung" (US-QS-14, issue 1727).
+// The skeleton of the plants, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
 export { CollectionPageSkeleton } from "./collection-page/collection-page.skeleton";
-export { DifficultyPageSkeleton } from "./other-pages/difficulty-page/difficulty-page.skeleton";
 // The hints about incomplete specimens as a count, the same request and key as the layer: the app icon's number (US-QS-29).
 export { useHintCount } from "./insights/api/hint-count/hint-count";

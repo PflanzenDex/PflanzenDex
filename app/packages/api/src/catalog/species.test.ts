@@ -148,6 +148,19 @@ describe("US-BES-01 propose, search and view species", () => {
   it("invalid id: 404 instead of server error", async () => {
     expect((await call(subA, "GET", "/species/no-uuid")).status).toBe(404);
   });
+
+  it("US-POK-09 the read of a species carries the open sources of its fields (issue 1985)", async () => {
+    const id = (await call(subA, "POST", "/species", profile(`Gasteria ${run}`))).body["id"];
+    await admin.query(
+      `insert into catalog_field_provenance
+         (species_id, field, version, value, origin, source, link, license, retrieved_on)
+       values ($1, 'family_latin', 1, 'Asphodelaceae', 'source', 'gbif', $2, 'CC0-1.0', '2026-10-18')`,
+      [id, "https://www.gbif.org/species/1"],
+    );
+    expect((await call(subA, "GET", `/species/${id}`)).body["fieldSources"]).toEqual([
+      { field: "family_latin", source: "gbif", link: "https://www.gbif.org/species/1" },
+    ]);
+  });
 });
 
 // The tests of these two blocks propose 50 to 60 species over HTTP one by one; under load that

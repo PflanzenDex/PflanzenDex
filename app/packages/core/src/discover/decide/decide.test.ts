@@ -200,7 +200,9 @@ describe("US-ENT-04 decision lands in the wishlist", () => {
     "US-QS-32 F-0172 a Yes saves the wish with the keeper's zone of the species' light zone %i",
     async (lightZone, targetZoneId) => {
       wishes = new InMemoryWishes({ anna: ["z2", "z3"] });
-      const facts = [{ latinName: "Aloe vera", germanName: null, difficulty: null, lightZone }];
+      const facts = [
+        { speciesId: "a1", latinName: "Aloe vera", germanName: null, difficulty: null, lightZone },
+      ];
       const r = await decide({}, "anna", {
         facts,
         stock: [

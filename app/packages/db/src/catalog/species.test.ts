@@ -366,6 +366,7 @@ describe("species catalog and review status (TE-08)", () => {
     await approve(cultivar.id);
     const facts = await species.approvedFacts(ben);
     expect(facts).toContainEqual({
+      speciesId: approved.id,
       latinName: approved.latinName,
       germanName: "Kartenaloe",
       difficulty: 3,
@@ -394,6 +395,7 @@ describe("species catalog and review status (TE-08)", () => {
     await approve(higher.id);
     await approve(lower.id);
     const expected = [lower, higher].map((s) => ({
+      speciesId: s.id,
       latinName: latin,
       germanName: s.germanName,
       difficulty: s.difficulty,

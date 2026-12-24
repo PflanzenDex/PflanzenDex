@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { milestoneOverview, milestones, type MilestoneTree, type TreeGroup } from "./milestones";
 
-const sp = (latin: string, german: string | null = null) => ({ latin, german });
+const sp = (latin: string, german: string | null = null) => ({
+  latin,
+  german,
+  speciesId: `id-${latin}`,
+});
 const group = (name: string, species: string[], german: string | null = null): TreeGroup => ({
   name,
   german,
@@ -60,18 +64,21 @@ describe("US-POK-11 milestones with an instruction for action", () => {
   it("US-POK-11 explorer counts orders with a caught species; missing lists the orders with the fewest species first", () => {
     const e = find(milestones(tree, caught(["A a", null])), "explorer");
     expect(e).toMatchObject({ current: 1, target: 2, remaining: 1 });
-    expect(e?.missing).toEqual([{ latin: "Alismatales", german: null }]);
+    // An order has no species page, so it carries no species id.
+    expect(e?.missing).toEqual([{ latin: "Alismatales", german: null, speciesId: null }]);
     const none = find(milestones(tree, caught()), "explorer");
     expect(none?.missing.map((m) => m.latin)).toEqual(["Alismatales", "Caryophyllales"]);
   });
 
-  it("US-POK-11 every milestone has up to 3 missing species with German and Latin name", () => {
+  it("US-POK-11 every milestone lists all missing species with German name, Latin name and species id", () => {
     const m = find(milestones(tree, caught(["A a", null])), "family:Cactaceae:complete");
-    expect(m?.missing).toEqual([
-      { latin: "A b", german: "A b de" },
-      { latin: "A c", german: "A c de" },
-      { latin: "A d", german: "A d de" },
-    ]);
+    expect(m?.missing).toEqual(
+      ["A b", "A c", "A d", "A e"].map((latin) => ({
+        latin,
+        german: `${latin} de`,
+        speciesId: `id-${latin}`,
+      })),
+    );
   });
 
   it("US-POK-11 species outside every family, genus or order produce no milestones", () => {
@@ -119,5 +126,35 @@ describe("US-POK-11 milestones with an instruction for action", () => {
     };
     const { open } = milestoneOverview(milestones(t, caught()));
     expect(open.slice(0, 2).map((m) => m.title)).toEqual(["Alfa", "Zeta"]);
+  });
+
+  it("US-POK-11 lists one reached milestone per family or genus, the highest level, newest first, an unknown date last", () => {
+    const t: MilestoneTree = {
+      families: [
+        group("Araceae", ["B a", "B b"]), // complete
+        group("Cactaceae", ["A a", "A b", "A c", "A d"]), // connoisseur
+        group("Solo", ["C a"]), // discovered, date unknown
+      ],
+      genera: [group("A", ["A a", "A b"])],
+      orders: [],
+    };
+    const { reached } = milestoneOverview(
+      milestones(
+        t,
+        caught(
+          ["A a", "2026-01-01"],
+          ["A b", "2026-02-01"],
+          ["B a", "2026-03-01"],
+          ["B b", "2026-04-01"],
+          ["C a", null],
+        ),
+      ),
+    );
+    expect(reached.map((m) => [m.id, m.reachedOn])).toEqual([
+      ["family:Araceae:complete", "2026-04-01"],
+      ["genus:A:complete", "2026-02-01"], // the same day: by title, "A" before "Cactaceae"
+      ["family:Cactaceae:connoisseur", "2026-02-01"],
+      ["family:Solo:discovered", null],
+    ]);
   });
 });

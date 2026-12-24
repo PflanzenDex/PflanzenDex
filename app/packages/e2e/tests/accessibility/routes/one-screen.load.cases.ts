@@ -77,7 +77,7 @@ const recorded = (body: object): object =>
 
 export const LOAD_CASES: readonly LoadCase[] = [
   { screen: "collection-view-species-sheet-progress", held: /^\/pokedex\/tree$/ },
-  { screen: "collection-view-species-sheet-milestones", held: /^\/pokedex\/tree$/ },
+  { screen: "collection-milestones", held: /^\/pokedex\/tree$/ },
   { screen: "collection-view-species-sheet-cards", held: /^\/pokedex\/cards$/ },
   { screen: "collection-view-equipment", held: /^\/equipment(\/|$)/ },
   { screen: "collection-view-wishlist", held: /^\/wishes\// },

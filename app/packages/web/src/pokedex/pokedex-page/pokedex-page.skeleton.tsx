@@ -24,9 +24,7 @@ export function PokedexPageSkeleton({ label }: { label: string }) {
   );
 }
 
-/**
- * The bar of a rank card or a milestone entry: the box of the loaded `h-2` bar, empty (P-08: no value in a placeholder).
- */
+/** The bar of a rank card: the box of the loaded `h-2` bar, empty (P-08: no value in a placeholder). */
 function BarSkeleton() {
   return <Skeleton className="h-2 w-full rounded" />;
 }
@@ -53,34 +51,6 @@ export function ProgressSkeleton({ label, openers }: { label: string; openers: n
         </div>
         {Array.from({ length: openers }, (_, i) => (
           <Skeleton key={i} data-skeleton="opener" className="h-11 w-full rounded-full" />
-        ))}
-      </Stack>
-    </SkeletonGroup>
-  );
-}
-
-/**
- * The sheet "Meilensteine" while the tree loads (US-QS-32, SG-STATE-02, DS-52, DS-57, F-0139): two open entries with their
- * name, bar and a text of two lines, as the loaded list starts. It shows at once (`skeletonAtOnce`).
- */
-export function MilestonesSkeleton({ label }: { label: string }) {
-  return (
-    <SkeletonGroup label={label} className="min-w-0">
-      <Stack dense>
-        {[0, 1].map((i) => (
-          <div
-            key={i}
-            aria-hidden="true"
-            data-skeleton="milestone"
-            className="rounded-lg border p-3"
-          >
-            <TextPair>
-              <SkeletonLine loadingLine={i === 0} className="w-2/3 font-semibold" />
-              <BarSkeleton />
-              <SkeletonLine className="w-full" />
-              <SkeletonLine className="w-1/2" />
-            </TextPair>
-          </div>
         ))}
       </Stack>
     </SkeletonGroup>

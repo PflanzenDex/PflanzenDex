@@ -100,7 +100,7 @@ export async function specimenByKeyboard(page: Page, species: string): Promise<v
   await chooseOption(page, form.getByLabel(/^Standard-Lichtzone/), 3);
   await typeInto(page, form.getByLabel(/Lichtbedarf/), "40000");
   await press(page, form.getByRole("button", { name: "Vorschlag sichern" }));
-  await press(page, page.getByRole("button", { name: "Diese Art wählen" }));
+  await press(page, page.getByRole("button", { name: /^(Weitere )?Pflanze anlegen$/ }));
   await press(page, newPlantAction(page));
   await closeNewPlantPage(page);
 }

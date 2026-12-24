@@ -11,7 +11,7 @@ import table from "./app.de.json";
 const ui = texts(table);
 
 export type SammlungView = "plants" | "species" | "wishlist" | "equipment";
-/** How the species mode is arranged: the name order, or the comparison by difficulty (US-BES-05). */
+/** How the species list of the species mode is ordered: by name, or from easy to hard (US-BES-05). */
 export type SpeciesSort = "pokedex" | "difficulty";
 
 /** The query parameter of the mode in the address, e.g. `/collection?view=species` (US-QS-14). */
@@ -126,21 +126,21 @@ export function useSammlungView(): { view: SammlungView; choose: (v: SammlungVie
 }
 
 /**
- * The arrangement of the species mode (US-QS-14, US-BES-05): only the address decides, `sort=difficulty` shows the
- * comparison by difficulty, anything else the name order. Choosing keeps the mode and the focus on the control.
+ * The arrangement of the species mode (US-QS-14, US-BES-05): only the address decides, `sort=difficulty` orders the species
+ * list from easy to hard, anything else is the name order. Choosing keeps the mode and the focus on the control.
  */
 export function useSpeciesSort(): { sort: SpeciesSort; choose: (s: SpeciesSort) => void } {
   const [params, setParams] = useSearchParams();
   const announce = useAnnounce();
   const sort = speciesSortOf(params);
   const choose = (next: SpeciesSort) => {
-    // The name order tapped again only closes the layer: the search, filter and sorting of the species list stay in the
-    // address (US-QS-32, F-0143). A change of the order starts from the mode alone.
-    const again = next === sort && next === DEFAULT_SORT;
-    const query = new URLSearchParams(again ? params : undefined);
+    // The same species list in another order: its search and filter stay (US-BES-05). The chosen order tapped again only
+    // closes the layer, so a sorting chosen in the layer "Filter" stays too (US-QS-32, F-0143).
+    const query = new URLSearchParams(params);
     query.set(VIEW_PARAM, "species");
-    if (again) dropLayerParts(query);
-    else if (next !== DEFAULT_SORT) query.set(SORT_PARAM, next);
+    dropLayerParts(query);
+    if (next !== sort && next === DEFAULT_SORT) query.delete(SORT_PARAM);
+    else if (next !== sort) query.set(SORT_PARAM, next);
     // A change of the order replaces the history entry (SG-NAV-05); the chosen one tapped again only closes the layer.
     setParams(query, { replace: true, state: { keepFocus: true } });
     if (next !== sort) announce?.announce(SPECIES_SORTS.find((o) => o.value === next)?.label ?? "");

@@ -82,7 +82,7 @@ describe("US-QS-32 · DS-59 Sammlung with a pushed species page beside its list"
 
   it("US-QS-32 · DS-52 the frame keeps no room for a layer that is not there yet: a layer is a centred dialog, so the list does not move when it comes", async () => {
     setViewportWidth(1280);
-    renderAt("/collection?view=species&sheet=species-Adiantum", false);
+    renderAt("/collection?view=species&sheet=filter", false);
     await screen.findByTestId("mode");
     expect(document.querySelector("[data-pane-reserve]")).toBeNull();
     expect(document.querySelector("[data-page-pane]")).toBeNull();

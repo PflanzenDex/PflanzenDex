@@ -146,7 +146,7 @@ export async function proposeSpecies(
     await proposal.getByLabel("Ruhephase bis").fill(dormancy.until);
   }
   await proposal.getByRole("button", { name: "Vorschlag sichern" }).click();
-  await page.getByRole("button", { name: "Diese Art wählen" }).click();
+  await page.getByRole("button", { name: /^(Weitere )?Pflanze anlegen$/ }).click();
 }
 
 /** Chooses a species the catalog already holds, found by its Latin name in the search (the species profile). */
@@ -155,7 +155,7 @@ export async function chooseSpecies(page: Page, latinName: string): Promise<void
   await page.getByRole("button", { name: "Katalog" }).click();
   await page.getByLabel("Lateinischer oder deutscher Name").fill(latinName);
   // The list of hits is replaced when the search comes back: a click on the old row is lost, so it is repeated.
-  const choose = page.getByRole("button", { name: "Diese Art wählen" });
+  const choose = page.getByRole("button", { name: /^(Weitere )?Pflanze anlegen$/ });
   await expect(async () => {
     if (!(await choose.isVisible()))
       await page.getByRole("button", { name: latinName }).click({ timeout: 5000 });
