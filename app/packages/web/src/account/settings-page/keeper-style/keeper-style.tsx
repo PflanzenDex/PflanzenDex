@@ -28,7 +28,7 @@ const styleMessage = (style: string) =>
 function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleState }) {
   const change = useStyleChange(props, props.state.style);
   return (
-    <FieldSet className="gap-0 rounded-lg border-2 border-border px-3 pb-2 pt-1">
+    <FieldSet className="gap-0">
       <FieldLegend srOnly>{ui("question")}</FieldLegend>
       <Stack dense>
         <div>
@@ -87,13 +87,13 @@ function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleSta
     <section aria-label={ui("question")}>
       <Stack dense>
         <h3 className="m-0 text-base font-semibold">{ui("question")}</h3>
-        <StyleButtons disabled={saving} onPick={(s) => void save(s)} />
+        <StyleButtons busy={saving} onPick={(s) => void save(s)} />
         <Refusal error={error} />
         <div>
           <Button
             type="button"
             variant="secondary"
-            disabled={saving}
+            blocked={saving}
             onClick={() => void save("few")}
           >
             {ui("later")}

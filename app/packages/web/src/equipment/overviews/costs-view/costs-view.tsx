@@ -1,12 +1,12 @@
 import { equipmentCosts, type EquipmentRow } from "@pflanzendex/core";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { UNPRICED_DEVICES_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
 import { TYPE_LABELS } from "../../labels";
-import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
@@ -41,7 +41,8 @@ function Unpriced({ missing }: { missing: number }) {
  * type with a gap says how many of its records have none, and one row under the types leads to all of them. Where no price
  * is known it reads "unbekannt", never 0 (P-08). Computed from the keeper's own records on every render (P-01); no
  * estimate of electricity or replacement costs. The view is as high as its content, so the page scrolls and nothing
- * overlaps (US-QS-32, issue 1940); the page title names it, so it has no heading of its own (SG-BASE-01).
+ * overlaps (US-QS-32, issue 1940). The types are one inset list (SG-SHAPE-03); the page title names it, so it has no
+ * heading of its own (SG-BASE-01).
  */
 export function CostsView(props: { items: readonly EquipmentRow[] }) {
   const view = equipmentCosts(props.items);
@@ -58,19 +59,18 @@ export function CostsView(props: { items: readonly EquipmentRow[] }) {
           pageSize={COSTS_PER_PAGE}
           label={t("costs.list")}
           getKey={(l) => l.type}
-          listClassName="gap-0"
+          listClassName={ROW_GROUP}
           renderItem={(l) => (
-            <div className="min-w-0 border-b border-border py-2">
-              <MetaLine justify="split" align="baseline">
-                <span className="font-semibold">{TYPE_LABELS[l.type]}</span>
-                <span>{euro(l.sumEur)}</span>
-                {l.missing > 0 ? (
-                  <span className="w-full text-sm text-muted-foreground">
-                    {t("costs.missing", { missing: l.missing, count: l.count })}
-                  </span>
-                ) : null}
-              </MetaLine>
-            </div>
+            <GroupedRow
+              bare
+              title={TYPE_LABELS[l.type]}
+              trailing={euro(l.sumEur)}
+              meta={
+                l.missing > 0
+                  ? t("costs.missing", { missing: l.missing, count: l.count })
+                  : undefined
+              }
+            />
           )}
         />
         {view.total.missing > 0 ? <Unpriced missing={view.total.missing} /> : null}

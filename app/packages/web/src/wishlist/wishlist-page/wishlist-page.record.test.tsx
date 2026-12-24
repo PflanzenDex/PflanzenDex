@@ -134,7 +134,7 @@ describe("US-QS-32 · US-WUN-01 recording a wish", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(alert));
   });
 
-  it("US-WUN-01 · DS-50 the save button is disabled while the write runs, so a double tap writes once", async () => {
+  it("US-WUN-01 · US-QS-15 · DS-50 the save button is held while the write runs, so a double tap writes once", async () => {
     let release: (r: Response) => void = () => {};
     const fetchFn = fakeServer(
       list([candidate()]),
@@ -144,7 +144,8 @@ describe("US-QS-32 · US-WUN-01 recording a wish", () => {
     await pick();
     const button = screen.getByRole("button", { name: "Wunsch sichern" }) as HTMLButtonElement;
     await userEvent.click(button);
-    await vi.waitFor(() => expect(button.disabled).toBe(true));
+    await vi.waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(button);
     release(new Response(JSON.stringify({ wish: { id: "w2" } }), { status: 201 }));
     await screen.findByRole("link", { name: /Efeutute/ });

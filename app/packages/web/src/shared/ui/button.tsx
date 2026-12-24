@@ -20,7 +20,7 @@ const buttonVariants = cva(
     // default `size-4` is left out on purpose: SG-ICON-01 fixes 20 px in buttons and every caller sets its own size class.
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
+    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-disabled:active:scale-100",
   {
     variants: {
       variant: {
@@ -60,8 +60,10 @@ type ButtonBaseProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria
   Pick<ButtonVariants, "variant"> & {
     /** Renders the single child element instead of a `<button>` (for links). Not with `needsNetwork` (see below). */
     asChild?: boolean;
-    /** Shows a spinner, sets `aria-busy` and blocks clicks while an action runs. Not combined with `asChild`. */
+    /** Shows a spinner next to the label, sets `aria-busy` and blocks the press like `blocked`. Not combined with `asChild`. */
     pending?: boolean;
+    /** Like `pending` without the spinner: the focus stays (`aria-disabled`), press and submit do nothing. Not with `asChild`. */
+    blocked?: boolean | undefined;
     /** Text announced while pending. German default; callers pass their own wording. */
     pendingLabel?: string;
     "aria-label"?: string;
@@ -82,6 +84,12 @@ export type ButtonProps = ButtonBaseProps &
     | { size?: Exclude<ButtonVariants["size"], "icon">; "aria-label"?: string }
     | { size: "icon"; "aria-label": string }
   );
+
+/** The press of a button that is `blocked` or `pending`: no click handler, no submit, nothing for an ancestor. */
+function holdPress(event: React.MouseEvent<HTMLButtonElement>) {
+  event.preventDefault();
+  event.stopPropagation();
+}
 
 /** The spinner of a pending button, with its text for assistive technology (DS-50). */
 function PendingSign(props: { label: string }) {
@@ -109,6 +117,7 @@ const ButtonControl = React.forwardRef<HTMLButtonElement, ControlProps>(
       size,
       asChild = false,
       pending = false,
+      blocked = false,
       pendingLabel = t("pending"),
       disabled,
       onClick,
@@ -135,16 +144,17 @@ const ButtonControl = React.forwardRef<HTMLButtonElement, ControlProps>(
         </Slot>
       );
     }
+    const held = pending || blocked;
     return (
       <button
         ref={ref}
         className={classes}
-        disabled={disabled || pending}
+        disabled={disabled}
         aria-busy={pending || undefined}
         {...props}
-        aria-disabled={ariaDisabled}
+        aria-disabled={held ? true : ariaDisabled}
         aria-describedby={describedBy}
-        onClick={onClick}
+        onClick={held ? holdPress : onClick}
       >
         {pending ? <PendingSign label={pendingLabel} /> : null}
         {children}

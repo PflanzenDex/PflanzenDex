@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { LayerOpenRow } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { useOverviewPageSize } from "./overview-page-size/overview-page-size";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -70,6 +72,41 @@ function useOverviewWrites(api: string, token: Token) {
 }
 
 /**
+ * The functions as one inset grouped list (SG-SHAPE-03): the scrolling list draws the group, its rows are flat rows of it.
+ * A function the keeper switched off has the line about what stays under its row.
+ */
+function FunctionList(props: {
+  entries: readonly UnlockEntry[];
+  pageSize: number;
+  kept: ReadonlyMap<string, string>;
+}) {
+  return (
+    <LayerPartGroup bare>
+      <ScrollEntries
+        items={props.entries}
+        pageSize={props.pageSize}
+        label={t("list.label")}
+        getKey={(e) => e.id}
+        listClassName={ROW_GROUP}
+        renderItem={(e) => (
+          <>
+            <LayerOpenRow
+              id={functionLayerId(e.id)}
+              title={functionName(e.id)}
+              body={purposeOf(e.id)}
+              value={STATE_WORD[overviewState(e)]}
+            />
+            {props.kept.has(e.id) && (
+              <p className="m-0 px-4 pb-3 text-sm text-muted-foreground">{props.kept.get(e.id)}</p>
+            )}
+          </>
+        )}
+      />
+    </LayerPartGroup>
+  );
+}
+
+/**
  * The fixed overview "Was die App kann" (US-ONB-06, section "Funktionen" of "Konto"): every function with its state, one
  * sentence about its use and a link; the same list for style `few` and `many` and in the order of the navigation. Each row
  * names the function, says in that sentence what it does (US-ONB-05) and its state, and opens its layer; the list is in pages (US-QS-15). What the operator switched off is
@@ -105,25 +142,7 @@ function Overview(props: { api: string; token: Token }) {
         )}
         <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex min-h-0 min-w-0 flex-col">
-            <ScrollEntries
-              items={entries}
-              pageSize={size}
-              label={t("list.label")}
-              getKey={(e) => e.id}
-              renderItem={(e) => (
-                <>
-                  <LayerOpenRow
-                    id={functionLayerId(e.id)}
-                    title={functionName(e.id)}
-                    body={purposeOf(e.id)}
-                    value={STATE_WORD[overviewState(e)]}
-                  />
-                  {kept.has(e.id) && (
-                    <p className="m-0 px-3 pb-2 text-sm text-muted-foreground">{kept.get(e.id)}</p>
-                  )}
-                </>
-              )}
-            />
+            <FunctionList entries={entries} pageSize={size} kept={kept} />
           </div>
           {entries.map((e) => (
             <FunctionLayer

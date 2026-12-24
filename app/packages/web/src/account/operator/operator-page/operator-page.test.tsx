@@ -151,6 +151,16 @@ describe("US-ACC-05 operator area: counts, no content", () => {
     expect(facts.textContent).not.toMatch(/€|EUR|\$/);
   });
 
+  it("US-ACC-05 · US-QS-15 SG-SHAPE-03 the topics are rows of one inset grouped list", async () => {
+    await open();
+    const link = screen.getByRole("link", { name: /^Zahlen/ });
+    const group = link.closest("ul") as HTMLElement;
+    expect(group.className.split(" ")).toContain("bg-card");
+    expect(within(group).getByRole("switch")).toBeTruthy();
+    expect(within(group).getByRole("button", { name: /Einladungscodes/ })).toBeTruthy();
+    expect(within(group).getAllByRole("listitem")).toHaveLength(5);
+  });
+
   it("US-ACC-05 shows no email, name or plant data of any account", async () => {
     current = overview({
       invitations: [
@@ -304,6 +314,10 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
     ["12,50", 1250],
     ["1.234,5", 123450],
     ["1234.50", 123450],
+    ["1.500", 150000],
+    ["1,5", 150],
+    ["1.5", 150],
+    ["1.23,4", null],
     ["0", 0],
     [" 7 ", 700],
     ["1000000", 100000000],

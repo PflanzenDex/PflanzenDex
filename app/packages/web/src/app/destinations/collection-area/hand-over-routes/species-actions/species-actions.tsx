@@ -119,7 +119,7 @@ export function SpeciesActions(props: {
     return (
       <SkeletonGroup label={ui("loading")}>
         <ControlRow>
-          <Skeleton className="min-h-[48px] w-full" />
+          <Skeleton className="min-h-[44px] w-full" />
         </ControlRow>
       </SkeletonGroup>
     );
@@ -130,8 +130,7 @@ export function SpeciesActions(props: {
           <Button
             type="button"
             variant="tinted"
-            size="touch"
-            className="min-w-fit flex-1"
+            className="min-w-fit flex-1 px-4"
             disabled={write.running}
             onClick={wish}
           >
@@ -142,8 +141,7 @@ export function SpeciesActions(props: {
           ref={add}
           type="button"
           variant={offer ? "plain" : "tinted"}
-          size="touch"
-          className="min-w-fit flex-1"
+          className="min-w-fit flex-1 px-4"
           onClick={onAdd}
         >
           {ui(caught ? "add.more" : "add.plant")}

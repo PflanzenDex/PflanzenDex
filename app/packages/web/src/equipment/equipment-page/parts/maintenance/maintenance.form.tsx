@@ -8,6 +8,7 @@ import type { EquipmentRow } from "../../../equipment-api";
 import type { MaintenanceInput } from "../../../upkeep-api";
 import { wholeNumber } from "../../../lamp-light/parse";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import table from "../../../equipment.de.json";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -78,11 +79,13 @@ function useProblem(problem: Problem | null, field: Problem["field"]) {
   };
 }
 
+const WHOLE_NUMBER = { inputMode: "numeric", grouped: true } as const;
+
 /** The form of operation and maintenance. A lifetime needs its source and the other way round, so the source field comes with the first of the two. */
 export function MaintenanceForm(props: { item: EquipmentRow; actions: MaintenanceActions }) {
   const { item } = props;
   const [since, setSince] = useState(item.inOperationSince ?? "");
-  const [interval, setInterval] = useState(item.checkIntervalDays?.toString() ?? "");
+  const [interval, setInterval] = useState(groupNumber(item.checkIntervalDays?.toString() ?? ""));
   const [value, setValue] = useState(item.lifetimeValue ?? "");
   const [source, setSource] = useState(item.lifetimeSource ?? "");
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -113,7 +116,7 @@ export function MaintenanceForm(props: { item: EquipmentRow; actions: Maintenanc
             <Input
               ref={intervalRef}
               {...atInterval.input}
-              inputMode="numeric"
+              {...WHOLE_NUMBER}
               value={interval}
               suffix={ui("upkeep.days")}
               onChange={(e) => setInterval(e.target.value)}
@@ -133,7 +136,7 @@ export function MaintenanceForm(props: { item: EquipmentRow; actions: Maintenanc
             </Field>
           ) : null}
         </Columns>
-        <Button type="submit" size="touch" variant="secondary" disabled={props.actions.busy}>
+        <Button type="submit" size="touch" variant="secondary" blocked={props.actions.busy}>
           {ui("upkeep.save")}
         </Button>
       </Stack>

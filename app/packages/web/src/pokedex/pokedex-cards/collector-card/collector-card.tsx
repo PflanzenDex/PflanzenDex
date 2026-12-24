@@ -59,7 +59,7 @@ export function CollectorCard(props: { card: Card }) {
       data-species={c.species}
       {...(rare ? { "data-rarity": "" } : {})}
       className={cn(
-        "grid min-w-0 grid-cols-1 content-start break-words rounded-card bg-card p-3 text-card-foreground shadow-elevation-1",
+        "grid min-w-0 grid-cols-1 content-start break-words rounded-card bg-card p-3 text-card-foreground",
         rare && "border-2 border-warning-border",
       )}
     >

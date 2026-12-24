@@ -92,6 +92,7 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     expect(classes).not.toContain("whitespace-nowrap");
     expect(classes).not.toContain("min-w-0");
     expect(classes).not.toContain("min-w-min");
+    expect(classes).toContain("min-h-[44px]"); // SG-BTN-07: 44 px
     expect(bar.textContent).toBe("Erneut vorschlagenPflanze anlegen");
   });
 });
@@ -179,7 +180,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} embedded />);
     const { bar } = pane();
     expect(bar?.className).toContain("border-b");
-    expect(bar?.className).toContain("px-5");
+    expect(bar?.className).toContain("px-4");
     expect(bar?.querySelector("[data-page-header]")?.className).toContain("min-h-[44px]");
   });
 });

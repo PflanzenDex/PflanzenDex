@@ -57,7 +57,7 @@ export function EquipmentPageSkeleton(props: {
           <li key={i} className={HAIRLINE}>
             <div className="min-h-11 w-full min-w-0 px-4 py-3 text-base">
               <ControlRow nowrap>
-                <span className="flex min-w-0 flex-1 flex-col pb-0.5">
+                <span className="flex min-w-0 flex-1 flex-col pb-1">
                   <SkeletonLine loadingLine={i === 0} className="w-1/2" />
                 </span>
                 <SkeletonLine className="ml-auto w-1/4 shrink-0" />

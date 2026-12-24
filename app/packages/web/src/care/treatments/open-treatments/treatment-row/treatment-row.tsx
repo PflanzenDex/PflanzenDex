@@ -81,8 +81,7 @@ export function Row(props: {
   };
   return (
     <SwipeRow
-      className="rounded-card shadow-elevation-1"
-      rowClassName="min-w-0 rounded-card bg-card p-2 text-card-foreground [overflow-wrap:anywhere]"
+      rowClassName="min-w-0 py-2 pl-2 pr-4 [overflow-wrap:anywhere]"
       disabled={props.running || held !== undefined}
       onSwipe={done}
     >

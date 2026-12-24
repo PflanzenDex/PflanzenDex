@@ -17,7 +17,7 @@ import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
 import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
-import { PANE_CARD, PROFILE_CARD } from "../profile-view/profile-card";
+import { PANE_CARD, PROFILE_PAGE } from "../profile-view/profile-card";
 import { ProfileError } from "./profile-error/profile-error";
 import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
 import type { SpeciesPageProps } from "./species-page.props";
@@ -156,7 +156,7 @@ export function SpeciesPage(props: SpeciesPageProps) {
   // The profile in the side pane is a card without padding: its title bar and its region carry their own (US-QS-32, DS-59).
   const pane = props.embedded === true && Boolean(props.openId);
   return (
-    <div className={pane ? PANE_CARD : PROFILE_CARD}>
+    <div className={pane ? PANE_CARD : PROFILE_PAGE}>
       {props.openId ? (
         <ProfilePage {...props} openId={props.openId} />
       ) : (

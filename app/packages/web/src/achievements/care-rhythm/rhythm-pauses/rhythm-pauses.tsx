@@ -63,7 +63,7 @@ function stopMessageOf(from: string, until: string, stopped: boolean, refused: b
 }
 
 /**
- * "Bis (einschließlich)": the last day of the pause. `max` is the last day the limit allows (the field's own message when
+ * "Bis einschließlich": the last day of the pause. `max` is the last day the limit allows (the field's own message when
  * it is left); `message` replaces that message when the stop is shown, so exactly one message is read (F-0371).
  */
 const UntilField = forwardRef<

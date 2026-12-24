@@ -40,7 +40,7 @@ export function GroupHead(props: GroupHeadProps) {
     </Heading>
   );
   const text = line ? (
-    <div className={cn("flex min-w-0 flex-col gap-0.5", action && HEADING_TEXT)}>
+    <div className={cn("flex min-w-0 flex-col gap-1", action && HEADING_TEXT)}>
       {heading}
       <p id={props.noteId} className={SECONDARY}>
         {props.secondary}

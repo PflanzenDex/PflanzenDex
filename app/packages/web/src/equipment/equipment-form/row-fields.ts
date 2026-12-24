@@ -1,3 +1,4 @@
+import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import type { EquipmentInput, EquipmentRow, EquipmentStatus } from "../equipment-api";
 import { STATUS_LABELS } from "../labels";
 import { EMPTY_FIELDS, toEquipmentInput, type EquipmentFields } from "../schemas";
@@ -9,9 +10,9 @@ import type { PotInput } from "./pot-form";
  */
 export type ChangeInput = EquipmentInput & PotInput & { status?: EquipmentStatus };
 
-/** A stored decimal as the keeper types it: a decimal comma (US-QS-32). */
+/** A stored decimal as the keeper types it: a decimal comma, thousands grouped (US-QS-32, SG-FMT-02). */
 const typed = (value: number | null): string =>
-  value === null ? "" : String(value).replace(".", ",");
+  value === null ? "" : groupNumber(String(value).replace(".", ","));
 
 /** The form fields of a stored record, so "Bearbeiten" opens the form of "Neues Gerät" prefilled for every kind (US-QS-32). */
 export function fieldsOfRow(item: EquipmentRow): EquipmentFields {

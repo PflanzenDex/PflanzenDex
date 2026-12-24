@@ -7,6 +7,7 @@ export const SWAP_STATUS: Partial<Record<ErrorCode, 404 | 409>> = {
   "swap.wrong_state": 409,
   "swap.friendship_ended": 409,
   "swap.not_visible_yet": 409,
+  "swap.recipient_marker_needed": 409,
   "swap.own_offer": 409,
   "swap.already_requested": 409,
   "swap.counter_not_allowed": 409,

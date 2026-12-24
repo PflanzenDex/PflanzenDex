@@ -4,7 +4,8 @@
   "step.two": "Schritt 2 von 2",
   "existing": "Vorhandene Art ansehen: {name}",
   "next": "Weiter",
-  "send": "Vorschlag sichern",
+  "send": "Sichern",
+  "sendName": "Vorschlag sichern",
   "sending": "Sichert …",
   "back": "Zurück"
 }

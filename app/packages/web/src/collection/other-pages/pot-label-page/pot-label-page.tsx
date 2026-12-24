@@ -135,7 +135,7 @@ function Quick(props: {
           <Button
             type="button"
             size="touch"
-            disabled={write.running}
+            blocked={write.running}
             onClick={() =>
               daily((t, o) => markWatered(api, t, [specimen.id], o), ui("watered"), "water")
             }
@@ -146,7 +146,7 @@ function Quick(props: {
             type="button"
             size="touch"
             variant="tinted"
-            disabled={write.running}
+            blocked={write.running}
             onClick={() =>
               daily((t, o) => markFertilized(api, t, specimen.id, o), ui("fertilized"), "fertilize")
             }

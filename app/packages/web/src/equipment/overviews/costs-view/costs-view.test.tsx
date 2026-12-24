@@ -48,6 +48,13 @@ describe("US-EQU-09 cost view", () => {
     expect(screen.queryByText(/ist der Preis unbekannt/)).toBeNull();
   });
 
+  it("US-EQU-09 · US-QS-15 SG-SHAPE-03 the types are one inset grouped list, not loose lines", () => {
+    render(<CostsView items={[item("Lamp", 49.9), item("Timer", 12.5)]} />);
+    const grid = screen.getByRole("grid", { name: "Kosten je Art" });
+    expect(grid.className).toContain("[&>li]:bg-card");
+    expect(grid.innerHTML).not.toContain("border-b");
+  });
+
   it("US-EQU-09 no row when every price is known", () => {
     render(<CostsView items={[item("Lamp", 10), item("Pump", 0)]} />);
     expect(unpricedRow()).toBeNull();
@@ -64,7 +71,7 @@ describe("US-EQU-09 cost view", () => {
       "row",
     ) as [HTMLElement, HTMLElement];
     expect(plain(lamp.textContent)).toContain("1 von 3 ohne Preis");
-    expect(plain(timer.textContent)).toBe("Zeitschaltuhr12,50 €");
+    expect(plain(timer.textContent)).toBe("Zeitschaltuhr 12,50 €");
     expect(screen.queryByText(/Preis bekannt bei/)).toBeNull();
   });
 

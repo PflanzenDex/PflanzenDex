@@ -65,6 +65,9 @@ function Figure(props: {
   const { figure } = props;
   return (
     <GroupedRow
+      // A long value ("unbekannt (zu wenige Konten)") moves below the name when the name would keep less than 96 px
+      // (the rule of the object rows, SG-LIST-03; finding W-17).
+      variant="object"
       title={props.title}
       trailing={
         <span className="font-semibold tabular-nums">
@@ -96,6 +99,7 @@ function Figures(props: { figures: IntroductionFigures }) {
           target={percentTarget}
         />
         <GroupedRow
+          variant="object"
           title={t("figures.steps")}
           trailing={<span className="font-semibold tabular-nums">{f.steps.value}</span>}
           // The steps keep their line as it was ("Ziel: höchstens 3 · erreicht").

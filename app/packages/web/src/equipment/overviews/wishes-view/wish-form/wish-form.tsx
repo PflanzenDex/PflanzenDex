@@ -104,7 +104,7 @@ export function WishForm(props: {
                       autoComplete="off"
                       suffix={t.suffix}
                       {...(t.max ? { maxLength: t.max } : {})}
-                      {...(t.decimal ? { inputMode: "decimal" as const } : {})}
+                      {...(t.decimal ? { inputMode: "decimal" as const, grouped: true } : {})}
                     />
                   </FormControl>
                   <FormMessage />
@@ -112,7 +112,12 @@ export function WishForm(props: {
               )}
             />
           ))}
-          <Button type="submit" size="touch" disabled={props.busy || form.formState.isSubmitting}>
+          <Button
+            type="submit"
+            size="touch"
+            blocked={props.busy}
+            pending={form.formState.isSubmitting}
+          >
             {ui("wishes.save")}
           </Button>
         </Stack>

@@ -95,7 +95,12 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
             {write.message}
           </p>
         )}
-        <FormBar formId={TIMES_FORM} pending={write.running} needsNetwork>
+        <FormBar
+          formId={TIMES_FORM}
+          confirmName={ui("times.saveName")}
+          pending={write.running}
+          needsNetwork
+        >
           {ui("times.save")}
         </FormBar>
       </Stack>
@@ -132,7 +137,12 @@ function PausesForm(props: { api: string; token: Token; saved: ReminderSettings 
             {write.message}
           </p>
         )}
-        <FormBar formId={PAUSES_FORM} pending={write.running} needsNetwork>
+        <FormBar
+          formId={PAUSES_FORM}
+          confirmName={ui("pauses.saveName")}
+          pending={write.running}
+          needsNetwork
+        >
           {ui("pauses.save")}
         </FormBar>
       </Stack>

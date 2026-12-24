@@ -100,6 +100,7 @@ export function NotesForm(props: {
           {/* "Abbrechen" goes back to the notes through the guard; both stand in the bar of the sheet (SG-SHEET-04). */}
           <FormBar
             formId={NOTES_FORM}
+            confirmName={t("form.submitName")}
             pending={props.pending}
             needsNetwork
             onCancel={() => leave(props.onCancel)}

@@ -748,14 +748,15 @@ describe("US-QS-15 Erfolge beside a pane (issue 1640)", () => {
   beforeEach(() => setViewportWidth(1024));
   afterEach(() => setViewportWidth(390));
 
-  it("US-QS-15 with a layer open at 1024 px the rows of Erfolge follow the width of their column, not the window", async () => {
+  it("US-QS-15 SG-SHAPE-03 with a layer open at 1024 px the rows of Erfolge are one grouped list, not columns by the window", async () => {
     fakeServer();
     show("/account/achievements?sheet=earned");
     // The layer is a centred dialog, so the page behind it is hidden from assistive technology.
     const row = await screen.findByRole("button", { name: /^Erfolge/, hidden: true });
-    const grid = row.closest(".grid") as HTMLElement;
-    expect(grid.parentElement?.className.split(" ")).toContain("@container");
-    expect(grid.className.split(" ")).toContain("@lg:grid-cols-2");
-    expect(grid.className.split(" ").filter((c) => /^(sm|md|lg|xl):/.test(c))).toEqual([]);
+    const group = row.closest(".rounded-card") as HTMLElement;
+    const year = screen.getByRole("button", { name: /^Jahresrückblick/, hidden: true });
+    expect(group.contains(year)).toBe(true);
+    expect(row.closest(".grid")).toBeNull();
+    expect(row.className.split(" ")).toContain("rounded-none");
   });
 });

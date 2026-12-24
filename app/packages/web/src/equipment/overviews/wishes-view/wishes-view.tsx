@@ -71,7 +71,7 @@ function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undef
             <Button
               size="touch"
               variant="tinted"
-              disabled={actions.busy}
+              blocked={actions.busy}
               onClick={() => actions.onBuy(w)}
             >
               {t("wishes.buy", { name: w.name })}
@@ -79,7 +79,7 @@ function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undef
             <Button
               size="touch"
               variant="plain"
-              disabled={actions.busy}
+              blocked={actions.busy}
               onClick={() => actions.onDiscard(w)}
             >
               {t("wishes.discard", { name: w.name })}

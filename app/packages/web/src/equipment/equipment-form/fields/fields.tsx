@@ -35,6 +35,7 @@ function TextField(props: {
   max?: number;
   hint?: string;
   inputMode?: "decimal";
+  grouped?: true;
   optional?: boolean;
   suffix?: string;
 }) {
@@ -53,6 +54,7 @@ function TextField(props: {
           autoComplete="off"
           {...(props.max ? { maxLength: props.max } : {})}
           {...(props.inputMode ? { inputMode: props.inputMode } : {})}
+          grouped={props.grouped === true}
         />
       )}
     </Field>
@@ -175,6 +177,7 @@ export function OptionalFields({ control }: FieldProps) {
         optional
         suffix="€"
         inputMode="decimal"
+        grouped
       />
       <Field control={control} name="boughtAt" label={ui("field.boughtAt")} optional>
         {(field) => <DateField {...field} />}

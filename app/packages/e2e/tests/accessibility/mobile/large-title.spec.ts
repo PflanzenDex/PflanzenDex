@@ -89,18 +89,23 @@ test("US-QS-32 · SG-TYPE-04 at 200 % text the large title of every tab shrinks 
       await expect(h1).toHaveText(tab);
       await page.evaluate(() => document.fonts.ready);
       const where = `${tab} at ${width} px and 200 % text`;
-      const box = await h1.boundingBox();
-      const view = page.viewportSize();
-      expect(box && view && box.x + box.width <= view.width + 0.5, where).toBe(true);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        `${where}: no sideways scroll`,
-      ).toBe(true);
-      expect(await brokenWords(h1), `${where}: a word broken inside itself`).toEqual([]);
-      // Title 2 is 1.375 rem: 44 px on the doubled root of 32 px. Large Title is 68 px.
-      const size = await h1.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-      expect(size, `${where}: font size`).toBeGreaterThanOrEqual(43.99);
-      expect(size, `${where}: font size`).toBeLessThanOrEqual(68.01);
+      // The page replaces its title while it loads (the skeleton, then what the account's data brings): a title that just left
+      // the document has no box and no font size. All checks run on one title, again until they hold together.
+      await expect(page.locator("main [aria-busy='true']")).toHaveCount(0);
+      await expect(async () => {
+        const box = await h1.boundingBox();
+        const view = page.viewportSize();
+        expect(box && view && box.x + box.width <= view.width + 0.5, where).toBe(true);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          `${where}: no sideways scroll`,
+        ).toBe(true);
+        expect(await brokenWords(h1), `${where}: a word broken inside itself`).toEqual([]);
+        // Title 2 is 1.375 rem: 44 px on the doubled root of 32 px. Large Title is 68 px.
+        const size = await h1.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(size, `${where}: font size`).toBeGreaterThanOrEqual(43.99);
+        expect(size, `${where}: font size`).toBeLessThanOrEqual(68.01);
+      }).toPass({ timeout: 10_000 });
     }
   }
 });

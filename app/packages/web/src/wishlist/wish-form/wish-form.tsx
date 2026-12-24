@@ -28,11 +28,11 @@ const ui = texts(table);
 export function WishForm(props: {
   access: { api: string; token: () => Promise<string | undefined> };
   zones: readonly ZoneStock[];
+  /** The zone of the shortage: the form starts with it (Q-110). */
+  startZoneId?: string;
   running: boolean;
   message: string | null;
   error: ApiError | null;
-  /** The zone the restock row names: the form starts with it (Q-110). */
-  startZoneId?: string;
   /** Resolves true when the wish was saved, so the form can be emptied. */
   onSend: (input: WishInput) => Promise<boolean>;
 }) {
@@ -73,7 +73,12 @@ export function WishForm(props: {
             <Stack>
               <FieldGroups key={saved} form={form} access={props.access} zones={props.zones} />
               {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-              <FormBar formId={formId} pending={pending} pendingText={ui("form.saving")}>
+              <FormBar
+                formId={formId}
+                confirmName={ui("form.saveName")}
+                pending={pending}
+                pendingText={ui("form.saving")}
+              >
                 {ui("form.save")}
               </FormBar>
             </Stack>
