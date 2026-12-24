@@ -17,6 +17,7 @@ import {
   SpecimenPostgres,
   SwapNoticePostgres,
   SwapNoticeRosterPostgres,
+  SwapPushDaysPostgres,
   SwapsPostgres,
   findOrCreateAccount,
   migrate,
@@ -211,6 +212,7 @@ async function tick(at: Date, channel: Pushes, ids: readonly string[]): Promise<
     reminders: new RemindersPostgres(owner),
     channels: new ChannelsPostgres(owner),
     channel,
+    pushDays: new SwapPushDaysPostgres(owner),
   });
   for (const userId of await new SwapNoticeRosterPostgres(owner).due(at)) {
     if (!ids.includes(userId)) continue;
@@ -357,5 +359,85 @@ describe("US-SOZ-12 a held request is sent later, once the giver can receive pus
     await pauseSwap(p.requester, UNTIL_FAR);
     await tick(now(), channel, [p.giver, p.requester]);
     expect(channel.sent.map((s) => s.userId)).toEqual([p.giver]);
+  });
+});
+
+// US-SOZ-12 (the daily cap, issue 3015): a requester is pushed at most once per giver's local day. A later request of the
+// same requester that day is settled in the app, also after a withdraw and a new request; another requester still pushes;
+// the next local day pushes again. The cap is kept by the api composition (`pushDays` over the real adapter).
+describe("US-SOZ-12 the daily cap: one swap push per requester and giver day", () => {
+  const withdraw = async (requester: string, swapId: string): Promise<string> =>
+    (
+      await new SwapsPostgres(owner).answer(requester, swapId, {
+        action: "withdraw",
+        reason: null,
+        proposal: null,
+      })
+    ).outcome;
+
+  it("US-SOZ-12 a requester pushed today is settled in the app again after a withdraw and a new request for the same offer", async () => {
+    const p = await pair();
+    const o = await offer(p, "Erneut", "cutting");
+    const channel = new Pushes();
+    const first = await request(p, o, ago(60_000));
+    await tick(now(), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(1);
+    expect(await noticeOf(p.giver, first)).toBe("delivered");
+
+    expect(await withdraw(p.requester, first)).toBe("ok");
+    const second = await request(p, o, ago(60_000));
+    await tick(now(), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(1);
+    expect(await noticeOf(p.giver, second)).toBe("in_app");
+  });
+
+  it("US-SOZ-12 a requester pushed today is settled in the app again after a withdraw and a new request for another offer", async () => {
+    const p = await pair();
+    const first = await openRequest(p, "Erste", "plant");
+    const channel = new Pushes();
+    await tick(now(), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(1);
+
+    expect(await withdraw(p.requester, first)).toBe("ok");
+    const other = await openRequest(p, "Zweite", "offshoot");
+    await tick(now(), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(1);
+    expect(await noticeOf(p.giver, other)).toBe("in_app");
+  });
+
+  it("US-SOZ-12 a requester pushed today does not push again, but another requester of the same day still does", async () => {
+    const p = await pair();
+    const ben = await account("Ben");
+    await befriend(p.giver, ben);
+    const channel = new Pushes();
+    await openRequest(p, "Anna eins", "plant");
+    await tick(now(), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(1);
+
+    const again = await openRequest(p, "Anna zwei", "plant");
+    const benSwap = await request(
+      { giver: p.giver, requester: ben },
+      await offer(p, "Ben", "offshoot"),
+      ago(60_000),
+    );
+    await tick(now(), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(2);
+    expect(channel.sent[1]?.message.body).toMatch(/^Ben möchte deinen Ableger/);
+    expect(await noticeOf(p.giver, benSwap)).toBe("delivered");
+    expect(await noticeOf(p.giver, again)).toBe("in_app");
+  });
+
+  it("US-SOZ-12 the next local day of the giver pushes again to a requester pushed the day before", async () => {
+    const p = await pair();
+    const channel = new Pushes();
+    await openRequest(p, "Morgen eins", "cutting");
+    await tick(now(), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(1);
+
+    const later = await openRequest(p, "Morgen zwei", "cutting");
+    // 36 h is always a later local calendar day of the giver (a day has 23 to 25 h), so the cap starts afresh.
+    await tick(new Date(Date.now() + 36 * 3_600_000), channel, [p.giver]);
+    expect(channel.sent).toHaveLength(2);
+    expect(await noticeOf(p.giver, later)).toBe("delivered");
   });
 });

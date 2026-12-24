@@ -159,4 +159,16 @@ describe("US-SOZ-12 the adapters: the roster, the due requests and the outcome",
     expect(await noticeOf(p.giver, swapId)).toBe("delivered");
     expect((await notices.due(p.giver, now())).map((d) => d.swapId)).not.toContain(swapId);
   });
+
+  it("US-SOZ-12 the app role cannot run the worker's roster of due notices, the owner role can (the cap is set by the worker)", async () => {
+    const p = await pair();
+    await openRequest(p, "Nur Worker");
+    await expect(
+      withAccount(pool, p.giver, (c) => c.query("select * from swap_notices_due(now())")),
+    ).rejects.toThrow();
+    await expect(
+      withAccount(pool, p.giver, (c) => c.query("select * from swap_counter_notices_due(now())")),
+    ).rejects.toThrow();
+    expect(await roster.due(now())).toContain(p.giver);
+  });
 });

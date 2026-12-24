@@ -132,7 +132,7 @@ describe("US-BES-10 approve operation checks readiness (P-03)", () => {
       id: p.caseId,
       status: "reviewed",
     });
-    expect(r.ok && r.value).toMatchObject({ status: "reviewed", reviewedBy: "reviewer" });
+    expect(r.ok && r.value).toMatchObject({ status: "reviewed" });
   });
 
   it("US-BES-10 rejecting needs no readiness (an incomplete proposal can be rejected with a reason)", async () => {

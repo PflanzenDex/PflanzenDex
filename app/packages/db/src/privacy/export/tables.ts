@@ -27,15 +27,21 @@ export const NOT_EXPORTED: Record<string, string> = {
   deletion_log: "Anonymous record of finished deletions (no account), kept for the operator",
   friend_code:
     "Single-use friend codes (hash only, closed to the application role); the friendship is exported",
+  swap_notice_push:
+    "Day of the last swap push per requester, kept for the daily cap (US-SOZ-12); it names another account, which must not leave (P-05), and has no content of its own",
 };
 
 /**
  * Columns that are credentials or access tokens, or that name another person, never exported even though the row is
- * (P-05). `decided_by` is the operator who took a decision (US-BES-10); the creator reads the row by the tenant rule.
+ * (P-05). `decided_by` is the operator who took a decision (US-BES-10) or the reviewer who decided a correction
+ * (US-BES-16); `reviewed_by` and `reviewer_id` name the reviewer who decided a catalog case (US-ACC-04, issue 2914).
+ * The creator reads the rows by the tenant rule.
  */
 export const SECRET_COLUMNS: Record<string, readonly string[]> = {
   delivery_channel: ["endpoint", "p256dh", "auth"],
   review_decision: ["decided_by"],
+  review_case: ["reviewed_by", "reviewer_id"],
+  catalog_correction: ["decided_by"],
 };
 
 /** Columns that hold the name of a stored photo, as `<account id>/<name>` in the object store (US-WAC-06). */

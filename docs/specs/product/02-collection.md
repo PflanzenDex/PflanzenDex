@@ -184,6 +184,7 @@ Acceptance criteria:
 - Given approved species that share a Latin name, when I open the review list, then they are shown read-only and the list says they cannot be merged yet (merge of two approved species: US-BES-10, issue 1583); nothing changes silently (P-10).
 - After approval the species is available to everyone, counts for the creator in the Pokédex (US-POK-06) and triggers the taxonomy build (US-POK-03).
 - The creator learns the result as a hint in the app. The operator sees the number and age of open proposals; working through them is a weekly routine (US-DEV-03).
+- Given a proposal of mine that a reviewer has decided, when I read its case or export my data, then I see the decision and its reason, but never who decided (the decider is kept apart from the case and is not shown to the creator, P-05; US-ACC-04; issue 2914).
 
 **The review case as one page** (owner decision 2026-12-14; Q-159 and Q-163 of 2026-11-14; issues 2044, 2078, 2045):
 

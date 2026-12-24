@@ -94,6 +94,34 @@ describe("US-KI-09 inbox of AI drafts", () => {
     expect(list.textContent).toContain("Gießen");
   });
 
+  it("US-KI-14 names the day a watering draft logs: 'Gießen: <date>' in German dates, the calendar date not shifted", async () => {
+    fakeServer([
+      row({
+        id: "w2",
+        type: "record_watering",
+        content: { specimenIds: ["s1"], timeZone: "Europe/Berlin", date: "2026-01-01" },
+      }),
+    ]);
+    show();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("Gießen: 01.01.2026");
+    expect(screen.getByRole("button", { name: "Gießen: 01.01.2026 übernehmen" })).toBeTruthy();
+  });
+
+  it("US-KI-14 an open watering draft from before the date existed stays 'Gießen' (no day invented)", async () => {
+    fakeServer([
+      row({
+        id: "w3",
+        type: "record_watering",
+        content: { specimenIds: ["s1"], timeZone: "Europe/Berlin" },
+      }),
+    ]);
+    show();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("Gießen");
+    expect(list.textContent).not.toContain("Gießen:");
+  });
+
   it("US-KI-09 adopts and discards only open drafts, by the keeper's action", async () => {
     const calls = fakeServer([
       row(),

@@ -261,3 +261,133 @@ describe("US-MON-05 log 'watered'", () => {
     });
   });
 });
+
+const S1 = "00000000-0000-4000-8000-000000000001";
+const S2 = "00000000-0000-4000-8000-000000000002";
+// The setup's clock is 2026-10-10 23:30 UTC: 11 October in Berlin, still 10 October in UTC and in Los Angeles is 16:30.
+describe("US-KI-14 US-MON-05 the day of a drafted watering (monitoring.water with date)", () => {
+  it("US-KI-14 an earlier day given by the draft is logged on that day, not on the day of the confirmation", async () => {
+    const { op, watering } = setup();
+    const r = await execute(
+      op,
+      { idempotency },
+      call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date: "2026-10-08" }),
+    );
+    expect(r).toMatchObject({ ok: true, value: { date: "2026-10-08", created: 1 } });
+    expect(await watering.lastWatered("anna", [S1])).toEqual(new Map([[S1, "2026-10-08"]]));
+  });
+
+  it("US-KI-14 a date null or missing is today, as before the draft date existed", async () => {
+    const { op, watering } = setup();
+    expect(
+      await execute(
+        op,
+        { idempotency },
+        call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date: null }),
+      ),
+    ).toMatchObject({ ok: true, value: { date: "2026-10-11" } });
+    expect(
+      await execute(
+        op,
+        { idempotency },
+        call("anna", { specimenIds: [S2], timeZone: "Europe/Berlin" }),
+      ),
+    ).toMatchObject({ ok: true, value: { date: "2026-10-11" } });
+    expect(watering.entries.size).toBe(2);
+  });
+
+  it("US-KI-14 a date after today in the keeper's zone is refused as input.invalid on the field date; nothing is written", async () => {
+    const { op, watering } = setup();
+    const r = await execute(
+      op,
+      { idempotency },
+      call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date: "2026-10-12" }),
+    );
+    expect(r).toMatchObject({
+      ok: false,
+      error: { code: "input.invalid", details: [{ field: "date", code: "input.invalid" }] },
+    });
+    expect(watering.entries.size).toBe(0);
+  });
+
+  it("US-KI-14 'today' is the date in the given zone: 11 October is refused in UTC (10 October there) and accepted in Berlin", async () => {
+    const { op } = setup();
+    expect(
+      await execute(
+        op,
+        { idempotency },
+        call("anna", { specimenIds: [S1], timeZone: "UTC", date: "2026-10-11" }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(
+      await execute(
+        op,
+        { idempotency },
+        call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date: "2026-10-11" }),
+      ),
+    ).toMatchObject({ ok: true, value: { date: "2026-10-11" } });
+  });
+
+  it("US-KI-14 a date that does not exist in the calendar (31 February) or is before 1900 is refused as input.invalid", async () => {
+    const { op, watering } = setup();
+    for (const date of ["2026-02-31", "1899-12-31"])
+      expect(
+        await execute(
+          op,
+          { idempotency },
+          call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date }),
+        ),
+      ).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(watering.entries.size).toBe(0);
+  });
+
+  it("US-KI-14 the same day already logged: the confirmation succeeds and writes no second entry", async () => {
+    const { op, watering } = setup();
+    watering.entries.add(`anna|${S1}|2026-10-08`);
+    const r = await execute(
+      op,
+      { idempotency },
+      call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date: "2026-10-08" }),
+    );
+    expect(r).toMatchObject({ ok: true, value: { date: "2026-10-08", created: 0 } });
+    expect(watering.entries.size).toBe(1);
+  });
+
+  it("US-KI-14 a watering logged on a later day stays the last one: the older draft day is added, lastWatered does not move back", async () => {
+    const { op, watering } = setup();
+    watering.entries.add(`anna|${S1}|2026-10-10`);
+    const r = await execute(
+      op,
+      { idempotency },
+      call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date: "2026-10-08" }),
+    );
+    expect(r).toMatchObject({ ok: true, value: { created: 1 } });
+    expect(watering.entries.size).toBe(2);
+    expect(await watering.lastWatered("anna", [S1])).toEqual(new Map([[S1, "2026-10-10"]]));
+  });
+
+  it("US-KI-14 a draft's day is logged as it is stored: the confirmation on a later day does not recompute it", async () => {
+    const { watering } = setup();
+    // The same draft confirmed on 11 October (Berlin) logs 8 October, the day it was sent, not the day of the click.
+    const later = monitoringWater({
+      specimens: { list: async () => [{ id: S1, status: "plant" } as SpecimenRow] },
+      watering,
+      clock: () => new Date("2026-10-11T09:00:00Z"),
+    });
+    const r = await execute(
+      later,
+      { idempotency },
+      call("anna", { specimenIds: [S1], timeZone: "Europe/Berlin", date: "2026-10-08" }),
+    );
+    expect(r).toMatchObject({ ok: true, value: { date: "2026-10-08", created: 1 } });
+    expect(await watering.lastWatered("anna", [S1])).toEqual(new Map([[S1, "2026-10-08"]]));
+  });
+
+  it("US-KI-14 a draft made before the date existed (no date in its content) is still adoptable and logs today", async () => {
+    const { op, watering } = setup();
+    const old = { specimenIds: [S1], timeZone: "Europe/Berlin" };
+    const r = await execute(op, { idempotency }, call("anna", old));
+    expect(r).toMatchObject({ ok: true, value: { date: "2026-10-11", created: 1 } });
+    expect(await watering.lastWatered("anna", [S1])).toEqual(new Map([[S1, "2026-10-11"]]));
+  });
+});

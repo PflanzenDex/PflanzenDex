@@ -60,6 +60,7 @@ export type {
   SwapNoticeStore,
   SwapOfferType,
 } from "./swap/swap-notice";
+export type { SwapPushDays } from "./swap/swap-notice-cap";
 export { fertilizingOf, monitoringFertilize } from "./fertilizing/fertilizing";
 export type { FertilizedDependencies } from "./fertilizing/fertilizing";
 export type {

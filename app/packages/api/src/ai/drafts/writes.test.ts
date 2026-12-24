@@ -499,6 +499,33 @@ describe("US-KI-14 measurements and watering through the AI client", () => {
     expect(after.body["measurements"].map((x: Json) => x["value"])).toEqual([9]);
   });
 
+  it("US-KI-14 a watering drafted on a day is logged on that day when the keeper adopts it three days later", async () => {
+    // A second collection for subD needs its own name: the species proposal of "dora" already exists.
+    const d = await collection(subD, "doris");
+    // The AI tool stamps the draft with the keeper's local day when it is sent (the request's own clock, not the app's).
+    const w = await tool(
+      subD,
+      "record_watering",
+      { specimens: [d.blue["id"]], timeZone: TZ },
+      DRAFT,
+    );
+    expect(w.body).toMatchObject({ mode: "draft" });
+    const sentOn = w.body["draft"]["content"]["date"];
+    // Adopted three days later by an app whose clock has moved on: the day stored in the draft counts, not the adoption day.
+    const later = createApp({ ...options(), clock: () => new Date(Date.now() + 3 * 86_400_000) });
+    const res = await later.request(`/ai/drafts/${w.body["draft"]["id"]}/adopt`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${web(subD)}`,
+        "content-type": "application/json",
+        "idempotency-key": randomUUID(),
+      },
+      body: "{}",
+    });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as Json)["result"]).toMatchObject({ date: sentOn, created: 1 });
+  });
+
   it("FR-KI-23 a connection of A cannot record a measurement or a watering on B's specimen by id or by name (specimen.not_found)", async () => {
     const measured = async () =>
       (await call(web(subB), "GET", `/specimens/${B.blue["id"]}/measurements`)).body[

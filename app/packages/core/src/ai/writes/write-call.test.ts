@@ -333,3 +333,87 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
     expect(await deps.drafts.list("anna", now)).toEqual([]);
   });
 });
+
+describe("US-KI-14 US-MON-05 the day of a drafted watering in core", () => {
+  it("US-KI-14 a watering draft keeps the keeper's local date on the day it was sent, also just before local midnight", async () => {
+    const { deps } = setup();
+    // 23:30 UTC on 2 November is already 3 November in Berlin: the draft names 3 November.
+    const berlin = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call(
+        { specimens: ["blau"], timeZone: "Europe/Berlin" },
+        "drafts",
+        new Date("2026-11-02T23:30:00Z"),
+      ),
+    );
+    // 06:30 UTC on 3 November is still 2 November in Los Angeles: the draft names 2 November, not the UTC date.
+    const la = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call(
+        { specimens: ["rot"], timeZone: "America/Los_Angeles" },
+        "drafts",
+        new Date("2026-11-03T06:30:00Z"),
+      ),
+    );
+    expect([berlin.ok && berlin.value.mode, la.ok && la.value.mode]).toEqual(["draft", "draft"]);
+    const drafts = await deps.drafts.list("anna", now);
+    expect(drafts.map((d) => (d.content as { date?: unknown }).date).sort()).toEqual([
+      "2026-11-02",
+      "2026-11-03",
+    ]);
+  });
+
+  it("US-KI-14 a date the client sends does not reach the watering draft: the draft names the day it was sent", async () => {
+    const { deps } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({ specimens: ["blau"], timeZone: "Europe/Berlin", date: "2026-10-01" }, "drafts"),
+    );
+    expect(r.ok && r.value.mode).toBe("draft");
+    const [draft] = await deps.drafts.list("anna", now);
+    expect(draft?.content).toEqual({
+      specimenIds: [blue.id],
+      timeZone: "Europe/Berlin",
+      date: "2026-11-02",
+    });
+  });
+
+  it("US-KI-14 a date the client sends does not reach the write with 'write' either: the operation gets today's rule", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call({ specimens: ["blau"], timeZone: "Europe/Berlin", date: "2026-10-01" }),
+    );
+    expect(r.ok && r.value.mode).toBe("written");
+    expect(calls).toEqual([{ specimenIds: [blue.id], timeZone: "Europe/Berlin" }]);
+    expect(calls[0]).not.toHaveProperty("date");
+  });
+
+  it("US-KI-14 the same specimens drafted on two different days give two drafts, the same day one", async () => {
+    const { deps } = setup();
+    const input = { specimens: ["blau", "rot"], timeZone: "Europe/Berlin" };
+    const first = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call(input, "drafts", new Date("2026-11-02T08:00:00Z")),
+    );
+    const next = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call(input, "drafts", new Date("2026-11-03T08:00:00Z")),
+    );
+    const again = await aiSpecimenWrite(
+      deps,
+      "record_watering",
+      call(input, "drafts", new Date("2026-11-03T09:00:00Z")),
+    );
+    expect(first.ok && first.value).toMatchObject({ mode: "draft", created: true });
+    expect(next.ok && next.value).toMatchObject({ mode: "draft", created: true });
+    expect(again.ok && again.value).toMatchObject({ mode: "draft", created: false });
+    expect(deps.drafts.rows).toHaveLength(2);
+  });
+});

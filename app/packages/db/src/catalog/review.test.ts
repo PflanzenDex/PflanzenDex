@@ -84,7 +84,7 @@ describe("review status: users can only propose", () => {
   it("a user creates a proposal; a second one for the same object is reported as present", async () => {
     const v = proposal();
     const r = await store.create(keeper, v);
-    expect(r).toMatchObject({ creatorId: keeper, status: "proposal", reviewedBy: null });
+    expect(r).toMatchObject({ creatorId: keeper, status: "proposal" });
     expect(await store.create(foreign, v)).toBe("present");
   });
 
@@ -126,7 +126,7 @@ describe("review status: only operators and reviewers decide", () => {
       const r = await store.create(keeper, proposal());
       const id = typeof r === "string" ? "" : r.id;
       const fresh = await store.decide(who, id, "reviewed", null);
-      expect(fresh).toMatchObject({ status: "reviewed", reviewedBy: who, creatorId: keeper });
+      expect(fresh).toMatchObject({ status: "reviewed", creatorId: keeper });
       expect(await store.find(keeper, id)).toMatchObject({ status: "reviewed" });
     },
   );
@@ -163,7 +163,7 @@ describe("review status: only operators and reviewers decide", () => {
 
   it("an operator batch is immediately `curated`; a user may not do that", async () => {
     const r = await store.create(operator, { ...proposal(), status: "curated" });
-    expect(r).toMatchObject({ status: "curated", reviewedBy: operator });
+    expect(r).toMatchObject({ status: "curated" });
   });
 });
 
@@ -208,6 +208,7 @@ describe("P-04: the operator sees no content of other accounts", () => {
       "reason",
       "reviewed_at",
       "reviewed_by",
+      "reviewer_id",
       "status",
     ]);
   });

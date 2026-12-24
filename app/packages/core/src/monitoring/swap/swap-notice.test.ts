@@ -3,6 +3,7 @@ import type { JobRow } from "../../jobs";
 import { InMemoryJobQueue } from "../../jobs/test-helpers";
 import { InMemoryChannels, InMemoryReminders, RecordingChannel } from "../test-helpers";
 import type { PushSubscription, ReminderSettings } from "../types";
+import { InMemorySwapPushDays } from "./swap-notice-cap.test-helpers";
 import {
   SWAP_NOTICE_JOB_TYPE,
   scheduleSwapNotices,
@@ -47,6 +48,7 @@ interface Stored extends Omit<DueSwapNotice, "newRequest" | "changedAt"> {
 const stored = (over: Partial<Stored> = {}): Stored => ({
   userId: anna,
   swapId: S1,
+  requesterId: "requester",
   visibleFrom: visible,
   status: "requested",
   notice: null,
@@ -83,6 +85,7 @@ class InMemoryNotices implements SwapNoticeStore {
       )
       .map((r) => ({
         swapId: r.swapId,
+        requesterId: r.requesterId,
         otherName: r.otherName,
         speciesGerman: r.speciesGerman,
         speciesLatin: r.speciesLatin,
@@ -160,7 +163,14 @@ async function setup(
   const switches = new FixedSwitches(
     new Map([[anna, over.switches ?? { timeZone: TZ, swapNotifications: true, calmMode: false }]]),
   );
-  const run = swapNoticeHandler({ notices, switches, reminders, channels, channel });
+  const run = swapNoticeHandler({
+    notices,
+    switches,
+    reminders,
+    channels,
+    channel,
+    pushDays: new InMemorySwapPushDays(),
+  });
   return { notices, reminders, channel, switches, run };
 }
 
@@ -419,7 +429,11 @@ describe("US-SOZ-12 the notice belongs to the giver's own account", () => {
     const channels = new InMemoryChannels();
     await channels.add(anna, sub);
     const channel = new RecordingChannel();
-    await swapNoticeHandler({ notices, switches, reminders, channels, channel })(job(anna), now);
+    const pushDays = new InMemorySwapPushDays();
+    await swapNoticeHandler({ notices, switches, reminders, channels, channel, pushDays })(
+      job(anna),
+      now,
+    );
     expect(channel.sent).toHaveLength(1);
   });
 });
@@ -533,6 +547,7 @@ describe("US-SOZ-10 a change of the counter-offer is notified once per change", 
 describe("US-SOZ-10 the text of a changed counter-offer", () => {
   const change = (over: Partial<DueSwapNotice> = {}): DueSwapNotice => ({
     swapId: S1,
+    requesterId: "requester",
     otherName: "Anna",
     speciesGerman: "Monstera",
     speciesLatin: "Monstera deliciosa",
