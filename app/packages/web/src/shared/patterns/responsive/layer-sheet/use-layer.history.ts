@@ -81,11 +81,11 @@ export function stepsBack(state: unknown): number {
 }
 
 /**
- * The address parts that a layer owns (issue 2147): the tab of a layer, the part of a tab, the list a tab shows and the pages
- * of the lists in the tabs, with the old page numbers of the pages (`OLD_PARTS`). The list a layer closes to drops them
- * with `sheet` (`dropLayerParts`), so the next layer does not open on the tab or the page of the last one. The parts of the
- * list behind the layer stay (`from`, `view`, filters). `lfrom` is not here: screen lists use it too, such as the reminders
- * and the AI sections of the account area.
+ * The address parts that a layer owns (issue 2147): the tab of a layer, the part of a tab, the list a tab shows and the start
+ * value of a form. The list a layer closes to drops them with `sheet` (`dropLayerParts`), so the next layer does not open
+ * on the tab of the last one. Lists hold no position in the address (SG-NAV-02): the parts that name one (`vfrom`,
+ * `lfrom` … and the old page numbers, `OLD_PARTS`) come only from old links, and they leave with the layer too (`lfrom` and
+ * `lpage`: issue 2334). The parts of the list behind the layer stay (`from`, `view`, filters).
  */
 export const LAYER_PARTS = [
   "tab", // the tab of the plant layer (`PLANT_TAB_PARAM`)
@@ -99,6 +99,8 @@ export const LAYER_PARTS = [
   "offen", // its old page number
   "efrom", // the done treatments list of the care part of a plant
   "erledigt", // its old page number
+  "lfrom", // the position of a list in old links
+  "lpage", // its old page number
   "rfrom", // the rules list of the reference layer, the recommendations list of the needs layer
   "rpage", // its old page number
   "wzone", // the target zone the form of a new wish starts with (`ZONE_PARAM` of the wishlist)
