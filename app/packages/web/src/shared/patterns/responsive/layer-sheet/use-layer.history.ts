@@ -101,7 +101,6 @@ export const LAYER_PARTS = [
   "erledigt", // its old page number
   "rfrom", // the rules list of the reference layer, the recommendations list of the needs layer
   "rpage", // its old page number
-  "wzone", // the target zone the form of a new wish starts with (`ZONE_PARAM` of the wishlist)
 ] as const;
 
 /**

@@ -13,30 +13,26 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-/** The row of action blocks of the restock card, the last part of the first card. */
+/** The action blocks of the restock card: the 48 px bars of its column. */
 const actionBlocks = (features?: Record<string, boolean>) => {
   const { container } = render(
     <FeaturesProvider features={features}>
       <WishlistPageSkeleton label="Lädt" />
     </FeaturesProvider>,
   );
-  const card = container.querySelector("div.rounded-card") as HTMLElement;
-  const row = card.querySelector(":scope > div > div:last-child") as HTMLElement;
-  return [...row.children].map((block) => (block.getAttribute("class") ?? "").split(/\s+/));
+  const bars = container.querySelectorAll("div.rounded-card > div > .h-12");
+  return [...bars].map((block) => (block.getAttribute("class") ?? "").split(/\s+/));
 };
 
-describe("US-WUN-02 · #3139 the loading picture of the restock card has the actions of the loaded one", () => {
-  it("US-WUN-02 #3139 its actions stand in one row at 360 px, as the loaded card's do, not one under the other", () => {
+describe("US-WUN-02 · #3139 the loading picture of the restock card has the action of the loaded one", () => {
+  it("US-WUN-02 #3139 SG-LIST-02 one action, 'Entdecken', at full width on a phone: the card has no add button", () => {
     const blocks = actionBlocks();
-    expect(blocks).toHaveLength(2);
-    for (const classes of blocks) expect(classes).not.toContain("w-full");
-    expect(blocks[0]).toContain("grow");
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toContain("w-full");
   });
 
-  it("US-WUN-02 #3139 with the function 'discover' off it draws the one action the loaded card has", () => {
-    const blocks = actionBlocks({ discover: false });
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0]).toContain("grow");
+  it("US-WUN-02 #3139 with the function 'discover' off it draws no action, as the loaded card has none", () => {
+    expect(actionBlocks({ discover: false })).toHaveLength(0);
   });
 });
 

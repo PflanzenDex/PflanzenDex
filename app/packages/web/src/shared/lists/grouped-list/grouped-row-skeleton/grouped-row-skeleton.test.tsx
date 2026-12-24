@@ -30,6 +30,14 @@ describe("US-QS-15 · SG-STATE-02 the loading row of a group", () => {
     expect(group.querySelector(".rounded-full")?.className).toContain("size-[16px]");
   });
 
+  it("US-QS-15 SG-SHAPE-03 · more rows stand in the one group, parted by hairlines", () => {
+    const { container } = render(<GroupedRowSkeleton rows={5} />);
+    expect(container.querySelectorAll("ul")).toHaveLength(1);
+    const rows = container.querySelectorAll("li");
+    expect(rows).toHaveLength(5);
+    for (const row of rows) expect(row.className).toContain("before:bg-border");
+  });
+
   for (const [name, Story] of Object.entries(catalog))
     it(`US-QS-15 · story ${name} renders and its play passes`, async () => {
       await Story.run();

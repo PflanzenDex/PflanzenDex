@@ -28,8 +28,6 @@ export function RegistrationSwitch(props: {
   }, [props.message, announce]);
   return (
     <SwitchRow
-      bare
-      compact
       name="invitationOnly"
       label={t("label")}
       help={t("help")}

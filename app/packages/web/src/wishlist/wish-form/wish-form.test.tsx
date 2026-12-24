@@ -127,15 +127,9 @@ describe("US-QS-32 · F-0171 the zone menu lists the zones and 'unbekannt'", () 
     expect(zoneSelect().value).toBe("");
   });
 
-  it("US-QS-32 · F-0171 the zone the Nachschub row names beats the last one", () => {
-    localStorage.setItem(ZONE_KEY, "z4");
-    renderForm({ startZoneId: "z2" });
-    expect(zoneSelect().value).toBe("z2");
-  });
-
   it("US-QS-32 · P-08 a zone that is gone is never preselected: the emptiest one takes over", () => {
     localStorage.setItem(ZONE_KEY, "gone");
-    renderForm({ startZoneId: "also-gone" });
+    renderForm();
     expect(zoneSelect().value).toBe("z3");
   });
 
@@ -152,7 +146,7 @@ describe("US-QS-32 · F-0171 the zone menu lists the zones and 'unbekannt'", () 
         { zoneId: "b", name: "Zone 3", count: 1 },
       ]),
     ).toBe("a");
-    expect(startZoneOf([], "x")).toBe("");
+    expect(startZoneOf([])).toBe("");
   });
 
   it("US-QS-32 · F-0171 a sent wish keeps its zone for the next form, and the form starts empty with that zone again", async () => {

@@ -1,4 +1,3 @@
-import { useSearchParams } from "react-router";
 import type { ZoneStock } from "@pflanzendex/core";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { ApiError } from "../../../../shared/data";
@@ -10,8 +9,6 @@ import table from "../../../wishlist.de.json";
 const t = texts(table);
 
 export const NEW_WISH_LAYER = "new-wish";
-/** The zone the form of a new wish starts with: the restock row names the emptiest one (`?sheet=new-wish&wzone=<id>`, Q-110). */
-export const ZONE_PARAM = "wzone";
 
 type Token = () => Promise<string | undefined>;
 
@@ -23,8 +20,6 @@ function NewWishLayer(props: {
   onSend: (input: WishInput) => Promise<boolean>;
 }) {
   const { closeLayer } = useLayer(NEW_WISH_LAYER);
-  const [params] = useSearchParams();
-  const named = params.get(ZONE_PARAM);
   return (
     <LayerSheet id={NEW_WISH_LAYER} title={t("layers.newWish")}>
       <WishForm
@@ -33,7 +28,6 @@ function NewWishLayer(props: {
         running={props.running}
         message={null}
         error={props.error}
-        {...(named ? { startZoneId: named } : {})}
         onSend={async (input) => {
           const saved = await props.onSend(input);
           // The saved wish is announced on the screen behind; a refusal keeps the layer open at its field (P-10).

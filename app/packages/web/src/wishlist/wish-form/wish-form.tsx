@@ -31,13 +31,11 @@ export function WishForm(props: {
   running: boolean;
   message: string | null;
   error: ApiError | null;
-  /** The zone the restock row names: the form starts with it (Q-110). */
-  startZoneId?: string;
   /** Resolves true when the wish was saved, so the form can be emptied. */
   onSend: (input: WishInput) => Promise<boolean>;
 }) {
   const formId = useId();
-  const [startZone] = useState(() => startZoneOf(props.zones, props.startZoneId));
+  const [startZone] = useState(() => startZoneOf(props.zones));
   // A saved wish empties the form and starts the pick again: the field groups mount anew for each saved wish.
   const [saved, setSaved] = useState(0);
   const start: WishFields = { ...EMPTY_FIELDS, targetZoneId: startZone };

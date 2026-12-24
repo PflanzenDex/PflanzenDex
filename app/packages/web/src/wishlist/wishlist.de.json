@@ -49,7 +49,6 @@
   "nachschub.none": "Für {zones} ist noch kein Wunsch da.",
   "nachschub.one": "Für {zones} ist nur 1 Wunsch da.",
   "nachschub.other": "Für {zones} sind nur {count} Wünsche da.",
-  "nachschub.add": "Wunsch erfassen",
   "nachschub.discover": "Entdecken",
   "nachschub.discoverLabel": "Entdecken für {zones}",
   "unknown.label.one": "Ziel-Lichtzone unbekannt · 1 Wunsch",

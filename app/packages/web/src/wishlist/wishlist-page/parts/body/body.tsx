@@ -64,7 +64,7 @@ export function Body(props: BodyProps) {
     <Stack fill>
       {counts}
       {write.message ? (
-        <p role="status" className="rounded-lg border border-border p-2">
+        <p role="status" className="rounded-lg border border-border p-3">
           {write.message}
         </p>
       ) : null}
