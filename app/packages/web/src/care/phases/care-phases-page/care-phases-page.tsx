@@ -17,7 +17,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PhasesList } from "../phases-list/phases-list";
 import { PhasesPaged } from "../phases-paged/phases-paged";
 import { loadCarePhases } from "../../shared/api/care-phases-api";
-import { CarePhasesSkeleton } from "./care-phases-page.skeleton";
+import { CarePhasesSkeleton } from "@/shared/patterns/skeletons/collection-mode-skeletons/collection-mode-skeletons";
 import { RefusalAlert, StatusNote } from "../../shared/notices/notices";
 import { useBulkMove } from "./use-bulk-move";
 import { texts } from "@/shared/lib/text-rules/texts";

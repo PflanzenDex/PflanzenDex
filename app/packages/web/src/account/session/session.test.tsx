@@ -15,6 +15,8 @@ const mgr = vi.hoisted(() => {
     signinRedirect: vi.fn(async () => undefined),
     signinSilent: vi.fn<() => Promise<unknown>>(async () => undefined),
     signoutRedirect: vi.fn(async () => undefined),
+    // The sign-in loads the service's metadata before it leaves the page (sign-in-history.ts, issue 3215).
+    metadataService: { getMetadata: vi.fn(async () => ({})) },
   };
 });
 vi.mock("oidc-client-ts", () => ({
@@ -33,6 +35,7 @@ vi.mock("oidc-client-ts", () => ({
     signinRedirect = mgr.signinRedirect;
     signinSilent = mgr.signinSilent;
     signoutRedirect = mgr.signoutRedirect;
+    metadataService = mgr.metadataService;
   },
 }));
 
@@ -43,6 +46,7 @@ import {
   keptFriendCode,
 } from "@/shared/platform/browser/friend-link";
 import { useSession } from "./session";
+import { SIGN_IN_ENTRY_KEY } from "../api/sign-in-history";
 
 const account = {
   id: "1",
@@ -330,6 +334,7 @@ describe("US-ACC-01 session", () => {
       expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
         redirect_uri: `${window.location.origin}/`,
         state: "/",
+        redirectMethod: "replace",
       }),
     );
     expect(window.sessionStorage.getItem("pflanzendex.signed_out")).toBeNull();
@@ -673,6 +678,7 @@ describe("US-ACC-01 session", () => {
         prompt: "none",
         redirect_uri: `${window.location.origin}/`,
         state: "/",
+        redirectMethod: "replace",
       }),
     );
     expect(result.current.state).toEqual({ kind: "loading" });
@@ -1235,6 +1241,7 @@ describe("US-ACC-01 first load when the sign-in service or its library fails", (
       prompt: "none",
       redirect_uri: `${window.location.origin}/`,
       state: "/",
+      redirectMethod: "replace",
     });
     expect(window.sessionStorage.getItem(SILENT_TRIED)).toBe("1");
   });
@@ -1264,6 +1271,7 @@ describe("US-ACC-01 first load when the sign-in service or its library fails", (
       expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
         redirect_uri: `${window.location.origin}/`,
         state: "/",
+        redirectMethod: "replace",
       }),
     );
     await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
@@ -1454,6 +1462,7 @@ describe("US-BES-17 the sign-in returns to the address that asked for it (#1619)
         prompt: "none",
         redirect_uri: `${window.location.origin}/label/abc`,
         state: "/label/abc",
+        redirectMethod: "replace",
       }),
     );
   });
@@ -1478,6 +1487,7 @@ describe("US-BES-17 the sign-in returns to the address that asked for it (#1619)
       expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
         redirect_uri: `${window.location.origin}/label/abc`,
         state: "/label/abc",
+        redirectMethod: "replace",
       }),
     );
   });
@@ -1522,6 +1532,7 @@ describe("US-BES-17 the sign-in returns with the query of the address (#1639)", 
         prompt: "none",
         redirect_uri: `${origin}/collection`,
         state: "/collection?view=plants",
+        redirectMethod: "replace",
       }),
     );
   });
@@ -1536,6 +1547,7 @@ describe("US-BES-17 the sign-in returns with the query of the address (#1639)", 
         prompt: "none",
         redirect_uri: `${origin}/today`,
         state: "/today?sheet=hints&x=1",
+        redirectMethod: "replace",
       }),
     );
   });
@@ -1578,6 +1590,7 @@ describe("US-BES-17 the sign-in returns with the query of the address (#1639)", 
       expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
         redirect_uri: `${origin}/collection`,
         state: "/collection?view=plants",
+        redirectMethod: "replace",
       }),
     );
   });
@@ -1595,6 +1608,7 @@ describe("US-BES-17 the sign-in returns with the query of the address (#1639)", 
       expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
         redirect_uri: `${origin}/collection`,
         state: "/collection?view=plants",
+        redirectMethod: "replace",
       }),
     );
   });
@@ -1733,5 +1747,73 @@ describe("US-QS-07 · the session records the account the tab loaded (P-04)", ()
     } finally {
       data.tabAccount.sub = undefined;
     }
+  });
+});
+
+// US-ACC-01, issue 3215: a page that comes back from the back/forward cache shows what it showed when it left. Back from the
+// sign-in service may bring back the welcome page while a sign-in is kept on this device; that page loads again.
+describe("US-ACC-01 a page restored from the back/forward cache (issue 3215)", () => {
+  const restore = (persisted: boolean) => {
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+    });
+  };
+  const keptUntil = (secondsFromNow: number) =>
+    window.localStorage.setItem(
+      KEEPER_KEY,
+      JSON.stringify({ ...keeper, expires_at: Math.floor(Date.now() / 1000) + secondsFromNow }),
+    );
+
+  it("US-ACC-01 the welcome page loads again when a kept sign-in is stored and the page comes back from the cache", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValueOnce(null).mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
+    restore(true);
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    expect(mgr.signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it("US-ACC-01 the loading picture of a return loads again when a kept sign-in is stored and the page comes back from the cache", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockReturnValueOnce(new Promise(() => undefined)).mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(mgr.getUser).toHaveBeenCalled());
+    expect(result.current.state).toEqual({ kind: "loading" });
+    restore(true);
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+  });
+
+  it("US-ACC-01 the loading picture stays when a page comes back from the cache and no sign-in is kept", async () => {
+    mgr.getUser.mockReturnValueOnce(new Promise(() => undefined));
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(mgr.getUser).toHaveBeenCalled());
+    const calls = mgr.getUser.mock.calls.length;
+    restore(true);
+    expect(mgr.getUser.mock.calls.length).toBe(calls);
+    expect(result.current.state).toEqual({ kind: "loading" });
+  });
+
+  it("US-ACC-01 a restored page forgets the count that a sign-in left, and a page that is not restored keeps it", async () => {
+    mgr.getUser.mockResolvedValue(null);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    restore(false);
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBe("3");
+    restore(true);
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+    expect(result.current.state).toEqual({ kind: "signedOut" });
+  });
+
+  it("US-ACC-01 a signed-in page stays as it is when it comes back from the cache", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    const loads = mgr.getUser.mock.calls.length;
+    restore(true);
+    expect(mgr.getUser.mock.calls.length).toBe(loads);
+    expect(result.current.state.kind).toBe("signedIn");
   });
 });

@@ -5,7 +5,7 @@ import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "./collection-page.de.json";
-import { CollectionPageSkeleton } from "./collection-page.skeleton";
+import { CollectionPageSkeleton } from "@/shared/patterns/skeletons/collection-mode-skeletons/collection-mode-skeletons";
 import { PageFrame, Plain } from "../specimens/cards/parts/parts";
 import type { Props } from "./collection-props";
 import { COLLECTION_KEY, useCollection, useHostReport } from "../specimens/hooks/use-collection";
