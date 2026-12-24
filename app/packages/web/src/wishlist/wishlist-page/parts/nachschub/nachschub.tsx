@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { Link } from "react-router";
 import type { Replenishment, ReplenishZone } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
@@ -9,6 +9,7 @@ import table from "../../../wishlist.de.json";
 import { NEW_WISH_LAYER, ZONE_PARAM } from "../../layers/wishlist-layers/wishlist-layers";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { rememberRestock } from "./restock-memory";
 
 const t = texts(table);
 
@@ -48,7 +49,8 @@ function lineOf(open: number, zones: readonly ReplenishZone[]): string {
  * for the first warned zone that has an undecided catalog species (`discoverZone`, US-ENT-07), which is not always the
  * emptiest zone. "Entdecken" goes while the function "discover" is switched off (US-ONB-09, P-12). Without a shortage the
  * row does not exist (P-09). The actions share one row where their labels fit (SG-BTN-08) and grow into it, so the card is as
- * tall with one action as with two, as its loading picture draws it (issue 3139).
+ * tall with one action as with two, as its loading picture draws it (issue 3139). It keeps its lines on the device, so
+ * that picture has as many lines the next time.
  */
 export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   const heading = useId();
@@ -56,6 +58,9 @@ export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   const discover = useFeature("discover");
   const discoverZone = discover ? replenishment.discoverZone : null;
   const groups = groupsOf(replenishment.zones);
+  const lines = groups.map((g) => ({ open: g.open, text: lineOf(g.open, g.zones) }));
+  // After every render, so an empty list is kept too: the next loading picture then draws no card.
+  useEffect(() => rememberRestock(lines.map((line) => line.text)));
   const first = groups[0]?.zones[0];
   if (!first) return null;
   return (
@@ -67,9 +72,9 @@ export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
         <h2 id={heading} className="m-0 text-base font-semibold">
           {t("nachschub.label")}
         </h2>
-        {groups.map((g) => (
-          <p key={g.open} className="m-0">
-            {lineOf(g.open, g.zones)}
+        {lines.map((line) => (
+          <p key={line.open} className="m-0">
+            {line.text}
           </p>
         ))}
         <ControlRow>

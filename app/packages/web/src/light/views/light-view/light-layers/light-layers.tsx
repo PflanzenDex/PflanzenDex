@@ -1,7 +1,7 @@
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { MoreHelp } from "@/shared/ui/more-help";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LightOverviewView } from "../../light-overview-view/light-overview-view";
@@ -71,10 +71,30 @@ function HintRow({ hint, name }: { hint: Hint; name: string | undefined }) {
 }
 
 /**
+ * Without a hint there is no hints layer, never a sheet with its title alone (US-QS-32, SG-STATE-01, issue 1963): its address
+ * leads to the page. The `sheet` leaves the address, else the frame answers that this view does not exist, also to a keeper
+ * who goes back after solving the last hint.
+ */
+function NoHints() {
+  const { open, closeLayer } = useLayer(HINTS);
+  const left = useRef(false);
+  useEffect(() => {
+    // Once for each visit of the address: a second run of the effect (StrictMode) must not go back a second step.
+    if (!open) left.current = false;
+    else if (!left.current) {
+      left.current = true;
+      closeLayer();
+    }
+  }, [open, closeLayer]);
+  return null;
+}
+
+/**
  * Hints (US-BES-08): one neutral row per hint, "Gästezimmer: Lichtzone fehlt", with a chevron that opens the form of that
  * location, so every hint says what to do next (P-09, P-10, issue 1954). No second text and no amber box.
  */
 export function HintsLayer({ data }: { data: LightData }) {
+  if (data.hints.length === 0) return <NoHints />;
   return (
     <LayerSheet id={HINTS} title={t("layers.hints")}>
       <GroupedList>

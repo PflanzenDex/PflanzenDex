@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import type { Candidate, CandidateList } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -14,6 +14,7 @@ import table from "../../../wishlist.de.json";
 import { WishRow } from "../../rows/wish-row/wish-row";
 import { NEW_WISH_LAYER } from "../../layers/wishlist-layers/wishlist-layers";
 import { Nachschub } from "../nachschub/nachschub";
+import { rememberRestock } from "../nachschub/restock-memory";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
@@ -112,7 +113,12 @@ export function Candidates(props: {
   const { list, held } = props;
   const { openLayer } = useLayer(NEW_WISH_LAYER);
   const all = placeHeld(list.candidates, held, (c) => c.id);
-  if (all.length === 0)
+  // Without a wish there is no restock card, so the next loading picture draws none (issue 3139).
+  const none = all.length === 0;
+  useEffect(() => {
+    if (none) rememberRestock([]);
+  }, [none]);
+  if (none)
     return (
       <EmptyState
         title={t("empty.title")}

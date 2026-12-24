@@ -8,6 +8,7 @@ import { plain } from "@/shared/testing/plain-text";
 import { releaseSheetExits } from "@/shared/testing/sheet-exit";
 import { isFilled } from "@/shared/ui/button.roles";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { RESTOCK_KEY } from "./parts/nachschub/restock-memory";
 import { WishlistPage } from "./wishlist-page";
 import {
   boughtOr,
@@ -170,6 +171,14 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
     // No count line, and the host is told that the list has loaded: it gives back the empty line it reserved (issue 1910).
     expect(onCaption).not.toHaveBeenCalledWith(expect.any(String));
     expect(onSettled).toHaveBeenCalled();
+  });
+
+  it("US-WUN-02 #3139 without a wish there is no restock card, so the next loading picture draws none", async () => {
+    localStorage.setItem(RESTOCK_KEY, '["Für Zone 4 ist nur 1 Wunsch da."]');
+    empty();
+    view(page());
+    await screen.findByRole("heading", { name: "Noch keine Wünsche" });
+    await waitFor(() => expect(localStorage.getItem(RESTOCK_KEY)).toBe("[]"));
   });
 
   it("US-QS-32 · F-0165 · P-09 the one action opens the form of a new wish", async () => {
