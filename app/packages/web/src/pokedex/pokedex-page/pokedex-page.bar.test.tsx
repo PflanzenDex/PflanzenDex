@@ -27,7 +27,9 @@ describe("US-QS-32 · SG-HEAD-01 the species page on its own puts its title into
             ? { ownership: { caught: [], unidentified: [] } }
             : path === "/pokedex/tree"
               ? { tree: null }
-              : { cards: [] };
+              : path === "/pokedex/seen"
+                ? { seen: null }
+                : { cards: [] };
         return new Response(JSON.stringify(body), { status: 200 });
       }),
     );

@@ -354,6 +354,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     // The first input pushes the guard entry, as in the Back tests above.
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     // Both Backs land before the form has handled the first one: they are batched into one render (US-QS-15).
     act(() => {
       route.navigate?.(-1);
@@ -382,6 +383,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     // The first input pushes the guard entry, as in the Back tests above.
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     act(() => {
       route.navigate?.(-1);
       route.navigate?.(-1);
@@ -448,6 +450,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await screen.findByRole("heading", { name: "Messen" }, { timeout: 5_000 });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     // The two quick Backs land on the list; the form is held and put back with its guard entry, which stays pending.
     hold.on = true;
     act(() => {
