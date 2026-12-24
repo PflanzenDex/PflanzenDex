@@ -35,7 +35,7 @@ function Rows(props: { overview: OperatorOverview; api: string; token: Token; ac
   const o = props.overview;
   const { actions } = props;
   return (
-    <div className="flex min-w-0 max-w-xl flex-1 flex-col">
+    <div className="flex min-w-0 flex-1 flex-col">
       <OperatorLinkRow
         to={sectionPath("zahlen")}
         title={ui("row.numbers.title")}
@@ -95,7 +95,7 @@ export function OperatorPage(props: { api: string; token: Token }) {
   const back = useAccountBack();
   const load = useCallback((t: string) => loadOverview(api, t), [api]);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <LayerHost className="min-h-0 flex-1">
       <FullView headingId="operator-title" title={ui("title")} back={back}>
         <LoadFrame
           queryKey={[...OPERATOR_KEY, "overview"]}
@@ -105,13 +105,13 @@ export function OperatorPage(props: { api: string; token: Token }) {
           loadingFallback={<OperatorPageSkeleton label={ui("operator.loading")} />}
         >
           {(overview: OperatorOverview) => (
-            <LayerHost>
+            <>
               <Rows overview={overview} api={api} token={token} actions={actions} />
               <CodesSheet api={api} token={token} actions={actions} undo={undo} />
-            </LayerHost>
+            </>
           )}
         </LoadFrame>
       </FullView>
-    </div>
+    </LayerHost>
   );
 }

@@ -65,6 +65,8 @@ type ServerOptions = {
   refuseDelete?: { status: number; code: string };
   /** The equipment wishes of the account; an empty account has none. */
   wishes?: unknown;
+  /** Why an empty need is unknown, as the API reports it; by default only the account without a device has a reason. */
+  missingBasis?: "device" | "zone" | "lamp" | null;
 };
 
 const zoneLamp = (r: Row) => ({ id: r.id, name: r.name, status: r.status });
@@ -100,7 +102,15 @@ function readRoutes(rows: readonly Row[], path: string, options: ServerOptions):
   if (path === "/equipment/zones" || path === "/equipment/lamps") return lightViews(rows, path);
   const fixed: Record<string, unknown> = {
     "/equipment/sensors": { sensors: [], specimens: [], locations: [] },
-    "/equipment/needs": { needs: [] },
+    "/equipment/needs": {
+      needs: [],
+      missingBasis:
+        options.missingBasis !== undefined
+          ? options.missingBasis
+          : rows.length === 0
+            ? "device"
+            : null,
+    },
     "/equipment/recommendations": { recommendations: [] },
     "/equipment/wishes": options.wishes ?? { open: [], bought: [], discarded: [] },
     "/equipment/sharing": { shared: [] },

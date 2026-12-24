@@ -6,6 +6,7 @@ import {
   CATALOG_ADDRESS,
   COLLECTION_CARD_BASE,
   COLLECTION_DEVICE_BASE,
+  COLLECTION_DEVICES_PATH,
   COLLECTION_PLANT_BASE,
   COLLECTION_PROFILE_BASE,
   COLLECTION_WISH_BASE,
@@ -21,6 +22,7 @@ import {
 import table from "./pushed-page.de.json";
 
 export { useCardPageId, useDevicePageId, usePlantPageId, useWishPageId } from "./pushed-page.ids";
+export { useDevicesPage } from "./pushed-page.ids";
 
 const t = texts(table);
 
@@ -58,13 +60,13 @@ const BASE: Record<PageKind, Record<PageTab, string>> = {
 /**
  * The address the chevron leads to when no entry of the app lies below the page (a direct link, a reload of the first
  * entry): the place of the tab the page belongs to, as its list shows it. The `plant` kind leads to the plants of the
- * Sammlung for either tab, for the reason given at `BASE`.
+ * Sammlung for either tab, for the reason given at `BASE`; the `device` kind to the page of the list "Geräte".
  */
 const PARENT: Record<PageKind, Record<PageTab, string>> = {
   species: { collection: SPECIES_MODE_ADDRESS, discover: CATALOG_ADDRESS },
   plant: { collection: PLANTS_MODE_ADDRESS, discover: PLANTS_MODE_ADDRESS },
   wish: { collection: WISHLIST_MODE_ADDRESS, discover: WISHLIST_MODE_ADDRESS },
-  device: { collection: EQUIPMENT_MODE_ADDRESS, discover: EQUIPMENT_MODE_ADDRESS },
+  device: { collection: COLLECTION_DEVICES_PATH, discover: COLLECTION_DEVICES_PATH },
   card: { collection: SPECIES_MODE_ADDRESS, discover: SUGGESTIONS_ADDRESS },
 };
 
@@ -162,16 +164,16 @@ export function useOpenPage() {
 }
 
 /**
- * The chevron of a pushed page (SG-NAV-05, SG-NAV-08): named after the tab it belongs to ("Zurück zur Sammlung"), with
- * the target of system Back. When the app pushed the page it goes one entry back; for a direct link, or a reload with no
- * entry of the app below, it replaces the page by the place of its tab, so it never leaves the app.
+ * The chevron of a pushed page (SG-NAV-05, SG-NAV-08): named after its parent, the tab ("Zurück zur Sammlung") or, for a
+ * device, the list page ("Zurück zu Geräte", SG-HEAD-04), with the target of system Back. A pushed page goes one entry
+ * back; a direct link, or a reload with no entry of the app below, replaces it by its parent, so it never leaves the app.
  */
 export function useParentBack(
   tab: PageTab,
   kind: PageKind,
 ): { label: string; onBack: () => void; parent: string } {
   const parent = PARENT[kind][tab];
-  return { ...usePlaceBack(t(`back.${tab}`), parent), parent };
+  return { ...usePlaceBack(t(kind === "device" ? "back.devices" : `back.${tab}`), parent), parent };
 }
 
 /**
@@ -189,6 +191,9 @@ export function usePlaceBack(label: string, address: string) {
     },
   };
 }
+
+/** The chevron of the list "Geräte" (US-QS-32): one step back, or to the equipment for a direct link. */
+export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
 
 /** The chevrons of the lists of "Heute" and of the Prüfliste and Betreiber pages of "Konto" (US-QS-18, US-BES-10, US-ACC-05). */
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);

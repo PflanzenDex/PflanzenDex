@@ -35,7 +35,7 @@ function Fields(props: {
 }) {
   return (
     <>
-      <Field control={props.control} name="value" label={t("value", { unit: props.unit })}>
+      <Field control={props.control} name="value" label={t("value")} suffix={props.unit}>
         {(field) => (
           <Input
             {...field}
@@ -91,7 +91,7 @@ export function MeasureForm(props: FormProps) {
     useMeasureForm(props);
   return (
     <Form {...form}>
-      <FormRoot id={FORM_ID} aria-label={t("form")} onSubmit={submit} className="max-w-xl">
+      <FormRoot id={FORM_ID} aria-label={t("form")} onSubmit={submit}>
         {/* The bar is the top bar of the sheet that holds the form (US-QS-32, SG-SHEET-04). */}
         <Stack>
           <Fields

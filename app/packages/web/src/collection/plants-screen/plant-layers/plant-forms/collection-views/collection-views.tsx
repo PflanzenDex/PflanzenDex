@@ -49,6 +49,7 @@ function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
         name={marked.open.name}
         speciesName={marked.open.speciesName}
         marker={marked.open.marker}
+        speciesTaken={marked.speciesTaken}
         onSend={marked.send}
         onCancel={form.requestLeave}
         asking={form.asking}
@@ -152,6 +153,7 @@ function List(p: {
         onUndoArchive={(card) => void p.actions.archived.undo(card)}
         restoredHeld={p.actions.archived.restoredHeld}
         refusals={p.actions.archived.refusals}
+        markUndo={p.actions.marked.undo}
         {...handlers}
         {...(p.props.onMeasure ? { onMeasure: p.props.onMeasure } : {})}
       />

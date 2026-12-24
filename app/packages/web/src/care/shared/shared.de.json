@@ -5,7 +5,7 @@
   "growth.rosetteDiameter": "Rosettendurchmesser",
   "growth.shootLength": "Trieblänge",
   "growth.leafLength": "Blattlänge",
-  "schema.number": "Gib eine Zahl ab 0 an, zum Beispiel 12,5.",
+  "schema.number": "Gib eine Zahl ab 0 an, in Schritten von 0,5, zum Beispiel 12,5.",
   "schema.step": "Miss in Schritten von 0,5 cm, zum Beispiel 12 oder 12,5.",
   "schema.quality": "Wähle die Qualität: gesund oder vergeilt/dünn.",
   "schema.reason": "Nenne einen Grund, zum Beispiel Wollläuse.",

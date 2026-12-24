@@ -4,6 +4,7 @@ import type {
   LampLightView,
   LampMeasurement,
   Need,
+  NeedView,
   Recommendation,
   SensorView,
   SupplyLevel,
@@ -20,8 +21,6 @@ export type {
   EquipmentRow,
   EquipmentStatus,
   LampLightView,
-  LampMeasurement,
-  Need,
   Recommendation,
   SensorView,
   SupplyLevel,
@@ -48,6 +47,7 @@ export interface EquipmentData {
   readonly light: LampLightView;
   readonly sensors: SensorView;
   readonly needs: readonly Need[];
+  readonly needsBasis: NeedView["missingBasis"]; // why an empty need is unknown (P-08, issue 1911)
   /** Empty while "recommendations" is off (US-DEV-06): the route is not asked. */
   readonly recommendations: readonly Recommendation[];
   readonly wishes: EquipmentWishList;
@@ -79,7 +79,7 @@ export async function loadEquipment(
     call<ZoneEquipmentView>(fetchFn, `${api}/equipment/zones`, token),
     call<LampLightView>(fetchFn, `${api}/equipment/lamps`, token),
     call<SensorView>(fetchFn, `${api}/equipment/sensors`, token),
-    call<{ needs: Need[] }>(fetchFn, `${api}/equipment/needs`, token),
+    call<NeedView>(fetchFn, `${api}/equipment/needs`, token),
     loadEquipmentWishes(api, token, fetchFn),
     ownSharing,
     ownRecommendations,
@@ -100,6 +100,7 @@ export async function loadEquipment(
       light: light.value,
       sensors: sensors.value,
       needs: needs.value.needs,
+      needsBasis: needs.value.missingBasis,
       recommendations: recs.value.recommendations,
       wishes: wishes.value,
       sharing: sharing.value.shared,

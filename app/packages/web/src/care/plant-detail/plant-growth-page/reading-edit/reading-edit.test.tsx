@@ -230,7 +230,9 @@ describe("US-WAC-08 Bearbeiten corrects the value and the date", () => {
     const user = userEvent.setup();
     show();
     const sheet = await edit(user);
-    const value = within(sheet).getByLabelText(/Messwert/);
+    const value = within(sheet).getByLabelText("Messwert");
+    // SG-FORM-01: the unit stands as a suffix inside the field, not in the label.
+    expect(value.parentElement?.textContent).toBe("cm");
     await user.clear(value);
     await user.type(value, "12,3");
     await user.click(screen.getByRole("button", { name: "Messung sichern" }));

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -157,6 +157,34 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     expect(screen.queryByText(TITLE)).toBeNull();
     await wait(200);
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 a request that starts while another part of the page renders does not update the frame during that render", () => {
+    const errors = vi.spyOn(console, "error");
+    function Fetcher() {
+      const client = useQueryClient();
+      const started = useRef(false);
+      if (!started.current) {
+        started.current = true;
+        void client.fetchQuery({
+          queryKey: ["probe"],
+          queryFn: () => new Promise<never>(() => undefined),
+        });
+      }
+      return null;
+    }
+    // The frame subscribes to the query cache after its first commit; a part that mounts later starts its request then.
+    function Later() {
+      const [mounted, setMounted] = useState(false);
+      useEffect(() => setMounted(true), []);
+      return mounted ? <Fetcher /> : null;
+    }
+    render(page("/heute", <Later />));
+    const frameUpdates = errors.mock.calls.filter(([message]) =>
+      String(message).includes("Cannot update a component"),
+    );
+    errors.mockRestore();
+    expect(frameUpdates).toEqual([]);
   });
 
   it("US-QS-32 a new request that starts within the hold starts the hold again", async () => {

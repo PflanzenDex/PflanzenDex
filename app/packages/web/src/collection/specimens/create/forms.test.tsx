@@ -94,15 +94,22 @@ describe("US-BES-03 DS-48 invalid submission of the marker", () => {
     expect(posts).toHaveLength(0);
   });
 
-  it("US-BES-03 the marker form focuses the empty marker and links the German message", async () => {
-    const posts = fakeServer([card("e1", null)]);
+  it("US-BES-03 the marker form focuses a refused empty marker and links the German message", async () => {
+    const posts = fakeServer([card("e1", null), card("e2", "Klammer")]);
     render(page());
-    await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    await userEvent.click(await screen.findByRole("button", { name: "Kennzeichen sichern" }));
-    const marker = screen.getByLabelText("Kennzeichen");
+    await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf – Klammer"));
+    // The refusal is known once the plants of the species are read (issue 2844).
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("species=a1"))).toBe(
+        true,
+      ),
+    );
+    const marker = await screen.findByLabelText("Kennzeichen");
+    await userEvent.clear(marker);
+    await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     await waitFor(() => expect(document.activeElement).toBe(marker));
     expect(marker.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(marker)).toContain("Gib ein Kennzeichen an");
+    expect(describedText(marker)).toContain("Gib dieser Pflanze ein Kennzeichen.");
     expect(posts).toHaveLength(0);
   });
 });

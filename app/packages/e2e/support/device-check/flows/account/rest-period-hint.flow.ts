@@ -19,8 +19,9 @@ async function checkQuietFields(ctx: FlowContext, layer: Locator): Promise<void>
   ctx.check(
     boolCheck("times: the group Ruhezeit is shown", legendShown, legendShown ? "shown" : "missing"),
   );
-  const from = layer.getByLabel("Von", { exact: true });
-  const to = layer.getByLabel("Bis", { exact: true });
+  // Both may stay empty, so their labels say "(optional)" (SG-FORM-01).
+  const from = layer.getByLabel("Von (optional)", { exact: true });
+  const to = layer.getByLabel("Bis (optional)", { exact: true });
   const fields = (await from.count()) > 0 && (await to.count()) > 0;
   ctx.check(
     boolCheck(

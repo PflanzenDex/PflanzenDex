@@ -4,6 +4,7 @@ import { dateText } from "@/shared/lib/format";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { useReportFailure } from "@/shared/patterns/elements/empty-state/empty-state.report";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
@@ -103,6 +104,8 @@ export function RepotPlanSection(props: {
   anchorId?: string | undefined;
 }) {
   const { plan } = props;
+  // The failed plan keeps its own look and says so to the frame: `?sheet=new-pot` gets no notice beside it (US-QS-32).
+  useReportFailure(plan.status === "error" && plan.value === undefined);
   const loading = useHeldLoader(plan.status === "pending");
   if (loading)
     return (

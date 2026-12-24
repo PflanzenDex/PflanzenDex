@@ -54,19 +54,17 @@ function DoneList(props: { rows: readonly DoneListRow[] }) {
     <>
       {/* One plant needs no choice (F-0101); with two or more the keeper narrows the list to one of them. */}
       {plants.length > 1 && (
-        <div className="max-w-xl">
-          <Stack dense>
-            <Label htmlFor="done-plant">{ui("filter.label")}</Label>
-            <Select id="done-plant" value={plant} onChange={(e) => setPlant(e.target.value)}>
-              <option value={ALL}>{ui("filter.all")}</option>
-              {plants.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-          </Stack>
-        </div>
+        <Stack dense>
+          <Label htmlFor="done-plant">{ui("filter.label")}</Label>
+          <Select id="done-plant" value={plant} onChange={(e) => setPlant(e.target.value)}>
+            <option value={ALL}>{ui("filter.all")}</option>
+            {plants.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        </Stack>
       )}
       {shown.length === 0 ? (
         <EmptySection

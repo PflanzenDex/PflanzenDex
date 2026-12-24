@@ -2,6 +2,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { UNKNOWN_SHEET_CAP_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
 import { filledIn, isNeutral, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { openPlant, openTab } from "../../../specimens/tests/plants-test-helpers";
 import {
@@ -20,6 +21,7 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture ??= () => undefined;
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   cleanup();
 });
@@ -467,6 +469,21 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("Das Umtopfen konnte nicht geladen werden.")).toBeTruthy();
     expect(within(alert).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-NAV-09 a failed plan read at ?sheet=new-pot shows only its error, never the notice of an unknown sheet; the retry then opens the sheet", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const server = { planFails: true };
+    fakeRepotServer(server);
+    renderCollection("/collection/plant/e1?tab=pflege&sheet=new-pot", { host: true });
+    const alert = await screen.findByRole("alert");
+    await act(async () => void vi.advanceTimersByTime(UNKNOWN_SHEET_CAP_MS + 1));
+    expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
+    server.planFails = false;
+    await userEvent.click(within(alert).getByRole("button", { name: "Erneut versuchen" }), {
+      advanceTimers: vi.advanceTimersByTime,
+    });
+    expect(await screen.findByRole("dialog", { name: "Topf erfassen" })).toBeTruthy();
   });
 });
 

@@ -157,7 +157,7 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(screen.getByText("Was messen?")).toBeTruthy();
     expect(screen.getByText(/Höhe\./)).toBeTruthy();
     expect(screen.getByText(/Miss immer dasselbe Maß an derselben Stelle/)).toBeTruthy();
-    expect(screen.getByLabelText(/Messwert \(/)).toBeTruthy();
+    expect(screen.getByLabelText("Messwert")).toBeTruthy();
   });
 
   it("US-WAC-03 · US-QS-32 · F-0204 Messen reads no growth, trend or last assessment: the growth lives on the plant page, and the sheet has no second reading layer", async () => {

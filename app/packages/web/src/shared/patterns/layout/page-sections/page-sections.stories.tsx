@@ -118,6 +118,27 @@ export const Filling: Story = {
   },
 };
 
+/** A block before the page's content (`lead`): it ends one section distance, 24 px, before the content. */
+export const Lead: Story = {
+  args: {
+    lead: true,
+    children: <p className="m-0 rounded-card bg-card p-3">Hinweis des Rahmens</p>,
+  },
+  render: (args) => (
+    <div className="flex flex-col">
+      <PageSections {...args} />
+      <p data-block className="m-0 rounded-card bg-card p-3">
+        Inhalt der Seite
+      </p>
+    </div>
+  ),
+  play: ({ canvasElement }) => {
+    const notice = must(canvasElement.querySelector("p"), "the lead block");
+    const content = must(canvasElement.querySelector("[data-block]"), "the page content");
+    checkColumn([notice, content], 24, "the notice and the content");
+  },
+};
+
 /** Two panes side by side (`side`), 24 px apart and as tall as each other. */
 export const Side: Story = {
   args: {

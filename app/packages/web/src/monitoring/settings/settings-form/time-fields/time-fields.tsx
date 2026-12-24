@@ -19,6 +19,28 @@ type TimeFieldsProps = {
   };
 };
 
+/** One end of the quiet hours; both may stay empty (SG-FORM-01). */
+function QuietHour(props: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Stack dense>
+      <Label htmlFor={props.id} optional>
+        {props.label}
+      </Label>
+      <Input
+        id={props.id}
+        type="time"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+    </Stack>
+  );
+}
+
 /** Time of the daily check, quiet hours and the days of an overdue measurement. */
 export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
   return (
@@ -41,24 +63,18 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
         <FieldLegend variant="label">{ui("fields.quiet")}</FieldLegend>
         <Stack dense>
           <Columns kind="pair">
-            <Stack dense>
-              <Label htmlFor="quiet-from">{ui("fields.from")}</Label>
-              <Input
-                id="quiet-from"
-                type="time"
-                value={quiet[0]}
-                onChange={(e) => on.quiet(e.target.value, quiet[1])}
-              />
-            </Stack>
-            <Stack dense>
-              <Label htmlFor="quiet-to">{ui("fields.to")}</Label>
-              <Input
-                id="quiet-to"
-                type="time"
-                value={quiet[1]}
-                onChange={(e) => on.quiet(quiet[0], e.target.value)}
-              />
-            </Stack>
+            <QuietHour
+              id="quiet-from"
+              label={ui("fields.from")}
+              value={quiet[0]}
+              onChange={(from) => on.quiet(from, quiet[1])}
+            />
+            <QuietHour
+              id="quiet-to"
+              label={ui("fields.to")}
+              value={quiet[1]}
+              onChange={(to) => on.quiet(quiet[0], to)}
+            />
           </Columns>
           <p className="m-0 text-sm text-muted-foreground">{ui("fields.quietHint")}</p>
         </Stack>
@@ -69,6 +85,7 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
           id="measurement-days"
           inputMode="numeric"
           autoComplete="off"
+          suffix={ui("fields.daysUnit")}
           value={days}
           onChange={(e) => on.days(e.target.value)}
         />

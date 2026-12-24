@@ -17,6 +17,20 @@ function Where() {
 
 const idx = () => (window.history.state as { idx: number }).idx;
 
+/**
+ * Listens for a click at the window, after the page's handlers ran: it records whether one of them prevented the default,
+ * then prevents the default itself, because jsdom cannot load another page (it prints "navigation to another Document").
+ */
+function watchLinkClick() {
+  const seen: { prevented?: boolean } = {};
+  const stop = (event: MouseEvent) => {
+    seen.prevented = event.defaultPrevented;
+    event.preventDefault();
+  };
+  window.addEventListener("click", stop);
+  return { seen, release: () => window.removeEventListener("click", stop) };
+}
+
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
@@ -52,8 +66,14 @@ describe("US-QS-32 · SG-NAV-05 the brand link leads to Heute as the first entry
     );
     const user = userEvent.setup();
     await user.keyboard("{Control>}");
-    await user.click(screen.getByRole("link", { name: "Zu Heute" }));
+    const watch = watchLinkClick();
+    try {
+      await user.click(screen.getByRole("link", { name: "Zu Heute" }));
+    } finally {
+      watch.release();
+    }
     await user.keyboard("{/Control}");
+    expect(watch.seen.prevented).toBe(false);
     expect(screen.getByTestId("where").textContent).toBe("/collection");
     expect(screen.getByRole("link", { name: "Zu Heute" }).getAttribute("href")).toBe("/today");
   });

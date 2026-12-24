@@ -136,7 +136,7 @@ export function TreatmentForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot aria-label={ui("formLabel")} onSubmit={submit} className="max-w-xl">
+      <FormRoot aria-label={ui("formLabel")} onSubmit={submit}>
         <Stack>
           <BasicFields
             control={form.control}

@@ -83,11 +83,11 @@ export async function setSpecimenLocation(
   return r.ok ? { ok: true, value: r.value as Specimen } : r;
 }
 
-/** Gives a specimen a marker or changes it (US-BES-03). The repeat-guard key is the caller's (`options.key`, US-QS-03). */
+/** Gives a specimen a marker, changes it or empties it (`null`, US-BES-03). The repeat-guard key is the caller's (`options.key`). */
 export async function markSpecimen(
   api: string,
   token: string,
-  input: { id: string; marker: string },
+  input: { id: string; marker: string | null },
   options: WriteOptions,
 ): Promise<Response<Specimen>> {
   const r = await createWrite(api, token, options)(

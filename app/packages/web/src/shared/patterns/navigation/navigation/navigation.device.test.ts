@@ -38,9 +38,24 @@ describe("US-QS-32 · US-EQU-01 the old address of a device's layer leads to its
     );
   });
 
-  it("US-QS-32 any other address, also the blank form and the layers of the list, is left alone", () => {
+  it("US-QS-32 the old sheet of the list leads to its page, filtered when the sheet was (SG-NAV-04)", () => {
+    expect(legacyDeviceAddress("/collection", "?view=equipment&sheet=items")).toBe(
+      "/collection/devices",
+    );
+    expect(legacyDeviceAddress("/collection", "?sheet=items")).toBe("/collection/devices");
+    expect(legacyDeviceAddress("/collection", "?view=equipment&sheet=items&tab=unpriced")).toBe(
+      "/collection/devices?tab=unpriced",
+    );
+    expect(legacyDeviceAddress("/collection", "?view=equipment&sheet=items&tab=other")).toBe(
+      "/collection/devices",
+    );
+    expect(legacyDeviceAddress("/collection", "?view=plants&sheet=items")).toBeNull();
+    expect(legacyDeviceAddress("/today", "?sheet=items")).toBeNull();
+  });
+
+  it("US-QS-32 any other address, also the blank form and the other layers, is left alone", () => {
     expect(legacyDeviceAddress("/collection", "?view=equipment&sheet=new")).toBeNull();
-    expect(legacyDeviceAddress("/collection", "?view=equipment&sheet=items")).toBeNull();
+    expect(legacyDeviceAddress("/collection", "?view=equipment&sheet=costs")).toBeNull();
     expect(legacyDeviceAddress("/collection", "?view=equipment")).toBeNull();
     expect(legacyDeviceAddress("/collection", "?view=plants&sheet=item-d1")).toBeNull();
     expect(legacyDeviceAddress("/today", "?view=equipment&sheet=item-d1")).toBeNull();

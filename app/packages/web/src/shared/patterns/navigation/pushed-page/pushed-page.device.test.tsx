@@ -29,7 +29,7 @@ const at = (path: string) =>
     </MemoryRouter>,
   );
 
-describe("US-QS-32 · US-EQU-01 the page of a device is a pushed page of the Sammlung", () => {
+describe("US-QS-32 · US-EQU-01 the page of a device is a pushed page below the list 'Geräte'", () => {
   it("US-QS-32 it has one address for both tabs and a pattern with the id parameter", () => {
     expect(pushedPagePattern("collection", "device")).toBe("/collection/device/:pageId");
     expect(pushedPageAddress("collection", "device", "d 1")).toBe("/collection/device/d%201");
@@ -49,10 +49,10 @@ describe("US-QS-32 · US-EQU-01 the page of a device is a pushed page of the Sam
     expect(screen.getByRole("status", { hidden: true }).textContent).toMatch(/^\|/);
   });
 
-  it("US-QS-32 · SG-NAV-05 the chevron leads to the devices of the Sammlung", () => {
+  it("US-QS-32 · SG-NAV-05 · SG-HEAD-04 the chevron leads to the list of the devices and names it", () => {
     at("/collection/device/d1");
     expect(screen.getByRole("status", { hidden: true }).textContent).toContain(
-      "/collection?view=equipment|Zurück zur Sammlung",
+      "/collection/devices|Zurück zu Geräte",
     );
   });
 });

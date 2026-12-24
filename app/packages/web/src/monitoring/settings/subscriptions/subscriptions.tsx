@@ -28,50 +28,48 @@ function List(props: { api: string; token: Token; endpoints: readonly string[] }
   const again = useInvalidate(KEY);
   const write = useWriteAction(props.token, again);
   return (
-    <div className="max-w-xl">
-      <Stack>
-        <p className="m-0 text-sm text-muted-foreground">{ui("subscriptions.intro")}</p>
-        {props.endpoints.length === 0 ? (
-          <p className="m-0">{ui("subscriptions.none")}</p>
-        ) : (
-          <Stack as="ul" dense label={ui("subscriptions.list")}>
-            {props.endpoints.map((endpoint) => (
-              <li key={endpoint} className="rounded-lg border border-border p-3">
-                <ControlRow justify="split">
-                  <span>{ui("subscriptions.browser", { host: host(endpoint) })}</span>
-                  <Button
-                    variant="tinted"
-                    size="sm"
-                    disabled={write.running}
-                    aria-label={ui("subscriptions.removeLabel", { host: host(endpoint) })}
-                    onClick={() =>
-                      void write.run(
-                        (t, opts) => removeSubscription(props.api, t, endpoint, opts),
-                        ui("subscriptions.removed"),
-                        accountKey(`unsubscribe:${endpoint}`),
-                      )
-                    }
-                  >
-                    {ui("subscriptions.remove")}
-                  </Button>
-                </ControlRow>
-              </li>
-            ))}
-          </Stack>
-        )}
-        {write.error && (
-          <p role="alert" className="rounded-lg border border-destructive p-3">
-            {write.error.text}
-            <RefusalClose error={write.error} />
-          </p>
-        )}
-        {write.message && (
-          <p role="status" className="rounded-lg border border-border p-3">
-            {write.message}
-          </p>
-        )}
-      </Stack>
-    </div>
+    <Stack>
+      <p className="m-0 text-sm text-muted-foreground">{ui("subscriptions.intro")}</p>
+      {props.endpoints.length === 0 ? (
+        <p className="m-0">{ui("subscriptions.none")}</p>
+      ) : (
+        <Stack as="ul" dense label={ui("subscriptions.list")}>
+          {props.endpoints.map((endpoint) => (
+            <li key={endpoint} className="rounded-lg border border-border p-3">
+              <ControlRow justify="split">
+                <span>{ui("subscriptions.browser", { host: host(endpoint) })}</span>
+                <Button
+                  variant="tinted"
+                  size="sm"
+                  disabled={write.running}
+                  aria-label={ui("subscriptions.removeLabel", { host: host(endpoint) })}
+                  onClick={() =>
+                    void write.run(
+                      (t, opts) => removeSubscription(props.api, t, endpoint, opts),
+                      ui("subscriptions.removed"),
+                      accountKey(`unsubscribe:${endpoint}`),
+                    )
+                  }
+                >
+                  {ui("subscriptions.remove")}
+                </Button>
+              </ControlRow>
+            </li>
+          ))}
+        </Stack>
+      )}
+      {write.error && (
+        <p role="alert" className="rounded-lg border border-destructive p-3">
+          {write.error.text}
+          <RefusalClose error={write.error} />
+        </p>
+      )}
+      {write.message && (
+        <p role="status" className="rounded-lg border border-border p-3">
+          {write.message}
+        </p>
+      )}
+    </Stack>
   );
 }
 

@@ -58,7 +58,8 @@ function Controls({ api, row, busy, run }: RowProps) {
   return (
     <ControlRow>
       <label className="flex items-center gap-2">
-        <span>{ui("controls.right")}</span>
+        {/* It keeps its width: the layer body breaks a word anywhere, and beside a full width field it would shrink. */}
+        <span className="shrink-0">{ui("controls.right")}</span>
         <Select
           value={row.rights}
           disabled={busy}

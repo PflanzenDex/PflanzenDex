@@ -3,12 +3,13 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
+import { COLLECTION_DEVICES_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import type { EquipmentData } from "../../../../equipment-api";
 import table from "../../../../equipment.de.json";
 
 const ui = texts(table);
 
-export const ITEMS_LAYER = "items";
 export const COSTS_LAYER = "costs";
 export const NEEDS_LAYER = "needs";
 export const LAMPS_LAYER = "lamps";
@@ -17,6 +18,9 @@ export const WISHES_LAYER = "wishes";
 export const NEW_LAYER = "new";
 /** The form of "Bearbeiten" above the page of a device (US-EQU-01, US-QS-32): its own layer, never the blank "Neues Gerät". */
 export const EDIT_LAYER = "edit";
+
+/** The row "Geräte", so the focus finds it again on Back. */
+const DEVICES_ROW_ID = "row-devices";
 
 const count = (n: number, kind: "device" | "lamp" | "sensor") =>
   ui(`tiles.${kind}.${n === 1 ? "one" : "other"}`, { count: n });
@@ -43,17 +47,18 @@ function Part(props: { id: string; name: string; info: string; note?: string | u
 }
 
 /**
- * The need of an account without a device is unknown, not "nichts fehlt": what is missing cannot be derived from nothing
- * (P-08, US-QS-32, issue 1911).
+ * An empty need is unknown, not "nichts fehlt", while the derivation lacks something to start from (P-08, US-QS-32,
+ * issue 1911).
  */
 function needsInfo(data: EquipmentData): string {
   if (data.needs.length > 0) return ui("tiles.open", { count: data.needs.length });
-  return data.items.length === 0 ? ui("tiles.unknown") : ui("tiles.nothingMissing");
+  return data.needsBasis ? ui("tiles.unknown") : ui("tiles.nothingMissing");
 }
 
 /**
  * The parts of the equipment as one grouped list with their counts (US-QS-22, US-QS-32): what I own, the costs, what is
- * missing, the lamps with their zones and light, the sensors and the equipment wishes. Each row opens its layer. The costs
+ * missing, the lamps with their zones and light, the sensors and the equipment wishes. What I own is a list, so its row opens
+ * a page (SG-NAV-04); every other row opens its layer. The costs
  * read "unbekannt" where no price is known, never 0 (P-08), and a sum says how many records it does not hold (US-EQU-09).
  */
 export function EquipmentTiles({ data }: { data: EquipmentData }) {
@@ -61,7 +66,13 @@ export function EquipmentTiles({ data }: { data: EquipmentData }) {
   const lamps = data.light.lamps.length + data.zones.unassigned.length;
   return (
     <GroupedList>
-      <Part id={ITEMS_LAYER} name={ui("tiles.devices")} info={count(data.items.length, "device")} />
+      <GroupedRow
+        id={DEVICES_ROW_ID}
+        to={COLLECTION_DEVICES_PATH}
+        linkState={pushedState()}
+        title={ui("tiles.devices")}
+        value={count(data.items.length, "device")}
+      />
       <Part
         id={COSTS_LAYER}
         name={ui("tiles.costs")}
