@@ -28,6 +28,7 @@ export {
   GROWTH_MEASURES,
   speciesHints,
   speciesLoad,
+  speciesLoadWithSources,
   speciesSearch,
   parseSpeciesSearchParams,
   speciesExact,
@@ -63,6 +64,8 @@ export type {
   GrowthMeasure,
   NameExample,
   SpeciesNameCheck,
+  FieldSource,
+  SpeciesSourcesStore,
 } from "./species";
 export {
   CATALOG_FILL_JOB_TYPE,

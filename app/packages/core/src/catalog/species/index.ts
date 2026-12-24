@@ -2,6 +2,7 @@ export { speciesExisting, speciesPropose } from "./naming/propose";
 export { speciesRepropose } from "./naming/repropose";
 export { speciesSchema } from "./naming/fields";
 export { speciesExact, speciesLoad, speciesSearch, withExactBeyondCap } from "./lookup/search";
+export { speciesLoadWithSources } from "./lookup/sources";
 export { speciesHints } from "./lookup/hints";
 export { parseSpeciesSearchParams } from "./lookup/search-params";
 export type { SpeciesSearchField, SpeciesSearchParams } from "./lookup/search-params";
@@ -26,4 +27,6 @@ export type {
   NameField,
   GrowthMeasure,
   LatinCandidate,
+  FieldSource,
+  SpeciesSourcesStore,
 } from "./types";
