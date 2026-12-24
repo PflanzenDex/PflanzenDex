@@ -6,8 +6,9 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 /**
- * Placeholder with the layout of the species page on a phone: the row of search and "Filter", then a page of object rows in
- * one group, the shape of the loaded page (DS-52, DS-53, US-QS-32 FX-35 step 5), so the cold load does not shift.
+ * Placeholder with the layout of the species page on a phone: the row of search and "Filter", then the list's heading and a
+ * page of object rows in one group, the shape of the loaded page (DS-52, DS-53, US-QS-32 FX-35 step 5), so the cold load
+ * does not shift.
  */
 export function PokedexPageSkeleton({ label }: { label: string }) {
   return (
@@ -17,7 +18,7 @@ export function PokedexPageSkeleton({ label }: { label: string }) {
           <Skeleton className="h-11 min-w-0 flex-1" />
           <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
         </ControlRow>
-        <ObjectRowsSkeleton rows={4} />
+        <ObjectRowsSkeleton rows={4} heading />
       </Stack>
     </SkeletonGroup>
   );

@@ -1,33 +1,23 @@
-import {
-  browsePokedex,
-  DIFFICULTY_SORT,
-  type CaughtSpecies,
-  type PokedexSort,
-} from "@pflanzendex/core";
+import { browsePokedex, type CaughtSpecies } from "@pflanzendex/core";
 import { useRef } from "react";
 import { useSearchParams } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useExitValue } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { IndexedList } from "@/shared/lists/indexed-list/indexed-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
-import { ByDifficulty } from "./by-difficulty/by-difficulty";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
-import { SpeciesList, SpeciesRow, speciesLayerId } from "../pokedex-cards/pokedex-cards";
-import { germanNameOf } from "@/shared/species-name/species-name";
+import { SpeciesRow, speciesLayerId } from "../pokedex-cards/pokedex-cards";
 import { Controls } from "../pokedex-controls/pokedex-controls";
 import { familyCaption } from "./family-caption";
 import { BrowseLayers } from "./browse-layers/browse-layers";
+import { FlatSpecies } from "./flat-species/flat-species";
 import type { PlantsSource } from "../pokedex-detail/pokedex-detail";
 import { useBrowseAddress } from "./use-browse-address";
 import table from "../pokedex-page/pokedex-page.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
-
-/** The name a species is sorted and filed by: the one its row shows, the German name where there is one (P-08). */
-const shownName = (c: CaughtSpecies): string => germanNameOf(c.species, c.germanName) ?? c.species;
 
 const plural = (n: number) => ui(n === 1 ? "species.one" : "species.other", { count: n });
 
@@ -68,12 +58,18 @@ export function Browse(props: {
   return (
     <Stack dense fill>
       <Controls query={query} searchRef={search} onQuery={address.onQuery} />
-      {shown !== caught.length && <ShownCount shown={shown} total={caught.length} />}
+      {/* A flat list says "n von m" in its own heading, so no number stands twice (US-QS-32). */}
+      {shown !== caught.length && (shown === 0 || sort === "family") && (
+        <ShownCount shown={shown} total={caught.length} />
+      )}
       {shown === 0 ? (
         <NoHit onReset={reset} />
+      ) : sort === "family" ? (
+        <Families result={result} level={props.level ?? 2} />
       ) : (
-        <Ordered
-          result={result}
+        <FlatSpecies
+          species={result.flat}
+          total={caught.length}
           sort={sort}
           resetKey={`${query}|${filter}|${sort}`}
           level={props.level ?? 2}
@@ -93,31 +89,7 @@ export function Browse(props: {
   );
 }
 
-/** The hits in the chosen order: by family in sections, by difficulty with the unknown ones last, else one list. */
-function Ordered(props: {
-  result: ReturnType<typeof browsePokedex>;
-  sort: PokedexSort;
-  resetKey: string;
-  level: 2 | 3;
-}) {
-  const { result, sort, resetKey, level } = props;
-  if (sort === "family") return <Families result={result} level={level} />;
-  if (sort === DIFFICULTY_SORT)
-    return <ByDifficulty species={result.flat} resetKey={resetKey} level={level} />;
-  return (
-    // Over 100 species sorted by name: the letter strip at the trailing edge (SG-LIST-11, issue 2419).
-    <IndexedList
-      items={result.flat}
-      nameOf={shownName}
-      byName={sort === "alphabetical"}
-      label={ui("letterIndex")}
-    >
-      <SpeciesList label={ui("browse.label")} species={result.flat} resetKey={resetKey} />
-    </IndexedList>
-  );
-}
-
-/** "n von m Arten" while a search or filter hides some of the caught species. */
+/** "n von m Arten" while a search or filter hides caught species and no heading of a list says it. */
 function ShownCount(props: { shown: number; total: number }) {
   return (
     <p className="m-0 text-sm text-muted-foreground">

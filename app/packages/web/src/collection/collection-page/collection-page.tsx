@@ -9,6 +9,7 @@ import { CollectionPageSkeleton } from "./collection-page.skeleton";
 import { PageFrame, Plain } from "../specimens/cards/parts/parts";
 import type { Props } from "./collection-props";
 import { COLLECTION_KEY, useCollection, useHostReport } from "../specimens/hooks/use-collection";
+import { usePlantsAddAction } from "../plants-screen/plants-parts/plants-bar/plants-bar";
 import { useZoneList } from "../insights/zone-plants-page/use-zone-list";
 import { useArchive } from "../specimens/hooks/use-archive";
 import { useRepot } from "../specimens/hooks/use-repot";
@@ -56,8 +57,7 @@ export function CollectionPage(props: Props) {
   // archive (US-BES-07, issue 1855).
   const zoneList = useZoneList() !== null;
   const archiveShown = useLocation().pathname === ARCHIVE_PATH;
-  const fullView = opened.some(Boolean) || zoneList || archiveShown;
-  useHostReport(props.host, request.value?.summary.total, fullView);
+  useHostReport(props.host, opened.some(Boolean) || zoneList || archiveShown);
   useFormMirrors({
     form,
     plant: formPlant,
@@ -68,6 +68,14 @@ export function CollectionPage(props: Props) {
   // The view waits for the summary and the first page; either failing fails the whole view with its text (P-10).
   const requestFailed = request.status === "error" ? request.error : plants.error;
   const status = pageStatus(request.status, plants.status);
+  // Until the list is there the "+" waits inactive in the destination's bar, so the bar does not move (SG-BTN-05, US-QS-32);
+  // the list takes it over (`PlantsScreen`).
+  usePlantsAddAction({
+    report: status === "ready" ? undefined : props.host?.onActions,
+    count: null,
+    failed: status === "error",
+    onAdd: props.onAdd ?? props.onSpeciesChoose,
+  });
   return (
     // min-h-0 down to the list (US-QS-15, SG-LIST-01): the list takes the free height of the frame and scrolls in its own box,
     // so the last row ends above the bar. The list keeps `min-h-24` (rem): at a larger text size what does not fit
@@ -81,7 +89,6 @@ export function CollectionPage(props: Props) {
           plants.retry();
         }}
         {...(props.host ? {} : { heading: ui("heading") })}
-        {...(props.host?.onSettled ? { onSettled: props.host.onSettled } : {})}
         skeleton={<CollectionPageSkeleton label={ui("loading")} />}
       >
         {request.value && (

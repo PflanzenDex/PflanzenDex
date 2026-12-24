@@ -117,6 +117,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The one caught species of the fake server, counted in the heading of its list (US-QS-32). */
+const speciesHeading = () => screen.findByRole("heading", { name: /^Alle\s·\s1\sArt$/ });
+
 describe("US-QS-14 the destination Sammlung with its switch", () => {
   it("US-QS-14 · US-BES-02 without address and stored choice the plants show, under one heading Sammlung", async () => {
     renderAt("/collection");
@@ -124,12 +127,12 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
     expect(checked("Pflanzen")).toBe(true);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sammlung");
-    expect(await screen.findByText("0 Pflanzen")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /^Alle\s·/ })).toBeNull();
   });
 
-  it("US-QS-14 · US-POK-06 the address with view=species shows the species mode and its count line", async () => {
+  it("US-QS-14 · US-POK-06 the address with view=species shows the species mode and counts the species in the heading of its list", async () => {
     renderAt("/collection?view=species");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     expect(checked("Arten")).toBe(true);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
@@ -137,7 +140,7 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
   it("US-QS-14 the stored choice is used when the address has none", async () => {
     window.localStorage.setItem(VIEW_KEY, "species");
     renderAt("/collection");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     expect(checked("Arten")).toBe(true);
   });
 
@@ -160,7 +163,7 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
     await userEvent.click(screen.getByText("Arten"));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
     expect(window.localStorage.getItem(VIEW_KEY)).toBe("species");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     expect(document.activeElement).toBe(radio("Arten"));
     expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Arten");
   });
@@ -175,11 +178,11 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
     await userEvent.tab();
     await userEvent.keyboard("{Enter}");
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     expect(document.activeElement).toBe(radio("Arten"));
     await userEvent.tab({ shift: true });
     await userEvent.keyboard(" ");
-    expect(await screen.findByText("0 Pflanzen")).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
     expect(document.activeElement).toBe(radio("Pflanzen"));
   });
 
@@ -187,7 +190,7 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
     renderAt("/collection");
     await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.click(screen.getByText("Arten"));
-    await screen.findByText("1 Art gefangen");
+    await speciesHeading();
     await act(async () => window.history.back());
     // A memory router has no browser history: the address entry is what counts, so check the chosen mode is address driven.
     expect(screen.getByTestId("address").textContent).toContain("view=species");
@@ -204,7 +207,7 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
     await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.click(screen.getByText("Arten"));
     await waitFor(() => expect(checked("Arten")).toBe(true));
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
   });
 });
 
@@ -243,7 +246,7 @@ describe("US-QS-14 the third mode Wunschliste", () => {
 
   it("US-QS-14 the wishlist mode is reachable from the keyboard", async () => {
     renderAt("/collection?view=species");
-    await screen.findByText("1 Art gefangen");
+    await speciesHeading();
     radio("Wünsche").focus();
     await userEvent.keyboard("{Enter}");
     expect(await screen.findByRole("heading", { name: "Noch keine Wünsche" })).toBeTruthy();
@@ -261,10 +264,10 @@ describe("US-QS-14 the third mode Wunschliste", () => {
 });
 
 describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten mode", () => {
-  it("US-QS-14 · US-BES-05 sort=difficulty in the address shows the one species list with its count line under one heading", async () => {
+  it("US-QS-14 · US-BES-05 · US-QS-32 sort=difficulty in the address shows the one species list under one heading, counted in its heading", async () => {
     renderAt("/collection?view=species&sort=difficulty");
     expect(await screen.findByRole("heading", { level: 2, name: "Arten" })).toBeTruthy();
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     expect(checked("Arten")).toBe(true);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(await arrangement()).toEqual(["Name", "Schwierigkeit *"]);
@@ -272,7 +275,7 @@ describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten m
 
   it("US-BES-05 changing the order keeps the search and the filter of the list", async () => {
     renderAt("/collection?view=species&filter=caught&q=ficus");
-    await screen.findByText("1 Art gefangen");
+    await screen.findByText("Keine Art gefunden");
     await openView();
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Schwierigkeit" }));
     expect(screen.getByTestId("address").textContent).toBe(
@@ -287,7 +290,7 @@ describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten m
 
   it("US-QS-32 · SG-ICON-01 the chosen arrangement in the menu Ansicht is marked by a check icon, not a glyph", async () => {
     renderAt("/collection?view=species");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     await openView();
     const menu = await screen.findByRole("menu", { name: "Ansicht" });
     const [pokedex, difficulty] = within(menu).getAllByRole("menuitemradio");
@@ -300,20 +303,20 @@ describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten m
 
   it("US-QS-14 · US-QS-32 · issue 1096 the species mode offers the arrangement Name and Schwierigkeit in the menu Ansicht beside the title; the Pokédex is the default and opening the menu leaves the address alone", async () => {
     renderAt("/collection?view=species");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     expect(await arrangement()).toEqual(["Name *", "Schwierigkeit"]);
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
   });
 
   it("US-QS-14 · issue 1096 choosing Schwierigkeit keeps the species mode, changes the address, announces it and returns the focus to Ansicht", async () => {
     renderAt("/collection?view=species");
-    await screen.findByText("1 Art gefangen");
+    await speciesHeading();
     await openView();
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Schwierigkeit" }));
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=species&sort=difficulty",
     );
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
     expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Schwierigkeit");
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ansicht" })),
@@ -321,7 +324,7 @@ describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten m
     await openView();
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Name" }));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
   });
 
   it("US-QS-32 · F-0143 choosing the name order again closes the menu and keeps the search, filter and sorting of the species in the address", async () => {
@@ -337,7 +340,7 @@ describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten m
 
   it("US-QS-14 an unknown sort shows the Pokédex", async () => {
     renderAt("/collection?view=species&sort=unsinn");
-    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
+    expect(await speciesHeading()).toBeTruthy();
   });
 
   it("US-QS-32 · F-0112 Wunschliste and Geräte offer no Ansicht and keep no invisible stand-in: no empty row at 200 % text", async () => {
@@ -355,16 +358,17 @@ describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten m
       renderAt(`/collection?view=${view}`);
       expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(screen.queryByRole("button", { name: "Ansicht" }) !== null).toBe(
-        view === "plants" || view === "species",
-      );
+      // The opener comes with the list of an arranged mode (SG-HEAD-05); the other modes have none.
+      if (view === "plants" || view === "species")
+        expect(await screen.findByRole("button", { name: "Ansicht" })).toBeTruthy();
+      else expect(screen.queryByRole("button", { name: "Ansicht" })).toBeNull();
       cleanup();
     }
   });
 
   it("US-QS-14 leaving the species mode drops the arrangement from the address", async () => {
     renderAt("/collection?view=species&sort=difficulty");
-    await screen.findByText("1 Art gefangen");
+    await speciesHeading();
     await userEvent.click(screen.getByText("Wünsche"));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=wishlist");
   });

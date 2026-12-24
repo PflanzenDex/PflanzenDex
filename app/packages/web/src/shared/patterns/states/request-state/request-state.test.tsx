@@ -361,28 +361,3 @@ describe("US-QS-32 · RequestState: the heading of a failed page is the bar's be
     expectTitleInBar("Pflanze", "Zurück zur Sammlung");
   });
 });
-
-describe("US-QS-32 · SG-STATE-02 RequestState tells the host once its request has an outcome (issue 1910)", () => {
-  it("US-QS-32 pending says nothing: the request has no outcome yet", () => {
-    const onSettled = vi.fn();
-    render(<RequestState {...props} status="pending" onSettled={onSettled} />);
-    expect(onSettled).not.toHaveBeenCalled();
-  });
-
-  it.each(["ready", "empty", "error"] as const)(
-    "US-QS-32 %s is an outcome: the host is told once",
-    (status) => {
-      const onSettled = vi.fn();
-      render(<RequestState {...props} status={status} onSettled={onSettled} />);
-      expect(onSettled).toHaveBeenCalledTimes(1);
-    },
-  );
-
-  it("US-QS-32 the host is told when the request ends, not before, and not again for a rerender", () => {
-    const onSettled = vi.fn();
-    const { rerender } = render(<RequestState {...props} status="pending" onSettled={onSettled} />);
-    rerender(<RequestState {...props} status="ready" onSettled={onSettled} />);
-    rerender(<RequestState {...props} status="ready" onSettled={onSettled} />);
-    expect(onSettled).toHaveBeenCalledTimes(1);
-  });
-});

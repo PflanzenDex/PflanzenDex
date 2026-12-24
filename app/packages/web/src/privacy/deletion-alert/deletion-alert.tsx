@@ -5,6 +5,7 @@ import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { keepTogether } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { forgetRecentSearchesOf } from "@/shared/platform/browser/recent-searches/forget-recent-searches";
+import { forgetRestockLinesOf } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { accountKey, useAccountId } from "../../shared/data";
 import { requestDeletion } from "../privacy-api";
 import { dueIfRequestedNow } from "../deletion-card/deletion-day";
@@ -35,12 +36,20 @@ function More() {
   );
 }
 
+/** What this device keeps of the account and drops with an accepted deletion (US-ENT-13, US-WUN-02, P-05). */
+function forgetOnDevice(account: string | undefined): void {
+  if (account === undefined) return;
+  forgetRecentSearchesOf(account);
+  forgetRestockLinesOf(account);
+}
+
 /**
  * The one confirmation of the account deletion (Q-153, US-ACC-04, SG-SHEET-05): an alert with one line that says what happens
  * and when, "Abbrechen" as the default (it has the focus) and the red "Konto in 7 Tagen löschen". No second step and no typed
  * word. What goes and what stays is behind "Mehr erfahren", once. A refusal stays in the alert (P-10); a request that
  * is sent closes it, and the row behind it shows the date and "Löschung zurücknehmen". An accepted request also drops the
- * recent searches of this account on this device (US-ENT-13); taking it back does not bring them back.
+ * recent searches (US-ENT-13) and the restock lines (US-WUN-02) of this account on this device; taking it back does not
+ * bring them back.
  */
 export function DeletionAlert(props: {
   open: boolean;
@@ -53,7 +62,7 @@ export function DeletionAlert(props: {
   const confirm = async () => {
     const sent = await act.send(requestDeletion, t("alert.sent"), REQUEST);
     if (!sent) return;
-    if (account) forgetRecentSearchesOf(account);
+    forgetOnDevice(account);
     props.onOpenChange(false);
   };
   return (

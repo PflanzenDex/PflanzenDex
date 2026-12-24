@@ -98,7 +98,7 @@ describe("US-POK-06 page of the caught species", () => {
     expect(within(plants as HTMLElement).getByText("2")).toBeTruthy();
   });
 
-  it("US-POK-06 · US-QS-22 · US-QS-32 the progress row names the rank only; the count is in the caption and the layer", async () => {
+  it("US-POK-06 · US-QS-22 · US-QS-32 the progress row names the rank only; the count is in the heading of the list and the layer", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
     const row = await screen.findByRole("button", { name: "Keimling – Fortschritt" });
@@ -116,17 +116,18 @@ describe("US-POK-06 page of the caught species", () => {
     expect(await screen.findByRole("button", { name: "Keimling – Fortschritt" })).toBeTruthy();
   });
 
-  it("US-QS-32 the caption under Sammlung names the species with the noun: '1 Art gefangen', 'n Arten gefangen'", async () => {
-    const onCaption = vi.fn();
+  it("US-QS-32 the heading of the list names the species with the noun: 'Alle · 1 Art', 'Alle · n Arten' (issue 3070)", async () => {
     fakeServer(() => response(200, { ownership: { caught: [lemon], unidentified: [] } }));
-    const { unmount } = view(<PokedexPage api="http://api" token={token} host={{ onCaption }} />);
-    await screen.findByRole("button", { name: "Keimling – Fortschritt" });
-    expect(onCaption).toHaveBeenLastCalledWith("1 Art gefangen");
+    const { unmount } = view(<PokedexPage api="http://api" token={token} host={{}} />);
+    expect(
+      await screen.findByRole("heading", { level: 3, name: /^Alle\s·\s1\sArt$/ }),
+    ).toBeTruthy();
     unmount();
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} host={{ onCaption }} />);
-    await screen.findByRole("button", { name: "Keimling – Fortschritt" });
-    expect(onCaption).toHaveBeenLastCalledWith("2 Arten gefangen");
+    view(<PokedexPage api="http://api" token={token} host={{}} />);
+    expect(
+      await screen.findByRole("heading", { level: 3, name: /^Alle\s·\s2\sArten$/ }),
+    ).toBeTruthy();
   });
 
   it("US-QS-32 an uncounted plant is one row that opens the plant, and the explanation with its next action is said once (P-09, P-10)", async () => {

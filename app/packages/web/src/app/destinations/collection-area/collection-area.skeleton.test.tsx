@@ -62,18 +62,25 @@ describe("CollectionRouteSkeleton (US-QS-14, DS-52, DS-57, issue 1727)", () => {
   it("US-QS-14 issue 1727 · a fast load draws no block: the header keeps its height, the blocks wait for the delay (DS-52, DS-57)", async () => {
     const { container } = render(<CollectionRouteSkeleton shape={shape({ view: "species" })} />);
     expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0);
-    expect(container.querySelector(".h-11.w-24")).not.toBeNull();
+    expect(container.querySelector(".size-11")).not.toBeNull();
     expect(container.querySelector(".h-\\[52px\\]")).not.toBeNull();
     expect(await screen.findByRole("status")).toBeTruthy();
     expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
   });
 
-  it("US-WUN-03 · SG-HEAD-05 the wishlist's route skeleton keeps room for its two bar actions, so the header does not grow when they arrive (DS-52)", async () => {
-    const { container } = render(<CollectionRouteSkeleton shape={shape({ view: "wishlist" })} />);
-    expect(container.querySelectorAll(".h-11.w-11")).toHaveLength(2);
-    expect(container.querySelector(".h-11.w-24")).toBeNull();
-    await screen.findByRole("status");
-  });
+  it.each(MODES)(
+    'US-QS-32 %s: nothing but the switch stands under the title, and the bar keeps the room of "+" alone (issue 3070)',
+    (_name, mode) => {
+      const { container } = render(<CollectionRouteSkeleton shape={mode} />);
+      expect(container.querySelector(".h-5.w-24")).toBeNull();
+      // One box in the bar, the button's own (44 px, painted 36 px in the top bar): the menu comes with the content, left of
+      // it, so nothing moves (SG-HEAD-05).
+      const room = container.querySelectorAll("[data-page-header] .size-11");
+      expect(room).toHaveLength(1);
+      expect(room[0]?.className).toContain("page-bar:py-1");
+      expect(container.querySelector(".h-11.w-24")).toBeNull();
+    },
+  );
 
   it("US-QS-14 issue 1727 · no number is shown while the Sammlung loads (P-08)", async () => {
     render(<CollectionRouteSkeleton shape={shape({ view: "wishlist" })} />);
@@ -124,6 +131,20 @@ describe("US-QS-14 · US-QS-32 the loading shape of the Sammlung lists is the lo
       rows.querySelectorAll("li").length,
     );
   });
+
+  it.each([
+    ["the plants", shape()],
+    ["the species", shape({ view: "species" })],
+    ["the species by difficulty", shape({ view: "species", sort: "difficulty" })],
+  ])(
+    "US-QS-32 · SG-STATE-02 %s: the loading keeps the line of the list's heading above its rows (issue 3070)",
+    async (_name, mode) => {
+      const { container } = render(<CollectionModeSkeleton shape={mode} />);
+      await screen.findByRole("status");
+      const rows = [...container.querySelectorAll("ul")].at(-1) as HTMLElement;
+      expect(rows.previousElementSibling?.querySelector("[data-skeleton-line]")).not.toBeNull();
+    },
+  );
 
   it("US-QS-32 · SG-STATE-02 the plants: the loading says it loads once, with no number in it (P-08)", async () => {
     render(<CollectionModeSkeleton shape={shape()} />);

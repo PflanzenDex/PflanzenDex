@@ -1,6 +1,6 @@
 {
   "title": "Archiv ist jetzt eine eigene Seite",
-  "line": "Das Archiv öffnet als eigene Seite mit Weg zurück. Ist es leer, sagt es, wie eine Pflanze hineinkommt.",
+  "line": "Das Archiv öffnet als eigene Seite mit einem Weg zurück, auch wenn es noch leer ist.",
   "area": "Sammlung",
   "kind": "feature"
 }

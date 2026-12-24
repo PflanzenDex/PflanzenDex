@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { useSearchParams } from "react-router";
 import { LampDesk } from "lucide-react";
-import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { texts } from "@/shared/lib/text-rules/texts";
+import {
+  ReportCount,
+  type ReportActions,
+} from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import type { ApiError } from "../../../../shared/data";
 import type { EquipmentData } from "../../../equipment-api";
 import table from "../../../equipment.de.json";
@@ -23,7 +26,9 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
-export type Host = { onCaption: (text: string | null) => void; onSettled?: () => void };
+export type Host = { onActions?: ReportActions };
+/** How the "+" of the bar opens the form of a new device (SG-HEAD-05): the screen offers it once its list is there. */
+export type Opener = { open: (from: HTMLElement) => void };
 
 /**
  * A refusal belongs to the layer it happened in: it is gone for good when that layer closes or another one opens, so it never
@@ -43,15 +48,6 @@ function useRefusalOf(
   else if (!born.gone && born.sheet !== sheet)
     setBorn(born.sheet === from ? { ...born, sheet } : { ...born, gone: true });
   return born.failures === failures && !born.gone ? error : null;
-}
-
-/** The count of the part, in the bar of the destination that shows the page (US-QS-22). */
-function ReportCaption({ host, count }: { host: Host | undefined; count: number }) {
-  useEffect(() => {
-    host?.onCaption(count === 1 ? t("items.caption.one") : t("items.caption.other", { count }));
-    return () => host?.onCaption(null);
-  }, [host, count]);
-  return null;
 }
 
 /**
@@ -104,18 +100,8 @@ function HeldRows({ del }: { del: ReturnType<typeof useDelete> }) {
   );
 }
 
-/** Without a device the page is its empty state with the one action; with devices the action is the filled button (Q-74). */
-function Opener(props: {
-  none: boolean;
-  host: Host | undefined;
-  onOpen: (from: HTMLElement) => void;
-}) {
-  if (!props.none)
-    return (
-      <Button type="button" aria-haspopup="dialog" onClick={(e) => props.onOpen(e.currentTarget)}>
-        {t("items.none.action")}
-      </Button>
-    );
+/** Without a device the page is its empty state with the one action (Q-74); with devices the action is the "+" of the bar. */
+function NoDevice(props: { host: Host | undefined; onOpen: (from: HTMLElement) => void }) {
   return (
     <EmptyState
       level={props.host ? 3 : 2}
@@ -128,7 +114,8 @@ function Opener(props: {
 }
 
 /**
- * The equipment on one screen (US-QS-22): the tiles with their counts and the one primary action "Gerät erfassen". A
+ * The equipment on one screen (US-QS-22): the tiles with their counts; the one primary action "Gerät erfassen" is the "+"
+ * of the bar (SG-HEAD-05), which the screen opens through `opener` and whose list it counts with `onCount`. A
  * write shows at its row or control and is announced (SG-FEED-01, F-0160); only a refusal is shown, in its layer.
  * "Gekauft" on an equipment wish fills the form and opens it (US-EQU-08). Until the first device the page is its empty state
  * (Q-74, US-QS-32); a deleted device leaves every list and count at once and stays in its row for the undo (SG-FEED-03).
@@ -143,12 +130,15 @@ export function EquipmentBody(props: {
   host: Host | undefined;
   /** The id of the device whose page the address names, `null` for the screen itself. */
   device: string | null;
+  opener: Ref<Opener>;
+  onCount: (count: number | null) => void;
 }) {
   const { record, update, del, sheet, lamps, wishes, outcome } = useEquipmentWrites(props);
   const data = withoutHidden(props.data, del.hidden);
   const wishCount =
     data.wishes.open.length + data.wishes.bought.length + data.wishes.discarded.length;
   const none = data.items.length === 0;
+  useImperativeHandle(props.opener, () => ({ open: record.openLayer }));
   if (props.device !== null)
     return (
       <DevicePage
@@ -162,10 +152,10 @@ export function EquipmentBody(props: {
     );
   return (
     <Stack>
-      <ReportCaption host={props.host} count={data.items.length} />
+      <ReportCount count={data.items.length} onChange={props.onCount} />
       {sheet === null ? outcome : null}
       {sheet === null ? <HeldRows del={del} /> : null}
-      <Opener none={none} host={props.host} onOpen={record.openLayer} />
+      {none ? <NoDevice host={props.host} onOpen={record.openLayer} /> : null}
       {none && wishCount === 0 ? null : <EquipmentTiles data={data} />}
       <EquipmentLayers
         data={data}

@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../kernel";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
-import type { TaxonCardRow } from "../../pokedex";
+import type { SpeciesFacts, TaxonCardRow } from "../../pokedex";
 import {
   wishNameKey,
   type DecisionStore,
   type DiscoverDecision,
   type WishRow,
   type WishStatus,
+  type ZoneStock,
 } from "../../wishlist";
 import { bare, InMemoryWishes } from "../../wishlist/test-helpers";
 import { InMemoryPostponements } from "../postponement/test-helpers";
@@ -73,7 +74,16 @@ let wishes: InMemoryWishes;
 let postponements: InMemoryPostponements;
 let idem: InMemoryIdempotencyStore;
 let counter = 0;
-const decide = (input: Record<string, unknown>, userId: string | null = "anna") =>
+/** The catalog facts and the keeper's zones of a test; without them the card has no light zone (P-08). */
+type World = {
+  facts?: readonly SpeciesFacts[];
+  stock?: readonly ZoneStock[];
+};
+const decide = (
+  input: Record<string, unknown>,
+  userId: string | null = "anna",
+  world: World = {},
+) =>
   execute(
     discoverDecide({
       ownership: {
@@ -82,12 +92,14 @@ const decide = (input: Record<string, unknown>, userId: string | null = "anna") 
       },
       tree: {
         tree: async () => [row("Aloe vera", "Asphodelaceae"), row("Ficus lyrata")],
-        facts: async () => [],
+        facts: async () => world.facts ?? [],
         appRarity: async () => ({ participants: 0, owners: new Map() }),
       },
       wishes,
       postponements,
-      stock: { stock: async () => [{ zoneId: "z2", name: "Lampe 2", count: 0 }] },
+      stock: {
+        stock: async () => world.stock ?? [{ zoneId: "z2", name: "Lampe 2", count: 0 }],
+      },
       clock: () => NOW,
     }),
     { idempotency: idem },
@@ -179,6 +191,29 @@ describe("US-ENT-04 decision lands in the wishlist", () => {
     expect(discoverDecisionDraftSchema({ ...base, decision: "yes" }).ok).toBe(true);
     expect(discoverDecisionDraftSchema({ ...base, decision: "no" }).ok).toBe(true);
   });
+
+  // The deck of a zone (US-ENT-07) holds only species of that zone, so a Yes there must name the keeper's own zone.
+  it.each([
+    [2, "z2"],
+    [3, "z3"],
+  ])(
+    "US-QS-32 F-0172 a Yes saves the wish with the keeper's zone of the species' light zone %i",
+    async (lightZone, targetZoneId) => {
+      wishes = new InMemoryWishes({ anna: ["z2", "z3"] });
+      const facts = [
+        { speciesId: "a1", latinName: "Aloe vera", germanName: null, difficulty: null, lightZone },
+      ];
+      const r = await decide({}, "anna", {
+        facts,
+        stock: [
+          { zoneId: "z2", name: "Lampe 2", count: 0 },
+          { zoneId: "z3", name: "Lampe 3", count: 0 },
+        ],
+      });
+      expect(r).toEqual({ ok: true, value: { decision: "yes", saved: true } });
+      expect(wishes.rows[0]).toMatchObject({ name: "Aloe vera", targetZoneId });
+    },
+  );
 
   it("US-ENT-04 takes the date in the zone of the keeper (NFR-08)", async () => {
     await decide({ timeZone: "America/New_York" });

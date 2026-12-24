@@ -1,6 +1,6 @@
 {
   "title": "Arten nach Schwierigkeit",
-  "line": "„Schwierigkeit“ ordnet jetzt dieselbe Artenliste: die leichtesten zuerst, die ohne Angabe am Ende. Ein Tipp öffnet die Art.",
+  "line": "„Schwierigkeit“ sortiert jetzt deine Artenliste, die leichtesten Arten zuerst.",
   "area": "Sammlung",
   "kind": "feature"
 }

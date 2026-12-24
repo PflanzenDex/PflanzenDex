@@ -14,7 +14,8 @@ const ui = texts(table);
 export function ByDifficulty(props: {
   species: readonly CaughtSpecies[];
   resetKey: string;
-  level: 2 | 3;
+  /** The heading level of the unknown ones: one below the heading of the whole list. */
+  level: 3 | 4;
 }) {
   const known = props.species.filter((c) => (c.difficulty ?? null) !== null);
   const unknown = props.species.filter((c) => (c.difficulty ?? null) === null);

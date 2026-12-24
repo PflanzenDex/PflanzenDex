@@ -8,6 +8,7 @@ import { CollectionPage } from "../collection-page/collection-page";
 import { loadDistribution } from "./api/distribution-api";
 import { DistributionView } from "./distribution-view/distribution-view";
 import { counted, lamp as zone, uncountedPlant } from "./distribution-test-helpers";
+import { summaryOf } from "../specimens/tests/plants-test-helpers";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -197,6 +198,7 @@ describe("US-LIC-02 collection page shows the distribution", () => {
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
         const path = new URL(String(url)).pathname;
+        if (path === "/specimens/cards/summary") return response(200, summaryOf([]));
         if (path === "/specimens/distribution")
           return response(200, { distribution: distribution() });
         if (path === "/locations") return response(200, { locations: [] });
@@ -219,6 +221,7 @@ describe("US-LIC-02 collection page shows the distribution", () => {
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
         const path = new URL(String(url)).pathname;
+        if (path === "/specimens/cards/summary") return response(200, summaryOf([]));
         if (path === "/specimens/distribution")
           return response(200, { distribution: distribution() });
         if (path === "/locations") return response(200, { locations: [] });
@@ -226,7 +229,7 @@ describe("US-LIC-02 collection page shows the distribution", () => {
         return response(200, { cards: [] });
       }),
     );
-    const host = { onCaption: vi.fn(), onFullView: vi.fn(), onActions: vi.fn() };
+    const host = { onFullView: vi.fn(), onActions: vi.fn() };
     render(
       <MemoryRouter initialEntries={["/collection?view=plants&in=z2"]}>
         <CollectionPage
@@ -250,6 +253,7 @@ describe("US-LIC-02 collection page shows the distribution", () => {
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
         const path = new URL(String(url)).pathname;
+        if (path === "/specimens/cards/summary") return response(200, summaryOf([]));
         if (path === "/specimens/distribution")
           return response(500, {
             error: { code: "server.error", text: "Verteilung nicht ladbar." },
