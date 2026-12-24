@@ -119,6 +119,6 @@ describe("US-QS-32 · SG-HEAD-05 the add action of the plants is the '+' of the 
     );
     const { rerender } = render(view([plant]));
     rerender(view([]));
-    expect(report).toHaveBeenLastCalledWith(null);
+    expect(report).toHaveBeenLastCalledWith(null, "empty");
   });
 });

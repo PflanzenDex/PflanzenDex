@@ -16,6 +16,8 @@ import type { ZoneInput } from "../../zones/zones-view/zones-view";
 import type { LocationInput } from "../../zones/locations-view/locations-view";
 import type { Derive } from "../../zones/derivation-view/derivation-view";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../light.de.json";
 
@@ -81,13 +83,13 @@ export function LightView(props: {
   const results = useLocationResults(data, actions);
   const zoneResults = useZoneResults(data, actions);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 gap-4">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <PageSections side fill>
+      <Stack fill>
         {props.hosted ? null : <PageHeader title={t("view.title")} />}
         {props.error && <ErrorMessage error={props.error} />}
         <ManageLists data={data} actions={actions} results={results} zoneResults={zoneResults} />
         <Notices data={data} />
-      </div>
+      </Stack>
       {data.zones.map((z) => (
         <ZoneLayer
           key={z.id}
@@ -115,6 +117,6 @@ export function LightView(props: {
         overview={props.overview}
         onRetry={props.onRetry}
       />
-    </div>
+    </PageSections>
   );
 }

@@ -1,77 +1,24 @@
 import { useState } from "react";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TASK_WISH_CANDIDATES } from "@pflanzendex/core";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Select } from "@/shared/ui/select";
 import { copyText } from "@/shared/platform/browser/clipboard";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, useWriteAction } from "../../../shared/data";
 import { createTask, previewTask, type AiTaskType } from "../../api/connections-api";
 import { HOWTO_LAYER, StepButton } from "../../clients-section/connect-step/connect-step";
 import table from "../../ai.de.json";
+import { TaskFields } from "./task-fields/task-fields";
 
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-const TYPES: Record<AiTaskType, { title: string; field: string }> = {
-  species_profile: {
-    title: ui("newTask.type.speciesProfile"),
-    field: ui("newTask.field.speciesProfile"),
-  },
-  wish_candidates: {
-    title: ui("newTask.type.wishCandidates"),
-    field: ui("newTask.field.wishCandidates"),
-  },
-  photo_assessment: {
-    title: ui("newTask.type.photoAssessment"),
-    field: ui("newTask.field.photoAssessment"),
-  },
-};
-
-function Fields(props: {
-  type: AiTaskType;
-  reference: string;
-  onType: (type: AiTaskType) => void;
-  onReference: (reference: string) => void;
-}) {
-  return (
-    <>
-      <label className="flex flex-col gap-1">
-        {ui("newTask.type")}
-        <Select value={props.type} onChange={(e) => props.onType(e.target.value as AiTaskType)}>
-          {Object.entries(TYPES).map(([value, t]) => (
-            <option key={value} value={value}>
-              {t.title}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <label className="flex flex-col gap-1">
-        {TYPES[props.type].field}
-        {props.type === TASK_WISH_CANDIDATES ? (
-          <Select
-            value={props.reference || "2"}
-            onChange={(e) => props.onReference(e.target.value)}
-          >
-            {["2", "3", "4"].map((z) => (
-              <option key={z} value={z}>
-                {ui("newTask.zone", { zone: z })}
-              </option>
-            ))}
-          </Select>
-        ) : (
-          <Input value={props.reference} onChange={(e) => props.onReference(e.target.value)} />
-        )}
-      </label>
-    </>
-  );
-}
-
 function TextBox(props: { text: string; onCopy: () => void }) {
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <pre className="m-0 whitespace-pre-wrap break-words rounded-lg border border-border p-3 text-sm">
         {props.text}
       </pre>
@@ -80,7 +27,7 @@ function TextBox(props: { text: string; onCopy: () => void }) {
           {ui("newTask.copy")}
         </Button>
       </div>
-    </div>
+    </Stack>
   );
 }
 
@@ -128,6 +75,19 @@ function Messages(props: {
   );
 }
 
+function Actions(props: { disabled: boolean; onCreate: () => void; onShow: () => void }) {
+  return (
+    <ControlRow>
+      <Button type="button" disabled={props.disabled} onClick={props.onCreate}>
+        {ui("newTask.create")}
+      </Button>
+      <Button type="button" variant="tinted" onClick={props.onShow}>
+        {ui("newTask.show")}
+      </Button>
+    </ControlRow>
+  );
+}
+
 /** The form for a new task, with the text of the task shown and copyable without a connected client (US-KI-08). */
 export function NewTask(props: {
   api: string;
@@ -154,24 +114,23 @@ export function NewTask(props: {
     setProblem(null);
   };
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-      <strong>{ui("newTask.heading")}</strong>
-      <Fields
-        type={type}
-        reference={reference}
-        onType={(next) => {
-          setType(next);
-          setReference(next === TASK_WISH_CANDIDATES ? "2" : "");
-          setText(null);
-        }}
-        onReference={setReference}
-      />
-      {!props.connected && <NoClientStep />}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
+    <div className="rounded-lg border border-border p-3">
+      <Stack>
+        <strong>{ui("newTask.heading")}</strong>
+        <TaskFields
+          type={type}
+          reference={reference}
+          onType={(next) => {
+            setType(next);
+            setReference(next === TASK_WISH_CANDIDATES ? "2" : "");
+            setText(null);
+          }}
+          onReference={setReference}
+        />
+        {!props.connected && <NoClientStep />}
+        <Actions
           disabled={!props.connected || write.running}
-          onClick={() =>
+          onCreate={() =>
             void write.run(
               (t, opts) => createTask(props.api, t, { type, reference }, opts),
               ui("newTask.created"),
@@ -179,15 +138,11 @@ export function NewTask(props: {
               createKey("task", "create"),
             )
           }
-        >
-          {ui("newTask.create")}
-        </Button>
-        <Button type="button" variant="tinted" onClick={() => void preview()}>
-          {ui("newTask.show")}
-        </Button>
-      </div>
-      {text && <TextBox text={text} onCopy={() => void copy(text)} />}
-      <Messages write={write} problem={problem} notice={notice} />
+          onShow={() => void preview()}
+        />
+        {text && <TextBox text={text} onCopy={() => void copy(text)} />}
+        <Messages write={write} problem={problem} notice={notice} />
+      </Stack>
     </div>
   );
 }

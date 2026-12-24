@@ -17,6 +17,7 @@ import {
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { careProfile } from "./care-profile/care-profile";
+import { catalogPicture } from "./catalog-picture/catalog-picture";
 import { FullPage, PageContent, type ShownPage, type Token } from "./shown-page/shown-page";
 
 /** The start page and the further-plant flow find species through the catalog without importing it (ADR 0003). */
@@ -38,7 +39,7 @@ export type HandOver = {
   dropWish?: () => void;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */
   searchStart?: string;
-  /** The signed-in account: Entdecken keeps the card in front of its deck on this device under it (US-ENT-01, issue 2067). */
+  /** The signed-in account: Entdecken keeps the cards of its stack on this device under it (US-ENT-01, US-ENT-12). */
   account?: string;
 };
 
@@ -119,6 +120,7 @@ function DiscoverRoute(props: Wiring & { page: ShownPage | null }) {
       token={token}
       onChoose={h.choose}
       profileSection={careProfile(api, token)}
+      profilePicture={catalogPicture(api, token)}
       {...(h.searchStart ? { searchStart: h.searchStart } : {})}
       {...(page ? { page } : {})}
       {...(h.account ? { account: h.account } : {})}

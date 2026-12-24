@@ -3,13 +3,10 @@ import { useWatch, type Control } from "react-hook-form";
 import { Form, FormField, FormItem, FormMessage, FormRoot } from "@/shared/ui/form";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import type { ApiError, LightLocation, LightZone } from "../../shared/light-api/light-api";
-import {
-  FORM_GRID,
-  RefusalAlert,
-  SaveBar,
-  SelectField,
-  useSaveForm,
-} from "../../shared/ui/form/form";
+import { SaveBar, SelectField, useSaveForm } from "../../shared/ui/form/form";
+import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextField } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import {
@@ -95,6 +92,27 @@ function ZoneField(props: {
   );
 }
 
+/** The three inputs of a location: in two columns where the form is wide enough, one below the other on a phone. */
+function LocationInputs(props: {
+  control: Control<LocationFields>;
+  zones: readonly LightZone[];
+  note: string | undefined;
+}) {
+  return (
+    <Columns kind="fields">
+      <TextField
+        control={props.control}
+        name="name"
+        label={ui("location.name")}
+        maxLength={NAME_MAX}
+        autoComplete="off"
+      />
+      <ZoneField control={props.control} zones={props.zones} note={props.note} />
+      <KindField control={props.control} />
+    </Columns>
+  );
+}
+
 /** `clearNote` removes the form's refusal: a key conflict of a new location carries a dismiss that calls it (US-QS-03). */
 type Save = (e: LocationInput, clearNote: () => void) => Promise<ApiError | null>;
 
@@ -131,26 +149,25 @@ export function LocationForm(props: {
     <Form {...sent.form}>
       <FormRoot
         id={formId}
-        className={FORM_GRID}
+        className="min-w-0"
         onSubmit={sent.send}
         aria-label={s ? ui("location.editLabel", { name: s.name }) : ui("location.createLabel")}
       >
-        <TextField
-          control={control}
-          name="name"
-          label={ui("location.name")}
-          maxLength={NAME_MAX}
-          autoComplete="off"
-        />
-        <ZoneField control={control} zones={props.zones} note={props.zoneNote} />
-        <KindField control={control} />
-        <RefusalAlert sent={sent} />
-        <SaveBar
-          formId={formId}
-          label={s ? ui("location.save") : ui("location.createLabel")}
-          running={sent.running}
-          onCancel={props.onCancel}
-        />
+        <Stack>
+          <LocationInputs control={control} zones={props.zones} note={props.zoneNote} />
+          <FormNotices
+            message={null}
+            alertText={sent.alertText}
+            alertRef={sent.alertRef}
+            onDismiss={sent.dismiss}
+          />
+          <SaveBar
+            formId={formId}
+            label={s ? ui("location.save") : ui("location.createLabel")}
+            running={sent.running}
+            onCancel={props.onCancel}
+          />
+        </Stack>
       </FormRoot>
     </Form>
   );

@@ -1,34 +1,38 @@
 import { useCallback, useMemo } from "react";
-import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
+import type { Suggestion } from "@pflanzendex/core";
 import { CardPage } from "@/shared/patterns/display/card/card-page/card-page";
 import { useCardPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRequest } from "@/shared/request/use-request";
-import { useQueryClient, type QueryClient } from "@/shared/data";
+import { todayLocal, useAccountId, useQueryClient, type QueryClient } from "@/shared/data";
+import { readDeckCards } from "@/shared/platform/browser/deck-position";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { loadSuggestions } from "../../discover-page/discover-api";
+import { loadStack } from "../../discover-page/discover-api";
 import table from "../../discover.de.json";
+import { cardInStacks } from "../../stack/stack-cache";
 import { SuggestionDetails } from "../suggestion-details/suggestion-details";
 
 const t = texts(table);
 
-/** The key of the first deck without a zone filter, the one the page loads when no deck is in the data layer (`DiscoverPage`). */
-const FIRST_DECK_KEY = ["discover", 1, null] as const;
+/** How many cards a page opened by its address reads to find its species: the most one read gives (US-ENT-12). */
+const READ_LIMIT = 10;
 
-/**
- * The suggestion of `species` in any deck the data layer holds (`["discover", deck, zone]`): the deck the keeper opened the
- * card from, whatever its number or zone filter. A copy of an earlier visit counts, as on the list.
- */
-function suggestionInCache(client: QueryClient, species: string): Suggestion | undefined {
-  for (const [, deck] of client.getQueriesData<SuggestionDeck>({ queryKey: ["discover"] }))
-    for (const s of deck?.suggestions ?? []) if (s.species === species) return s;
-  return undefined;
+/** The card of `species` that this device already holds: in a stack of the account, or in the cards kept for it (US-ENT-12). */
+function cardInHand(
+  client: QueryClient,
+  account: string | undefined,
+  species: string,
+): Suggestion | undefined {
+  const held = cardInStacks(client, species);
+  if (held !== undefined) return held;
+  if (account === undefined) return undefined;
+  return readDeckCards(account, todayLocal())?.find((s) => s.species === species);
 }
 
 /**
  * The page of the details of one suggestion card, `/discover/card/<species>` (US-ENT-01, US-QS-32, HIG object details): a page
- * in the stack of "Entdecken", not a sheet. The card comes from the deck in the data layer when it is there; a page opened
- * by its address loads the first deck and looks there. A species that is in no deck says so, with the way back (SG-NAV-09,
- * P-10). `embedded` is the page beside the deck from 1024 px.
+ * in the stack of "Entdecken", not a sheet. The card comes from the stack of the account when it holds it; a page opened by
+ * its address reads the suggestions and looks there. A species that is in neither says so, with the way back (SG-NAV-09,
+ * P-10). `embedded` is the page beside the stack from 1024 px.
  */
 export function SuggestionCardPage(props: {
   api: string;
@@ -38,23 +42,31 @@ export function SuggestionCardPage(props: {
   const { api, token } = props;
   const species = useCardPageId();
   const client = useQueryClient();
-  const cached = useMemo(() => suggestionInCache(client, species ?? ""), [client, species]);
-  const load = useCallback((tk: string) => loadSuggestions(api, tk, { deck: 1 }), [api]);
-  const first = useRequest({
-    queryKey: FIRST_DECK_KEY,
+  const account = useAccountId();
+  // Looked up once per species: a card decided while the page stands beside the stack keeps its details.
+  const inHand = useMemo(
+    () => cardInHand(client, account, species ?? ""),
+    [client, account, species],
+  );
+  const load = useCallback(
+    (tk: string) => loadStack(api, tk, { hold: [], limit: READ_LIMIT }),
+    [api],
+  );
+  const read = useRequest({
+    queryKey: ["discover", "card"],
     token,
     load,
-    enabled: cached === undefined,
+    enabled: inHand === undefined,
   });
-  const found = cached ?? first.value?.suggestions.find((s) => s.species === species);
+  const found = inHand ?? read.value?.suggestions.find((s) => s.species === species);
   return (
     <CardPage
       tab="discover"
       embedded={props.embedded}
       title={found?.species ?? (species || t("cardPage.gone.title"))}
-      status={cached === undefined ? first.status : "ready"}
-      errorText={first.error?.text}
-      onRetry={first.retry}
+      status={inHand === undefined ? read.status : "ready"}
+      errorText={read.error?.text}
+      onRetry={read.retry}
       loadingText={t("page.loading")}
       gone={{ title: t("cardPage.gone.title"), description: t("cardPage.gone.description") }}
     >

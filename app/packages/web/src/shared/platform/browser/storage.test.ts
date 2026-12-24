@@ -5,6 +5,7 @@ import {
   readStored,
   removeSessionStored,
   removeStored,
+  removeStoredByPrefix,
   writeSessionStored,
   writeStored,
 } from "./storage";
@@ -78,5 +79,26 @@ describe("US-SOZ-01 IL-8 session storage removal", () => {
       },
     });
     expect(removeSessionStored("k")).toBe(false);
+  });
+});
+
+describe("US-WUN-02 · P-05 the records that a sign-out drops by their prefix", () => {
+  it("US-WUN-02 removes every value under the prefix and nothing else", () => {
+    writeStored("p.a", "1");
+    writeStored("p.b", "2");
+    writeStored("p", "3");
+    writeStored("q.a", "4");
+    removeStoredByPrefix("p.");
+    expect([readStored("p.a"), readStored("p.b")]).toEqual([undefined, undefined]);
+    expect([readStored("p"), readStored("q.a")]).toEqual(["3", "4"]);
+  });
+
+  it("US-WUN-02 · P-10 storage that throws has nothing to drop", () => {
+    vi.stubGlobal("localStorage", {
+      get length(): number {
+        throw new Error("denied");
+      },
+    });
+    expect(() => removeStoredByPrefix("p.")).not.toThrow();
   });
 });

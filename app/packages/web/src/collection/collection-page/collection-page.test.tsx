@@ -246,7 +246,7 @@ function paddedAncestors(el: HTMLElement): string[] {
 describe("US-QS-32 the page hosted by Sammlung has no frame of its own", () => {
   it("US-QS-32 with a host the list group sits without a padded frame, so it starts at the destination's gutter", async () => {
     fakeServer({ specimens: [specimen({ locationId: "s1" })] });
-    render(page({ host: { onCaption: vi.fn(), onFullView: vi.fn() } }));
+    render(page({ host: { onFullView: vi.fn() } }));
     const list = await screen.findByRole("grid", { name: "Pflanzen" });
     expect(paddedAncestors(list)).toEqual([]);
   });
@@ -254,7 +254,7 @@ describe("US-QS-32 the page hosted by Sammlung has no frame of its own", () => {
   it("US-QS-32 with a host the loading skeleton has no padded frame either, so it lines up with the list", async () => {
     fakeServer({ specimens: [specimen({ locationId: "s1" })] });
     delayLoads();
-    render(page({ host: { onCaption: vi.fn(), onFullView: vi.fn() } }));
+    render(page({ host: { onFullView: vi.fn() } }));
     const status = await screen.findByRole("status");
     expect(status.textContent).toContain("Sammlung wird geladen");
     expect(paddedAncestors(status)).toEqual([]);
@@ -414,11 +414,10 @@ describe("US-BES-06 · FR-BES-23 the server list of the collection page scrolls 
     expect(screen.queryByText(/Hinweis|plant_without_place/)).toBeNull();
   });
 
-  it("FR-BES-23 the caption of the host names the total of all plants, not the loaded ones", async () => {
+  it("FR-BES-23 · US-QS-32 the heading of the list names the total of all plants, not the loaded ones", async () => {
     fakeServer({ specimens: many(150) });
-    const host = { onCaption: vi.fn(), onFullView: vi.fn() };
-    render(page({ host }));
-    await vi.waitFor(() => expect(host.onCaption).toHaveBeenLastCalledWith("150 Pflanzen"));
+    render(page({ host: { onFullView: vi.fn() } }));
+    expect(await screen.findByRole("heading", { name: /^Alle\s·\s150\sPflanzen$/ })).toBeTruthy();
   });
 
   it("FR-BES-23 after a write the total is refreshed: the list follows the new total", async () => {

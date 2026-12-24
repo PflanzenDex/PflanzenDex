@@ -42,12 +42,6 @@ export type RequestStateProps = {
   /** With `heading`: the chevron back of a pushed page, so a failed page keeps its way back (SG-HEAD-04, US-QS-32). */
   back?: PageBack;
   /**
-   * Called once the request has an outcome: it is no longer `pending` (ready, empty or failed). A host that reserves room
-   * for what the request will bring, as the count line of a destination, gives the room back when there is no count to show
-   * (SG-STATE-02, US-QS-32, issue 1910). It is not called while the request is on its way.
-   */
-  onSettled?: () => void;
-  /**
    * The caller owns the offline failure (US-QS-32, issue 1884): it shows a failed write with its own text and already loads
    * again when the device is back online. Then the error keeps `errorText` while offline, and coming back online does not
    * call `onRetry`, so nothing runs twice. Without it an error while offline says the view is not loaded yet, and coming
@@ -70,13 +64,6 @@ function useRetryOnReconnect(status: RequestStatus, onRetry: () => void, ownOffl
     if (reconnected && status === "error" && !ownOffline) onRetry();
   }, [online, status, ownOffline, onRetry]);
   return online;
-}
-
-/** Tells the host once the request has an outcome, whatever it is (US-QS-32, SG-STATE-02, issue 1910). */
-function useSettled(outcome: boolean, onSettled?: () => void) {
-  useEffect(() => {
-    if (outcome) onSettled?.();
-  }, [outcome, onSettled]);
 }
 
 /** The error state: the text of the failure, or the offline text while the device has no connection, with the retry (P-10). */
@@ -113,14 +100,12 @@ export function RequestState(props: RequestStateProps) {
     empty,
     heading,
     back,
-    onSettled,
     ownOffline,
     children,
   } = props;
   const shaped = skeleton !== undefined && skeleton !== null;
   const held = useHeldLoader(status === "pending" && !shaped);
   const online = useRetryOnReconnect(status, onRetry, ownOffline);
-  useSettled(status !== "pending", onSettled);
   if (status === "pending" && shaped)
     return (
       <DelayedSkeleton delayMs={skeletonAtOnce ? 0 : SKELETON_DELAY_MS}>{skeleton}</DelayedSkeleton>

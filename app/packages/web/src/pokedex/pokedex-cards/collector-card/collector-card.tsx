@@ -64,7 +64,11 @@ export function CollectorCard(props: { card: Card }) {
       )}
     >
       <Stack dense>
-        <CollectorPicture card={c} src={caught ? c.imageUrl : null} />
+        <CollectorPicture
+          card={c}
+          src={caught ? c.imageUrl : null}
+          credit={caught ? (c.imageCredit ?? null) : null}
+        />
         <Badge variant="outline" className="w-fit max-w-full whitespace-normal tabular-nums">
           {/* The badge is a flex box: the number and the catch stand in a span of their own, so each is a part (SG-TYPE-05, issue 2675). */}
           <span>{metaParts(catchBadge(c))}</span>

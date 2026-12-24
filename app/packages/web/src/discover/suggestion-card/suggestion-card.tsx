@@ -9,7 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { WikipediaSource } from "@/pokedex";
+import { PictureSource } from "@/pokedex";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 
@@ -35,8 +35,9 @@ function Picture({ s }: { s: Suggestion }) {
       }
       credit={
         shown ? (
-          <WikipediaSource
+          <PictureSource
             label={t("card.pictureCredit")}
+            credit={s.imageCredit}
             sourceUrl={s.sourceUrl}
             shown
             className={cn(LINE_HIT, "inline-flex min-h-11 items-center text-muted-foreground")}
@@ -69,8 +70,6 @@ export function SuggestionCard(props: {
    * of "Mehr" but opens no page, so nothing on the page is a button that cannot take the focus (DS-40, QG-U5).
    */
   preview?: boolean;
-  /** "Mehr" is pressed, just before the page opens: the deck notes where it stands, so Back returns to this card (US-QS-32). */
-  onMore?: () => void;
 }) {
   const s = props.suggestion;
   const titleId = useId();
@@ -110,7 +109,6 @@ export function SuggestionCard(props: {
                 // A tap does not focus a button in every browser (Safari): the focus is on this button when the page opens,
                 // so Back returns it here (RouteFocus, SG-NAV-08).
                 event.currentTarget.focus();
-                props.onMore?.();
                 openPage("discover", "card", s.species);
               }}
             />

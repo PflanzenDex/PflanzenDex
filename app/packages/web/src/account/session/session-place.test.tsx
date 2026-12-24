@@ -31,11 +31,12 @@ vi.mock("oidc-client-ts", () => ({
 }));
 
 import { todayLocal } from "@/shared/data";
-import { DECK_POSITION_KEY, saveDeckPosition } from "@/shared/platform/browser/deck-position";
+import { DECK_POSITION_KEY, saveDeckCards } from "@/shared/platform/browser/deck-position";
 import {
   readRecentSearches,
   writeRecentSearches,
 } from "@/shared/platform/browser/recent-searches/recent-searches";
+import { restockKey } from "@/shared/platform/browser/restock-lines/restock-lines";
 import {
   PLACE_KEY,
   rememberPlace,
@@ -110,42 +111,63 @@ describe("US-QS-32 · SG-SYS-02 the stored place goes with the session", () => {
   });
 });
 
-describe("US-ENT-01 the card positions of the decks go with the session", () => {
+const card = (species: string) => ({
+  species,
+  germanName: null,
+  summary: "Ein Text.",
+  summaryLanguage: "de" as const,
+  family: null,
+  lightZone: 3 as const,
+  difficulty: 1 as const,
+  imageUrl: null,
+  sourceUrl: null,
+  attributes: {
+    lightDescription: null,
+    humidity: null,
+    minTemperature: null,
+    toxicToPets: null,
+    growthSize: null,
+  },
+  reasons: ["Diese Art hast du noch nicht gefangen."],
+  exploration: false,
+});
+
+describe("US-ENT-12 the cards kept for the suggestion stack go with the session", () => {
   const TODAY = todayLocal();
-  const keptPositions = () =>
+  const keptRecords = () =>
     Object.keys(window.localStorage).filter((k) => k.startsWith(`${DECK_POSITION_KEY}.`));
-  async function signedInWithPositions() {
+  async function signedInWithCards() {
     const session = await signedIn();
-    saveDeckPosition("1", TODAY, "Aloe vera");
-    saveDeckPosition("2", TODAY, "Hoya carnosa");
+    saveDeckCards("1", TODAY, [card("Aloe vera")]);
+    saveDeckCards("2", TODAY, [card("Hoya carnosa")]);
     window.localStorage.setItem("pflanzendex.other", "stays");
-    expect(keptPositions()).toHaveLength(2);
+    expect(keptRecords()).toHaveLength(2);
     return session;
   }
 
-  it("US-ENT-01 signing out drops the positions of this device, and nothing else", async () => {
-    const { result } = await signedInWithPositions();
+  it("US-ENT-12 signing out drops the cards kept on this device, and nothing else", async () => {
+    const { result } = await signedInWithCards();
     act(() => result.current.signOut());
     await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
-    expect(keptPositions()).toHaveLength(0);
+    expect(keptRecords()).toHaveLength(0);
     expect(window.localStorage.getItem("pflanzendex.other")).toBe("stays");
   });
 
-  it("US-ENT-01 the detour to another account drops the positions as well", async () => {
-    const { result } = await signedInWithPositions();
+  it("US-ENT-12 the detour to another account drops the cards as well", async () => {
+    const { result } = await signedInWithCards();
     act(() => result.current.switchAccount());
     await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
-    expect(keptPositions()).toHaveLength(0);
+    expect(keptRecords()).toHaveLength(0);
   });
 
-  it("US-ENT-01 signing out on all devices drops the positions", async () => {
-    const { result } = await signedInWithPositions();
+  it("US-ENT-12 signing out on all devices drops the cards kept on this device", async () => {
+    const { result } = await signedInWithCards();
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async () => response(200, { ended: true })),
     );
     await act(() => result.current.everywhereSignOut());
-    expect(keptPositions()).toHaveLength(0);
+    expect(keptRecords()).toHaveLength(0);
   });
 });
 
@@ -195,5 +217,41 @@ describe("US-ENT-13 the recent searches go with a sign-out", () => {
     await waitFor(() => expect(result.current.state.kind).toBe("signedOut"));
     expect(mgr.removeUser).toHaveBeenCalled();
     expect(readRecentSearches("1")).toEqual(["Aloe"]);
+  });
+});
+
+describe("US-WUN-02 the lines of the restock card go with a sign-out", () => {
+  const kept = () => ["1", "2"].map((id) => window.localStorage.getItem(restockKey(id)));
+  async function signedInWithLines() {
+    const session = await signedIn();
+    window.localStorage.setItem(restockKey("1"), '["Für Zone 4 ist nur 1 Wunsch da."]');
+    window.localStorage.setItem(restockKey("2"), "[]");
+    window.localStorage.setItem("pflanzendex.other", "stays");
+    return session;
+  }
+
+  it("US-WUN-02 signing out drops the lines on this device, and nothing else", async () => {
+    const { result } = await signedInWithLines();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(kept()).toEqual([null, null]);
+    expect(window.localStorage.getItem("pflanzendex.other")).toBe("stays");
+  });
+
+  it("US-WUN-02 the detour to another account drops the lines as well", async () => {
+    const { result } = await signedInWithLines();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(kept()).toEqual([null, null]);
+  });
+
+  it("US-WUN-02 signing out on all devices drops the lines", async () => {
+    const { result } = await signedInWithLines();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(200, { ended: true })),
+    );
+    await act(() => result.current.everywhereSignOut());
+    expect(kept()).toEqual([null, null]);
   });
 });

@@ -47,6 +47,8 @@ function CatalogMode(props: {
   token: Token;
   onChoose: (species: Species) => void;
   profileSection: (species: Species) => ReactNode;
+  /** The catalog picture at the top of a species profile (US-POK-03); the app wires it. */
+  profilePicture?: ((species: Species, fallback: ReactNode) => ReactNode) | undefined;
   searchStart?: string | undefined;
   /** The light zone the proposal form starts with (`&zone=<n>` of "Art vorschlagen" of a deck for one zone, US-ENT-07). */
   proposalZone?: number | undefined;
@@ -58,6 +60,7 @@ function CatalogMode(props: {
       onChoose={props.onChoose}
       openId={null}
       profileSection={props.profileSection}
+      {...(props.profilePicture ? { profilePicture: props.profilePicture } : {})}
       embedded
       quickFilters
       {...(props.searchStart ? { initialSearch: props.searchStart } : {})}
@@ -79,11 +82,13 @@ export function DiscoverArea(props: {
   onChoose: (species: Species) => void;
   /** The care profile section below a species profile (US-BES-09); the app wires it. */
   profileSection: (species: Species) => ReactNode;
+  /** The catalog picture at the top of a species profile (US-POK-03); the app wires it. */
+  profilePicture?: ((species: Species, fallback: ReactNode) => ReactNode) | undefined;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */
   searchStart?: string;
   /** The pushed species page beside the catalog (US-QS-32, DS-59): the frame shows it in its pane from 1024 px. */
   page?: ReactNode;
-  /** The signed-in account: the deck keeps its card in front on this device under it (US-ENT-01, issue 2067); the app wires it. */
+  /** The signed-in account: the stack keeps its cards on this device under it (US-ENT-01, US-ENT-12); the app wires it. */
   account?: string;
 }) {
   const { view, choose } = useDiscoverView();
@@ -100,7 +105,6 @@ export function DiscoverArea(props: {
         view={view}
         options={options}
         onChoose={choose}
-        caption={null}
         body={
           <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
             {view === "catalog" ? (
@@ -109,12 +113,13 @@ export function DiscoverArea(props: {
                 token={props.token}
                 onChoose={props.onChoose}
                 profileSection={props.profileSection}
+                profilePicture={props.profilePicture}
                 searchStart={props.searchStart}
                 proposalZone={zone}
               />
             ) : (
               <DiscoverPage
-                // A deck of another zone starts at its first deck (US-ENT-07): "Alle Vorschläge zeigen" leaves the zone, not the number.
+                // Each zone filter has a stack of its own (US-ENT-07): "Alle Vorschläge zeigen" opens the unfiltered one.
                 key={zone ?? "all"}
                 api={props.api}
                 token={props.token}

@@ -165,6 +165,24 @@ describe("US-QS-06 sources and licenses on the suggestion card (FR-POK-07)", () 
     expect(link.getAttribute("href")).toBe("https://en.wikipedia.org/wiki/Aglaonema_commutatum");
   });
 
+  it("US-POK-03 a stored picture is credited with its author, license and Commons file page instead of the article", () => {
+    show(
+      suggestion({
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/a/ab/A.jpg",
+        imageCredit: {
+          fileUrl: "https://commons.wikimedia.org/wiki/File:A.jpg",
+          license: "CC-BY-4.0",
+          author: "Anna Beispiel",
+        },
+      }),
+    );
+    const link = screen.getByRole("link", {
+      name: "Bild: Anna Beispiel, CC BY 4.0 (Wikimedia Commons)",
+    });
+    expect(link.getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:A.jpg");
+    expect(link.className).toContain("min-h-11");
+  });
+
   it("US-QS-06 the credit of the text is in the sheet, beside the description: 'Text: Wikipedia (CC BY-SA)'", async () => {
     show(suggestion());
     expect(screen.queryByText(/^Text: Wikipedia/)).toBeNull();
@@ -311,13 +329,6 @@ describe("US-QS-15 · US-QS-32 the card opens its details on a page behind Mehr"
     const button = screen.getByRole("button", { name: "Mehr: Aglaonema commutatum" });
     await openMore();
     expect(document.activeElement).toBe(button);
-  });
-
-  it("US-QS-32 'Mehr' tells the deck before the page opens, so Back returns to this card", async () => {
-    const asked: string[] = [];
-    render(<SuggestionCard suggestion={suggestion()} onMore={() => asked.push("more")} />);
-    await userEvent.click(screen.getByRole("button", { name: "Mehr: Aglaonema commutatum" }));
-    expect(asked).toEqual(["more"]);
   });
 
   it("US-QS-15 · US-QS-32 the old toggle 'Mehr erfahren' and its clamp of three lines are gone from the card", () => {

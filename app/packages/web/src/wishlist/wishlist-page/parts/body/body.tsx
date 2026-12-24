@@ -1,3 +1,4 @@
+import type { Candidate } from "@pflanzendex/core";
 import { WriteOutcome, type WishToPlant } from "../../../actions/actions";
 import type { Wishlist } from "../../../wishlist-api";
 import { WishlistLayers } from "../../layers/wishlist-layers/wishlist-layers";
@@ -6,6 +7,25 @@ import { Pages } from "../pages/pages";
 import type { Pushed } from "../pushed/pushed";
 import { useWishWrites } from "../use-wish-writes/use-wish-writes";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
+import { ReportCounts, type HistoryCounts } from "../bar-actions/bar-actions";
+
+/** What the bar names: a discarded wish still fills its row until the undo window ends (SG-FEED-03). */
+const countsOf = (data: Wishlist, held: readonly Held<Candidate>[]): HistoryCounts => ({
+  bought: data.bought.bought.length,
+  discarded: data.discarded.discarded.length,
+  open: placeHeld(data.list.candidates, held, (c) => c.id).length,
+});
+
+type BodyProps = {
+  data: Wishlist;
+  api: string;
+  token: () => Promise<string | undefined>;
+  pushed: Pushed | null;
+  onWritten: () => void;
+  onCounts: (counts: HistoryCounts | null) => void;
+  onCreateSpecimen?: (w: WishToPlant) => void;
+};
 
 /**
  * The wishlist (F-0161): the outcome of the last write, the Nachschub row and the wishes as rows in groups; a row opens the
@@ -13,14 +33,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
  * of a new wish is a sheet; "Wunsch erfassen" and "Mehr" are in the bar (SG-HEAD-05). One `Body` stays mounted over list and
  * pages, so the undo row of a discarded wish survives the way back.
  */
-export function Body(props: {
-  data: Wishlist;
-  api: string;
-  token: () => Promise<string | undefined>;
-  pushed: Pushed | null;
-  onWritten: () => void;
-  onCreateSpecimen?: (w: WishToPlant) => void;
-}) {
+export function Body(props: BodyProps) {
   const { data, api, token, pushed, onCreateSpecimen } = props;
   const writes = useWishWrites(api, token, props.onWritten);
   const { write, candidate, outcome, send } = writes;
@@ -32,19 +45,24 @@ export function Body(props: {
       {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
     />
   );
+  const counts = <ReportCounts counts={countsOf(data, candidate.held)} onChange={props.onCounts} />;
   if (pushed)
     return (
-      <Pages
-        pushed={pushed}
-        data={data}
-        access={access}
-        writes={writes}
-        outcome={outcomeNode}
-        {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
-      />
+      <>
+        {counts}
+        <Pages
+          pushed={pushed}
+          data={data}
+          access={access}
+          writes={writes}
+          outcome={outcomeNode}
+          {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
+        />
+      </>
     );
   return (
     <Stack fill>
+      {counts}
       {write.message ? (
         <p role="status" className="rounded-lg border border-border p-2">
           {write.message}

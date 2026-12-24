@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { DifficultyOverview, DifficultyRow } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
@@ -14,6 +14,7 @@ import { FactGrid } from "@/shared/patterns/responsive/responsive-table/fact-gri
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { LightNeedAction } from "@/light";
@@ -22,26 +23,23 @@ import { loadDifficulty } from "../../insights/api/difficulty-api";
 import { DifficultyPageSkeleton } from "./difficulty-page.skeleton";
 import { PageFrame, Plain, Quiet } from "../../specimens/cards/parts/parts";
 import { entryText, factsOf, missingValuesText } from "./difficulty-page.values";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
+import {
+  ReportCount,
+  useCountedAdd,
+  type ReportActions,
+} from "@/shared/patterns/navigation/page-header/add-action/add-action";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "./difficulty-page.de.json";
 
 const t = texts(table);
+const plural = plurals(table);
 
 /** The layer of one species of the comparison: `?sheet=compare-<id>` (US-QS-22). */
 const layerId = (r: DifficultyRow): string => `compare-${r.speciesId}`;
 
-/** Set when a destination shows this page below its own title (US-QS-14). */
-type Host = { onCaption: (text: string | null) => void; onSettled?: () => void };
-
-/** Tells the host the count line of the loaded comparison and takes it back when the page goes away (US-QS-14). */
-function ReportCaption({ host, count }: { host: Host | undefined; count: number }) {
-  useEffect(() => {
-    host?.onCaption(count === 1 ? "1 Art im Vergleich" : `${count} Arten im Vergleich`);
-    return () => host?.onCaption(null);
-  }, [host, count]);
-  return null;
-}
+/** Set when a destination shows this page below its own title (US-QS-14): its bar takes the "+" (SG-HEAD-05). */
+type Host = { onActions?: ReportActions };
 
 /**
  * Species with an active specimen side by side, easiest first (US-BES-05); a missing value folds into a count with its next step (P-08, US-QS-24).
@@ -52,9 +50,12 @@ export function DifficultyPage(props: {
   api: string;
   token: () => Promise<string | undefined>;
   host?: Host;
+  /** Adds a plant, which adds its species to the comparison: the "+" of the bar (SG-HEAD-05). */
+  onAdd?: () => void;
 }) {
   const { api, token, host } = props;
   const load = useCallback((t: string) => loadDifficulty(api, t), [api]);
+  const add = useCountedAdd({ report: host?.onActions, label: t("add"), onAdd: props.onAdd });
   const Frame = host ? Plain : PageFrame;
   return (
     <Frame className="flex min-h-0 flex-1 flex-col">
@@ -65,12 +66,17 @@ export function DifficultyPage(props: {
         loadingText={t("loading")}
         {...(host ? {} : { heading: t("title") })}
         loadingFallback={<DifficultyPageSkeleton label={t("loading")} />}
-        {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
+        onFailed={add.setFailed}
       >
         {({ rows, unreadable }: DifficultyOverview) => (
           <>
-            <ReportCaption host={host} count={rows.length} />
-            <DifficultyTable rows={rows} unreadable={unreadable} host={host !== undefined} />
+            <ReportCount count={rows.length} onChange={add.setCount} />
+            <DifficultyTable
+              rows={rows}
+              unreadable={unreadable}
+              host={host !== undefined}
+              actions={add.actions}
+            />
           </>
         )}
       </LoadFrame>
@@ -132,6 +138,8 @@ function DifficultyTable(props: {
   rows: readonly DifficultyRow[];
   unreadable: number;
   host: boolean;
+  /** The actions of the page's own title row, without a host. */
+  actions: PageActions | undefined;
 }) {
   const { rows, host } = props;
   const size = useRowPageSize();
@@ -147,7 +155,11 @@ function DifficultyTable(props: {
             {t("title")}
           </h2>
         ) : (
-          <PageHeader headingId="difficulty-title" title={t("title")} />
+          <PageHeader
+            headingId="difficulty-title"
+            title={t("title")}
+            {...(props.actions ? { actions: props.actions } : {})}
+          />
         )}
         <UnreadableNote count={props.unreadable} />
         {rows.length === 0 ? (
@@ -157,7 +169,13 @@ function DifficultyTable(props: {
             action={{ label: t("empty.action"), href: "/collection" }}
           />
         ) : (
-          <>
+          // The heading of the list counts the species, so nothing under the title does (US-QS-32, issue 3070).
+          <GroupedList
+            free
+            sticky="page"
+            level={host ? 3 : 2}
+            label={plural.counted("all", rows.length)}
+          >
             <ScrollEntries
               items={rows}
               pageSize={size}
@@ -166,7 +184,7 @@ function DifficultyTable(props: {
               listClassName={`${OBJECT_GROUP} [&>li]:shrink-0`}
               renderItem={(r) => <Entry row={r} />}
             />
-          </>
+          </GroupedList>
         )}
         {shown ? (
           <LayerSheet id={layerId(shown)} title={shown.speciesName}>

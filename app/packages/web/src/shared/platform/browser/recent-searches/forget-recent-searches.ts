@@ -1,4 +1,4 @@
-import { removeStored } from "../storage";
+import { removeStored, removeStoredByPrefix } from "../storage";
 
 /** One list of recent catalog searches for each account on this device (US-ENT-13, P-04). */
 const RECENT_SEARCHES_KEY = "pflanzendex.recent-searches";
@@ -15,12 +15,5 @@ export const forgetRecentSearchesOf = (account: string): void => {
  * of the first load, the list is not.
  */
 export function forgetRecentSearches(): void {
-  const prefix = `${RECENT_SEARCHES_KEY}.`;
-  try {
-    const store = window.localStorage;
-    const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
-    for (const key of keys) if (key?.startsWith(prefix)) removeStored(key);
-  } catch {
-    // A device whose storage throws kept nothing: there is nothing to drop.
-  }
+  removeStoredByPrefix(`${RECENT_SEARCHES_KEY}.`);
 }

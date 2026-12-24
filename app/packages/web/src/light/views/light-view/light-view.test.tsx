@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { renderToString as render } from "react-dom/server";
-import { cleanup, render as plainRender } from "@testing-library/react";
+import { cleanup, render as plainRender, screen, waitFor } from "@testing-library/react";
 import { OctagonAlert } from "lucide-react";
-import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter, useLocation, type InitialEntry } from "react-router";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { FROM_APP } from "@/shared/patterns/responsive/layer-sheet/use-layer";
+import { afterEach, describe, expect, it } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { LightView, type LightActions } from "./light-view";
 import { DerivationForm } from "../../zones/derivation-view/derivation-view";
@@ -117,7 +119,7 @@ describe("US-LIC-05 view locations and light zones", () => {
     expect(parts).toEqual(expect.arrayContaining(["Zone 2 ·", "außen"]));
   });
 
-  it("US-QS-15 the grid of the two lists keeps the minimum of its lists, so it never collapses under them at 200 % text (issue 2691)", () => {
+  it("US-QS-15 the box of the two lists keeps the minimum of its lists, so it never collapses under them at 200 % text (issue 2691)", () => {
     const { container } = plainRender(
       <MemoryRouter>
         <LightView
@@ -128,10 +130,10 @@ describe("US-LIC-05 view locations and light zones", () => {
         />
       </MemoryRouter>,
     );
-    const grid = container.querySelector("section")?.parentElement;
+    // The lists stand in the panes of `PageSections`, and the box around them holds the minimum (issue 3121).
+    const box = container.querySelector("section")?.parentElement?.parentElement;
     cleanup();
-    const classes = grid?.className.split(" ") ?? [];
-    expect(classes).toContain("grid");
+    const classes = box?.className.split(" ") ?? [];
     expect(classes).toContain("min-h-24");
     expect(classes).not.toContain("min-h-0");
   });
@@ -166,6 +168,79 @@ describe("US-LIC-05 view locations and light zones", () => {
       "Keine Lichtzone",
     );
   });
+});
+
+describe("US-QS-32 · issue 1963 the address of the hints layer", () => {
+  afterEach(cleanup);
+  const shown = { search: "" };
+  function Address() {
+    shown.search = useLocation().search;
+    return null;
+  }
+  const view = (data: LightData, entries: InitialEntry[]) => (
+    <MemoryRouter initialEntries={entries}>
+      <Address />
+      <LayerHost>
+        <LightView data={data} actions={actions} overview={overview} onRetry={() => undefined} />
+      </LayerHost>
+    </MemoryRouter>
+  );
+  const at = (address: string, data: LightData) => plainRender(view(data, [address]));
+  const locations: LightData["locations"] = [
+    { id: "s2", name: "Regal", lightZoneId: null, kind: "indoor" },
+  ];
+  const hinted: LightData = {
+    zones: [zone],
+    locations,
+    hints: [
+      {
+        kind: "location_without_zone",
+        locationId: "s2",
+        text: "Der Standort „Regal“ hat noch keine Lichtzone.",
+        nextAction: "Weise dem Standort eine Lichtzone zu.",
+      },
+    ],
+  };
+  const addresses = [
+    "/collection?view=plants&manage=locations&sheet=hints",
+    "/collection?view=plants&manage=locations&list=locations&sheet=hints",
+  ];
+
+  const solved: LightData = { ...empty, zones: [zone] };
+
+  it.each(addresses)(
+    "US-QS-32 SG-STATE-01 %s without a hint opens no sheet with its title only: the address leads to the page",
+    async (address) => {
+      at(address, solved);
+      // The `sheet` leaves the address, so the frame never calls it an unknown view.
+      await waitFor(() => expect(shown.search).not.toContain("sheet="));
+      expect(shown.search).toContain("manage=locations");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    },
+  );
+
+  it("US-QS-32 SG-STATE-01 going back to the sheet after its last hint is solved goes on to the page", async () => {
+    const page = "?view=plants&manage=locations";
+    plainRender(
+      view(solved, [
+        `/collection${page}&from=before`,
+        { pathname: "/collection", search: `${page}&sheet=hints`, state: { [FROM_APP]: true } },
+      ]),
+    );
+    // One step back, not a second copy of the page in the history.
+    await waitFor(() => expect(shown.search).toBe(`${page}&from=before`));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each(addresses)(
+    "US-QS-32 %s with a hint still opens the sheet of the hints",
+    async (address) => {
+      at(address, hinted);
+      const sheet = await screen.findByRole("dialog", { name: "Hinweise" });
+      expect(sheet.textContent).toContain("Regal: Lichtzone fehlt");
+    },
+  );
 });
 
 describe("US-LIC-05 error message when deleting a used zone", () => {

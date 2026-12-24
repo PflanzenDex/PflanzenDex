@@ -9,6 +9,7 @@ import { CollectionArea } from "./collection-area";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
+import { candidate, list } from "../../../wishlist/wishlist-page/wishlist-page.test-helpers";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { FeaturesProvider } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -848,21 +849,7 @@ describe("US-BES-17 the entry to the pot labels", () => {
 });
 
 describe("US-WUN-03 · SG-HEAD-05 the wishlist mode puts '+' and 'Mehr' into the title area of the Sammlung", () => {
-  const WISH_LIST = {
-    candidates: [],
-    zones: [],
-    hint: { text: "Keine offenen Kandidaten.", nextAction: "Erfasse einen Wunsch." },
-    duplicates: [],
-    unfit: [],
-    duplicateHint: null,
-    replenishment: {
-      buffer: 2,
-      zones: [],
-      discoverZone: null,
-      actions: { discover: false, suggestions: false },
-      nextAction: null,
-    },
-  };
+  const WISH_LIST = list([candidate()]);
 
   function stubWishes() {
     vi.stubGlobal(
@@ -889,10 +876,11 @@ describe("US-WUN-03 · SG-HEAD-05 the wishlist mode puts '+' and 'Mehr' into the
         <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
       </MemoryRouter>,
     );
-    const plus = await screen.findByRole("button", { name: "Wunsch erfassen" }, { timeout: 5_000 });
-    const row = plus.closest("[data-page-header]") as HTMLElement;
+    // "Mehr" comes with the loaded wishes, left of "+" (SG-HEAD-05).
+    const more = await screen.findByRole("button", { name: "Mehr" }, { timeout: 5_000 });
+    const row = more.closest("[data-page-header]") as HTMLElement;
     expect(row.querySelector("h1")?.textContent).toBe("Sammlung");
-    expect(within(row).getByRole("button", { name: "Mehr" })).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "Wunsch erfassen" })).toBeTruthy();
     // The wishlist has nothing to arrange: no opener "Ansicht" beside them.
     expect(screen.queryByRole("button", { name: "Ansicht" })).toBeNull();
     await userEvent.click(
