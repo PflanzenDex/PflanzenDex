@@ -398,12 +398,13 @@ describe("US-QS-14 · US-BES-09 a section of another module below the profile", 
     expect(opener.className).not.toMatch(/(^| )h-\d/);
   });
 
-  it("US-QS-15 no card around the profile on a page of its own: no border and no card surface above its tabs (issue 3071)", async () => {
+  it("US-QS-15 SG-SHAPE-08 no card around the profile on a page of its own: no card surface and no padding of its own above its tabs, so the content starts at the page margin (issue 3071)", async () => {
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
     const tabs = await screen.findByRole("tablist");
     for (let node = tabs.parentElement; node; node = node.parentElement) {
       expect(node.className).not.toMatch(/(^| )(bg-card|rounded-2xl|border-border)( |$)/);
+      expect(node.className).not.toMatch(/(^| |:)p[xylrse]?-/);
     }
   });
 });

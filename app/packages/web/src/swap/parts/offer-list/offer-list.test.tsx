@@ -113,11 +113,12 @@ describe("US-QS-32 · F-0276 · #2050 an own offer is one flat row", () => {
     expect(pictures[0]?.getAttribute("alt")).toBe("");
   });
 
-  it("US-SOZ-08 US-QS-32 · #2012 · SG-STATE-01 without offers the empty state has its mark, its title and the filled 'Angebot anlegen' as its one step (P-09)", async () => {
+  it("US-SOZ-08 US-QS-32 · #2012 · SG-STATE-01 without offers the empty state has its mark, its title, one line on what to do and the filled 'Angebot anlegen' as its one step (P-09)", async () => {
     cards();
     const onOffer = vi.fn();
     view([], onOffer);
     expect(screen.getByRole("heading", { level: 3, name: "Noch kein Angebot" })).toBeTruthy();
+    expect(screen.getByText("Tausche oder verschenke eine Pflanze.")).toBeTruthy();
     // The motif of friends and swapping (SG-ILLU-01), decorative.
     expect(document.querySelector("svg.lucide-users[aria-hidden='true']")).not.toBeNull();
     const button = screen.getByRole("button", { name: "Angebot anlegen" });

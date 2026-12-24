@@ -54,6 +54,7 @@ export function OfferList(props: {
             icon={Users}
             level={3}
             title={t("offers.none")}
+            description={t("offers.noneDescription")}
             action={{
               label: t("exchange.offerAction"),
               onClick: (e) => props.onOffer(e.currentTarget),

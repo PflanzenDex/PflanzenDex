@@ -14,6 +14,7 @@
   "exchange.plant": "die Pflanze",
   "offers.title": "Meine Angebote",
   "offers.none": "Noch kein Angebot",
+  "offers.noneDescription": "Tausche oder verschenke eine Pflanze.",
   "offers.plantUnknown": "Pflanze unbekannt",
   "offers.plant": "Pflanze",
   "card.wish": "Wunsch: {wish}",
