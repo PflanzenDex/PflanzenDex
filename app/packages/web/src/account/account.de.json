@@ -1,0 +1,10 @@
+{
+  "schema.replenish": "Gib eine ganze Zahl von {min} bis {max} ein.",
+  "schema.lux": "Gib eine ganze Zahl von {min} bis {max} Lux ein.",
+  "schema.order": "Der Wert muss kleiner sein als der Wert darüber.",
+  "schema.inviteCode": "Gib deinen Einladungscode ein.",
+  "schema.days": "Gib eine ganze Zahl zwischen {min} und {max} ein.",
+  "schema.cost": "Gib einen Betrag bis 1.000.000 mit höchstens zwei Nachkommastellen ein, zum Beispiel 12,50.",
+  "schema.currency": "Gib die Währung mit drei Buchstaben an, zum Beispiel EUR.",
+  "schema.month": "Wähle den Monat, zu dem die Kosten gehören."
+}

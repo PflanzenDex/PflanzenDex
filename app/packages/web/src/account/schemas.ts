@@ -8,7 +8,7 @@ import {
 import { z } from "zod";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OCCASIONS, type AccountProfile } from "./api/account-api";
-import table from "./schemas.de.json";
+import table from "./account.de.json";
 
 const ui = texts(table);
 
@@ -54,7 +54,7 @@ export const profileSchema = z.object({
       const n = Number(text);
       return /^\d+$/.test(text.trim()) && n >= BUFFER.min && n <= BUFFER.max;
     },
-    ui("replenish", { min: BUFFER.min, max: BUFFER.max }),
+    ui("schema.replenish", { min: BUFFER.min, max: BUFFER.max }),
   ),
   /** Four whole lux values, one field each, descending (US-LIC-03); the server decides again (P-03). */
   positionThresholds: z.array(z.string()).superRefine((texts, ctx) => {
@@ -65,7 +65,10 @@ export const profileSchema = z.object({
         ctx.addIssue({
           code: "custom",
           path: [i],
-          message: ui("lux", { min: formatLux(THRESHOLDS.min), max: formatLux(THRESHOLDS.max) }),
+          message: ui("schema.lux", {
+            min: formatLux(THRESHOLDS.min),
+            max: formatLux(THRESHOLDS.max),
+          }),
         });
         return;
       }
@@ -73,7 +76,7 @@ export const profileSchema = z.object({
         ctx.addIssue({
           code: "custom",
           path: [i],
-          message: ui("order"),
+          message: ui("schema.order"),
         });
       above = n;
     });
@@ -130,7 +133,7 @@ function thresholdsToSave(texts: readonly string[], stored: number[] | null): nu
 }
 
 export const invitationCodeSchema = z.object({
-  code: z.string().trim().min(1, ui("inviteCode")),
+  code: z.string().trim().min(1, ui("schema.inviteCode")),
 });
 export type InvitationCodeFields = z.infer<typeof invitationCodeSchema>;
 
@@ -143,7 +146,7 @@ export const invitationDaysSchema = z.object({
       const n = Number(text);
       return text.trim() !== "" && Number.isInteger(n) && n >= DAYS.min && n <= DAYS.max;
     },
-    ui("days", { min: DAYS.min, max: DAYS.max }),
+    ui("schema.days", { min: DAYS.min, max: DAYS.max }),
   ),
 });
 export type InvitationDaysFields = z.infer<typeof invitationDaysSchema>;
@@ -163,11 +166,11 @@ export function parseAmount(text: string): number | null {
 }
 
 export const costSchema = z.object({
-  amount: z.string().refine((a) => parseAmount(a) !== null, ui("cost")),
+  amount: z.string().refine((a) => parseAmount(a) !== null, ui("schema.cost")),
   currency: z
     .string()
     .trim()
-    .regex(/^[A-Za-z]{3}$/, ui("currency")),
-  month: z.string().regex(/^\d{4}-\d{2}$/, ui("month")),
+    .regex(/^[A-Za-z]{3}$/, ui("schema.currency")),
+  month: z.string().regex(/^\d{4}-\d{2}$/, ui("schema.month")),
 });
 export type CostFields = z.infer<typeof costSchema>;

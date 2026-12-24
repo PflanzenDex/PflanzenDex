@@ -3,7 +3,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { call, type BufferedRequest, type Response } from "@/shared/data/api";
 import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
 import requestTable from "@/shared/request/request.de.json";
-import table from "./outbox.de.json";
+import table from "./announcer.de.json";
 import type { Api } from "./context";
 
 const ui = texts(table);
@@ -107,14 +107,16 @@ export async function deliverBuffered(): Promise<void> {
     if (!r.ok && r.error.code === "network.not_reachable") break;
     entries.shift();
     // A delivered silent write (no success text) is not named: an empty text would read "Nachträglich gesendet: ".
-    if (!r.ok) refused.add(ui("refused", { error: errorText(r.error.code) }));
+    if (!r.ok) refused.add(ui("outbox.refused", { error: errorText(r.error.code) }));
     else if (entry.success) sent.push(entry.success);
     entry.after();
     entry.done(r);
   }
   delivering = false;
   if (sent.length + refused.size === 0) return;
-  const head = sent.length > 1 ? ui("many", { n: sent.length }) : "";
-  const one = sent.length === 1 ? ui("one", { text: sent[0] ?? "" }) : "";
+  const head = sent.length > 1 ? ui("outbox.many", { n: sent.length }) : "";
+  const [onlySent] = sent;
+  const one =
+    onlySent !== undefined && sent.length === 1 ? ui("outbox.one", { text: onlySent }) : "";
   say([one, head, ...refused].filter(Boolean).join(" "), false);
 }
