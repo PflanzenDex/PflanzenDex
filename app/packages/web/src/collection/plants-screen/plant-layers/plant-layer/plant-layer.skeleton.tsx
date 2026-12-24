@@ -28,7 +28,7 @@ export function PlantLayerSkeleton({ label }: { label: string }) {
               <Skeleton className="h-6 w-32 rounded-pill" />
             </ControlRow>
             <ControlRow nowrap align="top">
-              <Skeleton className="size-20 shrink-0 rounded-card" />
+              <Skeleton className="aspect-[4/3] w-20 shrink-0 rounded-card" />
               <div className="flex-1">
                 <TextPair>
                   <Skeleton className="h-5 w-3/4" />

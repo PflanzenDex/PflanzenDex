@@ -1,4 +1,5 @@
 import { cn } from "@/shared/lib/utils";
+import { OutsideLinkText } from "@/shared/patterns/elements/outside-link-text/outside-link-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
 
@@ -23,7 +24,7 @@ export function WikipediaSource(props: {
         rel="noopener noreferrer"
         className={cn("text-sm underline", props.className)}
       >
-        {text}
+        <OutsideLinkText text={text} />
       </a>
     );
   if (!props.shown) return null;

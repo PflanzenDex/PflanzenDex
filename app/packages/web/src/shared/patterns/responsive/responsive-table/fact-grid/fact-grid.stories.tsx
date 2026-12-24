@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "@/shared/ui/button";
 import { FactGrid } from "./fact-grid";
 
-// Catalog of the FactGrid (US-QS-24): known facts as a grid, unknown ones folded into one line with the next step.
+// Catalog of the FactGrid (US-QS-24): known facts as a grid, unknown ones folded into one line, with the next step where
+// the view can add them.
 const meta = { title: "shared/FactGrid", component: FactGrid } satisfies Meta<typeof FactGrid>;
 
 export default meta;

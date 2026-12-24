@@ -41,19 +41,19 @@ export function onDate(iso: string, today: string): string {
   return relativeDay(iso, today) ?? `am ${dateText(iso)}`;
 }
 
-/** A number in German notation with at most one decimal: "12,5" (SG-FMT-02). */
-const decimal = (value: number): string =>
+/** A number in German notation, thousands grouped, at most one decimal: "1.231", "12,5" (SG-FMT-02). */
+export const numberText = (value: number): string =>
   value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 
 /** "12,5 cm": the growth measures of the species are measured in centimetres (US-WAC-01). */
-export const valueText = (value: number): string => `${decimal(value)}${NBSP}cm`;
+export const valueText = (value: number): string => `${numberText(value)}${NBSP}cm`;
 
 /**
  * "29–31 cm": the lowest and the highest value joined by an en dash, the unit once and tied to the number (SG-CHART-01,
  * SG-FMT-02). Two values that read the same ("30 cm" and "30 cm") give the one value.
  */
 export function rangeText(low: number, high: number): string {
-  const [from, to] = [decimal(low), decimal(high)];
+  const [from, to] = [numberText(low), numberText(high)];
   return from === to ? valueText(low) : `${from}–${to}${NBSP}cm`;
 }
 
@@ -76,7 +76,8 @@ export const keepTogether = (text: string): string =>
     .replace(ZONE_NUMBER, `$1${NBSP}$2`);
 
 /** A number with its unit as one unbreakable piece: `withUnit(30000, "Lux")` is "30.000 Lux" (US-QS-24). */
-export const withUnit = (value: number, unit: string): string => `${decimal(value)}${NBSP}${unit}`;
+export const withUnit = (value: number, unit: string): string =>
+  `${numberText(value)}${NBSP}${unit}`;
 
 const OVERDUE_SINCE = /überfällig seit (\d+) (?:Tag(?:en)?|Tg\.)/;
 
