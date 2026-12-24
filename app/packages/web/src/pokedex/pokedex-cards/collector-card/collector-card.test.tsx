@@ -96,7 +96,8 @@ describe("US-POK-01 collector card", () => {
     expect(screen.getByText("Ficus benjamina")).toBeTruthy();
     expect(screen.getByText("Birkenfeige").getAttribute("title")).toBe("Birkenfeige (Zimmerlinde)");
     expect(screen.getByText("Lichtzone 3")).toBeTruthy();
-    expect(screen.getByText("★★☆").getAttribute("aria-hidden")).toBe("true");
+    expect(document.querySelectorAll("li svg.lucide-star")).toHaveLength(3);
+    expect(document.querySelectorAll('li svg.lucide-star[fill="currentColor"]')).toHaveLength(2);
     expect(screen.getByText("Mittel")).toBeTruthy();
   });
 
@@ -139,7 +140,7 @@ describe("US-POK-01 collector card", () => {
     );
     expect(factRows(sheet)).toEqual([
       "Gattung 800 Arten",
-      "Schwierigkeit ★★☆2 von 3 Mittel",
+      "Schwierigkeit 2 von 3 Mittel",
       "Lichtzone 3",
       "Gefährdung in der Natur gefährdet (VU)",
       "Fundmeldungen in der Natur 1.231",

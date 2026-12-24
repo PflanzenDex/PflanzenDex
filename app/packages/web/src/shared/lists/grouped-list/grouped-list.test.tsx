@@ -370,13 +370,14 @@ describe("US-QS-15 the rows of a rendered list keep the group look through the c
       ),
     );
     const classes = screen.getByRole("grid").className.split(/\s+/);
+    // On a card surface the frame goes (`not-flat:`, issue 3247); on a page the group keeps it.
     expect(classes).toEqual(
       expect.arrayContaining([
-        "[&>li]:border-x",
+        "not-flat:[&>li]:border-x",
         "[&>li]:border-transparent",
         "[&>li]:forced-colors:border-x-[CanvasText]",
-        "[&>li:first-child]:border-t",
-        "[&>li:last-child]:border-b",
+        "not-flat:[&>li:first-child]:border-t",
+        "not-flat:[&>li:last-child]:border-b",
       ]),
     );
     // The merge drops no class of the group.

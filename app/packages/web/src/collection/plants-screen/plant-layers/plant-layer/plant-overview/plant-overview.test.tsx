@@ -149,7 +149,10 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(document.querySelector("dl")).toBeNull();
     const group = screen.getByText("Behandlung").closest("ul") as HTMLElement;
     expect(within(group).getAllByRole("listitem")).toHaveLength(4);
-    expect(group.className.split(" ")).toEqual(expect.arrayContaining(["rounded-card", "bg-card"]));
+    // A group of the shared part: its own surface on a page, flat on a card (SG-SHAPE-06).
+    expect(group.className.split(" ")).toEqual(
+      expect.arrayContaining(["not-flat:rounded-card", "bg-card"]),
+    );
     expect(factRows()).toEqual([
       ["Behandlung", "Neem in 2 Tg. +1 weitere"],
       ["Art", "Ficus benjamina"],

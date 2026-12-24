@@ -1,8 +1,8 @@
 import * as React from "react";
-import { ChevronRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { RowChevron } from "@/shared/lists/grouped-list/row-parts/row-parts";
 import { useInLayerPartGroup } from "./layer-part.group";
 
 /** The button attributes a row passes on: its name, its state and the layer it opens (WCAG 2.5.3, 4.1.2). */
@@ -81,7 +81,7 @@ export function OpenRow({
           </>
         )}
       </span>
-      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <RowChevron />
     </Button>
   );
 }

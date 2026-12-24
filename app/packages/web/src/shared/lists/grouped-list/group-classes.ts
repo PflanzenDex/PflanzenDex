@@ -1,23 +1,23 @@
 // The classes of the flat groups of rows (US-QS-32, SG-SHAPE-03, FX-35, FX-06): one rounded group on the card colour with no
 // shadow and no group inside a group (SG-SHAPE-06). The group keeps its boundary in forced colors.
 //
+// On a surface that is a card already (a sheet, a dialog, the card pane: `FLAT_GROUPS`, the variant `flat` of tokens.css) a
+// group has no surface and no frame of its own: its rows and hairlines stand on the edge of the text around it (issues 3239,
+// 3247). The frame is `not-flat:`, the edge `flat:`; in forced colors the hairlines of a flat group are drawn in the text colour.
+//
+// Every class is written out: Tailwind builds only the classes it finds in a file.
+//
 // A group of a scrolling list (`ScrollEntries`, `flex-1` in fit mode) is a transparent list that stretches to
 // the height the frame leaves: the card and the rounded corners move onto its rows. The first row is rounded at the top, the last
 // one at the bottom, and a hairline separates two rows. A short list ends after its last row; the list itself stays as tall as
 // the page allows, so the list still takes the room it has (issue 1413).
 
 export const GROUP =
-  "m-0 flex list-none flex-col overflow-hidden rounded-card border border-transparent bg-card p-0 text-card-foreground forced-colors:border-[CanvasText]";
-
-/**
- * A group on a card of its own colour (the card of the side pane) has no surface to show: its rows stand on the edge of the
- * text around it, and the hairline with them (SG-SHAPE-06, issue 3239).
- */
-export const FLAT_GROUP = "m-0 flex list-none flex-col p-0 [&>li]:before:inset-x-0 [&>li>*]:px-0";
+  "m-0 flex list-none flex-col not-flat:overflow-hidden not-flat:rounded-card not-flat:border border-transparent bg-card p-0 text-card-foreground forced-colors:border-[CanvasText] flat:[&>*]:px-0 flat:[&>*>*]:px-0";
 
 /** The HAIRLINE between two rows of a group, from the text's left edge to the right edge (SG-SHAPE-07). */
 export const HAIRLINE =
-  "relative before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-border before:content-[''] first:before:hidden";
+  "relative before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-border before:content-[''] first:before:hidden flat:before:inset-x-0 flat:forced-colors:before:bg-[CanvasText]";
 
 /** The scrolling list: transparent, no gap, and no `flex-none`, so the `flex-1` of a fitting list stays (issue 1413). */
 const ENTRY_LIST = "m-0 flex list-none flex-col gap-0 p-0 text-card-foreground";
@@ -28,26 +28,23 @@ const ENTRY_LIST = "m-0 flex list-none flex-col gap-0 p-0 text-card-foreground";
  * every row, and at the top of the first and the bottom of the last, so the group keeps its edge.
  */
 const ROWS_OF_GROUP =
-  "[&>li]:relative [&>li]:overflow-hidden [&>li]:bg-card [&>li]:text-card-foreground [&>li]:border-x [&>li]:border-transparent [&>li]:forced-colors:border-x-[CanvasText] [&>li:first-child]:rounded-t-card [&>li:first-child]:border-t [&>li:first-child]:forced-colors:border-t-[CanvasText] [&>li:last-child]:rounded-b-card [&>li:last-child]:border-b [&>li:last-child]:forced-colors:border-b-[CanvasText]";
+  "[&>li]:relative not-flat:[&>li]:overflow-hidden [&>li]:bg-card [&>li]:text-card-foreground not-flat:[&>li]:border-x [&>li]:border-transparent [&>li]:forced-colors:border-x-[CanvasText] not-flat:[&>li:first-child]:rounded-t-card not-flat:[&>li:first-child]:border-t [&>li:first-child]:forced-colors:border-t-[CanvasText] not-flat:[&>li:last-child]:rounded-b-card not-flat:[&>li:last-child]:border-b [&>li:last-child]:forced-colors:border-b-[CanvasText] flat:[&>*]:px-0 flat:[&>*>*]:px-0";
 
 /**
- * The hairline between two rows of a scrolling list: the before pseudo-element of every row after the first, across the classes
- * `inset` names (its left and right, or its inset). The child selectors draw it on the rows the list holds, so a list needs no
- * class per row.
+ * The hairline between two rows of a scrolling list: the before pseudo-element of every row after the first. The child
+ * selectors draw it on the rows the list holds, so a list needs no class per row. Each kind of row adds its left and right.
  */
-function hairlineOnRows(inset: readonly string[]): string {
-  const sides = inset.map((c) => `[&>li+li]:before:${c}`).join(" ");
-  return `[&>li+li]:before:absolute ${sides} [&>li+li]:before:top-0 [&>li+li]:before:h-px [&>li+li]:before:bg-border [&>li+li]:before:content-['']`;
-}
+const HAIRLINE_ON_ROWS =
+  "[&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:h-px [&>li+li]:before:bg-border [&>li+li]:before:content-[''] flat:[&>li+li]:before:inset-x-0 flat:forced-colors:[&>li+li]:before:bg-[CanvasText]";
 
 /** The hairline of object rows starts after the 56 px thumbnail (8 + 56 + 8 px), so the title lines up with it. */
-const OBJECT_HAIRLINE = hairlineOnRows(["left-[72px]", "right-2"]);
+const OBJECT_HAIRLINE = `${HAIRLINE_ON_ROWS} [&>li+li]:before:left-[72px] [&>li+li]:before:right-2 flat:[&>li+li]:before:left-[64px]`;
 
 /** The hairline of check rows starts at the text: 8 px inside the group, the 44 px check and 8 px (SG-SHAPE-07, SG-SHAPE-08). */
-const CHECK_HAIRLINE = hairlineOnRows(["left-[60px]", "right-4"]);
+const CHECK_HAIRLINE = `${HAIRLINE_ON_ROWS} [&>li+li]:before:left-[60px] [&>li+li]:before:right-4 flat:[&>li+li]:before:left-[52px]`;
 
 /** The hairline of settings and task rows starts at the text's left edge, 16 px (SG-SHAPE-07). */
-const ROW_HAIRLINE = hairlineOnRows(["inset-x-4"]);
+const ROW_HAIRLINE = `${HAIRLINE_ON_ROWS} [&>li+li]:before:inset-x-4`;
 
 /**
  * One group of rows with a round check at the leading edge (open treatments, US-QS-18): one rounded group on the card colour,
@@ -78,7 +75,7 @@ export const ROW_ACTION = "ml-auto max-w-full shrink-0";
 
 /** A row's own box: at least 44 px high, 12 px above and below, 16 px at the sides (SG-SHAPE-07, SG-TOUCH-01). */
 export const ROW =
-  "flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-left text-base text-foreground";
+  "flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-left text-base text-foreground flat:px-0";
 /**
  * An object row (a plant, a species, a wish; SG-LIST-03) with a thumbnail: its sides and gaps are 8 px (rem steps, so they grow with the text),
  * which leaves the title the width it needs at 200 % text (US-QS-32). The row wraps: when the name keeps less than 96 px beside the

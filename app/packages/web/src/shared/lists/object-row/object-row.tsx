@@ -107,7 +107,9 @@ export function ObjectRow(props: ObjectRowProps) {
         />
       </div>
       {hasAction && (
-        <div className={cn("flex items-center py-1 pr-3", ROW_ACTION)}>{props.action}</div>
+        <div className={cn("flex items-center py-1 pr-3 flat:pl-2 flat:pr-0", ROW_ACTION)}>
+          {props.action}
+        </div>
       )}
     </div>
   );
