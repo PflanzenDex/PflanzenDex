@@ -66,6 +66,13 @@ describe("US-QS-32 unknown facts of a species are rows, without a fold line (own
       expect(valueOf(label)).toBe("unbekannt");
     expect(screen.queryByText(/Angaben? fehlen?/)).toBeNull();
   });
+
+  it("US-QS-32 · F-0223 the panel of a species tab is no scroll box, so its corner clips no label", () => {
+    render(<SpeciesProfile species={species} />);
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.hasAttribute("data-scroll-region")).toBe(false);
+    expect(panel.className).not.toMatch(/overflow-/);
+  });
 });
 
 describe("US-BES-09 the care part of the species page (issue 1985)", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { Link, MemoryRouter, useLocation, useNavigate } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -42,6 +42,7 @@ Element.prototype.releasePointerCapture ??= () => undefined;
 
 const species = (name: string, extra: Record<string, unknown> = {}) => ({
   species: name,
+  speciesId: name.toLowerCase().replace(" ", "-"),
   genus: name.split(" ")[0],
   chips: [],
   specimenCount: 1,
@@ -383,14 +384,11 @@ describe("US-QS-32 · F-0143 sort, filter and search of the species are in the a
     expect(shown()).toHaveLength(3);
   });
 
-  it("US-QS-32 · F-0143 a species layer opened from the list leaves the choices in the address below it: Back shows the list as it was", async () => {
+  it("US-QS-32 · F-0143 a species page opened from the list is a step of its own: Back shows the list with the choices as they were", async () => {
     await open(caught, "/?sort=family&q=ficus");
     await userEvent.click(screen.getByRole("button", { name: /Geigenfeige/ }));
-    expect(address()).toContain("sheet=");
-    expect(address()).toContain("sort=family");
-    expect(address()).toContain("q=ficus");
-    // The open layer blocks the pointer on the page: the button of the test sits behind it, so the click is sent directly.
-    fireEvent.click(screen.getByText("Browser zurück"));
+    expect(address()).toBe("/collection/species/ficus-lyrata");
+    await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
     expect(address()).toBe("/?sort=family&q=ficus");
     expect(shown()).toEqual(["Ficus lyrata", "Ficus elastica"]);
   });
@@ -438,7 +436,7 @@ describe("US-QS-15 · SG-LIST-06 the letter index of the Pokédex: over 100 spec
   });
 });
 
-describe("US-POK-09 · US-QS-22 the details of a species are a layer", () => {
+describe("US-POK-09 · US-QS-32 the details of a species are a page", () => {
   it("US-POK-08 · F-0142 the group without a known family reads 'Familie unbekannt · 1 Art' and says 'unbekannt' once", async () => {
     await open([species("Citrus limon")]);
     await sortBy("Familie");
@@ -452,21 +450,19 @@ describe("US-POK-09 · US-QS-22 the details of a species are a layer", () => {
     const entry = screen.getByRole("button", { name: /Aloe vera/ });
     expect(entry.hasAttribute("aria-label")).toBe(false);
     expect(entry.textContent).not.toContain("›");
-    // The placeholder is an icon too; the chevron is the icon that marks the row as opening its layer.
+    // The placeholder is an icon too; the chevron is the icon that marks the row as opening its page.
     expect(entry.querySelector("svg.lucide-chevron-right")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
   });
 
-  it("US-POK-09 · US-QS-22 a species opens its details in a layer and Escape returns the focus to its entry", async () => {
+  it("US-POK-09 · US-QS-32 a tap on a species row opens the page of the species, not a dialog", async () => {
     await open();
-    const entry = screen.getByRole("button", { name: /Aloe vera/ });
-    await userEvent.click(entry);
-    const layer = await screen.findByRole("dialog", { name: "Echte Aloe" });
-    expect(within(layer).getByText("Gattung").closest("li")?.textContent).toContain("Aloe");
-    await userEvent.keyboard("{Escape}");
+    const row = screen.getByRole("button", { name: /Aloe vera/ });
+    expect(row.getAttribute("aria-haspopup")).toBeNull();
+    await userEvent.click(row);
+    expect(address()).toBe("/collection/species/aloe-vera");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(entry);
   });
 });
 
@@ -538,16 +534,6 @@ describe("US-QS-32 each caught species is one object row in one group (FX-35, SG
     const entry = document.querySelector('[data-species="Ficus lyrata"]') as HTMLElement;
     expect(entry.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
     expect(entry.querySelector("img")).toBeNull();
-  });
-
-  it("US-QS-32 a species row says it opens a dialog and a tap opens the species layer", async () => {
-    await open();
-    const row = screen.getByRole("button", { name: /Aloe vera/ });
-    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(row.getAttribute("aria-expanded")).toBe("false");
-    await userEvent.click(row);
-    expect(await screen.findByRole("dialog", { name: "Echte Aloe" })).toBeTruthy();
-    expect(row.getAttribute("aria-expanded")).toBe("true");
   });
 });
 

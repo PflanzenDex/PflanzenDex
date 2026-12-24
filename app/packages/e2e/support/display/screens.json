@@ -251,17 +251,6 @@
     "title": "Filter"
   },
   {
-    "id": "collection-species-layer",
-    "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=species",
-    "layerFile": "pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
-    "title": "Frauenhaarfarn"
-  },
-  {
     "id": "discover",
     "account": "test2",
     "path": "/discover",
@@ -800,13 +789,13 @@
     "tab": "collection",
     "parent": "/collection?view=species",
     "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
+    "path": "/collection?view=species",
     "kind": "sheet",
     "state": "many",
     "steps": [
       {
         "role": "button",
-        "name": "Zum Artprofil"
+        "re": "Adiantum raddianum"
       }
     ],
     "route": "/collection/species/:id",
@@ -1839,13 +1828,17 @@
     "tab": "collection",
     "parent": "/collection/species/*",
     "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
+    "path": "/collection?view=species",
     "kind": "sheet",
     "state": "many",
     "steps": [
       {
         "role": "button",
-        "name": "Zum Artprofil"
+        "re": "Adiantum raddianum"
+      },
+      {
+        "role": "tab",
+        "name": "Pflege"
       },
       {
         "role": "button",
