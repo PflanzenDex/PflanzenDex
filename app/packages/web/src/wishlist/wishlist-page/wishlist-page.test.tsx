@@ -3,6 +3,8 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AccountIdProvider } from "@/shared/data";
+import { restockKey } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { plain } from "@/shared/testing/plain-text";
 import { releaseSheetExits } from "@/shared/testing/sheet-exit";
@@ -170,6 +172,15 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
     // No count line, and the host is told that the list has loaded: it gives back the empty line it reserved (issue 1910).
     expect(onCaption).not.toHaveBeenCalledWith(expect.any(String));
     expect(onSettled).toHaveBeenCalled();
+  });
+
+  it("US-WUN-02 #3139 without a wish there is no restock card, so the next loading picture draws none", async () => {
+    const key = restockKey("acc-1");
+    localStorage.setItem(key, '["Für Zone 4 ist nur 1 Wunsch da."]');
+    empty();
+    view(<AccountIdProvider account="acc-1">{page()}</AccountIdProvider>);
+    await screen.findByRole("heading", { name: "Noch keine Wünsche" });
+    await waitFor(() => expect(localStorage.getItem(key)).toBe("[]"));
   });
 
   it("US-QS-32 · F-0165 · P-09 the one action opens the form of a new wish", async () => {

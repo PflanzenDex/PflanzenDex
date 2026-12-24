@@ -36,6 +36,7 @@ import {
   readRecentSearches,
   writeRecentSearches,
 } from "@/shared/platform/browser/recent-searches/recent-searches";
+import { restockKey } from "@/shared/platform/browser/restock-lines/restock-lines";
 import {
   PLACE_KEY,
   rememberPlace,
@@ -216,5 +217,41 @@ describe("US-ENT-13 the recent searches go with a sign-out", () => {
     await waitFor(() => expect(result.current.state.kind).toBe("signedOut"));
     expect(mgr.removeUser).toHaveBeenCalled();
     expect(readRecentSearches("1")).toEqual(["Aloe"]);
+  });
+});
+
+describe("US-WUN-02 the lines of the restock card go with a sign-out", () => {
+  const kept = () => ["1", "2"].map((id) => window.localStorage.getItem(restockKey(id)));
+  async function signedInWithLines() {
+    const session = await signedIn();
+    window.localStorage.setItem(restockKey("1"), '["Für Zone 4 ist nur 1 Wunsch da."]');
+    window.localStorage.setItem(restockKey("2"), "[]");
+    window.localStorage.setItem("pflanzendex.other", "stays");
+    return session;
+  }
+
+  it("US-WUN-02 signing out drops the lines on this device, and nothing else", async () => {
+    const { result } = await signedInWithLines();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(kept()).toEqual([null, null]);
+    expect(window.localStorage.getItem("pflanzendex.other")).toBe("stays");
+  });
+
+  it("US-WUN-02 the detour to another account drops the lines as well", async () => {
+    const { result } = await signedInWithLines();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(kept()).toEqual([null, null]);
+  });
+
+  it("US-WUN-02 signing out on all devices drops the lines", async () => {
+    const { result } = await signedInWithLines();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(200, { ended: true })),
+    );
+    await act(() => result.current.everywhereSignOut());
+    expect(kept()).toEqual([null, null]);
   });
 });
