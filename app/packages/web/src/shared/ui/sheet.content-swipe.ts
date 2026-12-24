@@ -150,7 +150,8 @@ export function useContentSwipe(
     grow: { current: grow },
     growing: { current: false },
   });
-  React.useEffect(() => {
+  // In the commit that draws the new height: a turn of the wheel right after it already scrolls the content.
+  React.useLayoutEffect(() => {
     latest.current.drag.current = drag;
     latest.current.grow.current = grow;
     if (!grow) latest.current.growing.current = false;

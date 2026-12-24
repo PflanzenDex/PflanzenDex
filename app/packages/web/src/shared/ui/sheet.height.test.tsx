@@ -537,6 +537,29 @@ describe("US-QS-32 · SG-SHEET-02 scrolling the content up at the opening height
     expect(heightOf(sheet)).toBe("800px");
   });
 
+  it("US-QS-32 a turn of the wheel at the moment the sheet stands at full height already scrolls the content", async () => {
+    layout.content = 1200;
+    render(<Example />);
+    const sheet = await sheetOf();
+    await waitFor(() => expect(heightOf(sheet)).toBe("600px"));
+    const next = new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true });
+    // The observer runs right after the commit that sets the height, before any later task of React.
+    const grown = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (heightOf(sheet) !== "800px") return;
+        observer.disconnect();
+        content(sheet).dispatchEvent(next);
+        resolve();
+      });
+      observer.observe(document.body, { attributes: true, subtree: true });
+    });
+    content(sheet).dispatchEvent(
+      new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true }),
+    );
+    await grown;
+    expect(next.defaultPrevented).toBe(false);
+  });
+
   it("US-QS-32 the turns of one flick before the sheet has grown take the wheel from the content, and grow nothing a second time", async () => {
     layout.content = 1200;
     render(<Example />);
