@@ -33,4 +33,10 @@ describe("US-MON-05 FR-KI-17 record_watering tool schema", () => {
     });
     expect(json.required).toEqual(["specimens", "timeZone"]);
   });
+
+  it("US-KI-14 the watering's tool schema does not expose a date: the draft's day is the day it was sent, never an argument", () => {
+    const json = writeInputSchema("record_watering", monitoringWaterSchema) as InputJson;
+    expect(Object.keys(json.properties).sort()).toEqual(["specimens", "timeZone"]);
+    expect(json.properties).not.toHaveProperty("date");
+  });
 });

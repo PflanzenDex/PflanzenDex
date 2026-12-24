@@ -4,6 +4,7 @@ import {
   type DraftStore,
   type DraftTypes,
   type TaskStore,
+  WATERING_WRITE,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
@@ -30,8 +31,9 @@ export function clientDraftRoutes(
       ? c.json({ ...r.value.draft, created: r.value.created }, r.value.created ? 201 : 200)
       : c.json(errorBody(r.error), statusFor(r.error));
   });
+  // The types a client may propose: a watering draft arises only through its tool, so it is not listed (US-KI-14).
   client.get("/mcp/draft-types", clientAuthentication(guard, "read"), (c) =>
-    c.json({ types: Object.keys(types) }),
+    c.json({ types: Object.keys(types).filter((type) => type !== WATERING_WRITE) }),
   );
   return client;
 }

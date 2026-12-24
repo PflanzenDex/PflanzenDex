@@ -4,6 +4,7 @@ import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts, type DraftTypes } from "./drafts";
 import { aiProposeDraft } from "./results/propose";
 import { InMemoryAiLog, InMemoryDrafts } from "./test-helpers";
+import { WATERING_WRITE } from "./writes/specimen-write-specs";
 
 const now = new Date("2026-10-10T08:00:00Z");
 const idempotency = new InMemoryIdempotencyStore();
@@ -71,6 +72,27 @@ describe("US-KI-09 drafts instead of writing", () => {
     const bad = await propose(s, { content: {} });
     expect(!bad.ok && bad.error.details?.[0]?.field).toBe("name");
     expect(s.drafts.rows).toEqual([]);
+  });
+
+  it("US-KI-14 a watering draft arises only through its tool: the client's propose refuses record_watering and stores nothing", async () => {
+    adopted.length = 0;
+    const watering = {
+      schema: (input: unknown) => ok(input),
+      adopt: async (_user: string, content: unknown) => {
+        adopted.push(content);
+        return ok({ created: true });
+      },
+    };
+    const s = { ...setup(), types: { ...types(), [WATERING_WRITE]: watering } };
+    const r = await propose(s, {
+      type: WATERING_WRITE,
+      source: "https://example.test/a",
+      content: { specimenIds: ["plant-1"], timeZone: "Europe/Berlin", date: "2026-10-01" },
+    });
+    expect(code(r)).toBe("input.invalid");
+    expect(!r.ok && r.error.details?.[0]?.field).toBe("type");
+    expect(s.drafts.rows).toEqual([]);
+    expect(adopted).toEqual([]);
   });
 
   it("US-KI-11 a refusal of the type's check (species.duplicate with the existing id) stores nothing", async () => {

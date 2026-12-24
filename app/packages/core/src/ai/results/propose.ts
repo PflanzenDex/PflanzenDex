@@ -14,6 +14,7 @@ import type { AiDraft, DraftDependencies, DraftType } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
 import { TASK_DRAFT_TYPE, type AiTask, type TaskStore } from "../tasks/model";
+import { WATERING_WRITE } from "../writes/specimen-write-specs";
 
 export interface ProposeCall {
   readonly userId: string;
@@ -82,9 +83,9 @@ async function contentOf(
 
 /**
  * Stores a draft from the client (KI-R3, KI-R8): the right "create drafts" is checked here again, the type must be
- * known, the source is mandatory, and the content must pass the schema of the target operation, otherwise nothing is
- * stored and the refusal names the fields. With a task id the first draft completes the task. The call is logged with
- * type only (P-10).
+ * known and not the watering type (a watering draft comes only from its tool, US-KI-14), the source is mandatory, and
+ * the content must pass the schema of the target operation, otherwise nothing is stored and the refusal names the
+ * fields. With a task id the first draft completes the task. The call is logged with type only (P-10).
  */
 export async function aiProposeDraft(
   deps: DraftDependencies & { readonly log: AiLogStore; readonly tasks?: TaskStore },
@@ -94,7 +95,9 @@ export async function aiProposeDraft(
   const input = (call.input ?? {}) as Record<string, unknown>;
   const head = envelope(input);
   if (!head.ok) return head;
-  const type = deps.types[head.value.type];
+  // A watering draft arises only through the record_watering tool, which stamps the day it is sent (US-KI-14): the
+  // client may not name the type here, so it is refused like an unknown type and nothing is stored.
+  const type = head.value.type === WATERING_WRITE ? undefined : deps.types[head.value.type];
   if (!type) return invalid("type");
   const content = await contentOf(type, call.userId, input["content"]);
   if (!content.ok) return content;
