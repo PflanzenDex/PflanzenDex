@@ -133,7 +133,7 @@ export function MaintenanceForm(props: { item: EquipmentRow; actions: Maintenanc
             </Field>
           ) : null}
         </Columns>
-        <Button type="submit" size="touch" variant="secondary" disabled={props.actions.busy}>
+        <Button type="submit" size="touch" variant="secondary" blocked={props.actions.busy}>
           {ui("upkeep.save")}
         </Button>
       </Stack>

@@ -112,7 +112,12 @@ export function WishForm(props: {
               )}
             />
           ))}
-          <Button type="submit" size="touch" disabled={props.busy || form.formState.isSubmitting}>
+          <Button
+            type="submit"
+            size="touch"
+            blocked={props.busy}
+            pending={form.formState.isSubmitting}
+          >
             {ui("wishes.save")}
           </Button>
         </Stack>

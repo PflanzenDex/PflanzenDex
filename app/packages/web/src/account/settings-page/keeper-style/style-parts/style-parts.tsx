@@ -141,8 +141,8 @@ export function StyleSelect(props: {
   );
 }
 
-/** The question after the first plant: one button per answer, equally weighted. */
-export function StyleButtons(props: { disabled: boolean; onPick: (s: KeeperStyle) => void }) {
+/** The question after the first plant: one button per answer, equally weighted. While a pick saves (`busy`) both keep the focus. */
+export function StyleButtons(props: { busy: boolean; onPick: (s: KeeperStyle) => void }) {
   return (
     <ControlRow stack>
       {KEEPER_STYLE_CHOICES.map((c) => (
@@ -150,7 +150,7 @@ export function StyleButtons(props: { disabled: boolean; onPick: (s: KeeperStyle
           key={c.style}
           type="button"
           variant="secondary"
-          disabled={props.disabled}
+          blocked={props.busy}
           onClick={() => props.onPick(c.style)}
         >
           {c.label}

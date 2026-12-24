@@ -87,7 +87,8 @@ export function CareProfileCard(props: {
               <FormBar
                 formId={formId}
                 confirmName={ui("confirm", { name })}
-                disabled={busy || !(outcome.changes || outcome.problem)}
+                pending={busy}
+                disabled={!(outcome.changes || outcome.problem)}
               >
                 {ui("save")}
               </FormBar>

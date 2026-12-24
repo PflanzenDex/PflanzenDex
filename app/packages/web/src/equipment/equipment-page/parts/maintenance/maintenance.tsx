@@ -76,7 +76,7 @@ export function Maintenance(props: { item: EquipmentRow; actions: MaintenanceAct
           type="button"
           size="touch"
           variant="secondary"
-          disabled={actions.busy}
+          blocked={actions.busy}
           aria-label={ui("upkeep.checkedLabel", { name: item.name })}
           onClick={() => actions.onChecked(item, localToday(new Date(), currentTimeZone()))}
         >

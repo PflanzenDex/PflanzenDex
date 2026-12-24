@@ -141,7 +141,7 @@ export function MeasureForm(props: MeasureFormProps) {
             {problem}
           </p>
         ) : null}
-        <Button type="submit" variant="tinted" size="touch" disabled={props.busy}>
+        <Button type="submit" variant="tinted" size="touch" blocked={props.busy}>
           {t("measure.save")}
         </Button>
       </Stack>

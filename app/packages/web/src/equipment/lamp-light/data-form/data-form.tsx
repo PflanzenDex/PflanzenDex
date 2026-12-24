@@ -63,7 +63,7 @@ export function DataForm(props: {
             {problem}
           </p>
         ) : null}
-        <Button type="submit" size="touch" variant="secondary" disabled={props.busy}>
+        <Button type="submit" size="touch" variant="secondary" blocked={props.busy}>
           {t("data.save")}
         </Button>
       </Stack>

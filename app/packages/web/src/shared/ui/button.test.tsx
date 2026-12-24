@@ -112,19 +112,52 @@ describe("Button (US-QS-07, DS-15, DS-34, DS-36)", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("US-QS-07 · DS-15 a pending button is busy, disabled and announces the German default text", async () => {
+  it("US-QS-07 · DS-15 · US-QS-15 a pending button is busy, keeps the focus, takes no press and announces the German default text", async () => {
     const onClick = vi.fn();
     render(
       <Button pending onClick={onClick}>
         Sichern
       </Button>,
     );
-    const button = screen.getByRole("button");
+    const button = screen.getByRole("button") as HTMLButtonElement;
     expect(button.getAttribute("aria-busy")).toBe("true");
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.disabled).toBe(false);
     expect(button.textContent).toContain("Lädt …");
     expect(button.textContent).toContain("Sichern");
     await userEvent.click(button);
+    expect(document.activeElement).toBe(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-15 · issue 3144 a blocked button keeps the focus: no press, no submit (Enter included), no spinner, nothing for an ancestor", async () => {
+    const onClick = vi.fn();
+    const onRow = vi.fn();
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <div onClick={onRow}>
+        <form onSubmit={onSubmit}>
+          <input aria-label="Name" />
+          <Button type="submit" blocked onClick={onClick}>
+            Sichern
+          </Button>
+        </form>
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Sichern" }) as HTMLButtonElement;
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    await userEvent.click(button);
+    expect(document.activeElement).toBe(button);
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("aria-busy")).toBeNull();
+    expect(button.textContent).toBe("Sichern");
+    expect(onRow).not.toHaveBeenCalled();
+    onRow.mockClear();
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Aloe{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
     expect(onClick).not.toHaveBeenCalled();
   });
 
