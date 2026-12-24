@@ -566,6 +566,8 @@ describe("US-QS-32 · SG-HEAD-04 · SG-NAV-09 a plant that is read or cannot be 
 
   it("US-QS-32 · SG-NAV-09 · P-10 an address whose id does not decode names no plant: the page keeps its address, asks nothing of the server and says why", async () => {
     setViewportWidth(360);
+    // react-router logs the undecodable address on purpose (P-10): the test asserts that line instead of printing it.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
     show([card()], { plantId: "" }, "/collection/plant/%E0%A4%A");
@@ -573,6 +575,10 @@ describe("US-QS-32 · SG-HEAD-04 · SG-NAV-09 a plant that is read or cannot be 
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(address()).toBe("/collection/plant/%E0%A4%A");
     expect(fetcher).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("could not be decoded because it is a malformed URL segment"),
+    );
+    warn.mockRestore();
     await userEvent.click(screen.getByRole("button", { name: "Zur Sammlung" }));
     expect(address()).toBe(LIST);
     vi.unstubAllGlobals();
@@ -730,7 +736,9 @@ describe("US-BES-18 · US-BES-19 · SG-NAV-05 the chevron of a sub-page goes to 
         // The repot facts of "Überblick" read the plan; here it is not available (US-ONB-09), the page needs no more.
         String(url).includes("/repot-plan")
           ? Response.json({ error: { code: "x.y" } }, { status: 500 })
-          : Response.json({ id: "e1", notes: null }),
+          : String(url).endsWith("/locations")
+            ? Response.json({ locations: [] })
+            : Response.json({ id: "e1", notes: null }),
       ),
     );
   const chevron = () => screen.findByRole("button", { name: "Zurück zu Aloe" });

@@ -185,7 +185,7 @@ export function AccountArea(props: Props) {
             />
           </div>
           {open !== undefined ? (
-            <LayerHost className="min-h-0 min-w-0 flex-1" contentClassName="lg:max-w-none">
+            <LayerHost className="min-h-0 min-w-0 flex-1">
               <SectionView {...props} section={open} byDefault={byDefault} />
             </LayerHost>
           ) : null}

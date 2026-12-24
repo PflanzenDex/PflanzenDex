@@ -78,7 +78,7 @@ export function MarkerForm(props: {
       editsStored
     >
       <Form {...form}>
-        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")} className="max-w-xl">
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")}>
           <Stack>
             {props.speciesName && (
               // One line that says what the plant will be called: secondary text, no frame, no lead above it (#1978, SG-LIST-04).

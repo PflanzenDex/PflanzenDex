@@ -202,7 +202,7 @@ async function expectHeading(name: string) {
 
 /** The devices show their count in the row "Geräte" of the list (US-EQU-01), not under the title. */
 async function expectDeviceCount() {
-  const row = await screen.findByRole("button", { name: /^Geräte\s*1\sGerät/ });
+  const row = await screen.findByRole("link", { name: /^Geräte\s*1\sGerät/ });
   expect(switcher().compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getAllByText(/^1\sGerät$/)).toHaveLength(1);
 }

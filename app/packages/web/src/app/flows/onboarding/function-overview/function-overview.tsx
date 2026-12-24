@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { Link } from "react-router";
-import { Button } from "@/shared/ui/button";
+import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { LayerOpenRow } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { useOverviewPageSize } from "./overview-page-size/overview-page-size";
@@ -38,20 +38,9 @@ const LINK =
 export const overviewEntries = (entries: readonly UnlockEntry[]): readonly UnlockEntry[] =>
   entries.filter((e) => e.state !== "switched_off" && (e.announced || e.state === "keeper_off"));
 
-/** A failed load stays visible with a retry (P-10). */
+/** A failed load stays visible with a retry (P-10), in the shared failure, which the frame around sees (US-QS-32). */
 function FailedOverview(props: { code: string | undefined; retry: () => void }) {
-  return (
-    <Stack>
-      <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
-        {errorText(props.code)}
-      </p>
-      <div>
-        <Button type="button" onClick={props.retry}>
-          {t("retry")}
-        </Button>
-      </div>
-    </Stack>
-  );
+  return <RequestState status="error" errorText={errorText(props.code)} onRetry={props.retry} />;
 }
 
 /** The writes of the overview: "Jetzt freischalten" and the keeper's switches (US-ONB-09); each refreshes the lock states. */

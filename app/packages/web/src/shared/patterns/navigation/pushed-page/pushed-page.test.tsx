@@ -145,6 +145,8 @@ const app = (initialEntries: InitialEntry[], index?: number) => (
       <Route path="/collection/species/:pageId" element={<Chevron tab="collection" />} />
       <Route path="/discover/species/:pageId" element={<Chevron tab="discover" />} />
       <Route path="/today/watering" element={<TodayChevron />} />
+      {/* The overview of Heute, the entry the chevron goes back to; the test does not render its content. */}
+      <Route path="/today" element={null} />
       <Route path="/collection" element={<Opener tab="collection" />} />
       <Route path="/discover" element={<Opener tab="discover" />} />
     </Routes>

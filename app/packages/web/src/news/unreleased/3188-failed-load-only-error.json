@@ -1,0 +1,6 @@
+{
+  "title": "Nur die Fehlermeldung, wenn nichts lädt",
+  "line": "Lässt sich eine Seite nicht laden, steht dort nur noch der Fehler mit „Erneut versuchen“ und nicht mehr „Diese Ansicht gibt es nicht“.",
+  "area": "Überall",
+  "kind": "fix"
+}

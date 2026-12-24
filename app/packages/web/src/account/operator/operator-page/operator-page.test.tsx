@@ -410,7 +410,10 @@ describe("US-ACC-05 invitation codes", () => {
     await open();
     await topic(/^Einladungscodes/);
     const user = userEvent.setup();
-    expect((screen.getByLabelText("Gültig für (Tage)") as HTMLInputElement).value).toBe("7");
+    const validity = screen.getByLabelText("Gültig für") as HTMLInputElement;
+    expect(validity.value).toBe("7");
+    // SG-FORM-01: the unit stands as a suffix inside the field, not in the label.
+    expect(validity.parentElement?.textContent).toBe("Tage");
     await user.click(screen.getByRole("button", { name: "Code erstellen" }));
     const box = await screen.findByRole("region", { name: "Neuer Einladungscode" });
     expect(within(box).getByText(created.code)).toBeTruthy();
@@ -424,7 +427,7 @@ describe("US-ACC-05 invitation codes", () => {
     await open();
     await topic(/^Einladungscodes/);
     const user = userEvent.setup();
-    const days = screen.getByLabelText("Gültig für (Tage)") as HTMLInputElement;
+    const days = screen.getByLabelText("Gültig für") as HTMLInputElement;
     expect(days.min).toBe("1");
     expect(days.max).toBe("30");
     await user.clear(days);
@@ -780,6 +783,28 @@ describe("US-QS-15 operator overview: one row per topic; a read view is a page, 
   });
 });
 
+describe("US-QS-15 title and content of the operator pages end at the same edge (issue 3171)", () => {
+  afterEach(() => setViewportWidth(390));
+
+  /** The content column of the frame that holds the page's title: title and content stand in it, both capped at 720 px. */
+  const columnOf = (heading: HTMLElement) =>
+    heading.closest("[data-layer-host]")?.firstElementChild as HTMLElement | undefined;
+
+  it("US-QS-15 Betreiber: the rows stand in the column of the title", async () => {
+    setViewportWidth(1440);
+    await open();
+    const column = columnOf(screen.getByRole("heading", { level: 1, name: "Betreiber" }));
+    expect(column?.contains(screen.getByRole("link", { name: /^Zahlen/ }))).toBe(true);
+  });
+
+  it("US-QS-15 Zahlen: the figures stand in the column of the title", async () => {
+    setViewportWidth(1440);
+    const region = await numbers();
+    const column = columnOf(screen.getByRole("heading", { level: 1, name: "Zahlen" }));
+    expect(column?.contains(region)).toBe(true);
+  });
+});
+
 describe("US-ACC-05 · DS-52 to DS-49 states and primitives", () => {
   it("US-ACC-05 · DS-52 while loading, a skeleton of the page stands in with one status and hidden blocks", async () => {
     vi.stubGlobal(
@@ -1096,7 +1121,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
   it("US-ACC-05 US-QS-32 the validity field of the codes layer asks on Escape after a changed value", async () => {
     await open();
     const layer = await topic(/^Einladungscodes/);
-    const days = within(layer).getByLabelText("Gültig für (Tage)");
+    const days = within(layer).getByLabelText("Gültig für");
     await userEvent.clear(days);
     await userEvent.type(days, "3");
     await userEvent.keyboard("{Escape}");
@@ -1114,7 +1139,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
     );
     await open();
     const layer = await topic(/^Einladungscodes/);
-    const days = within(layer).getByLabelText("Gültig für (Tage)");
+    const days = within(layer).getByLabelText("Gültig für");
     await userEvent.clear(days);
     await userEvent.type(days, "3");
     await userEvent.keyboard("{Escape}");

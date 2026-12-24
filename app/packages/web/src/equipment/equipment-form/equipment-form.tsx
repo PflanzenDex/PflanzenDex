@@ -93,7 +93,7 @@ export function EquipmentForm(props: {
           onDismiss={props.error?.dismiss}
         />
         <Form {...form}>
-          <FormRoot id={formId} onSubmit={submit} className="max-w-xl">
+          <FormRoot id={formId} onSubmit={submit}>
             <Stack>
               <RequiredFields control={form.control} lockedType={edit !== undefined} />
               {edit?.status ? <StatusField control={form.control} /> : null}

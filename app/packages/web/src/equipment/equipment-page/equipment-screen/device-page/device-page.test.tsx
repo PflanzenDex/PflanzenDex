@@ -26,14 +26,16 @@ const badges = (el: HTMLElement) =>
     (s) => s.textContent === "Defekt" && s.className.includes("bg-warning"),
   );
 
-/** The count of a part is in its row twice, one copy for each width of the row (the tiles). */
-const tile = (text: string) => screen.queryAllByText(text).length > 0;
-const openItems = () => screen.getAllByRole("button", { name: /^Geräte/ })[0] as HTMLElement;
+const itemsPage = () => screen.findByRole("region", { name: "Geräte" });
 
 /** The page of a device: its region is named by the name of the device (US-QS-32, HIG object details). */
 const pageOf = (name: string) => screen.findByRole("region", { name });
 const edit = () => screen.getByRole("button", { name: "Bearbeiten" });
 const DEVICE_LIST = "/collection?view=equipment";
+const LIST_PAGE = "/collection/devices";
+/** The count of the list page, carried by its filter while a record has no price (US-EQU-09). */
+const counts = (n: number) =>
+  plain(screen.queryByRole("region", { name: "Geräte" })?.textContent).includes(`Alle (${n})`);
 
 const sentOf = (server: ReturnType<typeof changeServer>, method: string) =>
   server.sent.filter((s) => s.method === method);
@@ -152,13 +154,13 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     showEquipment(timerPage);
     await deleteTimer(user);
     expect(screen.queryByRole("region", { name: "Zeitschaltuhr" })).toBeNull();
-    expect(where()).toBe(DEVICE_LIST);
+    expect(where()).toBe(LIST_PAGE);
     // No question: the row of the page says it, and the count follows the list without a request.
     expect(await screen.findByText("Gelöscht")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Rückgängig: Löschen von „Zeitschaltuhr“" }),
     ).toBeTruthy();
-    expect(tile("9 Geräte")).toBe(true);
+    expect(counts(9)).toBe(true);
     expect(said()).toBe("Gerät „Zeitschaltuhr“ gelöscht. Rückgängig ist möglich.");
     await advance(7_000);
     expect(sentOf(server, "DELETE")).toHaveLength(0);
@@ -167,7 +169,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     await waitFor(() => expect(sentOf(server, "DELETE")).toHaveLength(1));
     expect(sentOf(server, "DELETE")[0]?.path).toBe("/equipment/k-timer");
     await waitFor(() => expect(screen.queryByText("Gelöscht")).toBeNull());
-    expect(tile("9 Geräte")).toBe(true);
+    expect(counts(9)).toBe(true);
     expect(server.rows().map((r) => r.id)).not.toContain("k-timer");
   });
 
@@ -181,7 +183,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
       await screen.findByRole("button", { name: "Rückgängig: Löschen von „Zeitschaltuhr“" }),
     );
     expect(screen.queryByText("Gelöscht")).toBeNull();
-    expect(tile("10 Geräte")).toBe(true);
+    expect(counts(10)).toBe(true);
     expect(said()).toBe("Gerät „Zeitschaltuhr“ ist wieder da.");
     await advance(10_000);
     expect(sentOf(server, "DELETE")).toHaveLength(0);
@@ -194,8 +196,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     showEquipment(timerPage);
     await deleteTimer(user);
-    await user.click(openItems());
-    const list = await screen.findByRole("dialog", { name: "Geräte" });
+    const list = await itemsPage();
     expect(within(list).getByText("Gelöscht")).toBeTruthy();
     expect(within(list).queryByRole("link", { name: /^Zeitschaltuhr/ })).toBeNull();
     await advance(8_500);
@@ -212,11 +213,11 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     await pageOf("Blauer Topf");
     await user.click(screen.getByRole("button", { name: "Mehr" }));
     await user.click(await screen.findByRole("menuitem", { name: "Gerät löschen" }));
-    expect(tile("9 Geräte")).toBe(true);
+    expect(counts(9)).toBe(true);
     await advance(8_500);
     await waitFor(() => expect(sentOf(server, "DELETE")).toHaveLength(1));
     expect((await screen.findByRole("alert")).textContent).toContain("Dieser Topf hält gerade");
-    await waitFor(() => expect(tile("10 Geräte")).toBe(true));
+    await waitFor(() => expect(counts(10)).toBe(true));
     expect(screen.queryByText("Gelöscht")).toBeNull();
   });
 
@@ -253,8 +254,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     showEquipment(timerPage);
     await deleteTimer(user);
     // The reload that follows a saved change of another device must not flush the held window.
-    await user.click(openItems());
-    const list = await screen.findByRole("dialog", { name: "Geräte" });
+    const list = await itemsPage();
     await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));
     await pageOf("Feuchtesensor");
     await user.click(edit());
@@ -291,8 +291,8 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
     expect(badges(card)).toHaveLength(1);
     expect(plain(card.textContent)).not.toContain("Aktiv");
     cleanup();
-    showEquipment("/?sheet=items");
-    const items = await screen.findByRole("dialog", { name: "Geräte" });
+    showEquipment("/collection/devices");
+    const items = await itemsPage();
     await within(items).findByText("Stecklingslampe");
     const rows = Array.from(items.querySelectorAll("li"));
     const defective = rows.find((r) => r.textContent?.includes("Stecklingslampe"));
@@ -318,8 +318,8 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
       row({ id: "e1", name: "Alte Lampe", status: "retired" }),
       row({ id: "e2", name: "Neue Lampe", status: "active" }),
     ]);
-    showEquipment("/?sheet=items");
-    const items = await screen.findByRole("dialog", { name: "Geräte" });
+    showEquipment("/collection/devices");
+    const items = await itemsPage();
     await within(items).findByText("Alte Lampe");
     const old = Array.from(items.querySelectorAll("li")).find((r) =>
       r.textContent?.includes("Alte Lampe"),
@@ -331,28 +331,41 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
 });
 
 describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit layer (HIG object details)", () => {
-  it("US-QS-32 the page holds the device under its name, with 'Bearbeiten' and 'Mehr' in the bar and the way back to the Sammlung", async () => {
+  it("US-QS-32 the page holds the device under its name, with 'Bearbeiten' and 'Mehr' in the bar and the way back to the list", async () => {
     changeServer(EVERY_KIND);
     showEquipment("/collection/device/k-timer");
     const page = await pageOf("Zeitschaltuhr");
     expect(within(page).getByRole("heading", { level: 1, name: "Zeitschaltuhr" })).toBeTruthy();
     expect(within(page).getByRole("button", { name: "Bearbeiten" })).toBeTruthy();
     expect(within(page).getByRole("button", { name: "Mehr" })).toBeTruthy();
-    expect(within(page).getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    expect(within(page).getByRole("button", { name: "Zurück zu Geräte" })).toBeTruthy();
     // It is a page of its own, not a layer: nothing floats above the list.
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-32 a row of the list opens the page of the device and replaces the layer, so Back leaves the list", async () => {
+  it("US-QS-32 · SG-HEAD-04 the chevron of a page opened by its address leads to the list it names", async () => {
+    changeServer(EVERY_KIND);
+    const user = userEvent.setup();
+    showEquipment("/collection/device/k-timer");
+    await pageOf("Zeitschaltuhr");
+    await user.click(screen.getByRole("button", { name: "Zurück zu Geräte" }));
+    expect(await itemsPage()).toBeTruthy();
+    expect(where()).toBe(LIST_PAGE);
+  });
+
+  it("US-QS-32 a row of the list opens the page of the device above the list, so Back returns to the list (SG-NAV-05)", async () => {
     changeServer(EVERY_KIND);
     const user = userEvent.setup();
     showEquipment(DEVICE_LIST);
-    await user.click((await screen.findAllByRole("button", { name: /^Geräte/ }))[0] as HTMLElement);
-    const list = await screen.findByRole("dialog", { name: "Geräte" });
+    await user.click(await screen.findByRole("link", { name: /^Geräte/ }));
+    expect(where()).toBe("/collection/devices");
+    const list = await itemsPage();
     await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));
     await pageOf("Feuchtesensor");
     expect(where()).toBe("/collection/device/k-sensor");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Zurück zu Geräte" }));
+    await itemsPage();
+    expect(where()).toBe(LIST_PAGE);
   });
 
   it("US-QS-32 Back from the edit form returns to the page of the device, not to a sheet under a sheet", async () => {
@@ -375,7 +388,7 @@ describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit la
     const page = await pageOf("Gerät");
     expect(within(page).getByText("Dieses Gerät gibt es nicht mehr")).toBeTruthy();
     const action = within(page).getByRole("link", { name: "Zu den Geräten" });
-    expect(action.getAttribute("href")).toBe(DEVICE_LIST);
+    expect(action.getAttribute("href")).toBe(LIST_PAGE);
     expect(where()).toBe("/collection/device/nobody");
     expect(within(page).queryByRole("button", { name: "Bearbeiten" })).toBeNull();
   });

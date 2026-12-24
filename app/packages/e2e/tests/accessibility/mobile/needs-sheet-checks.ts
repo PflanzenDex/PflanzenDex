@@ -70,7 +70,7 @@ export async function routeNeeds(page: Page): Promise<void> {
 const SECTION_GAP_REM = 1.5;
 
 /** The rows of the needs: every list item of the list, the end marker "Das waren alle n" included. */
-const rowsOf = (page: Page) => page.getByRole("grid", { name: "Fehlt / Nachkaufen" }).locator("li");
+const rowsOf = (page: Page) => page.getByRole("grid", { name: "Was fehlt" }).locator("li");
 
 /**
  * The list of the needs at the current window (a sheet below 768 px, a centred dialog from it): the list is the plain content of its
@@ -81,9 +81,7 @@ const rowsOf = (page: Page) => page.getByRole("grid", { name: "Fehlt / Nachkaufe
  */
 export async function expectRowsAndRecommendationsApart(page: Page, size: string): Promise<void> {
   const rows = rowsOf(page);
-  const entries = page
-    .getByRole("grid", { name: "Fehlt / Nachkaufen" })
-    .locator("li:not([data-list-end])");
+  const entries = page.getByRole("grid", { name: "Was fehlt" }).locator("li:not([data-list-end])");
   await expect(entries, `${size}: every need is a row of the one list`).toHaveCount(NEEDS.length);
   await expect(
     page.getByRole("button", { name: /^(Weiter|Zurück)$/ }),
@@ -94,7 +92,7 @@ export async function expectRowsAndRecommendationsApart(page: Page, size: string
     `${size}: a list in a layer has no page number`,
   ).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Fehlt / Nachkaufen" }),
+    page.getByRole("heading", { name: "Was fehlt" }),
     `${size}: the sheet has no second heading beside its title (F-0153)`,
   ).toHaveCount(0);
   const count = await rows.count();

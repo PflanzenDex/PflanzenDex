@@ -77,6 +77,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The line the store writes when the browser refuses the prompt (P-10); the refusal is provoked on purpose. */
+const REFUSAL_LINE = "PflanzenDéx: the browser did not open the install prompt.";
+
+/**
+ * Spies on the console line of a refusal, so it is not printed as an unexpected one. `check` asserts that the line was written
+ * with the cause of the refusal, then restores the console.
+ */
+function refusalLogged() {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const check = () => {
+    expect(warn).toHaveBeenCalledWith(REFUSAL_LINE, expect.any(Error));
+    warn.mockRestore();
+  };
+  return { warn, check };
+}
+
 describe("US-QS-28 the install event is kept for Konto", () => {
   it("US-QS-28 keeps the browser's install event and does not prevent it, so the browser shows its own install bar", () => {
     const { fire, store } = startedStore();
@@ -155,13 +171,14 @@ describe("US-QS-28 the entry asks the kept event for the install", () => {
   });
 
   it("US-QS-28 a refused prompt is written to the console and reported as failed, not thrown (P-10)", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { warn, check } = refusalLogged();
     const { fire, store } = startedStore();
     fire("beforeinstallprompt", installEvent("throws").event);
     await expect(store.prompt()).resolves.toBe("failed");
     expect(warn).toHaveBeenCalledTimes(1);
     expect(store.offer()).toBe("none");
     expect(store.refused()).toBe(true);
+    check();
   });
 
   it("US-QS-28 a prompt without a kept event reports unavailable, calls nothing and refuses nothing", async () => {
@@ -183,6 +200,7 @@ describe("US-QS-28 the entry asks the kept event for the install", () => {
   });
 
   it("US-QS-28 a refusal stays until a new install event arrives, and then the row is back", async () => {
+    const { check } = refusalLogged();
     const { fire, store } = startedStore();
     fire("beforeinstallprompt", installEvent("throws").event);
     await store.prompt();
@@ -190,20 +208,22 @@ describe("US-QS-28 the entry asks the kept event for the install", () => {
     fire("beforeinstallprompt", installEvent().event);
     expect(store.refused()).toBe(false);
     expect(store.offer()).toBe("promptable");
+    check();
   });
 
   it("US-QS-28 a refusal ends with the installed event", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { check } = refusalLogged();
     const { fire, store } = startedStore();
     fire("beforeinstallprompt", installEvent("throws").event);
     await store.prompt();
     fire("appinstalled", new Event("appinstalled"));
     expect(store.refused()).toBe(false);
     expect(store.offer()).toBe("none");
+    check();
   });
 
   it("US-QS-28 a later accepted prompt ends a refusal", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { check } = refusalLogged();
     const { fire, store } = startedStore();
     fire("beforeinstallprompt", installEvent("throws").event);
     await store.prompt();
@@ -211,6 +231,7 @@ describe("US-QS-28 the entry asks the kept event for the install", () => {
     await expect(store.prompt()).resolves.toBe("accepted");
     expect(store.refused()).toBe(false);
     expect(store.offer()).toBe("none");
+    check();
   });
 });
 
