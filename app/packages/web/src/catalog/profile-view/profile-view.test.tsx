@@ -183,7 +183,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} embedded />);
     const { bar } = pane();
     expect(bar?.className).toContain("border-b");
-    expect(bar?.className).toContain("px-5");
+    expect(bar?.className).toContain("px-4");
     expect(bar?.querySelector("[data-page-header]")?.className).toContain("min-h-[44px]");
   });
 });

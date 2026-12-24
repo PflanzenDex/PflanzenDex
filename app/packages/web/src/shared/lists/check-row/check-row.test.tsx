@@ -124,7 +124,7 @@ describe("US-QS-32 · SG-CTRL-02 a list in which the keeper chooses several entr
     const thumbed = screen.getByRole("checkbox", { name: /Aloe/ }).closest("label") as HTMLElement;
     // 8 px before the 56 px thumbnail and 8 px after it.
     expect(thumbed.className.split(" ")).toContain("pl-2");
-    expect(thumbed.querySelector("span")?.className.split(" ")).toContain("gap-2");
+    expect(thumbed.querySelector("span > span")?.className.split(" ")).toContain("gap-2");
     expect(thumbed.closest("li")?.className).toContain("before:left-[72px]");
     unmount();
     render(<Choice plain />);

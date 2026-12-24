@@ -60,7 +60,7 @@ describe("US-QS-15 · SG-LIST-11 the letter index of a long list sorted by name"
   });
 
   it("US-QS-15 · SG-SHAPE-07 the rows and the strip stand 8 px apart", () => {
-    show({});
+    show(names);
     const column = (strip() as HTMLElement).closest("[data-letter-column]") as HTMLElement;
     expect((column.parentElement as HTMLElement).className.split(" ")).toContain("gap-2");
   });

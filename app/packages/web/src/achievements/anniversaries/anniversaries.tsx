@@ -59,6 +59,7 @@ function Entry(props: { api: string; token: Token; item: AnniversaryItem }) {
     <li className={cn(HAIRLINE, "flex min-w-0 flex-col [overflow-wrap:anywhere]")}>
       <GroupedRow
         bare
+        variant="object"
         to={plantAddress(item.specimenId)}
         title={t("entry.sentence", { name: item.name, time: anniversaryText(item.months) })}
         meta={t("entry.meta", { date: dateText(item.caughtOn) })}
