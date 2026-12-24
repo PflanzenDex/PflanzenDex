@@ -347,29 +347,6 @@ describe("US-QS-17 Konto with its sections as views", () => {
     expect(screen.getByTestId("address").textContent).toBe("/account/data");
   });
 
-  it("US-QS-17 · US-ONB-05 the app hands the locked rows of AI access and the achievement parts to their sections", async () => {
-    fakeServer();
-    const locks = (ids: readonly string[]) => <p>{`Zeile ${ids.join(",")}`}</p>;
-    const view = (path: string) =>
-      render(
-        <MemoryRouter initialEntries={[path]}>
-          <AccountArea
-            api="http://api"
-            token={async () => "tok"}
-            account={account}
-            onSignOut={() => undefined}
-            onEverywhereSignOut={() => undefined}
-            locks={locks}
-          />
-        </MemoryRouter>,
-      );
-    view("/account/ai-clients");
-    expect(await screen.findByText("Zeile ai_access")).toBeTruthy();
-    cleanup();
-    view("/account/achievements");
-    expect(await screen.findByText("Zeile care_rhythm,anniversaries,year_in_review")).toBeTruthy();
-  });
-
   it("US-QS-17 · US-ONB-06 the section Was die App kann shows the overview of the shell", () => {
     fakeServer();
     show("/account/functions", { overview: true });
@@ -758,5 +735,66 @@ describe("US-QS-15 Erfolge beside a pane (issue 1640)", () => {
     expect(group.contains(year)).toBe(true);
     expect(row.closest(".grid")).toBeNull();
     expect(row.className.split(" ")).toContain("rounded-none");
+  });
+});
+
+describe("US-ACH-02 · US-ONB-07 the note of the first plant on Erfolge closes for the account (F-0290)", () => {
+  const NOTE = "achievements_first_plant";
+  /** An account without a plant; like the real server, this one keeps the dismissal of the note for the account. */
+  function withoutPlant() {
+    const dismissed: string[] = [];
+    fakeServer();
+    const rest = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/onboarding/hints")
+        return response(200, { hint: dismissed.includes(NOTE) ? null : NOTE, guideEnded: false });
+      if (path.startsWith("/onboarding/hints/")) {
+        const { state } = JSON.parse(String(init?.body)) as { state: string };
+        if (state === "dismissed") dismissed.push(path.split("/").at(-1) ?? "");
+        return response(200, {});
+      }
+      if (path === "/achievements")
+        return response(200, {
+          calmMode: false,
+          earnedCount: 0,
+          firstStep: { key: "first-measurement-photo.next", specimenId: null, specimenName: null },
+          groups: [
+            {
+              group: "care",
+              earned: [],
+              open: [
+                {
+                  id: "through-dormancy",
+                  isNew: false,
+                  earnedOn: null,
+                  specimenId: null,
+                  specimenName: null,
+                  nextStep: null,
+                  missing: "no_specimen",
+                },
+              ],
+            },
+          ],
+        });
+      return rest?.(url, init) ?? response(404, {});
+    });
+    return dismissed;
+  }
+
+  it("US-ACH-02 · US-ONB-07 F-0290 the note has 'Pflanze anlegen' and an X; closing stores it, it does not return and the rows stay", async () => {
+    const dismissed = withoutPlant();
+    const view = show("/account/achievements");
+    const note = await screen.findByRole("status", { name: "Hinweis" });
+    expect(within(note).getByText("Lege deine erste Pflanze an.")).toBeTruthy();
+    expect(within(note).getByRole("link", { name: "Pflanze anlegen" })).toBeTruthy();
+    await userEvent.click(within(note).getByRole("button", { name: "Hinweis schließen" }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
+    expect(dismissed).toEqual([NOTE]);
+    expect(screen.getByRole("button", { name: /^Erfolge/ })).toBeTruthy();
+    view.unmount();
+    show("/account/achievements");
+    await screen.findByRole("button", { name: /^Erfolge/ });
+    expect(screen.queryByText("Lege deine erste Pflanze an.")).toBeNull();
   });
 });

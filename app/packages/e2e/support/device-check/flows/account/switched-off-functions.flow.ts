@@ -17,7 +17,7 @@ import {
 
 // FX-87 (issue 3008): the switched-off functions. The flow makes a plant "DC <code>" with a pot and a repot, and a wish, then
 // switches off the keeper's switches of "Umtopfen", "Neue Blätter" and "Wunschliste". The plant keeps its last repot and its pot
-// in the overview (P-10, P-12), the history shows no "Neues Blatt", the functions row says how many wishes stay saved, and the
+// in the overview (P-10, P-12), the history shows no "Blatt festhalten", the functions row says how many wishes stay saved, and the
 // switches are on again at the end (also after a failed check).
 
 /** The plant's page without its query (a sheet address would open a layer on the next visit). */
@@ -90,7 +90,7 @@ async function switchOff(ctx: FlowContext): Promise<void> {
   await shot("switched-off-functions");
 }
 
-/** The plant keeps its repot and its pot in the overview, and its history has no "Neues Blatt". */
+/** The plant keeps its repot and its pot in the overview, and its history has no "Blatt festhalten". */
 async function judge(ctx: FlowContext, url: string): Promise<void> {
   const { page, check, shot } = ctx;
   await page.goto(url);
@@ -107,10 +107,10 @@ async function judge(ctx: FlowContext, url: string): Promise<void> {
   check(boolCheck("overview: the pot is still shown", facts.pot, facts.pot ? "shown" : "missing"));
   await page.getByRole("tab", { name: "Verlauf", exact: true }).click({ timeout: LONG_MS });
   await settle(page);
-  const leaves = await page.getByRole("button", { name: /^Neues Blatt/ }).count();
+  const leaves = await page.getByRole("button", { name: /^Blatt festhalten/ }).count();
   check(
     boolCheck(
-      "history: no Neues Blatt control while the switch is off",
+      "history: no Blatt festhalten control while the switch is off",
       leaves === 0,
       `${leaves} controls`,
     ),

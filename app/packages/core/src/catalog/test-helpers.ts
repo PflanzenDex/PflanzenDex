@@ -52,7 +52,6 @@ export class InMemoryReview implements ReviewStore {
       creatorId: userId,
       ...v,
       reason: null,
-      reviewedBy: v.status === "curated" ? userId : null,
       createdAt: `2026-10-0${(this.rows.length % 9) + 1}T08:00:00Z`,
       mergedInto: null,
     };
@@ -86,7 +85,7 @@ export class InMemoryReview implements ReviewStore {
     const i = this.rows.findIndex((z) => z.id === id);
     const alt = this.rows[i];
     if (!alt) return null;
-    const fresh = { ...alt, status, reason, reviewedBy: userId };
+    const fresh = { ...alt, status, reason };
     this.rows[i] = fresh;
     return fresh;
   }
@@ -143,7 +142,6 @@ export class InMemoryReview implements ReviewStore {
       ...existing,
       status: "merged",
       mergedInto: targetSpeciesId,
-      reviewedBy: userId,
     };
     this.rows[i] = merged;
     return { reviewCase: merged, moved: this.moved };

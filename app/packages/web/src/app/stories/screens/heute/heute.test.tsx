@@ -73,7 +73,7 @@ describe("US-QS-14 · page story Heute", () => {
     expect(rows).toHaveLength(3);
     expect(screen.getByText(/^Braucht noch 3.Pflanzen\.$/)).toBeTruthy();
     expect(screen.getByText(/^Braucht noch 4.Pflanzen oder 28.Tage\.$/)).toBeTruthy();
-    expect(screen.getByText(/^Braucht noch 112.Tage\.$/)).toBeTruthy();
+    expect(screen.getByText("Braucht noch deine erste Pflanze.")).toBeTruthy();
     expect(screen.queryByText(/Jetzt freischalten/)).toBeNull();
   });
 
@@ -88,7 +88,7 @@ describe("US-QS-14 · page story Heute", () => {
   it("US-MON-05 WL-1 WL-3 · US-QS-18 the story of the page Gießen groups the plants and gives each row one button", async () => {
     await WateringPhone.run();
     expect(await screen.findByRole("heading", { level: 1, name: "Gießen" })).toBeTruthy();
-    expect(await screen.findByRole("button", { name: "Gießen bei Aloe" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Gießen eintragen bei Aloe" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /^Überfällig/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /^Später/ })).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();

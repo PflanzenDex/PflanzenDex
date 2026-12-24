@@ -14,6 +14,7 @@ import {
   type ReminderStore,
 } from "../types";
 import { swapNoticeMessage } from "./swap-notice-message";
+import { requestersOf, splitByDailyCap, type SwapPushDays } from "./swap-notice-cap";
 
 export { swapNoticeMessage };
 
@@ -36,6 +37,8 @@ export type SwapOfferType = "cutting" | "plant" | "offshoot";
  */
 export interface DueSwapNotice {
   readonly swapId: string;
+  /** The requester's account id (`swap.other_id`); `null` once that account is gone. It keys the daily cap (US-SOZ-12). */
+  readonly requesterId: string | null;
   /** The requester's display name as the giver's account stores it; `null` when unknown. */
   readonly otherName: string | null;
   readonly speciesGerman: string | null;
@@ -84,6 +87,8 @@ export interface SwapNoticeDependencies {
   readonly reminders: Pick<ReminderStore, "settings">;
   readonly channels: Pick<ChannelStore, "subscriptions">;
   readonly channel: ReminderChannel;
+  /** The day log of the cap: at most one push per giver, requester and local day (US-SOZ-12, issue 3015). */
+  readonly pushDays: SwapPushDays;
 }
 
 /** Orders one notice job per account with a due request; the dedupe key is the account, so a repeated tick orders nothing twice. */
@@ -120,27 +125,31 @@ function payloadOf(job: JobRow): { userId: string } {
 }
 
 /**
- * Why the notice of the account does not go out now: `hold` (a switch, calm mode, a pause or quiet hours: nothing is
- * recorded, the next tick orders the job again, P-10), `in_app` (no time zone, so no local day to check), or `null`.
+ * What happens to the notice of the account now: `hold` (a switch, calm mode, a pause or quiet hours: nothing is
+ * recorded, the next tick orders the job again, P-10), `in_app` (no time zone, so no local day to check), or `send` on
+ * the giver's local day `day`.
  */
-async function holdOrSend(
-  deps: SwapNoticeDependencies,
-  userId: string,
-  now: Date,
-): Promise<"hold" | "in_app" | null> {
+type Decision =
+  | { readonly kind: "hold" }
+  | { readonly kind: "in_app" }
+  | { readonly kind: "send"; readonly day: string };
+
+async function decide(deps: SwapNoticeDependencies, userId: string, now: Date): Promise<Decision> {
   const switches = await deps.switches.find(userId);
-  if (!switches.swapNotifications || switches.calmMode) return "hold";
-  if (switches.timeZone === null) return "in_app";
+  if (!switches.swapNotifications || switches.calmMode) return { kind: "hold" };
+  if (switches.timeZone === null) return { kind: "in_app" };
+  const day = localToday(now, switches.timeZone);
   const settings = await deps.reminders.settings(userId);
-  if (isPaused(settings, "swap", localToday(now, switches.timeZone))) return "hold";
-  if (inQuietHours(settings, localClock(now, switches.timeZone))) return "hold";
-  return null;
+  if (isPaused(settings, "swap", day)) return { kind: "hold" };
+  if (inQuietHours(settings, localClock(now, switches.timeZone))) return { kind: "hold" };
+  return { kind: "send", day };
 }
 
 /**
  * Handler of the job `monitoring.swap_notice` (US-SOZ-12). The due requests of the account go out as one push; a
- * request that is gone, answered or decided meanwhile is not in the list and is never sent. A failing delivery is
- * thrown so the queue retries; only the last attempt records `failed`.
+ * request that is gone, answered or decided meanwhile is not in the list and is never sent. A requester pushed earlier
+ * the same local day gets no second push: her requests are settled in app (issue 3015). A failing delivery is thrown so
+ * the queue retries; only the last attempt records `failed`.
  */
 export const swapNoticeHandler =
   (deps: SwapNoticeDependencies): JobHandler =>
@@ -148,13 +157,18 @@ export const swapNoticeHandler =
     const { userId } = payloadOf(job);
     const due = await deps.notices.due(userId, now);
     if (due.length === 0) return;
-    const blocked = await holdOrSend(deps, userId, now);
-    if (blocked === "hold") return;
-    if (blocked === "in_app") return deps.notices.settle(userId, due, "in_app");
+    const decision = await decide(deps, userId, now);
+    if (decision.kind === "hold") return;
+    if (decision.kind === "in_app") return deps.notices.settle(userId, due, "in_app");
     const subscriptions = await deps.channels.subscriptions(userId);
     if (subscriptions.length === 0) return deps.notices.settle(userId, due, "in_app");
-    await sendNotice(deps, job, { userId, due, subscriptions });
-    await deps.notices.settle(userId, due, "delivered");
+    const pushedToday = await deps.pushDays.pushedTo(userId, decision.day);
+    const { pushable, capped } = splitByDailyCap(due, pushedToday);
+    if (capped.length > 0) await deps.notices.settle(userId, capped, "in_app");
+    if (pushable.length === 0) return;
+    await sendNotice(deps, job, { userId, due: pushable, subscriptions });
+    await deps.pushDays.recordPush(userId, requestersOf(pushable), decision.day);
+    await deps.notices.settle(userId, pushable, "delivered");
   };
 
 async function sendNotice(

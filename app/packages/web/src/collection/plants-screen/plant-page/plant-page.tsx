@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  labelsAddress,
+  PLANT_SUBPAGE_PARAM,
+} from "@/shared/patterns/navigation/navigation/navigation";
+import { useFeature } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ErrorNotice } from "../../specimens/cards/parts/parts";
@@ -44,6 +48,13 @@ const NO_NOTE: PlantNote = () => null;
 
 type Back = { label: string; onBack: () => void };
 
+/** "Etikett drucken" (owner answer Q-133) opens "Etiketten drucken" with this plant picked; none while the pot labels are off (P-12). */
+function useLabelPrint(id: string): (() => void) | undefined {
+  const on = useFeature("pot_labels");
+  const navigate = useNavigate();
+  return on ? () => void navigate(labelsAddress(id)) : undefined;
+}
+
 /**
  * One plant as a page of the Sammlung (US-QS-23, US-QS-32, SG-NAV-04, FX-41.2): the name as its one heading with the chevron
  * back to the list, the menu "Mehr" in the bar, the quick actions "Messen", "Gießen" and "Foto" at its top and directly under
@@ -55,7 +66,8 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   const tab = usePlantTab();
   const archive = useArchiveAction(props);
   const [params] = useSearchParams();
-  const actions = plantActions(card, props.markUndo, moreItems(card, props, archive.run));
+  const print = useLabelPrint(card.id);
+  const actions = plantActions(card, props.markUndo, moreItems(card, props, archive.run, print));
   const measure = props.onMeasure;
   const water = props.slots?.water;
   // "Zuletzt gegossen" is drawn into "Überblick" (issue 3110). A state, not a ref, so the slot gets the place when the tab mounts.

@@ -65,7 +65,7 @@ export type {
   TaxonomyDependencies,
   TaxonomyStore,
 } from "./taxonomy";
-export { collectorCards, readCollectorCards, shortGermanName } from "./cards";
+export { collectorCards, familyName, readCollectorCards, shortGermanName } from "./cards";
 export type {
   CollectorCard,
   NatureRarityRow,

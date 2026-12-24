@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { familyName } from "@pflanzendex/core";
 import { germanNameOf, SCIENTIFIC } from "./species-name";
 
 /** One further part of a meta line; an empty or missing one is left out, so no gap and no stray dot shows (P-08, P-10). */
@@ -41,11 +42,20 @@ export function speciesLines(
   };
 }
 
-/** The family of a species as a keeper reads it: the German name, else the Latin one, else `null` (P-08: never invented). */
-export function familyOf(
+/** The family of a species as a keeper reads it: the German name, else the Latin one, else `null` (the one rule of core). */
+export const familyOf = familyName;
+
+/**
+ * The family where both of its names are shown (F-0222, issue 1985): `name` as everywhere, and `scientific` for the meta line
+ * below it, the scientific name in italics; `undefined` without a second name. Never both on one line, never in brackets.
+ */
+export function familyLines(
   familyGerman: string | null | undefined,
   familyLatin: string | null | undefined,
-): string | null {
-  if (familyGerman) return familyGerman;
-  return familyLatin ? familyLatin : null;
+): { name: string | null; scientific: ReactNode } {
+  const second = familyLatin && germanNameOf(familyLatin, familyGerman ?? null) !== null;
+  return {
+    name: familyName(familyGerman, familyLatin),
+    scientific: second ? <i className={SCIENTIFIC}>{familyLatin}</i> : undefined,
+  };
 }

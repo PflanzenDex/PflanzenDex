@@ -18,6 +18,12 @@ export const FIXTURES_SWAP: Fixtures = {
     answer: "later",
     answered_on: "2026-10-18",
   }),
+  swap_notice_push: async ({ query }) => {
+    await asAccount(query, OTHER_SIDE, () =>
+      query.query("insert into account (id) values ($1) on conflict do nothing", [OTHER_SIDE]),
+    );
+    return { other_id: OTHER_SIDE, pushed_on: "2026-10-18" };
+  },
   swap: async ({ query }) => {
     await asAccount(query, OTHER_SIDE, () =>
       query.query("insert into account (id) values ($1) on conflict do nothing", [OTHER_SIDE]),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameHasSize, potCurrentItemText, potItemText as itemText } from "./pot-text";
+import { nameHasSize, potCurrentItemText, potFactText, potItemText as itemText } from "./pot-text";
 
 /** The text as the keeper reads it: the unit follows its number with a no-break space, which reads as a space. */
 const potItemText = (pot: Parameters<typeof itemText>[0]) =>
@@ -25,6 +25,12 @@ describe("US-QS-32 · #1967 F-0196 · Q14 a pot whose name already ends with its
     // A decimal tail is no boundary either: 5 cm is not the end of 12,5 cm.
     expect(nameHasSize(pot("Topf 12,5 cm", 5))).toBe(false);
     expect(nameHasSize(pot("Topf 12.5 cm", 5))).toBe(false);
+  });
+
+  it("US-QS-23 · #2200 the value of the row 'Topf' is name and size, without the size a name already holds", () => {
+    expect(potFactText(pot("Terrakotta", 14)).replaceAll("\u00a0", " ")).toBe("Terrakotta, 14 cm");
+    expect(potFactText(pot("Terrakotta 24 cm", 24))).toBe("Terrakotta 24 cm");
+    expect(potFactText(pot("Terrakotta", null))).toBe("Terrakotta, Größe unbekannt");
   });
 
   it("US-QS-32 a size in the middle of the name, or an unknown size, never counts", () => {

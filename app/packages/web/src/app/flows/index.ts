@@ -21,6 +21,8 @@ export {
   ContextHint,
   prefetchHints,
 } from "./onboarding/today-intro/hint/context-hint/context-hint";
+/** The occasion of the note "Erfolge" shows an account without a plant (US-ACH-02): "Konto" asks `ContextHint` for it. */
+export { ACHIEVEMENTS_FIRST_PLANT } from "./onboarding/today-intro/hint/hint-api";
 /**
  * The calm gesture note of a card deck (US-ENT-01, US-TAU-02): the host that `discover` and `swap` get as a slot, because the
  * modules do not know the onboarding flows. Not lazy, as `ContextHint`: its note is the lazy part.

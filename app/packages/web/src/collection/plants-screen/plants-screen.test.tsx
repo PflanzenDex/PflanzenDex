@@ -11,8 +11,8 @@ import { answerCardRead } from "../specimens/tests/cards-fake";
 import { releaseSheetExits } from "@/shared/testing/sheet-exit";
 import { PlantsScreen } from "./plants-screen";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
-import { metaLine } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { factRows } from "@/shared/testing/fact-rows";
 
 const card = (id: number, extra: Partial<SpecimenCard> = {}): SpecimenCard => ({
   id: `e${id}`,
@@ -244,7 +244,8 @@ describe("US-QS-19 the layers of the plants", () => {
     screenWith([card(1, { name: "Aloe" })], { onMeasure, plantId: "e1" });
     expect(await screen.findByRole("heading", { level: 1, name: "Aloe" })).toBeTruthy();
     expect(screen.queryByRole("grid", { name: "Pflanzen" })).toBeNull();
-    expect(screen.getByText(metaLine("Art: Bogenhanf · Status: Pflanze"))).toBeTruthy();
+    expect(factRows()).toContainEqual(["Art", "Bogenhanf"]);
+    expect(factRows()).toContainEqual(["Status", "Pflanze"]);
     await userEvent.click(screen.getByRole("button", { name: "Messen: Aloe" }));
     expect(onMeasure).toHaveBeenCalledOnce();
   });

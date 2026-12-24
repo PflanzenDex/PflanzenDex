@@ -47,6 +47,8 @@ export interface AiDraftRow {
   readonly source: string;
   readonly status: "open" | "adopted" | "discarded" | "expired";
   readonly createdAt: string;
+  /** Of a marker draft: the plant's current name; `null` = unknown (P-08). */
+  readonly plantName?: string | null;
 }
 
 /** The drafts of the own account, newest first, also adopted, discarded and expired ones (US-KI-09). */

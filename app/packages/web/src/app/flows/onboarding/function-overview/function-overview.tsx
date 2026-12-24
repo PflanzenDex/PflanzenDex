@@ -125,7 +125,7 @@ function Overview(props: { api: string; token: Token }) {
   if (unlocks.status === "error")
     return <FailedOverview code={unlocks.errorCode} retry={unlocks.retry} />;
   const entries = withOperatorOff(overviewEntries(unlocks.entries), social);
-  const allOpen = entries.every((e) => e.state === "open");
+  const allOpen = entries.every((e) => overviewState(e) === "aktiv");
   return (
     // No `min-h-0` here (US-QS-15, issue 2691): the box is as high as its sentence and the list's minimum, because the list is
     // size-contained below. At 200 % text it does not shrink under the version line, the frame scrolls. The grid around the

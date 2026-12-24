@@ -3,6 +3,7 @@ export { OffersPostgres } from "./offers.ts";
 export { MatchAnswersPostgres } from "./match-answers.ts";
 export { SwapsPostgres } from "./swaps.ts";
 export { SwapNoticePostgres, SwapNoticeRosterPostgres } from "./swap-notice.ts";
+export { SwapPushDaysPostgres } from "./swap-notice-push.ts";
 export type {
   AnswerOutcome,
   AnswerResult,

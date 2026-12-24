@@ -106,7 +106,6 @@ describe("US-BES-10 take back an approval, superuser owner (Q-165, #907)", () =>
       id: p.caseId,
       status: "proposal",
       reason: "Lichtbedarf nicht geprüft",
-      reviewedBy: operator,
     });
     const log = await withAccount(pool, operator, (c) =>
       c.query<{ decision: string; reason: string; accountId: string }>(
@@ -132,6 +131,27 @@ describe("US-BES-10 take back an approval, superuser owner (Q-165, #907)", () =>
       status: "proposal",
       reason: "Quelle fehlt",
     });
+  });
+
+  it("US-ACC-04 US-BES-10 the creator of a taken-back approval reads no operator: reviewer_id is refused, reviewed_by is null, the owner sees the operator", async () => {
+    const p = await approved(`Take ${run} hidden`);
+    await store.takeBack(operator, p.caseId, "Quelle fehlt");
+    await expect(
+      withAccount(pool, keeper, (c) =>
+        c.query("select reviewer_id from review_case where id = $1", [p.caseId]),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    const own = await withAccount(pool, keeper, (c) =>
+      c.query<{ reviewed_by: string | null }>("select reviewed_by from review_case where id = $1", [
+        p.caseId,
+      ]),
+    );
+    expect(own.rows).toEqual([{ reviewed_by: null }]);
+    const who = await pool.query<{ reviewer_id: string | null }>(
+      "select reviewer_id from review_case where id = $1",
+      [p.caseId],
+    );
+    expect(who.rows).toEqual([{ reviewer_id: operator }]);
   });
 
   it("the creator's own specimen does not block the take-back", async () => {

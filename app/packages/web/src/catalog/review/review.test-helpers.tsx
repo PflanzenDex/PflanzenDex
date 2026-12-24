@@ -57,7 +57,6 @@ export const entry = (
       objectId: `s-${id}`,
       status,
       reason: null,
-      reviewedBy: null,
       createdAt: "2026-10-07T08:00:00Z",
       mergedInto: null,
     },

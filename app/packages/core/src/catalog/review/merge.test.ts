@@ -33,7 +33,6 @@ describe("US-BES-10 merge with an existing species (FR-BES-11, P-10)", () => {
       expect(r.value.reviewCase).toMatchObject({
         status: "merged",
         mergedInto: target.speciesId,
-        reviewedBy: role,
       });
       expect(r.value.moved).toEqual(w.reviews.moved);
     },

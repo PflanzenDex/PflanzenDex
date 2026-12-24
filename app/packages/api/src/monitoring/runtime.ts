@@ -17,6 +17,7 @@ import {
   RosterPostgres,
   SwapNoticePostgres,
   SwapNoticeRosterPostgres,
+  SwapPushDaysPostgres,
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { WebPushReminderChannel } from "./push/web-push-channel";
@@ -99,6 +100,7 @@ export function remindersRuntime(options: RemindersRuntimeOptions): {
         reminders,
         channels,
         channel,
+        pushDays: new SwapPushDaysPostgres(pool),
       }),
     },
     tick: (now) => scheduleReminders({ roster: new RosterPostgres(pool), reminders, queue }, now),

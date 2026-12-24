@@ -118,13 +118,12 @@ const page = (path: Entry, before: string[] = []) =>
           <Route path="/friends" element={<FriendsAtItsAddress />} />
           <Route path="/friends/exchange" element={<AtItsAddress id="swapping" />} />
           <Route path="/collection/labels" element={<AtItsAddress id="pot_labels" />} />
-          <Route path="/collection" element={<LockedRows only={["swapping"]} />} />
+          <Route path="/collection" element={<LockedRows />} />
           <Route path="/account/functions" element={<p>Funktionsübersicht</p>} />
           <Route path="/" element={<LockedRows />} />
           <Route path="/collapsed" element={<Collapsed />} />
           <Route path="/today" element={<Collapsed />} />
           <Route path="/today/locked" element={<LockedPage />} />
-          <Route path="/inside" element={<LockedRows only={["year_in_review", "ai_access"]} />} />
         </Routes>
       </UnlocksProvider>
     </MemoryRouter>,
@@ -347,22 +346,6 @@ describe("US-ONB-05 locked rows", () => {
     await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
     expect(container.textContent).toBe("");
   });
-
-  it("US-ONB-05 inside a destination only the rows of that part show, one heading level down, same look", async () => {
-    server(() => [
-      swapping(),
-      swapping({ id: "ai_access" } as Partial<UnlockEntry>),
-      open("year_in_review"),
-    ]);
-    page("/inside");
-    const row = await screen.findByRole("link", {
-      name: /KI-Zugang Gib .*Braucht noch 3.Pflanzen\./,
-    });
-    expect(row.getAttribute("href")).toBe("/unlock/ai_access");
-    expect(screen.getByRole("heading", { level: 3, name: "Noch gesperrt" })).toBeTruthy();
-    expect(screen.queryByText(/Tauschbörse/)).toBeNull();
-    expect(screen.queryByText(/Jahresrückblick/)).toBeNull();
-  });
 });
 
 /** The group of the page `/today/locked` whose rows open with plants (US-ONB-05, Q-53). */
@@ -384,7 +367,7 @@ describe("US-QS-18 locked functions on Heute", () => {
   });
 
   it("US-QS-15 · US-QS-18 the locked functions are one tile 'n Noch gesperrt' that opens a page with the rows as one scroll list", async () => {
-    server(() => [swapping(), swapping({ id: "ai_access" })]);
+    server(() => [swapping(), swapping({ id: "friends" })]);
     page("/today");
     const row = await screen.findByRole("link", { name: "2 Noch gesperrt" });
     expect(row.getAttribute("href")).toBe("/today/locked");
@@ -399,7 +382,7 @@ describe("US-QS-18 locked functions on Heute", () => {
   });
 
   it("US-QS-32 · SG-COPY-03 · F-0029 the tile and the mark of the bar are one name, 'Noch gesperrt'; its page says how the rows open (Q-53)", async () => {
-    server(() => [swapping(), swapping({ id: "ai_access" })]);
+    server(() => [swapping(), swapping({ id: "friends" })]);
     page("/collapsed");
     const tile = await screen.findByRole("link", { name: "2 Noch gesperrt" });
     expect(tile.textContent).toContain("Noch gesperrt");
@@ -415,6 +398,10 @@ describe("US-QS-18 locked functions on Heute", () => {
       swapping({ id: "discover" }),
       swapping({ id: "equipment" }),
       swapping({ id: "ai_access" }),
+      swapping({ id: "care_rhythm" }),
+      swapping({ id: "anniversaries" }),
+      swapping({ id: "year_in_review" }),
+      swapping({ id: "friends" }),
     ]);
     page("/collapsed");
     const tile = await screen.findByRole("link", { name: "2 Noch gesperrt" });
@@ -423,8 +410,12 @@ describe("US-QS-18 locked functions on Heute", () => {
     const names = within(rows)
       .getAllByRole("link")
       .map((l) => l.getAttribute("href"));
-    expect(names).toEqual(["/unlock/swapping", "/unlock/ai_access"]);
-    expect(screen.queryByText(/Wunschliste|Vorschläge entdecken|Geräte/)).toBeNull();
+    expect(names).toEqual(["/unlock/swapping", "/unlock/friends"]);
+    expect(
+      screen.queryByText(
+        /Wunschliste|Vorschläge entdecken|Geräte|KI-Zugang|Pflegerhythmus|Jubiläen|Jahresrückblick/,
+      ),
+    ).toBeNull();
   });
 
   it("US-QS-32 · F-0099 a tile of staged functions only shows no tile at all", async () => {
