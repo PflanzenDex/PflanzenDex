@@ -148,3 +148,16 @@ describe("US-BES-17 · Q-133 'Etiketten drucken' opened for one plant", () => {
     expect(screen.queryByRole("region", { name: "Etiketten zum Drucken" })).toBeNull();
   });
 });
+
+describe("US-BES-17 · SG-TYPE-06 a plant of a species without a German name is italic in the choice (issue 2175)", () => {
+  it("US-BES-17 · SG-TYPE-08 the scientific name in the row of a plant is italic", async () => {
+    const latin = { ...card("p1", "Aloe vera"), speciesLatinName: "Aloe vera" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => json(200, { cards: [latin], total: 1, next: null })),
+    );
+    show("/collection/labels");
+    const box = await screen.findByRole("checkbox", { name: /^Aloe vera/ });
+    expect(box.closest("li")?.querySelector("i")?.textContent).toBe("Aloe vera");
+  });
+});

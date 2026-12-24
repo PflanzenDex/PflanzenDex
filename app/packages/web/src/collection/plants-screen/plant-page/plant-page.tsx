@@ -13,6 +13,7 @@ import {
 import { useFeature } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { ErrorNotice } from "../../specimens/cards/parts/parts";
 import type { LayerProps, PlantNote } from "../plant-layers/layer-ids";
 import plantLayers from "../plant-layers/plant-layers.de.json";
@@ -73,7 +74,11 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   // "Zuletzt gegossen" is drawn into "Überblick" (issue 3110). A state, not a ref, so the slot gets the place when the tab mounts.
   const [lastHost, setLastHost] = useState<HTMLElement | null>(null);
   return (
-    <FullView title={card.name} back={back} {...(actions ? { actions } : {})}>
+    <FullView
+      title={plantNameText(card.name, card.speciesLatinName)}
+      back={back}
+      {...(actions ? { actions } : {})}
+    >
       <PageSections>
         <QuickActions
           card={card}
@@ -115,10 +120,7 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   );
 }
 
-/**
- * The sub-pages of a plant by their value in `?page=`: each is a page of its own with the chevron back to the plant (SG-NAV-04).
- * The page "Verlauf" (`?page=verlauf`) is one too; it needs the part of the care module and is shown by `ReadPlant`.
- */
+/** The sub-pages of a plant by `?page=` (SG-NAV-04). "Verlauf" is one too, but needs the care module: `ReadPlant` shows it. */
 const SUB_PAGES = { notes: NotesPage, signs: RepotSignsPage } as const;
 type SubPageName = keyof typeof SUB_PAGES;
 const isSubPage = (value: string | null): value is SubPageName =>

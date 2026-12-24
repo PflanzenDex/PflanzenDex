@@ -1166,3 +1166,32 @@ describe("US-QS-32 · #1912 the page of an archived plant shows its photo and it
     expect(within(view).queryByRole("button", { name: /Messen|Messung erfassen/ })).toBeNull();
   });
 });
+
+describe("US-QS-32 · SG-TYPE-06 the archive sets a scientific species name in italics (issue 2175)", () => {
+  const latin = { speciesName: "Ficus benjamina", speciesLatinName: "Ficus benjamina" };
+
+  it("US-QS-32 · SG-TYPE-08 the species in the meta line of a named plant is italic, the own name is not", async () => {
+    fakeServer({ startArchived: [entry({ ...latin, name: "Ficus benjamina – Ecke" })] });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    const row = archived.querySelector("[data-object-row]") as HTMLElement;
+    expect(Array.from(row.querySelectorAll("i")).map((i) => i.textContent)).toEqual([
+      "Ficus benjamina",
+    ]);
+    expect(row.querySelectorAll("[data-meta-part]").length).toBeGreaterThan(1);
+  });
+
+  it("US-QS-32 · SG-TYPE-08 a plant titled by its scientific species name is italic in the row and on its page", async () => {
+    fakeServer({ startArchived: [entry({ ...latin, name: "Ficus benjamina" })] });
+    render(page());
+    await openArchive();
+    const archived = await screen.findByRole("region", { name: "Archiv" });
+    const row = archived.querySelector("[data-object-row]") as HTMLElement;
+    expect(row.querySelector("i")?.textContent).toBe("Ficus benjamina");
+    await userEvent.click(await archiveRow("Ficus benjamina"));
+    const view = await plantPage("Ficus benjamina");
+    const heading = within(view).getByRole("heading", { level: 1 });
+    expect(heading.querySelector("i")?.textContent).toBe("Ficus benjamina");
+  });
+});

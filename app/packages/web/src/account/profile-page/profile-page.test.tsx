@@ -389,7 +389,7 @@ describe("US-ACC-02 profile page: the form in its layer (issue 2014)", () => {
     await user.type(name, "x");
     available = false;
     await user.click(screen.getByRole("button", { name: "Sichern" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("melde dich an");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich an");
     expect((name as HTMLInputElement).value).toBe("Annax");
   });
 

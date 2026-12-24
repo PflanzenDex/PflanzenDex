@@ -1,6 +1,5 @@
 import type { TreatmentListRow } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
-import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { RoundCheck, RoundCheckDone } from "@/shared/ui/round-check";
 import { SwipeRow } from "@/shared/patterns/elements/swipe-row/swipe-row";
@@ -11,7 +10,6 @@ import { ROW_ACTION } from "@/shared/lists/grouped-list/group-classes";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { ATTENTION_CLASSES } from "../../../shared/notices";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { dateText } from "../../../shared/text";
 import table from "../open-treatments.de.json";
 
 const ui = texts(table);
@@ -32,7 +30,7 @@ export interface HeldRowState {
   readonly onUndo: () => void;
 }
 
-/** The text of a treatment: the plant, the reason and the agent, the status chip and the due date. */
+/** The text of a treatment: the plant, the reason and the agent, the status chip (it says the due state once, #2151). */
 function Details(props: { row: TreatmentListRow; Name: "h4" }) {
   const { row, Name } = props;
   return (
@@ -46,17 +44,14 @@ function Details(props: { row: TreatmentListRow; Name: "h4" }) {
             </>,
           )}
         </p>
-        <MetaLine>
-          <p
-            className={cn(
-              "w-fit rounded-control px-2.5 py-0.5 text-label font-semibold",
-              CHIP.has(row.status.kind) && ATTENTION_CLASSES,
-            )}
-          >
-            {overdueChip(row.status.text) ?? keepTogether(row.status.text)}
-          </p>
-          <p className="text-sm tabular-nums text-muted-foreground">{dateText(row.dueAt)}</p>
-        </MetaLine>
+        <p
+          className={cn(
+            "w-fit rounded-control px-2.5 py-0.5 text-label font-semibold",
+            CHIP.has(row.status.kind) && ATTENTION_CLASSES,
+          )}
+        >
+          {overdueChip(row.status.text) ?? keepTogether(row.status.text)}
+        </p>
       </TextPair>
     </div>
   );

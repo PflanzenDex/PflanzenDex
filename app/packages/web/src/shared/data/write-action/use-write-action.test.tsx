@@ -53,10 +53,7 @@ describe("US-QS-32 · a refusal of a write is never a toast (SG-FEED-01, P-10)",
     expect((await screen.findByRole("alert")).textContent).toContain("server.unexpected");
     // `say` hears the generic German text with the kind, never the raw server text.
     expect(say).toHaveBeenCalledTimes(1);
-    expect(say).toHaveBeenCalledWith(
-      "Das hat nicht geklappt. Bitte versuche es noch einmal.",
-      "error",
-    );
+    expect(say).toHaveBeenCalledWith("Das hat nicht geklappt. Versuche es noch einmal.", "error");
     // No toast: no assertive region exists.
     expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();

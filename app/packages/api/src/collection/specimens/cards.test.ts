@@ -156,6 +156,9 @@ describe("US-BES-06 Karten: Inhalt", () => {
     expect(r.body["cards"][0]).toMatchObject({
       name: `Aloe ${run}`,
       speciesName: `Aloe ${run}`,
+      // US-BES-06 · SG-TYPE-08: both names apart (issue 2175).
+      speciesLatinName: `Aloe${run} vera`,
+      speciesGermanName: `Aloe ${run}`,
       status: "plant",
       location: `Regal ${run}`,
       lightZone: `Zone ${run}`,

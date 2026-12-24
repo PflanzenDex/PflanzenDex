@@ -35,6 +35,23 @@ const row: TreatmentListRow = {
 
 const classesOf = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(" ");
 
+describe("US-QS-32 · SG-FMT-01 a treatment row says its due state once (issue 2151)", () => {
+  it("US-QS-32 an overdue row shows the status chip and no due date beside it", () => {
+    const { container } = render(<Row row={row} running={false} onDone={vi.fn()} />);
+    expect(container.textContent).not.toContain("17.11.2026");
+  });
+
+  it("US-QS-32 a later row carries its due date in the chip, once", () => {
+    const later = {
+      ...row,
+      dueAt: "2026-12-01",
+      status: { kind: "later" as const, days: 14, text: "01.12.2026" },
+    };
+    const { container } = render(<Row row={later} running={false} onDone={vi.fn()} />);
+    expect(container.textContent?.split("01.12.2026")).toHaveLength(2);
+  });
+});
+
 /** The boxes of a row from the card inwards: the line that wraps, the group of check and text, its one line, the text. */
 const boxesOfRow = () => {
   const card = screen.getByRole("heading", { name: "Birkenfeige" }).closest("[data-swipe-row]");

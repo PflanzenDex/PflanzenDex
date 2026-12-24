@@ -10,6 +10,7 @@ import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PictureSource } from "@/pokedex";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 
@@ -72,6 +73,7 @@ export function SuggestionCard(props: {
   preview?: boolean;
 }) {
   const s = props.suggestion;
+  const names = speciesLines(s.species, s.germanName);
   const titleId = useId();
   const openPage = useOpenPage();
   const fill = props.fill ?? true;
@@ -96,9 +98,9 @@ export function SuggestionCard(props: {
               tabIndex={-1}
               className="m-0 scroll-mb-24 text-base font-semibold"
             >
-              {s.species}
+              {names.title}
             </h2>
-            <p className="m-0 text-base">{s.germanName ?? t("card.germanNameUnknown")}</p>
+            <p className="m-0 text-base">{names.meta ?? t("card.germanNameUnknown")}</p>
           </div>
           {props.preview ? (
             <MoreButton name={s.species} />

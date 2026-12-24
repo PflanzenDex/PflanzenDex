@@ -143,7 +143,7 @@ describe("US-BES-02 Seite Sammlung", () => {
   it('without sign-in: error text and "Erneut versuchen" instead of an empty list (P-10)', async () => {
     const { fetchFn } = fakeServer();
     render(page({ token: async () => undefined }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(fetchFn).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });
@@ -228,7 +228,7 @@ describe("US-QS-32 · P-10 the location chosen in the layer of a plant is refuse
     signedIn = false;
     await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
     // The refusal by its code at the control or, once the page has reloaded, the load error: both ask to sign in (P-10).
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Melde dich/);
     noToast();
     expect(fetchFn.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });

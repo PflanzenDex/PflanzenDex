@@ -31,7 +31,7 @@ afterEach(() => {
   setViewportWidth(360);
 });
 
-const swipeRow = () => screen.getByText(/Fällig am/).closest("[data-swipe-row]") as HTMLElement;
+const swipeRow = () => screen.getByText("Neem").closest("[data-swipe-row]") as HTMLElement;
 
 describe("US-QS-18 · US-BEH-02 an open treatment in the care part of a plant has a round check and a swipe (issue 2434)", () => {
   it("US-QS-18 the leading control is the round check with the name of the former button, and no button 'Abhaken' is left", () => {
@@ -43,6 +43,12 @@ describe("US-QS-18 · US-BEH-02 an open treatment in the care part of a plant ha
     expect(swipeRow().firstElementChild?.firstElementChild).toBe(check);
     expect(screen.queryByText("Abhaken")).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("US-QS-32 · SG-FMT-01 · #2151 the row says its due state in words and no due date beside it", () => {
+    const { container } = render(<OpenRow row={row} busy={false} onDone={vi.fn()} />);
+    expect(container.textContent).not.toContain("17.11.2026");
+    expect(container.textContent).not.toContain("Fällig am");
   });
 
   it("US-QS-32 · SG-COPY-03 · #1882 an overdue treatment reads '10 Tage überfällig', like on Überblick and Heute", () => {
@@ -59,7 +65,7 @@ describe("US-QS-18 · US-BEH-02 an open treatment in the care part of a plant ha
     const onDone = vi.fn();
     const user = userEvent.setup();
     render(<OpenRow row={row} busy={false} onDone={onDone} />);
-    await user.click(screen.getByText(/Fällig am/));
+    await user.click(screen.getByText("Neem"));
     expect(onDone).not.toHaveBeenCalled();
     const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
     await user.click(check);

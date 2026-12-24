@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { forwardRef, type ChangeEventHandler, type FocusEventHandler } from "react";
+import { forwardRef, type ChangeEventHandler, type FocusEventHandler, type ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { HAIRLINE } from "../grouped-list/group-classes";
@@ -7,7 +7,7 @@ import { Thumbnail } from "../object-row/object-row";
 
 export type CheckRowProps = {
   /** The name of the entry: it wraps and is never cut (SG-LIST-03). */
-  title: string;
+  title: ReactNode;
   /** The meta line under the name: it wraps too (a place, a fact). */
   meta?: string | undefined;
   /** The picture's address; the drawn placeholder shows while there is none (SG-PHOTO-02). */

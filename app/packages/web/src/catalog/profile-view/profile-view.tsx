@@ -7,6 +7,8 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
+import { ScientificLine } from "@/shared/species-name/species-name";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { profileHints } from "./profile-hints";
 import {
   PANE_BAR,
@@ -128,7 +130,7 @@ function Heading(props: ProfileProps & { bar: boolean }) {
       sticky={false}
       headingId="species-title"
       heading={headingOf(props.embedded)}
-      title={<i>{props.species.latinName}</i>}
+      title={speciesLines(props.species.latinName, props.species.germanName).title}
       {...(props.back ? { back: props.back } : {})}
       {...(props.bar ? { bar: true } : {})}
     />
@@ -156,6 +158,10 @@ export function SpeciesProfile(props: ProfileProps) {
         <PaneRegion data-pane-body="" className={PANE_BODY}>
           <Stack>
             {props.notice}
+            <ScientificLine
+              scientific={props.species.latinName}
+              german={props.species.germanName}
+            />
             {keeper}
             <Identity {...props} />
             <Actions {...props} />
@@ -170,6 +176,7 @@ export function SpeciesProfile(props: ProfileProps) {
       <Stack fill>
         <Stack dense>
           <Heading {...props} bar={false} />
+          <ScientificLine scientific={props.species.latinName} german={props.species.germanName} />
           {keeper}
           <Identity {...props} />
         </Stack>

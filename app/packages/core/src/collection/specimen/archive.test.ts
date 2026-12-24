@@ -252,6 +252,8 @@ describe("US-BES-07 archived specimens are missing from lists, but stay viewable
         id: b.id,
         name: "Neu",
         speciesName: "Bogenhanf",
+        speciesLatinName: "Dracaena trifasciata",
+        speciesGermanName: "Bogenhanf",
         caughtAt: "2026-09-01",
         archivedAt: "2026-10-03",
         archivedReason: "verschenkt",
@@ -509,5 +511,19 @@ describe("US-QS-32 the archive read carries the photo of the plant (P-08, P-10)"
     });
     const list = await specimenArchived({ specimens, species, measurements }, "anna");
     expect(list.map((e) => [e.id, e.photo?.url])).toEqual([[annas.id, PHOTO.url]]);
+  });
+});
+
+describe("US-BES-07 · SG-TYPE-08 an archived plant carries the two names of its species apart (issue 2175)", () => {
+  it("US-BES-07 · SG-TYPE-08 a species the account cannot see has neither name (P-08)", async () => {
+    const e = await create("anna", "Unbekannt");
+    await archive(e.id);
+    const unseen = new SpeciesStub([]);
+    const [entry] = await specimenArchived({ specimens, species: unseen }, "anna");
+    expect(entry).toMatchObject({
+      speciesName: null,
+      speciesLatinName: null,
+      speciesGermanName: null,
+    });
   });
 });

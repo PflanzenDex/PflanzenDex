@@ -362,19 +362,19 @@ describe("US-ENT-12 · issue 1652 Vorschläge keep the card in front while they 
       }),
     );
     renderAt("/discover");
-    expect(await screen.findByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Schusterpalme" })).toBeTruthy();
     await userEvent.click(radio("Katalog"));
     await catalogShown();
     await userEvent.click(radio("Vorschläge"));
     // Back on Vorschläge: the card is there at once, with no loading status (DS-09, DS-11, DS-57).
-    expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Schusterpalme" })).toBeTruthy();
     expect(loadingStatuses()).toHaveLength(0);
     await waitFor(() => expect(reads).toBe(2));
     expect(asked[1]?.searchParams.getAll("hold")).toContain("Aspidistra elatior");
     answerSecond();
     // The new card goes behind the one in front, which stays.
     await waitFor(() => expect(screen.getAllByRole("article", { hidden: true })).toHaveLength(2));
-    expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Schusterpalme" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Ficus lyrata" })).toBeNull();
   });
 });

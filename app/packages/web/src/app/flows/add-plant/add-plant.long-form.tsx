@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { CreatePlant } from "@/collection";
-import { WishNote } from "@/wishlist";
+import { WishNote, type WishOnTheWay } from "@/wishlist";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /**
@@ -12,7 +12,7 @@ export function LongForm(props: {
   species: Species;
   api: string;
   token: () => Promise<string | undefined>;
-  wish: { title: string; onDrop: () => void } | undefined;
+  wish: WishOnTheWay | undefined;
   onCreated: (specimen: Specimen) => void;
 }) {
   return (

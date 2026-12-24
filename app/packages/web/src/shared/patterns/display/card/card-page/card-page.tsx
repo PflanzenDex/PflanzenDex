@@ -36,7 +36,7 @@ type CardPageProps = {
   /** Beside its list, from 1024 px (the pane): the page has the pane's title bar, and the title is a level-2 heading. */
   embedded: boolean;
   /** The name of the card, or a word for the page while the card is not known or not there, never an id (SG-NAV-09). */
-  title: string;
+  title: ReactNode;
   status: Exclude<RequestStatus, "empty">;
   errorText: string | undefined;
   onRetry: () => void;
@@ -60,7 +60,7 @@ type CardPageProps = {
  * flat rows there, because the pane is already a card (SG-SHAPE-06, issue 3239).
  */
 function CardPane(props: {
-  title: string;
+  title: ReactNode;
   back: { label: string; onBack: () => void };
   children: ReactNode;
 }) {

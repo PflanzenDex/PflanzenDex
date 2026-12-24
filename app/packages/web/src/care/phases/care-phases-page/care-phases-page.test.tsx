@@ -81,7 +81,7 @@ describe("US-PHA-01 page of the care phases", () => {
   it("US-PHA-01 without sign-in the request to sign in comes and nothing is queried", async () => {
     const fetchFn = fakeServer({});
     render(<CarePhasesPage api="http://api" token={async () => undefined} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

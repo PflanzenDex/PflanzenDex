@@ -9,7 +9,7 @@ import {
 import { LightPage, LightReferencePage } from "@/light";
 import { CarePhasesPage, MeasurePage } from "@/care";
 import { PokedexPage } from "@/pokedex";
-import { WishlistPage, type WishToPlant } from "@/wishlist";
+import { WishlistPage, type WishOnTheWay, type WishToPlant } from "@/wishlist";
 import { EquipmentPage } from "@/equipment";
 import type { SpeciesLookup } from "@/app/flows/onboarding/onboarding-wizard/species-step/species-step";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
@@ -49,7 +49,7 @@ export type AreaProps = {
     onCreated: (specimen: Specimen) => void;
     onDismiss: () => void;
     /** The bought wish whose plant the long form creates, and the way to drop its link (US-WUN-05); the sheet names it. */
-    wish?: { title: string; onDrop: () => void };
+    wish?: WishOnTheWay;
   };
   /** Starts the way from a bought wish to its specimen (US-WUN-05); the app wires it. */
   onCreateSpecimen?: (wish: WishToPlant) => void;

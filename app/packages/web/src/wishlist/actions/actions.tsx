@@ -7,11 +7,16 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../shared/data";
 import table from "../wishlist.de.json";
 import { useCandidateWrite, type Outcome, type WishToPlant } from "./use-candidate-write";
+import { namedOf } from "./use-wish-run";
+import { nameInText, type NamedSpecies } from "@/shared/species-name/species-name";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 export { useCandidateWrite };
 export type { Outcome, WishToPlant };
+
+/** A bought wish on its way to its plant, as the create sheet names it, with the way to drop the link (US-WUN-05). */
+export type WishOnTheWay = Pick<WishToPlant, "name" | "german" | "title"> & { onDrop: () => void };
 
 const t = texts(table);
 
@@ -25,7 +30,7 @@ function Done(props: { done: Outcome; onCreateSpecimen?: (w: WishToPlant) => voi
     <div ref={ref} tabIndex={-1} role="status" className="rounded-lg border border-primary p-3">
       <Stack dense align="start">
         <TextPair>
-          <p>{done.hint.text}</p>
+          <p>{nameInText(done.hint.text, done.name)}</p>
           <p className="font-semibold">{done.hint.nextAction}</p>
         </TextPair>
         {done.toPlant && onCreateSpecimen && (
@@ -115,17 +120,24 @@ export type PathNotice = {
   readonly text: string;
   readonly path: string;
   readonly retry?: () => void;
+  /** The wish the line names, so its scientific name is italic (SG-TYPE-06, issue 2175). */
+  readonly name?: NamedSpecies;
 };
 
 /**
  * The line that says a plant is on its way from a bought wish (US-WUN-05, P-10): above the page, and inside the create sheet
  * above its form, where the page behind it cannot be reached. "Verknüpfung abbrechen" drops the link.
  */
-export function WishNote(props: { wish: { title: string }; onDrop: () => void }) {
+export function WishNote(props: {
+  wish: Pick<WishToPlant, "name" | "german" | "title">;
+  onDrop: () => void;
+}) {
   return (
     <div role="status" className="rounded-lg border border-primary p-3">
       <Stack dense>
-        <p className="m-0">{t("path.note", { title: props.wish.title })}</p>
+        <p className="m-0">
+          {nameInText(t("path.note", { title: props.wish.title }), namedOf(props.wish))}
+        </p>
         <div>
           <Button type="button" variant="plain" size="touch" onClick={props.onDrop}>
             {t("path.drop")}
@@ -164,7 +176,7 @@ export function PathNotes(props: {
           className="rounded-lg border border-border p-3"
         >
           <Stack dense>
-            <p>{notice.text}</p>
+            <p>{nameInText(notice.text, notice.name)}</p>
             {notice.retry && (
               <div>
                 <Button type="button" variant="tinted" size="touch" onClick={notice.retry}>

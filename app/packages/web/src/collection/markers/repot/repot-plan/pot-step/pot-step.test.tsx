@@ -31,7 +31,7 @@ describe("US-QS-32 · #1970 · P-10 the pot form never returns without saying wh
     const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
     await userEvent.type(within(sheet).getByLabelText("Name"), "Terrakotta");
     await userEvent.click(within(sheet).getByRole("button", { name: "Topf sichern" }));
-    expect((await within(sheet).findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
+    expect((await within(sheet).findByRole("alert")).textContent).toMatch(/Melde dich/);
     expect(within(sheet).getByLabelText("Name")).toBeTruthy();
     expect(fetcher).not.toHaveBeenCalled();
   });

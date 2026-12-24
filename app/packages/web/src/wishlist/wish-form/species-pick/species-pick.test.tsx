@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountIdProvider } from "@/shared/data";
@@ -165,7 +165,11 @@ describe("US-QS-32 · SG-FORM-03 the missing species is said at 'Art suchen'", (
     );
     const { onPick } = renderPick();
     await userEvent.type(screen.getByRole("searchbox"), "Ficus");
-    await userEvent.click(await screen.findByRole("button", { name: /Ficus lyrata/ }));
+    const hit = await screen.findByRole("button", { name: /Ficus lyrata/ });
+    // #2175 · SG-TYPE-08: the German name leads, the scientific one follows in italics.
+    expect(hit.textContent).toBe("Geigenfeige (Ficus lyrata)");
+    expect(within(hit).getByText("Ficus lyrata").tagName).toBe("I");
+    await userEvent.click(hit);
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ latinName: "Ficus lyrata" }));
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });

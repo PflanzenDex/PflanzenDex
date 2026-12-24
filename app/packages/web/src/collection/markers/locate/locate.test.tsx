@@ -201,7 +201,7 @@ describe("US-PHA-03 set the location from the hint 'location missing' (BES-08)",
     signedIn = false;
     await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
     // The refusal by its code (ERROR_TEXTS) or, once the page has reloaded, the load error: both ask to sign in.
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Melde dich/);
     expect(posts(fetchFn)).toHaveLength(0);
   });
 });

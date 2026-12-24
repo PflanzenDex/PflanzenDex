@@ -4,7 +4,7 @@ import { ACHIEVEMENT_ERROR_TEXTS } from "./achievements";
 
 export const ONBOARDING_ERROR_TEXTS = {
   ...ACHIEVEMENT_ERROR_TEXTS,
-  "access.not_signed_in": "Du bist nicht angemeldet. Bitte melde dich an.",
+  "access.not_signed_in": "Du bist nicht angemeldet. Melde dich an.",
   "access.account_changed":
     "Die Änderung gehört zu einem Konto, das nicht mehr angemeldet ist. Melde dich mit diesem Konto an und wiederhole sie.",
   "access.account_in_other_tab":

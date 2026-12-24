@@ -32,7 +32,7 @@ describe("US-QS-07 · a failed load of the account check refuses the write (P-04
       ok: false,
       error: {
         code: "system.unexpected",
-        text: "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+        text: "Das hat nicht geklappt. Versuche es noch einmal.",
       },
     });
   });

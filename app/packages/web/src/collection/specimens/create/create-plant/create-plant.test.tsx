@@ -75,7 +75,7 @@ describe("US-BES-02 · US-QS-32 the long form in the create sheet", () => {
     render(createPage(species));
     expect(await screen.findByText("Name: Bogenhanf")).toBeTruthy();
     expect(screen.getByText(/^Art:/, { selector: "p" }).textContent).toBe(
-      "Art: Dracaena trifasciata (Bogenhanf)",
+      "Art: Bogenhanf (Dracaena trifasciata)",
     );
     expect(screen.getByRole("form", { name: "Pflanze anlegen" })).toBeTruthy();
   });

@@ -233,7 +233,7 @@ const due = (
 });
 
 describe("US-BEH-02 offene Behandlungen", () => {
-  it("US-BEH-02 · US-QS-18 shows plant, reason, agent or a dash, due date and status in the order of the server", async () => {
+  it("US-BEH-02 · US-QS-18 shows plant, reason, agent or a dash and the due state in the order of the server", async () => {
     fakeServer([specimen("e1", "Bogenhanf")], undefined, () =>
       response(200, {
         treatments: [
@@ -250,7 +250,7 @@ describe("US-BEH-02 offene Behandlungen", () => {
     expect(items[0]?.textContent).toContain("Aloe");
     expect(items[0]?.textContent).toContain("Grund a");
     expect(items[0]?.textContent).toContain("Neemöl");
-    expect(items[0]?.textContent).toContain("01.10.2026");
+    expect(items[0]?.textContent).not.toContain("01.10.2026");
     expect(items[0]?.textContent).toContain("2\u00a0Tage überfällig");
     expect(items[1]?.textContent).toContain("kein Mittel");
     expect(items[1]?.textContent).toContain("heute fällig");

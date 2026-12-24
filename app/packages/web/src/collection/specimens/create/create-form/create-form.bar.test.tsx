@@ -82,7 +82,7 @@ describe("US-QS-32 · SG-SHEET-04 the create form shows Abbrechen and Anlegen in
     const dialog = await sheet();
     expect(within(dialog).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
     const subject = within(dialog).getByText(/^Art:/, { selector: "p" });
-    expect(subject.textContent).toBe("Art: Dracaena trifasciata (Bogenhanf)");
+    expect(subject.textContent).toBe("Art: Bogenhanf (Dracaena trifasciata)");
     expect(subject.className).toContain("font-semibold");
     expect(dialog.querySelector("[data-top-bar]")?.contains(subject)).toBe(false);
     // The form has a name of its own, so the region is not anonymous (SG-FORM-01).

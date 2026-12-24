@@ -350,7 +350,7 @@ describe("US-WAC-01 Seite Messen", () => {
   it("US-WAC-01 without sign-in while loading: error text, no call to the API", async () => {
     fakeServer();
     show(async () => undefined);
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 

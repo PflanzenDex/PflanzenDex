@@ -24,7 +24,7 @@ State of implementation of the form on "Heute" (#1044, US-QS-18): the plan is th
 
 Acceptance criteria:
 
-- List: plant, reason, agent or "—", due on, status.
+- List: plant, reason, agent or "—", status. The status says when the treatment is due. The row shows no due date beside it (owner decision 2026-11-15, #2151).
 - Sorted ascending by date.
 - Status: `overdue for N day(s)` (< 0), `due today` (0), `in N days` (1–3), otherwise the date.
 - Without open treatments: "No open treatments."

@@ -10,6 +10,7 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
 import { Button } from "@/shared/ui/button";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { plantNameText } from "@/shared/species-name/species-name";
 import type { CardPages } from "../../../specimens/cards/use-card-pages";
 import { ChooseAll } from "../choose-all/choose-all";
 import { SampleLabel, type LabelFormat, type LabelPlant } from "../label-sheet/label-sheet";
@@ -106,7 +107,7 @@ export function ChoicePanel(props: {
           <CheckRow
             bare
             plain
-            title={card.name}
+            title={plantNameText(card.name, card.speciesLatinName)}
             meta={card.location ?? ui("unknownLocation")}
             checked={chosen.some((c) => c.id === card.id)}
             disabled={reading}

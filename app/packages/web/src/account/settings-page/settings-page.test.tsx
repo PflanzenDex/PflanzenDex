@@ -200,7 +200,7 @@ describe("US-ACC-02 settings page: errors", () => {
         <SettingsPage api="http://api" token={async () => undefined} />
       </MemoryRouter>,
     );
-    expect((await screen.findByRole("alert")).textContent).toContain("melde dich neu an");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an");
     expect(calls).not.toHaveBeenCalled();
     expect(puts).toHaveLength(0);
   });
@@ -831,7 +831,7 @@ describe("US-QS-11 settings: keyboard shortcuts", () => {
       response(400, {
         error: {
           code: "input.invalid",
-          text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
+          text: "Die Eingabe ist ungültig. Prüfe die markierten Felder.",
           details: [{ field: "keyboardShortcuts", code: "input.invalid" }],
         },
       }),
@@ -891,7 +891,7 @@ describe("US-QS-33 settings: motion", () => {
       response(400, {
         error: {
           code: "input.invalid",
-          text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
+          text: "Die Eingabe ist ungültig. Prüfe die markierten Felder.",
           details: [{ field: "motion", code: "input.invalid" }],
         },
       }),

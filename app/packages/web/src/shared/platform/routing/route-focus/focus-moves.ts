@@ -43,11 +43,20 @@ export function createFocusMover() {
       const find = () => (opener ? (locate(opener) ?? null) : mainHeading());
       return waitFor(find, (el) => {
         const target = el ?? mainHeading() ?? mainRegion();
-        if (target) focusIt(target);
+        if (target && !heldByLayer(target)) focusIt(target);
         done();
       });
     },
   };
+}
+
+/**
+ * Whether an open layer keeps the focus from `target`: it placed it itself (US-QS-15). Taking it away would leave its first
+ * field once, which a form then reports as left empty (US-BES-10, SG-FORM-05).
+ */
+function heldByLayer(target: Element): boolean {
+  const layers = Array.from(document.querySelectorAll('[role="dialog"][data-state="open"]'));
+  return layers.length > 0 && !layers.some((layer) => layer.contains(target));
 }
 
 /** Finds the described control again: by id, otherwise by tag, address and visible text. */

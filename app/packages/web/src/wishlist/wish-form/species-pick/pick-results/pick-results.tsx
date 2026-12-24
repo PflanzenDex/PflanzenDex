@@ -1,6 +1,7 @@
 import type { SpeciesHit } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { SpeciesNameInline } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PROPOSE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../wishlist.de.json";
@@ -51,8 +52,10 @@ export function HitList(props: { hits: readonly SpeciesHit[]; onPick: (hit: Spec
             className="h-auto min-h-12 w-full justify-start whitespace-normal text-left"
             onClick={() => props.onPick(h)}
           >
-            <i>{h.latinName}</i>
-            {h.germanName ? ` (${h.germanName})` : ""}
+            {/* One flex item: the button spreads its children with a gap, which must not fall inside the brackets. */}
+            <span>
+              <SpeciesNameInline scientific={h.latinName} german={h.germanName} />
+            </span>
           </Button>
         </li>
       ))}

@@ -253,7 +253,7 @@ describe("US-PHA-03 'Umstellen' on the page of the care phases", () => {
     signedIn = false;
     await userEvent.click(button);
     // The refusal (by its code) is replaced by the load error of the reload that follows; both ask to sign in.
-    expect((await screen.findByRole("alert")).textContent).toMatch(/melde dich (neu )?an/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Melde dich (neu )?an/);
     expect(posts(fetchFn)).toHaveLength(0);
   });
 });

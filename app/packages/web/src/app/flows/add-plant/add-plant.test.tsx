@@ -20,6 +20,7 @@ import { ADD_PLANT_ADDRESS } from "../../../shared/patterns/navigation/navigatio
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { byTextContent } from "@/shared/testing/by-text-content";
 import { FeaturesProvider } from "@/shared/data";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
@@ -741,9 +742,13 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
   it("US-WUN-05 · P-10 a bought wish on its way is named in the sheet, with the control that drops the link", async () => {
     server();
     const onDrop = vi.fn();
-    long({ wish: { title: "Monstera deliciosa", onDrop } });
+    const name = "Monstera deliciosa";
+    long({ wish: { title: `Fensterblatt (${name})`, name, german: "Fensterblatt", onDrop } });
     const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
-    expect(await within(sheet).findByText(/zum Wunsch „Monstera deliciosa“/)).toBeTruthy();
+    const note = await within(sheet).findByText(byTextContent(/zum Wunsch „Fensterblatt \(/));
+    expect(note.textContent).toContain("„Fensterblatt (Monstera deliciosa)“");
+    // #2175 · SG-TYPE-06: the scientific part of the name is italic.
+    expect(within(note).getByText(name).tagName).toBe("I");
     await userEvent.click(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" }));
     expect(onDrop).toHaveBeenCalledOnce();
   });
