@@ -7,7 +7,7 @@ import {
 } from "@pflanzendex/core";
 import { UNKNOWN } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { DIFFICULTY } from "./difficulty";
+import { DIFFICULTY } from "./difficulty/difficulty";
 import table from "./shared.de.json";
 
 export { DIFFICULTY, UNKNOWN };

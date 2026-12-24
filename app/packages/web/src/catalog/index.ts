@@ -18,7 +18,7 @@ export const loadSpecies = async (
   ...args: Parameters<typeof import("./species-api").loadSpecies>
 ) => (await import("./species-api")).loadSpecies(...args);
 // The difficulty words of the catalog, the same as the comparison and the search read them (US-QS-32).
-export { DIFFICULTY } from "./shared/difficulty";
+export { DIFFICULTY } from "./shared/difficulty/difficulty";
 // The species profile's skeleton and the card around it: the route's fallback of the profile is in the app's route fallbacks,
 // which compose the page header with them (US-QS-14, issue 1727, issue 2243). The barrel loads no layer frame (DS-42).
 export { ProfileSkeleton } from "./profile-view/profile-view.skeleton";
