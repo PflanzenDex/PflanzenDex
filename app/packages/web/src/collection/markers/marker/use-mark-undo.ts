@@ -34,9 +34,12 @@ export function useMarkUndo(write: MarkWrite, after: () => void, say: Say) {
   const [refused, setRefused] = useState<{ id: string; error: ApiError } | null>(null);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
+  // The latest save offered for each plant: the closure of a running undo does not see a newer one.
+  const latest = useRef(new Map<string, MarkSave>());
 
   const offer = useCallback(
     (save: MarkSave, said: string) => {
+      latest.current.set(save.id, save);
       setRefused(null);
       hold([{ key: save.id, group: save.id, item: save, index: 0, undoable: true }], said);
     },
@@ -51,9 +54,13 @@ export function useMarkUndo(write: MarkWrite, after: () => void, say: Say) {
     const r = await write(id, entry.item.marker);
     running.current = false;
     setBusy(false);
-    setRefused(r.ok ? null : { id, error: r.error });
-    if (!r.ok) return hold([{ ...entry }], entry.result, "");
-    release(id);
+    // A newer save of this plant has its own offer: the answer to the older undo leaves it alone.
+    if (latest.current.get(id) === entry.item) {
+      setRefused(r.ok ? null : { id, error: r.error });
+      if (r.ok) release(id);
+      else hold([{ ...entry }], entry.result, "");
+    }
+    if (!r.ok) return;
     say(t("renamed", { name: entry.item.name, marker: r.value.name }));
     after();
   };
