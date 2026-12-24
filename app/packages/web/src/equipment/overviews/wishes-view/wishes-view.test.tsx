@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { MemoryRouter } from "react-router";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -46,6 +46,7 @@ const wish = (extra: Record<string, unknown> = {}) => ({
 function fakeServer(
   wishes: { open: unknown[]; bought: unknown[]; discarded: unknown[] },
   buyAnswer?: () => Promise<Response>,
+  discardAnswer?: () => Promise<Response>,
 ) {
   const bought = () =>
     response(200, {
@@ -58,6 +59,9 @@ function fakeServer(
     "POST /equipment": () =>
       response(201, { equipment: { id: "e1", name: "Zeitschaltuhr", type: "Timer" } }),
     "POST /equipment/wishes/w1/buy": buyAnswer ?? bought,
+    "POST /equipment/wishes/w1/discard":
+      discardAnswer ??
+      (() => response(200, { changed: true, wish: wish({ status: "discarded" }) })),
     "POST /equipment/wishes": () => response(201, { wish: wish() }),
     "GET /equipment/wishes": () => response(200, wishes),
     "GET /equipment/zones": () => response(200, { zones: [], unassigned: [] }),
@@ -218,8 +222,12 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     expect(
       screen.getByRole("button", { name: "Gekauft: Growlight X" }).className.split(/\s+/),
     ).toContain("bg-accent");
-    const discard = screen.getByRole("button", { name: "Verwerfen: Growlight X" }).className;
-    expect(discard.split(/\s+/)).toContain("text-primary");
+    // "Verwerfen" sits in the sheet of the row (issue 1943): a plain destructive action, no surface of its own.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^Growlight X/ }));
+    const discard = (await screen.findByRole("button", { name: "Verwerfen: Growlight X" }))
+      .className;
+    expect(discard.split(/\s+/)).toContain("text-destructive");
     expect(discard.split(/\s+/).some((c) => /^bg-/.test(c))).toBe(false);
   });
 
@@ -417,7 +425,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     const row = within(screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" })).getByRole(
       "row",
     );
-    expect(plain(row.textContent)).toBe("HeizmatteLampe · Produkt-ID GL-1 · Preis 49,90 €");
+    expect(plain(row.textContent)).toBe("Heizmatte Lampe · Produkt-ID GL-1 · Preis 49,90 €");
   });
 
   it("US-EQU-08 open and discarded rows show no purchase date", async () => {
@@ -481,5 +489,114 @@ describe("US-QS-32 · SG-HEAD-05 · SG-LIST-02 the add action of the page 'Gerä
     await screen.findByText("Kein offener Geräte-Wunsch.");
     expect(added()).toHaveLength(1);
     expect(added()[0]?.textContent).toBe("Geräte-Wunsch erfassen");
+  });
+});
+
+describe("US-EQU-08 · issue 1943 a device wish is a flat row with one tinted action", () => {
+  const two = () => ({
+    open: [wish(), wish({ id: "w2", name: "Heizmatte" })],
+    bought: [],
+    discarded: [],
+  });
+  const UNDO = "Rückgängig: Growlight X";
+  const classes = (el: Element) => el.className.split(/\s+/);
+  const posts = (fetchFn: ReturnType<typeof fakeServer>) =>
+    fetchFn.mock.calls
+      .filter(([, init]) => init?.method === "POST")
+      .map(([url]) => new URL(String(url)).pathname);
+  const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  /** A user whose waits follow the fake clock, so the undo window can be run through. */
+  const timed = () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  };
+  /** Opens the row of "Growlight X" and presses "Verwerfen" in its sheet. */
+  const discard = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole("button", { name: /^Growlight X/ }));
+    await user.click(await screen.findByRole("button", { name: "Verwerfen: Growlight X" }));
+  };
+
+  it("US-EQU-08 · issue 1943 · SG-BTN-02 · SG-COPY-02 each open row has 'Gekauft' as its one tinted action and no 'Verwerfen'", async () => {
+    fakeServer(two());
+    view();
+    const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    const buy = within(list).getAllByRole("button", { name: /^Gekauft: / });
+    expect(buy.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Gekauft: Growlight X",
+      "Gekauft: Heizmatte",
+    ]);
+    for (const b of buy) {
+      expect(b.textContent).toBe("Gekauft");
+      expect(classes(b)).toContain("bg-accent");
+    }
+    expect(within(list).queryByRole("button", { name: /^Verwerfen/ })).toBeNull();
+    // The press on the row and its one action; no filled button in the list.
+    for (const row of within(list).getAllByRole("row"))
+      expect(within(row).getAllByRole("button")).toHaveLength(2);
+    const filled = within(list)
+      .getAllByRole("button")
+      .filter((b) => classes(b).includes("bg-primary"));
+    expect(filled).toEqual([]);
+  });
+
+  it("US-EQU-08 · issue 1943 the row opens a sheet with what the wish says and a plain 'Verwerfen'", async () => {
+    fakeServer(two());
+    view();
+    const user = userEvent.setup();
+    const row = await screen.findByRole("button", { name: /^Growlight X/ });
+    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
+    await user.click(row);
+    const sheet = await screen.findByRole("dialog", { name: "Growlight X" });
+    expect(plain(sheet.textContent)).toContain("Produkt-ID GL-1");
+    const button = within(sheet).getByRole("button", { name: "Verwerfen: Growlight X" });
+    expect(button.textContent).toBe("Verwerfen");
+  });
+
+  it("US-EQU-08 · issue 1943 · SG-FEED-03 'Verwerfen' asks nothing, the row says 'Verworfen · Rückgängig' and the discard is sent after 8 s", async () => {
+    const user = timed();
+    const fetchFn = fakeServer(two());
+    view();
+    await discard(user);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    const undo = await screen.findByRole("button", { name: UNDO });
+    await waitFor(() => expect(document.activeElement).toBe(undo));
+    expect(screen.getByText("Verworfen")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gekauft: Growlight X" })).toBeNull();
+    // The count follows at once.
+    expect(screen.getByRole("button", { name: /Offen \(1\)/ })).toBeTruthy();
+    await advance(7_000);
+    expect(posts(fetchFn)).toEqual([]);
+    await advance(1_500);
+    await waitFor(() => expect(posts(fetchFn)).toEqual(["/equipment/wishes/w1/discard"]));
+    await waitFor(() => expect(screen.queryByText("Verworfen")).toBeNull());
+    expect(screen.queryByRole("button", { name: /^Growlight X/ })).toBeNull();
+  });
+
+  it("US-EQU-08 · issue 1943 · SG-FEED-03 'Rückgängig' brings the wish back with no request and the focus on its row", async () => {
+    const user = timed();
+    const fetchFn = fakeServer(two());
+    view();
+    await discard(user);
+    await user.click(await screen.findByRole("button", { name: UNDO }));
+    const row = await screen.findByRole("button", { name: /^Growlight X/ });
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    expect(screen.getByRole("button", { name: /Offen \(2\)/ })).toBeTruthy();
+    await advance(10_000);
+    expect(posts(fetchFn)).toEqual([]);
+  });
+
+  it("US-EQU-08 · issue 1943 · P-10 a refused discard brings the row back and shows the refusal", async () => {
+    const user = timed();
+    fakeServer(two(), undefined, () =>
+      response(409, { error: { code: "wish.not_open", text: "x" } }),
+    );
+    view();
+    await discard(user);
+    await screen.findByRole("button", { name: UNDO });
+    await advance(8_500);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Dieser Wunsch ist verworfen und nicht mehr offen.");
+    expect(await screen.findByRole("button", { name: "Gekauft: Growlight X" })).toBeTruthy();
   });
 });

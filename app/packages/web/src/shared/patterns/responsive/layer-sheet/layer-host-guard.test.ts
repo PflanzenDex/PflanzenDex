@@ -45,6 +45,7 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx": [
     COLLECTION,
   ],
+  "equipment/overviews/wishes-view/wish-row/wish-row.tsx": [COLLECTION],
   "pokedex/pokedex-browse/browse-layers/browse-layers.tsx": [COLLECTION],
   "pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx": [COLLECTION],
   "pokedex/pokedex-page/pokedex-page.tsx": [COLLECTION],

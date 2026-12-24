@@ -114,6 +114,13 @@
       "endsWith": "Wunsch sichern"
     },
     {
+      "id": "equipment-wish-*",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/overviews/wishes-view/wish-row/wish-row.tsx",
+      "class": "pick",
+      "endsWith": "Verwerfen"
+    },
+    {
       "id": "new-location",
       "destination": "light",
       "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",

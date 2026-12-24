@@ -31,17 +31,20 @@ export function useEquipmentWrites(props: {
   const place = `${useLocation().pathname}?${sheet ?? ""}`;
   const lamps = useLampActions(props.api, props.token, props.onWritten, props.data.sharing);
   // "Gekauft" opens the form with the prefill of the wish row and writes nothing (US-EQU-08, issue 1977).
-  const wishes = useWishActions(props.api, props.token, props.onWritten, (prefill, wish) =>
-    record.fill(prefill, undefined, wish),
-  );
+  const wishes = useWishActions(props.api, props.token, props.onWritten, {
+    open: props.data.wishes.open,
+    onPrefill: (prefill, wish) => record.fill(prefill, undefined, wish),
+  });
   const lampError = useRefusalOf(lamps.error, lamps.failures, place);
   const wishError = useRefusalOf(wishes.error, wishes.failures, place);
+  const discardError = useRefusalOf(wishes.discardError, wishes.discardFailures, place);
   const boughtError = useRefusalOf(record.bought.error, record.bought.failures, place, NEW_LAYER);
   const deleteError = useRefusalOf(del.error, del.failures, place);
   const outcome = (
     <>
       <LampOutcome error={lampError} />
       <LampOutcome error={wishError} />
+      <LampOutcome error={discardError} />
       <LampOutcome error={boughtError} lead={t("wishes.boughtFailed")} />
       <LampOutcome error={deleteError} />
     </>

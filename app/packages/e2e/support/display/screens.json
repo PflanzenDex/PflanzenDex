@@ -1336,6 +1336,23 @@
     "title": "Geräte-Wünsche"
   },
   {
+    "id": "collection-equipment-wish",
+    "account": "test2",
+    "path": "/collection/equipment-wishes",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/equipment-wishes",
+    "steps": [
+      {
+        "css": "main [id^='equipment-wish-'][id$='-opener']",
+        "nth": 0
+      }
+    ],
+    "layerFile": "equipment/overviews/wishes-view/wish-row/wish-row.tsx",
+    "title": "Pflanzenlampe Wohnzimmer"
+  },
+  {
     "id": "friends-error",
     "account": "test2",
     "path": "/friends",
