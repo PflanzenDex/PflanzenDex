@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { TitledSections } from "@/shared/patterns/layout/titled-sections/titled-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { useRequest, type Request } from "../../shared/data";
@@ -63,27 +63,24 @@ export function TodayPage(props: {
   const first = today.value?.items[0];
   const treatmentFirst = first !== undefined && isTreatment(first) && !!props.treatmentsEntry;
   return (
-    // No min-h-0 here either (issue 1662): the page never shrinks below its content. With min-h-0 the page took the free
-    // height and the content past it lay under whatever followed it (the anniversary card then, a tile now).
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <PageHeader large headingId="today-title" title={t("page.title")} />
-      {props.summary?.(treatmentFirst)}
-      {/* 24 px above the first section, as between the sections: the 8 px of the page and 16 px here (SG-SHAPE-07, F-0028).
-          The title and its line are one block, 8 px apart, and a day without a line keeps the 24 px below the title. */}
-      <div className="mt-4 min-w-0">
-        <PageSections>
-          <NowSection
-            today={today}
-            loading={loading}
-            onOpen={props.onOpen}
-            {...(props.treatmentsEntry ? { treatmentsEntry: props.treatmentsEntry } : {})}
-          />
-          {props.tiles?.(treatmentFirst)}
-          {today.value && (
-            <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
-          )}
-        </PageSections>
-      </div>
+    // The column never shrinks below its content (issue 1662): with min-h-0 the content past the free height lay under
+    // whatever followed it (the anniversary card then, a tile now).
+    <>
+      <TitledSections
+        header={<PageHeader large headingId="today-title" title={t("page.title")} />}
+        line={props.summary?.(treatmentFirst)}
+      >
+        <NowSection
+          today={today}
+          loading={loading}
+          onOpen={props.onOpen}
+          {...(props.treatmentsEntry ? { treatmentsEntry: props.treatmentsEntry } : {})}
+        />
+        {props.tiles?.(treatmentFirst)}
+        {today.value && (
+          <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
+        )}
+      </TitledSections>
       {/* The former address of the further tasks stays valid: the layer lists the same rows. */}
       <LayerSheet id={TASKS} title={t("tasks.title")}>
         {/* The same request as the page (no second observer, see above). The rows page by the free height of the layer,
@@ -97,7 +94,7 @@ export function TodayPage(props: {
           {today.value ? <FurtherTasks list={today.value} /> : null}
         </RequestState>
       </LayerSheet>
-    </div>
+    </>
   );
 }
 

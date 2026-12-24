@@ -1,3 +1,4 @@
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Inbox } from "../inbox/inbox";
@@ -24,7 +25,7 @@ const PUSH_SET_UP = false;
  */
 export function RemindersSection(props: { api: string; token: Token }) {
   return (
-    <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
+    <Columns kind="cards">
       {!PUSH_SET_UP && (
         <p className="col-span-full m-0 text-sm text-muted-foreground">
           {ui("reminders.inboxOnly")}
@@ -44,6 +45,6 @@ export function RemindersSection(props: { api: string; token: Token }) {
           <Subscriptions {...props} />
         </LayerPart>
       )}
-    </div>
+    </Columns>
   );
 }

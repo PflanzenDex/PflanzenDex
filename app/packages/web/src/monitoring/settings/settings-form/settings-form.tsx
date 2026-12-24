@@ -1,6 +1,7 @@
 import { REMINDER_LIMITS, type ReminderOccasion, type ReminderSettings } from "@pflanzendex/core";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { useCallback, useState, type FormEvent, type ReactNode } from "react";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormBar } from "@/shared/ui/form-bar";
 import { FormRoot } from "@/shared/ui/form";
 import { isHandedDate } from "@/shared/ui/input.date-schema";
@@ -79,28 +80,25 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
   };
 
   return (
-    <FormRoot
-      id={TIMES_FORM}
-      aria-label={ui("times.form")}
-      onSubmit={submit}
-      className="flex min-w-0 flex-col gap-4"
-    >
-      <TimeFields
-        sendTime={sendTime}
-        quiet={quiet}
-        days={days}
-        on={{ sendTime: setSendTime, quiet: (f, t) => setQuiet([f, t]), days: setDays }}
-      />
-      {problem !== null && <Alert text={problem} />}
-      {write.error && <Alert text={write.error.text} error={write.error} />}
-      {write.message && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {write.message}
-        </p>
-      )}
-      <FormBar formId={TIMES_FORM} pending={write.running} needsNetwork>
-        {ui("times.save")}
-      </FormBar>
+    <FormRoot id={TIMES_FORM} aria-label={ui("times.form")} onSubmit={submit} className="min-w-0">
+      <Stack>
+        <TimeFields
+          sendTime={sendTime}
+          quiet={quiet}
+          days={days}
+          on={{ sendTime: setSendTime, quiet: (f, t) => setQuiet([f, t]), days: setDays }}
+        />
+        {problem !== null && <Alert text={problem} />}
+        {write.error && <Alert text={write.error.text} error={write.error} />}
+        {write.message && (
+          <p role="status" className="rounded-lg border border-border p-3">
+            {write.message}
+          </p>
+        )}
+        <FormBar formId={TIMES_FORM} pending={write.running} needsNetwork>
+          {ui("times.save")}
+        </FormBar>
+      </Stack>
     </FormRoot>
   );
 }
@@ -125,22 +123,19 @@ function PausesForm(props: { api: string; token: Token; saved: ReminderSettings 
   const pause = (o: ReminderOccasion, until: string) => setPaused((p) => withPause(p, o, until));
 
   return (
-    <FormRoot
-      id={PAUSES_FORM}
-      aria-label={ui("pauses.form")}
-      onSubmit={submit}
-      className="flex min-w-0 flex-col gap-4"
-    >
-      <PauseRows paused={paused} onChange={pause} />
-      {write.error && <Alert text={write.error.text} error={write.error} />}
-      {write.message && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {write.message}
-        </p>
-      )}
-      <FormBar formId={PAUSES_FORM} pending={write.running} needsNetwork>
-        {ui("pauses.save")}
-      </FormBar>
+    <FormRoot id={PAUSES_FORM} aria-label={ui("pauses.form")} onSubmit={submit} className="min-w-0">
+      <Stack>
+        <PauseRows paused={paused} onChange={pause} />
+        {write.error && <Alert text={write.error.text} error={write.error} />}
+        {write.message && (
+          <p role="status" className="rounded-lg border border-border p-3">
+            {write.message}
+          </p>
+        )}
+        <FormBar formId={PAUSES_FORM} pending={write.running} needsNetwork>
+          {ui("pauses.save")}
+        </FormBar>
+      </Stack>
     </FormRoot>
   );
 }

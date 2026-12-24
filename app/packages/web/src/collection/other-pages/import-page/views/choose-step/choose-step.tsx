@@ -2,7 +2,7 @@
 // written here; "Vorschau ansehen" asks the server for the preview.
 import { useEffect, useRef } from "react";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { TextList } from "@/shared/patterns/layout/text-list/text-list";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -28,15 +28,13 @@ function Columns() {
       more={
         <Stack dense>
           <p className="m-0">{ui("columnsHead")}</p>
-          <div className="pl-5 [&_li]:list-disc">
-            <TextPair as="ul">
-              <li>{ui("columnSpecies")}</li>
-              <li>{ui("columnNickname")}</li>
-              <li>{ui("columnLocation")}</li>
-              <li>{ui("columnPurchase")}</li>
-              <li>{ui("columnNotes")}</li>
-            </TextPair>
-          </div>
+          <TextList kind="bulleted">
+            <li>{ui("columnSpecies")}</li>
+            <li>{ui("columnNickname")}</li>
+            <li>{ui("columnLocation")}</li>
+            <li>{ui("columnPurchase")}</li>
+            <li>{ui("columnNotes")}</li>
+          </TextList>
           <p className="m-0">{ui("columnsOlder")}</p>
           <p className="m-0">{ui("limits")}</p>
         </Stack>

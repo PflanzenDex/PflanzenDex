@@ -4,6 +4,7 @@ import { Droplet } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
@@ -74,7 +75,7 @@ function NothingToWater() {
 /** The refusal of a write stays below the list with the way to dismiss it (P-10, SG-FEED-02). */
 function Refusal(props: { error: ApiError }) {
   return (
-    <p role="alert" className="mt-3 rounded-lg border border-destructive p-3">
+    <p role="alert" className="rounded-lg border border-destructive p-3">
       {props.error.text}
       <RefusalClose error={props.error} />
     </p>
@@ -154,9 +155,9 @@ function DuePage(props: { api: string; token: Token; frame?: WateringFrame }) {
       </FullView>
     );
   return (
-    <div className="flex flex-col gap-3">
+    <Stack>
       {all && <div className="self-end">{all}</div>}
       {body}
-    </div>
+    </Stack>
   );
 }

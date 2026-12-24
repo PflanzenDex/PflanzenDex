@@ -440,6 +440,30 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     expect(stderr).toContain("unknown DEMO_TAXON_FIXTURE 'resset'");
   }, 60_000);
 
+  // #3170: a realm re-import gives the three demo users new Keycloak ids, so the seed creates new account rows while the open
+  // catalog correction of the old Clara row stays. The seed must run again on that database: the correction is reused, the
+  // catalog holds no second open proposal of the same value (US-BES-14), and the new accounts get their content.
+  it("US-DEV-01 a run after a realm re-import (new subjects) reuses the open catalog correction and seeds the accounts again (#3170, US-BES-14)", async () => {
+    const reimported = parseSubjects(
+      `test=demo-anna-re-${DB},test2=demo-ben-re-${DB},test3=demo-clara-re-${DB}`,
+    );
+    await seedAll(pool, {
+      subjects: reimported,
+      withPhotos: true,
+      media: { store, processor: createSharpProcessor() },
+    });
+    expect(
+      await count("select count(*) n from account where subject = any($1)", [
+        Object.values(reimported),
+      ]),
+    ).toBe(3);
+    expect(await count("select count(*) n from catalog_correction")).toBe(
+      first["catalog_correction"],
+    );
+    expect(await count("select count(*) n from catalog_correction where status = 'open'")).toBe(1);
+    expect(await own(reimported.test3, "specimen")).toBeGreaterThanOrEqual(5);
+  }, 300_000);
+
   // Last, because the command writes the same scratch database: it proves that run-demo-seed.ts calls the empty account in the
   // base profile (issue 2500), and that a second command run keeps test7 empty. The object store is not configured here (S3_*
   // are left out), so the command seeds no photos and warns about it.

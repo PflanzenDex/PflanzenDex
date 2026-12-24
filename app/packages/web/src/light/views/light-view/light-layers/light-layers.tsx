@@ -13,6 +13,7 @@ import { ZoneForm } from "../../../zones/zones-view/zones-view";
 import type { Hint, LightData, LightOverview, Response } from "../../../shared/light-api/light-api";
 import { refusalText } from "@/shared/lib/error-text";
 import type { LightActions } from "../light-view";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
 
@@ -94,16 +95,18 @@ function OverviewSection(props: { overview: Response<LightOverview>; onRetry: ()
   const o = props.overview;
   if (o.ok) return <LightOverviewView data={o.value} />;
   return (
-    <section aria-labelledby="overview-error" className="flex min-w-0 flex-col gap-3">
-      <h2 id="overview-error" className="text-base font-semibold">
-        {t("overview.title")}
-      </h2>
-      <EmptyState
-        variant="error"
-        title={t("reference.loadFailed")}
-        description={refusalText(o.error)}
-        action={{ label: t("reference.retry"), onClick: props.onRetry }}
-      />
+    <section aria-labelledby="overview-error" className="min-w-0">
+      <Stack>
+        <h2 id="overview-error" className="text-base font-semibold">
+          {t("overview.title")}
+        </h2>
+        <EmptyState
+          variant="error"
+          title={t("reference.loadFailed")}
+          description={refusalText(o.error)}
+          action={{ label: t("reference.retry"), onClick: props.onRetry }}
+        />
+      </Stack>
     </section>
   );
 }
@@ -126,7 +129,7 @@ export function ReferenceLayer(props: {
   return (
     <LayerSheet id={REFERENCE} title={t("layers.reference")}>
       {/* The species of "Übersicht" page by the free height of the layer (issue 1155). */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <Stack fill>
         <SegmentedControl
           label={t("reference.parts")}
           options={TOPICS.map((value) => ({ value, label: t(`reference.${value}`) }))}
@@ -138,17 +141,19 @@ export function ReferenceLayer(props: {
         )}
         {topic === "rules" && <RulesView zones={props.data.zones} />}
         {topic === "derive" && (
-          <section aria-labelledby="assignment" className="flex min-w-0 flex-col gap-3">
-            <h2 id="assignment" className="text-base font-semibold">
-              {t("derive.title")}
-            </h2>
-            <MoreHelp className="text-sm text-muted-foreground" more={t("derive.more")}>
-              {t("derive.text")}
-            </MoreHelp>
-            <DerivationForm onDerive={props.actions.zoneDerive} />
+          <section aria-labelledby="assignment" className="min-w-0">
+            <Stack>
+              <h2 id="assignment" className="text-base font-semibold">
+                {t("derive.title")}
+              </h2>
+              <MoreHelp className="text-sm text-muted-foreground" more={t("derive.more")}>
+                {t("derive.text")}
+              </MoreHelp>
+              <DerivationForm onDerive={props.actions.zoneDerive} />
+            </Stack>
           </section>
         )}
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }

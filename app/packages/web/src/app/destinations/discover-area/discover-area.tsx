@@ -83,7 +83,7 @@ export function DiscoverArea(props: {
   searchStart?: string;
   /** The pushed species page beside the catalog (US-QS-32, DS-59): the frame shows it in its pane from 1024 px. */
   page?: ReactNode;
-  /** The signed-in account: the deck keeps its card in front on this device under it (US-ENT-01, issue 2067); the app wires it. */
+  /** The signed-in account: the stack keeps its cards on this device under it (US-ENT-01, US-ENT-12); the app wires it. */
   account?: string;
 }) {
   const { view, choose } = useDiscoverView();
@@ -113,7 +113,7 @@ export function DiscoverArea(props: {
               />
             ) : (
               <DiscoverPage
-                // A deck of another zone starts at its first deck (US-ENT-07): "Alle Vorschläge zeigen" leaves the zone, not the number.
+                // Each zone filter has a stack of its own (US-ENT-07): "Alle Vorschläge zeigen" opens the unfiltered one.
                 key={zone ?? "all"}
                 api={props.api}
                 token={props.token}

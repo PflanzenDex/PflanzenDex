@@ -5,11 +5,12 @@ import type {
   LightZone,
 } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../../shared/data";
 import { CareProfileCard } from "../sections/care-profile-card/care-profile-card";
 import { KeptProfileCard } from "../sections/kept-profile-card/kept-profile-card";
-import { NextAction, PROFILE_GRID, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
+import { NextAction, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./care-profile-list.de.json";
@@ -41,24 +42,24 @@ export function ProfileList(props: {
       {data.entries.length === 0 ? (
         <EmptyState title={ui("empty.title")} description={ui("empty.description")} />
       ) : (
-        <div className="@container">
-          <ul className={PROFILE_GRID}>
-            {data.entries.map((entry) => (
-              <li key={`${entry.speciesId}:${JSON.stringify(entry.profile)}`}>
-                {entry.mergedInto ? (
-                  <KeptProfileCard entry={entry} lists={data} />
-                ) : (
-                  <CareProfileCard
-                    entry={entry}
-                    lists={data}
-                    busy={write.running}
-                    onSave={(changes, success) => props.onSave(entry.speciesId, changes, success)}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+        // Two columns once the list is 42rem wide, so the page shows two and the 384px pane of the species profile one
+        // (the width of the box, not of the window: issue 1182).
+        <Columns kind="wideCards" as="ul">
+          {data.entries.map((entry) => (
+            <li key={`${entry.speciesId}:${JSON.stringify(entry.profile)}`}>
+              {entry.mergedInto ? (
+                <KeptProfileCard entry={entry} lists={data} />
+              ) : (
+                <CareProfileCard
+                  entry={entry}
+                  lists={data}
+                  busy={write.running}
+                  onSave={(changes, success) => props.onSave(entry.speciesId, changes, success)}
+                />
+              )}
+            </li>
+          ))}
+        </Columns>
       )}
     </Stack>
   );

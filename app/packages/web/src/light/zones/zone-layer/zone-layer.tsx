@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError, LightZone, Response, ZoneUser } from "../../shared/light-api/light-api";
 import { useDeleteWithFocus } from "../../shared/ui/delete-with-focus/use-delete-with-focus";
@@ -43,7 +44,7 @@ function ZoneSheet(props: {
   const reason = useId();
   const inUse = users !== null && users.length > 0;
   return (
-    <div className="flex flex-col gap-6">
+    <PageSections>
       <ZoneForm
         start={zone}
         onCancel={close}
@@ -75,7 +76,7 @@ function ZoneSheet(props: {
           <Refusal error={error} zone={zone} />
         </InView>
       )}
-    </div>
+    </PageSections>
   );
 }
 

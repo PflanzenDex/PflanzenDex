@@ -1,4 +1,4 @@
-import type { SpeciesHit, Suggestion, SuggestionDeck } from "@pflanzendex/core";
+import type { SpeciesHit, Suggestion, SuggestionPage } from "@pflanzendex/core";
 
 // Fixture data of "Entdecken" (US-QS-14): swipe suggestions and the species catalog. No image is loaded (no network).
 const suggestion = (
@@ -27,10 +27,10 @@ const suggestion = (
   exploration: false,
 });
 
-const deck: SuggestionDeck = {
-  deck: 1,
+const page: SuggestionPage = {
   empty: null,
   zoneFilter: null,
+  more: true,
   suggestions: [
     suggestion(
       "Haworthia fasciata",
@@ -82,7 +82,7 @@ const hit = (id: string, latin: string, german: string): SpeciesHit => ({
 });
 
 export const discoverRoutes = {
-  "/discover/suggestions": deck,
+  "/discover/suggestions": page,
   "/species": {
     species: [
       hit("art-a", "Aloe vera", "Echte Aloe"),
@@ -95,13 +95,13 @@ export const discoverRoutes = {
   "/pokedex/ownership": { ownership: { caught: [], unidentified: [] } },
 };
 
-/** Every suggestion was decided: the deck says so and offers the way on (P-09). */
+/** Every suggestion was decided: the stack says so and offers the way on (P-09). */
 export const discoverEmpty = {
   ...discoverRoutes,
   "/discover/suggestions": {
-    deck: 1,
     suggestions: [],
     zoneFilter: null,
+    more: false,
     empty: {
       reason: "all_decided",
       text: "Du hast alle Vorschläge entschieden.",

@@ -74,7 +74,7 @@ export function WaterAction(props: {
   const lastWatered = useLastWatered(api, token, specimen.id);
   const refusal = restore.error ?? write.error;
   const shown = refusal && (
-    <p role="alert" className="mt-2 text-sm text-destructive">
+    <p role="alert" className="text-sm text-destructive">
       {refusalText(refusal)}
       <RefusalClose error={refusal} />
     </p>

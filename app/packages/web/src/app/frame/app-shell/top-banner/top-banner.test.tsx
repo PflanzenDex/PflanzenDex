@@ -7,6 +7,7 @@ import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/r
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { navItems } from "@/shared/patterns/navigation/navigation/navigation";
 import { AppShell } from "../app-shell";
+import { PAGE_MARGIN } from "@/shared/patterns/layout/page-sections/page-margin";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -90,5 +91,16 @@ describe("US-QS-32 · SG-STATE-05 · SG-FEED-04 · issue 1866 the shell says off
     expect(note.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(note.parentElement?.closest("[data-sheet-body]")).not.toBeNull();
     expect(note.className).not.toMatch(/\b(fixed|absolute|sticky|pointer-events-none)\b/);
+  });
+});
+
+describe("US-QS-15 · SG-SHAPE-07 the offline note stands in the margin of the page (issue 3121)", () => {
+  it("US-QS-15 · the note takes the margin of the page, as the content does", () => {
+    setOnline(false);
+    render(shellWithSheet());
+    const note = screen.getByRole("status").className.split(" ");
+    expect(note).toEqual(expect.arrayContaining(PAGE_MARGIN.around.split(" ")));
+    const main = screen.getByRole("main").className.split(" ");
+    expect(main).toEqual(expect.arrayContaining(PAGE_MARGIN.inside.split(" ")));
   });
 });

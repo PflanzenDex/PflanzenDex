@@ -382,7 +382,7 @@ describe("US-LIC-05 · issue 1917 a zone in use has the delete off, and the reas
     expect(plain(reason.textContent)).toBe(
       "Noch 1 Standort und 2 Pflanzen nutzen „Zone 2“. Ordne zuerst alles einer anderen Lichtzone zu.",
     );
-    expect(remove.getAttribute("aria-describedby")).toBe(reason.parentElement?.id);
+    expect(remove.getAttribute("aria-describedby")).toBe(reason.closest("[id]")?.id);
     expect(calls.filter((c) => c.path === "/light-zones/z2/users")).toHaveLength(1);
     expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
   });

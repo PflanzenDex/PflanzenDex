@@ -1,10 +1,10 @@
-import type { CSSProperties } from "react";
 import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
 import { dateText, rangeText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PlotFrame } from "@/shared/patterns/display/plot-frame/plot-frame";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { PLOT_REM, plotOf } from "./chart-plot";
-import { PlotArea, TimeAxis, ValueAxis, type PickReading } from "./growth-chart.parts";
+import { PlotDrawing, type PickReading } from "./growth-chart.parts";
 import table from "./growth-chart.de.json";
 
 const t = texts(table);
@@ -27,6 +27,7 @@ export function GrowthChart({
   const plot = plotOf(measurements);
   if (!plot) return <p className="text-muted-foreground">{t("empty")}</p>;
   const { points, first, last, low, high } = plot;
+  const previous = points[points.length - 2];
   const etiolated = points.filter((p) => p.quality === QUALITY_ETIOLATED).length;
   const summary = [
     t("summary", {
@@ -42,24 +43,31 @@ export function GrowthChart({
   return (
     <div className="max-w-xl">
       <TextPair as="figure">
-        <div role={onPick ? "group" : "img"} aria-label={summary} className="@container">
-          <TextPair>
-            <div
-              style={{ "--plot": `${PLOT_REM}rem` } as CSSProperties}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground @max-[14rem]:flex @max-[14rem]:flex-wrap @max-[14rem]:items-baseline"
-            >
-              <ValueAxis high={high} />
-              <PlotArea plot={plot} onPick={onPick} />
-              <TimeAxis first={first} last={last} />
-            </div>
+        <PlotFrame
+          role={onPick ? "group" : "img"}
+          label={summary}
+          height={PLOT_REM}
+          axis={{ max: high > 0 ? valueText(high) : undefined, min: valueText(0) }}
+          newest={{
+            text: valueText(last.value),
+            level: plot.y(last),
+            below: previous !== undefined && previous.value > last.value,
+          }}
+          ends={{
+            from: dateText(first.date),
+            to: first.date === last.date ? undefined : dateText(last.date),
+          }}
+          note={
             <p className="m-0 text-sm text-muted-foreground tabular-nums">
               {t("range.label")}{" "}
               <span data-range className="font-semibold whitespace-nowrap text-foreground">
                 {rangeText(low, high)}
               </span>
             </p>
-          </TextPair>
-        </div>
+          }
+        >
+          <PlotDrawing plot={plot} onPick={onPick} />
+        </PlotFrame>
         <figcaption className="text-sm text-muted-foreground">{t("legend")}</figcaption>
       </TextPair>
     </div>
