@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { FLAT_GROUP, GROUP } from "./group-classes";
+import { FLAT_GROUP, GROUP } from "../group-classes";
 
 // Whether the groups stand on a card of their own colour.
 const Flat = createContext(false);

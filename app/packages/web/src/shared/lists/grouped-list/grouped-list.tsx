@@ -3,7 +3,7 @@ import { cn } from "@/shared/lib/utils";
 import { RowContent } from "./row-parts/row-parts";
 import { RowElement } from "./row-parts/row-parts.element";
 import { GroupHead } from "./group-head/group-head";
-import { useGroupClass } from "./flat-groups";
+import { useGroupClass } from "./flat-groups/flat-groups";
 import { FOCUS, HAIRLINE, INTERACTIVE, objectRow, ROW, SURFACE, VALUE_ROW } from "./group-classes";
 
 // The flat grouped list of the phone look (US-QS-32, SG-SHAPE-03): one rounded group on the page colour, rows separated

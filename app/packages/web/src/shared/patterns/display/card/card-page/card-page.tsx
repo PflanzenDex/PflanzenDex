@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { FlatGroups } from "@/shared/lists/grouped-list/flat-groups";
+import { FlatGroups } from "@/shared/lists/grouped-list/flat-groups/flat-groups";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
