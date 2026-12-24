@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Button, type ButtonProps } from "@/shared/ui/button";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 
@@ -46,11 +45,8 @@ function DecisionButton(props: {
  * 17-discover, SG-LIST-02): it sticks on the bar's real height, and its own bottom padding carries the focus ring room, so
  * no card shows in the gap between the row and the bar (issue 2777).
  *
- * `notice` is an error banner: it stands above the row, inside the pinned element, over the card, so it is read at once and
- * never covered, and it does not change the row's height (P-10, US-TAU-02, issue 3002).
- *
- * A card that decides nothing, the summary card of "Entdecken" (US-ENT-12), has one button: `no` and `later` are left out
- * and the row keeps its height.
+ * A card that decides nothing, the summary card of "Entdecken" (US-ENT-12) and the refusal card of both decks (`RefusalCard`),
+ * has one button: `no` and `later` are left out and the row keeps its height.
  */
 export function DecisionRow(props: {
   yes: Decide;
@@ -58,7 +54,6 @@ export function DecisionRow(props: {
   later?: Decide | undefined;
   /** The deck is writing: every button is inactive. */
   disabled?: boolean | undefined;
-  notice?: ReactNode;
 }) {
   const disabled = props.disabled === true;
   return (
@@ -66,9 +61,6 @@ export function DecisionRow(props: {
       data-decision-row=""
       className="relative z-10 shrink-0 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[var(--bar-height,0px)]"
     >
-      {props.notice ? (
-        <div className="absolute inset-x-0 bottom-full mx-auto mb-2 max-w-md">{props.notice}</div>
-      ) : null}
       <div className="mx-auto flex w-full max-w-md flex-col gap-2">
         <NetworkSlot visible={false}>
           <DecisionButton decide={props.yes} disabled={disabled} className="whitespace-nowrap" />

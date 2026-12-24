@@ -23,7 +23,7 @@ export interface DeckState {
   readonly last: "no" | "later" | "yes" | null;
   readonly notice: string | null;
   readonly error: string | null;
-  /** How many writes were refused: the key of the error banner, so a repeated refusal is a new alert (P-10, issue 3228). */
+  /** How many writes were refused: it tells one refusal from the next, so a repeated one is a new alert (P-10, issue 3228). */
   readonly refusals: number;
   /** True once the keeper moved, so the focus follows to the new view (SC 2.4.3). */
   readonly moved: boolean;
@@ -36,6 +36,8 @@ export type DeckAction =
   | { type: "yes"; offerId: string; notice: string | null }
   | { type: "gone"; notice: string }
   | { type: "refused"; error: string }
+  /** The keeper passed the refusal card; nothing else changes (US-TAU-06). */
+  | { type: "dismiss" }
   | { type: "undo" }
   | { type: "reconsider"; offerId: string }
   | { type: "remove"; offerId: string }
@@ -167,6 +169,8 @@ export function deckReducer(s: DeckState, a: DeckAction): DeckState {
         last: null,
         notice: hasAnswerUndo(s) ? null : s.notice,
       };
+    case "dismiss":
+      return { ...s, error: null };
     case "undo":
       return undo(s);
     case "reconsider":

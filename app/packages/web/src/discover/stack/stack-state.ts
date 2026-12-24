@@ -73,6 +73,12 @@ function comeBack(s: StackState, entry: Entry): StackState {
   };
 }
 
+/** The refusal of a write (P-10), counted, so that the same text twice is two refusals. */
+export const withRefusal = (s: StackState, error: ApiError) => ({
+  error: refusalText(error),
+  refusals: s.refusals + 1,
+});
+
 /**
  * A write was refused or got no answer (P-10): the decision is taken out of the counts and the card comes back with the
  * text of the error. A card that is not suggested any more stays away, and the text says why.
@@ -86,7 +92,7 @@ export function refused(s: StackState, entry: Entry, error: ApiError): StackStat
     saved: s.saved - less.saved,
     taken: s.taken?.seq === entry.seq ? null : s.taken,
     voided: new Set([...s.voided, entry.seq]),
-    error: refusalText(error),
+    ...withRefusal(s, error),
   };
   return error.code === "discover.not_suggested" ? next : comeBack(next, entry);
 }

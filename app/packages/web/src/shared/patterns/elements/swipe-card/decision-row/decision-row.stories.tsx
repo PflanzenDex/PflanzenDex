@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Banner } from "@/shared/patterns/states/banner/banner";
 import { DecisionRow } from "./decision-row";
 
 // Catalog of the decision row of the swipe decks (US-QS-15, US-ENT-01, US-TAU-02, SG-BTN-08): Yes on its own row, No and
@@ -40,13 +39,8 @@ export const MatchDeck: Story = {
 // The deck is writing an answer.
 export const Writing: Story = { args: { disabled: true } };
 
-// A refused write: the error stands above the row, over the card, and the row keeps its height (issue 3002).
-export const Refused: Story = {
-  args: {
-    notice: (
-      <Banner variant="error" className="w-full">
-        Das hat nicht geklappt. Deine Auswahl ist nicht gespeichert.
-      </Banner>
-    ),
-  },
+// A card that decides nothing has one button, and the row keeps its height: the summary card of "Entdecken" (US-ENT-12) and
+// the refusal card of both decks (US-TAU-06).
+export const OneButton: Story = {
+  args: { yes: { label: "Weiter", onClick: nothing }, no: undefined, later: undefined },
 };
