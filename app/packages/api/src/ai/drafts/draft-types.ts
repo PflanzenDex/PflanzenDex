@@ -32,7 +32,8 @@ import type { Pool } from "pg";
  *   with `Assessed_By: AI suggestion accepted`; the code writes only after the keeper adopts it.
  * - `wish`: a wish candidate (US-KI-05, US-WUN-04), adopted through `wish.create` like the wishlist form.
  * - one type per write tool of the specimens (US-KI-14), named after the tool: a connection with "create drafts" only
- *   leaves its write as a draft, adopted through the very operation the tool would have run (`specimens`).
+ *   leaves its write as a draft, adopted through the very operation the tool would have run (`specimens`). Only the
+ *   tool creates these: `propose_draft` refuses them and `GET /mcp/draft-types` leaves them out.
  */
 export function draftTypes(
   pool: Pool,

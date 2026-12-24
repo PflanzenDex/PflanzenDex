@@ -94,33 +94,127 @@ describe("US-KI-09 inbox of AI drafts", () => {
     expect(list.textContent).toContain("Gießen");
   });
 
-  it("US-KI-14 names the day a watering draft logs: 'Gießen: <date>' in German dates, the calendar date not shifted", async () => {
+  it("US-KI-14 names the plant and the day a watering draft logs, the calendar date not shifted", async () => {
     fakeServer([
       row({
         id: "w2",
         type: "record_watering",
+        plantName: "Aloe vera – rot",
         content: { specimenIds: ["s1"], timeZone: "Europe/Berlin", date: "2026-01-01" },
       }),
     ]);
     show();
+    const title = "Gießen: Aloe vera – rot, 01.01.2026";
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Gießen: 01.01.2026");
-    expect(screen.getByRole("button", { name: "Gießen: 01.01.2026 übernehmen" })).toBeTruthy();
+    expect(list.textContent).toContain(title);
+    expect(screen.getByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
   });
 
-  it("US-KI-14 an open watering draft from before the date existed stays 'Gießen' (no day invented)", async () => {
+  it("US-KI-14 an open watering draft from before the date existed names the plant only (no day invented)", async () => {
     fakeServer([
       row({
         id: "w3",
         type: "record_watering",
+        plantName: "Aloe vera – rot",
         content: { specimenIds: ["s1"], timeZone: "Europe/Berlin" },
       }),
     ]);
     show();
-    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Gießen");
-    expect(list.textContent).not.toContain("Gießen:");
+    expect(
+      await screen.findByRole("button", { name: "Gießen: Aloe vera – rot übernehmen" }),
+    ).toBeTruthy();
   });
+
+  it.each([
+    [["s1", "s2"], "Gießen: Aloe vera – rot und 1 weitere, 20.12.2026"],
+    [["s1", "s2", "s3", "s2", "s1"], "Gießen: Aloe vera – rot und 2 weitere, 20.12.2026"],
+    [["s1", "s1"], "Gießen: Aloe vera – rot, 20.12.2026"],
+  ])(
+    "US-KI-14 issue 3233 a watering of %o names the first plant and how many others",
+    async (specimenIds, title) => {
+      fakeServer([
+        row({
+          type: "record_watering",
+          plantName: "Aloe vera – rot",
+          content: { specimenIds, date: "2026-12-20" },
+        }),
+      ]);
+      show();
+      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+    },
+  );
+
+  it.each([
+    ["set_specimen_location", "Standort setzen"],
+    ["set_specimen_light_zone", "Lichtzone setzen"],
+    ["repot_specimen", "Eintopfen oder umtopfen"],
+    ["restore_specimen", "Aus dem Archiv holen"],
+    ["correct_catch_date", "Fangdatum korrigieren"],
+    ["record_measurement", "Messung"],
+  ])("US-KI-14 issue 3233 a draft of %s names the plant it changes", async (type, label) => {
+    fakeServer([row({ type, plantName: "Aloe vera – rot", content: { specimenId: "s1" } })]);
+    show();
+    expect(
+      await screen.findByRole("button", { name: `${label}: Aloe vera – rot übernehmen` }),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ["etiolated", "Aloe vera – rot", "Messung: Aloe vera – rot, vergeilt"],
+    ["healthy", null, "Messung: unbekannte Pflanze, gesund"],
+  ])(
+    "US-KI-14 issue 3233 a measurement draft also names the judged quality %s, which the keeper adopts with it",
+    async (quality, plantName, title) => {
+      const content = { specimenId: "s1", value: 12, quality };
+      fakeServer([row({ type: "record_measurement", plantName, content })]);
+      show();
+      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+    },
+  );
+
+  it("US-KI-14 issue 3233 P-04 P-08 a plant that is not in the account is said to be unknown", async () => {
+    fakeServer([
+      row({ id: "p1", type: "repot_specimen", plantName: null, content: { specimenId: "s1" } }),
+      row({
+        id: "p2",
+        type: "record_watering",
+        plantName: null,
+        content: { specimenIds: ["s1", "s2"], date: "2026-12-20" },
+      }),
+      row({ id: "p3", type: "record_watering", plantName: null, content: null }),
+    ]);
+    show();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("Eintopfen oder umtopfen: unbekannte Pflanze");
+    expect(list.textContent).toContain("Gießen: unbekannte Pflanze und 1 weitere, 20.12.2026");
+    expect(
+      screen.getByRole("button", { name: "Gießen: unbekannte Pflanze übernehmen" }),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ["its species", { speciesName: "Bogenhanf" }, {}, "Neue Pflanze: Bogenhanf"],
+    [
+      "its species, not by text in its content",
+      { speciesName: "Bogenhanf" },
+      { name: "Bert" },
+      "Neue Pflanze: Bogenhanf",
+    ],
+    [
+      "an unknown species, not by text in its content",
+      { speciesName: null },
+      { name: "Bert" },
+      "Neue Pflanze: unbekannte Art",
+    ],
+  ])(
+    "US-KI-14 issue 3233 a drafted new plant is titled by %s",
+    async (_what, named, own, title) => {
+      const content = { speciesId: "s1", marker: "rot", ...own };
+      fakeServer([row({ type: "create_specimen", ...named, content })]);
+      show();
+      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+    },
+  );
 
   it("US-KI-09 adopts and discards only open drafts, by the keeper's action", async () => {
     const calls = fakeServer([

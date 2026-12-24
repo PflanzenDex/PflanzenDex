@@ -73,6 +73,11 @@ export interface CollectionReadSource {
   /** The species whose name equals `text` as a whole, also beyond the cap of `searchSpecies` (FR-BES-24). */
   exactSpecies(userId: string, text: string): Promise<readonly SpeciesItem[]>;
   species(userId: string, id: string): Promise<object | null>;
+  /**
+   * What the app calls each species (German name, else Latin), in the order of `ids` (UUIDs), in one read (NFR-12);
+   * `null` = not found or not visible (P-04, P-08).
+   */
+  speciesNames(userId: string, ids: readonly string[]): Promise<readonly (string | null)[]>;
   /** All specimens, active and archived. `timeZone` decides "today" of the cards (NFR-08). */
   specimens(userId: string, timeZone: string): Promise<readonly SpecimenItem[]>;
   specimen(userId: string, id: string): Promise<object | null>;

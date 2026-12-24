@@ -4,7 +4,7 @@ import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts, type DraftTypes } from "./drafts";
 import { aiProposeDraft } from "./results/propose";
 import { InMemoryAiLog, InMemoryDrafts } from "./test-helpers";
-import { WATERING_WRITE } from "./writes/specimen-write-specs";
+import { SPECIMEN_WRITES, WATERING_WRITE } from "./writes/specimen-write-specs";
 
 const now = new Date("2026-10-10T08:00:00Z");
 const idempotency = new InMemoryIdempotencyStore();
@@ -74,26 +74,39 @@ describe("US-KI-09 drafts instead of writing", () => {
     expect(s.drafts.rows).toEqual([]);
   });
 
-  it("US-KI-14 a watering draft arises only through its tool: the client's propose refuses record_watering and stores nothing", async () => {
-    adopted.length = 0;
-    const watering = {
-      schema: (input: unknown) => ok(input),
-      adopt: async (_user: string, content: unknown) => {
-        adopted.push(content);
-        return ok({ created: true });
-      },
-    };
-    const s = { ...setup(), types: { ...types(), [WATERING_WRITE]: watering } };
-    const r = await propose(s, {
-      type: WATERING_WRITE,
-      source: "https://example.test/a",
-      content: { specimenIds: ["plant-1"], timeZone: "Europe/Berlin", date: "2026-10-01" },
-    });
-    expect(code(r)).toBe("input.invalid");
-    expect(!r.ok && r.error.details?.[0]?.field).toBe("type");
-    expect(s.drafts.rows).toEqual([]);
-    expect(adopted).toEqual([]);
-  });
+  it.each(["constructor", "toString", "hasOwnProperty", "__proto__"])(
+    "US-KI-09 issue 3233 a type named like a property of every object (%s) is refused like an unknown one",
+    async (type) => {
+      const s = setup();
+      const r = await propose(s, { type });
+      expect(code(r)).toBe("input.invalid");
+      expect(!r.ok && r.error.details?.[0]?.field).toBe("type");
+      expect(s.drafts.rows).toEqual([]);
+    },
+  );
+
+  it.each(SPECIMEN_WRITES)(
+    "US-KI-14 issue 3233 a change of a plant arises only through its tool: propose refuses %s and stores nothing",
+    async (type) => {
+      adopted.length = 0;
+      const tool = {
+        schema: (input: unknown) => ok(input),
+        adopt: async (_user: string, content: unknown) => {
+          adopted.push(content);
+          return ok({ created: true });
+        },
+      };
+      const s = { ...setup(), types: { ...types(), [type]: tool } };
+      const r = await propose(s, {
+        type,
+        content: { specimenId: "plant-1", timeZone: "Europe/Berlin", date: "2026-10-01" },
+      });
+      expect(code(r)).toBe("input.invalid");
+      expect(!r.ok && r.error.details?.[0]?.field).toBe("type");
+      expect(s.drafts.rows).toEqual([]);
+      expect(adopted).toEqual([]);
+    },
+  );
 
   it("US-KI-11 a refusal of the type's check (species.duplicate with the existing id) stores nothing", async () => {
     const s = setup();
@@ -241,17 +254,29 @@ describe("US-KI-09 drafts instead of writing", () => {
   });
 });
 
-describe("US-KI-09 issue 3208 · a marker draft names its plant", () => {
+describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () => {
   const SPECIMEN = "00000000-0000-4000-8000-000000000009";
+  const SECOND = "00000000-0000-4000-8000-000000000011";
   const collections: Record<string, { id: string; name: string }[]> = {
-    anna: [{ id: SPECIMEN, name: "Aloe vera – rot" }],
+    anna: [
+      { id: SPECIMEN, name: "Aloe vera – rot" },
+      { id: SECOND, name: "Haworthia – blau" },
+    ],
     ben: [{ id: "00000000-0000-4000-8000-000000000010", name: "Ficus" }],
   };
+  const ONE_PLANT = SPECIMEN_WRITES.filter((w) => w !== "create_specimen" && w !== WATERING_WRITE);
   const asked: string[] = [];
+  const SPECIES = "00000000-0000-4000-8000-000000000012";
+  const speciesAsked: string[][] = [];
   const plants = {
     specimens: async (userId: string) => {
       asked.push(userId);
       return (collections[userId] ?? []) as never;
+    },
+    // Only "anna" sees the species (her own proposal), like the species read of the app (P-04).
+    speciesNames: async (userId: string, ids: readonly string[]) => {
+      speciesAsked.push([...ids].sort());
+      return ids.map((id) => (userId === "anna" && id === SPECIES ? "Bogenhanf" : null));
     },
   };
   const draft = async (
@@ -290,12 +315,93 @@ describe("US-KI-09 issue 3208 · a marker draft names its plant", () => {
     expect(asked).toEqual(["ben"]);
   });
 
-  it("US-KI-09 issue 3208 reads no plants when no draft changes a marker", async () => {
+  it.each(ONE_PLANT)("US-KI-14 issue 3233 names the plant of a draft of %s", async (type) => {
+    const s = setup();
+    await draft(s, "anna", type, { specimenId: SECOND });
+    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    expect(row?.plantName).toBe("Haworthia – blau");
+  });
+
+  it("US-KI-14 issue 3233 a watering of several plants is named by the first of them", async () => {
+    const s = setup();
+    await draft(s, "anna", WATERING_WRITE, { specimenIds: [SECOND, SPECIMEN] });
+    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    expect(row?.plantName).toBe("Haworthia – blau");
+  });
+
+  it("US-KI-14 issue 3233 P-04 a plant of another account stays unnamed in every draft", async () => {
+    const s = setup();
+    await draft(s, "ben", "repot_specimen", { specimenId: SPECIMEN });
+    await draft(s, "ben", WATERING_WRITE, { specimenIds: [SPECIMEN] });
+    const rows = await aiDrafts({ drafts: s.drafts, plants }, "ben", now);
+    expect(rows.map((r) => r.plantName)).toEqual([null, null]);
+  });
+
+  it.each([null, {}, { specimenIds: "all" }, { specimenIds: [] }, { specimenIds: [7] }])(
+    "US-KI-14 issue 3233 a watering draft with the content %o stays unnamed and breaks nothing",
+    async (content) => {
+      const s = setup();
+      await draft(s, "anna", WATERING_WRITE, content);
+      const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+      expect(row?.plantName).toBeNull();
+    },
+  );
+
+  it("US-KI-14 issue 3233 reads no plants when no draft changes an existing plant; a new plant has none", async () => {
     const s = setup();
     await draft(s, "anna", "wish", { name: "Aloe" });
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIMEN, specimenId: SECOND });
     asked.length = 0;
-    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
-    expect(row).not.toHaveProperty("plantName");
+    const rows = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    for (const row of rows) expect(row).not.toHaveProperty("plantName");
     expect(asked).toEqual([]);
+  });
+
+  it("US-KI-14 issue 3233 NFR-12 drafted new plants are named by their species in one read, each species once", async () => {
+    const s = setup();
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIES });
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIES, marker: "links" });
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIMEN });
+    await draft(s, "anna", "create_specimen", { speciesId: "no-id" });
+    speciesAsked.length = 0;
+    const rows = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    const named = rows.map((r) => [(r.content as { speciesId: string }).speciesId, r.speciesName]);
+    expect(named.sort()).toEqual(
+      [
+        [SPECIES, "Bogenhanf"],
+        [SPECIES, "Bogenhanf"],
+        [SPECIMEN, null],
+        ["no-id", null],
+      ].sort(),
+    );
+    expect(speciesAsked).toEqual([[SPECIMEN, SPECIES].sort()]);
+  });
+
+  it("US-KI-14 issue 3233 P-04 a species the account does not see stays unnamed", async () => {
+    const s = setup();
+    await draft(s, "ben", "create_specimen", { speciesId: SPECIES });
+    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "ben", now);
+    expect(row?.speciesName).toBeNull();
+  });
+
+  it.each([null, {}, { speciesId: 7 }, { speciesId: "s1" }])(
+    "US-KI-14 issue 3233 a drafted new plant with the content %o has no species name and reads none",
+    async (content) => {
+      const s = setup();
+      await draft(s, "anna", "create_specimen", content);
+      speciesAsked.length = 0;
+      const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+      expect(row?.speciesName).toBeNull();
+      expect(speciesAsked).toEqual([]);
+    },
+  );
+
+  it("US-KI-14 issue 3233 reads no species when no draft is a new plant", async () => {
+    const s = setup();
+    await draft(s, "anna", "repot_specimen", { specimenId: SPECIMEN });
+    speciesAsked.length = 0;
+    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    expect(row).not.toHaveProperty("speciesName");
+    expect(speciesAsked).toEqual([]);
   });
 });

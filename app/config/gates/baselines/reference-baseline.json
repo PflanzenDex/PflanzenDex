@@ -10,7 +10,6 @@
     "GET /achievements/news",
     "GET /achievements/rhythm",
     "GET /achievements/settings",
-    "GET /ai/drafts",
     "GET /ai/log",
     "GET /ai/tasks",
     "GET /catalog/corrections",
