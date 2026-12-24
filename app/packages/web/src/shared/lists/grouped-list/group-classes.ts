@@ -78,7 +78,7 @@ export const ROW =
  * which leaves the title the width it needs at 200 % text (US-QS-32). The row wraps: when the name keeps less than 96 px beside the
  * trailing element (a badge at 200 % text in a layer), the trailing element moves below the name (US-QS-15, QG-U8).
  */
-export const OBJECT_ROW = "flex-wrap gap-2 px-2 py-2";
+const OBJECT_ROW = "flex-wrap gap-2 px-2 py-2";
 /** Without a thumbnail the text of an object row starts 16 px inside the group, where its hairline starts (SG-SHAPE-08). */
 export const objectRow = (leading: unknown) => (leading === undefined ? "flex-wrap" : OBJECT_ROW);
 export const FOCUS =
