@@ -414,9 +414,11 @@ describe("US-BES-18 unsaved notes survive a second Back (US-QS-15, issue 2145)",
     const { field } = await notesForm("Notiz schreiben");
     await userEvent.type(field, NOTE);
     // Two steps back: the guard entry of the sheet, then the sheet, and the notes page below them is where it lands.
-    act(() => {
+    // Awaited, so React flushes what the Backs render inside the act scope; a sync act reported the suspended work (issue 1629).
+    await act(async () => {
       route.navigate?.(-1);
       route.navigate?.(-1);
+      await Promise.resolve();
     });
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(field.isConnected).toBe(true);

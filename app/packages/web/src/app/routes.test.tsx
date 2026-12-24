@@ -59,12 +59,19 @@ import { captureExpectedErrors } from "@/shared/testing/test-setup/expected-erro
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
+// The locations and the archive read answer with their own keys (`locations`, `archived`), the rest with `answer`; without the
+// archive key the collection view reads `archived` from nothing once its request resolves (issue 1629).
+const bodyFor = (path: string, answer: unknown): unknown => {
+  if (path === "/locations") return { locations: [] };
+  if (path === "/specimens/archived") return { archived: [] };
+  return answer;
+};
+
 const renderAt = (path: string, answer: unknown = { candidates: [], zones: [], hint: null }) => {
   vi.stubGlobal(
     "fetch",
-    // The locations read answers with its own key (`loadLocations` reads `locations`), the rest with `answer`.
     vi.fn(async (url: RequestInfo | URL) =>
-      response(200, new URL(String(url)).pathname === "/locations" ? { locations: [] } : answer),
+      response(200, bodyFor(new URL(String(url)).pathname, answer)),
     ),
   );
   return render(
