@@ -567,12 +567,13 @@ describe("US-ACC-01 App", () => {
     expect(queryTab("Pflegeprofil")).toBeNull();
   });
 
-  it("US-QS-14 · US-BES-09 the profile of a species has the section Mein Pflegeprofil, which says what to do without a specimen", async () => {
+  it("US-QS-14 · US-BES-09 the species page opens my care profile from its care part, which says what to do without a specimen", async () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/species/a1");
     // US-QS-21: the section is one layer away from the profile, so the profile fits one screen.
-    await userEvent.click(await screen.findByRole("button", { name: "Mein Pflegeprofil" }));
+    await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pflegeprofil bearbeiten" }));
     expect(
       (await screen.findAllByRole("heading", { level: 2, name: "Mein Pflegeprofil" })).length,
     ).toBeGreaterThan(0);
@@ -583,7 +584,7 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/discover/species/a1");
-    expect(await screen.findByRole("button", { name: "Diese Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
     // The page (main) has no region of its own; the side navigation of the shell is not the page (see the drafts INDEX).
     expect(document.querySelector("main [data-scroll-region]")).toBeNull();
   });
@@ -704,7 +705,7 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(await findTab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     // The long form is the content of the create sheet; "Abbrechen" in its bar closes the sheet (SG-SHEET-09, SG-FORM-06).
     const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
     expect(await within(sheet).findByRole("form", { name: "Pflanze anlegen" })).toBeTruthy();
@@ -785,9 +786,9 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(screen.getByRole("button", { name: "Zum Artprofil" }));
   }
 
-  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, Diese Art wählen, Abbrechen closes the sheet and the list of the plants shows, not the old profile", async () => {
+  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, Pflanze anlegen, Abbrechen closes the sheet and the list of the plants shows, not the old profile", async () => {
     await openSpeciesFromSammlung();
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     expect(await screen.findByRole("dialog", { name: "Pflanze anlegen" })).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();

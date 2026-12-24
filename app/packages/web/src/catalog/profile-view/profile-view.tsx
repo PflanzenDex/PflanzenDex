@@ -12,6 +12,8 @@ import { PANE_BAR, PANE_BODY } from "./profile-card";
 import { PhotoSlot, ProfileTabs } from "./profile-view.tabs";
 import { RejectionReason } from "../shared/rejection-reason/rejection-reason";
 import { STATUS } from "../shared/text";
+import type { SpeciesView } from "../species-api";
+import type { SpeciesParts } from "./species-parts";
 import table from "./profile-view.de.json";
 
 const t = texts(table);
@@ -20,14 +22,16 @@ const t = texts(table);
 const headingOf = (embedded: boolean | undefined): "h1" | "h2" => (embedded ? "h2" : "h1");
 
 type ProfileProps = {
-  species: Species;
+  species: SpeciesView;
   onChoose?: () => void;
   /** The chevron of the page: it names the tab the page was opened from and goes where system Back goes (US-QS-32, SG-NAV-05). */
   back?: { label: string; onBack: () => void };
   /** Beside a list, in the side pane, the profile has a title bar of its own and its name is an h2 (US-QS-14, US-QS-32, DS-59). */
   embedded?: boolean | undefined;
-  /** A further action beside the primary one, e.g. the opener of "Mein Pflegeprofil" (US-BES-09), wired by the app. */
-  extra?: ReactNode;
+  /** What other modules add: the keeper's catch, the actions, the care values and the source links (US-POK-09). */
+  parts?: SpeciesParts | undefined;
+  /** "Pflegeprofil bearbeiten", the one action of the care part (US-BES-09, issue 1985); the page builds it. */
+  edit?: ReactNode;
   /**
    * The filled action of the creator's own rejected proposal, "Erneut vorschlagen" (US-BES-10): it takes the place of
    * `onChoose`, because a rejected species is not one to choose (SG-BTN-02, P-09). The page builds it, because it opens a layer.
@@ -61,22 +65,31 @@ function Identity({ species, picture }: Pick<ProfileProps, "species" | "picture"
 }
 
 /**
- * Each action takes at least the width of its longest word (`min-w-min flex-1` on each button, also on `repropose` and
- * `extra`), so the row stacks when the words no longer fit side by side (issue 1217).
+ * "Erneut vorschlagen" for the creator's rejected proposal, else the app's actions or one "Pflanze anlegen" (F-0043).
+ * Each button takes at least the width of its longest word (`min-w-min flex-1`), so a row stacks when the words no longer
+ * fit side by side (issue 1217).
  */
-function Actions(props: ProfileProps) {
-  if (!props.onChoose && !props.repropose && !props.extra) return null;
+function Actions({ species, onChoose, repropose, parts }: ProfileProps) {
+  if (!onChoose && !repropose) return null;
   return (
     <div className="shrink-0 bg-background">
-      <ControlRow>
-        {props.repropose}
-        {props.onChoose && (
-          <Button type="button" size="touch" className="min-w-min flex-1" onClick={props.onChoose}>
-            {t("choose")}
-          </Button>
-        )}
-        {props.extra}
-      </ControlRow>
+      {repropose && <ControlRow>{repropose}</ControlRow>}
+      {onChoose &&
+        (parts?.add ? (
+          parts.add(species, onChoose)
+        ) : (
+          <ControlRow>
+            <Button
+              type="button"
+              variant="tinted"
+              size="touch"
+              className="min-w-min flex-1"
+              onClick={onChoose}
+            >
+              {t("choose")}
+            </Button>
+          </ControlRow>
+        ))}
     </div>
   );
 }
@@ -85,7 +98,7 @@ function Actions(props: ProfileProps) {
  * The hints of what is missing (P-09) and the facts in their tabs. In the pane they keep their height; on a page of their
  * own they fill the rest of the column (`fill`).
  */
-function Facts({ species, fill }: { species: Species; fill?: boolean }) {
+function Facts({ species, parts, edit, fill }: ProfileProps & { fill?: boolean }) {
   return (
     <Stack fill={fill === true}>
       {profileHints(species).map((h) => (
@@ -96,7 +109,7 @@ function Facts({ species, fill }: { species: Species; fill?: boolean }) {
           {h.text} {h.nextAction}
         </p>
       ))}
-      <ProfileTabs species={species} />
+      <ProfileTabs species={species} parts={parts} edit={edit} />
     </Stack>
   );
 }
@@ -119,9 +132,9 @@ function Heading(props: ProfileProps & { bar: boolean }) {
 }
 
 /**
- * Profile with the fields from DM-BES-01 (US-QS-21): a header with name, photo slot and the primary action, then the
- * facts in three tabs (Steckbrief, Pflege, Herkunft). Missing details are called "unknown" (P-08), hints name the next
- * action (P-09).
+ * Profile with the fields from DM-BES-01 (US-QS-21): a header with name, the keeper's catch, photo slot and the actions,
+ * then the facts in three tabs (Steckbrief, Pflege, Herkunft). Missing details are called "unknown" (P-08), hints name the
+ * next action (P-09).
  *
  * Two shapes. A page of its own is three parts in a column (issue 1217, NFR-13): the header, the action bar and the facts,
  * all in the flow of the page, the one scroll view (SG-LIST-02); the bar is not sticky, so no part can lie under it at any
@@ -129,7 +142,7 @@ function Heading(props: ProfileProps & { bar: boolean }) {
  * way back and the name (SG-HEAD-04), and under it the region that scrolls (DS-61), so the bar never scrolls away.
  */
 export function SpeciesProfile(props: ProfileProps) {
-  const { species } = props;
+  const keeper = props.parts?.keeper?.(props.species);
   if (props.embedded) {
     return (
       <article aria-labelledby="species-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -139,9 +152,10 @@ export function SpeciesProfile(props: ProfileProps) {
         <PaneRegion data-pane-body="" className={PANE_BODY}>
           <Stack>
             {props.notice}
+            {keeper}
             <Identity {...props} />
             <Actions {...props} />
-            <Facts species={species} />
+            <Facts {...props} />
           </Stack>
         </PaneRegion>
       </article>
@@ -152,10 +166,11 @@ export function SpeciesProfile(props: ProfileProps) {
       <Stack fill>
         <Stack dense>
           <Heading {...props} bar={false} />
+          {keeper}
           <Identity {...props} />
         </Stack>
         <Actions {...props} />
-        <Facts species={species} fill />
+        <Facts {...props} fill />
       </Stack>
     </article>
   );

@@ -277,7 +277,7 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
     await screen.findByRole("heading", { name: "Art wählen" });
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     await save();
     await waitFor(() => expect(sent(f, "/specimens")).toHaveLength(1));
     expect(sent(f, "/wishes/w1/specimen")).toHaveLength(0);

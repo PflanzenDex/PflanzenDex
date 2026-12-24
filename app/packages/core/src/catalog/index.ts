@@ -26,6 +26,7 @@ export type { ApprovalIssue } from "./review/approval";
 export {
   SPECIES_LIMITS,
   GROWTH_MEASURES,
+  START_LIST_SOURCE,
   speciesHints,
   speciesLoad,
   speciesLoadWithSources,

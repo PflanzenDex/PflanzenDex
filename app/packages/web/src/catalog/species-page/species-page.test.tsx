@@ -160,7 +160,7 @@ describe("US-BES-01 Seite Arten", () => {
     render(page({ onChoose }));
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
     expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Diese Art wählen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
     expect(onChoose).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }));
     expect(query[0]).toBe("");
   });
@@ -368,7 +368,13 @@ describe("US-POK-09 open a species profile from outside", () => {
 });
 
 describe("US-QS-14 · US-BES-09 a section of another module below the profile", () => {
-  it("US-QS-14 the section the app hands over opens as a layer from the profile of the species, with the species", async () => {
+  /** "Pflegeprofil bearbeiten" stands on the tab "Pflege" (issue 1985). */
+  const editButton = async () => {
+    await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
+    return screen.findByRole("button", { name: "Pflegeprofil bearbeiten" });
+  };
+
+  it("US-QS-14 the section the app hands over opens as a layer from the care part of the species page, with the species", async () => {
     fakeServer();
     render(
       page({
@@ -378,30 +384,24 @@ describe("US-QS-14 · US-BES-09 a section of another module below the profile", 
     );
     // The section is one layer away, so the profile stays on one screen (US-QS-21).
     expect(screen.queryByRole("heading", { name: "Mein Pflegeprofil von Bogenhanf" })).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: "Mein Pflegeprofil" }));
+    await userEvent.click(await editButton());
     expect(
       await screen.findByRole("heading", { name: "Mein Pflegeprofil von Bogenhanf" }),
     ).toBeTruthy();
   });
-});
 
-describe("NFR-13 the action bar of the profile at a larger text size (issue 1217)", () => {
-  it("NFR-13 the opener of my care profile grows with its label: a minimum height instead of a fixed one, the same side padding at any text size", async () => {
+  it("NFR-13 the opener of my care profile grows with its label: a minimum height instead of a fixed one (issue 1217)", async () => {
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
-    const opener = await screen.findByRole("button", { name: "Mein Pflegeprofil" });
-    expect(opener.className).toContain("min-h-12");
-    expect(opener.className).toContain("min-w-min");
-    expect(opener.className).not.toMatch(/(^| )h-12( |$)/);
-    expect(opener.className).toContain("px-[20px]");
+    const opener = await editButton();
+    expect(opener.className).toContain("min-h-[44px]");
+    expect(opener.className).not.toMatch(/(^| )h-\d/);
   });
 
   it("NFR-13 the card around the profile shrinks its padding as the text grows: 16 px at normal text, 8 px at 200 % (issue 1216)", async () => {
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
-    const card = (await screen.findByRole("button", { name: "Mein Pflegeprofil" })).closest(
-      ".rounded-2xl",
-    );
+    const card = (await screen.findByRole("tablist")).closest(".rounded-2xl");
     expect(card?.className).toContain("px-[max(8px,calc(24px_-_0.5rem))]");
     expect(card?.className).toContain("py-[max(8px,calc(24px_-_0.5rem))]");
     expect(card?.className).not.toMatch(/(^| )px-4( |$)/);
