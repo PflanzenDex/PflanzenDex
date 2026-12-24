@@ -1,23 +1,17 @@
 import { equipmentCosts, type EquipmentRow } from "@pflanzendex/core";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { UNPRICED_DEVICES_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
-import { ITEMS_LAYER } from "../../equipment-page/equipment-screen/tiles/equipment-tiles/equipment-tiles";
 import { TYPE_LABELS } from "../../labels";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
-/**
- * The address part that opens the list of what I own on the records without a price (US-EQU-09): a filter of that list, so
- * it is no layer of its own (FX-41). The layer drops `tab` when it closes (`LAYER_PARTS`).
- */
-export const UNPRICED_FILTER = { tab: "unpriced" } as const;
-
-/** Its own id, so the focus finds the row again on Back; the tile "Geräte" has the opener id of the list. */
+/** Its own id, so the focus finds the row again on Back. */
 const ROW_ID = "costs-unpriced-row";
 
 /** Kinds per page until the layout measures the free height of the layer (starting value, assumption; #1029, issue 1182). */
@@ -26,18 +20,16 @@ const euro = (sum: number | null) =>
   sum === null ? t("costs.unknown") : `${sum.toFixed(2).replace(".", ",")} €`;
 
 /**
- * The one row for the records without a price (US-EQU-09, P-09): it opens the list of the devices on them, so the price is
- * entered where the gap is named. One record is the same list with one entry.
+ * The one row for the records without a price (US-EQU-09, P-09): it opens the page of the devices on them, so the price is
+ * entered where the gap is named; Back returns to the costs. One record is the same list with one entry.
  */
 function Unpriced({ missing }: { missing: number }) {
-  const { openLayer, open } = useLayer(ITEMS_LAYER);
   return (
     <GroupedList>
       <GroupedRow
         id={ROW_ID}
-        onClick={(event) => openLayer(event.currentTarget, UNPRICED_FILTER)}
-        haspopup="dialog"
-        expanded={open}
+        to={UNPRICED_DEVICES_ADDRESS}
+        linkState={pushedState()}
         title={t(`costs.unpriced.${missing === 1 ? "one" : "other"}`, { count: missing })}
       />
     </GroupedList>

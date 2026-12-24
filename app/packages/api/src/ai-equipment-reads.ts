@@ -1,6 +1,6 @@
 import {
   equipmentChecksDue,
-  equipmentNeeds,
+  equipmentNeedView,
   equipmentWishes,
   lampLight,
   localToday,
@@ -65,7 +65,7 @@ export function equipmentAreaReadsFor(
     list_equipment_agents: async (u) => ok({ agents: await plantAgents({ equipment }, u) }),
     list_equipment_zones: async (u) =>
       ok(await zoneEquipment({ equipment, zones, stock: opt.zoneStock }, u)),
-    list_equipment_needs: async (u) => ok({ needs: await equipmentNeeds(needs, u) }),
+    list_equipment_needs: async (u) => ok(await equipmentNeedView(needs, u)),
     list_equipment_checks_due: async (u, q) => {
       const today = localToday(opt.clock(), q.timeZone ?? "UTC");
       return ok({ due: await equipmentChecksDue({ equipment, measurements }, u, today) });

@@ -40,7 +40,7 @@ function Action({ action }: { action: EmptyStateAction }) {
       </Button>
     );
   return (
-    <Button variant="tinted" onClick={action.onClick}>
+    <Button id={action.id} variant="tinted" onClick={action.onClick}>
       {action.label}
     </Button>
   );

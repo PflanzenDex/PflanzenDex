@@ -28,7 +28,7 @@ describe("US-EQU-07 what is missing", () => {
     render(
       <NeedsView needs={[need({ id: "a" }), need({ id: "b" }), need({ id: "c" })]} fill={noop} />,
     );
-    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    const list = screen.getByRole("grid", { name: "Was fehlt" });
     expect(within(list).getAllByRole("row")).toHaveLength(3);
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
@@ -42,7 +42,7 @@ describe("US-EQU-07 what is missing", () => {
 
   it("US-QS-32 · P-08 · issue 1911 a keeper without a device reads that the need is unknown, never that nothing is missing, and gets the step", async () => {
     const fill = vi.fn();
-    render(<NeedsView needs={[]} unknown fill={fill} />);
+    render(<NeedsView needs={[]} unknown="device" fill={fill} />);
     expect(
       screen.getByText("Der Bedarf ist unbekannt, solange keine Geräte erfasst sind."),
     ).toBeTruthy();
@@ -57,9 +57,35 @@ describe("US-EQU-07 what is missing", () => {
   });
 
   it("US-QS-32 with a device recorded and no need the block says that nothing is missing and offers no step", () => {
-    render(<NeedsView needs={[]} unknown={false} fill={noop} />);
+    render(<NeedsView needs={[]} unknown={null} fill={noop} />);
     expect(screen.getByText(/fehlt nichts/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Gerät erfassen" })).toBeNull();
+  });
+
+  it("US-QS-32 · P-08 · issue 1911 with devices but no lamp the need is unknown, and the step is the form of a lamp", async () => {
+    const fill = vi.fn();
+    render(<NeedsView needs={[]} unknown="lamp" fill={fill} />);
+    expect(
+      screen.getByText("Der Bedarf ist unbekannt, solange keine Lampe erfasst ist."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/fehlt nichts/)).toBeNull();
+    const action = screen.getByRole("button", { name: "Lampe erfassen" });
+    await userEvent.click(action);
+    expect(fill).toHaveBeenCalledWith(
+      { type: "Lamp", name: "", productId: null, priceEur: null },
+      action,
+    );
+  });
+
+  it("US-QS-32 · P-08 · issue 1911 with devices but no light zone the need is unknown, and the step leads to the light zones", () => {
+    render(<NeedsView needs={[]} unknown="zone" fill={noop} />);
+    expect(
+      screen.getByText("Der Bedarf ist unbekannt, solange keine Lichtzone angelegt ist."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/fehlt nichts/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Lichtzone anlegen" }).getAttribute("href")).toBe(
+      "/collection?view=plants&manage=locations",
+    );
   });
 });
 
@@ -79,9 +105,9 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
 
   it("US-QS-32 F-0153 the sheet shows no second heading beside its own title, and the list keeps its name for assistive technology", () => {
     render(<NeedsView needs={[need({ id: "a" })]} fill={noop} />);
-    expect(screen.queryByRole("heading", { name: "Fehlt / Nachkaufen" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Was fehlt" })).toBeNull();
     expect(screen.queryByRole("heading")).toBeNull();
-    expect(screen.getByRole("grid", { name: "Fehlt / Nachkaufen" })).toBeTruthy();
+    expect(screen.getByRole("grid", { name: "Was fehlt" })).toBeTruthy();
   });
 
   it("US-QS-32 F-0153 a consumable or a defective device is one link to the device's record, with a chevron", () => {
@@ -184,7 +210,7 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
         fill={noop}
       />,
     );
-    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    const list = screen.getByRole("grid", { name: "Was fehlt" });
     for (const row of within(list).getAllByRole("row")) {
       expect(
         within(row).queryAllByRole("link").length + within(row).queryAllByRole("button").length,
@@ -195,7 +221,7 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
 
   it("US-QS-32 the needs form one flat group of rows, not a box per need", () => {
     render(<NeedsView needs={[need({ id: "a" }), need({ id: "b" })]} fill={noop} />);
-    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    const list = screen.getByRole("grid", { name: "Was fehlt" });
     const rows = within(list).getAllByRole("row");
     expect(rows).toHaveLength(2);
     expect(list.className).toContain("[&>li:first-child]:rounded-t-card");
@@ -204,7 +230,7 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
 
   it("US-QS-32 · issue 2535 · F-0144 the list of the needs is as high as its rows (no size containment), and the section never shrinks below its content, so the rows never lie under the recommendations at 200 % text (issues 2272, 2535)", () => {
     render(<NeedsView needs={[need({ id: "a" }), need({ id: "b" })]} fill={noop} />);
-    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    const list = screen.getByRole("grid", { name: "Was fehlt" });
     // Size containment would make the list 0 px high in the layer: its rows would run over what stands below the list.
     expect(list.className).not.toContain("contain:size");
     // A row never shrinks below its content, so a squeezed list cannot collapse it to its borders (issue 2272). The list

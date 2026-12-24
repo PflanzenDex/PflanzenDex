@@ -65,7 +65,11 @@ afterAll(async () => {
 
 describe("US-EQU-07 what is missing through the API", () => {
   it("US-EQU-07 a low consumable and a broken device without replacement are listed with a next action", async () => {
-    expect(await needs(subA)).toEqual([]);
+    // Without a device the empty list says so: the need is unknown, not "nothing is missing" (issue 1911, P-08).
+    expect((await call(subA, "GET", "/equipment/needs")).body).toEqual({
+      needs: [],
+      missingBasis: "device",
+    });
     const soil = await create(subA, "Substrate", "Erde-Bedarf");
     await call(subA, "POST", `/equipment/${soil.id}/supply`, { supply: "low" });
     const timer = await create(subA, "Timer", "Timer-Bedarf");

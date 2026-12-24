@@ -603,12 +603,16 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
 
   it("US-QS-32 the old address /collection/new redirects to the sheet, so old links keep working", async () => {
     const { legacyRoutes } = await import("../../legacy-routes/legacy-routes");
-    const { Routes } = await import("react-router");
+    const { Route, Routes } = await import("react-router");
     server();
     render(
       <MemoryRouter initialEntries={["/collection/new"]}>
         <Probe />
-        <Routes>{legacyRoutes()}</Routes>
+        {/* The destination of the redirect: the list of the collection, which the test does not render. */}
+        <Routes>
+          {legacyRoutes()}
+          <Route path="/collection" element={null} />
+        </Routes>
       </MemoryRouter>,
     );
     await waitFor(() => expect(address).toBe(ADD_PLANT_ADDRESS));

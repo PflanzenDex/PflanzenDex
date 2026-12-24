@@ -319,10 +319,10 @@ describe("US-BES-09 change my deviation", () => {
   it("US-BES-09 watering intervals and own hints are sent as numbers and text", async () => {
     const fetchFn = fakeServer({ entries: [entry()] });
     open();
-    await userEvent.type(
-      await screen.findByLabelText("Gießintervall Wachstumsphase (Tage) für „Bogenhanf“"),
-      "7",
-    );
+    const interval = await screen.findByLabelText("Gießintervall Wachstumsphase für „Bogenhanf“");
+    // SG-FORM-01: the unit stands as a suffix inside the field, not in the label.
+    expect(interval.parentElement?.textContent).toBe("Tage");
+    await userEvent.type(interval, "7");
     await userEvent.type(
       screen.getByLabelText("Eigene Hinweise für „Bogenhanf“"),
       "Im Winter trocken",

@@ -43,6 +43,9 @@ function Address() {
   return null;
 }
 const back = () => act(() => route.navigate?.(-1));
+// Leaves the typed field before a Back, as a tap elsewhere does: the blur runs the form's validation inside act, where
+// React expects the update it makes. The guard asks about the typed value, not about the focus.
+const leaveField = () => act(() => (document.activeElement as HTMLElement | null)?.blur());
 /** The meta line of a row: its text in one piece, though it is split in parts that stay whole (US-QS-15, issue 2640). */
 const metaLine = (text: string) =>
   screen.getByText(
@@ -773,6 +776,7 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
     await userEvent.type(screen.getByLabelText("Name", { selector: ZONE_NAME }), " neu");
     // The first input pushes the guard entry; Back is pressed once that entry is committed, as the Back tests of US-QS-15 do.
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     back();
     const question = await screen.findByRole("dialog", QUESTION);
     await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));

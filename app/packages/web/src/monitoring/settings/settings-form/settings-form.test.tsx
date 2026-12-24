@@ -78,11 +78,12 @@ describe("US-MON-08 reminder settings in layers", () => {
     expect(
       (await screen.findByLabelText<HTMLInputElement>("Uhrzeit der täglichen Prüfung")).value,
     ).toBe("07:30");
-    expect(screen.getByLabelText<HTMLInputElement>("Von").value).toBe("22:00");
-    expect(screen.getByLabelText<HTMLInputElement>("Bis").value).toBe("06:00");
-    expect(screen.getByLabelText<HTMLInputElement>("Messung überfällig nach (Tagen)").value).toBe(
-      "30",
-    );
+    expect(screen.getByLabelText<HTMLInputElement>("Von (optional)").value).toBe("22:00");
+    expect(screen.getByLabelText<HTMLInputElement>("Bis (optional)").value).toBe("06:00");
+    const days = screen.getByLabelText<HTMLInputElement>("Messung überfällig nach");
+    expect(days.value).toBe("30");
+    // SG-FORM-01: the unit stands as a suffix inside the field, not in the label.
+    expect(days.parentElement?.textContent).toBe("Tage");
   });
 
   it("US-MON-08 saves time, quiet hours and days as a whole, keeps the pauses and confirms it", async () => {
@@ -92,8 +93,8 @@ describe("US-MON-08 reminder settings in layers", () => {
     const time = await screen.findByLabelText("Uhrzeit der täglichen Prüfung");
     await user.clear(time);
     await user.type(time, "07:15");
-    await user.type(screen.getByLabelText("Von"), "22:00");
-    await user.type(screen.getByLabelText("Bis"), "06:00");
+    await user.type(screen.getByLabelText("Von (optional)"), "22:00");
+    await user.type(screen.getByLabelText("Bis (optional)"), "06:00");
     await user.click(screen.getByRole("button", { name: "Erinnerungen sichern" }));
     expect((await screen.findByRole("status")).textContent).toBe("Erinnerungen gesichert.");
     expect(puts).toEqual([
@@ -148,7 +149,7 @@ describe("US-MON-08 reminder settings in layers", () => {
     const puts = fakeServer();
     const user = userEvent.setup();
     show("/?sheet=times");
-    await user.type(await screen.findByLabelText("Von"), "22:00");
+    await user.type(await screen.findByLabelText("Von (optional)"), "22:00");
     await user.click(screen.getByRole("button", { name: "Erinnerungen sichern" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Beginn und Ende");
     expect(puts).toHaveLength(0);
@@ -158,7 +159,7 @@ describe("US-MON-08 reminder settings in layers", () => {
     const puts = fakeServer();
     const user = userEvent.setup();
     show("/?sheet=times");
-    const days = await screen.findByLabelText("Messung überfällig nach (Tagen)");
+    const days = await screen.findByLabelText("Messung überfällig nach");
     await user.clear(days);
     await user.type(days, "0");
     await user.click(screen.getByRole("button", { name: "Erinnerungen sichern" }));

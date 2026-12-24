@@ -39,6 +39,7 @@ export function InvitationForm(props: {
             control={form.control}
             name="days"
             label={t("days.label")}
+            suffix={t("days.unit")}
             focusRef={props.focusRef}
             type="number"
             inputMode="numeric"

@@ -93,8 +93,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
   it("US-EQU-08 shows open wishes with unknown price as unknown and counts them apart from plants", async () => {
     fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
     view();
-    expect(await screen.findByText(/1 offener Geräte-Wunsch, getrennt/)).toBeTruthy();
-    const list = screen.getByRole("grid", { name: "Offene Geräte-Wünsche" });
+    const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
     expect(plain(list.textContent)).toContain("Produkt-ID unbekannt");
     expect(plain(list.textContent)).toContain("Preis unbekannt");
   });
@@ -224,10 +223,38 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     expect(discard.split(/\s+/).some((c) => /^bg-/.test(c))).toBe(false);
   });
 
-  it("US-EQU-08 an empty list says what to do next", async () => {
+  it("US-QS-32 · US-EQU-08 · issue 1942 without an open wish 'Offen' shows one line and offers the form, once", async () => {
     fakeServer({ open: [], bought: [], discarded: [] });
     view();
-    expect(await screen.findByText(/Kein offener Geräte-Wunsch/)).toBeTruthy();
+    expect(await screen.findByText("Kein offener Geräte-Wunsch.")).toBeTruthy();
+    // The empty state is the only way there: no second button below it.
+    expect(screen.getAllByRole("button", { name: "Geräte-Wunsch erfassen" })).toHaveLength(1);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" }));
+    expect(await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · US-EQU-08 · issue 1942 without an open wish 'Gekauft' and 'Verworfen' keep one line each and the button", async () => {
+    fakeServer({ open: [], bought: [], discarded: [] });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Gekauft \(0\)/ }));
+    expect(screen.getByText("Noch kein Geräte-Wunsch gekauft.")).toBeTruthy();
+    expect(screen.queryByText("Kein offener Geräte-Wunsch.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 · US-EQU-08 · issue 1942 the count of the wishes stands in the segments only", async () => {
+    fakeServer({
+      open: [wish(), wish({ id: "w2", name: "Heizmatte" })],
+      bought: [],
+      discarded: [],
+    });
+    view();
+    await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    expect(screen.getByRole("button", { name: /Offen \(2\)/ })).toBeTruthy();
+    expect(screen.queryByText(/offene[rn]? Geräte-Wün/)).toBeNull();
+    expect(screen.queryByText(/getrennt/)).toBeNull();
   });
 
   it("US-EQU-08 sends only the given fields of a new wish and refuses a missing name before sending", async () => {
@@ -237,11 +264,11 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     // The form is a layer of its own (issue 1154): the button in the wishes opens it.
     await user.click(await screen.findByRole("button", { name: "Geräte-Wunsch erfassen" }));
     const form = await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" });
-    await user.selectOptions(within(form).getByLabelText("Art des Wunsches"), "Timer");
+    await user.selectOptions(within(form).getByLabelText("Art"), "Timer");
     await user.click(within(form).getByRole("button", { name: "Wunsch sichern" }));
     expect(await within(form).findByText("Gib einen Namen ein.")).toBeTruthy();
     expect(fetchFn.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
-    await user.type(within(form).getByLabelText("Name des Wunsches"), "Zeitschaltuhr");
+    await user.type(within(form).getByLabelText("Name"), "Zeitschaltuhr");
     await user.click(within(form).getByRole("button", { name: "Wunsch sichern" }));
     await screen.findByText("Geräte-Wunsch „Zeitschaltuhr“ gesichert.");
     // Saving closes the form layer, so the keeper is back at the wishes (issue 1154).
@@ -253,6 +280,16 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
       equipmentType: "Timer",
       name: "Zeitschaltuhr",
     });
+  });
+
+  it("US-EQU-08 · US-QS-32 · issue 1911 the wish form names its fields as 'Neues Gerät' does", async () => {
+    fakeServer({ open: [], bought: [], discarded: [] });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Geräte-Wunsch erfassen" }));
+    const form = await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" });
+    for (const label of ["Art", "Name", "Produkt-ID (optional)", "Preis (optional)"])
+      expect(within(form).getByLabelText(label)).toBeTruthy();
   });
 
   it("US-QS-15 · US-EQU-08 · issue 1154 a segment shows one group with its count, as a scroll list in the layer", async () => {

@@ -17,12 +17,14 @@ import { useWishActions } from "../../../overviews/wishes-view/use-wish-actions"
 import { useRecord } from "../use-record/use-record";
 import { NEW_LAYER } from "../tiles/equipment-tiles/equipment-tiles";
 import { DevicePage } from "../device-page/device-page";
+import { DevicesPage } from "../devices-page/devices-page";
 import { useDelete } from "../use-change/use-delete";
 import { useUpdate } from "../use-change/use-update";
 import { withoutHidden } from "../use-change/live-data";
 import { EquipmentLayers } from "../layers/equipment-layers/equipment-layers";
 import { EquipmentTiles } from "../tiles/equipment-tiles/equipment-tiles";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useDevicesPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
@@ -119,8 +121,8 @@ function NoDevice(props: { host: Host | undefined; onOpen: (from: HTMLElement) =
  * write shows at its row or control and is announced (SG-FEED-01, F-0160); only a refusal is shown, in its layer.
  * "Gekauft" on an equipment wish fills the form and opens it (US-EQU-08). Until the first device the page is its empty state
  * (Q-74, US-QS-32); a deleted device leaves every list and count at once and stays in its row for the undo (SG-FEED-03).
- * The page of a device (`device`, US-EQU-01) replaces the screen but not its hooks, so a deletion that waits for its undo
- * stays held when the page goes back to the list.
+ * The page of a device (`device`, US-EQU-01) and the page of the list (`/collection/devices`) replace the screen but not its
+ * hooks, so a deletion that waits for its undo stays held on the way between them.
  */
 export function EquipmentBody(props: {
   data: EquipmentData;
@@ -138,6 +140,7 @@ export function EquipmentBody(props: {
   const wishCount =
     data.wishes.open.length + data.wishes.bought.length + data.wishes.discarded.length;
   const none = data.items.length === 0;
+  const list = useDevicesPage();
   useImperativeHandle(props.opener, () => ({ open: record.openLayer }));
   if (props.device !== null)
     return (
@@ -149,6 +152,13 @@ export function EquipmentBody(props: {
         del={del}
         outcome={outcome}
       />
+    );
+  if (list)
+    return (
+      <>
+        <ReportCount count={data.items.length} onChange={props.onCount} />
+        <DevicesPage data={data} del={del} record={record} outcome={outcome} />
+      </>
     );
   return (
     <Stack>
@@ -164,7 +174,6 @@ export function EquipmentBody(props: {
         record={record}
         fill={record.fill}
         outcome={outcome}
-        del={del}
       />
     </Stack>
   );

@@ -139,6 +139,9 @@ function Address() {
 }
 const back = () => act(() => route.navigate?.(-1));
 const forward = () => act(() => route.navigate?.(1));
+// Leaves the typed field before a Back, as a tap elsewhere does: the blur runs the form's validation inside act, where
+// React expects the update it makes. The guard asks about the typed value, not about the focus.
+const leaveField = () => act(() => (document.activeElement as HTMLElement | null)?.blur());
 
 function renderAt(entry: string) {
   render(
@@ -568,6 +571,7 @@ describe("US-QS-32 the unsaved-input question still guards a form that leads bac
     stubPlantApi();
     renderAt("/collection?view=plants");
     await typeInMarker();
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await waitFor(() => expect(route.guarded).toBe(true));
@@ -597,6 +601,7 @@ describe("US-QS-32 the unsaved-input question still guards a form that leads bac
     stubPlantApi();
     renderAt("/collection?view=plants");
     await typeInMarker();
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Weiter bearbeiten" }));

@@ -4,7 +4,7 @@ import { zoneLabel } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
-import { EQUIPMENT_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { COLLECTION_DEVICES_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -33,7 +33,7 @@ function GoneDevice({ back, outcome }: { back: PageBack; outcome: ReactNode }) {
         icon={LampDesk}
         title={t("device.gone.title")}
         description={t("device.gone.description")}
-        action={{ label: t("device.gone.action"), to: EQUIPMENT_MODE_ADDRESS, replace: true }}
+        action={{ label: t("device.gone.action"), to: COLLECTION_DEVICES_PATH, replace: true }}
         level={2}
       />
     </FullView>
@@ -82,7 +82,7 @@ function Device(props: {
 
 /**
  * The page of one device, `/collection/device/<id>` (US-EQU-01, US-QS-32, HIG object details): a pushed page with its way back
- * to the equipment. Its bar holds "Bearbeiten", which opens the form of the record as the layer `?sheet=edit` (Back from the form
+ * to the list "Geräte". Its bar holds "Bearbeiten", which opens the form of the record as the layer `?sheet=edit` (Back from the form
  * lands here), and the menu "Mehr" with "Gerät löschen". A deleted device leaves the page for the list, where its row waits for
  * the undo. `data` is the list without the devices that wait for their deletion.
  */
