@@ -14,7 +14,8 @@ import table from "../../../wishlist.de.json";
 import { WishRow } from "../../rows/wish-row/wish-row";
 import { NEW_WISH_LAYER } from "../../layers/wishlist-layers/wishlist-layers";
 import { Nachschub } from "../nachschub/nachschub";
-import { rememberRestock } from "../nachschub/restock-memory";
+import { useAccountId } from "@/shared/data";
+import { rememberRestock } from "@/shared/platform/browser/restock-lines/remember-restock-lines";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
@@ -115,9 +116,10 @@ export function Candidates(props: {
   const all = placeHeld(list.candidates, held, (c) => c.id);
   // Without a wish there is no restock card, so the next loading picture draws none (issue 3139).
   const none = all.length === 0;
+  const account = useAccountId();
   useEffect(() => {
-    if (none) rememberRestock([]);
-  }, [none]);
+    if (none) rememberRestock(account, []);
+  }, [account, none]);
   if (none)
     return (
       <EmptyState

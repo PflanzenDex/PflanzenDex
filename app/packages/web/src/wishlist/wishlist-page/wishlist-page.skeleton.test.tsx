@@ -3,9 +3,9 @@ import { cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Replenishment } from "@pflanzendex/core";
-import { FeaturesProvider } from "@/shared/data";
+import { AccountIdProvider, FeaturesProvider } from "@/shared/data";
+import { restockKey } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { Nachschub } from "./parts/nachschub/nachschub";
-import { RESTOCK_KEY } from "./parts/nachschub/restock-memory";
 import { WishlistPageSkeleton } from "./wishlist-page.skeleton";
 
 afterEach(() => {
@@ -56,16 +56,23 @@ const replenishment = (zones: ReturnType<typeof zone>[]): Replenishment => ({
 });
 
 /** The loaded page shows its restock card once, then the keeper comes back: the loading picture draws. */
-const pictureAfterLoad = (zones: ReturnType<typeof zone>[]) => {
+const pictureAfterLoad = (zones: ReturnType<typeof zone>[], next = "acc-1") => {
   render(
-    <MemoryRouter>
-      <Nachschub replenishment={replenishment(zones)} />
-    </MemoryRouter>,
+    <AccountIdProvider account="acc-1">
+      <MemoryRouter>
+        <Nachschub replenishment={replenishment(zones)} />
+      </MemoryRouter>
+    </AccountIdProvider>,
   );
   cleanup();
-  return picture();
+  return picture(next);
 };
-const picture = () => render(<WishlistPageSkeleton label="Lädt" />).container;
+const picture = (account = "acc-1") =>
+  render(
+    <AccountIdProvider account={account}>
+      <WishlistPageSkeleton label="Lädt" />
+    </AccountIdProvider>,
+  ).container;
 
 /** The parts of the card's column between its title and its actions: the lines of the loading picture. */
 const lineParts = (container: HTMLElement) => {
@@ -113,10 +120,16 @@ describe("US-WUN-02 · #3139 the loading picture has as many lines as the card h
     expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);
   });
 
+  it("US-WUN-02 · P-04 another account on this device sees nothing of the lines, only the usual picture", () => {
+    const container = pictureAfterLoad([zone(4, 1)], "acc-2");
+    expect(container.textContent).not.toContain("Zone 4");
+    expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);
+  });
+
   it.each(["{not json", '{"lines":1}', "[1,2]", "null"])(
     "US-WUN-02 #3139 a broken stored value (%s) draws the card as on a device that remembers nothing",
     (value) => {
-      window.localStorage.setItem(RESTOCK_KEY, value);
+      window.localStorage.setItem(restockKey("acc-1"), value);
       const container = picture();
       expect(sections(container)).toBe(2);
       expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);

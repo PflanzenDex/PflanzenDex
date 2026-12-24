@@ -1,10 +1,10 @@
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
-import { useFeature } from "@/shared/data";
+import { useAccountId, useFeature } from "@/shared/data";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { rememberedRestock } from "./parts/nachschub/restock-memory";
+import { rememberedRestock } from "@/shared/platform/browser/restock-lines/restock-lines";
 
 /** One kept line of the restock card: the real text takes its room, unseen, and the bar lies over it (issue 3139). */
 function KeptLine({ text }: { text: string }) {
@@ -19,13 +19,13 @@ function KeptLine({ text }: { text: string }) {
 /**
  * The restock card of the loaded page ("Nachschub", F-0162): its title, its lines of text and its row of actions, 48 px
  * high. The second action is "Entdecken", which goes while the function "discover" is off (US-ONB-09); the height of the
- * card is the same either way. The card has the lines that this device showed the last time (issue 3139): each one wraps
- * as the loaded line does at every width and no old number is seen (P-08), and no card where there was none. With nothing
- * kept it has two lines, the card of several short zones.
+ * card is the same either way. The card has the lines that this device showed this account the last time (issue 3139):
+ * each one wraps as the loaded line does at every width and no old number is seen (P-08), and no card where there was
+ * none. With nothing kept it has two lines, the card of several short zones.
  */
 function NachschubSkeleton() {
   const discover = useFeature("discover");
-  const lines = rememberedRestock();
+  const lines = rememberedRestock(useAccountId());
   if (lines?.length === 0) return null;
   return (
     <div aria-hidden="true" className="rounded-card bg-card p-4 text-card-foreground">

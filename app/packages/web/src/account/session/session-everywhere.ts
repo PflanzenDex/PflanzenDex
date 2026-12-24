@@ -12,6 +12,7 @@ import { SIGN_OUT_UNREACHABLE, signOutEverywhere } from "../api/account-api";
 import { forgetFriendCode } from "@/shared/platform/browser/friend-link";
 import { forgetDeckPositions } from "@/shared/platform/browser/deck-position";
 import { forgetRecentSearches } from "@/shared/platform/browser/recent-searches/forget-recent-searches";
+import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
@@ -42,7 +43,8 @@ export async function signedInUser(mgr: UserManager): Promise<User | null | unde
 }
 
 // What a sign-out at the sign-in service leaves in this tab: the stored sign-in, the live flag (the API ended every session
-// there, US-QS-32), the time zone, the place, the card positions of the decks, the recent searches and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
+// there, US-QS-32), the time zone, the place, the card positions of the decks, the recent searches, the lines of the restock
+// card and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
 export async function forgetSignIn(mgr: UserManager): Promise<void> {
   await mgr.removeUser();
   window.sessionStorage.removeItem(LIVE);
@@ -50,6 +52,7 @@ export async function forgetSignIn(mgr: UserManager): Promise<void> {
   forgetPlace();
   forgetDeckPositions();
   forgetRecentSearches();
+  forgetRestockLines();
   // The photo module is loaded here, not at the start (DS-08); a module never loaded has an empty cache, so a failed import loses nothing.
   void import("../../shared/platform/browser/use-stored-photo").then(
     (m) => m.clearPhotoCache(),
