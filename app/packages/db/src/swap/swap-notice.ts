@@ -10,6 +10,8 @@ export type SwapNoticeOutcome = "delivered" | "in_app" | "failed";
 /** One due request of the giver, as `core` reads it (`DueSwapNotice`). */
 export interface DueSwapNoticeDb {
   readonly swapId: string;
+  /** The requester's account id (`swap.other_id`); `null` once that account is gone (the daily cap, US-SOZ-12). */
+  readonly requesterId: string | null;
   readonly otherName: string | null;
   readonly speciesGerman: string | null;
   readonly speciesLatin: string | null;
@@ -46,7 +48,7 @@ export class SwapNoticePostgres {
   async due(userId: string, now: Date): Promise<DueSwapNoticeDb[]> {
     const r = await withAccount(this.pool, userId, (c) =>
       c.query<DueSwapNoticeDb>(
-        `select swap_id as "swapId", other_name as "otherName", species_german as "speciesGerman",
+        `select swap_id as "swapId", other_id as "requesterId", other_name as "otherName", species_german as "speciesGerman",
                 species_latin as "speciesLatin", type,
                 visible_notice is null as "newRequest",
                 case when counter_changed_at is not null and counter_notice is null

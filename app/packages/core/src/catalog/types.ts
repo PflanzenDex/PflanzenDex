@@ -42,7 +42,6 @@ export interface ReviewCase {
   readonly objectId: string;
   readonly status: ReviewStatus;
   readonly reason: string | null;
-  readonly reviewedBy: string | null;
   /** ISO timestamp (UTC) of the creation; the age of an open proposal is derived from it (US-BES-10). */
   readonly createdAt: string;
   /** The existing species a merged proposal was folded into. */

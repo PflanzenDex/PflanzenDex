@@ -19,7 +19,6 @@ const caseRow = (
   objectId: `00000000-0000-4000-9000-${String(i).padStart(12, "0")}`,
   status,
   reason: null,
-  reviewedBy: reviewer,
   createdAt: "2026-10-01T08:00:00Z",
   mergedInto: null,
   ...extra,
