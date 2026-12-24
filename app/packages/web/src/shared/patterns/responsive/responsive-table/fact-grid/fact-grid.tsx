@@ -26,7 +26,8 @@ export type FactGridProps = {
   countText?: (count: number) => string;
   /**
    * The next step for the unknown facts (P-09): an opener or a link of the caller, e.g. a `LayerOpener` or a link to
-   * the species profile. Without one a neutral sentence says what to do.
+   * the species profile. A view passes it only where it can take that step; without one the fold says how many facts
+   * are missing and which, and nothing else (US-QS-24, owner decision 2026-12-23).
    */
   next?: React.ReactNode;
   className?: string;
@@ -38,7 +39,8 @@ export const missingText = (count: number): string =>
 
 /**
  * The known facts as a compact label/value grid; the unknown ones fold into ONE line with their count, their names
- * behind the count and the next step beside it (US-QS-24, P-08, P-09, P-10). A view with no unknown fact shows no line.
+ * behind the count and, where the view can add them, the next step beside it (US-QS-24, P-08, P-09, P-10). A view with
+ * no unknown fact shows no line.
  */
 export function FactGrid({ facts, next, className, countText = missingText }: FactGridProps) {
   const known = facts.filter((f) => !isUnknown(f.value));
@@ -67,12 +69,7 @@ export function FactGrid({ facts, next, className, countText = missingText }: Fa
   );
 }
 
-/** The neutral next step of a fold without one of its own (P-09, US-QS-24). */
-export function FoldNext() {
-  return <span>{ui("next")}</span>;
-}
-
-/** One line: the count opens the names of the missing facts, the next step stands beside it (US-QS-24). */
+/** One line: the count opens the names of the missing facts, the next step of the caller stands beside it (US-QS-24). */
 function UnknownFold({
   labels,
   next,
@@ -92,8 +89,12 @@ function UnknownFold({
         </DisclosureSummary>
         <p className="m-0 break-words pb-2 text-foreground">{labels.join(", ")}</p>
       </details>
-      <span aria-hidden="true">·</span>
-      {next ?? <FoldNext />}
+      {next ? (
+        <>
+          <span aria-hidden="true">·</span>
+          {next}
+        </>
+      ) : null}
     </div>
   );
 }

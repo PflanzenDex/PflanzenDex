@@ -1,87 +1,71 @@
-import { Fragment } from "react";
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
-import {
-  FoldNext,
-  missingText,
-} from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
-import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { Difficulty } from "@/shared/patterns/display/card/card-facts/card-facts";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Badge } from "@/shared/ui/badge";
 import { SCIENTIFIC, germanNameOf } from "@/shared/species-name/species-name";
+import { NBSP, UNKNOWN, numberText } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
 import { CollectorPicture } from "../collector-picture/collector-picture";
-import { appRarityLine, rarityLines, type CardLine } from "../rarity-note/rarity-note";
+import {
+  appRarityFact,
+  rarityFacts,
+  ThreatenedNote,
+  type CardFact,
+} from "../rarity-note/rarity-note";
 import { SourcesRow } from "../sources-row/sources-row";
-import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
-import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
+const plural = plurals(table);
 
-/** The genus count and the rarity lines of the card; every unknown value says "unbekannt" (P-08). */
-function lines(c: Card): CardLine[] {
+/** "28 Arten", "1 Art": the species of the genus according to the catalog. */
+const speciesText = (count: number): string =>
+  `${numberText(count)}${NBSP}${plural.word("genus.species", count)}`;
+
+/** The facts of the card as label and value rows, each once; an unknown value is `null` (P-08). */
+function facts(c: Card): CardFact[] {
+  const genus = c.genusSpeciesCount;
+  const { difficulty, lightZone } = c;
   return [
+    { key: "genus", label: t("genus.label"), value: genus === null ? null : speciesText(genus) },
     {
-      key: "genus",
-      unknown: c.genusSpeciesCount === null,
-      node: (
-        <span className="text-sm">
-          {c.genusSpeciesCount === null
-            ? t("genus.unknown")
-            : t("genus.known", { count: c.genusSpeciesCount })}
-        </span>
-      ),
+      key: "difficulty",
+      label: t("difficulty.label"),
+      value: difficulty === null ? null : <Difficulty level={difficulty} named />,
     },
-    ...rarityLines(c.natureRarity),
-    appRarityLine(c.appRarity),
+    { key: "lightZone", label: t("lightZone.label"), value: lightZone },
+    ...rarityFacts(c.natureRarity),
+    ...(c.appRarity ? [appRarityFact(c.appRarity)] : []),
+    ...(c.specimenCount > 1
+      ? [{ key: "plants", label: t("specimens.label"), value: numberText(c.specimenCount) }]
+      : []),
   ];
 }
 
 /**
- * The known lines, then the unknown ones folded into one line "n Angaben fehlen" that opens them, with the next step beside
- * it (US-QS-24, P-08, P-09, P-10). The sheet scrolls, so the fold is no help for a short screen any more, but it keeps the
- * known facts first.
+ * The facts as one group of rows (US-QS-32, SG-LIST-04, SG-SHAPE-06: no group inside a group). An unknown value says
+ * "unbekannt" (P-08). No next step stands under the group: the keeper cannot add these facts from the card (US-QS-24,
+ * owner decision 2026-12-23).
  */
-function Lines({ all }: { all: readonly CardLine[] }) {
-  const known = all.filter((l) => !l.unknown);
-  const folded = all.filter((l) => l.unknown);
+function Facts({ card }: { card: Card }) {
   return (
-    <TextPair>
-      {known.map((l) => (
-        <Fragment key={l.key}>{l.node}</Fragment>
+    <GroupedList>
+      {facts(card).map((f) => (
+        <GroupedRow key={f.key} title={f.label} value={f.value ?? UNKNOWN} />
       ))}
-      {folded.length > 0 ? (
-        <div className="text-sm text-muted-foreground">
-          <MetaLine>
-            <details className="min-w-0">
-              <DisclosureSummary className="inline-flex w-auto gap-2 rounded-sm tabular-nums">
-                {missingText(folded.length)}
-              </DisclosureSummary>
-              <span className="block pb-1 text-foreground">
-                <TextPair as="span">
-                  {folded.map((l) => (
-                    <Fragment key={l.key}>{l.node}</Fragment>
-                  ))}
-                </TextPair>
-              </span>
-            </details>
-            <span aria-hidden="true">·</span>
-            <FoldNext />
-          </MetaLine>
-        </div>
-      ) : null}
-    </TextPair>
+    </GroupedList>
   );
 }
 
 /**
- * What "Mehr" opens on a collector card (US-POK-01, US-QS-15): the scientific name where the German name titles the sheet,
- * the photo of an uncaught species with its credit (its front shows the silhouette), the short text, the genus count with
- * the rarity in nature and in PflanzenDéx, the badge of a species-poor genus, the number of plants, and the section
- * "Quellen" (the sources of the text and the rarity; the credit of the picture stays under the picture, SG-PHOTO-03). The
- * sheet scrolls under its title.
+ * What "Mehr" opens on a collector card (US-POK-01, US-QS-15): the scientific name where the German name titles the page,
+ * the photo of an uncaught species with its credit (its front shows the silhouette), the short text, the facts with the
+ * rarity in nature and in PflanzenDéx, the note on a threatened species, the badge of a species-poor genus, and the section
+ * "Quellen" (the sources of the text and the rarity; the credit of the picture stays under the picture, SG-PHOTO-03).
  */
 export function CollectorDetails({ card: c }: { card: Card }) {
   const german = germanNameOf(c.species, c.germanName);
@@ -95,17 +79,15 @@ export function CollectorDetails({ card: c }: { card: Card }) {
         <p className="m-0 text-sm">{c.summary ?? t("noSummary")}</p>
       </CardSection>
       <CardSection title={t("section.attributes")}>
-        <Lines all={lines(c)} />
-        {c.speciesPoor && (
-          <Badge variant="default" className="w-fit max-w-full whitespace-normal">
-            {t("poor")}
-          </Badge>
-        )}
-        {c.specimenCount > 1 && (
-          <span className="text-sm text-muted-foreground">
-            {t("specimens", { count: c.specimenCount })}
-          </span>
-        )}
+        <Stack>
+          <Facts card={c} />
+          <ThreatenedNote rarity={c.natureRarity} />
+          {c.speciesPoor && (
+            <Badge variant="outline" className="w-fit max-w-full whitespace-normal">
+              {t("poor")}
+            </Badge>
+          )}
+        </Stack>
       </CardSection>
       <SourcesRow card={c} />
     </PageSections>

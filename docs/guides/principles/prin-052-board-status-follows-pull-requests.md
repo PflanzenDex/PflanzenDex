@@ -11,7 +11,7 @@ A board that shows a story as open after it was merged, or as done before the re
 
 ## How it is measured
 
-Number of stories whose project status disagrees with their pull requests (merged into `dev` but not `On dev`, released but not `Done`, closed without merge but still `In Progress`). Target: 0. `make status-check` exits with 1 on drift.
+Number of stories whose project status disagrees with their pull requests (merged into `dev` but not `On dev`, released but not `Done`, closed without merge but still `In Progress`, closed but still `Todo` or `In Progress`). Target: 0. `make status-check` exits with 1 on drift.
 
 ## Checked by
 

@@ -93,6 +93,21 @@ describe("US-QS-32 F-0162 Q-110 the Nachschub row", () => {
     expect(discover.textContent).toBe("Entdecken");
   });
 
+  it("US-WUN-02 #3139 SG-BTN-08 both actions share one row where both labels fit, so the card is as tall with one action as with two", () => {
+    view(replenishment([zone(4, 1)]));
+    const actions = [
+      screen.getByRole("button", { name: "Wunsch erfassen" }),
+      screen.getByRole("link", { name: /Entdecken/ }),
+    ];
+    for (const action of actions) {
+      const classes = action.className.split(/\s+/);
+      // Full width is what stacked them; they take their own width and share the room that is left.
+      expect(classes).not.toContain("w-full");
+      expect(classes).toContain("grow");
+      expect(classes).toContain("sm:grow-0");
+    }
+  });
+
   it("US-QS-32 Q-110 'Entdecken' is offered only when the catalog offers species for the zone", () => {
     view(replenishment([zone(4, 0)], null));
     expect(screen.queryByRole("link", { name: /Entdecken/ })).toBeNull();

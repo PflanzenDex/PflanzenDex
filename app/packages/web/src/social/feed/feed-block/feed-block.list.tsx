@@ -83,7 +83,6 @@ export function NewsGroups(props: {
   return (
     <GroupSections
       label={t("feed.list")}
-      in="page"
       level={2}
       groups={groups}
       list={{

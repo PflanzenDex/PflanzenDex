@@ -7,6 +7,7 @@ import { usePhotoViewer } from "@/shared/patterns/display/photo-viewer/photo-vie
 import { useStoredPhoto, type PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { OutsideLinkText } from "@/shared/patterns/elements/outside-link-text/outside-link-text";
 import { isPlainHttps } from "../../schemas";
 import { SourceCredit } from "../source-credit/source-credit";
 import { LargePicture } from "./large-picture/large-picture";
@@ -18,10 +19,10 @@ const t = texts(table);
 const placeholder = "grid min-h-18 place-items-center rounded-lg bg-muted text-muted-foreground";
 
 /**
- * The small picture next to the title (US-WUN-06): 128 CSS px wide, a square box so the card does not jump when the
- * picture arrives (starting value, assumption). The 256 px thumbnail stays sharp at that size.
+ * The small picture next to the title (US-WUN-06): a 4:3 box of 128 x 96 CSS px in every state, so the page does not jump
+ * when the picture arrives (SG-PHOTO-01; size a starting value, assumption). The 256 px thumbnail stays sharp at that size.
  */
-const PICTURE_BOX = "aspect-square w-32 shrink-0 rounded-lg";
+const PICTURE_BOX = "aspect-[4/3] w-32 shrink-0 rounded-lg";
 
 /** The loading status in the box: the box keeps its size at once; the status inside shows after the delay (DS-57, issue 1726). */
 function PictureLoading() {
@@ -66,7 +67,7 @@ export function StoredPicture(props: { c: Candidate; access: PhotoAccess; source
         aria-haspopup="dialog"
         aria-label={t("picture.open", { title: c.title })}
         onClick={viewer.show}
-        className={cn(PICTURE_BOX, "block p-0")}
+        className={cn(PICTURE_BOX, "block overflow-hidden p-0")}
       >
         <img
           src={state}
@@ -113,7 +114,7 @@ export function Picture(props: {
           referrerPolicy="no-referrer"
           className="inline-flex min-h-[44px] items-center p-3 text-center text-primary underline decoration-2 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {t("picture.external")}
+          <OutsideLinkText text={t("picture.external")} />
         </a>
       </span>
       <figcaption>

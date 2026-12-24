@@ -1,8 +1,8 @@
 import { useId } from "react";
-import { ExternalLink } from "lucide-react";
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
+import { OutsideLinkText } from "@/shared/patterns/elements/outside-link-text/outside-link-text";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
@@ -55,20 +55,6 @@ function wikipedia(c: Card): Source | null {
   };
 }
 
-/** The name of a source and the external-link icon; the last word and the icon form one run, so the icon never stands alone on a line. */
-function NameWithIcon({ name }: { name: string }) {
-  const cut = name.lastIndexOf(" ");
-  return (
-    <span>
-      {name.slice(0, cut + 1)}
-      <span className="whitespace-nowrap">
-        {name.slice(cut + 1)}
-        <ExternalLink aria-hidden="true" className="ml-1 inline size-5 align-text-bottom" />
-      </span>
-    </span>
-  );
-}
-
 /**
  * The sources of a collector card, the section "Quellen" of the sheet that "Mehr" opens (US-QS-15, US-QS-32, F-0135,
  * SG-TOUCH-01): its heading, and under it each source once, in secondary text. The row of links and each link are at least
@@ -101,7 +87,7 @@ export function SourcesRow({ card }: { card: Card }) {
                     rel="noopener noreferrer"
                     className="inline-flex min-h-11 min-w-11 items-center underline"
                   >
-                    <NameWithIcon name={s.name} />
+                    <OutsideLinkText text={s.name} />
                   </a>
                 )}
                 {s.note !== null && <span>{s.note}</span>}
