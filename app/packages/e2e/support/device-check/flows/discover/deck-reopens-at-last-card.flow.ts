@@ -3,9 +3,9 @@ import { boolCheck } from "../../check";
 import { defineFlow } from "../../flow";
 import { settle } from "../../../display/one-screen/fit";
 
-// FX-10 (issue 3008, US-ENT-01, #2406): the Entdecken deck keeps the card in front on this device. A keeper who leaves the tab and
-// comes back finds the deck at the card he left, not at the first one. "Später" writes nothing, so the flow stores no decision and
-// the demo data stays as the seed left it.
+// FX-10 (issue 3008, US-ENT-01, US-ENT-12, #2406): the stack of "Entdecken" keeps its cards. A keeper who leaves the tab and
+// comes back finds the card he left on top. "Später" moves to the next card: it stores a postponement of the demo account, which
+// makes no wish and shows in no view; the stack deals the species again later.
 
 const SHORT_MS = 10_000;
 

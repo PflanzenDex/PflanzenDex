@@ -153,8 +153,8 @@ function DeckView(props: PageProps) {
  * keeper stands on, the answers of this visit and the 8 s of "Rückgängig" live in the deck (`useDeck`, its timers) and in a
  * query that is not kept after it closes (`fresh`), so a deck that unmounts under the page would lose all three, and Back would
  * lead to a first card. The deck is hidden (`hidden`, `BarYield`: its header leaves the top bar to the page) and comes back
- * as it was, which is why the match deck has no `deck-memory` as "Entdecken" has: that one rebuilds a deck from a copy, this
- * one never leaves. The page comes first in the document, so the first heading of the view is the page's.
+ * as it was, which is why the match deck keeps no stack outside the view as "Entdecken" does: that one comes back from a
+ * stack it kept, this one never leaves. The page comes first in the document, so the first heading of the view is the page's.
  */
 export function MatchPage(props: PageProps) {
   const { pathname } = useLocation();
