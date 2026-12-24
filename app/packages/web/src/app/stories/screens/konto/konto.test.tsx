@@ -53,7 +53,7 @@ describe("US-QS-17 · page story Konto", () => {
       "Prüfliste",
       "Betreiber",
     ]);
-    unmountStoryRuns();
+    await unmountStoryRuns();
     await Phone.run();
     await screen.findByText("Europe/Berlin");
     expect(screen.queryByRole("link", { name: "Prüfliste" })).toBeNull();

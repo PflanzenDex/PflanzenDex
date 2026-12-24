@@ -11,7 +11,14 @@ import {
   projectMeta,
   STATUS_FIELD,
 } from "../../claim/lib/board-client.mjs";
-import { drift, releasedOpenIssues, transitions } from "./project-status-lib.mjs";
+import {
+  applyChanges,
+  closedChanges,
+  drift,
+  releasedOpenIssues,
+  STATUS,
+  transitions,
+} from "./project-status-lib.mjs";
 import { isEntryPoint } from "../../../check/shared/entry-point.mjs";
 
 const OWNER = "PflanzenDex";
@@ -74,48 +81,75 @@ export async function closeIssues(client, list = "", prNumber = "") {
   return 0;
 }
 
+/** The close reason (gh stateReason) of each issue among `numbers` that is closed: one `gh issue view` each, for the few Todo or In Progress items. */
+async function closedReasons(client, numbers) {
+  const reasons = new Map();
+  for (const n of numbers) {
+    const issue = await json(client, ["issue", "view", String(n), "--json", "state,stateReason"]);
+    if (issue.state === "CLOSED") reasons.set(n, issue.stateReason);
+  }
+  return reasons;
+}
+
+/** Moves the status for the PR of one event (`file`: the event JSON); a merged release also writes the issues to close. */
+async function moveOnEvent(client, items, file, env) {
+  const { pull_request: p } = JSON.parse(readFileSync(file, "utf8"));
+  const pr = {
+    number: p.number,
+    body: p.body,
+    base: p.base.ref,
+    head: p.head?.ref,
+    merged: p.merged,
+  };
+  const open = await json(client, [
+    "pr",
+    "list",
+    "--state",
+    "open",
+    "--limit",
+    "300",
+    "--json",
+    "number,body",
+  ]);
+  // Any closed PR first moves the Todo and In Progress items whose issue is closed without a keyword (issue 3192); the
+  // PR's own transitions follow on the items as they are then. One change per issue: the PR's transition wins.
+  const openIssues = new Set((await json(client, OPEN_ISSUES)).map((i) => i.number));
+  const stale = items
+    .filter(
+      (i) =>
+        (i.status === STATUS.todo || i.status === STATUS.inProgress) && !openIssues.has(i.issue),
+    )
+    .map((i) => i.issue);
+  const sweep = closedChanges(items, await closedReasons(client, stale));
+  const moved = transitions(pr, applyChanges(items, sweep), open);
+  await setStatuses(client, items, [
+    ...sweep.filter((s) => !moved.some((m) => m.issue === s.issue)),
+    ...moved,
+  ]);
+  if (pr.merged && pr.base === "main") {
+    const close = releasedOpenIssues(pr, items, openIssues);
+    console.log(
+      `released and still open: ${close.length ? close.map((n) => `#${n}`).join(" ") : "none"}`,
+    );
+    if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `close=${close.join(" ")}\n`);
+  }
+  return 0;
+}
+
 export async function main(argv, client = realClient(), env = process.env) {
   const [mode, file] = argv;
   if (mode === "close") return closeIssues(client, env.CLOSE_ISSUES, env.PR_NUMBER);
   const items = await loadItems(client);
-  if (mode === "event") {
-    const { pull_request: p } = JSON.parse(readFileSync(file, "utf8"));
-    const pr = {
-      number: p.number,
-      body: p.body,
-      base: p.base.ref,
-      head: p.head?.ref,
-      merged: p.merged,
-    };
-    const open = await json(client, [
-      "pr",
-      "list",
-      "--state",
-      "open",
-      "--limit",
-      "300",
-      "--json",
-      "number,body",
-    ]);
-    await setStatuses(client, items, transitions(pr, items, open));
-    if (pr.merged && pr.base === "main") {
-      const openIssues = await json(client, OPEN_ISSUES);
-      const close = releasedOpenIssues(pr, items, new Set(openIssues.map((i) => i.number)));
-      console.log(
-        `released and still open: ${close.length ? close.map((n) => `#${n}`).join(" ") : "none"}`,
-      );
-      if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `close=${close.join(" ")}\n`);
-    }
-    return 0;
-  }
+  if (mode === "event") return moveOnEvent(client, items, file, env);
   if (mode === "check") {
+    // Every PR, not the newest few hundred: a closing PR of an old issue decides its drift (issue 3192; 1472 PRs at the time).
     const all = await json(client, [
       "pr",
       "list",
       "--state",
       "all",
       "--limit",
-      "500",
+      "5000",
       "--json",
       "number,body,state,baseRefName",
     ]);

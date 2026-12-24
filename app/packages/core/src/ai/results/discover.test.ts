@@ -73,16 +73,21 @@ describe("US-ENT-08 discover through the AI client", () => {
     expect(written).toEqual([]);
   });
 
-  it("US-ENT-08 'later' writes nothing; 'read' may not decide; bad input is refused", async () => {
+  it("US-ENT-12 'later' with 'write' runs discover.decide, which stores the postponement; with 'create drafts' it writes nothing; 'read' may not decide; bad input is refused", async () => {
     written.length = 0;
     const s = setup();
-    const later = await aiDiscoverDecide(s, call("write", { ...yes, decision: "later" }));
-    expect(later.ok && later.value.mode).toBe("none");
-    expect(code(await aiDiscoverDecide(s, call("read", yes)))).toBe("ai.scope_insufficient");
+    const later = { ...yes, decision: "later" };
+    const done = await aiDiscoverDecide(s, call("write", later));
+    expect(done.ok && done.value.mode).toBe("written");
+    expect(written).toEqual([later]);
+    const drafted = await aiDiscoverDecide(s, call("drafts", later));
+    expect(drafted.ok && drafted.value.mode).toBe("none");
+    expect(code(await aiDiscoverDecide(s, call("read", later)))).toBe("ai.scope_insufficient");
     expect(code(await aiDiscoverDecide(s, call("write", { decision: "maybe" })))).toBe(
       "input.invalid",
     );
-    expect([written, s.drafts.rows]).toEqual([[], []]);
+    expect(written).toEqual([later]);
+    expect(s.drafts.rows).toEqual([]);
   });
 
   it("US-ENT-08 a refusal of the operation (not suggested) is passed on and logs nothing as written", async () => {
@@ -104,27 +109,27 @@ describe("US-ENT-08 discover through the AI client", () => {
     ).toBe("ok");
   });
 
-  it("US-ENT-12 the client reads one stream page with the cursor and limit the route checked, logged as a stream page", async () => {
+  it("US-ENT-12 the client reads one stream page with the limit and the held cards the route checked, logged as a stream page", async () => {
     const s = setup();
-    const cursor = { day: "2026-12-23", zone: null, position: 10 };
+    const hold = ["Ficus carica"];
     const r = await aiDiscoverStream(s, {
       ...call("read", null),
       timeZone: "UTC",
-      stream: { limit: 3, cursor },
+      stream: { limit: 3, hold },
     });
-    expect(r.ok && r.value.page).toMatchObject({ tz: "UTC", limit: 3, cursor });
+    expect(r.ok && r.value.page).toMatchObject({ tz: "UTC", limit: 3, hold });
     expect(r.ok && r.value.dataFields).toContain("suggestions[].reasons");
     expect(s.log.rows[0]?.operation).toBe("discover_suggestions");
     expect(s.log.rows[0]?.effect).toBe("read: one stream page");
   });
 
-  it("US-ENT-12 the stream without a cursor asks for the first page of the day and keeps the zone of the request", async () => {
+  it("US-ENT-12 the stream with no held card keeps the zone of the request", async () => {
     const s = setup();
     const r = await aiDiscoverStream(s, {
       ...call("read", null),
       timeZone: "UTC",
-      stream: { limit: 3, cursor: null, zone: 3 },
+      stream: { limit: 3, hold: [], zone: 3 },
     });
-    expect(r.ok && r.value.page).toMatchObject({ limit: 3, cursor: null, zone: 3 });
+    expect(r.ok && r.value.page).toMatchObject({ limit: 3, hold: [], zone: 3 });
   });
 });

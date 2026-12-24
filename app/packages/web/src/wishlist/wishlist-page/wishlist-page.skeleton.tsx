@@ -1,11 +1,18 @@
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { useFeature } from "@/shared/data";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
-/** The restock card of the loaded page ("Nachschub", F-0162): its title, two lines of text and its two actions, 48 px each. */
+/**
+ * The restock card of the loaded page ("Nachschub", F-0162): its title, two lines of text and its row of actions, 48 px
+ * high. The second action is "Entdecken", which goes while the function "discover" is off (US-ONB-09); the height of the
+ * card is the same either way (issue 3139). Two lines of text is the card of several short zones; with one short zone it
+ * has one line, which the loading picture cannot know before the list arrives.
+ */
 function NachschubSkeleton() {
+  const discover = useFeature("discover");
   return (
     <div aria-hidden="true" className="rounded-card bg-card p-4 text-card-foreground">
       <Stack dense>
@@ -15,8 +22,8 @@ function NachschubSkeleton() {
           <SkeletonLine className="w-2/3" />
         </div>
         <ControlRow>
-          <Skeleton className="h-12 w-full rounded-full sm:w-40" />
-          <Skeleton className="h-12 w-full rounded-full sm:w-32" />
+          <Skeleton className="h-12 grow rounded-full sm:w-40 sm:grow-0" />
+          {discover ? <Skeleton className="h-12 w-28 rounded-full sm:w-32" /> : null}
         </ControlRow>
       </Stack>
     </div>

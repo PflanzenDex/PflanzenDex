@@ -8,6 +8,7 @@ import {
 } from "@pflanzendex/core";
 import {
   DecisionsPostgres,
+  PostponementsPostgres,
   SpeciesPostgres,
   SpecimenPostgres,
   TaxonAttributesPostgres,
@@ -45,12 +46,14 @@ export function discoverDependencies(pool: Pool, stock?: ZoneStockSource) {
   // A union, not an explicit `stock: undefined`: `exactOptionalPropertyTypes` rejects that for the optional port.
   const deps = stock === undefined ? base : { ...base, stock };
   const decisions = new DecisionsPostgres(pool);
-  // The stream (US-ENT-12) also reads the account's decisions of the day, which keep the order of the day fixed.
-  const streamDeps: StreamDependencies = { ...deps, decisions };
+  // The "Später" records (US-ENT-12, DM-ENT-02): the stack reads them with the recent Yes and No decisions, and
+  // `discover.decide` writes a postponement for a Later.
+  const postponements = new PostponementsPostgres(pool);
+  const streamDeps: StreamDependencies = { ...deps, postponements };
   return {
     deps,
     streamDeps,
-    decide: discoverDecide({ ...deps, clock: () => new Date() }),
+    decide: discoverDecide({ ...deps, postponements, clock: () => new Date() }),
     undo: discoverUndo({ decisions }),
   };
 }

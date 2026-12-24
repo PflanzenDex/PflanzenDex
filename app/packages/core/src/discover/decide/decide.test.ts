@@ -10,7 +10,8 @@ import {
   type WishStatus,
 } from "../../wishlist";
 import { bare, InMemoryWishes } from "../../wishlist/test-helpers";
-import { discoverDecide, discoverUndo } from "./index";
+import { InMemoryPostponements } from "../postponement/test-helpers";
+import { discoverDecide, discoverDecisionDraftSchema, discoverUndo } from "./index";
 
 // 2026-10-02 23:30 UTC: already 3 October in Berlin, still 2 October in New York (NFR-08)
 const NOW = new Date("2026-10-02T23:30:00Z");
@@ -69,6 +70,7 @@ class InMemoryDecisions implements DecisionStore {
 }
 
 let wishes: InMemoryWishes;
+let postponements: InMemoryPostponements;
 let idem: InMemoryIdempotencyStore;
 let counter = 0;
 const decide = (input: Record<string, unknown>, userId: string | null = "anna") =>
@@ -84,6 +86,7 @@ const decide = (input: Record<string, unknown>, userId: string | null = "anna") 
         appRarity: async () => ({ participants: 0, owners: new Map() }),
       },
       wishes,
+      postponements,
       stock: { stock: async () => [{ zoneId: "z2", name: "Lampe 2", count: 0 }] },
       clock: () => NOW,
     }),
@@ -109,6 +112,7 @@ const takeBack = (input: Record<string, unknown>, userId: string | null = "anna"
 
 beforeEach(() => {
   wishes = new InMemoryWishes({ anna: ["z2"] });
+  postponements = new InMemoryPostponements();
   idem = new InMemoryIdempotencyStore();
 });
 
@@ -139,10 +143,41 @@ describe("US-ENT-04 decision lands in the wishlist", () => {
     });
   });
 
-  it("US-ENT-04 Later writes nothing", async () => {
+  it("US-ENT-12 Later writes no wish and stores one postponement of the species", async () => {
+    const r = await decide({ decision: "later" });
+    expect(r).toEqual({ ok: true, value: { decision: "later", saved: true } });
+    expect(wishes.writes).toBe(0);
+    expect(await postponements.postponed("anna")).toEqual([
+      expect.objectContaining({ name: "Aloe vera", times: 1, postponedAt: NOW }),
+    ]);
+  });
+
+  it("US-ENT-12 a second Later on the same species counts one more time and keeps one record", async () => {
+    await decide({ decision: "later" });
+    await decide({ decision: "later" });
+    expect(await postponements.postponed("anna")).toEqual([
+      expect.objectContaining({ name: "Aloe vera", times: 2 }),
+    ]);
+  });
+
+  it("US-ENT-12 Later for a species that is not suggested is refused with discover.not_suggested", async () => {
+    const r = await decide({ species: "Ficus unknown", decision: "later" });
+    expect(!r.ok && r.error.code).toBe("discover.not_suggested");
+    expect(await postponements.postponed("anna")).toEqual([]);
+  });
+
+  it("US-ENT-12 Later for a species that has a wish writes no postponement", async () => {
+    await decide({});
     const r = await decide({ decision: "later" });
     expect(r).toEqual({ ok: true, value: { decision: "later", saved: false } });
-    expect(wishes.writes).toBe(0);
+    expect(await postponements.postponed("anna")).toEqual([]);
+  });
+
+  it("US-ENT-12 the content check of a discover_decision draft refuses later and accepts yes and no", () => {
+    const base = { species: "Ficus carica", timeZone: "Europe/Berlin" };
+    expect(discoverDecisionDraftSchema({ ...base, decision: "later" }).ok).toBe(false);
+    expect(discoverDecisionDraftSchema({ ...base, decision: "yes" }).ok).toBe(true);
+    expect(discoverDecisionDraftSchema({ ...base, decision: "no" }).ok).toBe(true);
   });
 
   it("US-ENT-04 takes the date in the zone of the keeper (NFR-08)", async () => {

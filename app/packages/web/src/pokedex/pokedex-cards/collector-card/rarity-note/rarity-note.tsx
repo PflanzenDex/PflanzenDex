@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { AppRarity, CollectorCard as Card } from "@pflanzendex/core";
+import { numberText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
 
@@ -18,89 +19,58 @@ const CATEGORY_TEXT = {
   DD: ui("rarity.category.dd"),
 } as const;
 
-/** One line of the card; `unknown` lines fold on a short screen (US-QS-24, issue 1154). */
-export type CardLine = { key: string; node: ReactNode; unknown: boolean };
+/** One label and value row of the facts of a card; a `null` value is unknown and reads "unbekannt" (P-08). */
+export type CardFact = { key: string; label: string; value: ReactNode | null };
 
 /**
- * Rarity in nature (US-POK-13): IUCN category and GBIF occurrence count, each labelled "in der Natur"; their source and
- * retrieval date are in the sources row at the foot of the card (US-QS-32); unknown says "unbekannt" (P-08). Information
- * only: no sorting, badge or reward, and the note on a threatened species neither blocks nor promotes anything.
+ * Rarity in nature (US-POK-13): IUCN category and GBIF occurrence count, each with "in der Natur" in its label; their source
+ * and retrieval date are in the sources row at the foot of the page (US-QS-32). Information only: no sorting, badge or
+ * reward.
  */
-export function rarityLines(rarity: Rarity): CardLine[] {
-  const { iucn, occurrences, threatened } = rarity;
-  const lines: CardLine[] = [
-    iucn === null
-      ? {
-          key: "iucn",
-          unknown: true,
-          node: <span className="text-sm">{ui("rarity.iucnUnknown")}</span>,
-        }
-      : {
-          key: "iucn",
-          unknown: false,
-          node: (
-            <span className="text-sm">
-              {ui("rarity.iucn", { category: CATEGORY_TEXT[iucn.category], code: iucn.category })}
-            </span>
-          ),
-        },
-    occurrences === null
-      ? {
-          key: "occurrences",
-          unknown: true,
-          node: <span className="text-sm">{ui("rarity.occurrencesUnknown")}</span>,
-        }
-      : {
-          key: "occurrences",
-          unknown: false,
-          node: (
-            <span className="text-sm">
-              {ui("rarity.occurrences", { count: occurrences.count.toLocaleString("de-DE") })}
-            </span>
-          ),
-        },
+export function rarityFacts({ iucn, occurrences }: Rarity): CardFact[] {
+  return [
+    {
+      key: "iucn",
+      label: ui("rarity.iucnLabel"),
+      value:
+        iucn === null
+          ? null
+          : ui("rarity.iucn", { category: CATEGORY_TEXT[iucn.category], code: iucn.category }),
+    },
+    {
+      key: "occurrences",
+      label: ui("rarity.occurrencesLabel"),
+      value: occurrences === null ? null : numberText(occurrences.count),
+    },
   ];
-  if (threatened)
-    lines.push({
-      key: "threatened",
-      unknown: false,
-      node: <span className="text-sm text-muted-foreground">{ui("rarity.threatened")}</span>,
-    });
-  return lines;
+}
+
+/** The note on a species that is threatened in the wild: it informs, and neither blocks nor promotes anything (US-POK-13). */
+export function ThreatenedNote({ rarity }: { rarity: Rarity }) {
+  if (!rarity.threatened) return null;
+  return <p className="m-0 text-sm text-muted-foreground">{ui("rarity.threatened")}</p>;
 }
 
 /** "40 %", but never "0 %" for a species somebody owns and never "100 %" while one account lacks it. */
 function percentText(r: AppRarity): string {
   if (r.owners > 0 && r.percent === 0) return ui("rarity.percent.less");
   if (r.owners < r.participants && r.percent === 100) return ui("rarity.percent.more");
-  return `${r.percent} %`;
+  return ui("rarity.percent.value", { percent: r.percent });
 }
 
 /**
- * Rarity in PflanzenDex (US-POK-14): the share of the participating accounts that own the species, always with its
- * basis; unknown without participants (P-08). Information only, labelled "in PflanzenDex", never merged with the
- * rarity in nature.
+ * Rarity in PflanzenDex (US-POK-14): the share of the participating accounts that own the species, always with its basis
+ * and whom it counts. Below the minimum number of accounts the server sends none, and the card has no row (P-05).
+ * Information only, labelled "in PflanzenDex", never merged with the rarity in nature.
  */
-export function appRarityLine(r: AppRarity | null): CardLine {
-  if (r === null)
-    return {
-      key: "app",
-      unknown: true,
-      node: <span className="text-sm">{ui("rarity.app.unknown")}</span>,
-    };
-  const accounts = ui(r.participants === 1 ? "rarity.accounts.one" : "rarity.accounts.other");
+export function appRarityFact(r: AppRarity): CardFact {
   return {
     key: "app",
-    unknown: false,
-    node: (
-      <span className="text-sm">
-        {ui("rarity.app", {
-          percent: percentText(r),
-          owners: r.owners,
-          participants: r.participants,
-          accounts,
-        })}
-      </span>
-    ),
+    label: ui("rarity.appLabel"),
+    value: ui("rarity.app", {
+      percent: percentText(r),
+      owners: numberText(r.owners),
+      participants: numberText(r.participants),
+    }),
   };
 }

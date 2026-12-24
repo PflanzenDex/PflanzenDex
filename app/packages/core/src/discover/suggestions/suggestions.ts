@@ -25,7 +25,7 @@ import { EMPTY_CATALOG, exploringDeckOf } from "./deck";
 import { emptyOf, zoneFilterOf } from "./zone-filter";
 
 /** At most 3 reasons are shown (US-ENT-03). */
-const MAX_REASONS = 3;
+export const MAX_REASONS = 3;
 
 /**
  * The space share of FR-ENT-02 (US-LIC-02): the zone of the species is the zone with the fewest plants of the account.
@@ -48,7 +48,7 @@ interface Shares {
   readonly score: number;
 }
 
-function sharesOf(
+export function sharesOf(
   card: CollectorCard,
   newFamily: boolean,
   stock: readonly ZoneStock[],
@@ -67,7 +67,7 @@ function sharesOf(
   return { reasons: reasons.slice(0, MAX_REASONS), score };
 }
 
-function suggestionOf(card: CollectorCard, reasons: readonly string[]): Suggestion {
+export function suggestionOf(card: CollectorCard, reasons: readonly string[]): Suggestion {
   return {
     species: card.species,
     germanName: card.germanName,
@@ -109,12 +109,11 @@ export function candidatesOf(
   return scored.sort((a, b) => b.rank - a.rank).map(({ c, reasons }) => suggestionOf(c, reasons));
 }
 
-/** The ordered candidates of the account with the zone stock and the wished names they were derived from (P-04). */
-export async function candidatesFor(
-  deps: SuggestionsDependencies,
-  userId: string,
-  timeZone: string,
-) {
+/**
+ * The account of a request, read live (P-04): the catalog cards with their ownership, the wished names of every status,
+ * the zone stock and the yes and no decisions (the open and bought wishes, the discarded ones). Pure reads, no order.
+ */
+export async function accountOf(deps: SuggestionsDependencies, userId: string, timeZone: string) {
   const { caught } = await pokedexOwnership(deps.ownership, userId, timeZone);
   const [cards, open, bought, discarded, stock] = await Promise.all([
     readCollectorCards(deps.tree, userId, caught),
@@ -125,18 +124,27 @@ export async function candidatesFor(
   ]);
   const names = [...open, ...bought, ...discarded].map((w) => w.name);
   // US-ENT-05: yes = open and bought wishes, no = discarded wishes, derived live on every deck.
-  const decisions = {
-    yes: [...open, ...bought].map((w) => w.name),
-    no: discarded.map((w) => w.name),
-  };
   return {
     catalogEmpty: cards.length === 0,
     cards,
     names,
     stock,
-    yes: decisions.yes,
-    no: decisions.no,
-    candidates: candidatesOf(cards, names, stock, decisions),
+    yes: [...open, ...bought].map((w) => w.name),
+    no: discarded.map((w) => w.name),
+  };
+}
+
+/** The ordered candidates of the account with the zone stock and the wished names they were derived from (P-04). */
+export async function candidatesFor(
+  deps: SuggestionsDependencies,
+  userId: string,
+  timeZone: string,
+) {
+  const account = await accountOf(deps, userId, timeZone);
+  const decisions = { yes: account.yes, no: account.no };
+  return {
+    ...account,
+    candidates: candidatesOf(account.cards, account.names, account.stock, decisions),
   };
 }
 

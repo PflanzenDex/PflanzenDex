@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { pokedexOwnership, readAppRarityBasis, readCollectorCards } from "@pflanzendex/core";
+import {
+  APP_RARITY_MIN_PARTICIPANTS,
+  pokedexOwnership,
+  readAppRarityBasis,
+  readCollectorCards,
+} from "@pflanzendex/core";
 import {
   ActiveSpeciesPostgres,
   createFileDatabase,
@@ -131,8 +136,9 @@ interface Card {
   germanName: string | null;
   appRarity: { owners: number; participants: number; percent: number } | null;
 }
+const cardsFrom = (text: string): Card[] => (JSON.parse(text) as { cards: Card[] }).cards;
 const cardsOf = async (app: Hono, sub: string): Promise<Card[]> =>
-  (JSON.parse(await cardsText(app, sub)) as { cards: Card[] }).cards;
+  cardsFrom(await cardsText(app, sub));
 const cardOf = (cards: readonly Card[], species: string): Card => {
   const card = cards.find((c) => c.species === species);
   if (!card) throw new Error(`no card for ${species}`);
@@ -165,6 +171,22 @@ async function uncachedAnswer(sub: string): Promise<string> {
     caught,
   );
   return JSON.stringify({ cards });
+}
+
+/** `count` new accounts that consented to the rarity; the returned function withdraws their consent again. */
+async function consentingAccounts(count: number): Promise<() => Promise<void>> {
+  const ids = Array.from({ length: count }, () => randomUUID());
+  await admin.query("insert into account (id) select unnest($1::uuid[])", [ids]);
+  await admin.query(
+    "insert into account_data (account_id, email, rarity_consent) select id, id || '@example.test', true from unnest($1::uuid[]) as id",
+    [ids],
+  );
+  return async () => {
+    await admin.query(
+      "update account_data set rarity_consent = false where account_id = any($1::uuid[])",
+      [ids],
+    );
+  };
 }
 
 const isTreeRead = (sql: string) => sql.includes("from taxon where status = 'resolved'");
@@ -242,24 +264,30 @@ describe("FR-POK-13 the shared part of the collector cards", () => {
     expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
   });
 
-  it("NFR-12 app rarity is read on every request: a change of consent shows at once, without a catalog build", async () => {
+  it("US-POK-14 · NFR-12 · P-05 app rarity is read on every request: below 20 participating accounts no count leaves the server, the 20th consent shows at once", async () => {
     const app = newApp();
     const consent = (on: boolean) =>
       admin.query(
         "update account_data set rarity_consent = $2 where account_id = (select id from account where subject = $1)",
         [subA, on],
       );
-    const basis = (cards: readonly Card[]) => {
-      const r = cardOf(cards, alpha).appRarity;
-      return { owners: r?.owners ?? 0, participants: r?.participants ?? 0 };
-    };
-    const before = basis(await cardsOf(app, subA));
-    await consent(true);
-    const after = basis(await cardsOf(app, subA));
-    expect(after).toEqual({ owners: before.owners + 1, participants: before.participants + 1 });
-    expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
-    await consent(false);
-    expect(basis(await cardsOf(app, subA))).toEqual(before);
+    // 19 further keepers who consented and own nothing: one short of the minimum (this file has a database of its own).
+    const withdraw = await consentingAccounts(APP_RARITY_MIN_PARTICIPANTS - 1);
+    try {
+      const below = await cardsText(app, subA);
+      expect(cardsFrom(below).map((c) => c.appRarity)).toEqual(cardsFrom(below).map(() => null));
+      expect(below).not.toMatch(/"(owners|participants)"/);
+      await consent(true);
+      const cards = await cardsOf(app, subA);
+      expect(cardOf(cards, alpha).appRarity).toEqual({ owners: 1, participants: 20, percent: 5 });
+      expect(cardOf(cards, beta).appRarity).toEqual({ owners: 0, participants: 20, percent: 0 });
+      expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
+      await consent(false);
+      expect(await cardsText(app, subA)).toBe(below);
+    } finally {
+      await consent(false);
+      await withdraw();
+    }
   });
 
   it("NFR-12 a warm request sends fewer statements than a cold one and does not read the shared tree again", async () => {

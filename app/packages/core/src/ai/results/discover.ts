@@ -7,16 +7,13 @@ import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
 
 /**
- * The stream request as the route has read and checked it (US-ENT-12). The cursor is the decoded place of the account's
- * day; the structure matches the `StreamCursor` of the module `discover` (the port does not import it).
+ * The stream request as the route has read and checked it (US-ENT-12): the page size and the Latin names of the cards
+ * the client holds, in stack order. The structure matches the `StreamRequest` of the module `discover` (the port does
+ * not import it).
  */
 export interface DiscoverStreamOptions {
   readonly limit: number;
-  readonly cursor: {
-    readonly day: string;
-    readonly zone: number | null;
-    readonly position: number;
-  } | null;
+  readonly hold: readonly string[];
   readonly zone?: number;
 }
 
@@ -27,7 +24,7 @@ export interface DiscoverSource {
     timeZone: string,
     options: { deck: number; zone?: number },
   ): Promise<unknown>;
-  /** One page of the continuous stream (US-ENT-12), for the same account and day as the view. */
+  /** One page of the continuous stream (US-ENT-12), for the same account state as the deck of the view. */
   stream(userId: string, timeZone: string, options: DiscoverStreamOptions): Promise<unknown>;
   /** Validates the input like the swipe buttons; the same schema checks a draft of the type `discover_decision`. */
   readonly schema: (
@@ -73,7 +70,7 @@ export async function aiDiscoverSuggestions(
 }
 
 /**
- * One page of the continuous stream for the client, when `limit` or `cursor` is sent (US-ENT-08, US-ENT-12): the same
+ * One page of the continuous stream for the client, when `limit` or `hold` is sent (US-ENT-08, US-ENT-12): the same
  * right and the same log as the deck, with the effect "read: one stream page".
  */
 export async function aiDiscoverStream(
@@ -101,9 +98,10 @@ export type DiscoverOutcome =
   | { readonly mode: "none" };
 
 /**
- * "Yes" or "No" for a suggested species. "Later" writes nothing. With the right "write" the wish is written through
- * `discover.decide` (same effect as US-ENT-04); with "create drafts" a draft of the type `discover_decision` is stored
- * and the keeper adopts it in the app. The call is logged either way (P-10).
+ * "Yes", "No" or "Later" for a suggested species. With the right "write" the decision runs through `discover.decide`
+ * (same effect as US-ENT-04; "Later" stores the postponement of US-ENT-12). Without "write", "Later" writes nothing and
+ * creates no draft, and "Yes" or "No" with "create drafts" is stored as a draft of the type `discover_decision` that the
+ * keeper adopts in the app. The call is logged either way (P-10).
  */
 export async function aiDiscoverDecide(
   deps: {
@@ -122,11 +120,13 @@ export async function aiDiscoverDecide(
       { connectionId: call.connectionId, operation: "discover_decide", effect },
       call.now,
     );
-  if (input.value.decision === MATCH_ANSWER_LATER) {
+  const writes = mayCall(call.rights, "discover_decide");
+  // "Later" is a write only with the right "write": a draft client never stores a postponement (US-ENT-12).
+  if (input.value.decision === MATCH_ANSWER_LATER && !writes) {
     await record("later: nothing written");
     return ok({ mode: "none" });
   }
-  if (mayCall(call.rights, "discover_decide")) {
+  if (writes) {
     const done = await deps.discover.decide(call.userId, call.input, call.key);
     if (!done.ok) return done;
     await record(`written: ${input.value.decision}`);
