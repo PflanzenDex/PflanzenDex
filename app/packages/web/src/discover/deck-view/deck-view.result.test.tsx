@@ -200,6 +200,8 @@ describe("US-ENT-04 where no card is left the line stands in the flow (F-0231)",
     expect(undoButton()?.closest("[data-decision-line]")).toBe(line());
     expect(isOverCard(line())).toBe(false);
     expect(line()?.className).not.toContain("bg-card");
+    // No decision button stands beside the line here, so its hit area touches none (SG-TOUCH-01, issue 2769).
+    expect(screen.queryByRole("button", { name: /^(Wünschen|Kein Interesse|Später)$/ })).toBeNull();
   });
 });
 
