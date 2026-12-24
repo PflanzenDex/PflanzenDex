@@ -1,7 +1,11 @@
 import { matchPath } from "react-router";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { EQUIPMENT_MODE_ADDRESS } from "./device-address";
 import { MANAGE_ADDRESS, MANAGE_PARAM, PLANTS_MODE_ADDRESS } from "./plant-address";
 import { PATHS } from "./paths";
+import table from "./nav-list/nav-list.de.json";
+
+const ui = texts(table);
 
 /**
  * The topics of the Sammlung that are only read, each a page pushed in the stack of the tab (US-QS-32, SG-NAV-04): the
@@ -24,6 +28,9 @@ export const READ_PAGE_TITLES: Readonly<Record<string, `title.${ReadPage}`>> = O
     ([page, path]) => [path, `title.${page}`] as const,
   ),
 );
+
+/** The title of a read page, the words of the navigation table: the same as its page title and its heading (US-QS-09). */
+export const readPageTitle = (page: ReadPage): string => ui(`title.${page}`);
 
 /** The page of a read topic the path names, or `null` for every other path. */
 export const readPageOf = (pathname: string): ReadPage | null =>

@@ -43,6 +43,7 @@ export {
   legacyDeviceAddress,
 } from "./device-address";
 export { READ_PAGE_PATHS, legacyReadAddress, readPageOf, type ReadPage } from "./read-address";
+export { readPageTitle } from "./read-address";
 export {
   COLLECTION_PLANT_BASE,
   GROUP_PARAM,

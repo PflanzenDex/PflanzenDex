@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { UnsavedInputDialog, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -9,7 +9,7 @@ import { useManage, usePlantGroup, useSpeciesSort, type SammlungView } from "../
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
 import { useCollectionFollowsCare } from "./wiring/collection-follows-care/collection-follows-care";
 import { ownsHeader, useAreaView } from "./wiring/area-view/area-view";
-import { CollectionModeSkeleton, WaitingBar } from "./collection-area.skeleton";
+import { Waiting } from "./collection-area.waiting";
 import type { FormAddress } from "@/collection";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
@@ -89,19 +89,6 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
       ) : null}
       <UnsavedInputDialog open={form.asking} onKeep={form.keepEditing} onDiscard={form.discard} />
     </LayerHost>
-  );
-}
-
-/** What stands for a mode until its code is there: the waiting bar and the skeleton of its shape. */
-function Waiting(props: {
-  report: ComponentProps<typeof WaitingBar>["report"];
-  shape: ComponentProps<typeof CollectionModeSkeleton>["shape"];
-}) {
-  return (
-    <>
-      <WaitingBar report={props.report} />
-      <CollectionModeSkeleton shape={props.shape} />
-    </>
   );
 }
 
