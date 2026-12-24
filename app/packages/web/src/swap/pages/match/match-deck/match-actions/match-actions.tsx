@@ -104,7 +104,6 @@ export function Empty(props: { reason?: EmptyReason | null }) {
   return (
     <Stack state>
       <EmptyState
-        className="py-6"
         title={text.title}
         description={text.description}
         action={{ label: text.action, href: text.href }}

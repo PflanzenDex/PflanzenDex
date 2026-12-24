@@ -106,7 +106,11 @@ function Copy(props: { meta: ReactNode; description: string | undefined }) {
   );
 }
 
-/** Empty or error state of a list, table or detail view (US-QS-07, DS-26, P-09): says what happened and what to do next. */
+/**
+ * Empty or error state of a list, table or detail view (US-QS-07, DS-26, P-09): says what happened and what to do next. It
+ * stands in the flow of the page, so it has no shadow (SG-SHAPE-05); 24 px padding and 16 px between its parts
+ * (SG-STATE-09), 12 px and 8 px when `compact` (SG-SHAPE-08).
+ */
 export function EmptyState({
   title,
   meta,
@@ -127,8 +131,8 @@ export function EmptyState({
     <div
       role={variant === "error" ? "alert" : undefined}
       className={cn(
-        "flex min-w-0 flex-col items-center rounded-card bg-card text-center shadow-elevation-1",
-        compact ? "gap-2 p-4" : "gap-4 px-6 py-10",
+        "flex min-w-0 flex-col items-center rounded-card bg-card text-center",
+        compact ? "gap-2 p-3" : "gap-4 p-6",
         variant === "error" && "border border-destructive",
         className,
       )}

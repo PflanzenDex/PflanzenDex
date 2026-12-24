@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import { hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ExchangePage } from "./exchange";
 
@@ -248,11 +248,13 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     expect(match.some((c) => /^bg-/.test(c))).toBe(false);
   });
 
-  it("US-QS-32 · SG-BTN-01 the step of the empty list is tinted", async () => {
+  it("US-QS-32 · SG-LIST-02 the step of the empty list is filled, the only add action of the view", async () => {
     server();
     view();
     await screen.findByText(/Noch kein Angebot\./);
-    expect(isTinted(screen.getByRole("button", { name: "Angebot anlegen" }))).toBe(true);
+    const buttons = screen.getAllByRole("button", { name: "Angebot anlegen" });
+    expect(buttons).toHaveLength(1);
+    expect(isFilled(buttons[0] as HTMLElement)).toBe(true);
   });
 
   it("US-QS-32 · SG-LIST-02 the other parts keep the + while my list is empty", async () => {

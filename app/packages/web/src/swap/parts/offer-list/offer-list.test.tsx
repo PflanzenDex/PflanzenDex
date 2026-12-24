@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { isTinted } from "@/shared/ui/button.roles";
+import { isFilled } from "@/shared/ui/button.roles";
 import { FLAT_ROW, rowShape } from "../exchange-row/row-shape";
 import { OfferList } from "./offer-list";
 
@@ -119,7 +119,8 @@ describe("US-QS-32 · F-0276 · #2050 an own offer is one flat row", () => {
     view([], onOffer);
     expect(screen.getByText("Noch kein Angebot.")).toBeTruthy();
     const button = screen.getByRole("button", { name: "Angebot anlegen" });
-    expect(isTinted(button)).toBe(true);
+    // The "+" of the view is hidden while the list is empty, so the step is the filled add action (SG-LIST-02).
+    expect(isFilled(button)).toBe(true);
     await userEvent.click(button);
     expect(onOffer).toHaveBeenCalledWith(button);
     expect(within(document.body).queryByRole("list")).toBeNull();

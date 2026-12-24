@@ -27,6 +27,18 @@ describe("EmptySection (US-QS-32, SG-STATE-01, Q12)", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("US-QS-32 SG-LIST-02 the add action of an empty list view is filled", () => {
+    render(
+      <EmptySection
+        filled
+        text="Noch kein Angebot."
+        action={{ label: "Angebot anlegen", onClick: () => undefined }}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Angebot anlegen" });
+    expect(button.className.split(/\s+/)).toContain("bg-primary");
+  });
+
   it("US-QS-32 an action can be a link to its target", () => {
     render(
       <EmptySection

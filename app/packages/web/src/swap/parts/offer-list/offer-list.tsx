@@ -47,8 +47,9 @@ export function OfferList(props: {
           {t("offers.title")}
         </h2>
         {props.offers.length === 0 ? (
-          // One line and the one step (SG-STATE-01, #2012); the "+" of the bar opens the same layer.
+          // One line and the one step (SG-STATE-01, #2012), filled: the bar has no "+" while the list is empty (SG-LIST-02).
           <EmptySection
+            filled
             text={t("offers.none")}
             action={{
               label: t("exchange.offerAction"),
