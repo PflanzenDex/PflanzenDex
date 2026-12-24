@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 import { renderToString as render } from "react-dom/server";
-import { cleanup, render as plainRender, screen, waitFor } from "@testing-library/react";
+import { cleanup, render as plainRender } from "@testing-library/react";
 import { OctagonAlert } from "lucide-react";
-import { MemoryRouter, useLocation, type InitialEntry } from "react-router";
-import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { FROM_APP } from "@/shared/patterns/responsive/layer-sheet/use-layer";
-import { afterEach, describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { LightView, type LightActions } from "./light-view";
 import { DerivationForm } from "../../zones/derivation-view/derivation-view";
@@ -40,13 +38,12 @@ const zone = {
   sortOrder: 2,
   daylight: false,
 };
-const empty: LightData = { zones: [], locations: [], hints: [] };
-const overview = { ok: true as const, value: { rows: [] } };
+const empty: LightData = { zones: [], locations: [] };
 /** The page in the DOM: the layers are portals, which server rendering does not support. */
 const html = (data: LightData) => {
   const { container } = plainRender(
     <MemoryRouter>
-      <LightView data={data} actions={actions} overview={overview} onRetry={() => undefined} />
+      <LightView data={data} actions={actions} />
     </MemoryRouter>,
   );
   // Non-breaking spaces come out as entities; the text checks compare the characters.
@@ -122,12 +119,7 @@ describe("US-LIC-05 view locations and light zones", () => {
   it("US-QS-15 the box of the two lists keeps the minimum of its lists, so it never collapses under them at 200 % text (issue 2691)", () => {
     const { container } = plainRender(
       <MemoryRouter>
-        <LightView
-          data={{ ...empty, zones: [zone] }}
-          actions={actions}
-          overview={overview}
-          onRetry={() => undefined}
-        />
+        <LightView data={{ ...empty, zones: [zone] }} actions={actions} />
       </MemoryRouter>,
     );
     // The lists stand in the panes of `PageSections`, and the box around them holds the minimum (issue 3121).
@@ -138,26 +130,35 @@ describe("US-LIC-05 view locations and light zones", () => {
     expect(classes).not.toContain("min-h-0");
   });
 
-  it("US-QS-19 location without zone: the notice counts the hints, the layer says what to do (P-09)", () => {
+  it("US-QS-32 · US-BES-08 a location without zone says so in its row and comes first, and there is no 'Hinweise' button (Q-110)", () => {
     const h = html({
       zones: [zone],
-      locations: [{ id: "s2", name: "Regal", lightZoneId: null, kind: "indoor" }],
-      hints: [
-        {
-          kind: "location_without_zone",
-          locationId: "s2",
-          text: "Der Standort „Regal“ hat noch keine Lichtzone.",
-          nextAction: "Weise dem Standort eine Lichtzone zu.",
-        },
+      locations: [
+        { id: "s1", name: "Balkon", lightZoneId: "z1", kind: "outdoor" },
+        { id: "s2", name: "Regal", lightZoneId: null, kind: "indoor" },
+        { id: "s3", name: "Bad", lightZoneId: "z1", kind: "indoor" },
+        { id: "s4", name: "Flur", lightZoneId: null, kind: "indoor" },
       ],
     });
-    expect(h).toContain("Hinweise (1)");
-    expect(h).toContain("Lichtzone fehlt");
-    expect(h).toContain("Lichtbedarf und Einstufung");
+    expect(textOf(h)).toContain("Lichtzone fehlt · innen");
+    expect(textOf(h)).not.toContain("Hinweise");
+    // Those without a zone first, every other row in the order it came in.
+    const places = ["Regal", "Flur", "Balkon", "Bad"].map((name) => textOf(h).indexOf(name));
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(places[0]).toBeGreaterThan(-1);
   });
 
-  it("US-QS-19 without affected locations there is no hints notice", () => {
-    expect(html({ ...empty, zones: [zone] })).not.toContain("Hinweise (");
+  it("US-QS-32 · US-LIC-06 'Lichtbedarf und Einstufung' is a row that opens its page, not a layer (SG-NAV-04)", () => {
+    const { container } = plainRender(
+      <MemoryRouter>
+        <LightView data={{ ...empty, zones: [zone] }} actions={actions} />
+      </MemoryRouter>,
+    );
+    const link = container.querySelector("#row-light-reference");
+    expect(link?.getAttribute("href")).toBe("/collection/light-reference");
+    expect(link?.textContent).toContain("Lichtbedarf und Einstufung");
+    expect(link?.getAttribute("aria-haspopup")).toBeNull();
+    cleanup();
   });
 
   it("forms carry visible labels and input aids for numbers", () => {
@@ -168,79 +169,6 @@ describe("US-LIC-05 view locations and light zones", () => {
       "Keine Lichtzone",
     );
   });
-});
-
-describe("US-QS-32 · issue 1963 the address of the hints layer", () => {
-  afterEach(cleanup);
-  const shown = { search: "" };
-  function Address() {
-    shown.search = useLocation().search;
-    return null;
-  }
-  const view = (data: LightData, entries: InitialEntry[]) => (
-    <MemoryRouter initialEntries={entries}>
-      <Address />
-      <LayerHost>
-        <LightView data={data} actions={actions} overview={overview} onRetry={() => undefined} />
-      </LayerHost>
-    </MemoryRouter>
-  );
-  const at = (address: string, data: LightData) => plainRender(view(data, [address]));
-  const locations: LightData["locations"] = [
-    { id: "s2", name: "Regal", lightZoneId: null, kind: "indoor" },
-  ];
-  const hinted: LightData = {
-    zones: [zone],
-    locations,
-    hints: [
-      {
-        kind: "location_without_zone",
-        locationId: "s2",
-        text: "Der Standort „Regal“ hat noch keine Lichtzone.",
-        nextAction: "Weise dem Standort eine Lichtzone zu.",
-      },
-    ],
-  };
-  const addresses = [
-    "/collection?view=plants&manage=locations&sheet=hints",
-    "/collection?view=plants&manage=locations&list=locations&sheet=hints",
-  ];
-
-  const solved: LightData = { ...empty, zones: [zone] };
-
-  it.each(addresses)(
-    "US-QS-32 SG-STATE-01 %s without a hint opens no sheet with its title only: the address leads to the page",
-    async (address) => {
-      at(address, solved);
-      // The `sheet` leaves the address, so the frame never calls it an unknown view.
-      await waitFor(() => expect(shown.search).not.toContain("sheet="));
-      expect(shown.search).toContain("manage=locations");
-      expect(screen.queryByRole("dialog")).toBeNull();
-      expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    },
-  );
-
-  it("US-QS-32 SG-STATE-01 going back to the sheet after its last hint is solved goes on to the page", async () => {
-    const page = "?view=plants&manage=locations";
-    plainRender(
-      view(solved, [
-        `/collection${page}&from=before`,
-        { pathname: "/collection", search: `${page}&sheet=hints`, state: { [FROM_APP]: true } },
-      ]),
-    );
-    // One step back, not a second copy of the page in the history.
-    await waitFor(() => expect(shown.search).toBe(`${page}&from=before`));
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it.each(addresses)(
-    "US-QS-32 %s with a hint still opens the sheet of the hints",
-    async (address) => {
-      at(address, hinted);
-      const sheet = await screen.findByRole("dialog", { name: "Hinweise" });
-      expect(sheet.textContent).toContain("Regal: Lichtzone fehlt");
-    },
-  );
 });
 
 describe("US-LIC-05 error message when deleting a used zone", () => {

@@ -6,7 +6,7 @@ import {
   type FormPlant,
   type MeasureStart,
 } from "@/collection";
-import { LightPage } from "@/light";
+import { LightPage, LightReferencePage } from "@/light";
 import { CarePhasesPage, MeasurePage } from "@/care";
 import { PokedexPage } from "@/pokedex";
 import { WishlistPage, type WishToPlant } from "@/wishlist";
@@ -60,6 +60,8 @@ export type ModeProps = AreaProps & {
   view: "plants" | "species" | "wishlist" | "equipment";
   group: PlantGroup;
   managing: boolean;
+  /** The address names the page "Lichtbedarf und Einstufung" (US-LIC-06, SG-NAV-04). */
+  onReference: boolean;
   onCloseManage: () => void;
   onOpenManage: () => void;
   host: {
@@ -98,6 +100,7 @@ export function ModeBody(p: ModeProps) {
     );
   if (p.view === MODE.species)
     return <PokedexPage api={api} token={token} host={host} onAdd={addOf(p)} />;
+  if (p.onReference) return <LightReferencePage api={api} token={token} />;
   if (p.managing)
     return (
       <FullView

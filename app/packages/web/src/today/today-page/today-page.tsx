@@ -1,23 +1,20 @@
 import { useCallback, useMemo, type ReactNode } from "react";
-import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { TitledSections } from "@/shared/patterns/layout/titled-sections/titled-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { useRequest, type Request } from "../../shared/data";
-import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { loadToday, TODAY_LIST_KEY } from "../today-api";
 import { isTreatment } from "./today-row/today-row";
 import type { TodayItem, TodayList } from "@pflanzendex/core";
 import type { TodayDestination } from "../today-destinations";
-import { NowSkeleton, TodaySkeleton } from "./today-skeleton/today-skeleton";
+import { TodaySkeleton } from "./today-skeleton/today-skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../today.de.json";
-import { FurtherTasks, Below, ListState } from "./today-list/today-list";
+import { Below, ListState } from "./today-list/today-list";
 
 const t = texts(table);
 
 const KEY = TODAY_LIST_KEY;
-const TASKS = "tasks";
 /**
  * The central "Today" list (TE-07): what needs action today, most urgent first: treatments overdue or due, plants
  * standing away from their target location, incomplete specimens. Every entry says what to do next and leads to the
@@ -63,31 +60,16 @@ export function TodayPage(props: {
   return (
     // The column never shrinks below its content (issue 1662): with min-h-0 the content past the free height lay under
     // whatever followed it (the anniversary card then, a tile now).
-    <>
-      <TitledSections
-        header={<PageHeader large headingId="today-title" title={t("page.title")} />}
-        line={props.summary?.(treatmentFirst)}
-      >
-        <NowSection today={today} loading={loading} onOpen={props.onOpen} />
-        {props.tiles}
-        {today.value && (
-          <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
-        )}
-      </TitledSections>
-      {/* The former address of the further tasks stays valid: the layer lists the same rows. */}
-      <LayerSheet id={TASKS} title={t("tasks.title")}>
-        {/* The same request as the page (no second observer, see above). The rows page by the free height of the layer,
-            so the list stays inside the pane (issue 1182). */}
-        <RequestState
-          status={today.status}
-          {...(today.error ? { errorText: today.error.text } : {})}
-          onRetry={today.retry}
-          skeleton={<NowSkeleton label={loading} />}
-        >
-          {today.value ? <FurtherTasks list={today.value} /> : null}
-        </RequestState>
-      </LayerSheet>
-    </>
+    <TitledSections
+      header={<PageHeader large headingId="today-title" title={t("page.title")} />}
+      line={props.summary?.(treatmentFirst)}
+    >
+      <NowSection today={today} loading={loading} onOpen={props.onOpen} />
+      {props.tiles}
+      {today.value && (
+        <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
+      )}
+    </TitledSections>
   );
 }
 
@@ -106,8 +88,7 @@ function NowSection(props: Parameters<typeof ListState>[0]) {
 }
 
 /**
- * The request with its list without the withheld tasks (F-0099). The list of the layer `?sheet=tasks` and the page read the same
- * copy, so a task that is left out stands in neither. A change of the lock states gives a new list at once.
+ * The request with its list without the withheld tasks (F-0099). A change of the lock states gives a new list at once.
  */
 function useWithheld(
   request: Request<TodayList>,

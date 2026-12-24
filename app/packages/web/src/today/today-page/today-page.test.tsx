@@ -108,32 +108,31 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     expect(row.getAttribute("aria-expanded")).toBeNull();
   });
 
-  it("US-QS-18 · TE-07 P-09 the further items open as a layer by address, each with its state word and its way", async () => {
+  it("US-QS-18 · TE-07 P-09 the further items stand below the tiles, each with its state word and its way", async () => {
     fakeServer(() =>
       response(200, { date: "2026-10-03", upcoming: 0, items: [OVERDUE, PHASE, INCOMPLETE] }),
     );
-    const onOpen = vi.fn();
-    render(<TodayPage api="http://api" token={token} onOpen={onOpen} />, "/today?sheet=tasks");
-    const layer = await screen.findByRole("dialog", { name: "Weitere Aufgaben" });
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
+    const list = await screen.findByRole("grid", { name: "Weitere Aufgaben" });
     for (const word of ["Abweichung", "Angaben fehlen"])
-      expect(within(layer).getByText(word)).toBeTruthy();
+      expect(within(list).getByText(word)).toBeTruthy();
     // US-QS-32: a row that opens a view is a link to its address (the Sammlung's phases), not a button.
     expect(
-      within(layer)
+      within(list)
         .getByRole("link", { name: /^Abweichung „Efeu“/ })
         .getAttribute("href"),
     ).toBe("/collection?view=plants&group=phase");
   });
 
-  it("US-QS-15 · US-QS-18 · issue 1182 the rows of the layer are its scroll content: no pages, no marker of a paging list", async () => {
+  it("US-QS-15 · US-QS-18 · issue 1182 the further tasks are scroll content: no pages, no marker of a paging list", async () => {
     fakeServer(() =>
       response(200, { date: "2026-10-03", upcoming: 0, items: [OVERDUE, PHASE, INCOMPLETE] }),
     );
-    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />, "/today?sheet=tasks");
-    const layer = await screen.findByRole("dialog", { name: "Weitere Aufgaben" });
-    const list = await within(layer).findByRole("grid", { name: "Weitere Aufgaben" });
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
+    const list = await screen.findByRole("grid", { name: "Weitere Aufgaben" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
-    expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-QS-18 the further tasks list no treatment: they are counted in the one Behandlungen entry", async () => {
@@ -237,19 +236,15 @@ describe("US-QS-18 the most urgent item of Heute", () => {
         ],
       }),
     );
-    const onOpen = vi.fn();
-    const first = render(<TodayPage api="http://api" token={token} onOpen={onOpen} />);
+    render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
     expect(await screen.findByText("Vergeilt")).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Vergeilt „Aloe“/ }).getAttribute("href")).toBe(
       "/collection",
     );
-    first.unmount();
-    render(<TodayPage api="http://api" token={token} onOpen={onOpen} />, "/today?sheet=tasks");
-    const layer = await screen.findByRole("dialog", { name: "Weitere Aufgaben" });
-    expect(await within(layer).findByText("Nachschub")).toBeTruthy();
+    expect(await screen.findByText("Nachschub")).toBeTruthy();
     // Measuring opens the Sammlung, the wishlist task leads to the wishlist mode (F-0021), both as a link (US-QS-32).
     expect(
-      within(layer)
+      screen
         .getByRole("link", { name: /^Nachschub\s+Lampe\s+3\s+braucht\s+Nachschub/ })
         .getAttribute("href"),
     ).toBe("/collection?view=wishlist");

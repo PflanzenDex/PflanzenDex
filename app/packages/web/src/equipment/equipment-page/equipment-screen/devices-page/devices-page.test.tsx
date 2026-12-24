@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 const TAB = "/collection?view=equipment";
-const COSTS = `${TAB}&sheet=costs`;
+const COSTS = "/collection/costs";
 const LIST = "/collection/devices";
 const UNPRICED = `${LIST}?tab=unpriced`;
 
@@ -24,9 +24,9 @@ const PRICED = row({ id: "p1", name: "Stecklingslampe", priceEur: 59 });
 const SOIL = row({ id: "u1", type: "Substrate", name: "Erde", status: null });
 const PUMP = row({ id: "u2", type: "Pump", name: "Pumpe" });
 
-/** The row that leads to the list, inside the sheet "Kosten": the tile behind it names the gap too. */
+/** The row that leads to the list, on the page "Kosten". */
 const unpricedRow = async () =>
-  within(await screen.findByRole("dialog", { name: "Kosten" })).findByRole("link", {
+  within(await screen.findByRole("region", { name: "Kosten" })).findByRole("link", {
     name: /ohne Preis$/,
   });
 
@@ -173,7 +173,7 @@ describe("US-EQU-09 'Ohne Preis' is the filtered state of the page 'Geräte'", (
     expect(where()).toBe(UNPRICED);
     await user.click(back());
     await waitFor(() => expect(where()).toBe(COSTS));
-    expect(await screen.findByRole("dialog", { name: "Kosten" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Kosten" })).toBeTruthy();
   });
 
   it("US-QS-32 · SG-SEARCH-03 no filter stands above the list while every record has a price", async () => {
@@ -203,7 +203,7 @@ describe("US-EQU-09 'Ohne Preis' is the filtered state of the page 'Geräte'", (
     expect(await links()).toHaveLength(0);
     await user.click(within(list).getByRole("button", { name: "Fertig" }));
     await waitFor(() => expect(where()).toBe(COSTS));
-    const costs = await screen.findByRole("dialog", { name: "Kosten" });
+    const costs = await screen.findByRole("region", { name: "Kosten" });
     expect(within(costs).queryByRole("link", { name: /ohne Preis$/ })).toBeNull();
   });
 });

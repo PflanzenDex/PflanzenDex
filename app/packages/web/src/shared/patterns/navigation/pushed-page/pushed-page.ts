@@ -12,6 +12,7 @@ import {
   COLLECTION_WISH_BASE,
   DISCOVER_CARD_BASE,
   EQUIPMENT_MODE_ADDRESS,
+  MANAGE_ADDRESS,
   PLANTS_MODE_ADDRESS,
   PATHS,
   PROFILE_BASE,
@@ -21,8 +22,7 @@ import {
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
 
-export { useCardPageId, useDevicePageId, usePlantPageId, useWishPageId } from "./pushed-page.ids";
-export { useDevicesPage } from "./pushed-page.ids";
+export * from "./pushed-page.ids";
 
 const t = texts(table);
 
@@ -192,8 +192,9 @@ export function usePlaceBack(label: string, address: string) {
   };
 }
 
-/** The chevrons to one fixed place: "Sammlung", "Heute", "Konto" (US-POK-11, US-QS-32, US-QS-18, US-BES-10, US-ACC-05). */
+/** The chevrons to one fixed place: "Sammlung", "Standorte und Lichtzonen", "Heute", "Konto" (US-QS-32, US-QS-18, SG-HEAD-04). */
 export const useSpeciesModeBack = () => usePlaceBack(t("back.collection"), SPECIES_MODE_ADDRESS);
 export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
+export const useLightReferenceBack = () => usePlaceBack(t("back.locations"), MANAGE_ADDRESS);
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);
 export const useAccountBack = () => usePlaceBack(t("back.account"), PATHS.account);

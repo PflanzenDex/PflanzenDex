@@ -40,18 +40,16 @@ function Unpriced({ missing }: { missing: number }) {
  * The costs (US-EQU-09): the sum of the acquisition costs per type and in total, only over the records with a price. A
  * type with a gap says how many of its records have none, and one row under the types leads to all of them. Where no price
  * is known it reads "unbekannt", never 0 (P-08). Computed from the keeper's own records on every render (P-01); no
- * estimate of electricity or replacement costs. The section is as high as its content, so the layer scrolls and nothing
- * overlaps (US-QS-32, issue 1940). The types are one inset list (SG-SHAPE-03).
+ * estimate of electricity or replacement costs. The view is as high as its content, so the page scrolls and nothing
+ * overlaps (US-QS-32, issue 1940). The types are one inset list (SG-SHAPE-03); the page title names it, so it has no
+ * heading of its own (SG-BASE-01).
  */
 export function CostsView(props: { items: readonly EquipmentRow[] }) {
   const view = equipmentCosts(props.items);
   if (props.items.length === 0) return null;
   return (
-    <section aria-labelledby="equipment-costs-title" className="min-w-0">
+    <div className="min-w-0">
       <Stack>
-        <h2 id="equipment-costs-title" className="sr-only">
-          {t("costs.title")}
-        </h2>
         <p className="m-0">
           <span className="text-xl font-semibold">{euro(view.total.sumEur)}</span>{" "}
           <span className="text-muted-foreground">{view.coverage}</span>
@@ -78,6 +76,6 @@ export function CostsView(props: { items: readonly EquipmentRow[] }) {
         {view.total.missing > 0 ? <Unpriced missing={view.total.missing} /> : null}
         <p className="m-0 text-sm text-muted-foreground">{view.note}</p>
       </Stack>
-    </section>
+    </div>
   );
 }

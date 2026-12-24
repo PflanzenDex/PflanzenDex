@@ -301,8 +301,8 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
     expect(badges(working as HTMLElement)).toHaveLength(0);
     expect(plain(items.textContent)).not.toContain("Aktiv");
     cleanup();
-    showEquipment("/?sheet=lamps");
-    const lamps = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+    showEquipment("/collection/lamps");
+    const lamps = await screen.findByRole("region", { name: "Lampen und Zonen" });
     await within(lamps).findAllByText("Stecklingslampe");
     const listed = Array.from(lamps.querySelectorAll("li"));
     expect(
@@ -357,7 +357,7 @@ describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit la
     changeServer(EVERY_KIND);
     const user = userEvent.setup();
     showEquipment(DEVICE_LIST);
-    await user.click(await screen.findByRole("link", { name: /^Geräte/ }));
+    await user.click(await screen.findByRole("link", { name: /^Geräte \d/ }));
     expect(where()).toBe("/collection/devices");
     const list = await itemsPage();
     await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));

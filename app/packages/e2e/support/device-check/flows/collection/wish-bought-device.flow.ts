@@ -160,14 +160,14 @@ export default defineFlow({
   name: "wish-bought-device",
   title:
     "Gekauft auf einem Geräte-Wunsch: das Gerät ist vorausgefüllt, das Sichern erfasst es und vermerkt den Kauf",
-  screen: "collection-view-equipment-sheet-wishes",
+  screen: "collection-equipment-wishes",
   run: async (ctx) => {
     const { page, base } = ctx;
     const name = `DC ${Date.now().toString(36).slice(-5)}`;
     // The announcement of a saved device whose wish moved to "Gekauft" (record.savedBought, use-record.ts).
     const said = `Gerät „${name}“ gesichert, der Wunsch ist als gekauft vermerkt.`;
     await oneAtATime(page, "wish-bought-device", async () => {
-      await page.goto(`${base}/collection?view=equipment&sheet=wishes`);
+      await page.goto(`${base}/collection/equipment-wishes`);
       await settle(page);
       const buy = await makeWish(ctx, name);
       const boughtBefore = await boughtCountOf(page);

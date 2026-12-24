@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { vi } from "vitest";
@@ -174,15 +174,20 @@ export const where = () => screen.getByTestId("where").textContent;
 
 /**
  * Renders the equipment page in the shell of the app (announcer, layers in the address); `url` is the address it
- * starts at, or the entries of the history (the last one is the current one) when a test goes back.
+ * starts at, or the entries of the history (the last one is the current one) when a test goes back. `extra` stands in
+ * the router too, for the parts of the app a test needs (the focus handling of the routes).
  */
-export function showEquipment(url: string | readonly string[]): ReturnType<typeof render> {
+export function showEquipment(
+  url: string | readonly string[],
+  extra?: ReactNode,
+): ReturnType<typeof render> {
   const entries = typeof url === "string" ? [url] : [...url];
   const page: ReactElement = <EquipmentPage api="http://api" token={async () => "tok"} />;
   return render(
     <AnnouncerProvider>
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
         <Where />
+        {extra}
         <LayerHost>{page}</LayerHost>
       </MemoryRouter>
     </AnnouncerProvider>,

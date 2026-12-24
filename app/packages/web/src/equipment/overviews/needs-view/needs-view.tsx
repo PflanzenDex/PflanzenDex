@@ -29,13 +29,12 @@ function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLE
   const { need } = props;
   const target = need.target;
   if (target.kind === "device")
-    // The needs are a layer: the link to the page of the device replaces the layer's entry, so Back lands on the equipment (SG-NAV-05).
+    // Back from the page of the device leads to "Bedarf" again (SG-NAV-05).
     return (
       <GroupedRow
         bare
         to={deviceAddress(target.id)}
         linkState={pushedState()}
-        replace
         title={need.title}
         meta={need.cause}
       />

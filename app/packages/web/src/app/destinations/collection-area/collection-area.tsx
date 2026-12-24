@@ -9,7 +9,7 @@ import { useManage, usePlantGroup, useSpeciesSort, type SammlungView } from "../
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
 import { useCollectionFollowsCare } from "./wiring/collection-follows-care/collection-follows-care";
 import { ownsHeader, useAreaView } from "./wiring/area-view/area-view";
-import { CollectionModeSkeleton, WaitingBar } from "./collection-area.skeleton";
+import { Waiting } from "./collection-area.waiting";
 import type { FormAddress } from "@/collection";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
@@ -37,7 +37,8 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view, choose, onPlant, onWish, onDevice, onArchive } = useAreaView();
+  const areaView = useAreaView();
+  const { view, choose, onPlant, onReference } = areaView;
   const { sort } = useSpeciesSort();
   const { group } = usePlantGroup();
   const manage = useManage();
@@ -46,7 +47,9 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { form, measureOpen } = plantForm;
   const managing = !onPlant && view === "plants" && manage.open;
   const { fullView, bar, host } = useHostState(view);
-  const own = ownsHeader({ view, onPlant, onWish, onDevice, onArchive, fullView, managing });
+  const own = ownsHeader({ ...areaView, fullView, managing });
+  // The page of the light requirement is a page of the locations: until it is there, their skeleton stands for it.
+  const shape = { view, sort, group, managing: managing || onReference };
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -57,19 +60,13 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
           bare={own}
           body={
             <FormFrame form={form}>
-              <Suspense
-                fallback={
-                  <>
-                    <WaitingBar report={host.onActions} />
-                    <CollectionModeSkeleton shape={{ view, sort, group, managing }} />
-                  </>
-                }
-              >
+              <Suspense fallback={<Waiting report={host.onActions} shape={shape} />}>
                 <ModeBody
                   {...area}
                   view={view}
                   group={group}
                   managing={managing}
+                  onReference={onReference}
                   onCloseManage={() => manage.setOpen(false)}
                   onOpenManage={() => manage.setOpen(true)}
                   host={host}

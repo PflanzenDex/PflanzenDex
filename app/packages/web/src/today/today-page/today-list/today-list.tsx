@@ -20,8 +20,8 @@ const t = texts(table);
 const plural = plurals(table);
 
 /**
- * Rows per page of the further tasks below the tiles and in the layer `?sheet=tasks` (starting values, assumption;
- * US-QS-18): three on a phone, so Heute still fits 360×640 px; six from 768 px.
+ * Rows per page of the further tasks below the tiles (starting values, assumption; US-QS-18): three on a phone, so Heute
+ * still fits 360×640 px; six from 768 px.
  */
 const PAGE_SIZE = { phone: 3, md: 6 } as const;
 /** "Ein weiterer Behandlungstermin …" for one, "{count} weitere …" otherwise, the count with a no-break space (US-QS-32). */
@@ -55,8 +55,8 @@ function Content(props: { list: TodayList; onOpen: (d: TodayDestination) => void
   );
 }
 
-/** The further tasks of the day, treatments excluded: one list, in the page below the tiles or in the layer. */
-export function FurtherTasks(props: { list: TodayList }) {
+/** The further tasks of the day, treatments excluded: one list, in the page below the tiles. */
+function FurtherTasks(props: { list: TodayList }) {
   const pageSize = useIsMd() ? PAGE_SIZE.md : PAGE_SIZE.phone;
   const rest = props.list.items.slice(1).filter((item) => !isTreatment(item));
   return (

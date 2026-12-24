@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { MemoryRouter } from "react-router";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -15,14 +15,16 @@ Element.prototype.setPointerCapture ??= () => undefined;
 Element.prototype.releasePointerCapture ??= () => undefined;
 
 /**
- * The wishes are a layer of the equipment (US-QS-22), so the page renders in a router that opens it. A result is said to
- * the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
+ * The wishes are a page of the equipment (US-QS-22, SG-NAV-04), so the equipment renders in a router on its address. A
+ * result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
  */
-const view = (url = "/?sheet=wishes") =>
+const view = (url = "/collection/equipment-wishes") =>
   render(
     <AnnouncerProvider>
       <MemoryRouter initialEntries={[url]}>
-        <EquipmentPage api="http://api" token={token} />
+        <main id="inhalt">
+          <EquipmentPage api="http://api" token={token} />
+        </main>
       </MemoryRouter>
     </AnnouncerProvider>,
   );
@@ -46,6 +48,7 @@ const wish = (extra: Record<string, unknown> = {}) => ({
 function fakeServer(
   wishes: { open: unknown[]; bought: unknown[]; discarded: unknown[] },
   buyAnswer?: () => Promise<Response>,
+  discardAnswer?: () => Promise<Response>,
 ) {
   const bought = () =>
     response(200, {
@@ -58,6 +61,9 @@ function fakeServer(
     "POST /equipment": () =>
       response(201, { equipment: { id: "e1", name: "Zeitschaltuhr", type: "Timer" } }),
     "POST /equipment/wishes/w1/buy": buyAnswer ?? bought,
+    "POST /equipment/wishes/w1/discard":
+      discardAnswer ??
+      (() => response(200, { changed: true, wish: wish({ status: "discarded" }) })),
     "POST /equipment/wishes": () => response(201, { wish: wish() }),
     "GET /equipment/wishes": () => response(200, wishes),
     "GET /equipment/zones": () => response(200, { zones: [], unassigned: [] }),
@@ -90,24 +96,56 @@ const clockAt = (instant: string) => {
 };
 
 describe("US-EQU-08 equipment wishes in the equipment page", () => {
-  it("US-EQU-08 shows open wishes with unknown price as unknown and counts them apart from plants", async () => {
+  /** Opens the sheet of the open wish "Growlight X" from its row. */
+  const openSheet = async () => {
+    const row = await screen.findByRole("button", { name: /^Growlight X/ });
+    await userEvent.setup().click(row);
+    return screen.findByRole("dialog", { name: "Growlight X" });
+  };
+
+  it("US-EQU-08 · issue 1943 · P-08 an unknown price and product id are left out of the row, and the sheet says 'unbekannt'", async () => {
     fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
     view();
     const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
-    expect(plain(list.textContent)).toContain("Produkt-ID unbekannt");
-    expect(plain(list.textContent)).toContain("Preis unbekannt");
+    const row = plain(within(list).getByRole("row").textContent);
+    expect(row).toContain("Lampe");
+    expect(row).not.toMatch(/unbekannt|Produkt-ID|Preis/);
+    expectWholeParts(await openSheet(), ["Lampe ·", "Produkt-ID unbekannt ·", "Preis unbekannt"]);
   });
 
-  it("US-QS-15 SG-TYPE-05 at 360 px the type, the product id and the price of a wish are one part each (issue 2675)", async () => {
+  it("US-QS-15 SG-TYPE-05 · issue 1943 at 360 px an open row is type and price, one part each, and the sheet has all facts (issue 2675)", async () => {
     setViewportWidth(360);
-    fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
+    fakeServer({ open: [wish({ priceEur: 79 })], bought: [], discarded: [] });
     view();
     const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
-    expectWholeParts(within(list).getByRole("row"), [
-      "Lampe ·",
-      "Produkt-ID unbekannt ·",
-      "Preis unbekannt",
+    expectWholeParts(within(list).getByRole("row"), ["Lampe ·", "79,00 €"]);
+    expectWholeParts(await openSheet(), ["Lampe ·", "Produkt-ID GL-1 ·", "Preis 79,00 €"]);
+  });
+
+  it("US-EQU-08 · issue 1943 · P-10 a bought or discarded row opens no sheet, so it names a known product id and nothing for an unknown one", async () => {
+    const unknown = { priceEur: null, productId: null };
+    fakeServer({
+      open: [],
+      bought: [wish({ id: "w2", name: "Heizmatte", status: "bought", ...unknown })],
+      discarded: [
+        wish({ id: "w3", name: "Ventilator", status: "discarded" }),
+        wish({ id: "w4", name: "Thermometer", status: "discarded", ...unknown }),
+      ],
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Gekauft \(1\)/ }));
+    const bought = screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" });
+    expect(plain(within(bought).getByRole("row").textContent)).toBe("Heizmatte Lampe");
+    await user.click(screen.getByRole("button", { name: /Verworfen \(2\)/ }));
+    const rows = within(
+      screen.getByRole("grid", { name: "Verworfene Geräte-Wünsche" }),
+    ).getAllByRole("row");
+    expect(rows.map((r) => plain(r.textContent))).toEqual([
+      "Ventilator Lampe · 49,90 € · Produkt-ID GL-1",
+      "Thermometer Lampe",
     ]);
+    for (const r of rows) expect(within(r).queryByRole("button")).toBeNull();
   });
 
   it("US-EQU-08 'Gekauft' opens the equipment form with name, product id, type and price filled in", async () => {
@@ -218,8 +256,12 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     expect(
       screen.getByRole("button", { name: "Gekauft: Growlight X" }).className.split(/\s+/),
     ).toContain("bg-accent");
-    const discard = screen.getByRole("button", { name: "Verwerfen: Growlight X" }).className;
-    expect(discard.split(/\s+/)).toContain("text-primary");
+    // "Verwerfen" sits in the sheet of the row (issue 1943): a plain destructive action, no surface of its own.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^Growlight X/ }));
+    const discard = (await screen.findByRole("button", { name: "Verwerfen: Growlight X" }))
+      .className;
+    expect(discard.split(/\s+/)).toContain("text-destructive");
     expect(discard.split(/\s+/).some((c) => /^bg-/.test(c))).toBe(false);
   });
 
@@ -241,7 +283,11 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     await user.click(await screen.findByRole("button", { name: /Gekauft \(0\)/ }));
     expect(screen.getByText("Noch kein Geräte-Wunsch gekauft.")).toBeTruthy();
     expect(screen.queryByText("Kein offener Geräte-Wunsch.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" })).toBeTruthy();
+    // Without an open wish the bar has no "+" and the other groups no button of their own: the empty state of "Offen" is the
+    // one way there (SG-LIST-02).
+    expect(screen.queryByRole("button", { name: "Geräte-Wunsch erfassen" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Offen \(0\)/ }));
+    expect(screen.getAllByRole("button", { name: "Geräte-Wunsch erfassen" })).toHaveLength(1);
   });
 
   it("US-QS-32 · US-EQU-08 · issue 1942 the count of the wishes stands in the segments only", async () => {
@@ -261,8 +307,9 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     const fetchFn = fakeServer({ open: [], bought: [], discarded: [] });
     view();
     const user = userEvent.setup();
-    // The form is a layer of its own (issue 1154): the button in the wishes opens it.
-    await user.click(await screen.findByRole("button", { name: "Geräte-Wunsch erfassen" }));
+    // The form is a layer of its own (issue 1154): the button in the wishes opens it. The page loads first.
+    await screen.findByText("Kein offener Geräte-Wunsch.");
+    await user.click(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" }));
     const form = await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" });
     await user.selectOptions(within(form).getByLabelText("Art"), "Timer");
     await user.click(within(form).getByRole("button", { name: "Wunsch sichern" }));
@@ -286,7 +333,8 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     fakeServer({ open: [], bought: [], discarded: [] });
     view();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Geräte-Wunsch erfassen" }));
+    await screen.findByText("Kein offener Geräte-Wunsch.");
+    await user.click(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" }));
     const form = await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" });
     for (const label of ["Art", "Name", "Produkt-ID (optional)", "Preis (optional)"])
       expect(within(form).getByLabelText(label)).toBeTruthy();
@@ -342,13 +390,12 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     vi.restoreAllMocks();
   });
 
-  it("US-EQU-08 · issue 1154 the layer does not repeat its title as a visible heading", async () => {
+  it("US-EQU-08 · issue 1154 · SG-BASE-01 the page names itself once, as its one main heading", async () => {
     fakeServer({ open: [wish()], bought: [], discarded: [] });
     view();
     await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
-    // The layer's own title is the visible one; the section heading is for screen readers only.
-    const heading = document.getElementById("equipment-wishes-title") as HTMLElement;
-    expect(heading.className).toContain("sr-only");
+    expect(screen.getAllByRole("heading", { name: "Geräte-Wünsche" })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Geräte-Wünsche" })).toBeTruthy();
   });
 
   it("US-EQU-08 the buy write sends the local date of the keeper as `on`, not the UTC date", async () => {
@@ -376,6 +423,38 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     expect(JSON.parse(String(buy?.[1]?.body))).toEqual({ on: "2026-12-21" });
   });
 
+  it("US-EQU-08 · US-QS-15 after the save of a bought wish the focus is not on the body", async () => {
+    const open = wish({ equipmentType: "Timer", name: "Zeitschaltuhr", productId: null });
+    const wishes = { open: [open] as unknown[], bought: [] as unknown[], discarded: [] };
+    // In the browser the buy answer takes a network round trip, so the closed form has given the focus back to "Gekauft"
+    // before the row leaves; the answer is held back until the form is gone.
+    const answer = new AbortController();
+    const formGone = new Promise((done) => answer.signal.addEventListener("abort", done));
+    fakeServer(wishes, async () => {
+      await formGone;
+      wishes.open = [];
+      wishes.bought = [{ ...open, status: "bought", boughtAt: "2026-12-21" }];
+      return response(200, { changed: true, wish: wishes.bought[0], prefill: {}, hint: {} });
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Gekauft: Zeitschaltuhr" }));
+    await screen.findByRole("region", { name: "Gerät erfassen" });
+    await user.click(screen.getByRole("button", { name: "Gerät sichern" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Gerät erfassen" })).toBeNull(),
+    );
+    answer.abort();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Gekauft: Zeitschaltuhr" })).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { level: 1, name: "Geräte-Wünsche" }),
+      ),
+    );
+  });
+
   it("US-EQU-08 a bought wish shows 'gekauft <Datum>' in its meta line, relative within 7 days (SG-FMT-01)", async () => {
     clockAt("2026-12-20T10:00:00Z");
     fakeServer({
@@ -395,9 +474,9 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     );
     const text = (name: string) =>
       plain(rows.find((r) => r.textContent?.includes(name))?.textContent ?? "");
-    expect(text("Heizmatte")).toContain("Preis 49,90 € · gekauft heute");
-    expect(text("Ventilator")).toContain("Preis 49,90 € · gekauft vor 3 Tagen");
-    expect(text("Thermometer")).toContain("Preis 49,90 € · gekauft am 03.10.2026");
+    expect(text("Heizmatte")).toContain("49,90 € · gekauft heute · Produkt-ID GL-1");
+    expect(text("Ventilator")).toContain("49,90 € · gekauft vor 3 Tagen · Produkt-ID GL-1");
+    expect(text("Thermometer")).toContain("49,90 € · gekauft am 03.10.2026 · Produkt-ID GL-1");
   });
 
   it("US-EQU-08 a bought wish without a stored date shows no date and no placeholder (P-08)", async () => {
@@ -412,7 +491,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     const row = within(screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" })).getByRole(
       "row",
     );
-    expect(plain(row.textContent)).toBe("HeizmatteLampe · Produkt-ID GL-1 · Preis 49,90 €");
+    expect(plain(row.textContent)).toBe("Heizmatte Lampe · 49,90 € · Produkt-ID GL-1");
   });
 
   it("US-EQU-08 open and discarded rows show no purchase date", async () => {
@@ -444,9 +523,146 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     const list = screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" });
     expectWholeParts(within(list).getByRole("row"), [
       "Lampe ·",
-      "Produkt-ID GL-1 ·",
-      "Preis 49,90 € ·",
-      "gekauft am 03.10.2026",
+      "49,90 € ·",
+      "gekauft am 03.10.2026 ·",
+      "Produkt-ID GL-1",
     ]);
+  });
+});
+
+describe("US-QS-32 · SG-HEAD-05 · SG-LIST-02 the add action of the page 'Geräte-Wünsche'", () => {
+  const added = () => screen.queryAllByRole("button", { name: "Geräte-Wunsch erfassen" });
+
+  it("US-QS-32 · SG-HEAD-05 with an open wish the '+' of the bar is the one add action, and it opens the form above the page", async () => {
+    fakeServer({ open: [wish()], bought: [], discarded: [] });
+    view();
+    const user = userEvent.setup();
+    await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    expect(added()).toHaveLength(1);
+    // The "+" is an icon button with the name of what it creates, never a labelled button in the content.
+    expect(added()[0]?.textContent).toBe("");
+    expect(added()[0]?.getAttribute("aria-haspopup")).toBe("dialog");
+    await user.click(added()[0] as HTMLElement);
+    expect(await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" })).toBeTruthy();
+    // The page stays below the sheet, which hides it from the accessibility tree while it is open.
+    const heading = screen.getByRole("heading", { level: 1, name: "Geräte-Wünsche", hidden: true });
+    expect(heading).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-LIST-02 without an open wish the empty state holds the one add action, no '+'", async () => {
+    fakeServer({ open: [], bought: [wish({ status: "bought" })], discarded: [] });
+    view();
+    await screen.findByText("Kein offener Geräte-Wunsch.");
+    expect(added()).toHaveLength(1);
+    expect(added()[0]?.textContent).toBe("Geräte-Wunsch erfassen");
+  });
+});
+
+describe("US-EQU-08 · issue 1943 a device wish is a flat row with one tinted action", () => {
+  const two = () => ({
+    open: [wish(), wish({ id: "w2", name: "Heizmatte" })],
+    bought: [],
+    discarded: [],
+  });
+  const UNDO = "Rückgängig: Growlight X";
+  const classes = (el: Element) => el.className.split(/\s+/);
+  const posts = (fetchFn: ReturnType<typeof fakeServer>) =>
+    fetchFn.mock.calls
+      .filter(([, init]) => init?.method === "POST")
+      .map(([url]) => new URL(String(url)).pathname);
+  const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  /** A user whose waits follow the fake clock, so the undo window can be run through. */
+  const timed = () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  };
+  /** Opens the row of "Growlight X" and presses "Verwerfen" in its sheet. */
+  const discard = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole("button", { name: /^Growlight X/ }));
+    await user.click(await screen.findByRole("button", { name: "Verwerfen: Growlight X" }));
+  };
+
+  it("US-EQU-08 · issue 1943 · SG-BTN-02 · SG-COPY-02 each open row has 'Gekauft' as its one tinted action and no 'Verwerfen'", async () => {
+    fakeServer(two());
+    view();
+    const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    const buy = within(list).getAllByRole("button", { name: /^Gekauft: / });
+    expect(buy.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Gekauft: Growlight X",
+      "Gekauft: Heizmatte",
+    ]);
+    for (const b of buy) {
+      expect(b.textContent).toBe("Gekauft");
+      expect(classes(b)).toContain("bg-accent");
+    }
+    expect(within(list).queryByRole("button", { name: /^Verwerfen/ })).toBeNull();
+    // The press on the row and its one action; no filled button in the list.
+    for (const row of within(list).getAllByRole("row"))
+      expect(within(row).getAllByRole("button")).toHaveLength(2);
+    const filled = within(list)
+      .getAllByRole("button")
+      .filter((b) => classes(b).includes("bg-primary"));
+    expect(filled).toEqual([]);
+  });
+
+  it("US-EQU-08 · issue 1943 the row opens a sheet with what the wish says and a plain 'Verwerfen'", async () => {
+    fakeServer(two());
+    view();
+    const user = userEvent.setup();
+    const row = await screen.findByRole("button", { name: /^Growlight X/ });
+    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
+    await user.click(row);
+    const sheet = await screen.findByRole("dialog", { name: "Growlight X" });
+    expect(plain(sheet.textContent)).toContain("Produkt-ID GL-1");
+    const button = within(sheet).getByRole("button", { name: "Verwerfen: Growlight X" });
+    expect(button.textContent).toBe("Verwerfen");
+  });
+
+  it("US-EQU-08 · issue 1943 · SG-FEED-03 'Verwerfen' asks nothing, the row says 'Verworfen · Rückgängig' and the discard is sent after 8 s", async () => {
+    const user = timed();
+    const fetchFn = fakeServer(two());
+    view();
+    await discard(user);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    const undo = await screen.findByRole("button", { name: UNDO });
+    await waitFor(() => expect(document.activeElement).toBe(undo));
+    expect(screen.getByText("Verworfen")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gekauft: Growlight X" })).toBeNull();
+    // The count follows at once.
+    expect(screen.getByRole("button", { name: /Offen \(1\)/ })).toBeTruthy();
+    await advance(7_000);
+    expect(posts(fetchFn)).toEqual([]);
+    await advance(1_500);
+    await waitFor(() => expect(posts(fetchFn)).toEqual(["/equipment/wishes/w1/discard"]));
+    await waitFor(() => expect(screen.queryByText("Verworfen")).toBeNull());
+    expect(screen.queryByRole("button", { name: /^Growlight X/ })).toBeNull();
+  });
+
+  it("US-EQU-08 · issue 1943 · SG-FEED-03 'Rückgängig' brings the wish back with no request and the focus on its row", async () => {
+    const user = timed();
+    const fetchFn = fakeServer(two());
+    view();
+    await discard(user);
+    await user.click(await screen.findByRole("button", { name: UNDO }));
+    const row = await screen.findByRole("button", { name: /^Growlight X/ });
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    expect(screen.getByRole("button", { name: /Offen \(2\)/ })).toBeTruthy();
+    await advance(10_000);
+    expect(posts(fetchFn)).toEqual([]);
+  });
+
+  it("US-EQU-08 · issue 1943 · P-10 a refused discard brings the row back and shows the refusal", async () => {
+    const user = timed();
+    fakeServer(two(), undefined, () =>
+      response(409, { error: { code: "wish.not_open", text: "x" } }),
+    );
+    view();
+    await discard(user);
+    await screen.findByRole("button", { name: UNDO });
+    await advance(8_500);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Dieser Wunsch ist verworfen und nicht mehr offen.");
+    expect(await screen.findByRole("button", { name: "Gekauft: Growlight X" })).toBeTruthy();
   });
 });

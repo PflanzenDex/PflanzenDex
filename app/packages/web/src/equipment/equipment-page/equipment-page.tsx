@@ -7,7 +7,12 @@ import {
   type Host,
   type Opener,
 } from "./equipment-screen/equipment-body/equipment-body";
-import { DevicesHeader } from "./equipment-screen/devices-page/devices-page";
+import { PageTitleBar } from "./equipment-screen/devices-page/devices-page";
+import {
+  PART_TITLES,
+  useEquipmentPart,
+  type EquipmentPart,
+} from "./equipment-screen/part-page/part-page";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
 import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { useCountedAdd } from "@/shared/patterns/navigation/page-header/add-action/add-action";
@@ -23,25 +28,35 @@ const t = texts(table);
 const KEY = ["equipment", "list"] as const;
 type Token = () => Promise<string | undefined>;
 
-/** What the address names: the equipment itself, the page of the list (`/collection/devices`) or the page of one device. */
+/** What the address names: the equipment itself, a page of one of its topics, of its list or of one device. */
 function useShownPage() {
   const device = useDevicePageId();
   const list = useDevicesPage();
-  if (device !== null) return { device, kind: "device" as const, loading: t("device.loading") };
-  return { device, kind: list ? ("list" as const) : undefined, loading: t("page.loading") };
+  const part = useEquipmentPart();
+  if (device !== null)
+    return { device, part: null, kind: "device" as const, loading: t("device.loading") };
+  if (part !== null) return { device, part, kind: "part" as const, loading: t("page.loading") };
+  return { device, part, kind: list ? ("list" as const) : undefined, loading: t("page.loading") };
 }
 
 /**
- * The "+" of the bar, "Gerät erfassen" (SG-HEAD-05): the one add action of the screen and of the page of the list, inactive
- * until the list is there, none without a device (the empty state has its own) and none on the page of a device. The screen
- * gives it to its host; the page of the list has a bar of its own and takes it. It opens the form blank.
+ * The "+" of the bar (SG-HEAD-05): the one add action of a view. The screen and the page of the list add a device ("Gerät
+ * erfassen"), the page of the wishes a wish; the other pages have none. It is inactive until the list is there and none
+ * without an entry, whose empty state has its own action (SG-LIST-02). The screen gives it to its host; a page has a bar of
+ * its own and takes it. It opens the form blank.
  */
-function useNewDevice(host: Host | undefined, kind: "device" | "list" | undefined) {
+function useBarAdd(
+  host: Host | undefined,
+  kind: "device" | "list" | "part" | undefined,
+  part: EquipmentPart | null,
+) {
   const opener = useRef<Opener>(null);
+  const wishes = part === "equipmentWishes";
+  const without = kind === "device" || (kind === "part" && !wishes);
   const add = useCountedAdd({
-    report: kind === "list" ? undefined : host?.onActions,
-    label: t("items.none.action"),
-    onAdd: kind === "device" ? undefined : (from) => opener.current?.open(from),
+    report: kind === "list" || kind === "part" ? undefined : host?.onActions,
+    label: t(wishes ? "wishes.create" : "items.none.action"),
+    onAdd: without ? undefined : (from) => opener.current?.open(from),
     opensDialog: true,
   });
   return { ...add, opener };
@@ -62,15 +77,41 @@ function Title(props: { hosted: boolean; actions: PageActions | undefined }) {
   );
 }
 
+/** What stands above the load state: the header of a page, or the title and the help of the screen (SG-STATE-02). */
+function Head(props: {
+  kind: "device" | "list" | "part" | undefined;
+  part: EquipmentPart | null;
+  hosted: boolean;
+  actions: PageActions | undefined;
+}) {
+  const { kind, part, actions } = props;
+  if (kind === "device") return null;
+  if (kind !== undefined)
+    return (
+      <PageTitleBar
+        headingId="equipment-title"
+        title={t(part === null ? "page.title" : PART_TITLES[part])}
+        actions={actions}
+      />
+    );
+  return (
+    <>
+      <Title hosted={props.hosted} actions={actions} />
+      <p className="text-sm text-muted-foreground">{t("page.help")}</p>
+    </>
+  );
+}
+
 /**
  * Equipment (US-EQU-01): the list of what the keeper owns and the form to record more. It works without any
- * recommendation (FR-EQU-01) and is private to the account (P-05). The destination "Sammlung" shows it below its title; the page
- * of the list and the page of a device (`/collection/device/<id>`) replace it there, with a header of their own and the free
- * height of the destination. The header of the list page stands above its load state (SG-STATE-02).
+ * recommendation (FR-EQU-01) and is private to the account (P-05). The destination "Sammlung" shows it below its title; the
+ * page of the list, the page of a device (`/collection/device/<id>`) and the pages of its topics (`/collection/costs` and so
+ * on) replace it there, with a header of their own and the free height of the destination. The header of the list page and of
+ * a topic page stands above its load state (SG-STATE-02).
  */
 export function EquipmentPage(props: { api: string; token: Token; host?: Host }) {
   const { api, token, host } = props;
-  const { device, kind, loading } = useShownPage();
+  const { device, part, kind, loading } = useShownPage();
   const reload = useInvalidate(KEY);
   const social = useFeature("social");
   const recommendations = useFeature("recommendations");
@@ -79,7 +120,7 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
     [api, social, recommendations],
   );
   const page = kind !== undefined;
-  const add = useNewDevice(host, kind);
+  const add = useBarAdd(host, kind, part);
   return (
     <div
       className={
@@ -95,11 +136,7 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
         className={page ? "flex min-h-0 min-w-0 flex-1 flex-col" : "min-w-0"}
       >
         <Stack fill={page}>
-          {kind === "list" ? (
-            <DevicesHeader headingId="equipment-title" actions={add.actions} />
-          ) : null}
-          {page ? null : <Title hosted={host !== undefined} actions={add.actions} />}
-          {page ? null : <p className="text-sm text-muted-foreground">{t("page.help")}</p>}
+          <Head kind={kind} part={part} hosted={host !== undefined} actions={add.actions} />
           <LoadFrame
             queryKey={KEY}
             token={token}
@@ -107,6 +144,7 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
             loadingText={loading}
             loadingFallback={<EquipmentPageSkeleton label={loading} page={kind} />}
             {...(kind === "device" ? { heading: t("device.title") } : {})}
+            {...(kind === "part" ? { skeletonAtOnce: true } : {})}
             onFailed={add.setFailed}
           >
             {(data: EquipmentData) => (
@@ -117,6 +155,7 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
                 onWritten={reload}
                 host={host}
                 device={device}
+                part={part}
                 opener={add.opener}
                 onCount={add.setCount}
               />

@@ -45,6 +45,7 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx": [
     COLLECTION,
   ],
+  "equipment/overviews/wishes-view/wish-row/wish-row.tsx": [COLLECTION],
   "pokedex/pokedex-browse/browse-layers/browse-layers.tsx": [COLLECTION],
   "pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx": [COLLECTION],
   "pokedex/pokedex-page/pokedex-page.tsx": [COLLECTION],
@@ -55,7 +56,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "social/pages/friends-page/friend-layers/layer/layer.tsx": [
     "social/pages/friends-page/friends-page.tsx",
   ],
-  "today/today-page/today-page.tsx": [TODAY],
   "swap/pages/exchange/exchange.tsx": ["swap/pages/exchange/exchange.tsx"],
   "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx": [COLLECTION],
 };

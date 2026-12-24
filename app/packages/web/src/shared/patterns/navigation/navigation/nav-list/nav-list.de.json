@@ -28,5 +28,11 @@
   "title.wish": "Wunsch",
   "title.device": "Gerät",
   "title.devices": "Geräte",
+  "title.costs": "Kosten",
+  "title.needs": "Bedarf",
+  "title.lamps": "Lampen und Zonen",
+  "title.sensors": "Sensoren",
+  "title.equipmentWishes": "Geräte-Wünsche",
+  "title.lightReference": "Lichtbedarf und Einstufung",
   "title.species": "Artprofil"
 }

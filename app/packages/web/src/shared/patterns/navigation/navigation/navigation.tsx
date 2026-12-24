@@ -7,7 +7,8 @@ import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE, COLLECTION_DEVICES_PATH } from "./device-address";
 import { COLLECTION_PROFILE_BASE, PROFILE_BASE } from "./species-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
-import { COLLECTION_PLANT_BASE } from "./plant-address";
+import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS, PHASES_ADDRESS } from "./plant-address";
+import { READ_PAGE_TITLES } from "./read-address";
 import { todaySectionOf } from "./today-sections";
 import table from "./nav-list/nav-list.de.json";
 
@@ -41,8 +42,14 @@ export {
   deviceIdOfPath,
   legacyDeviceAddress,
 } from "./device-address";
+export { READ_PAGE_PATHS, legacyReadAddress, readPageOf, type ReadPage } from "./read-address";
+export { readPageTitle } from "./read-address";
 export {
   COLLECTION_PLANT_BASE,
+  GROUP_PARAM,
+  MANAGE_ADDRESS,
+  MANAGE_PARAM,
+  PHASES_ADDRESS,
   PLANTS_MODE_ADDRESS,
   PLANT_LOCATION_TAB,
   PLANT_SUBPAGE_PARAM,
@@ -145,13 +152,6 @@ export const LEGACY_SETTINGS_PATH = "/settings";
 export const LEGACY_CARE_PHASES_PATH = "/care-phases";
 export const LEGACY_CARE_PROFILE_PATH = "/care-profile";
 export const LEGACY_LIGHT_PATH = "/light";
-/** The query parameters below the plants of the Sammlung: the grouping and the open management of the locations. */
-export const GROUP_PARAM = "group";
-export const MANAGE_PARAM = "manage";
-/** The plants grouped by care phase, with "Umstellen" (US-PHA-01, US-PHA-03). */
-export const PHASES_ADDRESS = `${PATHS.collection}?view=plants&${GROUP_PARAM}=phase`;
-/** The management of locations and light zones, opened in the plants of the Sammlung (US-LIC). */
-export const MANAGE_ADDRESS = `${PATHS.collection}?view=plants&${MANAGE_PARAM}=locations`;
 /** The address a link inside the app opens for a view: the three merged views lead to their place in the Sammlung. */
 export const viewAddress = (v: LinkTarget): string =>
   v === "species"
@@ -173,6 +173,7 @@ const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
   [MILESTONES_PATH]: "title.milestones",
   [COLLECTION_DEVICES_PATH]: "title.devices",
   [MATCH_HELP_PATH]: "title.matchHelp",
+  ...READ_PAGE_TITLES,
 };
 /**
  * The page title of the address (US-QS-09, WCAG 2.4.2): the name of the navigation entry, so title, entry and heading

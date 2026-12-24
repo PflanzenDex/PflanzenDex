@@ -8,6 +8,8 @@ import {
   deviceIdOfPath,
   isCardPath,
   plantIdOfPath,
+  readPageOf,
+  type ReadPage,
   wishIdOfPath,
 } from "../navigation/navigation";
 
@@ -43,6 +45,11 @@ export function useDevicePageId(): string | null {
 /** Whether the address names the page of the list "Geräte" (`/collection/devices`, US-QS-32, SG-NAV-04). */
 export function useDevicesPage(): boolean {
   return matchPath(COLLECTION_DEVICES_PATH, useLocation().pathname) !== null;
+}
+
+/** The read topic whose page the address names (`/collection/costs`, …), or `null` (US-QS-32, SG-NAV-04). */
+export function useReadPage(): ReadPage | null {
+  return readPageOf(useLocation().pathname);
 }
 
 /**

@@ -13,13 +13,14 @@ const PARTS = [0, 1, 2, 3, 4, 5];
  * the cold load does not shift: the grouped list of the six one-line parts. A row is built as the loaded row is: 12 px above and below a line of text, which
  * the line of the skeleton takes at every text size, and the 2 px under the name that the loaded row keeps for the hidden copy of
  * its value. The first row says "Lädt …" after 1 s (`SkeletonLine`). The line of help above it is not drawn: the page shows it
- * while it loads. For the page of a device (`page="device"`) it is a title line and a short group of facts (US-EQU-01), for
+ * while it loads. For the page of a device (`page="device"`) and of a topic (`page="part"`) it is a title line and a short
+ * group of rows (US-EQU-01), for
  * the page of the list (`page="list"`) the line of the list's heading or filter and object rows: its header stands above the
  * skeleton.
  */
 export function EquipmentPageSkeleton(props: {
   label: string;
-  page?: "device" | "list" | undefined;
+  page?: "device" | "list" | "part" | undefined;
 }) {
   const { label, page } = props;
   if (page === "list")
@@ -31,7 +32,7 @@ export function EquipmentPageSkeleton(props: {
         </Stack>
       </SkeletonGroup>
     );
-  if (page === "device")
+  if (page === "device" || page === "part")
     return (
       <SkeletonGroup label={label} className="min-w-0">
         <Stack>

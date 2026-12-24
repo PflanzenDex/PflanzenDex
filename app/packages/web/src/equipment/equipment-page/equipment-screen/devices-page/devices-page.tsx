@@ -126,15 +126,20 @@ function Records(props: {
 }
 
 /**
- * The bar of the page "Geräte": the way back, the title and the "+" (SG-HEAD-04, SG-HEAD-05). The screen draws it above the
- * load state, so nothing in it moves while the list loads or after a failed load (SG-STATE-02).
+ * The bar of a page of the equipment (the list "Geräte" and the pages of its topics): the way back to the Sammlung, the title
+ * and the "+" (SG-HEAD-04, SG-HEAD-05). The screen draws it above the load state, so nothing in it moves while the page loads
+ * or after a failed load (SG-STATE-02).
  */
-export function DevicesHeader(props: { headingId: string; actions: PageActions | undefined }) {
+export function PageTitleBar(props: {
+  headingId: string;
+  title: string;
+  actions: PageActions | undefined;
+}) {
   const back = useDevicesBack();
   return (
     <PageHeader
       headingId={props.headingId}
-      title={t("page.title")}
+      title={props.title}
       back={back}
       {...(props.actions ? { actions: props.actions } : {})}
     />

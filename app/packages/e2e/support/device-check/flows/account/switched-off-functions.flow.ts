@@ -53,7 +53,7 @@ async function prepare(ctx: FlowContext, code: string): Promise<string | null> {
     ),
   );
   const url = plantPageOf(page);
-  await page.goto(`${base}/collection?view=equipment&sheet=wishes`);
+  await page.goto(`${base}/collection/equipment-wishes`);
   await settle(page);
   const wished = await makeWish(page, code);
   check(

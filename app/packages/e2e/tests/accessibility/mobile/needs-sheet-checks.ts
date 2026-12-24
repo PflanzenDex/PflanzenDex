@@ -2,13 +2,13 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "../../../support/fixtures";
 import { NEEDS, RECOMMENDATIONS } from "./needs-sheet-fixtures";
 
-// The checks of the "Bedarf" sheet at 200 % text (US-QS-32, issues 2272, 2280 and 2535), used by needs-sheet.spec.ts. The needs
+// The checks of the "Bedarf" page at 200 % text (US-QS-32, issues 2272, 2280 and 2535), used by needs-sheet.spec.ts. The needs
 // come from a fixture of the route `/equipment/needs`: the layout depends on the needs and their texts only, so it is the same
 // on every run. Every other read and every write goes to the real API.
 
 const API = `http://localhost:${process.env["E2E_API_PORT"] ?? "3000"}`;
 const WEB = `http://localhost:${process.env["E2E_WEB_PORT"] ?? "5173"}`;
-export const SHEET = "/collection?view=equipment&sheet=needs";
+export const NEEDS_PAGE = "/collection/needs";
 
 /** 200 % text, set before the page loads (`addInitScript`), as the browser's own text size is: the first layout already uses it. */
 export async function textAt200(page: Page): Promise<void> {
@@ -63,7 +63,7 @@ export async function routeNeeds(page: Page): Promise<void> {
 }
 
 /**
- * The gap the layer puts between the list of the needs and the recommendations below it: the section gap of `PageSections`
+ * The gap the page puts between the list of the needs and the recommendations below it: the section gap of `PageSections`
  * (1.5 rem, SG-SHAPE-07), 48 px at 200 % text (issue 2280). A list is as tall as its rows, so more blank space than that is
  * list height the rows do not use.
  */
@@ -73,8 +73,8 @@ const SECTION_GAP_REM = 1.5;
 const rowsOf = (page: Page) => page.getByRole("grid", { name: "Was fehlt" }).locator("li");
 
 /**
- * The list of the needs at the current window (a sheet below 768 px, a centred dialog from it): the list is the plain content of its
- * layer, which scrolls (owner decision 2026-11-23, issue 2418), so there is no pager at all. Every need is a row, and every row is
+ * The list of the needs at the current window: the list is the plain content of its page, which scrolls (owner decision
+ * 2026-11-23, issue 2418), so there is no pager at all. Every need is a row, and every row is
  * at least as high as its content (a row that shrinks cuts its text, issue 2272). The recommendations start below the last row
  * and at most one gap below it, so no blank band lies between them (issue 2280), and nothing lies on a row or on the heading
  * of the recommendations (issue 2535: a list of no height let its rows run over them).
@@ -85,18 +85,18 @@ export async function expectRowsAndRecommendationsApart(page: Page, size: string
   await expect(entries, `${size}: every need is a row of the one list`).toHaveCount(NEEDS.length);
   await expect(
     page.getByRole("button", { name: /^(Weiter|Zurück)$/ }),
-    `${size}: a list in a layer has no pager`,
+    `${size}: a list of a page has no pager`,
   ).toHaveCount(0);
   await expect(
     page.getByRole("status").filter({ hasText: /^Seite \d+ von \d+$/ }),
-    `${size}: a list in a layer has no page number`,
+    `${size}: a list of a page has no page number`,
   ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Was fehlt" }),
-    `${size}: the sheet has no second heading beside its title (F-0153)`,
+    `${size}: the page has no second heading beside its title (F-0153)`,
   ).toHaveCount(0);
   const count = await rows.count();
-  // The list scrolls inside its layer: its rows may stand above or below the window, so the least bound must not be 0.
+  // The page scrolls: rows may stand above or below the window, so the least bound must not be 0.
   let lastBottom = Number.NEGATIVE_INFINITY;
   for (let i = 0; i < count; i++) {
     const row = rows.nth(i);
