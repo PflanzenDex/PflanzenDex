@@ -1,11 +1,8 @@
 import { useSearchParams } from "react-router";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
 import { useAnnounce } from "@/shared/platform/announcer/context";
-import {
-  GROUP_PARAM,
-  MANAGE_PARAM,
-  SAMMLUNG_VIEW_KEY,
-} from "../shared/patterns/navigation/navigation/sammlung-address";
+import { GROUP_PARAM, MANAGE_PARAM } from "../shared/patterns/navigation/navigation/navigation";
+import { SAMMLUNG_VIEW_KEY } from "../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {

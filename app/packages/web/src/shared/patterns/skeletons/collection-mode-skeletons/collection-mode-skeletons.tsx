@@ -1,11 +1,9 @@
-import { useAccountId, useFeature } from "@/shared/data";
 import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
-import { rememberedRestock } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
 /*
@@ -124,6 +122,12 @@ export function EquipmentOverviewSkeleton({ label, help }: { label: string; help
   );
 }
 
+/**
+ * What the restock card shows while the wishlist loads: whether the function "discover" is on and the lines this device
+ * showed this account the last time (`rememberedRestock`). The caller reads both, for a pattern knows no account (DS-02).
+ */
+type Restock = { discover: boolean; lines: readonly string[] | undefined };
+
 /** One kept line of the restock card: the real text takes its room, unseen, and the bar lies over it (issue 3139). */
 function KeptLine({ text }: { text: string }) {
   return (
@@ -141,9 +145,7 @@ function KeptLine({ text }: { text: string }) {
  * (P-08), and no card where there was none. With nothing kept (or before the account is known) it has two lines, the card of
  * several short zones.
  */
-function NachschubSkeleton() {
-  const discover = useFeature("discover");
-  const lines = rememberedRestock(useAccountId());
+function NachschubSkeleton({ discover, lines }: Restock) {
   if (lines?.length === 0) return null;
   return (
     <div aria-hidden="true" className="rounded-card bg-card p-3 text-card-foreground">
@@ -168,11 +170,11 @@ function NachschubSkeleton() {
  * wish rows with the 56 px thumbnail under its heading with the count. Its height at 360 px is that of the loaded page with
  * two wishes.
  */
-export function WishlistListSkeleton({ label }: { label: string }) {
+export function WishlistListSkeleton({ label, ...restock }: { label: string } & Restock) {
   return (
     <SkeletonGroup label={label} className="min-w-0">
       <Stack>
-        <NachschubSkeleton />
+        <NachschubSkeleton {...restock} />
         <ObjectRowsSkeleton rows={2} heading />
       </Stack>
     </SkeletonGroup>

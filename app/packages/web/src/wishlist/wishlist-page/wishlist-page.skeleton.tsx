@@ -1,8 +1,10 @@
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { useAccountId, useFeature } from "@/shared/data";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { WishlistListSkeleton } from "@/shared/patterns/skeletons/collection-mode-skeletons/collection-mode-skeletons";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { rememberedRestock } from "@/shared/platform/browser/restock-lines/restock-lines";
 
 /**
  * Placeholder with the layout of the wishlist on a phone (DS-52, DS-53, US-QS-32, F-0113), the sections of the loaded page, so
@@ -11,7 +13,9 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
  * actions.
  */
 export function WishlistPageSkeleton({ label, page }: { label: string; page?: boolean }) {
-  if (!page) return <WishlistListSkeleton label={label} />;
+  const discover = useFeature("discover");
+  const lines = rememberedRestock(useAccountId());
+  if (!page) return <WishlistListSkeleton label={label} discover={discover} lines={lines} />;
   return (
     <SkeletonGroup label={label} className="min-w-0">
       <Stack>

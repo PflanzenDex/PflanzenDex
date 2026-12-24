@@ -6,7 +6,9 @@ import {
   PokedexPageSkeleton,
   WishlistListSkeleton,
 } from "@/shared/patterns/skeletons/collection-mode-skeletons/collection-mode-skeletons";
+import { useAccountId, useFeature } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { rememberedRestock } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { useCollectionShape, type CollectionShape } from "../collection-mode";
 import table from "./collection-mode-body.de.json";
@@ -31,10 +33,17 @@ const MODE = {
 } as const;
 const GROUP = { phase: "phase" } as const;
 
+/** The wishlist with the restock card as this device showed it to this account the last time (issue 3139). */
+function WishlistModeSkeleton() {
+  const discover = useFeature("discover");
+  const lines = rememberedRestock(useAccountId());
+  return <WishlistListSkeleton label={t("loading.wishlist")} discover={discover} lines={lines} />;
+}
+
 /** The skeleton of the mode the shape names, with the mode's own layout (DS-52, DS-53, issue 1727). */
 function ModeSkeleton({ shape }: { shape: CollectionShape }) {
   if (shape.managing) return <LightPageSkeleton label={t("loading.light")} />;
-  if (shape.view === MODE.wishlist) return <WishlistListSkeleton label={t("loading.wishlist")} />;
+  if (shape.view === MODE.wishlist) return <WishlistModeSkeleton />;
   if (shape.view === MODE.equipment)
     return <EquipmentOverviewSkeleton label={EQUIPMENT_LOADING} help />;
   if (shape.view === MODE.species) return <PokedexPageSkeleton label={t("loading.species")} />;
