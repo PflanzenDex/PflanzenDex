@@ -236,7 +236,7 @@ describe("US-ENT-04 decisions are saved", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       ERROR_TEXTS["discover.not_suggested"],
     );
-    expect(screen.getByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Ficus lyrata", hidden: true })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
   });
 });
@@ -313,7 +313,7 @@ describe("US-ENT-04 Rückgängig takes the last decision back", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       ERROR_TEXTS["discover.undo_changed"],
     );
-    expect(screen.getByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Ficus lyrata", hidden: true })).toBeTruthy();
     // Only a success ends the result line: after a refusal the keeper can try again within the 8 s.
     expect(screen.queryByRole("button", { name: "Rückgängig" })).not.toBeNull();
     expect(server.undos).toHaveLength(1);

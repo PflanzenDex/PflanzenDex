@@ -43,6 +43,8 @@ export interface StackStore {
   readonly takeBack: () => void;
   readonly pass: () => void;
   readonly forget: (species: string) => void;
+  /** The keeper passed the refusal card; nothing else changes (US-ENT-12). */
+  readonly dismissError: () => void;
 }
 
 function createCell(cards: readonly Suggestion[], first: StackIo) {
@@ -121,5 +123,6 @@ export function createStackStore(cards: readonly Suggestion[], io: StackIo): Sta
     },
     pass: () => cell.set(passed(cell.get())),
     forget: (species) => cell.set(forgotten(cell.get(), species)),
+    dismissError: () => cell.set({ ...cell.get(), error: null }),
   };
 }

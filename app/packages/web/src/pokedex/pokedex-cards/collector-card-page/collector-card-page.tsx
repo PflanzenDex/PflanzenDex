@@ -26,12 +26,11 @@ export function CollectorCardPage(props: {
   const load = useCallback((tk: string) => loadCards(api, tk), [api]);
   const cards = useRequest({ queryKey: COLLECTOR_CARDS_KEY, token, load });
   const card = cards.value?.find((c) => c.species === species);
-  const name = card?.species ?? species;
   return (
     <CardPage
       tab="collection"
       embedded={props.embedded}
-      title={name ? speciesLines(name, card?.germanName ?? null).title : t("gone.title")}
+      title={card ? speciesLines(card.species, card.germanName).title : t("title")}
       status={cards.status}
       errorText={cards.error?.text}
       onRetry={cards.retry}

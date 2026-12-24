@@ -66,7 +66,7 @@ export const UndoOverCard: Story = {
   play: async ({ canvasElement }) => judgeResultOverCard(canvasElement, "no"),
 };
 
-// The undo of a Yes is refused (US-TAU-02, issue 3002, P-10): the error banner stands whole in the window, above the decision row and not behind it.
+// The undo of a Yes is refused (US-TAU-06, US-TAU-02, issue 3238, P-10): the refusal card lies on the next card, as high as it, over a row with "Weiter" alone.
 export const UndoErrorIsVisible: Story = {
   render: () => <FramedDeck undoFails />,
   play: async ({ canvasElement }) => judgeUndoError(canvasElement),

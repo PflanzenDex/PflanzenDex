@@ -18,6 +18,8 @@ export function useStackFocus(view: string | null) {
     // A card that left on its own, or came back after a refused write, takes the focus with it: never leave it on the body.
     if (!wanted.current && !(acted.current && lost)) return;
     wanted.current = false;
+    // A title under a refusal card is inert: the refusal keeps the focus and gives it to this title once it is passed.
+    if (heading.closest("[inert]")) return;
     if (lost || heading.closest("section")?.contains(active)) heading.focus();
   }, [view]);
   return {

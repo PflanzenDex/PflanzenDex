@@ -60,12 +60,11 @@ export function SuggestionCardPage(props: {
     enabled: inHand === undefined,
   });
   const found = inHand ?? read.value?.suggestions.find((s) => s.species === species);
-  const name = found?.species ?? species;
   return (
     <CardPage
       tab="discover"
       embedded={props.embedded}
-      title={name ? speciesLines(name, found?.germanName ?? null).title : t("cardPage.gone.title")}
+      title={found ? speciesLines(found.species, found.germanName).title : t("cardPage.title")}
       status={inHand === undefined ? read.status : "ready"}
       errorText={read.error?.text}
       onRetry={read.retry}
