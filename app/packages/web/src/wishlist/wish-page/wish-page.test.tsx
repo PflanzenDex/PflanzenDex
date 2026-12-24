@@ -325,7 +325,7 @@ describe("US-WUN-04 the stored image of a wish", () => {
     expect(requested(fetchFn)[0]).toBe(THUMB);
     expect(screen.getByText(/Quelle: Anna Beispiel/)).toBeTruthy();
     expect(screen.getByText(/Lizenz: CC BY-SA 4.0/)).toBeTruthy();
-    expect(screen.queryByText("Bild ansehen (öffnet extern)")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Bild ansehen (öffnet extern)" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Bild sichern/ })).toBeNull();
   });
 
@@ -336,7 +336,7 @@ describe("US-WUN-04 the stored image of a wish", () => {
 
   it("an image that is not stored stays a link followed on purpose and offers to store it", async () => {
     const { props } = render({ c: mockCandidate({ image: image(false) }) });
-    expect(screen.getByText("Bild ansehen (öffnet extern)")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Bild ansehen (öffnet extern)" })).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Bild sichern: Geigenfeige (Ficus lyrata)" }),
@@ -372,7 +372,10 @@ describe("US-WUN-04 the stored image of a wish", () => {
       ),
     );
     render({ c: mockCandidate({ image: image(true) }) });
-    expect(await screen.findByText(/gibt es bei Wikimedia Commons nicht/)).toBeTruthy();
+    const error = await screen.findByText(/gibt es bei Wikimedia Commons nicht/);
+    // The error takes the box of the picture, so nothing moves (SG-PHOTO-01).
+    expect(error.className).toContain("aspect-[4/3]");
+    expect(error.className).toContain("w-32");
   });
 
   it("NFR-12 the page asks the API for the 256 px thumbnail of its stored image, not the full copy", async () => {
@@ -501,12 +504,22 @@ describe("US-WUN-06 a stored picture opens large from the page", () => {
     expect(requested(fetchFn).filter((url) => url === FULL)).toHaveLength(1);
   });
 
-  it("the picture is 128 px wide (starting value, assumption) and sits above the facts", async () => {
+  it("US-WUN-06 · SG-PHOTO-01 the picture is a 128 x 96 px box (4:3; size a starting value, assumption) and sits above the facts", async () => {
     stored();
     const picture = await screen.findByRole("button", { name: PICTURE });
     expect(picture.className).toContain("w-32");
+    expect(picture.className).toContain("aspect-[4/3]");
+    expect(picture.className).not.toContain("aspect-square");
     const facts = screen.getByRole("list");
     expect(picture.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("US-WUN-06 the photo is clipped to the rounded corners of its button, which keeps its focus ring", async () => {
+    stored();
+    const picture = await screen.findByRole("button", { name: PICTURE });
+    const classes = picture.className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["rounded-lg", "overflow-hidden"]));
+    expect(classes).toContain("focus-visible:ring-2");
   });
 
   it("without a stored picture there is no picture button and nothing opens large", () => {
@@ -534,6 +547,17 @@ describe("US-QS-32 · F-0163 the source line is a credit: the host links to the 
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(link.getAttribute("referrerpolicy")).toBe("no-referrer");
+  });
+
+  it("US-QS-32 · SG-PHOTO-04 the host link and the link to a typed picture carry the external-link icon and keep their names", () => {
+    render({ c: mockCandidate({ image: image(false) }) });
+    for (const name of [
+      "Bild-Adresse commons.wikimedia.org öffnen (öffnet extern)",
+      "Bild ansehen (öffnet extern)",
+    ]) {
+      const icon = screen.getByRole("link", { name }).querySelector("svg");
+      expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 
   it("US-QS-32 an address that is not plain https is shown as text of the source only, never as a link", () => {

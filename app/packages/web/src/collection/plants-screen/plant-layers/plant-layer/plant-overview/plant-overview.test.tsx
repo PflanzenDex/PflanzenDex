@@ -257,3 +257,37 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(screen.getByText("Wachstum: unbekannt")).toBeTruthy();
   });
 });
+
+describe("US-QS-23 · SG-PHOTO-01 the photo at the top of the plant page is a small 4:3 box", () => {
+  const overview = (card: SpecimenCard) =>
+    render(
+      <MemoryRouter>
+        <PlantOverview card={card} access={ACCESS} onTreat={vi.fn()} />
+      </MemoryRouter>,
+    );
+  const shape = (element: Element | null | undefined) => {
+    expect(element?.className).toContain("aspect-[4/3]");
+    expect(element?.className).toContain("w-20");
+    expect(element?.className).not.toContain("size-20");
+  };
+
+  it("US-QS-23 · SG-PHOTO-01 the placeholder of a plant without a photo is 80 px wide and 4:3", () => {
+    overview(CARD);
+    shape(screen.getByText("Noch kein Foto").parentElement);
+  });
+
+  it("US-QS-23 · SG-PHOTO-01 the photo has the same box as its placeholder", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:plant");
+    URL.revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => new Response(new Uint8Array([1]), { status: 200 })),
+    );
+    overview({
+      ...CARD,
+      photo: { url: "/specimens/e1/measurements/m1/photo", date: "2026-09-28" },
+    });
+    shape(await screen.findByRole("button", { name: "Foto von Birkenfeige groß öffnen" }));
+    vi.unstubAllGlobals();
+  });
+});

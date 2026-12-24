@@ -104,19 +104,23 @@ describe("US-QS-24 FactGrid", () => {
         }
       />,
     );
+    expect(screen.getByText("·").getAttribute("aria-hidden")).toBe("true");
     await userEvent.click(screen.getByRole("button", { name: "Ergänzen" }));
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  it("US-QS-24 without a next step a neutral sentence says what to do (P-09)", () => {
-    render(<FactGrid facts={facts} />);
-    expect(screen.getByText("Ergänzen, sobald du die Angaben kennst.")).toBeTruthy();
+  it("US-QS-24 without a next step the fold is the count and its names: no line and no lone dot", () => {
+    const { container } = render(<FactGrid facts={facts} />);
+    const fold = container.querySelector("details")?.parentElement as HTMLElement;
+    expect(fold.textContent).toBe("2\u00a0Angaben fehlen (Namen anzeigen)Substrat, Schnitt");
+    expect(screen.queryByText(/Ergänzen/)).toBeNull();
+    expect(screen.queryByText("·")).toBeNull();
   });
 
   it("US-QS-24 without an unknown fact there is no fold line", () => {
     render(<FactGrid facts={[{ label: "Lichtzone", value: "Zone 2" }]} />);
     expect(screen.queryByText(/fehlt|fehlen/)).toBeNull();
-    expect(screen.queryByText("Ergänzen, sobald du die Angaben kennst.")).toBeNull();
+    expect(screen.queryByText(/Ergänzen/)).toBeNull();
   });
 
   it("US-QS-24 with only unknown facts the grid is empty and the fold stays", () => {

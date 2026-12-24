@@ -35,10 +35,11 @@ const META_LIST = "hyphens-auto [overflow-wrap:anywhere]";
  * The text column of a row with a `value` (issue 2302). Narrow: a column, the name, then the value (small, muted), then the meta
  * line. From 18 rem of the row (the row is the container, `VALUE_ROW`) the column is a grid of two columns: the name left, the
  * value in the second column on the line of the name, right-aligned at the trailing edge, and the meta line across both. The
- * value is one element that changes its place, so the row has no copy of it and the accessible name holds it once.
+ * value is one element that changes its place, so the row has no copy of it and the accessible name holds it once. The name
+ * column keeps at least 7 rem, so a long value wraps in its own column and does not crush the name to single letters.
  */
 const COLUMN_WITH_VALUE =
-  "@min-[18rem]:grid @min-[18rem]:grid-cols-[minmax(0,1fr)_auto] @min-[18rem]:gap-x-3";
+  "@min-[18rem]:grid @min-[18rem]:grid-cols-[minmax(7rem,1fr)_auto] @min-[18rem]:gap-x-3";
 const VALUE =
   "text-sm tabular-nums text-muted-foreground [overflow-wrap:anywhere] @min-[18rem]:col-start-2 @min-[18rem]:row-start-1 @min-[18rem]:text-right @min-[18rem]:text-base @min-[18rem]:text-foreground";
 const META_ACROSS = "@min-[18rem]:col-span-2";
