@@ -39,9 +39,9 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
       </MemoryRouter>,
     );
 
-  it("US-QS-32 · SG-BTN-01 · SG-TOUCH-02 · m8 Behandeln acts in place: a tinted button without a chevron; Notizen alone is the row that pushes a page, with its chevron", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-TOUCH-02 · m8 SG-COPY-02 'Behandlung planen' acts in place: a tinted button without a chevron; Notizen alone is the row that pushes a page, with its chevron", () => {
     overview();
-    const treat = screen.getByRole("button", { name: "Behandeln" });
+    const treat = screen.getByRole("button", { name: "Behandlung planen" });
     const notes = screen.getByRole("link", { name: "Notizen" });
     expect(isTinted(treat)).toBe(true);
     expect(treat.querySelector("svg")).toBeNull();
@@ -52,14 +52,14 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(notes.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("US-QS-32 · m8 Behandeln selects the tab Pflege through the handler of the page", async () => {
+  it("US-QS-32 · m8 'Behandlung planen' selects the tab Pflege through the handler of the page", async () => {
     const onTreat = vi.fn();
     render(
       <MemoryRouter>
         <PlantOverview card={CARD} access={ACCESS} onTreat={onTreat} />
       </MemoryRouter>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Behandeln" }));
+    await userEvent.click(screen.getByRole("button", { name: "Behandlung planen" }));
     expect(onTreat).toHaveBeenCalledOnce();
   });
 
@@ -153,7 +153,9 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
 
   it("US-QS-23 shows the texts of the table, with unknown values as unbekannt", () => {
     overview();
-    expect(screen.getByRole("button", { name: "Behandeln" }).textContent).toBe("Behandeln");
+    expect(screen.getByRole("button", { name: "Behandlung planen" }).textContent).toBe(
+      "Behandlung planen",
+    );
     expect(screen.getByText("noch keine Messung")).toBeTruthy();
     expect(screen.getByText(metaLine("Art: Ficus benjamina · Status: Pflanze"))).toBeTruthy();
     // The state has no line of its own: its quality is told by the measurement, its treatment by the treatment line (Q14).

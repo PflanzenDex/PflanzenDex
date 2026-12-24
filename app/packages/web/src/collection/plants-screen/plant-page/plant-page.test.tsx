@@ -256,10 +256,10 @@ describe("US-QS-32 · SG-NAV-05 the tab is in the address, replaced, so one Back
     expect(screen.getByText("Behandlungen der Pflanze")).toBeTruthy();
   });
 
-  it("US-QS-23 Behandeln leads to the tab Pflege", async () => {
+  it("US-QS-23 'Behandlung planen' leads to the tab Pflege", async () => {
     setViewportWidth(360);
     show([card()]);
-    await userEvent.click(await screen.findByRole("button", { name: "Behandeln" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Behandlung planen" }));
     expect(address()).toBe(`${PLANT}?tab=pflege`);
   });
 });

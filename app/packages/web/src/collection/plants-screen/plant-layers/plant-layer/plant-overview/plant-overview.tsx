@@ -71,7 +71,7 @@ function factsLine(card: SpecimenCard): string {
  * "Überblick" (US-QS-23): fits the page without scroll on a phone. The chips and the calm note of the first plant, then the
  * latest photo as a thumbnail beside the last measurement and the line "Zuletzt gegossen" under it (`lastHost`, issues 3110
  * and 3124), the growth trend of the own history (a slot of `care`, P-08), the
- * open treatment, "Behandeln", the species and status line and the row "Notizen". The quick actions "Messen", "Gießen" and
+ * open treatment, "Behandlung planen", the species and status line and the row "Notizen". The quick actions "Messen", "Gießen" and
  * "Foto" stand under the title of the page, above the tabs, not here (`QuickActions`, owner decision 2026-11-22, issue 2424).
  */
 export function PlantOverview(props: {
@@ -113,7 +113,7 @@ export function PlantOverview(props: {
       </div>
       {/* Recorded facts of other areas (the repot facts) stay here whether their keeper switch is on or off: facts stay, advice goes (P-12, US-ONB-09). */}
       {props.facts}
-      {/* "Behandeln" acts in place (it selects the tab Pflege): a tinted button, no row with a chevron that would promise a view
+      {/* "Behandlung planen" acts in place (it selects the tab Pflege): a tinted button, no row with a chevron that would promise a view
           (SG-TOUCH-02, SG-BTN-01, m8). */}
       <ControlRow>
         <Button type="button" variant="tinted" onClick={props.onTreat}>
