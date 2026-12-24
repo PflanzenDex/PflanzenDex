@@ -45,9 +45,34 @@ describe("US-ONB-07 which hint shows", () => {
     expect(pickHint({ ...only, records: shown("2026-10-10") })).toBeNull();
   });
 
-  it("US-ONB-07 calm mode and style many show no hint", () => {
+  it("US-ONB-07 calm mode shows no hint, style many none of the passing ones", () => {
     expect(pickHint({ ...base, calmMode: true })).toBeNull();
-    expect(pickHint({ ...base, style: "many" })).toBeNull();
+    const passing = HINT_OCCASIONS.filter((o) => o !== "achievements_first_plant");
+    expect(pickHint({ ...base, style: "many", applicable: passing })).toBeNull();
+  });
+
+  const note = { ...base, applicable: ["achievements_first_plant"] };
+  const stored = (dismissedOn: string | null) => [
+    { occasion: "achievements_first_plant", shownOn: "2026-09-18", dismissedOn },
+  ];
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge stays for style many too", () => {
+    expect(pickHint({ ...note, style: "many" })).toBe("achievements_first_plant");
+    expect(pickHint({ ...base, style: "many" })).toBe("achievements_first_plant");
+  });
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge is still due 30 days after it was first shown", () => {
+    expect(pickHint({ ...note, records: stored(null) })).toBe("achievements_first_plant");
+    expect(pickHint({ ...note, style: "many", records: stored(null) })).toBe(
+      "achievements_first_plant",
+    );
+  });
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge never returns once closed and is silent in calm mode", () => {
+    for (const style of ["few", "many"] as const) {
+      expect(pickHint({ ...note, style, records: stored("2026-09-19") })).toBeNull();
+      expect(pickHint({ ...note, style, calmMode: true })).toBeNull();
+    }
   });
 
   it("US-ONB-07 a situation that does not apply shows nothing", () => {

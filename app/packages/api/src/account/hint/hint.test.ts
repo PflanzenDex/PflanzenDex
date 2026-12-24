@@ -139,6 +139,21 @@ describe("US-ONB-07 calm hints through the API", () => {
     expect((await call(subB, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
   });
 
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge stays under style many and after 30 days, until it is closed", async () => {
+    const ask = `/onboarding/hints?${TZ}&applicable=achievements_first_plant`;
+    const passing = `/onboarding/hints?${TZ}&applicable=plant_without_place,match_gestures`;
+    style = "many";
+    expect((await call(subB, "GET", passing)).body["hint"]).toBeNull();
+    expect((await call(subB, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+    expect((await put(subB, "achievements_first_plant", "shown")).status).toBe(200);
+    now = new Date("2026-11-17T10:00:00Z");
+    expect((await call(subB, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+    expect((await put(subB, "achievements_first_plant", "dismissed")).status).toBe(200);
+    expect((await call(subB, "GET", ask)).body["hint"]).toBeNull();
+    style = "few";
+    now = new Date("2026-10-18T10:00:00Z");
+  });
+
   it("US-ONB-07 an unknown occasion: 404 onboarding.unknown_occasion", async () => {
     const r = await put(subA, "tour_step_3", "shown");
     expect(r.status).toBe(404);
