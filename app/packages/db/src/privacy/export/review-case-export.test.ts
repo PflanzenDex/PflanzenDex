@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ReviewPostgres, SpeciesPostgres } from "../../catalog/index.ts";
+import { CorrectionPostgres, ReviewPostgres, SpeciesPostgres } from "../../catalog/index.ts";
 import { assignRole, deleteAccountsWithCatalog } from "../../fixtures.ts";
 import { migrate, openFixturePool, openOwnerPool } from "../../kernel/index.ts";
 import { AccountDataPostgres } from "./data-export.ts";
@@ -64,16 +64,21 @@ afterAll(async () => {
   await pool.end();
 });
 
+/** A species the keeper proposed, with the id of its open review case. */
+async function proposed(latin: string) {
+  const r = await species.create(keeper, values(latin), [
+    { field: "latin" as const, display: latin, norm: latin },
+  ]);
+  if (r.kind !== "fresh") throw new Error(`duplicate: ${latin}`);
+  const open = await review.listForReview(reviewer);
+  const caseId = open.find((c) => c.objectId === r.value.id)?.id ?? "";
+  expect(caseId).not.toBe("");
+  return { speciesId: r.value.id, caseId };
+}
+
 describe("US-ACC-04 US-BES-10 the data export of the creator of a review case", () => {
   it("US-ACC-04 US-BES-10 the export of a rejected case has the case row but no decider, and the reviewer's id appears nowhere (P-05)", async () => {
-    const latin = `Export ${run}`;
-    const r = await species.create(keeper, values(latin), [
-      { field: "latin" as const, display: latin, norm: latin },
-    ]);
-    if (r.kind !== "fresh") throw new Error(`duplicate: ${latin}`);
-    const open = await review.listForReview(reviewer);
-    const caseId = open.find((c) => c.objectId === r.value.id)?.id ?? "";
-    expect(caseId).not.toBe("");
+    const { caseId } = await proposed(`Export ${run}`);
     await review.decide(reviewer, caseId, "rejected", "Quelle fehlt");
 
     const snapshot = await new AccountDataPostgres(pool).read(keeper);
@@ -82,5 +87,29 @@ describe("US-ACC-04 US-BES-10 the data export of the creator of a review case", 
     expect(mine).not.toHaveProperty("reviewer_id");
     expect(mine?.["reviewed_by"] ?? null).toBeNull();
     expect(JSON.stringify(snapshot?.tables["review_case"] ?? [])).not.toContain(reviewer);
+  });
+
+  it("US-ACC-04 US-BES-16 the export of a decided correction has the decision and its reason but no decider, and the reviewer's id appears nowhere (P-05, issue 2914)", async () => {
+    const { speciesId, caseId } = await proposed(`Correctus ${run}`);
+    await review.decide(reviewer, caseId, "reviewed", null);
+    const corrections = new CorrectionPostgres(pool);
+    const correction = await corrections.create(keeper, {
+      speciesId,
+      field: "germanName",
+      proposedValue: "Neu",
+      reason: "Buch",
+      source: null,
+    });
+    if ("duplicate" in correction) throw new Error("duplicate correction");
+    expect(await corrections.reject(reviewer, correction.id, "Quelle passt nicht")).toBe(
+      "rejected",
+    );
+
+    const snapshot = await new AccountDataPostgres(pool).read(keeper);
+    const rows = snapshot?.tables["catalog_correction"] ?? [];
+    const mine = rows.find((z) => z["id"] === correction.id);
+    expect(mine).toMatchObject({ status: "rejected", decision_reason: "Quelle passt nicht" });
+    expect(mine).not.toHaveProperty("decided_by");
+    expect(JSON.stringify(snapshot)).not.toContain(reviewer);
   });
 });
