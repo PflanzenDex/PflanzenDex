@@ -39,7 +39,7 @@ export type HandOver = {
   dropWish?: () => void;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */
   searchStart?: string;
-  /** The signed-in account: Entdecken keeps the card in front of its deck on this device under it (US-ENT-01, issue 2067). */
+  /** The signed-in account: Entdecken keeps the cards of its stack on this device under it (US-ENT-01, US-ENT-12). */
   account?: string;
 };
 

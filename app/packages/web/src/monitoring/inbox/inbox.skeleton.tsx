@@ -1,3 +1,4 @@
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
@@ -5,10 +6,12 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export function InboxSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-card" />
-        ))}
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-card" />
+          ))}
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

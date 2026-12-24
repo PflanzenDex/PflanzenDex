@@ -331,13 +331,6 @@ describe("US-QS-15 · US-QS-32 the card opens its details on a page behind Mehr"
     expect(document.activeElement).toBe(button);
   });
 
-  it("US-QS-32 'Mehr' tells the deck before the page opens, so Back returns to this card", async () => {
-    const asked: string[] = [];
-    render(<SuggestionCard suggestion={suggestion()} onMore={() => asked.push("more")} />);
-    await userEvent.click(screen.getByRole("button", { name: "Mehr: Aglaonema commutatum" }));
-    expect(asked).toEqual(["more"]);
-  });
-
   it("US-QS-15 · US-QS-32 the old toggle 'Mehr erfahren' and its clamp of three lines are gone from the card", () => {
     show(suggestion());
     expect(screen.queryByRole("button", { name: "Mehr erfahren" })).toBeNull();

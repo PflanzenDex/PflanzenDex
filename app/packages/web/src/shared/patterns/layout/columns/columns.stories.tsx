@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { check, hasLayout, must } from "@/shared/testing/story-frame/story-play";
-import { blocksOf, checkColumn, checkPerLine, checkRows, spaceBelow } from "../distance.play";
+import { blocksOf, checkColumn, checkPerLine, checkRows } from "../distance.play";
 import { TextPair } from "../text-pair/text-pair";
 import { Columns } from "./columns";
+import { factsByBoxWidth, remPx } from "./facts.play";
 
 // Catalog of the columns (US-QS-15, SG-SHAPE-07, issue 3121): one story for each kind. The columns follow the width of their
 // box, so the wide stories take the tablet viewport and their plays read the width of the box: a check that opens a story in
@@ -47,14 +48,12 @@ const inColumns =
     checkRows(blocks, 12, "the parts");
   };
 
-const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
-
 /**
  * One part to a line in a box under `twoFrom` rem, two from there, and `most` from 48rem: the width of the grid decides,
  * not the window.
  */
 const byBoxWidth =
-  (twoFrom: 28 | 32, most: 2 | 3): NonNullable<Story["play"]> =>
+  (twoFrom: 28 | 32 | 42, most: 2 | 3): NonNullable<Story["play"]> =>
   (context) => {
     const grid = must(blocksOf(context.canvasElement)[0]?.parentElement, "the grid");
     const width = grid.getBoundingClientRect().width;
@@ -76,6 +75,15 @@ export const CardsWide: Story = {
   args: { kind: "cards", children: four },
   globals: tablet,
   play: byBoxWidth(32, 3),
+};
+
+/** Cards that hold fields: they take two columns later than `cards` and never three. */
+export const WideCards: Story = { args: { kind: "wideCards", children: four }, play: stacked };
+
+export const WideCardsWide: Story = {
+  args: { kind: "wideCards", children: four },
+  globals: tablet,
+  play: byBoxWidth(42, 2),
 };
 
 /** Two short fields, side by side on a phone too. */
@@ -148,34 +156,6 @@ const record = [
     </dd>
   </TextPair>
 ));
-
-/** A term and the value after it: under each other with 4 px in a narrow box, else 12 px beside it on its baseline. */
-function checkFact(term: Element, value: Element, narrow: boolean): void {
-  const left = term.getBoundingClientRect();
-  const right = value.getBoundingClientRect();
-  if (narrow) {
-    check(spaceBelow(term, value) === 4, "a value stands 4 px under its term");
-    check(Math.round(right.left - left.left) === 0, "a value starts where its term starts");
-    return;
-  }
-  check(Math.round(right.left - left.right) === 12, "a value stands 12 px beside its term");
-  check(left.top > right.top, "the smaller term sits lower, on the baseline of its value");
-}
-
-/** Term over value in a box under 24rem, two columns from 24rem; the pairs stand 12 px apart in both. */
-const factsByBoxWidth: NonNullable<Story["play"]> = ({ canvasElement }) => {
-  const blocks = blocksOf(canvasElement);
-  const list = must(canvasElement.querySelector("dl"), "the list");
-  if (!hasLayout(list)) return;
-  const narrow = list.getBoundingClientRect().width < 24 * remPx();
-  for (let index = 0; index < blocks.length; index += 2) {
-    const term = must(blocks[index], "a term");
-    const value = must(blocks[index + 1], "its value");
-    checkFact(term, value, narrow);
-    const next = blocks[index + (narrow ? 2 : 3)];
-    if (next) check(spaceBelow(value, next) === 12, "the pairs stand 12 px apart");
-  }
-};
 
 const facts: Story = {
   args: { kind: "facts", as: "dl", children: record },

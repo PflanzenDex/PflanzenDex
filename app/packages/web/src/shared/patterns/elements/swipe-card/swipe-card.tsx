@@ -27,8 +27,8 @@ export interface SwipeCardProps {
   children: ReactNode;
   /** Set by the parent to fly the card off in a direction (a decision); `null` brings it back to its place. */
   exit: SwipeDirection | null;
-  /** The text of the stamp per direction, from the feature's message table (FR-QG-26). */
-  stamps: Record<SwipeDirection, string>;
+  /** The text of the stamp per direction, from the feature's message table (FR-QG-26); `null`: a card that decides nothing. */
+  stamps: Record<SwipeDirection, string> | null;
   /** A drag ended past the threshold. The parent sets `exit`, or asks first (no fly-off then). */
   onSwipe: (direction: SwipeDirection) => void;
   /** The card has left the screen (after the stamp under reduced motion): the parent writes the decision now. */
@@ -134,7 +134,7 @@ export function SwipeCard(props: SwipeCardProps) {
             data-grip=""
             className="absolute inset-x-0 top-0 h-11 touch-none"
           />
-          {stamp !== null && (
+          {stamp !== null && stamps !== null && (
             <Stamp
               direction={stamp.direction}
               opacity={stamp.opacity}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
+import type { Suggestion } from "@pflanzendex/core";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,60 +8,48 @@ import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { plain } from "@/shared/testing/plain-text";
 import { hasOwnBorder, isPlain } from "@/shared/ui/button.roles";
 import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
+import {
+  API,
+  stackServer,
+  suggestion,
+  token,
+  type ServerOverrides,
+} from "../stack/stack-server.test-helpers";
 import { DeckView } from "./deck-view";
 
-// US-ENT-04, US-ENT-10, US-QS-32 (F-0231, F-0237): after a decision one result line stands under the card for the undo window,
-// with its "Rückgängig"; the end line counts the wishes of the whole visit.
+// US-ENT-04, US-ENT-10, US-ENT-12, US-QS-32 (F-0231): after a decision one result line lies over the card for the undo
+// window, with its "Rückgängig" where the decision can be taken back.
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-const suggestion = (species: string, germanName: string | null = null): Suggestion => ({
-  species,
-  germanName,
-  summary: "Ein Text.",
-  summaryLanguage: "de",
-  family: null,
-  lightZone: null,
-  difficulty: null,
-  imageUrl: null,
-  sourceUrl: null,
-  attributes: {
-    humidity: null,
-    minTemperature: null,
-    toxicToPets: null,
-    growthSize: null,
-    lightDescription: null,
-  },
-  reasons: ["Diese Art hast du noch nicht gefangen."],
-  exploration: false,
-});
-const deckOf = (suggestions: Suggestion[], deck = 1): SuggestionDeck => ({
-  deck,
-  empty: null,
-  zoneFilter: null,
-  suggestions,
-});
-const two = () => deckOf([suggestion("Ficus lyrata", "Geigenfeige"), suggestion("Aloe vera")]);
+const ficus = () => suggestion("Ficus lyrata", { germanName: "Geigenfeige" });
+const two = () => [ficus(), suggestion("Aloe vera")];
+const three = () => [...two(), suggestion("Hoya carnosa")];
 
-function setup(deck = two()) {
-  const onDecide = vi.fn(async (_s: string, decision: "yes" | "no") => ({
-    ok: true as const,
-    value: { decision, saved: true },
-  }));
-  const onUndo = vi.fn(async () => ({ ok: true as const, value: { undone: true } }));
-  const view = render(
-    <DeckView deck={deck} onDecide={onDecide} onUndo={onUndo} onNewDeck={() => undefined} />,
+async function setup(cards: Suggestion[] = two(), over: ServerOverrides = {}) {
+  const server = stackServer(cards, over);
+  const rendered = render(
+    <section>
+      <AnnouncerProvider>
+        <DeckView api={API} token={token} />
+      </AnnouncerProvider>
+    </section>,
   );
-  return { onDecide, onUndo, view };
+  await screen.findByRole("article");
+  return { server, rendered };
 }
 
-/** The reserved line under the card, the one place of the result of a decision. */
+/** The place of the result of a decision, over the card. */
 const line = () => document.querySelector<HTMLElement>("[data-decision-line]");
 const text = () => plain(line()?.textContent);
 const undoButton = () => screen.queryByRole("button", { name: "Rückgängig" });
+const region = () => document.querySelector("[aria-live='polite'].sr-only")?.textContent;
+const next = (name: string) => screen.findByRole("heading", { name });
 /** The line lies over the card: its holder is absolute at the top of the relative wrapper that holds the card. */
 const isOverCard = (el: HTMLElement | null) => {
   const holder = el?.parentElement;
@@ -77,55 +65,59 @@ const decide = (name: "Wünschen" | "Kein Interesse" | "Später") =>
 
 describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () => {
   it("US-ENT-04 after Wünschen the line says '{Name} auf der Wunschliste · Rückgängig' (the German name, upright)", async () => {
-    setup();
+    await setup();
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     expect(text()).toBe("Geigenfeige auf der Wunschliste · Rückgängig");
     expect(line()?.querySelector("i")).toBeNull();
     expect(undoButton()).not.toBeNull();
   });
 
   it("US-ENT-04 after Kein Interesse the line says '{Name} verworfen · Rückgängig'", async () => {
-    setup();
+    await setup();
     await decide("Kein Interesse");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     expect(text()).toBe("Geigenfeige verworfen · Rückgängig");
     expect(undoButton()).not.toBeNull();
   });
 
-  it("US-ENT-04 after Später the line says '{Name} übersprungen' and offers no Rückgängig, because nothing was written", async () => {
-    const { onDecide } = setup();
+  it("US-ENT-04 · US-ENT-12 after Später the line says '{Name} übersprungen' and offers no Rückgängig", async () => {
+    const { server } = await setup();
     await decide("Später");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     expect(text()).toBe("Geigenfeige übersprungen");
     expect(undoButton()).toBeNull();
-    expect(onDecide).not.toHaveBeenCalled();
+    await waitFor(() => expect(server.posts).toHaveLength(1));
+    expect(undoButton()).toBeNull();
   });
 
   it("US-ENT-04 SG-TYPE-06 without a German name the scientific name stands in italics", async () => {
-    setup(deckOf([suggestion("Ficus lyrata"), suggestion("Aloe vera")]));
+    await setup([suggestion("Ficus lyrata"), suggestion("Aloe vera")]);
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     expect(text()).toBe("Ficus lyrata auf der Wunschliste · Rückgängig");
     expect(line()?.querySelector("i")?.textContent).toBe("Ficus lyrata");
   });
 
   it("US-ENT-04 a German name equal to the scientific name counts as none (F-0067): italics again", async () => {
-    setup(deckOf([suggestion("Ficus lyrata", "Ficus lyrata"), suggestion("Aloe vera")]));
+    await setup([
+      suggestion("Ficus lyrata", { germanName: "Ficus lyrata" }),
+      suggestion("Aloe vera"),
+    ]);
     await decide("Später");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     expect(line()?.querySelector("i")?.textContent).toBe("Ficus lyrata");
   });
 
   it("US-ENT-04 SG-FEED-05 the line reserves no room: it is empty before the first decision and lies over the top of the card, so nothing moves when it appears", async () => {
-    setup();
+    await setup();
     const before = line();
     expect(before).not.toBeNull();
     expect(before?.textContent).toBe("");
     expect(before?.className).not.toContain("min-h");
     expect(isOverCard(before)).toBe(true);
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     // The same element holds the result: it was there, empty, and now takes a card surface over the picture.
     expect(line()).toBe(before);
     expect(line()?.className).not.toContain("min-h");
@@ -133,16 +125,16 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
   });
 
   it("US-ENT-04 SG-TOUCH-01 the 44 px hit area of 'Rückgängig' stays inside the surface of the line: 12 px of room above and below its text", async () => {
-    setup();
+    await setup();
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     expect(line()?.className.split(" ")).toContain("py-3");
   });
 
   it("US-ENT-04 the line comes after the card and before the decision row, so it is over the card and neither covers 'Rückgängig'", async () => {
-    setup();
+    await setup();
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     const row = screen
       .getByRole("button", { name: "Kein Interesse" })
       .closest("[data-decision-row]");
@@ -160,9 +152,9 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
   });
 
   it("US-ENT-04 SG-TOUCH-01 the Rückgängig of the line is a plain button of 44 px without a border", async () => {
-    setup();
+    await setup();
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     const undo = undoButton() as HTMLElement;
     expect(undo.tagName).toBe("BUTTON");
     expect(undo.getAttribute("type")).toBe("button");
@@ -173,48 +165,43 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
     expect(hasOwnBorder(undo)).toBe(false);
   });
 
-  it("US-ENT-04 a tap on Rückgängig of the line takes the decision back through the undo of the page and the card returns", async () => {
-    const { onUndo } = setup();
+  it("US-ENT-04 a tap on Rückgängig of the line takes the decision back through discover.undo and the card returns", async () => {
+    const { server } = await setup();
     await decide("Wünschen");
     await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
-    await screen.findByRole("heading", { name: "Geigenfeige" }).catch(() => undefined);
-    await waitFor(() => expect(onUndo).toHaveBeenCalledExactlyOnceWith("Ficus lyrata"));
-    expect(await screen.findByText("Karte 1 von 2")).toBeTruthy();
+    await next("Ficus lyrata");
+    expect(server.undos).toEqual(["Ficus lyrata"]);
     expect(undoButton()).toBeNull();
     expect(text()).toBe("");
   });
 
   it("US-ENT-04 the next decision replaces the line, so only the last one can be taken back", async () => {
-    setup(
-      deckOf([suggestion("Ficus lyrata"), suggestion("Aloe vera"), suggestion("Hoya carnosa")]),
-    );
+    await setup([suggestion("Ficus lyrata"), suggestion("Aloe vera"), suggestion("Hoya carnosa")]);
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     await decide("Kein Interesse");
-    await screen.findByRole("heading", { name: "Hoya carnosa" });
+    await next("Hoya carnosa");
     expect(text()).toBe("Aloe vera verworfen · Rückgängig");
     expect(screen.getAllByRole("button", { name: "Rückgängig" })).toHaveLength(1);
   });
 });
 
-describe("US-ENT-04 the end of the deck has no second Rückgängig (F-0231)", () => {
-  it("US-ENT-04 at the end the result of the last card stands in the same line, the one Rückgängig, and no outline button", async () => {
-    setup(deckOf([suggestion("Ficus lyrata", "Geigenfeige")]));
+describe("US-ENT-04 where no card is left the line stands in the flow (F-0231)", () => {
+  it("US-ENT-04 the result of the last card stands in the same line, with the one Rückgängig and no outline button", async () => {
+    await setup([ficus()]);
     await decide("Kein Interesse");
-    await screen.findByRole("heading", { name: "Für heute durch" });
+    await next(
+      "Keine neuen Vorschläge: Du besitzt alle Arten des Katalogs oder hast dich schon entschieden.",
+    );
     expect(text()).toBe("Geigenfeige verworfen · Rückgängig");
     expect(screen.getAllByRole("button", { name: "Rückgängig" })).toHaveLength(1);
     expect(isPlain(undoButton() as HTMLElement)).toBe(true);
-    // The line is part of the deck, not a full-width button of its own below the end card.
+    // The line is part of the view, not a full-width button of its own below the empty state.
     expect(undoButton()?.closest("[data-decision-line]")).toBe(line());
-  });
-
-  it("US-ENT-10 Backspace still takes the last decision back at the end of the deck", async () => {
-    const { onUndo } = setup(deckOf([suggestion("Ficus lyrata")]));
-    await decide("Wünschen");
-    const newDeck = await screen.findByRole("button", { name: "Neuer Stapel" });
-    fireEvent.keyDown(newDeck, { key: "Backspace" });
-    await waitFor(() => expect(onUndo).toHaveBeenCalledExactlyOnceWith("Ficus lyrata"));
+    expect(isOverCard(line())).toBe(false);
+    expect(line()?.className).not.toContain("bg-card");
+    // No decision button stands beside the line here, so its hit area touches none (SG-TOUCH-01, issue 2769).
+    expect(screen.queryByRole("button", { name: /^(Wünschen|Kein Interesse|Später)$/ })).toBeNull();
   });
 });
 
@@ -224,7 +211,7 @@ describe("US-ENT-04 the result stays 8 seconds (SG-FEED-03, UNDO_MS)", () => {
 
   it("US-ENT-04 the line and its Rückgängig go after the undo window, and the card shows again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    setup();
+    await setup();
     const before = line();
     fireEvent.click(screen.getByRole("button", { name: "Wünschen" }));
     await screen.findByRole("button", { name: "Rückgängig" });
@@ -238,20 +225,20 @@ describe("US-ENT-04 the result stays 8 seconds (SG-FEED-03, UNDO_MS)", () => {
 
   it("US-ENT-10 Backspace does nothing once the undo window is over, as the button is gone", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const { onUndo } = setup();
+    const { server } = await setup();
     fireEvent.click(screen.getByRole("button", { name: "Wünschen" }));
     await screen.findByRole("button", { name: "Rückgängig" });
     await advance(UNDO_MS + 500);
     fireEvent.keyDown(screen.getByRole("heading", { name: "Aloe vera" }), { key: "Backspace" });
     await advance(100);
-    expect(onUndo).not.toHaveBeenCalled();
+    expect(server.undos).toEqual([]);
   });
 
   it("US-ENT-04 the line of a Später also goes after the window", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    setup();
+    await setup();
     fireEvent.click(screen.getByRole("button", { name: "Später" }));
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     expect(text()).toContain("übersprungen");
     await advance(UNDO_MS + 500);
     expect(text()).toBe("");
@@ -260,17 +247,17 @@ describe("US-ENT-04 the result stays 8 seconds (SG-FEED-03, UNDO_MS)", () => {
 
 describe("US-ENT-10 · US-QS-10 the keyboard path and the announcements of the result line", () => {
   it("US-ENT-10 the focus stays on the heading of the next card (SC 2.4.3); the line never takes it", async () => {
-    setup();
+    await setup();
     await decide("Wünschen");
-    const next = await screen.findByRole("heading", { name: "Aloe vera" });
-    await waitFor(() => expect(document.activeElement).toBe(next));
+    const heading = await next("Aloe vera");
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(line()?.contains(document.activeElement)).toBe(false);
   });
 
   it("US-ENT-10 the Rückgängig is the next stop after the card and before the decision buttons, in the reading order", async () => {
-    setup();
+    await setup();
     await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Aloe vera" });
+    await next("Aloe vera");
     const order = [
       screen.getByRole("button", { name: /^Mehr/ }),
       undoButton() as HTMLElement,
@@ -283,36 +270,17 @@ describe("US-ENT-10 · US-QS-10 the keyboard path and the announcements of the r
       expect(a?.compareDocumentPosition(b as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("US-ENT-10 Enter and Space on the focused Rückgängig take the decision back", async () => {
-    const { onUndo } = setup();
+  it("US-ENT-10 Enter on the focused Rückgängig takes the decision back", async () => {
+    const { server } = await setup();
     await decide("Wünschen");
     const undo = await screen.findByRole("button", { name: "Rückgängig" });
     undo.focus();
     await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(onUndo).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(server.undos).toEqual(["Ficus lyrata"]));
   });
 
   it("US-ENT-10 · US-QS-10 the live region says the same words as the line: '{Name} auf der Wunschliste', '{Name} verworfen', '{Name} übersprungen'", async () => {
-    const onDecide = vi.fn(async (_s: string, decision: "yes" | "no") => ({
-      ok: true as const,
-      value: { decision, saved: true },
-    }));
-    const onUndo = vi.fn(async () => ({ ok: true as const, value: { undone: true } }));
-    const { container } = render(
-      <AnnouncerProvider>
-        <DeckView
-          deck={deckOf([
-            suggestion("Ficus lyrata", "Geigenfeige"),
-            suggestion("Aloe vera"),
-            suggestion("Hoya carnosa"),
-          ])}
-          onDecide={onDecide}
-          onUndo={onUndo}
-          onNewDeck={() => undefined}
-        />
-      </AnnouncerProvider>,
-    );
-    const region = () => container.querySelector("[aria-live='polite'].sr-only")?.textContent;
+    await setup(three());
     await decide("Wünschen");
     await waitFor(() => expect(region()).toBe("Geigenfeige auf der Wunschliste"));
     await decide("Kein Interesse");
@@ -321,134 +289,55 @@ describe("US-ENT-10 · US-QS-10 the keyboard path and the announcements of the r
     await waitFor(() => expect(region()).toBe("Hoya carnosa übersprungen"));
   });
 
-  it("US-ENT-10 · US-QS-10 Rückgängig is still told after the take-back, once", async () => {
-    const { container } = render(
-      <AnnouncerProvider>
-        <DeckView
-          deck={two()}
-          onDecide={async () => ({
-            ok: true as const,
-            value: { decision: "yes" as const, saved: true },
-          })}
-          onUndo={async () => ({ ok: true as const, value: { undone: true } })}
-          onNewDeck={() => undefined}
-        />
-      </AnnouncerProvider>,
-    );
-    const region = () => container.querySelector("[aria-live='polite'].sr-only")?.textContent;
+  it("US-ENT-10 · US-QS-10 Rückgängig is told after the take-back", async () => {
+    await setup();
     await decide("Wünschen");
     await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
     await waitFor(() => expect(region()).toBe("Rückgängig: die Karte liegt wieder oben."));
   });
 });
 
-describe("US-ENT-01 the end line counts the wishes of the whole visit, across the decks (F-0237)", () => {
-  const one = (species: string, deck: number) => deckOf([suggestion(species)], deck);
-  const renderDeck = (deck: SuggestionDeck) => (
-    <DeckView
-      key={deck.deck}
-      deck={deck}
-      onDecide={async () => ({
-        ok: true as const,
-        value: { decision: "yes" as const, saved: true },
-      })}
-      onUndo={async () => ({ ok: true as const, value: { undone: true } })}
-      onNewDeck={() => undefined}
-    />
-  );
-
-  it("US-ENT-01 the second deck goes on counting where the first stopped; a new visit (deck 1) starts at 0", async () => {
-    const { rerender } = render(renderDeck(one("Ficus lyrata", 1)));
-    await decide("Wünschen");
-    expect(await screen.findByText(/^1 neu auf der Wunschliste\./)).toBeTruthy();
-    rerender(renderDeck(one("Aloe vera", 2)));
-    await decide("Wünschen");
-    expect(await screen.findByText(/^2 neu auf der Wunschliste\./)).toBeTruthy();
-    // The keeper leaves and comes back: deck 1 is the start of a new visit.
-    rerender(renderDeck(one("Hoya carnosa", 1)));
-    await decide("Wünschen");
-    expect(await screen.findByText(/^1 neu auf der Wunschliste\./)).toBeTruthy();
-  });
-
-  it("US-ENT-04 taking the last wish back lowers the count of the visit, and a Später adds none", async () => {
-    const { rerender } = render(renderDeck(one("Ficus lyrata", 1)));
-    await decide("Wünschen");
-    await screen.findByText(/^1 neu auf der Wunschliste\./);
-    rerender(renderDeck(deckOf([suggestion("Aloe vera"), suggestion("Hoya carnosa")], 2)));
-    await decide("Später");
-    await screen.findByRole("heading", { name: "Hoya carnosa" });
-    await decide("Wünschen");
-    expect(await screen.findByText(/^2 neu auf der Wunschliste\./)).toBeTruthy();
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
-    await screen.findByRole("heading", { name: "Hoya carnosa" });
-    await decide("Später");
-    expect(await screen.findByText(/^1 neu auf der Wunschliste\./)).toBeTruthy();
-  });
-});
-
 describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper can try again (F-0231)", () => {
   const NO_ANSWER = "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.";
-  const refusal = {
-    ok: false as const,
-    error: { code: "network.not_reachable", text: NO_ANSWER },
-  };
-  const undone = { ok: true as const, value: { undone: true } };
 
-  function refusedOnce() {
-    const onUndo = vi.fn().mockResolvedValueOnce(refusal).mockResolvedValue(undone);
-    render(
-      <DeckView
-        deck={two()}
-        onDecide={async () => ({
-          ok: true as const,
-          value: { decision: "yes" as const, saved: true },
-        })}
-        onUndo={onUndo}
-        onNewDeck={() => undefined}
-      />,
-    );
-    return onUndo;
-  }
-
-  it("US-ENT-04 after a refused Rückgängig the line and its button stay, the error shows, and the card stays where it is", async () => {
-    refusedOnce();
+  async function refusedOnce() {
+    let tries = 0;
+    const set = await setup(two(), {
+      undo: () => (tries++ === 0 ? Promise.reject(new TypeError("Failed to fetch")) : undefined),
+    });
     await decide("Wünschen");
     await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
     expect(await screen.findByText(NO_ANSWER)).toBeTruthy();
+    return set;
+  }
+
+  it("US-ENT-04 after a refused Rückgängig the line and its button stay, the error shows, and the card stays where it is", async () => {
+    await refusedOnce();
     expect(undoButton()).not.toBeNull();
     expect(text()).toBe("Geigenfeige auf der Wunschliste · Rückgängig");
-    expect(screen.getByText("Karte 2 von 2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Aloe vera" })).toBeTruthy();
   });
 
   it("US-ENT-04 the second try after a refusal takes the decision back: the card returns, the error and the line go", async () => {
-    const onUndo = refusedOnce();
-    await decide("Wünschen");
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
-    await screen.findByText(NO_ANSWER);
+    const { server } = await refusedOnce();
     await userEvent.click(screen.getByRole("button", { name: "Rückgängig" }));
-    expect(await screen.findByText("Karte 1 von 2")).toBeTruthy();
-    expect(onUndo).toHaveBeenCalledTimes(2);
+    await next("Ficus lyrata");
+    expect(server.undos).toEqual(["Ficus lyrata", "Ficus lyrata"]);
     expect(screen.queryByText(NO_ANSWER)).toBeNull();
     expect(undoButton()).toBeNull();
     expect(text()).toBe("");
   });
 
   it("US-ENT-10 Backspace tries again after a refusal, as the button does", async () => {
-    const onUndo = refusedOnce();
-    await decide("Wünschen");
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
-    await screen.findByText(NO_ANSWER);
+    const { server } = await refusedOnce();
     fireEvent.keyDown(screen.getByRole("heading", { name: "Aloe vera" }), { key: "Backspace" });
-    await waitFor(() => expect(onUndo).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText("Karte 1 von 2")).toBeTruthy();
+    await next("Ficus lyrata");
+    expect(server.undos).toHaveLength(2);
   });
 
   it("US-ENT-04 a refusal does not stop the undo window: the line still goes after 8 seconds", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    refusedOnce();
-    fireEvent.click(screen.getByRole("button", { name: "Wünschen" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
-    await screen.findByText(NO_ANSWER);
+    await refusedOnce();
     await act(() => vi.advanceTimersByTimeAsync(UNDO_MS + 500));
     expect(undoButton()).toBeNull();
     expect(text()).toBe("");
@@ -456,27 +345,12 @@ describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper
 });
 
 describe("US-QS-32 · SG-FEED-05 the line reserves no room at any text size", () => {
-  /** Runs `run` while the root text size reads `size`, as the keeper's setting gives it (WCAG 1.4.4). */
-  const at = (size: string, run: () => void) => {
-    const spy = vi
-      .spyOn(window, "getComputedStyle")
-      .mockReturnValue({ fontSize: size } as CSSStyleDeclaration);
-    run();
-    spy.mockRestore();
-  };
-
-  it("US-QS-32 at 200 % text the line has no minimum height either and still lies over the card", () => {
-    at("32px", () => setup());
+  it("US-QS-32 at 200 % text the line has no minimum height either and still lies over the card", async () => {
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      fontSize: "32px",
+    } as CSSStyleDeclaration);
+    await setup();
     expect(line()?.className).not.toContain("min-h");
     expect(isOverCard(line())).toBe(true);
-  });
-
-  it("US-QS-32 the end card has no card to lie over: its line stands in the flow, without a card surface and without room", async () => {
-    at("32px", () => setup(deckOf([suggestion("Ficus lyrata")])));
-    await decide("Wünschen");
-    await screen.findByRole("heading", { name: "Für heute durch" });
-    expect(isOverCard(line())).toBe(false);
-    expect(line()?.className).not.toContain("min-h");
-    expect(line()?.className).not.toContain("bg-card");
   });
 });

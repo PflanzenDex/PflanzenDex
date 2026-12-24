@@ -1,4 +1,7 @@
 import { useCallback } from "react";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { entityKey, useInvalidate, useWriteAction } from "../../shared/data";
@@ -71,48 +74,50 @@ function Draft(props: {
 }) {
   const { api, row, busy, run } = props;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <strong className="break-all">{title(row)}</strong>
-        <span>{STATUS_TEXT[row.status]}</span>
-      </div>
-      <p className="m-0 text-sm text-muted-foreground">
-        {ui("drafts.from", { name: row.clientName })}{" "}
-        <span className="break-all">{row.source}</span>
-      </p>
-      {row.status === "open" && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={busy}
-            aria-label={ui("drafts.adoptLabel", { title: title(row) })}
-            onClick={() =>
-              void run(
-                (t, opts) => adoptDraft(api, t, row.id, opts),
-                ui("drafts.adopted"),
-                entityKey("draft", row.id, "adopt"),
-              )
-            }
-          >
-            {ui("drafts.adopt")}
-          </Button>
-          <Button
-            variant="plain"
-            size="sm"
-            disabled={busy}
-            aria-label={ui("drafts.discardLabel", { title: title(row) })}
-            onClick={() =>
-              void run(
-                (t, opts) => discardDraft(api, t, row.id, opts),
-                ui("drafts.discarded"),
-                entityKey("draft", row.id, "discard"),
-              )
-            }
-          >
-            {ui("drafts.discard")}
-          </Button>
-        </div>
-      )}
+    <div className="rounded-lg border border-border p-3">
+      <Stack dense>
+        <MetaLine justify="split" align="baseline">
+          <strong className="break-all">{title(row)}</strong>
+          <span>{STATUS_TEXT[row.status]}</span>
+        </MetaLine>
+        <p className="m-0 text-sm text-muted-foreground">
+          {ui("drafts.from", { name: row.clientName })}{" "}
+          <span className="break-all">{row.source}</span>
+        </p>
+        {row.status === "open" && (
+          <ControlRow>
+            <Button
+              size="sm"
+              disabled={busy}
+              aria-label={ui("drafts.adoptLabel", { title: title(row) })}
+              onClick={() =>
+                void run(
+                  (t, opts) => adoptDraft(api, t, row.id, opts),
+                  ui("drafts.adopted"),
+                  entityKey("draft", row.id, "adopt"),
+                )
+              }
+            >
+              {ui("drafts.adopt")}
+            </Button>
+            <Button
+              variant="plain"
+              size="sm"
+              disabled={busy}
+              aria-label={ui("drafts.discardLabel", { title: title(row) })}
+              onClick={() =>
+                void run(
+                  (t, opts) => discardDraft(api, t, row.id, opts),
+                  ui("drafts.discarded"),
+                  entityKey("draft", row.id, "discard"),
+                )
+              }
+            >
+              {ui("drafts.discard")}
+            </Button>
+          </ControlRow>
+        )}
+      </Stack>
     </div>
   );
 }
@@ -121,27 +126,29 @@ function List(props: { api: string; token: Token; rows: readonly AiDraftRow[] })
   const again = useInvalidate(KEY);
   const write = useWriteAction(props.token, again);
   return (
-    <div className="flex max-w-xl flex-col gap-3">
-      <p className="m-0 text-sm text-muted-foreground">{ui("drafts.intro")}</p>
-      {props.rows.length === 0 ? (
-        <EmptySheet
-          title={ui("drafts.emptyTitle")}
-          description={ui("drafts.empty")}
-          layer={NEW_TASK_LAYER}
-          label={ui("step.newTask")}
-        />
-      ) : (
-        <ScrollEntries
-          items={props.rows}
-          pageSize={2}
-          label={ui("drafts.label")}
-          getKey={(row) => row.id}
-          renderItem={(row) => (
-            <Draft api={props.api} row={row} busy={write.running} run={write.run} />
-          )}
-        />
-      )}
-      <WriteNotes error={write.error} status={write.message} />
+    <div className="max-w-xl">
+      <Stack>
+        <p className="m-0 text-sm text-muted-foreground">{ui("drafts.intro")}</p>
+        {props.rows.length === 0 ? (
+          <EmptySheet
+            title={ui("drafts.emptyTitle")}
+            description={ui("drafts.empty")}
+            layer={NEW_TASK_LAYER}
+            label={ui("step.newTask")}
+          />
+        ) : (
+          <ScrollEntries
+            items={props.rows}
+            pageSize={2}
+            label={ui("drafts.label")}
+            getKey={(row) => row.id}
+            renderItem={(row) => (
+              <Draft api={props.api} row={row} busy={write.running} run={write.run} />
+            )}
+          />
+        )}
+        <WriteNotes error={write.error} status={write.message} />
+      </Stack>
     </div>
   );
 }

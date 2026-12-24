@@ -5,7 +5,10 @@ import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
 import { Field } from "@/shared/ui/field";
 import type { ApiError, LightZone } from "../../shared/light-api/light-api";
-import { FORM_GRID, RefusalAlert, SaveBar, useSaveForm } from "../../shared/ui/form/form";
+import { SaveBar, useSaveForm } from "../../shared/ui/form/form";
+import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Input, TextField } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import {
@@ -64,7 +67,7 @@ function DaylightSwitch({ control }: { control: Control<ZoneFields> }) {
       render={({ field }) => (
         <SwitchRow
           bare
-          className="-mx-4 md:col-span-2"
+          className="-mx-4"
           name={field.name}
           label={ui("zone.daylight")}
           help={ui("zone.daylightHelp")}
@@ -73,6 +76,28 @@ function DaylightSwitch({ control }: { control: Control<ZoneFields> }) {
         />
       )}
     />
+  );
+}
+
+/** The name and the lux ceiling, side by side where the box is wide enough. */
+function NameAndLux({ control }: { control: Control<ZoneFields> }) {
+  return (
+    <Columns kind="fields">
+      <TextField
+        control={control}
+        name="name"
+        label={ui("zone.name")}
+        maxLength={NAME_MAX}
+        autoComplete="off"
+      />
+      <TextField
+        control={control}
+        name="luxCeiling"
+        label={ui("zone.lux")}
+        suffix={ui("zone.luxUnit")}
+        {...numeric(LUX_LIMITS)}
+      />
+    </Columns>
   );
 }
 
@@ -94,45 +119,39 @@ export function ZoneForm(props: { start?: LightZone; onSave: Save; onCancel?: ()
     <Form {...sent.form}>
       <FormRoot
         id={formId}
-        className={FORM_GRID}
+        className="min-w-0"
         onSubmit={sent.send}
         aria-label={z ? ui("zone.editLabel", { name: z.name }) : ui("zone.createLabel")}
       >
-        <TextField
-          control={control}
-          name="name"
-          label={ui("zone.name")}
-          maxLength={NAME_MAX}
-          autoComplete="off"
-        />
-        <TextField
-          control={control}
-          name="luxCeiling"
-          label={ui("zone.lux")}
-          suffix={ui("zone.luxUnit")}
-          {...numeric(LUX_LIMITS)}
-        />
-        <DaylightSwitch control={control} />
-        {/* The PPFD is a second value of the same light: it waits behind "Mehr Angaben" and says what it is for (issue 1955). */}
-        <FormMoreFields control={control} names={["ppfd"]} className="md:col-span-2">
-          <Field
-            control={control}
-            name="ppfd"
-            label={ui("zone.ppfd")}
-            optional
-            suffix={ui("zone.ppfdUnit")}
-            description={ui("zone.ppfdHelp")}
-          >
-            {(field) => <Input {...field} {...numeric(PPFD_LIMITS)} />}
-          </Field>
-        </FormMoreFields>
-        <RefusalAlert sent={sent} />
-        <SaveBar
-          formId={formId}
-          label={z ? ui("zone.save") : ui("zone.createLabel")}
-          running={sent.running}
-          onCancel={props.onCancel}
-        />
+        <Stack>
+          <NameAndLux control={control} />
+          <DaylightSwitch control={control} />
+          {/* The PPFD is a second value of the same light: it waits behind "Mehr Angaben" and says what it is for (issue 1955). */}
+          <FormMoreFields control={control} names={["ppfd"]}>
+            <Field
+              control={control}
+              name="ppfd"
+              label={ui("zone.ppfd")}
+              optional
+              suffix={ui("zone.ppfdUnit")}
+              description={ui("zone.ppfdHelp")}
+            >
+              {(field) => <Input {...field} {...numeric(PPFD_LIMITS)} />}
+            </Field>
+          </FormMoreFields>
+          <FormNotices
+            message={null}
+            alertText={sent.alertText}
+            alertRef={sent.alertRef}
+            onDismiss={sent.dismiss}
+          />
+          <SaveBar
+            formId={formId}
+            label={z ? ui("zone.save") : ui("zone.createLabel")}
+            running={sent.running}
+            onCancel={props.onCancel}
+          />
+        </Stack>
       </FormRoot>
     </Form>
   );

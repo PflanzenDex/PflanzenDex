@@ -1,3 +1,4 @@
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { AiClientsSection } from "../clients-section/clients-section";
 import { HowTo } from "../clients-section/how-to/how-to";
@@ -19,7 +20,7 @@ type Token = () => Promise<string | undefined>;
  */
 export function AiSection(props: { api: string; token: Token }) {
   return (
-    <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
+    <Columns kind="cards">
       <LayerPart id={HOWTO_LAYER} title={ui("howTo.title")} value={ui("section.howto.value")}>
         <HowTo address={`${props.api.replace(/\/$/, "")}/mcp`} />
       </LayerPart>
@@ -46,6 +47,6 @@ export function AiSection(props: { api: string; token: Token }) {
       <LayerPart id="log" title={ui("section.log.title")} value={ui("section.log.value")}>
         <LogSection {...props} />
       </LayerPart>
-    </div>
+    </Columns>
   );
 }

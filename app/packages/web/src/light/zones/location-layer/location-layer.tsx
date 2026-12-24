@@ -13,6 +13,7 @@ import type {
 import { ErrorMessage } from "../../shared/ui/message/message";
 import { useDeleteWithFocus } from "../../shared/ui/delete-with-focus/use-delete-with-focus";
 import { LocationForm, type LocationInput } from "../locations-view/locations-view";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import table from "../../light.de.json";
 
 const t = texts(table);
@@ -85,7 +86,7 @@ function LocationSheet(props: {
   const plants = usePlantCount(props.loadUsers);
   const [error, setError] = useState<ApiError | null>(null);
   return (
-    <div className="flex flex-col gap-6">
+    <PageSections>
       <LocationForm
         zones={props.zones}
         start={location}
@@ -122,7 +123,7 @@ function LocationSheet(props: {
           <Refusal error={error} />
         </InView>
       )}
-    </div>
+    </PageSections>
   );
 }
 
