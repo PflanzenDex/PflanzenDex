@@ -1,6 +1,6 @@
 import type { SpecimenCard } from "@pflanzendex/core";
-import { useRequest, type Request } from "@/shared/data";
-import { dateText } from "@/shared/lib/format";
+import { todayLocal, useRequest, type Request } from "@/shared/data";
+import { summaryDate } from "@/shared/lib/format";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
@@ -71,7 +71,7 @@ function PlanLines(props: { view: RepotPlanView; onRepot: () => void }) {
           <p>
             {view.lastRepot === null
               ? t("plan.lastUnknown")
-              : t("plan.lastKnown", { date: dateText(view.lastRepot) })}
+              : t("plan.lastKnown", { date: summaryDate(view.lastRepot, todayLocal()) })}
           </p>
           <CurrentPot pot={view.currentPot} />
         </div>

@@ -199,7 +199,9 @@ describe("US-ONB-01 offline, the default zones fail with the reason and a retry 
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     await screen.findByRole("combobox", { name: "Lichtbedarf" });
     expect(screen.getByRole("heading", { name: "Schritt 2 von 2: Pflanze sichern" })).toBeTruthy();
-    expect(screen.getByText("Monstera deliciosa", { selector: "i" })).toBeTruthy();
+    const latin = screen.getByText("Monstera deliciosa", { selector: "i" });
+    // #2175 · SG-TYPE-08: the German name leads, the scientific one follows in italics.
+    expect(latin.parentElement?.textContent).toBe("Fensterblatt (Monstera deliciosa)");
     await untilSaveEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Pflanze sichern" }));
     expect(await screen.findByRole("heading", { name: /ist angelegt/ })).toBeTruthy();

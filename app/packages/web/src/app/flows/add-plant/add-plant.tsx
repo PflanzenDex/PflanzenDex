@@ -1,4 +1,5 @@
 import type { Species, Specimen } from "@pflanzendex/core";
+import type { WishOnTheWay } from "@/wishlist";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { NEW_PLANT_LAYER } from "../../../shared/patterns/navigation/navigation/navigation";
@@ -18,7 +19,7 @@ interface Props extends FlowProps {
   /** The sheet was left without a plant: the app drops `species`. */
   onDismiss?: () => void;
   /** The bought wish whose plant the long form creates: the sheet names it and lets the keeper drop the link (US-WUN-05, P-10). */
-  wish?: { title: string; onDrop: () => void };
+  wish?: WishOnTheWay;
 }
 
 /**

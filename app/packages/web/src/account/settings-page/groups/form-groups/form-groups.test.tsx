@@ -205,9 +205,7 @@ describe("US-QS-32 the settings groups say how to fix a field (F-0085, F-0092)",
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Gib einen Namen ein, höchstens 80 Zeichen.");
     expect(name.getAttribute("aria-invalid")).toBe("true");
-    expect(
-      screen.queryByText("Die Eingabe ist ungültig. Bitte prüfe die markierten Felder."),
-    ).toBeNull();
+    expect(screen.queryByText("Die Eingabe ist ungültig. Prüfe die markierten Felder.")).toBeNull();
   });
 });
 

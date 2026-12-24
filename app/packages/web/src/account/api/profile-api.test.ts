@@ -52,7 +52,7 @@ describe("US-ACC-02 profile API client", () => {
   it("returns the error with its stable code and German text on refusal", async () => {
     const error = {
       code: "input.invalid",
-      text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
+      text: "Die Eingabe ist ungültig. Prüfe die markierten Felder.",
     };
     const f = vi
       .fn<typeof fetch>()

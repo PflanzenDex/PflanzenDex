@@ -28,6 +28,8 @@ async function speciesOf(api: string, token: Token, wish: WishToPlant): Promise<
 }
 
 const NOT_IN_CATALOG = (w: WishToPlant) => ui("notInCatalog", { title: w.title });
+/** The wish a line names, so its scientific name is italic there too (SG-TYPE-06, issue 2175). */
+const nameOf = (w: WishToPlant) => ({ scientific: w.name, german: w.german });
 
 /** The German texts of all error codes are a big table: it loads with the first failure, not with the shell (DS-08). */
 async function failureText(w: WishToPlant, code: string | undefined): Promise<string> {
@@ -49,10 +51,16 @@ function useLink(api: string, token: Token, setNotice: (n: Notice) => void) {
         : null;
       setNotice(
         r?.ok
-          ? { kind: "status", text: r.value.hint.text, path: plantAddress(specimen.id) }
+          ? {
+              kind: "status",
+              text: r.value.hint.text,
+              name: nameOf(w),
+              path: plantAddress(specimen.id),
+            }
           : {
               kind: "alert",
               text: await failureText(w, r?.error.code),
+              name: nameOf(w),
               // The new plant opens as its page, so the result stands there (FX-41.2).
               path: plantAddress(specimen.id),
               retry: () => void link(w, specimen),
@@ -102,7 +110,12 @@ export function useWishToSpecimen(
       const species = await speciesOf(api, token, w);
       if (current.current !== w.id) return;
       if (species) return choose(species);
-      setNotice({ kind: "status", text: NOT_IN_CATALOG(w), path: PATHS.discover });
+      setNotice({
+        kind: "status",
+        text: NOT_IN_CATALOG(w),
+        name: nameOf(w),
+        path: PATHS.discover,
+      });
       toTheCatalog();
     },
     [api, token, choose, toTheCatalog],

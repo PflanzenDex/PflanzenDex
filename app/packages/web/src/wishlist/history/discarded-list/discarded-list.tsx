@@ -42,7 +42,7 @@ export function DiscardedList(props: {
             access={props.access}
             action={
               <ReopenButton
-                wish={{ id: w.id, name: w.name, title: w.title }}
+                wish={{ id: w.id, name: w.name, german: w.german, title: w.title }}
                 onReopen={props.onReopen}
                 busy={props.busy}
               />

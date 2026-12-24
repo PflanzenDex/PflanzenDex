@@ -96,6 +96,19 @@ describe("US-QS-32 · US-POK-01 the page of a collector card ('Mehr')", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Ficus benjamina" })).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-TYPE-08 without a German name the scientific title stands in italics (issue 2175)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        response(200, { cards: [card({ germanName: null, germanNameFull: null })] }),
+      ),
+    );
+    show("Ficus%20benjamina");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Ficus benjamina" });
+    await screen.findByRole("heading", { level: 2, name: "Beschreibung" });
+    expect(heading.querySelector("i")?.textContent).toBe("Ficus benjamina");
+  });
+
   it("US-QS-32 · SG-HEAD-03 beside the list from 1024 px the card name is a level-2 heading and the sections are level 3", async () => {
     show("Ficus%20benjamina", true);
     expect(await screen.findByRole("heading", { level: 2, name: "Birkenfeige" })).toBeTruthy();

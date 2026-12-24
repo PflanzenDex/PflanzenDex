@@ -122,7 +122,7 @@ describe("US-QS-07 · DS-09 LoadFrame on the data layer", () => {
   it("US-QS-07 · DS-09 without sign-in nothing is queried and the user is asked to sign in", async () => {
     const load = vi.fn(async () => ok([]));
     render(<Frame load={load} token={async () => undefined} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(load).not.toHaveBeenCalled();
   });
 

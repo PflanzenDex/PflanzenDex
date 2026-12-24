@@ -1,4 +1,6 @@
 import type { OfferMode, OfferPreview, OfferType, OfferView } from "@pflanzendex/core";
+import { todayLocal } from "@/shared/data";
+import { summaryDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../swap.de.json";
 
@@ -28,6 +30,6 @@ export const healthText = (h: OfferPreview["health"]): string =>
     : h.lastTreated
       ? t("health.lastTreated", {
           reason: h.lastTreated.reason,
-          date: h.lastTreated.doneAt.split("-").reverse().join("."),
+          date: summaryDate(h.lastTreated.doneAt, todayLocal()),
         })
       : t("health.unknown");

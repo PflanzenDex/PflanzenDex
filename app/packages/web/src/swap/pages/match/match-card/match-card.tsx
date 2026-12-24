@@ -7,7 +7,8 @@ import { matchCardAddress } from "@/shared/patterns/navigation/navigation/friend
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PictureSource } from "@/pokedex";
 import { cn } from "@/shared/lib/utils";
-import { SCIENTIFIC } from "@/shared/species-name/species-name";
+import { ScientificLine } from "@/shared/species-name/species-name";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LINE_HIT } from "@/shared/feedback/line-hit";
@@ -73,16 +74,11 @@ function CardName({ c, title }: { c: Card; title: string }) {
         <h2
           id="match-title"
           tabIndex={-1}
-          className={cn(
-            "m-0 text-base font-semibold focus:outline-none",
-            c.speciesGerman ? "hyphens-auto" : SCIENTIFIC,
-          )}
+          className="m-0 hyphens-auto text-base font-semibold focus:outline-none"
         >
-          {title}
+          {c.speciesLatin ? speciesLines(c.speciesLatin, c.speciesGerman).title : title}
         </h2>
-        {c.speciesLatin && c.speciesGerman && (
-          <p className="m-0 text-sm italic">{c.speciesLatin}</p>
-        )}
+        <ScientificLine scientific={c.speciesLatin} german={c.speciesGerman} />
         <p className="m-0 text-sm">
           {t("card.byline", { name: c.ownerName ?? t("card.ownerFallback") })}
         </p>

@@ -455,7 +455,7 @@ describe("US-SOZ-01 IL-8 a send that got no judgement of the code keeps the kept
     link();
     show({ token: async () => undefined });
     await send();
-    expect(await screen.findByText(/Bitte melde dich/)).toBeTruthy();
+    expect(await screen.findByText(/Melde dich/)).toBeTruthy();
     expect(calls).toEqual([]);
     expect(keptFriendCode()).toBe(GROUPED);
   });

@@ -7,15 +7,14 @@ import { DEMO_ERROR_TEXTS } from "./error-texts/demo";
 import { CARE_ERROR_TEXTS } from "./error-texts/care";
 import { SWAP_ERROR_TEXTS } from "./error-texts/swap";
 export const ERROR_TEXTS = {
-  "input.invalid": "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
+  "input.invalid": "Die Eingabe ist ungültig. Prüfe die markierten Felder.",
   "idempotency.key_missing": "Der Wiederholungsschutz-Schlüssel fehlt.",
   "idempotency.key_conflict":
     "Deine erste Eingabe ist gesichert. Deine Änderung ist noch nicht gesichert.",
-  "idempotency.in_progress": "Dieselbe Aktion läuft noch. Bitte warte einen Moment.",
+  "idempotency.in_progress": "Dieselbe Aktion läuft noch. Warte einen Moment.",
   "request.rate_limited":
     "Zu viele Versuche in kurzer Zeit. Warte eine Minute und versuche es dann erneut.",
-  "system.unexpected":
-    "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es später erneut.",
+  "system.unexpected": "Es ist ein unerwarteter Fehler aufgetreten. Versuche es später erneut.",
   "system.database_unavailable":
     "Die Datenbank antwortet gerade nicht rechtzeitig. Lade die Seite neu und versuche es in einer Minute erneut.",
   "species.duplicate":

@@ -255,6 +255,12 @@ describe("US-DEV-01 states profile makes every inventory state reachable (#1072)
     expect(list(news, "fresh").map((f) => f["id"])).toContain("first-handover");
   });
 
+  it("US-POK-06 · issue 1657 Ben's plant of a genus without a species does not count yet", async () => {
+    const path = `/pokedex/ownership?timeZone=${TZ}`;
+    const ownership = (await get(subjectOf.ben, path))["ownership"] as Record<string, unknown>;
+    expect(list(ownership, "unidentified").map((u) => u["latinName"])).toEqual(["Echeveria"]);
+  });
+
   it("US-DEV-01 care: a treatment due today, a catch date a year ago, a location without zone, a specimen without location", async () => {
     const treatments = JSON.stringify(await get(subjectOf.ben, `/treatments?timeZone=${TZ}`));
     expect(treatments).toContain("Spinnmilben");

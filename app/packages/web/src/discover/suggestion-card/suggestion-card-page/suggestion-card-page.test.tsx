@@ -199,3 +199,30 @@ describe("US-QS-32 · SG-HEAD-02 issue 2962 the suggestion card in the pane", ()
     expect(bar.contains(back[0] as HTMLElement)).toBe(true);
   });
 });
+
+describe("US-QS-32 · SG-TYPE-08 the name on the suggestion card page (issue 2175)", () => {
+  const withGermanName = (germanName: string | null) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        response(200, { ...answer(), suggestions: [suggestion("Aloe vera", { germanName })] }),
+      ),
+    );
+
+  it("US-QS-32 · SG-TYPE-08 the German name titles the page, and the scientific name stands once in italics below", async () => {
+    withGermanName("Echte Aloe");
+    show("Aloe%20vera");
+    expect(await screen.findByRole("heading", { level: 1, name: "Echte Aloe" })).toBeTruthy();
+    const scientific = await screen.findByText("Aloe vera");
+    expect(scientific.classList.contains("italic")).toBe(true);
+  });
+
+  it("US-QS-32 · SG-TYPE-08 without a German name the scientific name is the title, in italics, and is not repeated", async () => {
+    withGermanName(null);
+    show("Aloe%20vera");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Aloe vera" });
+    await screen.findByText("Ein Text.");
+    expect(heading.querySelector("i")?.textContent).toBe("Aloe vera");
+    expect(screen.getAllByText("Aloe vera")).toHaveLength(1);
+  });
+});

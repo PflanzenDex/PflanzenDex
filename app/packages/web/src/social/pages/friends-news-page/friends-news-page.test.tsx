@@ -95,7 +95,7 @@ describe("US-SOZ-05 US-QS-32 the page 'Neu bei Freunden' below Freunde", () => {
     render(view());
     expect(
       await screen.findByText(
-        "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+        "Der Server ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
       ),
     ).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));

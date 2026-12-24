@@ -3,7 +3,7 @@ import { CardPage } from "@/shared/patterns/display/card/card-page/card-page";
 import { useCardPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRequest } from "@/shared/request/use-request";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { cardName } from "../collector-card/card-name";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { CollectorDetails } from "../collector-card/collector-details/collector-details";
 import { COLLECTOR_CARDS_KEY, loadCards } from "../collector-cards/collector-cards-api";
 import table from "./collector-card-page.de.json";
@@ -26,11 +26,12 @@ export function CollectorCardPage(props: {
   const load = useCallback((tk: string) => loadCards(api, tk), [api]);
   const cards = useRequest({ queryKey: COLLECTOR_CARDS_KEY, token, load });
   const card = cards.value?.find((c) => c.species === species);
+  const name = card?.species ?? species;
   return (
     <CardPage
       tab="collection"
       embedded={props.embedded}
-      title={card ? cardName(card) : species || t("gone.title")}
+      title={name ? speciesLines(name, card?.germanName ?? null).title : t("gone.title")}
       status={cards.status}
       errorText={cards.error?.text}
       onRetry={cards.retry}

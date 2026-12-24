@@ -159,7 +159,7 @@ describe("US-BES-01 Seite Arten", () => {
     const onChoose = vi.fn();
     render(page({ onChoose }));
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
     expect(onChoose).toHaveBeenCalledWith(expect.objectContaining({ id: "a1" }));
     expect(query[0]).toBe("");
@@ -239,7 +239,7 @@ describe("US-BES-01 Seite Arten", () => {
     expect(result.className).not.toMatch(/warning/);
     expect(result.className).toContain("border-border");
     expect(result.textContent).not.toContain("Prüfliste");
-    expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
     // The page replaced the entry of the proposal layer, so the chevron goes back to the catalog, not to the form (US-QS-32).
     await userEvent.click(screen.getByRole("button", { name: "Zurück zu Entdecken" }));
     expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
@@ -285,7 +285,7 @@ describe("US-BES-01 Seite Arten", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Vorhandene Art ansehen: Dracaena trifasciata" }),
     );
-    expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
   });
 
   it("US-QS-03 · P-10 a key conflict of a proposal offers 'Hinweis schließen', which clears the notice, keeps the input and frees the key", async () => {
@@ -347,7 +347,7 @@ describe("US-QS-14 · US-QS-15 the species route is a page with one page header"
   it("US-QS-14 the profile opened from outside has exactly one h1, and its back control sits in that page header", async () => {
     fakeServer();
     render(page({ openId: "a1" }));
-    await screen.findByText(/Bogenhanf/);
+    await screen.findByRole("heading", { level: 1, name: "Bogenhanf" });
     const title = screen.getByRole("heading", { level: 1 });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const header = title.closest("[data-page-header]") as HTMLElement | null;
@@ -362,7 +362,7 @@ describe("US-POK-09 open a species profile from outside", () => {
   it("US-POK-09 with openId the page starts on the profile of that species", async () => {
     fakeServer();
     render(page({ openId: "a1" }));
-    expect(await screen.findByText(/Bogenhanf/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Zurück zu Entdecken" })).toBeTruthy();
   });
 });
@@ -530,7 +530,7 @@ describe("US-QS-21 the proposal opens as a layer", () => {
     await screen.findByRole("dialog", { name: "Art vorschlagen" });
     await fillProposal("x", "y");
     await userEvent.click(screen.getByRole("button", { name: "Vorschlag sichern" }));
-    expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
     await vi.waitFor(() =>
       expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 REPLACE"),
     );
@@ -670,9 +670,7 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
     fakeServer({ species: [hit] });
     render(page());
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
     expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 PUSH");
     // The search is gone from the page: it is no longer a view inside the profile address (SG-NAV-09).
     expect(screen.queryByRole("heading", { name: "Katalog" })).toBeNull();
@@ -693,7 +691,7 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
       { timeout: 2000 },
     );
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    await screen.findByRole("heading", { level: 1, name: "Bogenhanf" });
     await userEvent.click(screen.getByRole("button", { name: "Zurück zu Entdecken" }));
     expect(
       ((await screen.findByLabelText("Lateinischer oder deutscher Name")) as HTMLInputElement)
@@ -729,7 +727,7 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
         1,
       ),
     );
-    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    await screen.findByRole("heading", { level: 1, name: "Bogenhanf" });
     expect(screen.queryByRole("button", { name: "Zurück zu Entdecken" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
     expect(await screen.findByText("Sammlung der Arten")).toBeTruthy();
@@ -766,7 +764,7 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
   it("US-QS-32 the saved-proposal line comes with the page the proposal opened, not with any page of the same species", async () => {
     fakeServer();
     render(pageAt(["/discover/species/a1"]));
-    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    await screen.findByRole("heading", { level: 1, name: "Bogenhanf" });
     expect(screen.queryByText(/Vorschlag gesichert/)).toBeNull();
   });
 });
@@ -777,24 +775,24 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has 
   const bar = () => document.querySelector<HTMLElement>("[data-pane-bar]");
   const body = () => document.querySelector<HTMLElement>("[data-pane-body]");
 
-  it("US-QS-32 the bar at the top of the pane holds the way back to the tab and the species name as the one heading; the region below does not repeat the name", async () => {
+  it("US-QS-32 the bar at the top of the pane holds the way back to the tab and the German name as the one heading; the scientific one stands once, below the bar", async () => {
     fakeServer();
     render(pageAt(["/collection/species/a1"], { embedded: true }));
-    const title = await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    const title = await screen.findByRole("heading", { level: 2, name: "Bogenhanf" });
     expect(bar()?.contains(title)).toBe(true);
     expect(
       within(bar() as HTMLElement).getByRole("button", { name: "Zurück zur Sammlung" }),
     ).toBeTruthy();
     expect(bar()?.nextElementSibling).toBe(body());
-    expect(screen.getAllByText("Dracaena trifasciata")).toHaveLength(1);
-    expect(body()?.textContent).not.toContain("Dracaena trifasciata");
+    expect(screen.getByText("Dracaena trifasciata").classList.contains("italic")).toBe(true);
+    expect(bar()?.textContent).not.toContain("Dracaena trifasciata");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
   it("US-QS-32 the card around the page does not scroll and has no padding of its own: the bar stays on top, and only the region below it scrolls", async () => {
     fakeServer();
     render(pageAt(["/collection/species/a1"], { embedded: true }));
-    await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    await screen.findByRole("heading", { level: 2, name: "Bogenhanf" });
     const card = (bar() as HTMLElement).closest(".rounded-2xl") as HTMLElement;
     expect(card.className).toContain("overflow-hidden");
     expect(card.className).not.toMatch(/(^| )(p|px|py)-/);
@@ -817,7 +815,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has 
     );
     await userEvent.click(
       within(
-        (await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" })).closest(
+        (await screen.findByRole("heading", { level: 2, name: "Bogenhanf" })).closest(
           "[data-pane-bar]",
         ) as HTMLElement,
       ).getByRole("button", { name: "Zurück zur Sammlung" }),
@@ -848,7 +846,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has 
     expect(bar()).not.toBeNull();
     expect(bar()?.nextElementSibling).toBe(body());
     expect(screen.queryByRole("heading")).toBeNull();
-    await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    await screen.findByRole("heading", { level: 2, name: "Bogenhanf" });
     expect(bar()?.nextElementSibling).toBe(body());
   });
 
@@ -856,7 +854,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has 
     setViewportWidth(360);
     fakeServer();
     render(pageAt(["/collection/species/a1"]));
-    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    await screen.findByRole("heading", { level: 1, name: "Bogenhanf" });
     expect(bar()).toBeNull();
     expect(body()).toBeNull();
   });
@@ -877,7 +875,7 @@ describe("US-QS-32 · SG-HEAD-02 issue 2962 the line of a saved proposal in the 
     expect(screen.queryByRole("heading")).toBeNull();
     const body = () => document.querySelector<HTMLElement>("[data-pane-body]");
     expect(body()?.firstElementChild?.firstElementChild).toBe(early);
-    await screen.findByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    await screen.findByRole("heading", { level: 2, name: "Bogenhanf" });
     expect(body()?.firstElementChild?.firstElementChild).toBe(
       screen.getByText(/Vorschlag gesichert/),
     );

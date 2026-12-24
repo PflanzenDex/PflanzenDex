@@ -20,6 +20,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { ZoneField, derivedZone } from "./zone-field/zone-field";
 import table from "./save-step.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { SpeciesNameInline } from "@/shared/species-name/species-name";
 
 const ui = texts(table);
 
@@ -156,8 +157,7 @@ export function SaveStep(props: SaveStepProps) {
           {ui("title")}
         </h2>
         <p className="m-0">
-          <i>{species.latinName}</i>
-          {species.germanName ? ` (${species.germanName})` : ""}
+          <SpeciesNameInline scientific={species.latinName} german={species.germanName} />
         </p>
         {props.marker && <MarkerPart species={species} marker={props.marker} />}
         {!inGroup && zoneBlock}

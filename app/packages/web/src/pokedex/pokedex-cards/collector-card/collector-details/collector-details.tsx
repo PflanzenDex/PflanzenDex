@@ -3,9 +3,8 @@ import { CardSection } from "@/shared/patterns/display/card/card-more/card-more"
 import { Difficulty } from "@/shared/patterns/display/card/card-facts/card-facts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Badge } from "@/shared/ui/badge";
-import { SCIENTIFIC, germanNameOf } from "@/shared/species-name/species-name";
+import { ScientificLine } from "@/shared/species-name/species-name";
 import { NBSP, UNKNOWN, numberText } from "@/shared/lib/format";
-import { cn } from "@/shared/lib/utils";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
 import { CollectorPicture } from "../collector-picture/collector-picture";
@@ -68,10 +67,9 @@ function Facts({ card }: { card: Card }) {
  * "Quellen" (the sources of the text and the rarity; the credit of the picture stays under the picture, SG-PHOTO-03).
  */
 export function CollectorDetails({ card: c }: { card: Card }) {
-  const german = germanNameOf(c.species, c.germanName);
   return (
     <PageSections>
-      {german !== null && <p className={cn("m-0 text-sm italic", SCIENTIFIC)}>{c.species}</p>}
+      <ScientificLine scientific={c.species} german={c.germanName} />
       {c.state === "missing" && c.imageUrl !== null && (
         <CollectorPicture card={c} src={c.imageUrl} />
       )}

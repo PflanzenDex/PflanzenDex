@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { SPECIMEN_STATUS_PLANT, type SpecimenCard } from "@pflanzendex/core";
-import { dateText } from "@/shared/lib/format";
+import { todayLocal } from "@/shared/data";
+import { summaryDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { Fact } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -25,7 +26,7 @@ function pending(failed: boolean): Fact[] {
 /** The two rows of the answered plan; what was never recorded is `null`, which the group reads as "unbekannt" (SG-STATE-06). */
 const answered = (view: RepotPlanView): Fact[] =>
   rows(
-    view.lastRepot === null ? null : dateText(view.lastRepot),
+    view.lastRepot === null ? null : summaryDate(view.lastRepot, todayLocal()),
     view.currentPot === null ? null : potFactText(view.currentPot),
   );
 

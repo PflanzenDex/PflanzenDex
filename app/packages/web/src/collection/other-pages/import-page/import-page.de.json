@@ -71,5 +71,5 @@
   "entry": "Aus Datei importieren",
   "announcePreview": "Vorschau: {ready} bereit, {flagged} fehlerhaft, {alreadyThere} schon vorhanden, {skipped} übersprungen.",
   "announceResult": "Import abgeschlossen: {created} angelegt, {already} schon vorhanden, {skipped} übersprungen, {failed} fehlerhaft.",
-  "answersReset": "Die Kennzeichen-Antworten passen nicht mehr zur Datei. Gib sie bitte neu ein."
+  "answersReset": "Die Kennzeichen-Antworten passen nicht mehr zur Datei. Gib sie neu ein."
 }

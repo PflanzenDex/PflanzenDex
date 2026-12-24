@@ -7,6 +7,7 @@ import {
   longSeries,
   anniversary,
   locationWithoutZone,
+  plantOfGenusOnly,
   plantWithoutLocationAndTarget,
   specimenWithoutLocation,
   treatmentDueToday,
@@ -61,6 +62,7 @@ export async function seedStates(pool: Pool, opt: StatesOptions): Promise<void> 
   await specimenWithoutLocation(clara);
   await archivedCutting(clara);
   await plantWithoutLocationAndTarget(ben);
+  await plantOfGenusOnly(ben);
   await seedHintAccounts(pool, { ...(opt.env ? { env: opt.env } : {}), log });
   log(
     "States profile in place: roles, review cases, wishes, friends, swaps, equipment, measurements, care, archive, hint account.",

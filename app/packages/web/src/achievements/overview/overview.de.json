@@ -13,7 +13,7 @@
   "loading": "Erfolge werden geladen …",
   "value.none": "Noch keiner erreicht",
   "value.some": "{count} erreicht",
-  "new.one": "1 neuer Erfolg. Sie stehen in den Erfolgen mit „neu“ markiert.",
+  "new.one": "1 neuer Erfolg. Er steht in den Erfolgen mit „neu“ markiert.",
   "new.many": "{count} neue Erfolge. Sie stehen in den Erfolgen mit „neu“ markiert.",
   "new.pending": "Sichert …",
   "new.mark": "Als gesehen markieren",

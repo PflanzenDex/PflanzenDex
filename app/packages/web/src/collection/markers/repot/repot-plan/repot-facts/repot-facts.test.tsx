@@ -11,6 +11,7 @@ import { RepotFacts } from "./repot-facts";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -86,6 +87,16 @@ describe("US-QS-32 · US-BES-19 the repot facts stand from the first paint (issu
       ["Topf", "nicht geladen"],
     ]);
     expect(container.textContent).not.toContain("unbekannt");
+  });
+
+  it("US-QS-32 · SG-FMT-01 · #2151 a last repot within 7 days reads relative, an older one as TT.MM.JJJJ", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-11-04T10:00:00"));
+    server(planAnswer({ lastRepot: "2026-11-01" }));
+    const { container } = show();
+    await screen.findByText("vor 3 Tagen");
+    expect(factRows(container)[0]).toEqual(["Zuletzt umgetopft", "vor 3 Tagen"]);
+    expect(container.textContent).not.toContain("01.11.2026");
   });
 
   it("US-QS-32 · US-BES-04 a cutting has no repot facts, from the first paint on, and reads no plan", () => {

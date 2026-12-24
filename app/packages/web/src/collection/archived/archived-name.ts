@@ -1,4 +1,6 @@
 import type { ArchivedEntry } from "@pflanzendex/core";
+import type { ReactNode } from "react";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 
 /**
  * The plant's own name and its species (DM-BES-03, owner answer Q-68): a name that starts with the species and a dash is
@@ -18,4 +20,14 @@ export function titleOf(e: ArchivedEntry): string {
  */
 export function titleIsSpecies(e: ArchivedEntry): boolean {
   return e.speciesName !== null && titleOf(e) === e.speciesName;
+}
+
+/**
+ * The species of an archived plant by its leading name (SG-TYPE-08, issue 2175): the German one upright, else the scientific
+ * one in italics; `null` for a species the account cannot see (P-08).
+ */
+export function speciesOf(e: ArchivedEntry): ReactNode {
+  if (e.speciesLatinName)
+    return speciesLines(e.speciesLatinName, e.speciesGermanName ?? null).title;
+  return e.speciesName;
 }

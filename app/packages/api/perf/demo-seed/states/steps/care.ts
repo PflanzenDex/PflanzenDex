@@ -105,3 +105,23 @@ export async function plantWithoutLocationAndTarget(ben: Ctx): Promise<void> {
   });
   await ensureSpecimens(ben, species, new Map(), [{ latin, marker: "Neu", caughtDaysAgo: 12 }]);
 }
+
+/**
+ * Ben owns a plant of a genus without a species, so "Noch nicht gezählt" has a row (US-POK-06, US-QS-22, issue 1657). The
+ * genus is Ben's own proposal; its two texts are demo values, like the other proposals (states-map.md).
+ */
+export async function plantOfGenusOnly(ben: Ctx): Promise<void> {
+  const latin = "Echeveria";
+  const found = await ben.api.ok(ben.sub, "GET", `/species?q=${latin}`);
+  const listed = (found["species"] ?? []) as { latinName: string }[];
+  if (!listed.some((s) => s.latinName === latin))
+    await ben.api.ok(ben.sub, "POST", "/species", {
+      latinName: latin,
+      growthMeasure: "height",
+      etiolationSigns: "Die Rosette zieht sich in die Länge.",
+      successCriteria: "Die Rosette bleibt flach und dicht.",
+    });
+  await ensureSpecimens(ben, await speciesByLatin(ben, [latin]), new Map(), [
+    { latin, caughtDaysAgo: 20 },
+  ]);
+}

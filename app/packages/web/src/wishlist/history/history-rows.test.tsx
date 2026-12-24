@@ -159,6 +159,7 @@ describe("US-QS-32 · #1945 a bought wish is an object row", () => {
     expect(onCreate).toHaveBeenCalledWith({
       id: "b1",
       name: "Aloe vera",
+      german: "Aloe",
       title: "Aloe (Aloe vera)",
     });
     await userEvent.click(screen.getByRole("button", { name: /^Wieder offen: / }));
@@ -246,6 +247,7 @@ describe("US-QS-32 · Q-28 · #1945 a discarded wish is an object row with one a
     expect(onReopen).toHaveBeenCalledWith({
       id: "d1",
       name: "Crassula ovata",
+      german: "Pfennigbaum",
       title: "Pfennigbaum (Crassula ovata)",
     });
   });

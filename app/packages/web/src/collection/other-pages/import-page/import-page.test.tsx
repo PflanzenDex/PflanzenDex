@@ -593,9 +593,7 @@ describe("US-BES-18 each fix sends the file again and shows the new answer", () 
     );
     expect(screen.getByRole("heading", { name: "Vorschau" })).toBeTruthy();
     expect(
-      screen.getByText(
-        "Die Kennzeichen-Antworten passen nicht mehr zur Datei. Gib sie bitte neu ein.",
-      ),
+      screen.getByText("Die Kennzeichen-Antworten passen nicht mehr zur Datei. Gib sie neu ein."),
     ).toBeTruthy();
   });
 

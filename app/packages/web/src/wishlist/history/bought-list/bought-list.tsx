@@ -34,7 +34,7 @@ export function BoughtList(props: {
   if (bought.bought.length === 0)
     return <EmptySection text={`${bought.hint.text} ${bought.hint.nextAction}`} />;
   const actions = (w: BoughtWish) => {
-    const wish = { id: w.id, name: w.name, title: w.title };
+    const wish = { id: w.id, name: w.name, german: w.german, title: w.title };
     return (
       <ControlRow justify="end">
         {onCreateSpecimen && (

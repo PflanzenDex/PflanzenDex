@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Candidate } from "@pflanzendex/core";
+import type { NamedSpecies } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey, useWriteAction, type Response, type WriteOptions } from "../../shared/data";
 import table from "../wishlist.de.json";
@@ -14,14 +15,24 @@ export interface WishToPlant {
   readonly id: string;
   /** Latin or working name, the start of the species search. */
   readonly name: string;
+  /** The German name, or `null` where it is unknown (P-08). */
+  readonly german: string | null;
   /** "German (name)", for texts. */
   readonly title: string;
 }
+
+/** The two names a sentence about this wish carries, for `nameInText` (SG-TYPE-06). */
+export const namedOf = (w: Pick<WishToPlant, "name" | "german">): NamedSpecies => ({
+  scientific: w.name,
+  german: w.german,
+});
 
 /** What a write on a candidate answered: the hint, and for a purchase the wish that can now become a plant. */
 export interface Outcome {
   readonly hint: Hint;
   readonly toPlant: WishToPlant | null;
+  /** The wish the hint names, so the page can set its scientific name in italics (issue 2175). */
+  readonly name?: NamedSpecies;
   /** The write changed a setting at a control (a zone, US-WUN-01): the hint shows, but the focus stays on that control. */
   readonly keepFocus?: boolean;
 }
@@ -29,6 +40,7 @@ export interface Outcome {
 /** What "Bild sichern" (US-WUN-04) says when the copy is stored: what happened and the next step (P-09, P-10). */
 export const imageStored = (c: Candidate): Outcome => ({
   hint: { text: t("image.stored.text", { title: c.title }), nextAction: t("image.stored.next") },
+  name: namedOf(c),
   toPlant: null,
 });
 
@@ -59,7 +71,11 @@ export function useWishRun(token: Token, onWritten: () => void, onRun: () => voi
             r.ok
               ? {
                   hint: r.value.hint,
-                  toPlant: action === "buy" ? { id: c.id, name: c.name, title: c.title } : null,
+                  name: namedOf(c),
+                  toPlant:
+                    action === "buy"
+                      ? { id: c.id, name: c.name, german: c.german, title: c.title }
+                      : null,
                   ...(action.startsWith("zone:") ? { keepFocus: true } : {}),
                 }
               : null,

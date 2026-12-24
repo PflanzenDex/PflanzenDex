@@ -1,6 +1,7 @@
 import { Leaf } from "lucide-react";
 import type { ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { germanNameOf } from "@/shared/species-name/species-name";
 import {
   FactGrid,
   type Fact,
@@ -21,7 +22,7 @@ const text = (value: string): string | null => (value === UNKNOWN ? null : value
 /** The short facts of the Steckbrief tab; an unknown one is a row with "unbekannt" (P-08, issue 1985). */
 function basics(species: SpeciesView): Fact[] {
   return [
-    { label: t("fact.germanName"), value: known(species.germanName) },
+    { label: t("fact.germanName"), value: germanNameOf(species.latinName, species.germanName) },
     { label: t("fact.englishName"), value: known(species.englishName) },
     { label: t("fact.lux"), value: text(lux(species.lightDemandLux)) },
     { label: t("fact.growth"), value: text(growthText(species.growthMeasure)) },

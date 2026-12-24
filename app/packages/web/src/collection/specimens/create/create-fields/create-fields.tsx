@@ -20,6 +20,7 @@ import { CatchDateField } from "../../../markers/catch-date/catch-date-field/cat
 import type { CreateFields } from "../../model/schemas";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./create-fields.de.json";
+import { SpeciesNameInline } from "@/shared/species-name/species-name";
 
 const ui = texts(table);
 
@@ -126,8 +127,8 @@ export function OtherFields(props: {
 export function SpeciesLine({ species }: { species: Species }) {
   return (
     <>
-      {ui("species")} <i>{species.latinName}</i>
-      {species.germanName ? ` (${species.germanName})` : ""}
+      {ui("species")}{" "}
+      <SpeciesNameInline scientific={species.latinName} german={species.germanName} />
     </>
   );
 }

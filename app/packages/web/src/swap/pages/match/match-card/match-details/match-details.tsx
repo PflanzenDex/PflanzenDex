@@ -1,6 +1,7 @@
 import { CARE_PHASES, type MatchCard as Card } from "@pflanzendex/core";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ScientificLine } from "@/shared/species-name/species-name";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
@@ -58,6 +59,7 @@ export function MatchDetails({ card: c }: { card: Card }) {
   const owner = c.ownerName ?? t("card.ownerFallback");
   return (
     <PageSections>
+      <ScientificLine scientific={c.speciesLatin} german={c.speciesGerman} />
       <CardSection title={t("card.section.health")}>
         <p className="m-0 text-sm">{healthText(c.health)}</p>
         {c.phase === DORMANCY && (

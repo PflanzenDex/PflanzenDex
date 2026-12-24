@@ -35,7 +35,7 @@ type CardPageProps = {
   /** Beside its list, from 1024 px (the pane): the page has the pane's title bar, and the title is a level-2 heading. */
   embedded: boolean;
   /** The name of the card, or the id of the address while the card is not known. */
-  title: string;
+  title: ReactNode;
   status: Exclude<RequestStatus, "empty">;
   errorText: string | undefined;
   onRetry: () => void;
@@ -58,7 +58,7 @@ type CardPageProps = {
  * title bar (the way back and the name) over the one region that scrolls (`pane-classes`).
  */
 function CardPane(props: {
-  title: string;
+  title: ReactNode;
   back: { label: string; onBack: () => void };
   children: ReactNode;
 }) {
