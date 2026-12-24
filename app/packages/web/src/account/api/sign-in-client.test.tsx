@@ -9,9 +9,10 @@ import {
   type UserManager,
 } from "oidc-client-ts";
 import { useLocation } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
 import { processReturn } from "./sign-in-client";
+import { SIGN_IN_ENTRY_KEY } from "./sign-in-history";
 
 // The transition logic loads lazily (DS-08). Loaded before the tests, no load is still running when a test ends and reaches
 // the teardown of the file (issue 3099).
@@ -21,6 +22,13 @@ function Probe() {
   const location = useLocation();
   return <p data-testid="router-address">{location.pathname + location.search}</p>;
 }
+
+// A page load reads its return once, so each test is a new load of the module.
+const freshReturn = async (address = "/?state=s&code=c") => {
+  vi.resetModules();
+  window.history.replaceState({}, "", address);
+  return (await import("./sign-in-client")).processReturn;
+};
 
 describe("US-BES-17 the router follows the restored address (issue 1823)", () => {
   it("US-BES-17 after the return to a form address the router has the form's query and no sign-in parameter", async () => {
@@ -57,13 +65,6 @@ describe("US-ACC-01 a return the library refuses (Back after the sign-in, issue 
       },
       getUser: async () => user,
     }) as unknown as UserManager;
-  // A page load reads its return once, so each test is a new load of the module.
-  const freshReturn = async () => {
-    vi.resetModules();
-    window.history.replaceState({}, "", "/?state=s&code=c");
-    return (await import("./sign-in-client")).processReturn;
-  };
-
   it("US-ACC-01 · US-BES-17 a keeper with a live sign-in stays signed in, and the address loses the sign-in parameters", async () => {
     const read = await freshReturn();
     const live = { expired: false, access_token: "t" };
@@ -114,5 +115,146 @@ describe("US-ACC-01 a return the library refuses (Back after the sign-in, issue 
       }),
     );
     await expect(read(mgr)).resolves.toMatchObject({ access_token: "t" });
+  });
+});
+
+// US-ACC-01, issue 3215: the sign-in leaves one entry under the app (sign-in-history.ts). After its return the history goes back
+// to that entry, and the page that holds the return waits there, so the keeper's Back never reaches the sign-in service.
+describe("US-ACC-01 the return of a sign-in goes back to the app's entry (issue 3215)", () => {
+  const setLength = (length: number) =>
+    Object.defineProperty(window.history, "length", { configurable: true, get: () => length });
+  const restoreLength = () => delete (window.history as { length?: number }).length;
+  // Settles with "pending" when the promise has not settled after a short wait.
+  const pending = (p: Promise<unknown>) =>
+    Promise.race([
+      p.then(() => "settled"),
+      new Promise((resolve) => setTimeout(() => resolve("pending"), 20)),
+    ]);
+  const returning = (result: unknown = { state: "/collection" }) => {
+    const signinCallback = vi.fn(async () => result);
+    const mgr = {
+      signinCallback,
+      getUser: async () => ({ expired: false, access_token: "t" }),
+    } as unknown as UserManager;
+    return { mgr, signinCallback };
+  };
+  const replayed = new Error("No matching state found in storage");
+
+  afterEach(() => {
+    restoreLength();
+    vi.restoreAllMocks();
+    window.sessionStorage.clear();
+  });
+
+  it("US-ACC-01 after the return the history goes back to the app's entry, and the page waits there", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const read = await freshReturn();
+    const { mgr } = returning();
+    await expect(pending(read(mgr))).resolves.toBe("pending");
+    expect(go).toHaveBeenCalledOnce();
+    expect(go).toHaveBeenCalledWith(-3);
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+  });
+
+  it("US-ACC-01 the return's address loses the sign-in's code and state before the jump, so the forward entry holds none", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    let addressAtJump = "";
+    let popstatesAtJump = -1;
+    const popstates = vi.fn();
+    window.addEventListener("popstate", popstates);
+    vi.spyOn(window.history, "go").mockImplementation(() => {
+      addressAtJump = window.location.pathname + window.location.search;
+      popstatesAtJump = popstates.mock.calls.length;
+    });
+    try {
+      const read = await freshReturn();
+      const { mgr } = returning({ state: "/collection?form=measure" });
+      await expect(pending(read(mgr))).resolves.toBe("pending");
+    } finally {
+      window.removeEventListener("popstate", popstates);
+    }
+    expect(addressAtJump).toBe("/collection?form=measure");
+    // The page leaves with the jump: no popstate reaches its router before the jump (the router would push an entry).
+    expect(popstatesAtJump).toBe(0);
+  });
+
+  it("US-ACC-01 React Strict Mode's second call shares the return: one exchange and one jump", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const read = await freshReturn();
+    const { mgr, signinCallback } = returning();
+    const first = read(mgr);
+    const second = read(mgr);
+    await expect(pending(first)).resolves.toBe("pending");
+    await expect(pending(second)).resolves.toBe("pending");
+    expect(signinCallback).toHaveBeenCalledOnce();
+    expect(go).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["no number was kept", null, 5],
+    ["a number that is no position", "abc", 5],
+    ["a number past the end of the history", "6", 5],
+    ["a history at the cap", "3", 50],
+  ])(
+    "US-ACC-01 with %s the return opens the app as before, without a jump",
+    async (_, stored, length) => {
+      if (stored !== null) window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, stored);
+      setLength(length);
+      const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+      const read = await freshReturn();
+      const { mgr } = returning();
+      await expect(read(mgr)).resolves.toMatchObject({ state: "/collection" });
+      expect(go).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("");
+    },
+  );
+
+  it("US-ACC-01 a return the library refuses makes no jump, and the number is gone", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const read = await freshReturn();
+    const mgr = {
+      signinCallback: async () => {
+        throw replayed;
+      },
+      getUser: async () => null,
+    } as unknown as UserManager;
+    await expect(read(mgr)).rejects.toBe(replayed);
+    expect(go).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+  });
+
+  it("US-ACC-01 an error return makes no jump, and the number is gone", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const read = await freshReturn("/?error=login_required&state=s");
+    const mgr = {
+      signinCallback: async () => {
+        throw Object.assign(new Error("login_required"), { state: "/collection" });
+      },
+      getUser: async () => null,
+    } as unknown as UserManager;
+    await expect(read(mgr)).resolves.toBeUndefined();
+    expect(go).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+  });
+
+  it("US-ACC-01 a load without a return makes no jump, and it still removes a number that was kept", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const read = await freshReturn("/");
+    const { mgr, signinCallback } = returning();
+    await expect(read(mgr)).resolves.toMatchObject({ access_token: "t" });
+    expect(signinCallback).not.toHaveBeenCalled();
+    expect(go).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
   });
 });

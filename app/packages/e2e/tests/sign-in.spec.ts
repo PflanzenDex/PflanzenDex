@@ -101,6 +101,9 @@ test.describe("US-ACC-01 another account", () => {
     await page.locator("#kc-login").click();
     await expect(page.locator("#inhalt")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    // The return lands on "/", which redirects to "Heute" once the session is known; the heading shows before that, and a
+    // click on "Konto" before the redirect is overridden by it (issue 2535, as in signIn).
+    await expect(page).toHaveURL(/\/today/);
     await page.getByRole("link", { name: "Konto", exact: true }).click();
     const index = page.getByRole("navigation", { name: "Abschnitte von Konto" });
     await expect(index.getByText(other.email, { exact: true })).toBeVisible();

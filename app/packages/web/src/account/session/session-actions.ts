@@ -7,6 +7,7 @@ import { forgetRecentSearches } from "@/shared/platform/browser/recent-searches/
 import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
+import { startSignIn } from "../api/sign-in-history";
 import { demoActions, endDemoIfKept } from "./session-demo";
 import { LIVE, MARKER, REGISTER, SILENT_TRIED } from "./session-keys";
 import { everywhereSignOutAction } from "./session-everywhere";
@@ -88,7 +89,7 @@ export function sessionActions(
     signIn: () =>
       press([MARKER], t("signIn.failed"), (mgr) => {
         window.sessionStorage.removeItem(MARKER);
-        return mgr.signinRedirect({ redirect_uri: here(), state: hereState() });
+        return startSignIn(mgr, { redirect_uri: here(), state: hereState() });
       }),
     // "Konto anlegen": a silent check first (prompt=none), registerReturn continues (Keycloak refuses at the end).
     register: () =>
