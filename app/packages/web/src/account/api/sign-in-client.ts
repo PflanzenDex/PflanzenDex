@@ -55,6 +55,31 @@ export function likelySignedIn(): boolean {
   }
 }
 
+/**
+ * The account (`sub`) of the sign-in kept on this device, read at once for a page restored from the back/forward cache
+ * (issue 3246). It follows the rule of signedInSub in shared/data/write-action/tab-account (the one kept sign-in names one
+ * account; no kept sign-in, two accounts, an unreadable user or unreadable storage name none). That module is not imported
+ * here, so the entry chunk does not load it.
+ */
+export function keptSub(): string | undefined {
+  try {
+    const store = window.localStorage;
+    const subs = new Set(
+      Object.keys(store)
+        .filter((key) => key.startsWith(USER_KEY_PREFIX))
+        .map(
+          (key) =>
+            (JSON.parse(store.getItem(key) ?? "null") as { profile?: { sub?: unknown } } | null)
+              ?.profile?.sub,
+        ),
+    );
+    const [sub] = subs;
+    return subs.size === 1 && typeof sub === "string" ? sub : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // The address this page is at, as the sign-in returns to it (US-BES-17, #1619): the bare path, which is the redirect URI.
 export const here = (): string => returnAddress(window.location.origin, window.location.pathname);
 

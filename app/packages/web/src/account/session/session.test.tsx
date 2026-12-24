@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { ERROR_TEXTS } from "@pflanzendex/core";
 import { createWrite, entityKey, tabAccount, useWriteAction } from "../../shared/data";
 
@@ -46,7 +46,9 @@ import {
   keptFriendCode,
 } from "@/shared/platform/browser/friend-link";
 import { useSession } from "./session";
+import { page as reloadPage } from "./session-demo";
 import { SIGN_IN_ENTRY_KEY } from "../api/sign-in-history";
+import { DEMO_ISSUER } from "../api/demo-api";
 
 const account = {
   id: "1",
@@ -1753,6 +1755,15 @@ describe("US-QS-07 · the session records the account the tab loaded (P-04)", ()
 // US-ACC-01, issue 3215: a page that comes back from the back/forward cache shows what it showed when it left. Back from the
 // sign-in service may bring back the welcome page while a sign-in is kept on this device; that page loads again.
 describe("US-ACC-01 a page restored from the back/forward cache (issue 3215)", () => {
+  // The page's own reload is replaced (session-demo.ts): a restored page that must load again reloads, and the test sees it.
+  let reload: MockInstance<() => void>;
+  beforeEach(() => {
+    reload = vi.spyOn(reloadPage, "reload").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    reload.mockRestore();
+    document.documentElement.style.visibility = "";
+  });
   const restore = (persisted: boolean) => {
     act(() => {
       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
@@ -1815,5 +1826,73 @@ describe("US-ACC-01 a page restored from the back/forward cache (issue 3215)", (
     restore(true);
     expect(mgr.getUser.mock.calls.length).toBe(loads);
     expect(result.current.state.kind).toBe("signedIn");
+  });
+
+  it("US-ACC-01 a restored signed-in page whose kept sign-in is gone hides its content and loads again (issue 3246)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    window.localStorage.removeItem(KEEPER_KEY);
+    restore(true);
+    // Hidden before the reload: nothing of the old account is readable until the page has loaded again (P-04, P-05).
+    expect(document.documentElement.style.visibility).toBe("hidden");
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("US-ACC-01 a restored signed-in page of another account than the kept one loads again (issue 3246)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    window.localStorage.setItem(
+      KEEPER_KEY,
+      JSON.stringify({
+        access_token: "tok-other",
+        profile: { sub: "other" },
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+      }),
+    );
+    restore(true);
+    expect(document.documentElement.style.visibility).toBe("hidden");
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("US-ACC-01 a restored signed-in page of the same account stays and does not load again (issue 3246)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    restore(true);
+    expect(reload).not.toHaveBeenCalled();
+    expect(document.documentElement.style.visibility).toBe("");
+    expect(result.current.state.kind).toBe("signedIn");
+  });
+
+  it("US-ACC-01 a restored page of a demo session stays: the kept demo sign-in is the tab's account (issue 3246, US-ACC-07)", async () => {
+    const demo = {
+      access_token: "tok-demo",
+      expired: false,
+      profile: { iss: DEMO_ISSUER, sub: "demo-keeper" },
+    };
+    window.localStorage.setItem(
+      KEEPER_KEY,
+      JSON.stringify({ ...demo, expires_at: Math.floor(Date.now() / 1000) + 3600 }),
+    );
+    mgr.getUser.mockResolvedValue(demo);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    restore(true);
+    expect(reload).not.toHaveBeenCalled();
+    expect(result.current.state.kind).toBe("signedIn");
+  });
+
+  it("US-ACC-01 a restored page of a tab whose sign-in names no account loads again, fail closed (issue 3246, P-04)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue({ access_token: "tok-x", expired: false });
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    restore(true);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

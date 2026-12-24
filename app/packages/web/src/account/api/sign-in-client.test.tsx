@@ -9,9 +9,9 @@ import {
   type UserManager,
 } from "oidc-client-ts";
 import { useLocation } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
-import { processReturn } from "./sign-in-client";
+import { keptSub, processReturn } from "./sign-in-client";
 import { SIGN_IN_ENTRY_KEY } from "./sign-in-history";
 
 // The transition logic loads lazily (DS-08). Loaded before the tests, no load is still running when a test ends and reaches
@@ -256,5 +256,43 @@ describe("US-ACC-01 the return of a sign-in goes back to the app's entry (issue 
     expect(signinCallback).not.toHaveBeenCalled();
     expect(go).not.toHaveBeenCalled();
     expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+  });
+});
+
+// US-ACC-01, issue 3246: the account the sign-in kept on this device, read at once (keptSub, the sync check of a restored page).
+describe("US-ACC-01 the sign-in kept on the device names its account (issue 3246)", () => {
+  const keep = (key: string, value: string) =>
+    window.localStorage.setItem(`oidc.user:${key}`, value);
+  // The earlier tests of this file leave their own keys behind: each test here starts with an empty storage.
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => window.localStorage.clear());
+
+  it("US-ACC-01 nothing kept names no account", () => {
+    expect(keptSub()).toBeUndefined();
+  });
+
+  it("US-ACC-01 one kept sign-in names its account", () => {
+    keep("a", JSON.stringify({ profile: { sub: "A" } }));
+    expect(keptSub()).toBe("A");
+  });
+
+  it("US-ACC-01 kept sign-ins of one account name that account", () => {
+    keep("a", JSON.stringify({ profile: { sub: "A" } }));
+    keep("b", JSON.stringify({ profile: { sub: "A" } }));
+    expect(keptSub()).toBe("A");
+  });
+
+  it("US-ACC-01 kept sign-ins of two accounts name none", () => {
+    keep("a", JSON.stringify({ profile: { sub: "A" } }));
+    keep("b", JSON.stringify({ profile: { sub: "B" } }));
+    expect(keptSub()).toBeUndefined();
+  });
+
+  it("US-ACC-01 an unreadable or account-less kept sign-in names none", () => {
+    keep("a", "{not json");
+    expect(keptSub()).toBeUndefined();
+    window.localStorage.clear();
+    keep("a", JSON.stringify({ profile: {} }));
+    expect(keptSub()).toBeUndefined();
   });
 });
