@@ -3,7 +3,7 @@ import { wishNameKey, zoneDerive, type Species } from "@pflanzendex/core";
 import { loadZones } from "@/light";
 import { OWNERSHIP_KEY, loadOwnership } from "@/pokedex";
 import { createWish, loadCandidates, type WishInput } from "@/wishlist";
-import { createKey, useInvalidate, useWriteAction } from "@/shared/data";
+import { createKey, useFeature, useInvalidate, useWriteAction } from "@/shared/data";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
@@ -47,8 +47,12 @@ function useWish(api: string, token: Token, species: Species) {
   return { write, wish };
 }
 
-/** Whether the account has a plant of this species, and whether an open wish names it. */
+/**
+ * Whether the account has a plant of this species, whether an open wish names it (by its Latin or its German name), and
+ * whether the wishlist is on at all: the keeper's switch (US-ONB-09, P-12). Off, no wish is read.
+ */
 function useStanding(api: string, token: Token, species: Species) {
+  const wishlist = useFeature("wishlist");
   const owned = useRequest({
     queryKey: OWNERSHIP_KEY,
     token,
@@ -58,12 +62,16 @@ function useStanding(api: string, token: Token, species: Species) {
     queryKey: OPEN_WISHES_KEY,
     token,
     load: useCallback((t: string) => loadCandidates(api, t), [api]),
+    enabled: wishlist,
   });
-  const name = wishNameKey(species.latinName);
+  const names = [species.latinName, species.germanName]
+    .filter((name): name is string => Boolean(name))
+    .map(wishNameKey);
   return {
-    pending: owned.status === "pending" || open.status === "pending",
+    wishlist,
+    pending: owned.status === "pending" || (wishlist && open.status === "pending"),
     caught: owned.value?.caught.some((c) => c.speciesId === species.id) ?? false,
-    wished: open.value?.candidates.some((c) => wishNameKey(c.name) === name) ?? false,
+    wished: open.value?.candidates.some((c) => names.includes(wishNameKey(c.name))) ?? false,
   };
 }
 
@@ -89,7 +97,8 @@ function WishOutcome({ write }: { write: ReturnType<typeof useWriteAction> }) {
 /**
  * The actions of the species page (F-0043, Q-143, issue 1873): a species without a plant and without a wish offers
  * "Wunsch erfassen" with "Pflanze anlegen" beside it, a wished one "Pflanze anlegen", a caught one "Weitere Pflanze
- * anlegen". When the account cannot be read the page offers both ways, the server refuses a doubled wish.
+ * anlegen". With the wishlist switched off no wish is offered. When the account cannot be read the page offers both ways,
+ * the server refuses a doubled wish.
  */
 export function SpeciesActions(props: {
   api: string;
@@ -98,10 +107,10 @@ export function SpeciesActions(props: {
   onAdd: () => void;
 }) {
   const { api, token, species, onAdd } = props;
-  const { pending, caught, wished } = useStanding(api, token, species);
+  const { wishlist, pending, caught, wished } = useStanding(api, token, species);
   const { write, wish } = useWish(api, token, species);
   const add = useRef<HTMLButtonElement>(null);
-  const offer = !caught && !wished;
+  const offer = wishlist && !caught && !wished;
   // The pressed "Wunsch erfassen" leaves once the wish stands: the focus goes on to the action that stays (NFR-13).
   useEffect(() => {
     if (write.message && !offer && document.activeElement === document.body) add.current?.focus();

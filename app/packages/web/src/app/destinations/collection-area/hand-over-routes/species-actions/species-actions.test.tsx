@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Species } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FeaturesProvider } from "@/shared/data";
 import { SpeciesActions } from "./species-actions";
 
 const species = {
@@ -91,6 +92,27 @@ describe("US-BES-05 · US-WUN-01 the actions of the species page (F-0043, Q-143)
     show();
     expect(await screen.findByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
     expect(button("Wunsch erfassen")).toBeNull();
+  });
+
+  it("US-BES-05 · US-WUN-01 a wish named by the German name counts as wished too (FR-WUN-06)", async () => {
+    server({ wished: ["echte  ALOE"] });
+    show();
+    expect(await screen.findByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
+    expect(button("Wunsch erfassen")).toBeNull();
+  });
+
+  it("US-ONB-09 · US-BES-05 with the wishlist switched off no wish is offered or read and 'Pflanze anlegen' is the tinted action (P-12)", async () => {
+    server();
+    render(
+      <FeaturesProvider features={{ wishlist: false }}>
+        <SpeciesActions api="http://api" token={token} species={species} onAdd={vi.fn()} />
+      </FeaturesProvider>,
+    );
+    const add = await screen.findByRole("button", { name: "Pflanze anlegen" });
+    expect(add.classList.contains("bg-accent")).toBe(true);
+    expect(button("Wunsch erfassen")).toBeNull();
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(asked).not.toContain("/wishes/candidates");
   });
 
   it("US-WUN-01 one tap records the wish with the names, the difficulty and the derived zone, says so and keeps the focus on the page", async () => {

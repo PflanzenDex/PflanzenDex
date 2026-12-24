@@ -50,7 +50,7 @@ function catalogProfile(species: Species, zones: readonly LightZone[]): Effectiv
 
 /**
  * The light zone that applies: the keeper's own, else the one derived from the light need, else the catalog's standard level.
- * An own zone that is not in the list stays the keeper's own (P-08, P-10).
+ * An own zone that is not in the list has no name to show: it reads "unbekannt" and stays the keeper's own (P-08, P-10).
  */
 function zoneFact(
   species: Species,
@@ -60,7 +60,7 @@ function zoneFact(
   const label = t("zone");
   const zone = zones.find((z) => z.id === profile.lightZone.effective);
   if (zone) return { label, value: zoneLabel(zone.name), source: sourceOf(profile.lightZone) };
-  if (profile.lightZone.own !== null) return { label, value: ownSource(), source: undefined };
+  if (profile.lightZone.own !== null) return { ...unknownFact(label), source: ownSource() };
   if (species.standardLevel === null) return unknownFact(label);
   return { label, value: t("level", { level: species.standardLevel }), source: catalogSource() };
 }
@@ -71,11 +71,21 @@ const catalogFact = (fact: Fact): ProfileFact =>
     ? unknownFact(fact.label)
     : { label: fact.label, value: fact.value, source: catalogSource() };
 
-/** True when the keeper set a place or an interval of their own; the catalog knows neither. */
+/** True when the keeper set a light zone, a place or an interval of their own. */
 const hasOwn = (p: EffectiveProfile) =>
-  [p.growthLocation, p.dormancyLocation, p.wateringGrowthDays, p.wateringDormancyDays].some(
-    (layer) => layer.own !== null,
-  );
+  [
+    p.lightZone,
+    p.growthLocation,
+    p.dormancyLocation,
+    p.wateringGrowthDays,
+    p.wateringDormancyDays,
+  ].some((layer) => layer.own !== null);
+
+/** The keeper's profile of this species; without one, that of a species which was merged into it. */
+const entryFor = (entries: readonly CareProfileEntry[], id: string): CareProfileEntry | null =>
+  entries.find((e) => e.speciesId === id) ??
+  entries.find((e) => e.mergedInto?.speciesId === id) ??
+  null;
 
 function Values({ species, slot, data }: { species: Species; slot: Slot; data: Data }) {
   const { entry, locations, zones } = data;
@@ -113,13 +123,13 @@ export function SpeciesCare(props: {
       if (!entries.ok) return entries;
       if (!locations.ok) return locations;
       if (!zones.ok) return zones;
-      const entry =
-        entries.value.find(
-          (e) => e.speciesId === species.id || e.mergedInto?.speciesId === species.id,
-        ) ?? null;
       return {
         ok: true as const,
-        value: { entry, locations: locations.value, zones: zones.value },
+        value: {
+          entry: entryFor(entries.value, species.id),
+          locations: locations.value,
+          zones: zones.value,
+        },
       };
     },
     [api, species.id, client],

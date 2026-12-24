@@ -102,6 +102,45 @@ describe("US-BES-09 the care values of the species page (issue 1985, Q-128)", ()
     expect(row("Soll-Standort Ruhephase")).toContain("Katalog gilt");
   });
 
+  it("US-BES-09 an own light zone that is not in the list reads 'unbekannt' as an own value, never the source word as the value (P-08, P-10)", async () => {
+    server([entryOf({ lightZoneId: "gone" })]);
+    show();
+    await screen.findByText("Lichtzone");
+    expect(row("Lichtzone")).toContain("unbekannt · Eigene Angabe");
+  });
+
+  it("US-BES-09 an own light zone alone is a value of the keeper: the rows show, not the line for nothing known", async () => {
+    const profile = effectiveProfile({
+      species: bare,
+      profile: { lightZoneId: "gone" } as CareProfile,
+      catalogZoneId: null,
+    });
+    server([{ speciesId: "a1", speciesName: "Aloe vera", profile }]);
+    show(bare, []);
+    expect(await screen.findByText("Lichtzone")).toBeTruthy();
+    expect(screen.queryByText("Für diese Art ist noch keine Pflege bekannt.")).toBeNull();
+  });
+
+  const merged = {
+    ...entryOf({ wateringGrowthDays: 3 }),
+    speciesId: "old",
+    mergedInto: { speciesId: "a1", speciesName: "Aloe vera" },
+  };
+
+  it("US-BES-09 the profile of the species itself applies before one of a species merged into it", async () => {
+    server([merged, entryOf({ wateringGrowthDays: 7 })]);
+    show();
+    await screen.findByText("Lichtzone");
+    expect(row("Gießintervall Wachstumsphase")).toContain("7 Tage · Eigene Angabe");
+  });
+
+  it("US-BES-09 without a profile of its own the one of a species merged into it applies", async () => {
+    server([merged]);
+    show();
+    await screen.findByText("Lichtzone");
+    expect(row("Gießintervall Wachstumsphase")).toContain("3 Tage · Eigene Angabe");
+  });
+
   it("US-BES-09 while nothing is known one line stands for the values, with the action (P-09)", async () => {
     server([]);
     show(bare, []);
