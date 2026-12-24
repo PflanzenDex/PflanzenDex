@@ -26,9 +26,9 @@ const MODES: [string, SammlungShape, string][] = [
   ["the plants grouped by care phase", shape({ group: "phase" }), "Pflegephasen werden geladen …"],
   ["the species (Pokédex)", shape({ view: "species" }), "Arten werden geladen …"],
   [
-    "the species compared by difficulty",
+    "the species ordered by difficulty",
     shape({ view: "species", sort: "difficulty" }),
-    "Artenvergleich wird geladen …",
+    "Arten werden geladen …",
   ],
   ["the wishlist", shape({ view: "wishlist" }), "Wunschliste wird geladen …"],
   ["the equipment", shape({ view: "equipment" }), "Geräte werden geladen …"],

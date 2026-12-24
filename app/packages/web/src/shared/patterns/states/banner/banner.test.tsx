@@ -33,6 +33,14 @@ describe("Banner (US-QS-07, DS-56)", () => {
     expect(banner.className).toContain("focus-visible:ring-ring");
   });
 
+  it("US-QS-32 · SG-SHAPE-08 · C-03 the content stands 12 px from the edge: 11 px of padding and the 1 px border inside it", () => {
+    render(<Banner variant="warning">Text</Banner>);
+    const classes = screen.getByRole("status").className.split(" ");
+    expect(classes).toContain("border");
+    expect(classes).toContain("p-[calc(--spacing(3)-1px)]");
+    expect(classes).not.toContain("p-4");
+  });
+
   it("US-QS-07 · info is the default variant and the icon is hidden from assistive technology", () => {
     const { container } = render(<Banner>Text</Banner>);
     expect(screen.getByRole("status").className).toContain("bg-secondary");

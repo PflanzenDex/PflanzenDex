@@ -133,6 +133,20 @@ describe("US-QS-32 · issue 2940 · the fact line of the measure sheet has one s
   });
 });
 
+describe("US-QS-32 · SG-TYPE-02 the last value is a field value (#1868)", () => {
+  it.each([row(112.5, OLD), null])(
+    "US-QS-32 · SG-TYPE-02 the value %o reads at the body size in the foreground colour, never secondary",
+    (last) => {
+      const { dd } = fact(view("plant", last));
+      const classes = dd.className.split(" ");
+      expect(classes).toContain("text-base");
+      expect(classes).toContain("text-foreground");
+      expect(classes).not.toContain("text-muted-foreground");
+      expect(classes).not.toContain("text-sm");
+    },
+  );
+});
+
 describe("US-QS-32 · issue 3035 · the growth line has a fixed place beside the link", () => {
   const GROWTH = "12,5 cm seit 22.08.2026";
   const withGrowth = (growthSince: string | null) => {

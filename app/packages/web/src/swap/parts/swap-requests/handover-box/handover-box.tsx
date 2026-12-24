@@ -6,16 +6,11 @@ import { Input } from "@/shared/ui/input";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-import { PARAM } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
-import { ARCHIVE_LAYER } from "@/collection";
+import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../swap.de.json";
 import { PLANT_TYPE, swapTitle } from "../swap-text";
 
 const t = texts(table);
-
-// The archive of the Sammlung (US-BES-07, Q-85): its layer open on the plants. The view key stays a literal: VIEW_PARAM sits
-// in the app layer, which a module may not import (AB-15).
-const ARCHIVE_ADDRESS = `/collection?view=plants&${PARAM}=${ARCHIVE_LAYER}`;
 
 /**
  * Before the giver confirms a plant: it goes into the archive once the friend confirmed, or with this confirmation when the
@@ -41,7 +36,7 @@ function ArchiveNote({ s }: { s: SwapSide }) {
           ? t("handover.archived", { name: s.specimenName })
           : t("handover.archivedUnnamed")}
       </p>
-      <Link to={ARCHIVE_ADDRESS}>{t("handover.archiveLink")}</Link>
+      <Link to={ARCHIVE_PATH}>{t("handover.archiveLink")}</Link>
     </TextPair>
   );
 }

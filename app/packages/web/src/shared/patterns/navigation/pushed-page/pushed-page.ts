@@ -192,9 +192,8 @@ export function usePlaceBack(label: string, address: string) {
   };
 }
 
-/** The chevron of the list "Geräte" (US-QS-32): one step back, or to the equipment for a direct link. */
+/** The chevrons to one fixed place: "Sammlung", "Heute", "Konto" (US-POK-11, US-QS-32, US-QS-18, US-BES-10, US-ACC-05). */
+export const useSpeciesModeBack = () => usePlaceBack(t("back.collection"), SPECIES_MODE_ADDRESS);
 export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
-
-/** The chevrons of the lists of "Heute" and of the Prüfliste and Betreiber pages of "Konto" (US-QS-18, US-BES-10, US-ACC-05). */
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);
 export const useAccountBack = () => usePlaceBack(t("back.account"), PATHS.account);

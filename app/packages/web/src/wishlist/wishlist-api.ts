@@ -14,7 +14,7 @@ import type {
 import { call, createWrite, type Response, type WriteOptions } from "../shared/data";
 
 /** Loads the open candidates sorted by space need (US-WUN-01); derived on every request, never stored. */
-function loadCandidates(
+export function loadCandidates(
   api: string,
   token: string,
   fetchFn: typeof fetch = fetch,

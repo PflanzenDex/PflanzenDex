@@ -21,6 +21,7 @@ const species = {
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
 } as CaughtSpecies;
 
 const classesOf = (el: HTMLElement) => el.className.split(" ");

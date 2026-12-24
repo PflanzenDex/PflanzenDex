@@ -1,4 +1,4 @@
-import { CollectionPageSkeleton, DifficultyPageSkeleton } from "@/collection";
+import { CollectionPageSkeleton } from "@/collection";
 import { CarePhasesSkeleton } from "@/care";
 import { EquipmentPageSkeleton } from "@/equipment";
 import { LightPageSkeleton } from "@/light";
@@ -27,7 +27,6 @@ const MODE = {
   wishlist: "wishlist",
   equipment: "equipment",
 } as const;
-const SORT = { difficulty: "difficulty" } as const;
 const GROUP = { phase: "phase" } as const;
 
 /** The skeleton of the mode the shape names, with the mode's own layout (DS-52, DS-53, issue 1727). */
@@ -36,12 +35,7 @@ function ModeSkeleton({ shape }: { shape: SammlungShape }) {
   if (shape.view === MODE.wishlist) return <WishlistPageSkeleton label={t("loading.wishlist")} />;
   if (shape.view === MODE.equipment)
     return <EquipmentPageSkeleton label={t("loading.equipment")} />;
-  if (shape.view === MODE.species)
-    return shape.sort === SORT.difficulty ? (
-      <DifficultyPageSkeleton label={t("loading.difficulty")} />
-    ) : (
-      <PokedexPageSkeleton label={t("loading.species")} />
-    );
+  if (shape.view === MODE.species) return <PokedexPageSkeleton label={t("loading.species")} />;
   return shape.group === GROUP.phase ? (
     <CarePhasesSkeleton label={t("loading.phases")} />
   ) : (

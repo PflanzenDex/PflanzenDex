@@ -30,12 +30,13 @@ describe("US-QS-14 · page story Heute", () => {
     expect(screen.queryByText(/wird geladen/)).toBeNull();
   });
 
-  it("US-QS-18 the story with a treatment first has one Behandlungen entry, no tile and further tasks inline", async () => {
+  it("US-QS-18 Q-39 the story with a treatment first has the amber row, the Behandlungen tile once and further tasks inline", async () => {
     await Phone.run();
-    expect(
-      await screen.findByRole("link", { name: /^Behandlungen 2.· 1.überfällig$/ }),
-    ).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /Behandlungen/ })).toHaveLength(1);
+    const tile = await screen.findByRole("link", { name: /^2 Behandlungen$/ });
+    expect(screen.getAllByRole("link", { name: /Behandlungen/ })).toEqual([tile]);
+    const row = screen.getByRole("link", { name: /Läuse/ });
+    expect(row.className).toContain("bg-warning");
+    expect(row.getAttribute("href")).toBe(tile.getAttribute("href"));
     expect(screen.getByRole("link", { name: /Efeu/ })).toBeTruthy();
     // On a phone the further tasks are one scrolling list: the last one is in it, and no page is turned (US-QS-32).
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();

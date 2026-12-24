@@ -41,7 +41,7 @@ const species: Species = {
 /** The action bar and the two parts of the profile around it: the header above, the facts below. */
 function parts() {
   // The bar is the box around the row of the actions.
-  const button = screen.getByRole("button", { name: "Diese Art wählen" });
+  const button = screen.getByRole("button", { name: "Pflanze anlegen" });
   const bar = button.parentElement?.parentElement as HTMLElement;
   return {
     bar,
@@ -50,21 +50,18 @@ function parts() {
   };
 }
 
+/** A second action beside the default one. */
+const again = <button type="button">Erneut vorschlagen</button>;
+
 describe("NFR-13 the action bar of the profile at a larger text size (issue 1217)", () => {
   afterEach(() => cleanup());
 
   it("NFR-13 the bar sits in the flow between the header and the facts, so no part of the profile lies under it", () => {
-    render(
-      <SpeciesProfile
-        species={species}
-        onChoose={vi.fn()}
-        extra={<button type="button">Mein Pflegeprofil</button>}
-      />,
-    );
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} repropose={again} />);
     const { bar, header, facts } = parts();
     expect(header.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
     expect(facts.contains(screen.getByRole("tablist"))).toBe(true);
-    expect(bar.contains(screen.getByRole("button", { name: "Mein Pflegeprofil" }))).toBe(true);
+    expect(bar.contains(screen.getByRole("button", { name: "Erneut vorschlagen" }))).toBe(true);
     expect(bar.parentElement?.parentElement?.tagName.toLowerCase()).toBe("article");
   });
 
@@ -84,19 +81,18 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     expect(facts.className).not.toContain("overflow-y-auto");
   });
 
-  it("NFR-13 each action takes at least the width of its longest word, so a label stacks instead of overflowing its button, and both actions keep their German labels", () => {
-    render(
-      <SpeciesProfile
-        species={species}
-        onChoose={vi.fn()}
-        extra={<button type="button">Mein Pflegeprofil</button>}
-      />,
-    );
+  it("US-QS-32 · SG-SHAPE-02 · SG-BTN-08 · NFR-13 the action is as wide as its whole label, so a pill holds one line and two stack when they do not fit side by side (issue 1875)", () => {
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} repropose={again} />);
     const { bar } = parts();
-    const choose = within(bar).getByRole("button", { name: "Diese Art wählen" });
-    expect(choose.className).toContain("min-w-min");
-    expect(choose.className).not.toContain("min-w-0");
-    expect(bar.textContent).toBe("Diese Art wählenMein Pflegeprofil");
+    const choose = within(bar).getByRole("button", { name: "Pflanze anlegen" });
+    const classes = choose.className.split(" ");
+    expect(classes).toContain("min-w-fit");
+    expect(classes).toContain("flex-1");
+    // `fit-content`, not `nowrap`: a label longer than the whole row wraps in its button and the page does not scroll sideways.
+    expect(classes).not.toContain("whitespace-nowrap");
+    expect(classes).not.toContain("min-w-0");
+    expect(classes).not.toContain("min-w-min");
+    expect(bar.textContent).toBe("Erneut vorschlagenPflanze anlegen");
   });
 });
 
@@ -138,19 +134,19 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
-  it("US-QS-32 the region holds the photo, the status, the actions and the facts, and nothing else of the page", () => {
+  it("US-QS-32 · US-POK-09 the region holds the keeper's catch, the photo, the status, the actions and the facts, and nothing else of the page", () => {
     render(
       <SpeciesProfile
         species={species}
         onChoose={vi.fn()}
         back={back}
         embedded
-        extra={<button type="button">Mein Pflegeprofil</button>}
+        parts={{ keeper: () => <p>Gefangen am 3. Mai 2026</p> }}
       />,
     );
     const { bar, body } = pane();
-    expect(body?.contains(screen.getByRole("button", { name: "Diese Art wählen" }))).toBe(true);
-    expect(body?.contains(screen.getByRole("button", { name: "Mein Pflegeprofil" }))).toBe(true);
+    expect(body?.contains(screen.getByRole("button", { name: "Pflanze anlegen" }))).toBe(true);
+    expect(body?.contains(screen.getByText("Gefangen am 3. Mai 2026"))).toBe(true);
     expect(body?.contains(screen.getByRole("tablist"))).toBe(true);
     expect(body?.contains(screen.getByText("Geprüft"))).toBe(true);
     expect(bar?.querySelectorAll("button")).toHaveLength(1);

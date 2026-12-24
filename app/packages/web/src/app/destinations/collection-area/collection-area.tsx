@@ -27,7 +27,7 @@ function useHostState(view: SammlungView) {
 
 /**
  * The destination "Sammlung" (US-QS-14): a switch between the plants (`collection`, with measuring from `care`), the
- * species (`pokedex`, or the comparison by difficulty from `collection`) and the wishlist (`wishlist`). The plants can be
+ * species (`pokedex`, one list ordered by name or by difficulty) and the wishlist (`wishlist`). The plants can be
  * grouped by care phase (`care`) or by location, and "Standorte verwalten" opens the locations and light zones (`light`)
  * as a view of its own with a way back. The app wires the modules (they do not know each other); every mode is a lazy
  * part that loads only when it is chosen. The measure view and the forms of a plant are full views with an address
@@ -37,7 +37,7 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view, choose, onPlant, onWish, onDevice } = useAreaView();
+  const { view, choose, onPlant, onWish, onDevice, onArchive } = useAreaView();
   const { sort } = useSpeciesSort();
   const { group } = usePlantGroup();
   const manage = useManage();
@@ -46,7 +46,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { form, measureOpen } = plantForm;
   const managing = !onPlant && view === "plants" && manage.open;
   const { fullView, bar, host } = useHostState(view);
-  const own = ownsHeader({ view, onPlant, onWish, onDevice, fullView, managing });
+  const own = ownsHeader({ view, onPlant, onWish, onDevice, onArchive, fullView, managing });
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -68,7 +68,6 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
                 <ModeBody
                   {...area}
                   view={view}
-                  sort={sort}
                   group={group}
                   managing={managing}
                   onCloseManage={() => manage.setOpen(false)}

@@ -57,7 +57,7 @@ export const NOT_MERGED = `not exists (select from review_case v where v.object_
  * Latin name; the cards take the first). `SpeciesPostgres.approvedFacts` runs it; the NFR-12 scaling gate measures this
  * statement, so the two never drift.
  */
-export const APPROVED_FACTS = `select a.latin_name as "latinName", a.german_name as "germanName", a.difficulty,
+export const APPROVED_FACTS = `select a.id as "speciesId", a.latin_name as "latinName", a.german_name as "germanName", a.difficulty,
                 a.standard_level as "lightZone"
            from species a
           where a.cultivar is null and a.review_status in ('curated', 'reviewed')

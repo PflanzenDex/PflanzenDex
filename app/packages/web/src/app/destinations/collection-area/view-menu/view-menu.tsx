@@ -1,9 +1,8 @@
 import { useNavigate } from "react-router";
-import { ARCHIVE_LAYER } from "@/collection";
 import { useFeature } from "@/shared/data";
 import { Menu, type MenuItem } from "@/shared/patterns/display/panels/menu/menu";
-import { GROUP_PARAM, LABELS_PATH } from "@/shared/patterns/navigation/navigation/navigation";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { ARCHIVE_PATH, LABELS_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   PLANT_GROUPS,
@@ -15,7 +14,6 @@ import {
 import table from "./view-menu.de.json";
 
 const t = texts(table);
-const GROUP = { phase: "phase" } as const;
 
 /** The grouping or the order as radios: the current choice is checked (SG-CTRL-02, SG-HEAD-05). */
 function choices<V extends string>(
@@ -31,14 +29,13 @@ function choices<V extends string>(
 }
 
 /**
- * The plants: the grouping, then a separator and the secondary lists. The archive opens its layer over the plant list;
- * from the care phases, which hold no layer, the entry drops the grouping, and Back returns to it (`openLayer`). The
- * print of the pot labels follows the keeper switch (US-BES-17, P-12).
+ * The plants: the grouping, then a separator and the secondary lists. The archive is a page of its own (US-BES-07, issue
+ * 1855): Back returns to the grouping it was opened from. The print of the pot labels follows the keeper switch
+ * (US-BES-17, P-12).
  */
 function PlantsMenu() {
   const { group, choose } = usePlantGroup();
   const manage = useManage();
-  const archive = useLayer(ARCHIVE_LAYER);
   const navigate = useNavigate();
   const labels = useFeature("pot_labels");
   const items: MenuItem[] = [
@@ -46,8 +43,7 @@ function PlantsMenu() {
     {
       label: t("archive"),
       separated: true,
-      onSelect: () =>
-        archive.openLayer(undefined, group === GROUP.phase ? { [GROUP_PARAM]: null } : undefined),
+      onSelect: () => void navigate(ARCHIVE_PATH, { state: pushedState() }),
     },
     { label: t("manage"), onSelect: () => manage.setOpen(true) },
     ...(labels ? [{ label: t("labels"), onSelect: () => void navigate(LABELS_PATH) }] : []),

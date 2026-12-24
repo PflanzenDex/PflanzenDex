@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Species } from "@pflanzendex/core";
 import type { PageTab } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import type { SpeciesParts } from "../profile-view/species-parts";
 
 export type SpeciesPageProps = {
   api: string;
@@ -21,10 +22,12 @@ export type SpeciesPageProps = {
   /** Start the search with this text (a bought wish whose species is not in the catalog yet, US-WUN-05). */
   initialSearch?: string;
   /**
-   * A section below the profile of a species that another module provides, e.g. my care profile (US-BES-09, US-QS-14);
+   * A layer of another module about the species, e.g. my care profile (US-BES-09, US-QS-14), opened from the care part;
    * the app wires it (`catalog` does not know `collection`).
    */
   profileSection?: (species: Species) => ReactNode;
+  /** What other modules add to the page: the keeper's catch, the actions, the care values and the source links. */
+  parts?: SpeciesParts | undefined;
   /**
    * The picture of the species with its source and license at the top of the profile (US-POK-03, SG-PHOTO-03), from
    * another module; the app wires it (`catalog` does not know `pokedex`). `fallback` stands where the catalog has none.

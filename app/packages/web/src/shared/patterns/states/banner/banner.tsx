@@ -8,9 +8,13 @@ import table from "./banner.de.json";
 
 const ui = texts(table);
 
-/** Banner looks (US-QS-07, DS-34). Colour only supports the meaning: every variant has an icon and text (DS-38). */
+/**
+ * Banner looks (US-QS-07, DS-34). Colour only supports the meaning: every variant has an icon and text (DS-38). The padding
+ * is 12 px with the border inside it (SG-SHAPE-08), so its content stands where the content of a borderless group stands:
+ * 11 px of padding and the 1 px border.
+ */
 const bannerVariants = cva(
-  "flex min-w-0 items-start gap-3 rounded-card border p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "flex min-w-0 items-start gap-3 rounded-card border p-[calc(--spacing(3)-1px)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
   {
     variants: {
       variant: {

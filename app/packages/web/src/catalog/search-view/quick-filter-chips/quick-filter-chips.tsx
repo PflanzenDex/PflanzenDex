@@ -6,7 +6,7 @@ import { PRESSED_CHIP } from "@/shared/patterns/elements/chip-row/pressed-chip";
 import { useChipsFit } from "@/shared/patterns/elements/chip-row/use-chips-fit";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
-import { DIFFICULTY } from "../../shared/difficulty";
+import { DIFFICULTY } from "../../shared/difficulty/difficulty";
 import type { Filters, FilterChange } from "../search-filters/search-filters";
 import table from "../search-view.de.json";
 
