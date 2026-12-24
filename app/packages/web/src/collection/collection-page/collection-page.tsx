@@ -69,6 +69,7 @@ export function CollectionPage(props: Props) {
   usePlantsAddAction({
     report: status === "ready" ? undefined : props.host?.onActions,
     count: null,
+    failed: status === "error",
     onAdd: props.onAdd ?? props.onSpeciesChoose,
   });
   return (

@@ -91,6 +91,7 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
             loadingText={loading}
             loadingFallback={<EquipmentPageSkeleton label={loading} page={page} />}
             {...(page ? { heading: t("device.title") } : {})}
+            onFailed={add.setFailed}
           >
             {(data: EquipmentData) => (
               <EquipmentBody

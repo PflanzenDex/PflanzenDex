@@ -33,9 +33,10 @@ export function WishlistPage(props: {
   const { api, token, onCreateSpecimen, host } = props;
   const reload = useInvalidate(KEY);
   const [counts, setCounts] = useState<HistoryCounts | null>(null);
+  const [failed, setFailed] = useState(false);
   const pushed = usePushed();
   useReportFullView(host, pushed !== null);
-  const ownActions = useBarActions(host, counts);
+  const ownActions = useBarActions(host, counts, failed);
   const load = useCallback((tok: string) => loadWishlist(api, tok), [api]);
   const heading = pushed?.sub ? t(`sub.${pushed.sub}`) : t("wish.title");
   return (
@@ -47,6 +48,7 @@ export function WishlistPage(props: {
         loadingText={t("page.loading")}
         loadingFallback={<WishlistPageSkeleton label={t("page.loading")} page={pushed !== null} />}
         {...(pushed ? { heading } : {})}
+        onFailed={setFailed}
       >
         {(data: Wishlist) => (
           <Body

@@ -4,6 +4,7 @@ import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import {
   AddAction,
+  listStatusOf,
   useReportActions,
   type ReportActions,
 } from "@/shared/patterns/navigation/page-header/add-action/add-action";
@@ -73,7 +74,7 @@ function MoreAction({ counts }: { counts: HistoryCounts | null }) {
 function wishlistBarActions(counts: HistoryCounts | null): PageActions {
   const more = <MoreAction key="more" counts={counts} />;
   if (counts?.open === 0) return [more];
-  return [more, <NewWishAction key="new" ready={counts !== null} />];
+  return [more, <NewWishAction key="add" ready={counts !== null} />];
 }
 
 /** Tells the page the counts of the loaded lists (the menu names them) and takes them back when the page goes away. */
@@ -100,9 +101,11 @@ export function ReportCounts({
 export function useBarActions(
   host: { onActions?: ReportActions } | undefined,
   counts: HistoryCounts | null,
+  failed: boolean,
 ): PageActions | undefined {
   // `counts` changes only with its numbers (`ReportCounts`), so the actions are built once per change.
   const actions = useMemo(() => wishlistBarActions(counts), [counts]);
-  const own = useReportActions(host?.onActions, actions);
+  const status = listStatusOf(counts ? counts.open : null, failed);
+  const own = useReportActions(host?.onActions, actions, status);
   return host ? undefined : own;
 }

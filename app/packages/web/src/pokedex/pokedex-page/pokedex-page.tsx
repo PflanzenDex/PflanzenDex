@@ -58,6 +58,7 @@ export function PokedexPage(props: {
         loadingText={ui("loading")}
         {...(host ? {} : { heading: ui("heading") })}
         loadingFallback={<PokedexPageSkeleton label={ui("loading")} />}
+        onFailed={add.setFailed}
       >
         {(ownership: Ownership) => (
           <section aria-labelledby="pokedex-title" className="flex min-h-0 min-w-0 flex-1 flex-col">

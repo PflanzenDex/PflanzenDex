@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import type { LightLocation, PhasesRow } from "@pflanzendex/core";
 import { sharedLocations } from "../../../light";
 import {
@@ -10,7 +10,7 @@ import {
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import {
   ReportCount,
-  useAddAction,
+  useCountedAdd,
   type ReportActions,
 } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -101,8 +101,11 @@ export function CarePhasesPage(props: {
   onAdd?: () => void;
 }) {
   const { api, token } = props;
-  const [count, setCount] = useState<number | null>(null);
-  useAddAction({ report: props.host?.onActions, label: ui("add"), count, onAdd: props.onAdd });
+  const add = useCountedAdd({
+    report: props.host?.onActions,
+    label: ui("add"),
+    onAdd: props.onAdd,
+  });
   const again = useInvalidate(KEY);
   const bulk = useBulkMove(api, token, again);
   const client = useQueryClient();
@@ -119,6 +122,7 @@ export function CarePhasesPage(props: {
         load={load}
         loadingText={loading}
         loadingFallback={<CarePhasesSkeleton label={loading} />}
+        onFailed={add.setFailed}
       >
         {(data) => (
           <PhasesBody
@@ -127,7 +131,7 @@ export function CarePhasesPage(props: {
             host={props.host}
             data={data}
             bulk={bulk}
-            onCount={setCount}
+            onCount={add.setCount}
           />
         )}
       </LoadFrame>

@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { AddAction } from "@/shared/patterns/navigation/page-header/add-action/add-action";
+import type { ReportActions } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { CollectionArea } from "./collection-area";
 
-type Host = { onActions: (actions: PageActions | null) => void };
+type Host = { onActions: ReportActions };
 
 // The modes are their own parts: here a mode is its name and the host it was handed, so the test says what the mode reports
 // and when. A real mode reports before the paint, once it is mounted. While `wait` holds, the code of the mode is on its way.
@@ -90,18 +91,72 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the area and what stands under it (i
     expect(barNames()).toEqual([]);
   });
 
-  it('US-QS-32 · SG-STATE-02 while the code of a view is on its way the room of its "+" stands after "Ansicht", so the menu does not move when "+" comes', () => {
+  it('US-QS-32 · SG-STATE-02 while the code of a view is on its way only the room of "+" stands in the bar, so nothing moves when the menu comes', () => {
     seen.wait = true;
     renderAt("/collection?view=plants");
-    const menu = within(titleRow()).getByRole("button", { name: "Ansicht" });
-    const room = titleRow().querySelectorAll(".w-11");
-    expect(room).toHaveLength(1);
-    expect(menu.compareDocumentPosition(room[0] as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(barNames()).toEqual([]);
+    expect(titleRow().querySelectorAll(".size-11")).toHaveLength(1);
   });
 
-  it('US-QS-32 · US-WUN-03 the wishlist keeps the room of "Mehr" and "+" while its code is on its way', () => {
+  it('US-QS-32 · US-WUN-03 the wishlist too keeps only the room of "+" while its code is on its way', () => {
     seen.wait = true;
     renderAt("/collection?view=wishlist");
-    expect(titleRow().querySelectorAll(".w-11")).toHaveLength(2);
+    expect(titleRow().querySelectorAll(".size-11")).toHaveLength(1);
+  });
+});
+
+describe('US-QS-32 · SG-HEAD-05 the menu never moves: it comes with the list, left of "+" (issue 3070)', () => {
+  /** Reports what a mode would: its "+" (or nothing) and the state of its list. */
+  const say = (status: "pending" | "ready" | "empty" | "error", add = status !== "empty") =>
+    act(() => hostOf("plants").onActions(add ? reported("Pflanze anlegen") : null, status));
+
+  const open = async () => {
+    renderAt("/collection?view=plants");
+    await screen.findByTestId("mode");
+  };
+
+  it('US-QS-32 loading: "+" alone, without "Ansicht"', async () => {
+    await open();
+    say("pending");
+    expect(barNames()).toEqual(["Pflanze anlegen"]);
+  });
+
+  it('US-QS-32 loaded with entries: "Ansicht" and then "+"', async () => {
+    await open();
+    say("pending");
+    say("ready");
+    expect(barNames()).toEqual(["Ansicht", "Pflanze anlegen"]);
+  });
+
+  it('US-QS-32 loaded empty: "Ansicht" alone, in the last place', async () => {
+    await open();
+    say("pending");
+    say("empty");
+    expect(barNames()).toEqual(["Ansicht"]);
+  });
+
+  it('US-QS-32 failed: "Ansicht" and "+"; a retry shows "+" alone again', async () => {
+    await open();
+    say("pending");
+    say("error");
+    expect(barNames()).toEqual(["Ansicht", "Pflanze anlegen"]);
+    say("pending");
+    expect(barNames()).toEqual(["Pflanze anlegen"]);
+  });
+
+  it('US-QS-32 a list that loads again (another grouping) keeps "Ansicht" and "+" where they are', async () => {
+    await open();
+    say("ready");
+    const menu = within(titleRow()).getByRole("button", { name: "Ansicht" });
+    say("pending");
+    expect(barNames()).toEqual(["Ansicht", "Pflanze anlegen"]);
+    expect(within(titleRow()).getByRole("button", { name: "Ansicht" })).toBe(menu);
+  });
+
+  it('US-QS-32 an empty list that loads again keeps "Ansicht" alone', async () => {
+    await open();
+    say("empty");
+    say("pending", true);
+    expect(barNames()).toEqual(["Ansicht"]);
   });
 });

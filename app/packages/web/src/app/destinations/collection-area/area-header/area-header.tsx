@@ -1,21 +1,20 @@
 import type { ReactNode } from "react";
 import { SammlungHeader } from "@/app/destinations/collection-area/sammlung-header/sammlung-header";
-import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { SAMMLUNG_VIEWS, useOfferedView, type SammlungView } from "../../../sammlung-view";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import type { ShortcutId } from "@/shared/platform/device/keyboard/register";
 import { ViewMenu } from "../view-menu/view-menu";
+import { barEntries, type ModeBar } from "./mode-bar";
 
 /**
  * The trailing actions of the bar (SG-HEAD-05, at most two): for the modes that arrange their entries the menu "Ansicht",
  * and last what the mode reports ("+", for the wishlist "Mehr" and "+"), so "+" stands at the same place in every view
- * (US-QS-32). A mode that reports nothing (an empty list) shows the menu alone.
+ * (US-QS-32). A mode that reports nothing (an empty list) shows the menu alone; while a list loads, `barEntries` decides.
  */
-function trailingOf(reported: PageActions | undefined, menu: ReactNode) {
-  if (reported && menu && reported.length === 1) return { actions: [menu, reported[0]] as const };
-  if (reported) return { actions: reported };
-  if (menu) return { action: menu };
-  return {};
+function trailingOf(bar: ModeBar, menu: ReactNode) {
+  const [first, last] = barEntries(bar, menu);
+  if (last) return { actions: [first, last] as const };
+  return first ? { actions: [first] as const } : {};
 }
 
 /** The modes that have a shortcut of their own (US-QS-11): the species mode, the wishes the wishlist. */
@@ -34,8 +33,8 @@ const SHORTCUT_OF_VIEW: Partial<Record<SammlungView, ShortcutId>> = {
 export function AreaHeader(props: {
   view: SammlungView;
   onChoose: (v: SammlungView) => void;
-  /** The trailing actions the shown mode reports. */
-  actions?: PageActions | null;
+  /** What the shown mode reports for the bar. */
+  bar: ModeBar;
   body: ReactNode;
   bare: boolean;
 }) {
@@ -56,7 +55,7 @@ export function AreaHeader(props: {
       body={props.body}
       bare={props.bare}
       {...trailingOf(
-        props.actions ?? undefined,
+        props.bar,
         props.view === "plants" || props.view === "species" ? (
           <ViewMenu key="view" view={props.view} />
         ) : null,

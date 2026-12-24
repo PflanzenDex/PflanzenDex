@@ -13,6 +13,7 @@ export function usePlantsAddAction(args: {
   report: ReportActions | undefined;
   /** The plants of the list, those that wait for an undo included; `null` while the list is not there. */
   count: number | null;
+  failed?: boolean;
   onAdd?: (() => void) | undefined;
 }): PageActions | undefined {
   return useAddAction({ ...args, label: t("add") });

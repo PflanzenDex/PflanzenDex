@@ -389,11 +389,11 @@ describe("US-QS-32 · SG-HEAD-05 one add action, last in the top bar (issue 3070
   });
 
   it.each(ADD_VIEWS)(
-    'US-QS-32 · SG-BTN-05 $view: while the list loads, the "+" is in its place and does nothing',
+    'US-QS-32 · SG-BTN-05 $view: while the list loads, only the "+" stands in the bar, last and doing nothing',
     (c) => {
       stubServer(true);
       renderAt(c.address);
-      expect(barNames()).toEqual(barOf(c.menu, c.add));
+      expect(barNames()).toEqual(barOf(null, c.add));
       expect(disabled(barButtons().at(-1))).toBe(true);
     },
   );

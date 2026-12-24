@@ -345,9 +345,10 @@ describe("US-QS-14 · US-BES-05 the comparison by difficulty in the Arten mode",
       renderAt(`/collection?view=${view}`);
       expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(screen.queryByRole("button", { name: "Ansicht" }) !== null).toBe(
-        view === "plants" || view === "species",
-      );
+      // The opener comes with the list of an arranged mode (SG-HEAD-05); the other modes have none.
+      if (view === "plants" || view === "species")
+        expect(await screen.findByRole("button", { name: "Ansicht" })).toBeTruthy();
+      else expect(screen.queryByRole("button", { name: "Ansicht" })).toBeNull();
       cleanup();
     }
   });

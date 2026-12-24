@@ -66,6 +66,7 @@ export function DifficultyPage(props: {
         loadingText={t("loading")}
         {...(host ? {} : { heading: t("title") })}
         loadingFallback={<DifficultyPageSkeleton label={t("loading")} />}
+        onFailed={add.setFailed}
       >
         {({ rows, unreadable }: DifficultyOverview) => (
           <>

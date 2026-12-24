@@ -480,8 +480,8 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansic
   it("US-QS-32 · SG-HEAD-05 the bar holds 'Ansicht' and then '+' named 'Pflanze anlegen', last (issue 3070); the content holds no add button, and the '+' starts the way to a new plant", async () => {
     const onSpeciesChoose = vi.fn();
     inBar("/collection?view=plants", onSpeciesChoose);
-    const plus = await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
-    const opener = within(barOf()).getByRole("button", { name: "Ansicht" });
+    const opener = await within(barOf()).findByRole("button", { name: "Ansicht" });
+    const plus = within(barOf()).getByRole("button", { name: "Pflanze anlegen" });
     expect(plus.compareDocumentPosition(opener)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     expect(within(barOf()).getAllByRole("button")).toHaveLength(2);
     await allHeading();
@@ -492,14 +492,23 @@ describe("US-QS-32 · SG-HEAD-05 the bar of the plants carries '+' before 'Ansic
     expect(onSpeciesChoose).toHaveBeenCalledOnce();
   });
 
-  it("US-QS-32 · SG-HEAD-05 · SG-BTN-05 the '+' waits inactive while the list loads, and becoming ready it does not mount 'Ansicht' again, so a focus on it stays", async () => {
+  it("US-QS-32 · SG-HEAD-05 · SG-BTN-05 the '+' waits inactive and alone while the list loads; it stays the same button when the list comes, and 'Ansicht' comes left of it", async () => {
     inBar("/collection?view=plants");
-    const opener = await screen.findByRole("button", { name: "Ansicht" });
-    const plus = () => within(barOf()).getByRole("button", { name: "Pflanze anlegen" });
-    expect(plus()).toHaveProperty("disabled", true);
-    opener.focus();
-    await waitFor(() => expect(plus()).toHaveProperty("disabled", false));
-    expect(opener.isConnected).toBe(true);
+    const plus = await within(barOf()).findByRole("button", { name: "Pflanze anlegen" });
+    expect(plus).toHaveProperty("disabled", true);
+    expect(within(barOf()).queryByRole("button", { name: "Ansicht" })).toBeNull();
+    const opener = await within(barOf()).findByRole("button", { name: "Ansicht" });
+    expect(within(barOf()).getByRole("button", { name: "Pflanze anlegen" })).toBe(plus);
+    expect(plus).toHaveProperty("disabled", false);
+    expect(opener.compareDocumentPosition(plus)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("US-QS-32 · SG-HEAD-05 another grouping loads its list without mounting 'Ansicht' again, so a focus on it stays", async () => {
+    inBar("/collection?view=plants");
+    const opener = await within(barOf()).findByRole("button", { name: "Ansicht" });
+    await userEvent.click(opener);
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: /Pflegephase/ }));
+    await screen.findAllByRole("heading", { name: /Ruhe|Wachstum/ });
     expect(within(barOf()).getByRole("button", { name: "Ansicht" })).toBe(opener);
     expect(document.activeElement).toBe(opener);
   });

@@ -2,9 +2,13 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
+import type { RequestStatus } from "@/shared/patterns/states/request-state/request-state";
 
-/** Takes the actions of a part's bar from a host that shows them in its own bar, and `null` when they go away. */
-export type ReportActions = (actions: PageActions | null) => void;
+/**
+ * Takes the actions of a part's bar, "+" last, and the state of the list they belong to, from a host that shows them in its own
+ * bar; `null` when they go away.
+ */
+export type ReportActions = (actions: PageActions | null, status?: RequestStatus) => void;
 
 /**
  * The "+" of a bar (SG-HEAD-05, US-QS-32): the one add action of a view and the trailing-most item of its bar. Its name says
@@ -39,19 +43,29 @@ export function AddAction(props: {
 export function useReportActions(
   report: ReportActions | undefined,
   actions: PageActions | undefined,
+  status?: RequestStatus,
 ): PageActions | undefined {
   useLayoutEffect(() => {
-    if (!report || !actions) return;
-    report(actions);
+    if (!report) return;
+    report(actions ?? null, status);
     return () => report(null);
-  }, [report, actions]);
+  }, [report, actions, status]);
   return report ? undefined : actions;
+}
+
+/** The state of the list a bar belongs to: a count that is not known is a load, unless the load failed. */
+export function listStatusOf(count: number | null, failed: boolean): RequestStatus {
+  if (failed) return "error";
+  if (count === null) return "pending";
+  return count === 0 ? "empty" : "ready";
 }
 
 type AddArgs = {
   report: ReportActions | undefined;
   label: string;
   count: number | null;
+  /** The load failed: the count stays unknown, but nothing is on its way. */
+  failed?: boolean | undefined;
   /** Without it there is no action. */
   onAdd?: ((from: HTMLElement) => void) | undefined;
   opensDialog?: boolean | undefined;
@@ -72,13 +86,17 @@ export function useAddAction(args: AddArgs): PageActions | undefined {
     const add = state === "ready" ? (from: HTMLElement) => latest.current?.(from) : undefined;
     return [<AddAction key="add" label={label} onAdd={add} opensDialog={opensDialog} />];
   }, [state, label, opensDialog]);
-  return useReportActions(args.report, actions);
+  return useReportActions(args.report, actions, listStatusOf(count, args.failed === true));
 }
 
-/** `useAddAction` of a page that learns its count inside its load frame: `setCount` takes what `ReportCount` tells. */
-export function useCountedAdd(args: Omit<AddArgs, "count">) {
+/**
+ * `useAddAction` of a page that learns its count inside its load frame: `setCount` takes what `ReportCount` tells, `setFailed`
+ * what the frame tells (`LoadFrame.onFailed`).
+ */
+export function useCountedAdd(args: Omit<AddArgs, "count" | "failed">) {
   const [count, setCount] = useState<number | null>(null);
-  return { actions: useAddAction({ ...args, count }), setCount };
+  const [failed, setFailed] = useState(false);
+  return { actions: useAddAction({ ...args, count, failed }), setCount, setFailed };
 }
 
 /**

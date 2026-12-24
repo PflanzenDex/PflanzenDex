@@ -3,8 +3,8 @@ import { UnsavedInputDialog, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { AddPlant } from "@/app/flows";
-import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { AreaHeader } from "./area-header/area-header";
+import { useModeBar } from "./area-header/mode-bar";
 import { useManage, usePlantGroup, useSpeciesSort, type SammlungView } from "../../sammlung-view";
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
 import { useCollectionFollowsCare } from "./wiring/collection-follows-care/collection-follows-care";
@@ -14,21 +14,15 @@ import type { FormAddress } from "@/collection";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /**
- * What the shown mode reports to the area: whether it is a full view with its own heading, and the trailing actions of its
- * bar (SG-HEAD-05). The actions belong to the mode that reported them: a mode that is still on its way to the screen must
- * not show those of the one before it, so another mode starts without any. No mode reports a count: it stands in the heading
- * of the list it counts, below the switch (US-QS-32, issue 3070).
+ * What the shown mode reports to the area: whether it is a full view with its own heading, and what its bar holds
+ * (SG-HEAD-05, `useModeBar`). No mode reports a count: it stands in the heading of the list it counts, below the switch
+ * (US-QS-32, issue 3070).
  */
 function useHostState(view: SammlungView) {
   const [fullView, setFullView] = useState(false);
-  const [actions, setActions] = useState<PageActions | null>(null);
-  const [actionsOf, setActionsOf] = useState(view);
-  if (actionsOf !== view) {
-    setActionsOf(view);
-    setActions(null);
-  }
-  const host = useMemo(() => ({ onFullView: setFullView, onActions: setActions }), []);
-  return { fullView, actions, host };
+  const { bar, report } = useModeBar(view);
+  const host = useMemo(() => ({ onFullView: setFullView, onActions: report }), [report]);
+  return { fullView, bar, host };
 }
 
 /**
@@ -51,7 +45,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
   const managing = !onPlant && view === "plants" && manage.open;
-  const { fullView, actions, host } = useHostState(view);
+  const { fullView, bar, host } = useHostState(view);
   const own = ownsHeader({ view, onPlant, onWish, onDevice, fullView, managing });
   return (
     <LayerHost className="min-h-0" page={page}>
@@ -59,14 +53,14 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
         <AreaHeader
           view={view}
           onChoose={choose}
-          actions={actions}
+          bar={bar}
           bare={own}
           body={
             <FormFrame form={form}>
               <Suspense
                 fallback={
                   <>
-                    <WaitingBar view={view} report={host.onActions} />
+                    <WaitingBar report={host.onActions} />
                     <CollectionModeSkeleton shape={{ view, sort, group, managing }} />
                   </>
                 }

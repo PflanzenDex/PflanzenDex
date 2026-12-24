@@ -76,28 +76,21 @@ function HeaderBlock({ className }: { className: string }) {
 }
 
 /**
- * The room of what a view puts in the bar itself (SG-HEAD-05, US-QS-32): "+" of every view, 44 px and last, and the
- * wishlist's "Mehr" before it (US-WUN-03).
+ * What the bar holds while a view is on its way: only the room of "+", last (SG-HEAD-05, US-QS-32). The menu ("Ansicht",
+ * "Mehr") comes with the content, left of "+", so nothing in the bar moves. The room is the box of the button that takes its
+ * place: 44 px, painted 36 px in the top bar.
  */
-function barOf(view: SammlungShape["view"]): PageActions {
-  const add = <HeaderBlock key="add" className="h-11 w-11 shrink-0 page-bar:h-9" />;
-  if (view !== MODE.wishlist) return [add];
-  return [<HeaderBlock key="more" className="h-11 w-11 shrink-0 page-bar:h-9" />, add];
+function waitingBar(): PageActions {
+  return [<HeaderBlock key="add" className="size-11 shrink-0 page-bar:py-1" />];
 }
 
 /**
- * Keeps that room in the bar of the loaded area while the code of a view is on its way, so "Ansicht" does not move when the
- * view reports its own actions (SG-STATE-02, US-QS-32).
+ * Keeps that room in the bar of the loaded area while the code of a view is on its way, and tells the area that the list is
+ * on its way (SG-STATE-02, US-QS-32).
  */
-export function WaitingBar({
-  view,
-  report,
-}: {
-  view: SammlungShape["view"];
-  report: ReportActions;
-}) {
-  const actions = useMemo(() => barOf(view), [view]);
-  useReportActions(report, actions);
+export function WaitingBar({ report }: { report: ReportActions }) {
+  const actions = useMemo(() => waitingBar(), []);
+  useReportActions(report, actions, "pending");
   return null;
 }
 
@@ -107,16 +100,13 @@ export function WaitingBar({
  * room of the loaded header, and the blocks and the mode's body wait for the delay.
  */
 export function CollectionRouteSkeleton({ shape }: { shape: SammlungShape }) {
-  const arranged = shape.view === MODE.plants || shape.view === MODE.species;
-  const bar = barOf(shape.view);
-  const menu = <HeaderBlock key="view" className="h-11 w-24 shrink-0 page-bar:h-9" />;
   // The frame of `CollectionArea`, one screen like it (US-QS-15, US-QS-19): the same fit attributes, so the frame has the
   // height of the loaded page and nothing below the title moves when the page replaces the fallback.
   return (
     <LayerHost placeholder className="min-h-0">
       <Stack dense fill>
         {/* The title is the page's header (US-QS-32): in the top bar below lg, where the page's own header goes. */}
-        <PageHeader large fallback title={t("title")} actions={arranged ? [menu, bar[0]] : bar} />
+        <PageHeader large fallback title={t("title")} actions={waitingBar()} />
         <HeaderBlock className="h-[52px] w-72 max-w-full" />
         <CollectionModeSkeleton shape={shape} />
       </Stack>
