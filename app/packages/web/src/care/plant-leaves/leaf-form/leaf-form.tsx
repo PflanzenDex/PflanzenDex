@@ -26,10 +26,10 @@ function Fields(props: { control: Control<LeafFields>; today: string }) {
         {(field) => <DateField {...field} max={props.today} />}
       </Field>
       <Field control={props.control} name="length" label={t("form.length")} optional suffix="mm">
-        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
+        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" grouped />}
       </Field>
       <Field control={props.control} name="width" label={t("form.width")} optional suffix="mm">
-        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
+        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" grouped />}
       </Field>
       <Field control={props.control} name="note" label={t("form.note")} optional>
         {(field) => <Textarea {...field} rows={2} maxLength={LEAF_LIMITS.note.max} />}
@@ -63,13 +63,12 @@ export function LeafForm(props: {
       <FormRoot id={FORM_ID} aria-label={t("form.title")} onSubmit={submit}>
         <Stack>
           <Fields control={form.control} today={props.today} />
-          <p className="text-sm text-muted-foreground">{t("form.hint")}</p>
           {refusal && <RefusalAlert error={refusal} />}
           <Button
             type="submit"
             size="touch"
             className="w-full"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
             needsNetwork
           >
             {t("form.save")}

@@ -3,6 +3,7 @@ import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "./form";
 import { cn } from "@/shared/lib/utils";
 import { enterKeyHandlers } from "./input.enter-key";
+import { groupedHandlers } from "./input.grouped";
 
 /**
  * Shared look of the text-like fields (Input, Textarea, Select): token border (`--input`, 3:1 on the surface,
@@ -27,6 +28,11 @@ export type InputProps = React.InputHTMLAttributes<HTMLInputElement> &
      * reads it as the field's description; the text keeps its room at the end of the field.
      */
     suffix?: string | undefined;
+    /**
+     * A number field that reaches the thousands: they show grouped once it is left ("15.000") and are read with or
+     * without points (SG-FMT-02). For a controlled text field; `type="number"` would read "1.500" as 1,5.
+     */
+    grouped?: boolean | undefined;
   };
 
 /**
@@ -48,6 +54,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       className,
       invalid,
       suffix,
+      grouped = false,
       type = "text",
       enterKeyHint,
       onFocus,
@@ -85,6 +92,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         enterKeyHint={enterKeyHint}
         {...enterKeyHandlers(enterKeyHint, { onFocus, onPointerDown, onKeyDown })}
         {...props}
+        {...groupedHandlers(grouped, props)}
       />
     );
     if (!hasSuffix) return control;

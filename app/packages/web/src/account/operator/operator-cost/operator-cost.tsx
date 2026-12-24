@@ -17,6 +17,7 @@ import { TextField } from "@/shared/ui/input";
 import { MonthField } from "@/shared/ui/input.month-field";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import { costSchema, parseAmount, type CostFields } from "../../schemas";
 import table from "./operator-cost.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -84,7 +85,7 @@ function useStoredFields(cost: OperatorCostFigure | null): CostFields {
   const month = cost?.month ?? thisMonth();
   return useMemo(
     () => ({
-      amount: cents === undefined ? "" : (cents / 100).toFixed(2).replace(".", ","),
+      amount: cents === undefined ? "" : groupNumber((cents / 100).toFixed(2).replace(".", ",")),
       currency,
       month,
     }),
@@ -129,6 +130,7 @@ export function CostForm(props: {
             name="amount"
             label={t("amount.label")}
             inputMode="decimal"
+            grouped
           />
           <TextField
             control={form.control}

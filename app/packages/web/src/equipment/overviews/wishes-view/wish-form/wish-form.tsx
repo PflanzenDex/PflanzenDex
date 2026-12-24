@@ -104,7 +104,7 @@ export function WishForm(props: {
                       autoComplete="off"
                       suffix={t.suffix}
                       {...(t.max ? { maxLength: t.max } : {})}
-                      {...(t.decimal ? { inputMode: "decimal" as const } : {})}
+                      {...(t.decimal ? { inputMode: "decimal" as const, grouped: true } : {})}
                     />
                   </FormControl>
                   <FormMessage />

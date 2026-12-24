@@ -1,6 +1,7 @@
 import { EQUIPMENT_LIMITS, EQUIPMENT_TYPES } from "@pflanzendex/core";
 import { z } from "zod";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { parseNumber, ungroupNumber } from "@/shared/lib/text-rules/typed-number";
 import { dateValue } from "@/shared/ui/input.date-schema";
 import type { EquipmentInput } from "./equipment-api";
 import type { EquipmentWishInput } from "./overviews/wishes-view/wishes-api";
@@ -13,9 +14,9 @@ const t = texts(table);
 const NOT_URL =
   "Die Produkt-ID sagt, was das Produkt ist, und ist keine Adresse: Gib keine URL ein.";
 
-/** A price with a decimal comma or point and at most two decimals; empty is unknown. */
+/** A price with a decimal comma or point and at most two decimals, grouped or not ("1.500,50"); empty is unknown. */
 const isPrice = (v: string): boolean => {
-  const [whole = "", cents, ...rest] = v.split(/[.,]/);
+  const [whole = "", cents, ...rest] = ungroupNumber(v).split(/[.,]/);
   return (
     rest.length === 0 &&
     whole.length >= 1 &&
@@ -103,7 +104,7 @@ export function toEquipmentInput(f: EquipmentFields): EquipmentInput & PotInput 
     ...optional("model"),
     ...optional("productId"),
     ...optional("note"),
-    ...(f.priceEur.trim() ? { priceEur: Number(f.priceEur.trim().replace(",", ".")) } : {}),
+    ...(f.priceEur.trim() ? { priceEur: parseNumber(f.priceEur) } : {}),
     ...(f.boughtAt ? { boughtAt: f.boughtAt } : {}),
     ...(f.type === LAMP_TYPE && f.lightZoneId ? { lightZoneId: f.lightZoneId } : {}),
     ...(f.type === POT_TYPE ? potInput(f) : {}),
@@ -165,6 +166,6 @@ export function toWishInput(f: WishFields): EquipmentWishInput {
     equipmentType: f.type,
     name: f.name.trim(),
     ...(f.productId.trim() ? { productId: f.productId.trim() } : {}),
-    ...(f.priceEur.trim() ? { priceEur: Number(f.priceEur.trim().replace(",", ".")) } : {}),
+    ...(f.priceEur.trim() ? { priceEur: parseNumber(f.priceEur) } : {}),
   };
 }

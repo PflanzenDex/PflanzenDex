@@ -2,7 +2,7 @@ import { RUNNING_TYPES, localToday, type EquipmentType } from "@pflanzendex/core
 import { Button } from "@/shared/ui/button";
 import { currentTimeZone } from "../../../../shared/data";
 import type { EquipmentRow } from "../../../equipment-api";
-import { dateText, keepTogether, summaryDate } from "@/shared/lib/format";
+import { dateText, keepTogether, numberText, summaryDate } from "@/shared/lib/format";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../equipment.de.json";
@@ -34,7 +34,9 @@ function Values({ item }: { item: EquipmentRow }) {
         <dd className="m-0">
           {item.checkIntervalDays === null
             ? ui("upkeep.intervalNone")
-            : keepTogether(ui("upkeep.intervalEvery", { days: item.checkIntervalDays }))}
+            : keepTogether(
+                ui("upkeep.intervalEvery", { days: numberText(item.checkIntervalDays) }),
+              )}
         </dd>
         <dt>{ui("upkeep.lastChecked")}</dt>
         <dd className="m-0">

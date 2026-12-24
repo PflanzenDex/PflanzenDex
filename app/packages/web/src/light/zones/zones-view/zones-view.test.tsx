@@ -16,7 +16,7 @@ describe("US-LIC-05 zone form (US-QS-32 · F-0186)", () => {
     render(<ZoneForm onSave={onSave} />);
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone anlegen" }));
     const name = screen.getByRole("textbox", { name: "Name" });
-    const lux = screen.getByRole("spinbutton", { name: "Lux-Obergrenze" });
+    const lux = screen.getByRole("textbox", { name: "Lux-Obergrenze" });
     await waitFor(() => expect(name.getAttribute("aria-invalid")).toBe("true"));
     expect(lux.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getAllByRole("alert")).toHaveLength(2);
@@ -76,7 +76,7 @@ describe("US-LIC-05 · issue 1955 the zone form", () => {
   it("US-LIC-05 · issue 1955 the new zone form asks for name and lux ceiling; PPFD waits behind 'Mehr Angaben' with a line that says what it is, and there is no 'Reihenfolge'", () => {
     render(<ZoneForm onSave={vi.fn(async () => null)} />);
     expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
-    expect(screen.getByRole("spinbutton", { name: "Lux-Obergrenze" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Lux-Obergrenze" })).toBeTruthy();
     expect(screen.queryByText("Reihenfolge")).toBeNull();
     const more = screen.getByText("Mehr Angaben").closest("details") as HTMLDetailsElement;
     expect(more.open).toBe(false);
@@ -88,9 +88,7 @@ describe("US-LIC-05 · issue 1955 the zone form", () => {
     render(<ZoneForm start={zone} onSave={vi.fn(async () => null)} />);
     const more = screen.getByText("Mehr Angaben").closest("details") as HTMLDetailsElement;
     expect(more.open).toBe(true);
-    expect((screen.getByRole("spinbutton", { name: /PPFD/ }) as HTMLInputElement).value).toBe(
-      "300",
-    );
+    expect((screen.getByRole("textbox", { name: /PPFD/ }) as HTMLInputElement).value).toBe("300");
   });
 
   it("US-LIC-05 · F-0187 · Q-123 the form never sends an order: the operation places the zone by its lux ceiling", async () => {
@@ -110,10 +108,56 @@ describe("US-LIC-05 · issue 1955 the zone form", () => {
   it("US-LIC-05 · Q-124 a lux ceiling above the limit names the limit with a thousands separator", async () => {
     render(<ZoneForm onSave={vi.fn(async () => null)} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Zu hell");
-    await userEvent.type(screen.getByRole("spinbutton", { name: "Lux-Obergrenze" }), "300000");
+    await userEvent.type(screen.getByRole("textbox", { name: "Lux-Obergrenze" }), "300000");
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone anlegen" }));
     expect(await screen.findByText("Gib eine ganze Zahl zwischen 1 und 200.000 ein.")).toBeTruthy();
   });
+
+  it("US-LIC-05 · Q-124 · issue 1961 the lux field shows the stored ceiling grouped, drops the points once it is edited and groups again when left", async () => {
+    const onSave = vi.fn<(input: ZoneInput) => Promise<null>>(async () => null);
+    render(<ZoneForm start={zone} onSave={onSave} />);
+    const lux = screen.getByRole<HTMLInputElement>("textbox", { name: "Lux-Obergrenze" });
+    expect(lux.value).toBe("15.000");
+    await userEvent.click(lux);
+    expect(lux.value).toBe("15.000");
+    await userEvent.type(lux, "{Backspace}", { initialSelectionStart: 6 });
+    expect(lux.value).toBe("1500");
+    await userEvent.clear(lux);
+    await userEvent.type(lux, "110000");
+    await userEvent.tab();
+    expect(lux.value).toBe("110.000");
+    await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ luxCeiling: 110000 });
+  });
+
+  it.each([
+    ["1.500", 1500],
+    ["1500", 1500],
+  ])("US-LIC-05 · Q-124 · issue 1961 a lux ceiling typed as %j is %j", async (typed, sent) => {
+    const onSave = vi.fn<(input: ZoneInput) => Promise<null>>(async () => null);
+    render(<ZoneForm onSave={onSave} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Fenster");
+    await userEvent.type(screen.getByRole("textbox", { name: "Lux-Obergrenze" }), typed);
+    await userEvent.click(screen.getByRole("button", { name: "Lichtzone anlegen" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ luxCeiling: sent });
+  });
+
+  it.each(["1,5", "1.5", "15.00"])(
+    "US-LIC-05 · Q-124 · issue 1961 a lux ceiling typed as %j is refused, not read as another number",
+    async (typed) => {
+      const onSave = vi.fn(async () => null);
+      render(<ZoneForm onSave={onSave} />);
+      await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Fenster");
+      await userEvent.type(screen.getByRole("textbox", { name: "Lux-Obergrenze" }), typed);
+      await userEvent.click(screen.getByRole("button", { name: "Lichtzone anlegen" }));
+      expect(
+        await screen.findByText("Gib eine ganze Zahl zwischen 1 und 200.000 ein."),
+      ).toBeTruthy();
+      expect(onSave).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("US-LIC-06 · Q-103 the daylight switch of the zone form", () => {
@@ -157,7 +201,7 @@ describe("US-LIC-06 · Q-103 the daylight switch of the zone form", () => {
     const onSave = vi.fn<(input: ZoneInput) => Promise<null>>(async () => null);
     render(<ZoneForm onSave={onSave} />);
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Fenster");
-    await userEvent.type(screen.getByRole("spinbutton", { name: "Lux-Obergrenze" }), "8000");
+    await userEvent.type(screen.getByRole("textbox", { name: "Lux-Obergrenze" }), "8000");
     await userEvent.tab();
     const sw = screen.getByRole("switch", { name: "Tageslicht reicht" });
     expect(document.activeElement).toBe(sw);

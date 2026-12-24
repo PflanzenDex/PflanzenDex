@@ -64,6 +64,7 @@ function MeasureFields(props: {
           {t("measure.lux")}
           <Input
             inputMode="numeric"
+            grouped
             value={props.lux}
             suffix={t("unit.lux")}
             onChange={(e) => props.onLux(e.target.value)}
@@ -75,6 +76,7 @@ function MeasureFields(props: {
           {t("measure.distance")}
           <Input
             inputMode="numeric"
+            grouped
             value={props.distance}
             suffix="cm"
             onChange={(e) => props.onDistance(e.target.value)}
