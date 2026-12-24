@@ -525,3 +525,19 @@ describe("US-QS-32 · US-QS-15 · SG-PHOTO-01 the deck never scrolls: no scroll 
     expect(screen.getByRole("article").className).toContain("break-words");
   });
 });
+
+describe("US-ENT-01 · SG-TYPE-08 one name leads the card (issue 2175)", () => {
+  it("SG-TYPE-06 with a German name it is the title and the scientific name stands in italics below", () => {
+    show(suggestion({ germanName: "Zebra-Haworthie" }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Zebra-Haworthie");
+    expect(screen.getByText("Aglaonema commutatum").tagName).toBe("I");
+    expect(screen.queryByText("Deutscher Name unbekannt")).toBeNull();
+  });
+
+  it("P-08 without a German name the scientific name is the title, in italics, and the German one reads unbekannt", () => {
+    show(suggestion());
+    const title = screen.getByRole("heading", { level: 2 });
+    expect(title.querySelector("i")?.textContent).toBe("Aglaonema commutatum");
+    expect(screen.getByText("Deutscher Name unbekannt")).toBeTruthy();
+  });
+});

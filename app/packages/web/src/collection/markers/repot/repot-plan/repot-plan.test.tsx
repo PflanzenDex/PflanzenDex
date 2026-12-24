@@ -101,6 +101,15 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     expect(section.getByText("Zuletzt umgetopft: 01.10.2024")).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-FMT-01 · #2151 a repot within 7 days reads relative in the plan", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-11-04T10:00:00"));
+    fakeRepotServer({ plan: { lastRepot: "2026-11-03" } });
+    renderCollection();
+    const section = within((await openPlan()) as HTMLElement);
+    expect(section.getByText("Zuletzt umgetopft: gestern")).toBeTruthy();
+  });
+
   it("US-QS-32 · #1967 F-0196 · Q14 the signs are told once, each with its day: no joined line repeats them", async () => {
     fakeRepotServer({
       plan: {
@@ -609,7 +618,7 @@ describe("US-BES-19 the keeper ticks what they see in the layer and the hint fol
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "Wurzeln aus dem Topf" }));
     const alert = await screen.findByRole("alert");
     expect(
-      within(alert).getByText("Die Eingabe ist ungültig. Bitte prüfe die markierten Felder."),
+      within(alert).getByText("Die Eingabe ist ungültig. Prüfe die markierten Felder."),
     ).toBeTruthy();
     expect(screen.queryByText("Roher Serverkram")).toBeNull();
   });
@@ -635,7 +644,7 @@ describe("US-BES-19 the keeper ticks what they see in the layer and the hint fol
       within(alert).getByText("Der Haken bei „Wurzeln aus dem Topf“ ist nicht gesichert."),
     ).toBeTruthy();
     expect(
-      within(alert).getByText("Die Eingabe ist ungültig. Bitte prüfe die markierten Felder."),
+      within(alert).getByText("Die Eingabe ist ungültig. Prüfe die markierten Felder."),
     ).toBeTruthy();
     expect(screen.queryByText("Roher Serverkram")).toBeNull();
     expect(box.checked).toBe(false);

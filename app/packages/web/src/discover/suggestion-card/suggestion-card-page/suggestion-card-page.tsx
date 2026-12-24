@@ -6,6 +6,7 @@ import { useRequest } from "@/shared/request/use-request";
 import { todayLocal, useAccountId, useQueryClient, type QueryClient } from "@/shared/data";
 import { readDeckCards } from "@/shared/platform/browser/deck-position";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { loadStack } from "../../discover-page/discover-api";
 import table from "../../discover.de.json";
 import { cardInStacks } from "../../stack/stack-cache";
@@ -63,7 +64,7 @@ export function SuggestionCardPage(props: {
     <CardPage
       tab="discover"
       embedded={props.embedded}
-      title={found?.species ?? t("cardPage.title")}
+      title={found ? speciesLines(found.species, found.germanName).title : t("cardPage.title")}
       status={inHand === undefined ? read.status : "ready"}
       errorText={read.error?.text}
       onRetry={read.retry}

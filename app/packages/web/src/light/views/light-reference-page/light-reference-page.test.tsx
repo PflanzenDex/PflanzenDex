@@ -16,7 +16,7 @@ const PATH = "/collection/light-reference";
 const PLACES = "/collection?view=plants&manage=locations";
 const TITLE = "Lichtbedarf und Einstufung";
 const BACK = "Zurück zu Standorte und Lichtzonen";
-const SIGNED_OUT = "Du bist nicht angemeldet. Bitte melde dich an.";
+const SIGNED_OUT = "Du bist nicht angemeldet. Melde dich an.";
 
 const zone = {
   id: "z1",

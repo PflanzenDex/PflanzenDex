@@ -208,7 +208,7 @@ describe("US-POK-06 page of the caught species", () => {
       response(200, { ownership: { caught: [], unidentified: [] } }),
     );
     view(<PokedexPage api="http://api" token={async () => undefined} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

@@ -24,7 +24,7 @@ describe("US-QS-30 a failed request without a network (issue 1863)", () => {
   it("US-QS-30 an online write that gets no answer still says that the server is not reachable", async () => {
     const r = await call(unreachable, "http://api/x", "t", { method: "PUT", body: {} });
     expect(r.ok ? null : r.error.text).toBe(
-      "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+      "Der Server ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
     );
   });
 });

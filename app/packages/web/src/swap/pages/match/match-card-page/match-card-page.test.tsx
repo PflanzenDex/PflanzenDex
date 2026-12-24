@@ -177,3 +177,22 @@ describe("US-TAU-01 · US-QS-32 the page of the details of a match card ('Mehr')
     expect(urls).toEqual(["/exchange/match"]);
   });
 });
+
+describe("US-QS-32 · SG-TYPE-08 the name on the match card page (issue 2175)", () => {
+  it("US-QS-32 · SG-TYPE-08 the German name titles the page, and the scientific name stands once in italics below", async () => {
+    serve({ cards: [card(1)], entries: [], empty: null });
+    show("o1");
+    expect(await screen.findByRole("heading", { level: 1, name: "Echte Aloe 1" })).toBeTruthy();
+    const scientific = await screen.findByText("Aloe vera 1");
+    expect(scientific.classList.contains("italic")).toBe(true);
+  });
+
+  it("US-QS-32 · SG-TYPE-08 without a German name the scientific name is the title, in italics, and is not repeated", async () => {
+    serve({ cards: [card(1, { speciesGerman: null })], entries: [], empty: null });
+    show("o1");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Aloe vera 1" });
+    expect(heading.querySelector("i")?.textContent).toBe("Aloe vera 1");
+    await screen.findByText("Gut bewurzelt");
+    expect(screen.getAllByText("Aloe vera 1")).toHaveLength(1);
+  });
+});

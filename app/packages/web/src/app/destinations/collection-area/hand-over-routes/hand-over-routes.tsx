@@ -103,7 +103,7 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
         species: h.newSpecies,
         onCreated: h.onCreated,
         onDismiss: () => h.setNewSpecies(null),
-        ...(h.wish && h.dropWish ? { wish: { title: h.wish.title, onDrop: h.dropWish } } : {}),
+        ...(h.wish && h.dropWish ? { wish: { ...h.wish, onDrop: h.dropWish } } : {}),
       }}
       onCreateSpecimen={h.startFromWish}
       {...(page ? { page } : {})}

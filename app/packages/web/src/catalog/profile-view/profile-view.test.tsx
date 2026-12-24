@@ -113,7 +113,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     const { bar, body } = pane();
     expect(bar).not.toBeNull();
     expect(body).not.toBeNull();
-    const title = screen.getByRole("heading", { level: 2, name: "Dracaena trifasciata" });
+    const title = screen.getByRole("heading", { level: 2, name: "Bogenhanf" });
     expect(bar?.contains(title)).toBe(true);
     expect(bar?.contains(screen.getByRole("button", { name: "Zurück zur Sammlung" }))).toBe(true);
     // The bar is the first part of the profile, before the region that scrolls (it never scrolls away).
@@ -126,12 +126,14 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
-  it("US-QS-32 the name stands once: the region below the bar does not repeat it", () => {
+  it("US-QS-32 each name stands once in the head: the German one in the bar, the scientific one in italics below it", () => {
     render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} embedded />);
     const { bar, body } = pane();
-    expect(screen.getAllByText("Dracaena trifasciata")).toHaveLength(1);
-    expect(body?.textContent).not.toContain("Dracaena trifasciata");
-    expect(bar?.textContent).toContain("Dracaena trifasciata");
+    const latin = screen.getByText("Dracaena trifasciata");
+    expect(latin.classList.contains("italic")).toBe(true);
+    expect(body?.contains(latin)).toBe(true);
+    expect(bar?.textContent).toContain("Bogenhanf");
+    expect(bar?.textContent).not.toContain("Dracaena trifasciata");
     expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
@@ -166,6 +168,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     const { bar, body } = pane();
     const note = screen.getByRole("status");
     expect(body?.firstElementChild?.firstElementChild).toBe(note);
+    expect(note.nextElementSibling?.textContent).toBe("Dracaena trifasciata");
     expect(bar?.contains(note)).toBe(false);
   });
 
@@ -173,7 +176,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     render(<SpeciesProfile species={species} onChoose={vi.fn()} back={back} />);
     expect(pane().bar).toBeNull();
     expect(pane().body).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "Dracaena trifasciata" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
   });
 
   it("US-QS-32 the bar keeps the way back at the leading edge, 44 px, and its own horizontal padding of the card edge", () => {
@@ -182,6 +185,29 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the profile in the side pane has its o
     expect(bar?.className).toContain("border-b");
     expect(bar?.className).toContain("px-4");
     expect(bar?.querySelector("[data-page-header]")?.className).toContain("min-h-[44px]");
+  });
+});
+
+describe("US-QS-21 · SG-TYPE-08 the German name leads the profile heading (issue 2175)", () => {
+  afterEach(() => cleanup());
+
+  it("SG-TYPE-06 with a German name it is the heading and the scientific name stands in italics below the header", () => {
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} />);
+    const title = screen.getByRole("heading", { level: 1, name: "Bogenhanf" });
+    expect(title.querySelector("i")).toBeNull();
+    const latin = screen.getByText("Dracaena trifasciata");
+    expect(latin.classList.contains("italic")).toBe(true);
+    expect(title.compareDocumentPosition(latin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("P-08 without a German name the scientific name is the one heading, in italics, and stands once", () => {
+    for (const germanName of [null, "Dracaena trifasciata"]) {
+      const { unmount } = render(<SpeciesProfile species={{ ...species, germanName }} />);
+      const title = screen.getByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+      expect(title.querySelector("i")?.textContent).toBe("Dracaena trifasciata");
+      expect(screen.getAllByText("Dracaena trifasciata")).toHaveLength(1);
+      unmount();
+    }
   });
 });
 

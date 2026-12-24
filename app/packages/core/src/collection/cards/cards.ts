@@ -13,7 +13,7 @@ import type {
 } from "./cards-types";
 import type { CareProfileReader } from "../care-profile/care-profile-types";
 import { effectiveZone, zoneOverrides, type ZoneContext } from "../placement/effective-zone";
-import { speciesDisplayName } from "../shared/name";
+import { speciesFields } from "../shared/name";
 import {
   isActive,
   type SpeciesSource,
@@ -125,9 +125,6 @@ export async function cardsOf(
       deps.profiles?.list(userId) ?? [],
       (deps.provenance ?? NO_PROVENANCE).forSpecimens(userId, ids),
     ]);
-  const speciesNames = new Map(
-    speciesIds.map((id, i) => [id, species[i] ? speciesDisplayName(species[i]) : null] as const),
-  );
   // The same zone rule as the distribution (FR-LIC-02, #592): cutting light, location, my profile, species.
   const context: ZoneContext = {
     zones,
@@ -142,7 +139,7 @@ export async function cardsOf(
       name: z.name,
       speciesId: z.speciesId,
       marker: z.marker,
-      speciesName: speciesNames.get(z.speciesId) ?? null,
+      ...speciesFields(context.species.get(z.speciesId)),
       status: z.status,
       location: location?.name ?? null,
       ...zoneFields(z, context),

@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { byTextContent } from "@/shared/testing/by-text-content";
 import { WishlistPage } from "../wishlist-page/wishlist-page";
 
 // US-WUN-05: from the purchase to the plant: "Pflanze anlegen" after "Gekauft" and in the history, the link state, and
@@ -161,13 +162,16 @@ describe("US-WUN-05 the way from the purchase to the specimen", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Gekauft" }));
     // The page reloads its data after the write and may replace the status node under the click; ask again until it lands.
     await waitFor(async () => {
-      const status = (await screen.findByText(BOUGHT_HINT.text)).closest(
+      const status = (await screen.findByText(byTextContent(BOUGHT_HINT.text))).closest(
         '[role="status"]',
       ) as HTMLElement;
+      // #2175 · SG-TYPE-06: the hint carries the species name, its scientific part italic.
+      expect(within(status).getByText("Calathea orbifolia").tagName).toBe("I");
       await userEvent.click(within(status).getByRole("button", { name: "Pflanze anlegen" }));
       expect(onCreateSpecimen).toHaveBeenCalledWith({
         id: "w1",
         name: "Calathea orbifolia",
+        german: "Korbmarante",
         title: "Korbmarante (Calathea orbifolia)",
       });
     });
@@ -262,7 +266,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
     await userEvent.click(
       await screen.findByRole("button", { name: `Wieder offen: ${candidate.title}` }),
     );
-    const done = await screen.findByText(REOPEN_HINT.text);
+    const done = await screen.findByText(byTextContent(REOPEN_HINT.text));
     expect(done.closest('[role="status"]')?.textContent).toContain(REOPEN_HINT.nextAction);
     expect(screen.queryByText(/Wirklich/)).toBeNull();
     const sent = posts(f);
@@ -302,7 +306,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
     await userEvent.click(
       await screen.findByRole("button", { name: `Wieder offen: ${candidate.title}` }),
     );
-    expect(await screen.findByText(REOPEN_HINT.text)).toBeTruthy();
+    expect(await screen.findByText(byTextContent(REOPEN_HINT.text))).toBeTruthy();
     expect(posts(f).map(([url]) => String(url))).toEqual(["http://api/wishes/w1/reopen"]);
     await vi.waitFor(() =>
       expect(screen.queryByRole("grid", { name: "Gekaufte Wünsche" })).toBeNull(),
@@ -353,7 +357,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
         { status: 200 },
       ),
     );
-    await screen.findByText(REOPEN_HINT.text);
+    await screen.findByText(byTextContent(REOPEN_HINT.text));
     expect(fetchFn.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
   });
 });

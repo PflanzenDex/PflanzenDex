@@ -5,7 +5,6 @@ import { SwipeRow } from "@/shared/patterns/elements/swipe-row/swipe-row";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { overdueChip } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { dateText } from "../../../shared/text";
 import table from "../plant-care.de.json";
 
 const ui = texts(table);
@@ -37,9 +36,6 @@ export function OpenRow(props: { row: TreatmentListRow; busy: boolean; onDone: (
               {overdueChip(row.status.text) ?? row.status.text}
             </>,
           )}
-          <span className="block text-muted-foreground">
-            {ui("dueOn", { date: dateText(row.dueAt) })}
-          </span>
         </span>
       </ControlRow>
     </SwipeRow>

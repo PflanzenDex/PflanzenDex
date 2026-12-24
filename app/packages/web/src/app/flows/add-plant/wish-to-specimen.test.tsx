@@ -34,6 +34,7 @@ vi.mock("oidc-client-ts", () => ({
 }));
 
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { byTextContent } from "@/shared/testing/by-text-content";
 import { App } from "../../frame/app/app";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { NO_CARDS_PAGE, NO_CARDS_SUMMARY } from "../../../collection/specimens/tests/cards-fake";
@@ -211,7 +212,8 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     const sheet = await createSheet();
     expect(await within(sheet).findByText(/Dracaena trifasciata/, { selector: "i" })).toBeTruthy();
     // The line of the page is behind the modal sheet, so the sheet names the wish itself (P-10).
-    expect(within(sheet).getByText(/Wunsch „Dracaena trifasciata“/)).toBeTruthy();
+    const note = within(sheet).getByText(byTextContent(/Wunsch „Dracaena trifasciata“/));
+    expect(within(note).getByText(WISH.name).tagName).toBe("I");
     expect(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" })).toBeTruthy();
   });
 
@@ -224,8 +226,11 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
       specimenId: "s1",
     });
     // The line stands on the page of the new plant, as a status the keeper sees where they land (P-10).
-    const lines = await screen.findAllByText(LINK_HINT);
-    expect(lines.some((line) => line.closest("[role='status']") !== null)).toBe(true);
+    const lines = await screen.findAllByText(byTextContent(LINK_HINT));
+    const status = lines.find((line) => line.closest("[role='status']") !== null) as HTMLElement;
+    expect(status).toBeTruthy();
+    // #2175 · SG-TYPE-06: the scientific name in the line is italic.
+    expect(within(status).getByText(WISH.name).tagName).toBe("I");
     expect(screen.queryByText(/legst gerade/)).toBeNull();
   });
 

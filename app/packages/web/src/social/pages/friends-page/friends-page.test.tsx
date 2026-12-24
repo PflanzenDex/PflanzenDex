@@ -470,9 +470,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     await userEvent.type(await screen.findByLabelText("Freundescode"), "ABCD-EFGH");
     signedOut = true;
     await userEvent.click(screen.getByRole("button", { name: "Anfrage senden" }));
-    expect(
-      (await screen.findByText(/Bitte melde dich neu an/)).closest("[role=alert]"),
-    ).not.toBeNull();
+    expect((await screen.findByText(/Melde dich neu an/)).closest("[role=alert]")).not.toBeNull();
     expect(document.querySelector("[aria-live=assertive]")?.textContent ?? "").toBe("");
     expect(calls.filter((c) => c.path === "/friends/requests")).toEqual([]);
     expect(said()).toBe("");

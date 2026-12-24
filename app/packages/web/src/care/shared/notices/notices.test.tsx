@@ -34,9 +34,7 @@ describe("RefusalAlert of the care views (US-QS-32 · SG-COLOR-04, SG-STATE-03)"
     const alert = screen.getByRole("alert");
     expect(alert.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(alert);
-    expect(alert.textContent).toContain(
-      "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
-    );
+    expect(alert.textContent).toContain("Die Eingabe ist ungültig. Prüfe die markierten Felder.");
   });
 });
 

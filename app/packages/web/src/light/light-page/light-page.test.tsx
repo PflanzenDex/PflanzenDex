@@ -73,7 +73,7 @@ const render = (ui: React.ReactElement) =>
 /** What the shared live region says (DS-69). */
 const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";
 
-const SIGNED_OUT = "Du bist nicht angemeldet. Bitte melde dich an.";
+const SIGNED_OUT = "Du bist nicht angemeldet. Melde dich an.";
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const zone = {

@@ -264,7 +264,7 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
         <CareProfileSection api="http://api" token={async () => undefined} speciesId="s1" />,
       ),
     );
-    expect(await screen.findByText(/melde dich neu an/)).toBeTruthy();
+    expect(await screen.findByText(/Melde dich neu an/)).toBeTruthy();
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });

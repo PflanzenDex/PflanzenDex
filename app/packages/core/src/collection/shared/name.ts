@@ -1,5 +1,14 @@
 import type { Species } from "../../catalog";
 
+/** The species of a specimen as a card or an archive row carries it: as it is called, and both names apart (SG-TYPE-08). */
+export interface SpeciesNames {
+  /** Name of the species, `null` means "unknown" (P-08): the species is (no longer) visible for this account. */
+  readonly speciesName: string | null;
+  /** The scientific and the German name; `null` or absent (a card the web kept from before them) = unknown (P-08). */
+  readonly speciesLatinName?: string | null;
+  readonly speciesGermanName?: string | null;
+}
+
 /** The name of the species as the keeper calls it: German, else Latin (assumption; never an invented name, P-08). */
 export function speciesDisplayName(species: Pick<Species, "germanName" | "latinName">): string {
   return species.germanName ?? species.latinName;
@@ -16,4 +25,19 @@ export function shownSpeciesName(scientific: string, german: string | null): str
 /** Naming rule DM-BES-03: `Species`, with a marker `Species – marker` (en dash with spaces). */
 export function specimenName(speciesName: string, marker: string | null): string {
   return marker ? `${speciesName} – ${marker}` : speciesName;
+}
+
+/**
+ * The species of a specimen as a view needs it: as it is called and both names apart, so the view can set the scientific one
+ * in italics (SG-TYPE-08). A species the account cannot see has none (P-08).
+ */
+export function speciesFields(
+  species: Pick<Species, "germanName" | "latinName"> | null | undefined,
+): Required<SpeciesNames> {
+  if (!species) return { speciesName: null, speciesLatinName: null, speciesGermanName: null };
+  return {
+    speciesName: speciesDisplayName(species),
+    speciesLatinName: species.latinName,
+    speciesGermanName: species.germanName,
+  };
 }

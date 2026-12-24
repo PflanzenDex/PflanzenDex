@@ -2,6 +2,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { byTextContent } from "@/shared/testing/by-text-content";
 import { releaseSheetExits } from "@/shared/testing/sheet-exit";
 import { classesOf, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { WishlistPage } from "./wishlist-page";
@@ -112,7 +113,7 @@ describe("US-WUN-03 · US-QS-32 'Gekauft' on the page of the wish", () => {
     const fetchFn = buyServer();
     view(page(), WISH);
     await userEvent.click(await screen.findByRole("button", { name: "Gekauft" }));
-    const done = await screen.findByText(BOUGHT_HINT.text);
+    const done = await screen.findByText(byTextContent(BOUGHT_HINT.text));
     expect((done.closest('[role="status"]') as HTMLElement).textContent).toContain(
       BOUGHT_HINT.nextAction,
     );
@@ -158,7 +159,7 @@ describe("US-WUN-03 · US-QS-32 'Gekauft' on the page of the wish", () => {
         status: 200,
       }),
     );
-    await screen.findByText(BOUGHT_HINT.text);
+    await screen.findByText(byTextContent(BOUGHT_HINT.text));
     expect(posts(fetchFn)).toHaveLength(1);
   });
 });

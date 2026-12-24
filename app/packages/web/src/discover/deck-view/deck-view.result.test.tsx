@@ -169,7 +169,7 @@ describe("US-ENT-04 · US-QS-32 one result line after a decision (F-0231)", () =
     const { server } = await setup();
     await decide("Wünschen");
     await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
-    await next("Ficus lyrata");
+    await next("Geigenfeige");
     expect(server.undos).toEqual(["Ficus lyrata"]);
     expect(undoButton()).toBeNull();
     expect(text()).toBe("");
@@ -298,7 +298,7 @@ describe("US-ENT-10 · US-QS-10 the keyboard path and the announcements of the r
 });
 
 describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper can try again (F-0231)", () => {
-  const NO_ANSWER = "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.";
+  const NO_ANSWER = "Der Server ist gerade nicht erreichbar. Versuche es gleich noch einmal.";
 
   async function refusedOnce() {
     let tries = 0;
@@ -322,7 +322,7 @@ describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper
   it("US-ENT-04 the second try after a refusal takes the decision back: the card returns, the error and the line go", async () => {
     const { server } = await refusedOnce();
     await userEvent.click(screen.getByRole("button", { name: "Rückgängig" }));
-    await next("Ficus lyrata");
+    await next("Geigenfeige");
     expect(server.undos).toEqual(["Ficus lyrata", "Ficus lyrata"]);
     expect(screen.queryByText(NO_ANSWER)).toBeNull();
     expect(undoButton()).toBeNull();
@@ -333,7 +333,7 @@ describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper
     const { server } = await refusedOnce();
     // The focus is on the refusal card, and the key of the deck still works from there.
     fireEvent.keyDown(screen.getByRole("alert"), { key: "Backspace" });
-    await next("Ficus lyrata");
+    await next("Geigenfeige");
     expect(server.undos).toHaveLength(2);
   });
 

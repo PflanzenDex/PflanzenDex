@@ -366,9 +366,7 @@ describe("US-BES-18 change the notes in their sheet over the notes page", () => 
     await userEvent.click(save);
     // The refusal names the field and shows the German text of its code (FR-QG-11): the text is not the hint of the field.
     expect(
-      await within(sheet).findByText(
-        "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
-      ),
+      await within(sheet).findByText("Die Eingabe ist ungültig. Prüfe die markierten Felder."),
     ).toBeTruthy();
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(field.value).toBe(NOTE);

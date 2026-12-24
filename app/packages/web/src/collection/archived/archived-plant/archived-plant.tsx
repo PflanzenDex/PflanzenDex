@@ -3,6 +3,7 @@ import type { ArchivedEntry } from "@pflanzendex/core";
 import type { ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -16,7 +17,7 @@ import { Photo } from "../../specimens/cards/photo/photo";
 import { dateText } from "../../specimens/model/text";
 import { ArchiveReasonSelect } from "../archive-reason-select/archive-reason-select";
 import { reasonText } from "../archive-reason-select/archive-reason-text";
-import { titleIsSpecies, titleOf } from "../archived-name";
+import { speciesOf, titleIsSpecies, titleOf } from "../archived-name";
 import table from "./archived-plant.de.json";
 
 const t = texts(table);
@@ -39,7 +40,7 @@ function Facts(props: { entry: ArchivedEntry; access?: PhotoAccess | undefined }
       ) : null}
       <div className="min-w-0 flex-1 text-sm">
         <TextPair>
-          {titleIsSpecies(entry) ? null : <p>{entry.speciesName ?? t("speciesUnknown")}</p>}
+          {titleIsSpecies(entry) ? null : <p>{speciesOf(entry) ?? t("speciesUnknown")}</p>}
           <p>{t("archivedOn", { date: dateText(entry.archivedAt) })}</p>
           <p>{reasonText(entry.archivedReason)}</p>
           <p>
@@ -108,7 +109,7 @@ export function ArchivedPlantPage(props: {
   };
   return (
     <FullView
-      title={titleOf(entry)}
+      title={plantNameText(titleOf(entry), entry.speciesLatinName)}
       back={{ label: t("back"), onBack }}
       {...(onCatchDate
         ? {

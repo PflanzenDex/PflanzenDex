@@ -1,4 +1,5 @@
 import type { ArchivedEntry } from "@pflanzendex/core";
+import type { ReactNode } from "react";
 import type { ApiError } from "@/shared/data";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
@@ -11,9 +12,10 @@ import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { dateText } from "../../specimens/model/text";
 import { reasonText } from "../archive-reason-select/archive-reason-text";
-import { titleIsSpecies, titleOf } from "../archived-name";
+import { speciesOf, titleIsSpecies, titleOf } from "../archived-name";
 import { fromArchiveState } from "./from-archive";
 import table from "./archived-list.de.json";
 
@@ -25,12 +27,20 @@ const t = texts(table);
  * archive in one tap has no reason (issue 1977); the keeper names it with "Grund angeben" on the page of the plant, and none is
  * invented (P-08).
  */
-function metaOf(e: ArchivedEntry): string {
-  return [
-    ...(titleIsSpecies(e) ? [] : [e.speciesName ?? t("speciesUnknown")]),
+function metaOf(e: ArchivedEntry): ReactNode {
+  const rest = [
     t("archivedOn", { date: dateText(e.archivedAt) }),
     reasonText(e.archivedReason),
   ].join(" · ");
+  if (titleIsSpecies(e)) return rest;
+  // A flat fragment, so the line still breaks between its parts (`metaParts`).
+  return (
+    <>
+      {speciesOf(e) ?? t("speciesUnknown")}
+      {" · "}
+      {rest}
+    </>
+  );
 }
 
 /**
@@ -68,7 +78,7 @@ function ArchivedRow(props: { entry: ArchivedEntry; access?: PhotoAccess | undef
     <ObjectRow
       rootRef={ref}
       src={src}
-      title={titleOf(e)}
+      title={plantNameText(titleOf(e), e.speciesLatinName)}
       meta={metaOf(e)}
       to={plantAddress(e.id)}
       linkState={fromArchiveState()}

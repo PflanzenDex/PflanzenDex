@@ -1,6 +1,7 @@
 // Specimen cards (US-BES-06): what the card shows and which data it needs from other modules (ports).
 import { QUALITIES } from "../../kernel";
 import type { ZoneSource } from "../placement/effective-zone";
+import type { SpeciesNames } from "../shared/name";
 import type { SpecimenRow, SpecimenStatus } from "../shared/types";
 
 /** The qualities of a card's last measurement: the kernel vocabulary (FR-QG-12), the same values as `QUALITIES`. */
@@ -75,14 +76,12 @@ export interface DueDate {
   readonly text: string;
 }
 
-export interface SpecimenCard {
+export interface SpecimenCard extends SpeciesNames {
   readonly id: string;
   readonly name: string;
   /** The species of the specimen and its marker (US-BES-03); the form uses them to ask for missing markers. */
   readonly speciesId: string;
   readonly marker: string | null;
-  /** Name of the species, `null` means "unknown" (P-08): the species is (no longer) visible for this account. */
-  readonly speciesName: string | null;
   readonly status: SpecimenStatus;
   readonly location: string | null;
   /** Effective zone, the same one the distribution counts (FR-LIC-02); `null` = unknown. */

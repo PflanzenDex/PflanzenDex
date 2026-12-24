@@ -5,6 +5,7 @@ import { MATCH_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { usePlaceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useRequest } from "@/shared/request/use-request";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { loadMatchDeck, MATCH_DECK_KEY, type DeckData } from "../../../api/match-api";
 import { cardTitle } from "../match-deck/deck-state";
 import { MatchDetails } from "../match-card/match-details/match-details";
@@ -22,6 +23,10 @@ function cardOf(deck: DeckData | undefined, offerId: string): MatchCard | undefi
   if (open) return open;
   return deck.entries.find((e) => e.offerId === offerId && e.card !== null)?.card ?? undefined;
 }
+
+/** The title of the page: the German name upright, else the scientific one in italics (SG-TYPE-08), else the card's words. */
+const titleOf = (c: MatchCard) =>
+  c.speciesLatin ? speciesLines(c.speciesLatin, c.speciesGerman).title : cardTitle(c);
 
 /**
  * The page of the details of one match card, `/friends/match/card/<offerId>` (US-TAU-01, US-QS-32, HIG object details, issue 2931): the
@@ -56,7 +61,7 @@ export function MatchCardPage(props: {
     <CardPage
       embedded={false}
       back={{ ...back, parent: MATCH_PATH }}
-      title={found ? cardTitle(found) : t("entry.offer")}
+      title={found ? titleOf(found) : t("entry.offer")}
       status={r.status}
       errorText={r.error?.text}
       onRetry={r.retry}

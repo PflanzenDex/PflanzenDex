@@ -134,7 +134,7 @@ describe("US-ACC-02 · PUT /account/profile", () => {
     expect(await res.json()).toEqual({
       error: {
         code: "input.invalid",
-        text: "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
+        text: "Die Eingabe ist ungültig. Prüfe die markierten Felder.",
         details: [{ field: "timeZone", code: "input.invalid" }],
       },
     });

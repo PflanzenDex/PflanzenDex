@@ -47,7 +47,7 @@ appear.
 - Photos are seeded only when object storage is configured on the server.
 - A reset takes the seed's time (a few seconds, to be measured on the test host). The visitor waits on the button's busy state.
 - The demo session lasts 12 hours. A start after that shows "Die Demo ist abgelaufen" on the sign-in screen; an app that is open
-  at that moment shows "Deine Sitzung wurde beendet. Bitte melde dich neu an." instead. In both cases the button starts a new
+  at that moment shows "Deine Sitzung wurde beendet. Melde dich neu an." instead. In both cases the button starts a new
   session. The expired demo sign-in is removed from the device, and the app does not ask the sign-in service.
 - Signing out of the demo removes the demo sign-in from this device and shows the sign-in screen again. The sign-in service is not
   asked, so the sign-in of another account on the same device stays as it is.

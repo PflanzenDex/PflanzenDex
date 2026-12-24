@@ -219,7 +219,14 @@ describe("US-BES-07 archive, list and restore", () => {
     const archived = await call(subA, "GET", "/specimens/archived");
     expect(archived.status).toBe(200);
     expect(archived.body["archived"]).toContainEqual(
-      expect.objectContaining({ id, archivedReason: "abgegeben", archivedAt: "2026-10-02" }),
+      expect.objectContaining({
+        id,
+        archivedReason: "abgegeben",
+        archivedAt: "2026-10-02",
+        // US-BES-07 · SG-TYPE-08: both names apart, so a view can set the scientific one in italics (issue 2175).
+        speciesLatinName: expect.stringMatching(/^Archiv.* vera$/),
+        speciesGermanName: expect.stringMatching(/^Archiv/),
+      }),
     );
   });
 

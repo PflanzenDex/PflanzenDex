@@ -595,7 +595,7 @@ describe("US-ACC-01 session", () => {
     act(() => mgr.handler["source"]?.forEach((f) => f()));
     expect(result.current.state).toEqual({
       kind: "signedOut",
-      hint: "Deine Sitzung wurde beendet. Bitte melde dich neu an.",
+      hint: "Deine Sitzung wurde beendet. Melde dich neu an.",
     });
     await act(() => result.current.reload());
     act(() => mgr.handler["renew"]?.forEach((f) => f()));
@@ -789,7 +789,7 @@ describe("US-QS-32 Konto wechseln only with a live session at the sign-in servic
     expect(window.sessionStorage.getItem(LIVE)).toBeNull();
     expect(result.current.state).toEqual({
       kind: "signedOut",
-      hint: "Deine Sitzung wurde beendet. Bitte melde dich neu an.",
+      hint: "Deine Sitzung wurde beendet. Melde dich neu an.",
     });
   });
 
@@ -1350,7 +1350,7 @@ describe("US-ACC-01 first load when the sign-in service or its library fails", (
     expect(result.current.state).toEqual({
       kind: "error",
       code: "network.not_reachable",
-      text: "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+      text: "Der Server ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
     });
     const online = Object.getOwnPropertyDescriptor(window.navigator, "onLine");
     Object.defineProperty(window.navigator, "onLine", { configurable: true, get: () => false });
@@ -1427,7 +1427,7 @@ describe("US-ACC-01 first load when the sign-in service or its library fails", (
         expect(result.current.state).toEqual({
           kind: "error",
           code: "network.not_reachable",
-          text: "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+          text: "Der Server ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
         }),
       );
       expect(timeout).toHaveBeenCalledWith(15_000);

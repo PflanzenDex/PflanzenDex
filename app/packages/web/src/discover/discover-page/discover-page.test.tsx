@@ -20,7 +20,7 @@ import { DiscoverPage } from "./discover-page";
 
 const suggestion = (species: string, extra: Partial<Suggestion> = {}) =>
   plainSuggestion(species, {
-    germanName: "Schusterpalme",
+    germanName: null,
     summary: "Eine robuste Zimmerpflanze.",
     family: "Asparagaceae",
     lightZone: 3,
@@ -71,7 +71,10 @@ afterEach(() => {
 
 describe("US-ENT-01 suggestions as a card", () => {
   it("US-ENT-01 · US-QS-32 shows one card with the name, the picture with its credit and the two facts; the rest is on the page of Mehr", async () => {
-    stackServer(two());
+    stackServer([
+      suggestion("Aspidistra elatior", { germanName: "Schusterpalme" }),
+      suggestion("Ficus lyrata"),
+    ]);
     setViewportWidth(360);
     render(
       <>
@@ -81,8 +84,8 @@ describe("US-ENT-01 suggestions as a card", () => {
       { url: "/discover?view=suggestions" },
     );
     const c = within(await screen.findByRole("article"));
-    expect(c.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
-    expect(c.getByText("Schusterpalme")).toBeTruthy();
+    expect(c.getByRole("heading", { name: "Schusterpalme" })).toBeTruthy();
+    expect(c.getByText("Aspidistra elatior").tagName).toBe("I");
     expect(c.getByText("Lichtzone 3")).toBeTruthy();
     expect(c.getByText("Mittel")).toBeTruthy();
     expect(c.getByRole("link", { name: "Bild: Wikipedia (CC BY-SA)" }).getAttribute("href")).toBe(

@@ -107,7 +107,7 @@ describe("Form (US-QS-07 · DS-47, DS-48)", () => {
     const alerts = await screen.findAllByRole("alert");
     const texts = alerts.map((a) => a.textContent);
     expect(texts).toContain("Darauf hast du keinen Zugriff.");
-    expect(texts).toContain("Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.");
+    expect(texts).toContain("Die Eingabe ist ungültig. Prüfe die markierten Felder.");
   });
 
   it("US-QS-07 · DS-47 FormMessage shows caller text when there is no error, nothing otherwise", () => {

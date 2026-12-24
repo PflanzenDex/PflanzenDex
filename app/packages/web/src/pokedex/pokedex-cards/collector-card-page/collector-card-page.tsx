@@ -3,7 +3,7 @@ import { CardPage } from "@/shared/patterns/display/card/card-page/card-page";
 import { useCardPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRequest } from "@/shared/request/use-request";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { cardName } from "../collector-card/card-name";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { CollectorDetails } from "../collector-card/collector-details/collector-details";
 import { COLLECTOR_CARDS_KEY, loadCards } from "../collector-cards/collector-cards-api";
 import table from "./collector-card-page.de.json";
@@ -30,7 +30,7 @@ export function CollectorCardPage(props: {
     <CardPage
       tab="collection"
       embedded={props.embedded}
-      title={card ? cardName(card) : t("title")}
+      title={card ? speciesLines(card.species, card.germanName).title : t("title")}
       status={cards.status}
       errorText={cards.error?.text}
       onRetry={cards.retry}

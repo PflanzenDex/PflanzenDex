@@ -391,7 +391,7 @@ test("US-QS-32 · F-0322: the reset page names an empty field as its label does,
     de.pdxResetMissingUsername,
     "Gib deine E-Mail-Adresse oder deinen Benutzernamen ein.",
   );
-  assert.equal(de.missingUsernameMessage, "Bitte gib einen Benutzernamen ein.");
+  assert.equal(de.missingUsernameMessage, "Gib einen Benutzernamen ein.");
 });
 
 test("US-QS-32 · issue 2214: the reset page never fills its field from the last sign-in attempt, so the keeper names the account", () => {
@@ -472,7 +472,7 @@ test("US-QS-32 · F-0324: every sign-up validation message is in the du form and
     assert.doesNotMatch(de[key], FORMAL, `${key} does not use the formal address`);
     assert.doesNotMatch(de[key], /\{0\}/, `${key} names no attribute placeholder`);
   }
-  assert.equal(de["error-user-attribute-required"], "Bitte fülle dieses Feld aus.");
+  assert.equal(de["error-user-attribute-required"], "Fülle dieses Feld aus.");
   assert.match(de["error-invalid-length"], /\{1\}.*\{2\}/, "the length keeps both bounds");
   assert.match(de["error-invalid-length-too-short"], /\{1\}/);
   assert.match(de["error-invalid-length-too-long"], /\{2\}/);

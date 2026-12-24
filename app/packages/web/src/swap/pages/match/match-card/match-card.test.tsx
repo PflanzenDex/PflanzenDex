@@ -358,3 +358,22 @@ describe("US-QS-32 · SG-TYPE-04 · US-QS-15 the card keeps its width and never 
     ).toHaveLength(0);
   });
 });
+
+describe("US-TAU-01 · SG-TYPE-06 the name on the front of the card (issue 2175)", () => {
+  const heading = (c: Card) => {
+    render(<MatchCard card={c} />);
+    return screen.getByRole("heading", { level: 2 });
+  };
+
+  it("US-TAU-01 · SG-TYPE-08 without a German name the scientific name is the title, in italics, and stands once", () => {
+    const h2 = heading(card({ speciesGerman: null }));
+    expect(h2.querySelector("i")?.textContent).toBe("Aloe vera");
+    expect(screen.getAllByText("Aloe vera")).toHaveLength(1);
+  });
+
+  it("US-TAU-01 · P-08 a German name that is the scientific one is none: the title is italic and not doubled", () => {
+    const h2 = heading(card({ speciesGerman: "Aloe vera" }));
+    expect(h2.querySelector("i")?.textContent).toBe("Aloe vera");
+    expect(screen.getAllByText("Aloe vera")).toHaveLength(1);
+  });
+});

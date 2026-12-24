@@ -387,6 +387,13 @@ describe("US-ACH-03 new achievements in the overview", () => {
     ],
   });
 
+  it("US-ACH-03 · #3222 one new achievement is told in the singular, both sentences", async () => {
+    serve(withNew(true));
+    expect(
+      await screen.findByText("1 neuer Erfolg. Er steht in den Erfolgen mit „neu“ markiert."),
+    ).toBeTruthy();
+  });
+
   it("US-ACH-03 marks a new achievement with text and 'Als gesehen markieren' writes the seen state with its id", async () => {
     serve(withNew(true));
     expect((await screen.findAllByText(/\(neu\)/)).length).toBe(1);

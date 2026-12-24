@@ -14,7 +14,7 @@ export const WishNote = lazyPage(() =>
 export const linkWishSpecimen = async (
   ...args: Parameters<typeof import("./wishlist-api").linkWishSpecimen>
 ) => (await import("./wishlist-api")).linkWishSpecimen(...args);
-export type { PathNotice, WishToPlant } from "./actions/actions";
+export type { PathNotice, WishOnTheWay, WishToPlant } from "./actions/actions";
 // The skeleton of the wishlist mode, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
 export { WishlistPageSkeleton } from "./wishlist-page/wishlist-page.skeleton";
 // The species page records a wish and reads the open ones (issue 1873); the calls load with their first use (DS-08).

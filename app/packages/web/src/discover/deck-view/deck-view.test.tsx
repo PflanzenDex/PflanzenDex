@@ -329,7 +329,7 @@ describe("US-QS-32 · SG-BTN-01 the stack: no outline button (FX-39 sweep 4)", (
 });
 
 /** The text the request itself gives when it got no answer (`network.not_reachable`, issue 1884). */
-const NO_ANSWER = "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.";
+const NO_ANSWER = "Der Server ist gerade nicht erreichbar. Versuche es gleich noch einmal.";
 const dead = () => Promise.reject(new TypeError("Failed to fetch"));
 
 describe("US-QS-32 a decision without an answer shows the text of its request (issue 1884)", () => {

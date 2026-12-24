@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   QUALITY_ETIOLATED,
   QUALITY_HEALTHY,
@@ -10,6 +11,8 @@ import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { plantNameText } from "@/shared/species-name/species-name";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { UNKNOWN } from "../../../specimens/model/text";
 import { fromListState } from "../../plant-page/use-leave-archived";
 import table from "./plant-tile.de.json";
@@ -26,10 +29,13 @@ export function tileState(card: SpecimenCard): { text: string; attention: boolea
 }
 
 /**
- * The species of a plant, for a card that does not carry the species name: the name without the marker it ends in (DM-BES-03).
- * A name that does not end in its marker stays whole, so nothing disappears (P-10).
+ * The species of a plant by its leading name (SG-TYPE-08): the German one upright, else the scientific one in italics. For a
+ * card that carries neither, the name without the marker it ends in (DM-BES-03); a name that does not end in its marker stays
+ * whole, so nothing disappears (P-10).
  */
-function speciesOf(card: SpecimenCard): string {
+function speciesOf(card: SpecimenCard): ReactNode {
+  if (card.speciesLatinName)
+    return speciesLines(card.speciesLatinName, card.speciesGermanName ?? null).title;
   if (card.speciesName !== null) return card.speciesName;
   const suffix = card.marker ? ` – ${card.marker}` : null;
   return suffix !== null && card.name.endsWith(suffix)
@@ -38,15 +44,19 @@ function speciesOf(card: SpecimenCard): string {
 }
 
 /**
- * The title and the meta line of a plant row (US-QS-32, owner answer Q-68, SG-LIST-07). A plant with its own name (its
- * marker) shows that name as the title and its species in the meta line; a plant without one shows its name as the
- * title, which is the species name derived by DM-BES-03, and no species again. The zone is the meta line; an unknown zone
- * carries its label (owner answer Q08, P-08).
+ * The lines of a plant row (US-QS-32, owner answer Q-68, SG-LIST-07). A plant with its own name (its marker) shows that
+ * name as the title and its species on the meta line; a plant without one shows its name as the title, which is the species
+ * name derived by DM-BES-03, and no species again. The zone ends the meta line; an unknown zone carries its label (owner
+ * answer Q08, P-08). A scientific name is italic wherever it stands (SG-TYPE-06).
  */
-export function tileLines(card: SpecimenCard): { title: string; meta: string } {
+export function tileLines(card: SpecimenCard): {
+  title: ReactNode;
+  species: ReactNode;
+  zone: string;
+} {
   const zone = card.lightZone ? zoneLabel(card.lightZone) : ui("zoneUnknown");
-  if (card.marker) return { title: card.marker, meta: `${speciesOf(card)} · ${zone}` };
-  return { title: card.name, meta: zone };
+  if (card.marker) return { title: card.marker, species: speciesOf(card), zone };
+  return { title: plantNameText(card.name, card.speciesLatinName), species: null, zone };
 }
 
 /**
@@ -74,7 +84,7 @@ export function PlantTile({
   holdsUndo?: boolean;
 }) {
   const [ref, src] = useObjectPhoto(access, card.photo?.url);
-  const { title, meta } = tileLines(card);
+  const { title, species, zone } = tileLines(card);
   const state = tileState(card);
   return (
     <ObjectRow
@@ -82,15 +92,13 @@ export function PlantTile({
       src={src}
       title={title}
       meta={
-        state.attention ? (
-          <>
-            <span className={ATTENTION}>{state.text}</span>
-            {" · "}
-            {meta}
-          </>
-        ) : (
-          meta
-        )
+        <>
+          {state.attention && <span className={ATTENTION}>{state.text}</span>}
+          {state.attention && " · "}
+          {species}
+          {species !== null && " · "}
+          {zone}
+        </>
       }
       to={plantAddress(card.id)}
       {...(holdsUndo ? { linkState: fromListState() } : {})}

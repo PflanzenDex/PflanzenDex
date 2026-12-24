@@ -6,6 +6,7 @@ import { PageSections } from "@/shared/patterns/layout/page-sections/page-sectio
 import { TextList } from "@/shared/patterns/layout/text-list/text-list";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ScientificLine } from "@/shared/species-name/species-name";
 import { AttributeSources, attributeRows } from "../attribute-view/attribute-view";
 import table from "../../discover.de.json";
 
@@ -64,6 +65,7 @@ export function SuggestionDetails({ s }: { s: Suggestion }) {
   const sources = s.attributeSources ?? [];
   return (
     <PageSections>
+      <ScientificLine scientific={s.species} german={s.germanName} />
       <CardSection title={t("card.section.description")}>
         <Description s={s} />
       </CardSection>

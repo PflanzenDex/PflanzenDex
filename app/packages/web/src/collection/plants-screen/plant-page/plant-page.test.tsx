@@ -822,3 +822,27 @@ describe("US-BES-18 · US-BES-19 · SG-NAV-05 the chevron of a sub-page goes to 
     vi.unstubAllGlobals();
   });
 });
+
+describe("US-QS-32 · SG-TYPE-06 the page of a plant sets its scientific name in italics (issue 2175)", () => {
+  it("US-QS-32 · SG-TYPE-08 a species without a German name gives an italic heading, its marker upright", async () => {
+    setViewportWidth(360);
+    show([
+      card({
+        name: "Aloe vera – Zweite",
+        marker: "Zweite",
+        speciesName: "Aloe vera",
+        speciesLatinName: "Aloe vera",
+        speciesGermanName: null,
+      }),
+    ]);
+    const heading = await screen.findByRole("heading", { level: 1, name: "Aloe vera – Zweite" });
+    expect(heading.querySelector("i")?.textContent).toBe("Aloe vera");
+  });
+
+  it("US-QS-32 · SG-TYPE-08 a German name stays upright", async () => {
+    setViewportWidth(360);
+    show([card({ speciesLatinName: "Aloe vera", speciesGermanName: "Aloe" })]);
+    const heading = await screen.findByRole("heading", { level: 1, name: "Aloe" });
+    expect(heading.querySelector("i")).toBeNull();
+  });
+});

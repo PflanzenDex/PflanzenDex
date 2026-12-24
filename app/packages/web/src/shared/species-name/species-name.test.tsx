@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { SpeciesName } from "./species-name";
+import { nameInText, SpeciesName, SpeciesNameInline } from "./species-name";
 
 afterEach(cleanup);
 
@@ -205,5 +205,68 @@ describe("US-QS-15 SG-TYPE-05 SpeciesName: the meta line breaks only between its
   it("US-QS-15 the scientific name alone is no list of parts: no part, one plain text", () => {
     const { container } = render(<SpeciesName scientific="Ficus lyrata" german="Geigenfeige" />);
     expect(partsOf(container)).toHaveLength(0);
+  });
+});
+
+describe("US-QS-32 · SG-TYPE-06 SpeciesNameInline: a name in running text (issues 2175, 2802)", () => {
+  it("US-QS-32 a German name is followed by the scientific name in brackets, the scientific one italic", () => {
+    const { container } = render(
+      <p>
+        <SpeciesNameInline scientific="Aphelandra squarrosa" german="Glanzkölbchen" />
+      </p>,
+    );
+    expect(container.textContent).toBe("Glanzkölbchen (Aphelandra squarrosa)");
+    const latin = screen.getByText("Aphelandra squarrosa");
+    expect(latin.tagName).toBe("I");
+    expect(latin.className).toContain("hyphens-manual");
+    expect(isItalic(screen.getByText(/Glanzkölbchen/))).toBe(false);
+  });
+
+  it("US-QS-32 without a German name the scientific name alone, italic and once", () => {
+    const { container } = render(
+      <p>
+        <SpeciesNameInline scientific="Aphelandra squarrosa" german={null} />
+      </p>,
+    );
+    expect(container.textContent).toBe("Aphelandra squarrosa");
+    expect(screen.getByText("Aphelandra squarrosa").tagName).toBe("I");
+  });
+
+  it("US-QS-32 a German name equal to the scientific one is shown once, italic", () => {
+    const { container } = render(
+      <p>
+        <SpeciesNameInline scientific="Monstera adansonii" german="Monstera adansonii" />
+      </p>,
+    );
+    expect(container.textContent).toBe("Monstera adansonii");
+  });
+});
+
+describe("US-QS-32 · SG-TYPE-06 nameInText: a sentence that carries a species name (issue 2175)", () => {
+  const name = { scientific: "Calathea orbifolia", german: "Korbmarante" };
+
+  it("US-QS-32 the sentence reads the same and the scientific name in it is italic", () => {
+    const text = "„Korbmarante (Calathea orbifolia)“ ist wieder offen.";
+    const { container } = render(<p>{nameInText(text, name)}</p>);
+    expect(container.textContent).toBe(text);
+    expect(screen.getByText("Calathea orbifolia").tagName).toBe("I");
+  });
+
+  it("US-QS-32 without a German name the whole written name is italic", () => {
+    const { container } = render(
+      <p>{nameInText("„Ficus lyrata“ fehlt.", { scientific: "Ficus lyrata", german: null })}</p>,
+    );
+    expect(container.textContent).toBe("„Ficus lyrata“ fehlt.");
+    expect(screen.getByText("Ficus lyrata").tagName).toBe("I");
+  });
+
+  it("US-QS-32 a sentence without the name, and a sentence without a named species, stay as they are", () => {
+    const { container } = render(
+      <p>
+        {nameInText("Nichts offen.", name)} {nameInText("Ficus fehlt.", undefined)}
+      </p>,
+    );
+    expect(container.textContent).toBe("Nichts offen. Ficus fehlt.");
+    expect(container.querySelector("i")).toBeNull();
   });
 });

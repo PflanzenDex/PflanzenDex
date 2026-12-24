@@ -163,7 +163,7 @@
   "supply.undone": "Vorrat von „{name}“ zurückgesetzt.",
   "supply.undoSubject": "Vorrat von „{name}“",
   "link.more": "Die Verknüpfung findet nur den Vorrat dazu.",
-  "field.choose": "Bitte wählen",
+  "field.choose": "Wählen …",
   "field.zoneHint": "Ohne Lichtzonen lege zuerst unter „Standorte verwalten“ die Zonen an.",
   "field.type": "Art",
   "field.name": "Name",

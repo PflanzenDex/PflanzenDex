@@ -96,7 +96,7 @@ describe("US-BES-08 page of the hints about incomplete specimens", () => {
   it("US-BES-08 without sign-in the request to sign in comes and nothing is queried", async () => {
     const fetchFn = fakeServer(() => response(200, { hints: [] }));
     render(<HintsPage api="http://api" token={async () => undefined} onOpen={noop} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

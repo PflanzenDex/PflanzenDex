@@ -79,7 +79,11 @@ describe("US-QS-32 the title of a plant is its own name, the species is its meta
       marker: "Ableger",
       speciesName: "Efeutute",
     } as SpecimenCard;
-    expect(tileLines(marked)).toEqual({ title: "Ableger", meta: "Efeutute · Lichtzone unbekannt" });
+    expect(tileLines(marked)).toEqual({
+      title: "Ableger",
+      species: "Efeutute",
+      zone: "Lichtzone unbekannt",
+    });
     render(
       <MemoryRouter>
         <PlantTile card={marked} access={noPhoto} />
@@ -90,7 +94,11 @@ describe("US-QS-32 the title of a plant is its own name, the species is its meta
   });
 
   it("US-QS-32 a plant without its own name shows its species as the title and no species again (SG-LIST-07)", () => {
-    expect(tileLines(card)).toEqual({ title: "Aloe", meta: "Lichtzone unbekannt" });
+    expect(tileLines(card)).toEqual({
+      title: "Aloe",
+      species: null,
+      zone: "Lichtzone unbekannt",
+    });
   });
 
   it("US-QS-32 the species of a marked plant comes from the name when the card has none (P-10)", () => {
@@ -100,7 +108,7 @@ describe("US-QS-32 the title of a plant is its own name, the species is its meta
       marker: "Ableger",
       speciesName: null,
     } as SpecimenCard;
-    expect(tileLines(odd).meta).toBe("Efeutute · Lichtzone unbekannt");
+    expect(tileLines(odd).species).toBe("Efeutute");
   });
 
   it("US-QS-32 a marker that the name does not carry still is the title, so nothing disappears (P-10)", () => {
@@ -263,5 +271,61 @@ describe("NFR-12 a plant row asks the thumbnail of its photo", () => {
     );
     expect(requested).toEqual(["http://api/specimens/s1/measurements/m1/photo?size=thumb"]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("US-QS-32 · SG-TYPE-06 a plant row sets the scientific name of its species in italics (issue 2175)", () => {
+  const latinOnly = {
+    ...card,
+    name: "Aloe vera",
+    speciesName: "Aloe vera",
+    speciesLatinName: "Aloe vera",
+    speciesGermanName: null,
+  } as SpecimenCard;
+
+  function row(of: SpecimenCard) {
+    render(
+      <MemoryRouter>
+        <PlantTile card={of} access={noPhoto} />
+      </MemoryRouter>,
+    );
+  }
+
+  it("US-QS-32 · SG-TYPE-08 without a German name the title of a plant without its own name is italic", () => {
+    row(latinOnly);
+    expect(screen.getByText("Aloe vera").closest("i")).not.toBeNull();
+  });
+
+  it("US-QS-32 · SG-TYPE-08 without a German name the species on the meta line of a named plant is italic", () => {
+    row({ ...latinOnly, name: "Aloe vera – Ableger", marker: "Ableger" } as SpecimenCard);
+    expect(screen.getByText("Aloe vera").closest("i")).not.toBeNull();
+    expect(screen.getByText("Ableger").closest("i")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-TYPE-08 the German name is upright, and no scientific name stands beside it", () => {
+    row({
+      ...latinOnly,
+      name: "Echte Aloe – Ableger",
+      marker: "Ableger",
+      speciesName: "Echte Aloe",
+      speciesGermanName: "Echte Aloe",
+    } as SpecimenCard);
+    const link = screen.getByRole("link");
+    expect(link.querySelector("i")).toBeNull();
+    expect(plain(link.textContent ?? "")).toContain("Echte Aloe · Lichtzone unbekannt");
+    expect(link.textContent).not.toContain("Aloe vera");
+  });
+
+  it("US-QS-32 · SG-TYPE-05 an italic species after an attention state stays a part of its own (issue 2606)", () => {
+    row({
+      ...latinOnly,
+      name: "Aloe vera – Ableger",
+      marker: "Ableger",
+      lastMeasurement: { quality: "etiolated", date: "2026-10-01", value: 24, note: null },
+    } as unknown as SpecimenCard);
+    const parts = Array.from(screen.getByRole("link").querySelectorAll("[data-meta-part]"));
+    expect(parts).toHaveLength(3);
+    expect(parts[1]?.querySelector("i")?.textContent).toBe("Aloe vera");
+    expect(plain(parts[2]?.textContent ?? "")).toBe("Lichtzone unbekannt");
   });
 });
