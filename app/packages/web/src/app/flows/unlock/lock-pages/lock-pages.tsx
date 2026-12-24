@@ -7,7 +7,7 @@ import {
 } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
 import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { purposeOf } from "../../onboarding/function-overview/function-layer/function-purposes";
+import { purposeOf } from "../../onboarding/function-overview/function-purposes/function-purposes";
 import { UnlockPage } from "../unlock-page/unlock-page";
 import { isShownLocked, lockAddress, lockLine, lockSentence } from "../model/unlock-texts";
 import { useUnlocks } from "../model/unlocks/unlocks";

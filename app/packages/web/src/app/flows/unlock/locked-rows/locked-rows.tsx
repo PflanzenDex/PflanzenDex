@@ -3,7 +3,7 @@ import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-lis
 import { texts } from "@/shared/lib/text-rules/texts";
 import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import table from "../../flows.de.json";
-import { purposeOf } from "../../onboarding/function-overview/function-layer/function-purposes";
+import { purposeOf } from "../../onboarding/function-overview/function-purposes/function-purposes";
 import {
   functionName,
   isShownLocked,

@@ -1,7 +1,8 @@
 import { CalendarCheck, Compass, Users, Package, User, type LucideIcon } from "lucide-react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OPERATOR_HEADING, type NavItem } from "../../nav-item";
-import { PATHS, functionLayerAddress, type View } from "../paths";
+import { accountTopicAddress } from "../account-address";
+import { PATHS, type View } from "../paths";
 import { FRIENDS_PAGES, friendsPageAddress } from "../friends-address";
 import type { TodaySection } from "../today-sections";
 import { START_MODES } from "../reselect-link/reselect-link";
@@ -53,7 +54,7 @@ export function rolePages(roles: Roles): { href: string; label: string }[] {
 /**
  * The five destinations of the shell (US-QS-07, DS-25, SG-NAV-01), the same for every account. "Konto" is also the current
  * tab on the role pages the account can open. "Freunde" while its function is off keeps its place and says "Aus", as
- * a locked destination says its mark (SG-NAV-06); a tap opens the layer of "Freunde" in "Konto" › "Was die App kann", which says
+ * a locked destination says its mark (SG-NAV-06); a tap opens the page of "Freunde" in "Konto" › "Was die App kann", which says
  * who switched it off and, for the keeper's own switch, has the switch to turn it on again.
  */
 export function navItems(who: Who): NavItem[] {
@@ -66,7 +67,7 @@ export function navItems(who: Who): NavItem[] {
       label: e.text,
       icon: <e.icon aria-hidden="true" className="size-5 shrink-0" />,
       ...(note ? { note } : {}),
-      ...(off ? { leadsTo: functionLayerAddress(FRIENDS_ID) } : {}),
+      ...(off ? { leadsTo: accountTopicAddress("functions", FRIENDS_ID) } : {}),
       ...(e.id === ACCOUNT_VIEW && held.length > 0 ? { alsoOn: held } : {}),
       ...(START_MODES[e.id] ?? {}),
     };
