@@ -48,12 +48,13 @@ export interface Ctx {
   readonly refs: Refs;
 }
 
-/** One preview request: the file as it is, with the fixes and answers it carries and the step it moves the page to. */
+/** One preview request: the file with its fixes and answers, the step it moves to and the note its preview keeps. */
 interface Ask {
   readonly file: Picked;
   readonly fixes: Fixes;
   readonly answers: readonly MarkerAnswer[];
   readonly step: Step | null;
+  readonly notice?: string;
 }
 
 async function askPreview(ctx: Ctx, ask: Ask): Promise<Response<ImportPreview>> {
@@ -72,14 +73,15 @@ function showPreview(ctx: Ctx, ask: Ask, preview: ImportPreview): void {
   ctx.refs.answers.current = ask.answers;
   // The counts are named like the placeholders of the text: ready, flagged, alreadyThere, skipped.
   ctx.announce?.announce(ui("announcePreview", { ...preview.counts }));
-  const change = { busy: false, preview, fixes: ask.fixes, answers: ask.answers, notice: null };
+  const { fixes, answers, notice = null } = ask;
+  const change = { busy: false, preview, fixes, answers, notice };
   if (ask.step) ctx.moveTo(ask.step, change);
   else ctx.patch(change);
 }
 
 /**
  * One preview of the file. Only the newest request may answer; an answer set the server no longer takes is dropped once,
- * the keeper is told, and the file is judged again without it.
+ * the keeper is told (the note stays on the next preview, P-10) and the file is judged again without it.
  */
 async function previewWith(ctx: Ctx, ask: Ask): Promise<void> {
   const { patch, refs } = ctx;
@@ -90,8 +92,9 @@ async function previewWith(ctx: Ctx, ask: Ask): Promise<void> {
   if (mine !== refs.sequence.current) return;
   if (!r.ok && r.error.code === "specimen.not_found" && ask.answers.length > 0) {
     refs.answers.current = [];
-    patch({ notice: ui("answersReset") });
-    return previewWith(ctx, { ...ask, answers: [] });
+    const notice = ui("answersReset");
+    patch({ notice });
+    return previewWith(ctx, { ...ask, answers: [], notice });
   }
   if (!r.ok) return patch({ busy: false, failure: r.error });
   showPreview(ctx, ask, r.value);

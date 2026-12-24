@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { TreatmentListRow } from "@pflanzendex/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { LayerScope } from "@/shared/ui/layer-scope";
 import { sectionsOf, TreatmentSections } from "./treatment-sections";
 
 afterEach(cleanup);
@@ -73,5 +74,40 @@ describe("US-QS-15 · SG-LIST-10 the due items are grouped under Überfällig, H
     expect(within(later).getByText("Pflanze d: in 2 Tagen")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("group")).toBeNull();
+  });
+});
+
+/** The classes of every section heading: what colour it has and where it stops while the list scrolls. */
+const headings = () =>
+  [...document.querySelectorAll("[data-group-heading]")].map((h) => h.className.split(/\s+/));
+
+const list = (
+  <MemoryRouter>
+    <TreatmentSections rows={ROWS} rowOf={(r) => <p>{r.specimenName}</p>} level={3} />
+  </MemoryRouter>
+);
+
+describe("US-QS-15 · SG-LIST-06 · #3163 a section heading has the colour of the surface it stands on", () => {
+  it("US-QS-15 · #3163 on a page a heading has the page's colour, not the white of a layer, and stops below the title", () => {
+    render(list);
+    expect(headings()).toHaveLength(3);
+    for (const classes of headings()) {
+      expect(classes).toContain("bg-background");
+      expect(classes).not.toContain("bg-card");
+      expect(classes).toContain("top-[var(--title-clearance,0px)]");
+    }
+  });
+
+  it("US-QS-15 · #3163 in a layer a heading has the layer's colour and stops at the top of its body", () => {
+    render(<LayerScope.Provider value>{list}</LayerScope.Provider>);
+    for (const classes of headings()) {
+      expect(classes).toContain("bg-card");
+      expect(classes).toContain("top-0");
+    }
+  });
+
+  it("US-QS-15 · #3163 the list makes no region of its own name inside the section the page already names", () => {
+    render(list);
+    expect(screen.queryByRole("region", { name: "Offene Behandlungen" })).toBeNull();
   });
 });

@@ -4,7 +4,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { closedIssues, drift, releasedOpenIssues, transitions } from "./project-status-lib.mjs";
+import {
+  applyChanges,
+  closedChanges,
+  closedIssues,
+  drift,
+  releasedOpenIssues,
+  transitions,
+} from "./project-status-lib.mjs";
 import { closeIssues, main, missingPriority } from "./project-status.mjs";
 
 const items = [
@@ -313,4 +320,221 @@ test("US-DEV-08: a merged PR that only refers to the issue neither moves it to O
     ),
     [],
   );
+});
+
+test("US-DEV-05 (#3192): a closed issue still in Todo or In Progress moves by its close reason", () => {
+  const closed = new Map([
+    [1, "COMPLETED"],
+    [2, "NOT_PLANNED"],
+    [4, "DUPLICATE"],
+    [5, "COMPLETED"],
+    [6, "COMPLETED"],
+    [7, null],
+  ]);
+  const cItems = [
+    { issue: 1, status: "In Progress" },
+    { issue: 2, status: "Todo" },
+    { issue: 3, status: "Todo" },
+    { issue: 4, status: "In Progress" },
+    { issue: 5, status: "On dev" },
+    { issue: 6, status: "Done" },
+    { issue: 7, status: "Todo" },
+  ];
+  assert.deepEqual(closedChanges(cItems, closed), [
+    { issue: 1, status: "On dev" },
+    { issue: 2, status: "Done" },
+    { issue: 4, status: "Done" },
+  ]);
+});
+
+test("US-DEV-05 (#3192): applyChanges returns the items with their new status", () => {
+  assert.deepEqual(
+    applyChanges(
+      [
+        { issue: 1, status: "Todo" },
+        { issue: 2, status: "Todo" },
+      ],
+      [{ issue: 2, status: "Done" }],
+    ),
+    [
+      { issue: 1, status: "Todo" },
+      { issue: 2, status: "Done" },
+    ],
+  );
+});
+
+test("US-DEV-05 (#3192): drift names a closed Todo or In Progress issue and an open On dev issue no merged PR closes", () => {
+  const dItems = [
+    { issue: 20, status: "Todo", priority: "P1 high", open: false },
+    { issue: 21, status: "In Progress", priority: "P1 high", open: false },
+    { issue: 22, status: "On dev", priority: "P1 high", open: true },
+    { issue: 23, status: "On dev", priority: "P1 high", open: true },
+    { issue: 24, status: "On dev", priority: "P1 high", open: false },
+  ];
+  const prs = [{ number: 50, base: "dev", state: "merged", body: "Closes #23" }];
+  assert.deepEqual(
+    drift(dItems, prs).map((d) => `${d.issue}:${d.problem}`),
+    [
+      "20:closed but Todo",
+      "21:In Progress without an open PR",
+      "21:closed but In Progress",
+      "22:open but On dev, and no merged PR closes it",
+    ],
+  );
+});
+
+/** A fake gh client for the event and check modes: the board, the open issues, the closed issues by number and the PRs. */
+function statusClient({ board, closed = {}, openIssues = [], prs = [] }) {
+  const field = (name, options) => ({ id: name, name, options });
+  const meta = {
+    data: {
+      organization: {
+        projectV2: {
+          id: "P",
+          fields: {
+            nodes: [
+              field("Status", [
+                { id: "o1", name: "Todo" },
+                { id: "o2", name: "In Progress" },
+                { id: "o3", name: "On dev" },
+                { id: "o4", name: "Done" },
+              ]),
+            ],
+          },
+        },
+      },
+    },
+  };
+  return {
+    async run(cmd, args) {
+      const line = args.join(" ");
+      if (line.includes("items(first")) return graphqlBoard(board);
+      if (line.includes("updateProjectV2ItemFieldValue") || line.includes("item-edit")) return "{}";
+      if (line.includes("fields(first") || line.includes("projectV2(number"))
+        return JSON.stringify(meta);
+      if (line.startsWith("pr list")) return JSON.stringify(prs);
+      if (line.startsWith("issue list --state open"))
+        return JSON.stringify(openIssues.map((number) => ({ number })));
+      if (line.startsWith("issue view ")) return JSON.stringify(closed[args[2]]);
+      throw new Error(`unexpected gh call: ${line}`);
+    },
+  };
+}
+
+/** The event file of a closed PR, as the workflow passes it (GITHUB_EVENT_PATH). */
+function eventFile(pr) {
+  const dir = mkdtempSync(join(tmpdir(), "project-status-"));
+  const file = join(dir, "event.json");
+  writeFileSync(
+    file,
+    JSON.stringify({
+      pull_request: {
+        number: pr.number,
+        body: pr.body ?? "",
+        base: { ref: pr.base },
+        head: { ref: pr.head ?? "feature" },
+        merged: pr.merged,
+      },
+    }),
+  );
+  return file;
+}
+
+/** Runs main and returns its exit code and the lines it printed. */
+async function runMain(argv, client) {
+  const lines = [];
+  const log = console.log;
+  console.log = (...args) => lines.push(args.join(" "));
+  try {
+    return { code: await main(argv, client, {}), lines };
+  } finally {
+    console.log = log;
+  }
+}
+
+const closedAs = (stateReason) => ({ state: "CLOSED", stateReason });
+const onBoard = (number, status) => ({
+  id: `item-${number}`,
+  content: { type: "Issue", number },
+  status,
+  priority: "P1 high",
+});
+
+test("US-DEV-05 (#3192): a PR merged into dev moves an issue closed without a keyword by its close reason", async () => {
+  const client = statusClient({
+    board: [onBoard(1, "In Progress"), onBoard(4, "Todo"), onBoard(5, "In Progress")],
+    closed: { 1: closedAs("COMPLETED"), 4: closedAs("COMPLETED"), 5: closedAs("DUPLICATE") },
+  });
+  const pr = { number: 40, body: "Closes #1", base: "dev", merged: true };
+  const { code, lines } = await runMain(["event", eventFile(pr)], client);
+  assert.equal(code, 0);
+  assert.deepEqual(
+    lines.filter((l) => l.startsWith("#")),
+    ["#1: In Progress -> On dev", "#4: Todo -> On dev", "#5: In Progress -> Done"],
+  );
+});
+
+test("US-DEV-05 (#3192): on a merged release PR a closed Todo issue ends in Done", async () => {
+  const client = statusClient({
+    board: [onBoard(3, "On dev"), onBoard(4, "Todo"), onBoard(5, "Done"), onBoard(6, "Todo")],
+    closed: { 3: closedAs("COMPLETED"), 4: closedAs("COMPLETED"), 6: closedAs("NOT_PLANNED") },
+  });
+  const pr = { number: 20, body: "", base: "main", head: "dev", merged: true };
+  const { code, lines } = await runMain(["event", eventFile(pr)], client);
+  assert.equal(code, 0);
+  assert.deepEqual(
+    lines.filter((l) => l.startsWith("#")).sort(),
+    ["#3: On dev -> Done", "#4: Todo -> Done", "#6: Todo -> Done"].sort(),
+  );
+});
+
+test("US-DEV-05 (#3192): a closed PR without a merge moves a closed In Progress issue by its close reason too", async () => {
+  const client = statusClient({
+    board: [onBoard(9, "In Progress"), onBoard(10, "Todo")],
+    closed: { 9: closedAs("NOT_PLANNED") },
+    openIssues: [10],
+  });
+  const pr = { number: 21, body: "Closes #9", base: "dev", merged: false };
+  const { code, lines } = await runMain(["event", eventFile(pr)], client);
+  assert.equal(code, 0);
+  assert.deepEqual(
+    lines.filter((l) => l.startsWith("#")),
+    ["#9: In Progress -> Done"],
+  );
+});
+
+test("US-DEV-05 (#3192): status-check reports a closed issue in Todo or In Progress and an open On dev issue that no merged PR closes", async () => {
+  const client = statusClient({
+    board: [
+      onBoard(20, "Todo"),
+      onBoard(21, "In Progress"),
+      onBoard(22, "On dev"),
+      onBoard(23, "On dev"),
+    ],
+    openIssues: [22, 23],
+    prs: [{ number: 50, body: "Closes #23", state: "MERGED", baseRefName: "dev" }],
+  });
+  const { code, lines } = await runMain(["check"], client);
+  assert.equal(code, 1);
+  assert.ok(lines.includes("#20: closed but Todo"));
+  assert.ok(lines.includes("#21: closed but In Progress"));
+  assert.ok(lines.includes("#22: open but On dev, and no merged PR closes it"));
+  assert.ok(
+    !lines.some((l) => /^#23:/.test(l)),
+    "an On dev issue that a merged PR closes is not reported",
+  );
+});
+
+test("US-DEV-05 (#3192): status-check reads every pull request, not a window of the newest ones (1472 at the time)", async () => {
+  const client = statusClient({ board: [] });
+  const run = client.run;
+  const seen = [];
+  client.run = async (cmd, args) => {
+    seen.push(args.join(" "));
+    return run(cmd, args);
+  };
+  assert.equal(await runMain(["check"], client).then((r) => r.code), 0);
+  const list = seen.find((l) => l.startsWith("pr list --state all"));
+  assert.ok(list, "status-check lists the pull requests");
+  assert.ok(Number(list.split("--limit ")[1].split(" ")[0]) > 1472, list);
 });
