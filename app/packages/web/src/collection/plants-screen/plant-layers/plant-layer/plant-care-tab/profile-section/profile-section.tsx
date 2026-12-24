@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { CareProfileEntry, LightLocation, SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Quiet } from "../../../../../specimens/cards/parts/parts";
@@ -13,6 +13,7 @@ import { sharedLocations } from "../../../../../../light";
 import { loadCareProfiles } from "../../../../../care-profile/care-profile-api";
 import { careProfileLayerId } from "../care-profile-layer-id";
 import table from "../plant-care-tab.de.json";
+import { ProfileFactRows } from "./profile-fact-rows/profile-fact-rows";
 import { profileFacts } from "./profile-facts";
 
 const t = texts(table);
@@ -59,28 +60,7 @@ function ProfileFacts(props: { card: SpecimenCard; access: PhotoAccess }) {
         data.entry === null ? (
           <Quiet>{t("profile.unknown")}</Quiet>
         ) : (
-          <GroupedList>
-            {profileFacts(data.entry, data.locations).map((fact) => (
-              // The label stands above its value, and the value takes the whole width of the row (not a trailing cell): at 200 %
-              // text a trailing value left the label 92 px and broke it inside its words (M1, SG-TYPE-05, DS-63). The source
-              // follows the value as a part of the meta line, which wraps between its parts (`metaParts`).
-              <GroupedRow
-                key={fact.label}
-                title={fact.label}
-                meta={
-                  <>
-                    <span className="text-base text-foreground">{fact.value}</span>
-                    {fact.source ? (
-                      <>
-                        {" · "}
-                        {fact.source}
-                      </>
-                    ) : null}
-                  </>
-                }
-              />
-            ))}
-          </GroupedList>
+          <ProfileFactRows facts={profileFacts(data.entry, data.locations)} />
         )
       }
     </LoadFrame>

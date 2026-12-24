@@ -130,6 +130,7 @@ describe("US-POK-06 ownership: derived from the specimens", () => {
         source: "https://example.test/opuntia",
         genus: `Opuntia${run}`,
         chips: ["'Albispina'"],
+        difficulty: 2,
         specimenCount: 2,
         caughtDate: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), source: "caught_at" },
         germanName: `Opuntia${run} microdasys`,

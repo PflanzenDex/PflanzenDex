@@ -12,8 +12,6 @@ import type { Held } from "@/shared/feedback/undo-row/use-undo";
 import type { ArchiveResult, Refusals } from "../../specimens/hooks/use-archive";
 import type { MarkUndo } from "../../markers/marker/use-mark-undo";
 
-export const ARCHIVE_LAYER = "archive";
-
 /** The calm hints of one plant (US-ONB-07): the only active plant, and a plant none is measured yet. */
 export type PlantHintOccasion = "first_plant_saved" | "first_measurement";
 

@@ -1,13 +1,17 @@
-import type { Species, SpeciesHit, SpeciesSearchPage } from "@pflanzendex/core";
+import type { FieldSource, Species, SpeciesHit, SpeciesSearchPage } from "@pflanzendex/core";
 import { call, createWrite, type Response, type WriteOptions } from "../shared/data";
 
 type FetchFn = typeof fetch;
 
 /**
  * A species as the profile loads it: `reproposeAvailable` is true only for the creator's own rejected proposal, which
- * may be proposed again (US-BES-10). Older answers carry no flag.
+ * may be proposed again (US-BES-10); `fieldSources` names where each filled field comes from (US-POK-09). Older answers
+ * carry neither.
  */
-export type SpeciesView = Species & { readonly reproposeAvailable?: boolean };
+export type SpeciesView = Species & {
+  readonly reproposeAvailable?: boolean;
+  readonly fieldSources?: readonly FieldSource[];
+};
 
 /**
  * One search of the catalog (FR-BES-24): the text and the filters go to the server, which answers one part. `after` is

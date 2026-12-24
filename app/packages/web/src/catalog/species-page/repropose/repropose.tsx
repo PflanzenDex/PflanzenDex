@@ -22,7 +22,7 @@ export const REPROPOSE_LAYER = "repropose";
 
 /**
  * The one filled action of the creator's own rejected proposal (US-BES-10, SG-BTN-02): it opens the proposal form with the
- * rejected values. The profile offers no "Diese Art wählen" beside it, because the species is not one to choose.
+ * rejected values. The profile offers no "Pflanze anlegen" beside it, because the species is not one to choose.
  */
 export function ReproposeButton() {
   const { openLayer, open } = useLayer(REPROPOSE_LAYER);
@@ -31,7 +31,7 @@ export function ReproposeButton() {
       id={layerOpenerId(REPROPOSE_LAYER)}
       type="button"
       size="touch"
-      className="min-w-min flex-1"
+      className="min-w-fit flex-1"
       aria-haspopup="dialog"
       aria-expanded={open}
       onClick={(event) => openLayer(event.currentTarget)}
@@ -111,7 +111,7 @@ export function ReproposedNote(props: { focus: boolean }) {
 }
 
 /**
- * The actions of the species profile: "Diese Art wählen" for a species that can be chosen, "Erneut vorschlagen" for the
+ * The actions of the species profile: "Pflanze anlegen" for a species that can be chosen, "Erneut vorschlagen" for the
  * creator's own rejected proposal. A rejected species is not one to choose, so its one filled action is the new proposal
  * (SG-BTN-02, P-09).
  */

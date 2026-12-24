@@ -105,6 +105,27 @@ describe("US-ONB-07 · SG-COPY-05 each hint is one short sentence, exact", () =>
   });
 });
 
+describe("US-QS-32 · SG-SHAPE-08 · I-09 the note puts its content 12 px from the edge, the border inside the padding", () => {
+  it.each(["first_plant_saved", "deck_gestures"] as const)(
+    "US-QS-32 · SG-SHAPE-08 %s: 11 px of padding and the 1 px border are 12 px on every side",
+    async (occasion) => {
+      server();
+      render(note(occasion));
+      const classes = (await screen.findByRole("status", { name: "Hinweis" })).className.split(" ");
+      expect(classes).toContain("border");
+      expect(classes).toContain("p-[calc(--spacing(3)-1px)]");
+      expect(classes.filter((c) => /^p[xy]-/.test(c))).toEqual([]);
+    },
+  );
+
+  it("US-QS-32 · US-QS-15 a gesture note still has no padding above and below in a short window", async () => {
+    server();
+    render(note("deck_gestures"));
+    const status = await screen.findByRole("status", { name: "Hinweis" });
+    expect(status.className).toContain("[@media(max-height:780px)]:py-0");
+  });
+});
+
 describe("US-ONB-07 · SG-ONB-02 the note closes with its X, named Hinweis schließen", () => {
   it("US-ONB-07 · SG-COPY-02 the close control is an icon named Hinweis schließen, with no text beside it", async () => {
     server();

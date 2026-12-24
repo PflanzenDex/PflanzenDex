@@ -30,7 +30,7 @@ async function shownText(page: Page, text: string): Promise<boolean> {
 /** Opens the row of the one archived plant in the archive, which opens its page. */
 async function openArchivedPlant(ctx: FlowContext): Promise<void> {
   const { page, base } = ctx;
-  await page.goto(`${base}/collection?view=plants&sheet=archive`);
+  await page.goto(`${base}/collection/archive`);
   const row = page.getByRole("link").filter({ hasText: "Archiviert am" }).first();
   await row.waitFor({ timeout: LONG_MS });
   await settle(page);
@@ -119,7 +119,7 @@ export default defineFlow({
   name: "plant-archive-reason",
   title:
     "On an archived plant, Grund angeben sets a reason; none shows Grund unbekannt (US-BES-07, FX-09)",
-  screen: "collection-view-plants-sheet-archive",
+  screen: "collection-archive",
   async run(ctx) {
     await oneAtATime(ctx.page, "archived-plant", () => cycle(ctx));
   },

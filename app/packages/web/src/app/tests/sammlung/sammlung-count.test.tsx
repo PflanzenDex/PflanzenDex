@@ -59,22 +59,9 @@ const caughtSpecies = (species: string, id: string) => ({
   germanName: null,
   familyLatin: null,
   familyGerman: null,
+  difficulty: null as number | null,
   genusSpeciesCount: null,
   source: null,
-});
-
-const comparisonRow = (speciesId: string, speciesName: string) => ({
-  speciesId,
-  speciesName,
-  botanicalName: speciesName,
-  familyGerman: null,
-  familyLatin: null,
-  zone: { id: "z2", name: "Zone 2", luxCeiling: 1, ppfd: 1, sortOrder: 1, daylight: false },
-  wateringHint: null,
-  substrate: null,
-  pruning: null,
-  successCriteria: null,
-  difficulty: 1,
 });
 
 const device = {
@@ -110,7 +97,10 @@ const emptyHint = { text: "Keine offenen Kandidaten.", nextAction: "Erfasse eine
 function accountOf(filled: boolean) {
   const cards = filled ? [card("e1", "Bogenhanf"), card("e2", "Efeutute")] : [];
   const caught = filled
-    ? [caughtSpecies("Dracaena trifasciata", "a1"), caughtSpecies("Epipremnum aureum", "a2")]
+    ? [
+        { ...caughtSpecies("Dracaena trifasciata", "a1"), difficulty: 1 },
+        caughtSpecies("Epipremnum aureum", "a2"),
+      ]
     : [];
   return {
     cards,
@@ -118,7 +108,6 @@ function accountOf(filled: boolean) {
       ? [phaseRow("e1", "Bogenhanf", "dormancy"), phaseRow("e2", "Efeutute", "growth")]
       : [],
     caught,
-    rows: filled ? [comparisonRow("a1", "Bogenhanf"), comparisonRow("a2", "Efeutute")] : [],
     wishes: filled
       ? list([candidate(), candidate({ id: "w2", name: "Ficus", title: "Ficus" })])
       : list([], {}, emptyHint),
@@ -137,7 +126,6 @@ function answer(account: ReturnType<typeof accountOf>, url: URL): Response | Pro
     "/care-phases": { phases: account.phases },
     "/specimens/archived": { archived: [] },
     "/specimens/distribution": EMPTY_DISTRIBUTION,
-    "/specimens/difficulty": { rows: account.rows },
     "/wishes/candidates": account.wishes,
     "/wishes/bought": { bought: [], hint: { text: "Nichts gekauft.", nextAction: "x" } },
     "/wishes/discarded": { discarded: [], hint: { text: "Nichts verworfen.", nextAction: "x" } },
@@ -229,7 +217,6 @@ beforeAll(async () => {
     import("../../../collection/collection-page/collection-page"),
     import("../../../pokedex/pokedex-page/pokedex-page"),
     import("../../../wishlist/wishlist-page/wishlist-page"),
-    import("../../../collection/other-pages/difficulty-page/difficulty-page"),
     import("../../../care/phases/care-phases-page/care-phases-page"),
     import("../../../equipment/equipment-page/equipment-page"),
   ]);
@@ -276,7 +263,7 @@ const VIEWS: ViewCase[] = [
     address: "/collection?view=species&sort=difficulty",
     from: "/collection?view=plants",
     segment: "Arten",
-    emptyTitle: "Noch keine Art mit aktiver Pflanze",
+    emptyTitle: "Noch keine Art gefangen",
     counted: () => expectHeading("Alle · 2 Arten"),
   },
   {

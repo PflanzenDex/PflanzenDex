@@ -18,7 +18,6 @@ import {
   viewTitle,
   type LinkTarget,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PathNotes } from "@/wishlist";
 import { useWishHandOver } from "@/app/flows/add-plant/wish-to-specimen";
 import { UnlocksProvider, isShownLocked, lockMark, useUnlocks } from "@/app/flows/unlock";
@@ -44,11 +43,7 @@ function useViews() {
   const navigate = useNavigate();
   const setView = (next: LinkTarget, options?: { replace: boolean }) =>
     void navigate(viewAddress(next), options);
-  // The Pokédex links to a species profile, so the app wires pokedex and catalog (US-POK-09). It lives in the Sammlung, so
-  // the page opens in the stack of that tab (`/collection/species/<id>`) and the bar keeps "Sammlung" (US-QS-32, SG-NAV-08).
-  const openPage = useOpenPage();
-  const openProfile = (id: string) => openPage("collection", "species", id);
-  return { setView, openProfile };
+  return { setView };
 }
 
 /**
@@ -119,7 +114,7 @@ export function SignedInFrame({
   everywhereError,
   everywhereBusy,
 }: FrameProps) {
-  const { setView, openProfile } = useViews();
+  const { setView } = useViews();
   const { state: navState } = useLocation() as { state: { hint?: string } | null };
   const handOver = useSpeciesHandOver(setView);
   // The way from a bought wish to its specimen (US-WUN-05): wishlist, catalog and collection are wired here.
@@ -159,7 +154,6 @@ export function SignedInFrame({
                 {...(everywhereError ? { everywhereError } : {})}
                 {...(everywhereBusy ? { everywhereBusy } : {})}
                 onOpen={setView}
-                onOpenProfile={openProfile}
                 handOver={wishPath.handOver}
               />
             </RouteBoundary>

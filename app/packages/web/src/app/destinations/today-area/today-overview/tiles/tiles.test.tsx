@@ -9,7 +9,7 @@ const ready = (count: number): CategoryCount => ({ status: "ready", count });
 function renderTiles(treatments: CategoryCount) {
   render(
     <MemoryRouter>
-      <Tiles treatmentFirst={false} treatments={treatments} watering={ready(0)} hints={ready(1)} />
+      <Tiles treatments={treatments} watering={ready(0)} hints={ready(1)} />
     </MemoryRouter>,
   );
   return within(screen.getByRole("list", { name: "Themen" }));
@@ -119,6 +119,20 @@ describe("US-QS-32 · F-0022 · F-0023 the tiles are neutral tiles: group fill, 
     const grid = screen.getByRole("list", { name: "Themen" });
     expect(grid.className).toContain("gap-3");
     expect(grid.className).not.toMatch(/(^|\s)m[tby]?-[1-9]/);
+  });
+});
+
+describe("US-QS-18 Q-39 the tile Behandlungen is always there (issue 1875)", () => {
+  it.each<[string, CategoryCount]>([
+    ["loading", { status: "pending", count: undefined }],
+    ["failed", { status: "error", count: undefined }],
+    ["empty", ready(0)],
+    ["full", ready(4)],
+  ])("US-QS-18 Q-39 · P-10 a %s list still has its tile Behandlungen", (_state, treatments) => {
+    const tiles = renderTiles(treatments);
+    expect(tiles.getByRole("link", { name: /Behandlungen$/ }).getAttribute("href")).toBe(
+      "/today/treatments",
+    );
   });
 });
 

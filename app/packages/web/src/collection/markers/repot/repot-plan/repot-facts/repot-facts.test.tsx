@@ -52,6 +52,15 @@ describe("US-QS-32 · US-BES-19 the repot facts stand from the first paint (issu
     ]);
   });
 
+  it("US-QS-32 · SG-TYPE-02 (#1868) the two facts are body text, not the secondary size", async () => {
+    server(planAnswer());
+    const { container } = show();
+    await screen.findByText("Zuletzt umgetopft: 05.03.2026");
+    const facts = (container.firstElementChild as HTMLElement).className.split(" ");
+    expect(facts).toContain("text-base");
+    expect(facts).not.toContain("text-sm");
+  });
+
   it("US-QS-32 · US-BES-19 · SG-STATE-06 what was never recorded reads 'unbekannt' once the read has answered", async () => {
     server(planAnswer({ lastRepot: null }));
     const { container } = show();

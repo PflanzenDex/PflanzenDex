@@ -155,7 +155,7 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
     expect(await screen.findByRole("link", { name: /Angaben fehlen/ })).toBeTruthy();
   });
 
-  it("US-QS-18 a most urgent treatment without its entry is the amber row, and its chip names the overdue count", () => {
+  it("US-QS-18 a most urgent treatment is the amber row, and its chip names the overdue count", () => {
     render(
       wrap(
         <GroupedList>
@@ -211,43 +211,25 @@ describe("US-QS-32 a task row of Heute is one row with its whole target (SG-TOUC
     expect(within(outer).getByRole("link")).toBeTruthy();
   });
 
-  it("US-QS-32 the most urgent treatment keeps its one 'Behandlungen' entry as its action, not an outlined row button", () => {
+  it("US-QS-18 Q-39 the most urgent treatment is a plain row: one link, no action inside it and no card around it (issue 1875)", () => {
     render(
       wrap(
-        <TodayRow
-          item={item({
-            id: "treatment:1",
-            kind: "treatment_overdue",
-            text: "„Aloe“: Läuse – überfällig seit 10 Tagen.",
-            target: "treatments",
-          })}
-          treatmentEntry={<button type="button">Behandlungen 5 · 2 überfällig</button>}
-        />,
+        <GroupedList>
+          <TodayRow
+            item={item({
+              id: "treatment:1",
+              kind: "treatment_overdue",
+              text: "„Aloe“: Läuse – überfällig seit 10 Tagen.",
+              target: "treatments",
+            })}
+          />
+        </GroupedList>,
       ),
     );
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Behandlungen 5 · 2 überfällig" })).toBeTruthy();
-  });
-
-  it("US-QS-32 the treatment card's sentence is primary content at 16 px, its 'Stand' line is secondary at 14 px (SG-TYPE-02)", () => {
-    render(
-      wrap(
-        <TodayRow
-          item={item({
-            id: "treatment:1",
-            kind: "treatment_overdue",
-            text: "„Aloe“: Läuse – überfällig seit 10 Tagen.",
-            target: "treatments",
-          })}
-          date="10.10.2026"
-          treatmentEntry={<button type="button">Behandlungen</button>}
-        />,
-      ),
-    );
-    expect(screen.getByText(/Aloe/).className).toContain("text-base");
-    const stand = screen.getByText("Stand: 10.10.2026");
-    expect(stand.className).toContain("text-sm");
-    expect(stand.className).not.toContain("text-xs");
+    expect(screen.queryByRole("button")).toBeNull();
+    const row = screen.getByRole("link");
+    expect(row.getAttribute("href")).toBe("/today/treatments");
+    expect(row.parentElement?.tagName).toBe("LI");
   });
 });
 
@@ -300,29 +282,24 @@ describe("US-QS-32 · F-0072 · F-0024 the text of a task is whole, and each fac
     expect((row.textContent ?? "").match(/fällig/gi)).toHaveLength(1);
   });
 
-  it("US-QS-32 · F-0072 the card of the most urgent treatment that is due today names the day once", () => {
-    render(
-      wrap(<TodayRow item={due} treatmentEntry={<button type="button">Behandlungen 3</button>} />),
-    );
-    expect(screen.getByText(/Aloe/).textContent).toBe("„Aloe“: Läuse.");
-    expect(screen.getAllByText(/fällig/i)).toHaveLength(1);
-  });
-
-  it("US-QS-32 · F-0024 · SG-TYPE-05 the sentence of the treatment card wraps to two lines and more, it is never cut after two", () => {
+  it("US-QS-32 · F-0024 · SG-TYPE-05 the sentence of the most urgent treatment wraps to two lines and more, it is never cut after two", () => {
     render(
       wrap(
-        <TodayRow
-          item={item({
-            id: "treatment:1",
-            kind: "treatment_overdue",
-            text: "„Aloe“: Läuse – überfällig seit 10 Tagen.",
-            target: "treatments",
-          })}
-          treatmentEntry={<button type="button">Behandlungen</button>}
-        />,
+        <GroupedList>
+          <TodayRow
+            item={item({
+              id: "treatment:1",
+              kind: "treatment_overdue",
+              text: "„Aloe“: Läuse – überfällig seit 10 Tagen.",
+              target: "treatments",
+            })}
+          />
+        </GroupedList>,
       ),
     );
-    expect(screen.getByText(/Aloe/).className).not.toContain("line-clamp");
+    const sentence = screen.getByText(/Aloe/);
+    expect(sentence.className).not.toContain("line-clamp");
+    expect(sentence.className).not.toContain("truncate");
   });
 
   it("US-QS-32 · F-0030 · SG-TYPE-07 a zone and its number, a number and its noun stay together on the row of a task", () => {

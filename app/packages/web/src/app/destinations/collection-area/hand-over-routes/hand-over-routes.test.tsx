@@ -66,14 +66,7 @@ function Where() {
 
 const app = (at: string, h: HandOver = handOver) => (
   <MemoryRouter initialEntries={[at]}>
-    <Routes>
-      {handOverRoutes(
-        "http://api",
-        async () => "tok",
-        h,
-        () => undefined,
-      )}
-    </Routes>
+    <Routes>{handOverRoutes("http://api", async () => "tok", h)}</Routes>
     <Where />
   </MemoryRouter>
 );
@@ -236,16 +229,28 @@ describe("US-QS-32 · FX-41.2 the page of a plant has its own address, and the o
     },
   );
 
-  it("US-QS-32 a form that was opened from the archive keeps the list, and a list without a plant stays as it is", async () => {
+  it("US-QS-32 a form that was opened from the archive keeps the list", async () => {
     setViewportWidth(360);
     const archive = "/collection?view=plants&form=catch-date&plant=e9&origin=archive";
     render(app(archive));
     await screen.findByTestId("area");
     expect(screen.getByTestId("where").textContent).toBe(archive);
-    cleanup();
+  });
+
+  it("US-BES-07 the old address of the archive layer leads to the archive page (issue 1855)", async () => {
+    setViewportWidth(360);
     render(app("/collection?view=plants&sheet=archive"));
     await screen.findByTestId("area");
-    expect(screen.getByTestId("where").textContent).toBe("/collection?view=plants&sheet=archive");
+    expect(screen.getByTestId("where").textContent).toBe("/collection/archive");
+  });
+
+  it("US-BES-05 the old address of a species of the comparison leads to its species page, with the order kept (issue 1934)", async () => {
+    setViewportWidth(1280);
+    render(app("/collection?view=species&sort=difficulty&sheet=compare-s1"));
+    await screen.findByTestId("area");
+    expect(screen.getByTestId("where").textContent).toBe(
+      "/collection/species/s1?view=species&sort=difficulty",
+    );
   });
 });
 

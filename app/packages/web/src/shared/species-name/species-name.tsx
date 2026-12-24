@@ -72,14 +72,3 @@ export function SpeciesName(props: SpeciesNameProps) {
     </>
   );
 }
-
-/** A name in running text: "German (*scientific*)", or the scientific name alone in italics (milestones, lists). */
-export function SpeciesNameInline(props: { scientific: string; german: string | null }) {
-  const german = germanNameOf(props.scientific, props.german);
-  if (german === null) return <i className={SCIENTIFIC}>{props.scientific}</i>;
-  return (
-    <>
-      {german} (<i className={SCIENTIFIC}>{props.scientific}</i>)
-    </>
-  );
-}

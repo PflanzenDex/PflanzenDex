@@ -17,3 +17,10 @@ export const linkWishSpecimen = async (
 export type { PathNotice, WishToPlant } from "./actions/actions";
 // The skeleton of the wishlist mode, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
 export { WishlistPageSkeleton } from "./wishlist-page/wishlist-page.skeleton";
+// The species page records a wish and reads the open ones (issue 1873); the calls load with their first use (DS-08).
+export const createWish = async (...args: Parameters<typeof import("./wishlist-api").createWish>) =>
+  (await import("./wishlist-api")).createWish(...args);
+export const loadCandidates = async (
+  ...args: Parameters<typeof import("./wishlist-api").loadCandidates>
+) => (await import("./wishlist-api")).loadCandidates(...args);
+export type { WishInput } from "./wishlist-api";

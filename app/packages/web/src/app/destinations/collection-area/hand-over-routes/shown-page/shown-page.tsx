@@ -8,6 +8,7 @@ import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet"
 import { PAGE_ID, type PageTab } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { careProfile } from "../care-profile/care-profile";
 import { catalogPicture } from "../catalog-picture/catalog-picture";
+import { speciesParts } from "../species-parts/species-parts";
 
 export type Token = () => Promise<string | undefined>;
 
@@ -33,6 +34,7 @@ function SpeciesProfile(props: {
       embedded={embedded}
       profileSection={careProfile(props.api, props.token)}
       profilePicture={catalogPicture(props.api, props.token)}
+      parts={speciesParts(props.api, props.token)}
     />
   );
 }

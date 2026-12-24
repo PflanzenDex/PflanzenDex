@@ -13,6 +13,7 @@
     ".": {
       "entry": ["tools/**/*.mjs!", "config/lint/modules.config.mjs!"],
       "ignore": [
+        "tools/check/quality/console-guard/console-guard.d.mts",
         "tools/check/quality/coverage/coverage-config.d.mts",
         "config/lint/modules.config.d.mts"
       ]

@@ -1,4 +1,5 @@
 import { type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useLocation } from "react-router";
 import type { Props } from "../../../../collection-page/collection-props";
 import type { Loaded } from "../../../../specimens/hooks/use-collection";
 import { RepotForm } from "../../../../markers/repot/repot-form/repot-form";
@@ -6,11 +7,13 @@ import { MarkerForm } from "../../../../markers/marker/marker-form/marker-form";
 import { CatchDateForm } from "../../../../markers/catch-date/catch-date-field/catch-date-field";
 import { LightZoneForm } from "../../../../markers/locate/light-zone-form/light-zone-form";
 import { PlantsScreen } from "../../../plants-screen";
+import { ArchivePage } from "../../../../archived/archive-page/archive-page";
 import { useListActions, type ListActions } from "../../../../specimens/hooks/use-list-actions";
 import type { CardPages } from "../../../../specimens/cards/use-card-pages";
 import type { FormAddress } from "../address/form-address";
 import { FormGuard } from "../form-guard/form-guard";
 import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { ZonePlantsPage } from "../../../../insights/zone-plants-page/zone-plants-page";
 import { useZoneList } from "../../../../insights/zone-plants-page/use-zone-list";
 
@@ -127,10 +130,22 @@ function List(p: {
   const { handlers } = useListActions(api, token, p.actions, plants.cards);
   // The address names the plant whose page shows in place of the list (FX-41.2).
   const plantId = usePlantPageId();
-  // ... or the list of the plants behind a row of the sheet "Lichtzonen", which shows in place of the plants (US-LIC-05).
+  // ... or the list of the plants behind a row of the sheet "Lichtzonen" (US-LIC-05), or the archive (US-BES-07), each of which
+  // shows in place of the plants.
   const zoneList = useZoneList();
+  const archiveShown = useLocation().pathname === ARCHIVE_PATH;
   if (zoneList !== null && plantId === null)
     return <ZonePlantsPage id={zoneList} distribution={data.distribution} />;
+  if (archiveShown)
+    return (
+      <ArchivePage
+        entries={data.archived}
+        held={p.actions.archived.restoredHeld}
+        refusals={p.actions.archived.refusals}
+        access={{ api, token }}
+        onUndo={handlers.onUndoRestore}
+      />
+    );
   return (
     <>
       <PlantsScreen
