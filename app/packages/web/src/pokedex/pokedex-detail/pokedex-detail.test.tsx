@@ -107,11 +107,11 @@ describe("US-POK-09 view details of a species", () => {
     expect(link.getAttribute("rel")).toContain("noreferrer");
   });
 
-  it("US-POK-09 image and short text are shown as unknown while the taxonomy build does not deliver them (P-08)", async () => {
+  it("US-POK-09 · US-POK-03 without a catalog picture and short text they are shown as unknown (P-08)", async () => {
     await open();
     await userEvent.click(card("Aloe vera"));
     const d = within(detail());
-    expect(d.getByText("Noch kein Bild vorhanden.")).toBeTruthy();
+    expect(await d.findByText("Noch kein Bild vorhanden.")).toBeTruthy();
     expect(d.getByText(/Quelle: unbekannt/)).toBeTruthy();
     expect(valueOf("Gefangen am")).toBe("unbekannt");
     expect(valueOf("Familie")).toBe("unbekannt");

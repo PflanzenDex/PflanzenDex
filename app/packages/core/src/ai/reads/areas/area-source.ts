@@ -51,7 +51,11 @@ export const AREA_READS = {
   list_discarded_wishes: { needs: "nothing", list: "discarded", data: ["name", "title"] },
   // Pokédex (POK) and achievements (ACH): ownership is derived, never stored (P-01).
   get_pokedex_ownership: { needs: "timeZone", list: "caught", data: ["germanName"] },
-  list_pokedex_cards: { needs: "timeZone", list: "cards", data: ["germanName", "summary"] },
+  list_pokedex_cards: {
+    needs: "timeZone",
+    list: "cards",
+    data: ["germanName", "summary", "imageCredit.author"],
+  },
   get_achievements: { needs: "timeZone", list: null, data: [] },
   get_growth_records: { needs: "specimen", list: null, data: [] },
   // Collection views (BES, LIC): own care profiles, light distribution, difficulty, hints.

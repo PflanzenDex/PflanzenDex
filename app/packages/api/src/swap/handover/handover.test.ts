@@ -1097,10 +1097,31 @@ describe("US-QG-05 QG-D2 the swap and match outputs carry only the whitelisted f
       expectExactKeys(card, MATCH_CARD, "GET /exchange/match cards[]");
       expect(card?.imageUrl).toBe(PICTURE);
       expect(card?.imageSourceUrl).toBe(PAGE);
+      // The picture of the build has no license: no credit is made up (P-08).
+      expect(card?.imageCredit).toBeNull();
       expect(typeof card?.photosShared).toBe("boolean");
       for (const r of card?.reasons ?? [])
         expectExactKeys(r, MATCH_REASONS[r.kind as keyof typeof MATCH_REASONS], "cards[].reasons");
+      // US-POK-03: a stored picture wins, and its credit (file page, license, author) is on the card with exactly these keys.
+      const COMMONS = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Handover_qs32.jpg";
+      await admin.query(
+        `insert into taxon_image (latin_name, image_url, file_page_url, license, author, retrieved_at)
+         values ($1, $2, 'https://commons.wikimedia.org/wiki/File:Handover_qs32.jpg', 'CC-BY-4.0', 'Anna Beispiel', now())`,
+        [latin, COMMONS],
+      );
+      const credited = ((await deck(subD)).body as { cards: Record<string, unknown>[] }).cards.find(
+        (c) => c.offerId === offerId,
+      );
+      expectExactKeys(credited, MATCH_CARD, "GET /exchange/match cards[] (credited)");
+      expect(credited?.imageUrl).toBe(COMMONS);
+      expect(credited?.imageSourceUrl).toBe(PAGE);
+      expect(credited?.imageCredit).toEqual({
+        fileUrl: "https://commons.wikimedia.org/wiki/File:Handover_qs32.jpg",
+        license: "CC-BY-4.0",
+        author: "Anna Beispiel",
+      });
     } finally {
+      await admin.query("delete from taxon_image where latin_name = $1", [latin]);
       await admin.query("delete from taxon where latin_name = $1", [latin]);
     }
   });

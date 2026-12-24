@@ -44,6 +44,9 @@ const SUGGESTION_FIELDS = [
   "suggestions[].species",
   "suggestions[].germanName",
   "suggestions[].reasons",
+  // Foreign text of the sources: the Wikipedia summary and the author of the picture (FR-KI-07).
+  "suggestions[].summary",
+  "suggestions[].imageCredit.author",
 ];
 
 /** The deck of the account for the client; read right, logged without content. */

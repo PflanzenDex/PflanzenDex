@@ -51,6 +51,20 @@ describe("US-ENT-01 suggestions", () => {
     expect(names(candidatesOf(cards, ["Aloe  Vera"]))).toEqual(["Ficus elastica"]);
   });
 
+  it("US-POK-03 keeps the credit of the picture on the suggestion, and none where the card has none (P-08)", () => {
+    const imageCredit = {
+      fileUrl: "https://commons.wikimedia.org/wiki/File:X.jpg",
+      license: "CC0-1.0",
+      author: null,
+    } as const;
+    const [credited, plain] = candidatesOf(
+      [card("Aloe vera", { imageCredit }), card("Aloe ferox")],
+      [],
+    );
+    expect(credited?.imageCredit).toEqual(imageCredit);
+    expect(plain?.imageCredit).toBeNull();
+  });
+
   it("US-QS-14 keeps the language of the summary on the suggestion", () => {
     const [english] = candidatesOf([card("Aloe vera", { summaryLanguage: "en" })], []);
     expect(english?.summaryLanguage).toBe("en");

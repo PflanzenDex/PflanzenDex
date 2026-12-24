@@ -25,6 +25,11 @@ export type SpeciesPageProps = {
    * the app wires it (`catalog` does not know `collection`).
    */
   profileSection?: (species: Species) => ReactNode;
+  /**
+   * The picture of the species with its source and license at the top of the profile (US-POK-03, SG-PHOTO-03), from
+   * another module; the app wires it (`catalog` does not know `pokedex`). `fallback` stands where the catalog has none.
+   */
+  profilePicture?: (species: Species, fallback: ReactNode) => ReactNode;
   /** Shown below the title of a destination (Entdecken, mode Katalog): the headings are h2 (US-QS-14). */
   embedded?: boolean;
   /**

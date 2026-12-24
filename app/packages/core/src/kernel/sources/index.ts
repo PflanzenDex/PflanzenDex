@@ -17,3 +17,6 @@ export {
   exhaustedCode,
 } from "./policy";
 export type { StatusClass } from "./policy";
+export { commonsInfo, commonsRequest, commonsTitle } from "./commons";
+export type { CommonsInfo } from "./commons";
+export { isFreeLicense } from "./free-license";
