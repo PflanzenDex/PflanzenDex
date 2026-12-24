@@ -99,7 +99,7 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
   it("US-SOZ-08 · US-QS-32 · SG-LIST-02 an empty list says what to do next, and the bar has no + beside that step (P-09)", async () => {
     server();
     view();
-    expect(await screen.findByText(/Noch kein Angebot\./)).toBeTruthy();
+    expect(await screen.findByText("Noch kein Angebot")).toBeTruthy();
     // The empty list carries the one action (#2012); it is the only button of that name.
     await vi.waitFor(() =>
       expect(screen.getAllByRole("button", { name: "Angebot anlegen" })).toHaveLength(1),
@@ -251,7 +251,7 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
   it("US-QS-32 · SG-LIST-02 the step of the empty list is filled, the only add action of the view", async () => {
     server();
     view();
-    await screen.findByText(/Noch kein Angebot\./);
+    await screen.findByText("Noch kein Angebot");
     const buttons = screen.getAllByRole("button", { name: "Angebot anlegen" });
     expect(buttons).toHaveLength(1);
     expect(isFilled(buttons[0] as HTMLElement)).toBe(true);
@@ -366,7 +366,7 @@ describe("US-QS-14 · US-QS-15 the exchange is a sub-page with one page header",
     expect(screen.getByRole("link", { name: "Zurück zu Freunde" }).getAttribute("href")).toBe(
       "/friends",
     );
-    expect(await screen.findByText(/Noch kein Angebot\./)).toBeTruthy();
+    expect(await screen.findByText("Noch kein Angebot")).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 });

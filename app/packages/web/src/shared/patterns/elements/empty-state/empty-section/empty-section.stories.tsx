@@ -16,15 +16,6 @@ export const WithAction: Story = {
   },
 };
 
-/** The add action of a list view whose "+" is hidden while the list is empty (SG-LIST-02). */
-export const Filled: Story = {
-  args: {
-    filled: true,
-    text: "Noch kein Angebot.",
-    action: { label: "Angebot anlegen", onClick: () => undefined },
-  },
-};
-
 export const WithoutAction: Story = {
   args: { text: "Keine offene Anfrage." },
 };

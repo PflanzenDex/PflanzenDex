@@ -13,7 +13,7 @@
   "exchange.withdrawn": "Das Angebot für {name} ist zurückgezogen.",
   "exchange.plant": "die Pflanze",
   "offers.title": "Meine Angebote",
-  "offers.none": "Noch kein Angebot.",
+  "offers.none": "Noch kein Angebot",
   "offers.plantUnknown": "Pflanze unbekannt",
   "offers.plant": "Pflanze",
   "card.wish": "Wunsch: {wish}",
