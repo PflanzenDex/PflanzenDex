@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { LayerScope } from "@/shared/ui/layer-scope";
 import { SETTLE_MS } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/use-scroll-overflow";
 import { GroupedRow } from "../grouped-list";
 import { GroupSection, GroupSections, type SectionGroup } from "./grouped-sections";
@@ -74,10 +75,13 @@ const LIST = {
 function show(
   groups: SectionGroup<string>[],
   more: Partial<Parameters<typeof GroupSections<string>>[0]> = {},
+  layer = false,
 ) {
   return render(
     <MemoryRouter initialEntries={["/sammlung"]}>
-      <GroupSections label="Pflanzen" groups={groups} list={LIST} {...more} />
+      <LayerScope.Provider value={layer}>
+        <GroupSections label="Pflanzen" groups={groups} list={LIST} {...more} />
+      </LayerScope.Provider>
     </MemoryRouter>,
   );
 }
@@ -124,7 +128,7 @@ describe("US-QS-15 · SG-LIST-06 · SG-LIST-08 every group is a section of one s
     const view = show(THREE);
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(3);
     view.unmount();
-    show(THREE, { level: 3, in: "layer" });
+    show(THREE, { level: 3 }, true);
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
   });
 
@@ -215,9 +219,11 @@ describe("US-QS-32 · SG-LIST-06 there are no jump chips: the sections are the l
   it("US-QS-32 · SG-LIST-06 in a layer there is no chip row either: the layer's body holds the sections only", () => {
     render(
       <MemoryRouter>
-        <div data-scroll-region="" data-testid="layer-body">
-          <GroupSections label="Pflanzen" in="layer" level={3} groups={THREE} list={LIST} />
-        </div>
+        <LayerScope.Provider value>
+          <div data-scroll-region="" data-testid="layer-body">
+            <GroupSections label="Pflanzen" level={3} groups={THREE} list={LIST} />
+          </div>
+        </LayerScope.Provider>
       </MemoryRouter>,
     );
     const body = screen.getByTestId("layer-body");
@@ -251,7 +257,7 @@ describe("US-QS-15 · SG-LIST-06 the headings are sticky, one at a time, on an o
   });
 
   it("US-QS-15 inside a layer the sticky surface is the layer's own", () => {
-    show(THREE, { in: "layer", level: 3 });
+    show(THREE, { level: 3 }, true);
     expect(
       [...document.querySelectorAll("[data-group-heading]")].every((h) =>
         h.className.split(/\s+/).includes("bg-card"),

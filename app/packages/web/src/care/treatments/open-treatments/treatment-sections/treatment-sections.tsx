@@ -35,8 +35,8 @@ export function sectionsOf(rows: readonly TreatmentListRow[]): SectionGroup<Trea
 
 /**
  * The open treatments as a list of due items (SG-LIST-10): "Überfällig", "Heute" and "Später" are sections of one list, each with
- * its count, sorted by how long an item is due; only a section with a row shows (an open set). Inside a sheet or the page's
- * main area the layer's body scrolls, so the list has no region of its own. `level` is the heading level of a section.
+ * its count, sorted by how long an item is due; only a section with a row shows (an open set). The list has no region of its
+ * own: it stands in the section that names it, and the page or the layer scrolls. `level` is the heading level of a section.
  */
 export function TreatmentSections(props: {
   rows: readonly TreatmentListRow[];
@@ -45,8 +45,6 @@ export function TreatmentSections(props: {
 }) {
   return (
     <GroupSections
-      label={ui("list")}
-      in="layer"
       level={props.level}
       groups={sectionsOf(props.rows)}
       list={{

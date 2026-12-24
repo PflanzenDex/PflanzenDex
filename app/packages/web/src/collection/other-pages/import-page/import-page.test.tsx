@@ -570,6 +570,35 @@ describe("US-BES-18 each fix sends the file again and shows the new answer", () 
     expect(previews.at(-1)?.body.markers).toEqual([]);
   });
 
+  it("US-BES-18 · P-10 #3185 the note that the answers no longer fit stays on the preview after the file is judged again", async () => {
+    const specimenId = "99999999-9999-4999-8999-999999999999";
+    const sent = server({
+      missing: { id: specimenId, name: "Geigenfeige – Alt" },
+      refuseMarkers: true,
+    });
+    show();
+    await previewOfCsv();
+    const u = user();
+    const field = screen.getByLabelText("Kennzeichen für Geigenfeige – Alt");
+    await u.type(field, "Neu");
+    await u.click(
+      within(field.closest("form") as HTMLElement).getByRole("button", {
+        name: "Kennzeichen übernehmen",
+      }),
+    );
+    // The first preview, the refused one with the answer, and the one without it.
+    await waitFor(() => expect(sentTo(sent, "/specimens/import/preview")).toHaveLength(3));
+    await waitFor(() =>
+      expect(isDisabled(screen.getByRole("button", { name: /importieren/ }))).toBe(false),
+    );
+    expect(screen.getByRole("heading", { name: "Vorschau" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Die Kennzeichen-Antworten passen nicht mehr zur Datei. Gib sie bitte neu ein.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("US-BES-18 an answer goes with the import when its species has a ready row: the import sends it with the rows", async () => {
     const specimenId = "99999999-9999-4999-8999-999999999999";
     const sent = server({ missing: { id: specimenId, name: "Geigenfeige – Alt" } });

@@ -104,15 +104,33 @@ async function seedRhythmAndCorrection(
       from: daysAgo(60),
       until: daysAgo(50),
     });
-  // A correction proposal for the shared catalog lands in the review pile (US-BES-13).
+  await proposeMonsteraName(ctx, monstera);
+}
+
+const MONSTERA_NAME = "Fensterblatt (Monstera)";
+
+/**
+ * A correction proposal for the shared catalog lands in the review pile (US-BES-13). An open proposal of the same value is
+ * reused, not proposed again (US-BES-14, #3170): after a realm re-import the keeper has a new account row, and the open
+ * proposal of the old row is not in `mine`, while the catalog holds one open proposal per species, field and value.
+ */
+async function proposeMonsteraName(ctx: Ctx, monstera: Id | undefined): Promise<void> {
+  const { api, sub } = ctx;
   const mine = await api.ok(sub, "GET", "/catalog/corrections/mine");
-  if (!JSON.stringify(mine).includes("Fensterblatt (Monstera)"))
-    await api.ok(sub, "POST", "/catalog/corrections", {
-      speciesId: monstera,
-      field: "germanName",
-      value: "Fensterblatt (Monstera)",
-      reason: "So steht es auf den meisten Pflanzenetiketten.",
-    });
+  if (JSON.stringify(mine).includes(MONSTERA_NAME)) return;
+  const reply = await api.call(sub, "POST", "/catalog/corrections", {
+    speciesId: monstera,
+    field: "germanName",
+    value: MONSTERA_NAME,
+    reason: "So steht es auf den meisten Pflanzenetiketten.",
+  });
+  const error = reply.body["error"] as { code?: string; data?: { id?: string } } | undefined;
+  if (reply.status === 409 && error?.code === "correction.duplicate_open") {
+    ctx.log(`Clara: the open correction of ${MONSTERA_NAME} is reused (${error.data?.id ?? "?"})`);
+    return;
+  }
+  if (reply.status >= 300)
+    throw new Error(`POST /catalog/corrections -> ${reply.status} ${JSON.stringify(reply.body)}`);
 }
 
 export async function seedClara(ctx: Ctx): Promise<{ specimens: Map<string, Id> }> {

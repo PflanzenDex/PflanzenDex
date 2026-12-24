@@ -55,8 +55,6 @@ pages on a new account and the invitation-only sign-in page.
 
 ## Known issues
 
-- A re-seed after a realm re-import fails with `correction.duplicate_open` (base seed: the open correction of the old
-  account is still there). Reset the worktree database and seed again.
 - Running the seed in a worktree: the admin password is read from `KC_ADMIN_PASSWORD`, then from `app/config/dev/.env`,
   then from the main checkout's file. The last lookup joins an absolute git common directory onto the app path, so it
   finds no file in a worktree. Set `KC_ADMIN_PASSWORD` in the environment or give `DEMO_SEED_SUBJECTS=test=<sub>,test2=<sub>,test3=<sub>`.
