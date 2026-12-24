@@ -153,7 +153,7 @@ function PendingRow() {
  * achievements as the sections "Erreicht" and "Noch offen", a state without achievements is not shown. In calm mode
  * nothing is shown (US-ACH-08). The row "Erfolge" and the rows of `children` (rhythm, year in review) are one inset
  * grouped list (SG-SHAPE-03); a failed read says so above it, and the other rows stay. `firstPlantNote` is what an account
- * without a plant sees above the rows; it is mounted only then, so its request is sent only then.
+ * without a plant sees above the rows.
  */
 export function AchievementsOverviewSection(props: {
   api: string;

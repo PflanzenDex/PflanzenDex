@@ -59,6 +59,7 @@ Acceptance criteria:
 - Order: earned newest first; open ones in the fixed order of the definitions (DM-ACH-01), not ranked by an invented "effort" (P-08).
 - No percentage of other users, no "rarer than x %", no total score (P-08, FR-ACH-04).
 - Given I have no data yet, then the overview names the first step ("Record a measurement with a photo") instead of an empty list.
+- Given I have no plant yet, then "Erfolge" shows the note "Lege deine erste Pflanze an." with the button "Pflanze anlegen" and the close icon "Hinweis schließen". Closing it holds for the account (US-ONB-07, DM-ONB-03), the rows of the page stay, and the note follows the rules of every hint: none in calm mode or under style `many`, none after 7 days (F-0290, issue 2953).
 - Status: the overview is the section "Erfolge und Rückblick" of the destination "Konto" (`/account/achievements`; its earned achievements are the row and sheet "Erfolge", SG-COPY-03), hidden in calm mode (US-ACH-08). Assumptions, decided by the PO: the specimen link leads to the Sammlung (there is no deep link to one specimen yet); the group "Collecting" links to the Pokédex instead of repeating rank and milestones; a course is the set of treatments with one course id, and a single treatment is a course of one date (owner answer RR-Q2, 2026-11-14); the collection is read one request per specimen (starting value, small collections).
 
 ### US-ACH-03 · A quiet moment of success · ✅ new
