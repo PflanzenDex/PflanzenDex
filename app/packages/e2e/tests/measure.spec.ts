@@ -30,7 +30,7 @@ async function withSpecimen(page: Page, species: string): Promise<void> {
   await proposal.getByLabel("Standard-Lichtzone").selectOption("3");
   await proposal.getByLabel(/Lichtbedarf/).fill("40000");
   await proposal.getByRole("button", { name: "Vorschlag sichern" }).click();
-  await page.getByRole("button", { name: "Diese Art wählen" }).click();
+  await page.getByRole("button", { name: /^(Weitere )?Pflanze anlegen$/ }).click();
   await saveNewPlant(page);
 }
 

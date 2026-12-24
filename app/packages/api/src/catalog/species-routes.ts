@@ -1,12 +1,17 @@
 import {
   parseSpeciesSearchParams,
-  speciesLoad,
+  speciesLoadWithSources,
   speciesSearch,
   speciesPropose,
   speciesRepropose,
   appError,
 } from "@pflanzendex/core";
-import { SpeciesPostgres, IdempotencyPostgres, type CaughtSpecies } from "@pflanzendex/db";
+import {
+  SpeciesPostgres,
+  SpeciesSourcesPostgres,
+  IdempotencyPostgres,
+  type CaughtSpecies,
+} from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { errorBody, body, write, type AuthEnv } from "../kernel";
@@ -22,6 +27,7 @@ export const SPECIES_PATHS = ["/species"] as const;
  */
 export function speciesRoutes(pool: Pool, caught: CaughtSpecies): Hono<AuthEnv> {
   const species = new SpeciesPostgres(pool, caught);
+  const sources = new SpeciesSourcesPostgres(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
 
@@ -43,8 +49,10 @@ export function speciesRoutes(pool: Pool, caught: CaughtSpecies): Hono<AuthEnv> 
       await speciesSearch(species, c.get("account").id, c.req.query("q") ?? "", parsed.options),
     );
   });
+  // One species with the open source of each field that has one (`fieldSources`, FR-BES-25, US-POK-09).
   routes.get("/species/:id", async (c) => {
-    const found = await speciesLoad(species, c.get("account").id, c.req.param("id"));
+    const id = c.req.param("id");
+    const found = await speciesLoadWithSources(species, sources, c.get("account").id, id);
     return found ? c.json(found) : c.json(errorBody(appError("species.not_found")), 404);
   });
   routes.post("/species", async (c) =>

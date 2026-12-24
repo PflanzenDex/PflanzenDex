@@ -62,7 +62,7 @@ const renderAt = (path: string, features?: FeatureStates, account?: string) =>
 const radio = (name: string) => screen.getByRole("button", { name });
 const checked = (name: string) => radio(name).getAttribute("aria-pressed") === "true";
 const suggestionsShown = () => screen.findByText("Keine neuen Vorschläge.");
-const catalogShown = () => screen.findByRole("heading", { level: 2, name: "Art wählen" });
+const catalogShown = () => screen.findByRole("heading", { level: 2, name: "Katalog" });
 
 beforeAll(async () => {
   await Promise.all([

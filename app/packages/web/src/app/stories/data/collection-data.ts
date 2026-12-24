@@ -47,6 +47,7 @@ const caught = (id: string, latin: string, german: string, family: string) => ({
   familyLatin: family,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
 });
 
 const ownership: Ownership = {

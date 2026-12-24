@@ -276,7 +276,7 @@ describe("US-QS-32 · DS-59 a page opens beside its list from 1024 px, and as a 
 
   it("US-QS-32 from 1024 px a layer of the list is left behind: the page replaces its entry and the address keeps no layer part", async () => {
     setViewportWidth(1280);
-    render(listApp("/collection?view=species&sheet=species-Ficus&ltab=pflege"));
+    render(listApp("/collection?view=species&sheet=filter&ltab=pflege"));
     await userEvent.click(screen.getByRole("button", { name: "weiter" }));
     expect(where()).toBe("/collection/species/a2?view=species REPLACE");
   });
@@ -344,7 +344,7 @@ describe("US-QS-32 · DS-59 a page opens beside its list from 1024 px, and as a 
 
   it("US-QS-32 below 1024 px a page opened from a layer replaces the layer's entry, so Back lands on the list and not on the layer (SG-NAV-05)", async () => {
     setViewportWidth(768);
-    render(listApp("/collection?view=species&sheet=species-Ficus"));
+    render(listApp("/collection?view=species&sheet=filter"));
     await userEvent.click(screen.getByRole("button", { name: "weiter" }));
     expect(where()).toBe("/collection/species/a2 REPLACE");
   });

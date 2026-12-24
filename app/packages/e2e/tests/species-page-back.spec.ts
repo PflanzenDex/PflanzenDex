@@ -100,13 +100,11 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     await proposeSpecies(page, latin);
     await createPlant(page, { location: "Fensterbank" });
 
-    // The species mode of the Sammlung: the row opens the layer of the species, and "Zum Artprofil" opens its page. The page
-    // replaces the entry of the layer, so the chevron, Back and a reload end at the list, not at the layer (SG-NAV-05).
+    // The species mode of the Sammlung: the row opens the page of the species (issue 1984), so the chevron, Back and a reload
+    // end at the list it was chosen in (SG-NAV-05).
     const parent = "/collection?view=species";
     const openPage = async () => {
       await page.getByRole("button", { name: latin }).first().click();
-      expect(addressOf(page)).toContain("sheet=");
-      await page.getByRole("button", { name: "Zum Artprofil" }).click();
       await expect(page).toHaveURL(/\/collection\/species\//);
       await expectPage(page, latin, "Zurück zur Sammlung");
     };
@@ -152,7 +150,7 @@ test.describe("US-QS-32 the chevron of the species page equals system Back, from
     await page.goto("/collection/species/00000000-0000-4000-8000-000000000000");
     const alert = page.getByRole("alert");
     await expect(alert).toContainText("Die Art konnte nicht geladen werden");
-    await expect(page.getByRole("heading", { name: "Art wählen" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Katalog" })).toHaveCount(0);
     await alert.getByRole("link", { name: "Zurück zur Sammlung" }).click();
     await expectAddress(page, "/collection?view=species");
   });

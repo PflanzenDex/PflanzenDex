@@ -31,6 +31,7 @@ import type {
   SpeciesValues,
 } from "@pflanzendex/core";
 export interface SpeciesFacts {
+  readonly speciesId: string;
   readonly latinName: string;
   readonly germanName: string | null;
   readonly difficulty: number | null;

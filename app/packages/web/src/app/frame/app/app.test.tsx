@@ -198,6 +198,8 @@ const FRAME_READS: Record<string, unknown> = {
     read: [],
     asOf: "2026-10-03T08:00:00.000Z",
   },
+  // Not of the frame: the species page asks for the open wishes to choose its actions (US-POK-09, issue 1873).
+  "/wishes/candidates": { candidates: [] },
 };
 /** The body of a read every page of the frame makes, or `undefined`; `caught` are the species the Pokédex reads use. */
 const frameRead = (path: string, caught: readonly { species: string }[] = []): unknown =>
@@ -232,7 +234,6 @@ const ANSWERS: Record<string, unknown> = {
   "/equipment/sharing": { shared: [] },
   "/equipment/recommendations": { recommendations: [] },
   "/specimens/light-overview": { rows: [] },
-  "/specimens/difficulty": { rows: [] },
 };
 
 function fakeServer(accountStatus = 200, plants = 0, who: object = account) {
@@ -544,7 +545,7 @@ describe("US-ACC-01 App", () => {
     renderApp();
     await userEvent.click(await findTab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
     const species = tab("Entdecken");
     expect(species.getAttribute("aria-current")).toBe("page");
 
@@ -576,12 +577,13 @@ describe("US-ACC-01 App", () => {
     expect(queryTab("Pflegeprofil")).toBeNull();
   });
 
-  it("US-QS-14 · US-BES-09 the profile of a species has the section Mein Pflegeprofil, which says what to do without a specimen", async () => {
+  it("US-QS-14 · US-BES-09 the species page opens my care profile from its care part, which says what to do without a specimen", async () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/species/a1");
     // US-QS-21: the section is one layer away from the profile, so the profile fits one screen.
-    await userEvent.click(await screen.findByRole("button", { name: "Mein Pflegeprofil" }));
+    await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pflegeprofil bearbeiten" }));
     expect(
       (await screen.findAllByRole("heading", { level: 2, name: "Mein Pflegeprofil" })).length,
     ).toBeGreaterThan(0);
@@ -592,7 +594,7 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/discover/species/a1");
-    expect(await screen.findByRole("button", { name: "Diese Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
     // The page (main) has no region of its own; the side navigation of the shell is not the page (see the drafts INDEX).
     expect(document.querySelector("main [data-scroll-region]")).toBeNull();
   });
@@ -626,15 +628,13 @@ describe("US-ACC-01 App", () => {
     expect(screen.getByRole("button", { name: "Ansicht" })).toBeTruthy();
   });
 
-  it("US-QS-14 · US-BES-05 the old address /difficulty opens the comparison in the species mode of the Sammlung and says what to do without a species", async () => {
+  it("US-QS-14 · US-BES-05 the old address /difficulty opens the species ordered by difficulty in the Sammlung and says what to do without a species", async () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/difficulty");
-    expect(await screen.findByRole("heading", { name: "Artenvergleich" })).toBeTruthy();
-    expect(screen.getByText(/Noch keine Art/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Art gefangen" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
-    expect(header().queryByRole("link", { name: "Artenvergleich" })).toBeNull();
   });
 
   it("US-QS-14 · US-WUN-01 the old address /wishlist opens the Wunschliste mode and says what to do without a wish", async () => {
@@ -715,7 +715,7 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(await findTab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     // The long form is the content of the create sheet; "Abbrechen" in its bar closes the sheet (SG-SHEET-09, SG-FORM-06).
     const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
     expect(await within(sheet).findByRole("form", { name: "Pflanze anlegen" })).toBeTruthy();
@@ -738,8 +738,8 @@ describe("US-ACC-01 App", () => {
     window.localStorage.removeItem(recentSearchesKey("2"));
   });
 
-  /** The species mode of the Sammlung: its row opens the layer of the species, and "Zum Artprofil" opens the page (US-POK-09). */
-  async function openSpeciesFromSammlung() {
+  /** The species mode of the Sammlung: its row opens the page of the species (US-POK-09). */
+  async function openSpeciesFromSammlung(show: () => unknown = () => renderApp()) {
     const species = {
       id: "a1",
       latinName: "Dracaena trifasciata",
@@ -789,16 +789,15 @@ describe("US-ACC-01 App", () => {
       }),
     );
     mgr.getUser.mockResolvedValue(KEEPER);
-    renderApp();
+    show();
     await userEvent.click(await findTab("Sammlung"));
     await userEvent.click(screen.getByRole("button", { name: "Arten" }));
     await userEvent.click(await screen.findByRole("button", { name: /^Dracaena trifasciata/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Zum Artprofil" }));
   }
 
-  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, Diese Art wählen, Abbrechen closes the sheet and the list of the plants shows, not the old profile", async () => {
+  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species page, Pflanze anlegen, Abbrechen closes the sheet and the list of the plants shows, not the old species page", async () => {
     await openSpeciesFromSammlung();
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Weitere Pflanze anlegen" }));
     expect(await screen.findByRole("dialog", { name: "Pflanze anlegen" })).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
@@ -806,19 +805,34 @@ describe("US-ACC-01 App", () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Dracaena trifasciata" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-NAV-08 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to the list, the layer it left stays closed", async () => {
+  it("US-QS-32 · SG-NAV-08 · F-0219 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to 'Arten'", async () => {
     await openSpeciesFromSammlung();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" }),
     ).toBeTruthy();
-    // The sheet of the species leaves the screen first; the bar is reachable again when its exit is over.
     expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
     expect(tab("Entdecken").getAttribute("aria-current")).toBeNull();
-    // The page replaced the entry of the layer (SG-NAV-05): Back lands on the list of the species, not on the layer.
+    // The chevron lands on the list of the species the page came from, in the same destination.
     await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Dracaena trifasciata" })).toBeNull();
+    expect(await screen.findByRole("button", { name: /^Dracaena trifasciata/ })).toBeTruthy();
+    expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
     expect(screen.queryByRole("heading", { name: "Dracaena trifasciata" })).toBeNull();
+  });
+
+  it("US-QS-32 · F-0219 Back from the species page of a caught species lands on 'Arten' in the Sammlung", async () => {
+    await openSpeciesFromSammlung(() =>
+      render(
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>,
+      ),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    act(() => window.history.back());
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Dracaena trifasciata/ })).toBeTruthy();
+    expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
   });
 
   it("US-QS-17 no page shows a version footer", async () => {
@@ -921,7 +935,6 @@ const PAGE_ADDRESSES: readonly (readonly [string, string, string])[] = [
  * (in Konto the heading of the section that holds the layer).
  */
 const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
-  ["Sammlung: Archiv", "/collection?view=plants&sheet=archive", "Sammlung"],
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
   ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],

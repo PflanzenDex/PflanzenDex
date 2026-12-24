@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { legacyPlantAddress, plantAddress, plantIdOfPath } from "./navigation";
+import {
+  ARCHIVE_PATH,
+  MILESTONES_PATH,
+  legacyArchiveAddress,
+  legacyPlantAddress,
+  plantAddress,
+  plantIdOfPath,
+  viewTitle,
+} from "./navigation";
+import { pageTitle } from "../nav-item";
 
 describe("US-QS-32 · FX-41.2 the id of a plant in its address", () => {
   it("US-QS-32 the address holds the id URI-encoded, and the path gives it back decoded", () => {
@@ -50,5 +59,23 @@ describe("US-QS-32 · FX-41.2 the old addresses of a plant lead to its page", ()
   it("US-QS-32 any other address of the Sammlung, and any other path, is left as it is", () => {
     expect(legacyPlantAddress("/collection", "?view=plants&sheet=archive")).toBeNull();
     expect(legacyPlantAddress("/today", "?sheet=plant-e1")).toBeNull();
+  });
+});
+
+describe("US-BES-07 the archive is a page of the Sammlung (issue 1855)", () => {
+  it("US-BES-07 · US-QS-32 the old address of the Archiv layer leads to the archive page", () => {
+    expect(legacyArchiveAddress("/collection", "?view=plants&sheet=archive")).toBe(ARCHIVE_PATH);
+    expect(legacyArchiveAddress("/collection", "?sheet=archive")).toBe(ARCHIVE_PATH);
+  });
+
+  it("US-BES-07 any other address is left as it is", () => {
+    expect(legacyArchiveAddress("/collection", "?view=plants")).toBeNull();
+    expect(legacyArchiveAddress("/today", "?sheet=archive")).toBeNull();
+    expect(legacyArchiveAddress(ARCHIVE_PATH, "")).toBeNull();
+  });
+
+  it("US-BES-07 · US-QS-09 the page is titled Archiv", () => {
+    expect(viewTitle(ARCHIVE_PATH)).toBe(pageTitle("Archiv"));
+    expect(viewTitle(MILESTONES_PATH)).toBe(pageTitle("Meilensteine"));
   });
 });

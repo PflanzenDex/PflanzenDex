@@ -2,6 +2,7 @@
 // the application role. The runner writes the provenance rows and the history row afterwards, with owner rights.
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
+import { catalogSeedSource } from "@pflanzendex/core";
 import { nameKey } from "./name-key.ts";
 import {
   addSynonyms,
@@ -48,7 +49,7 @@ async function applyRow(ctx: RowContext, row: SeedRow): Promise<string | null> {
     report.skipped.push(row.latin);
     return null;
   }
-  const source = `catalog seed ${ctx.seedName}`;
+  const source = catalogSeedSource(ctx.seedName);
   const id = randomUUID();
   if (row.kind === "species") {
     const target =

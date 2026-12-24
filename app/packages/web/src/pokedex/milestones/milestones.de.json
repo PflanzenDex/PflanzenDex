@@ -1,15 +1,19 @@
 {
+  "title": "Meilensteine",
+  "loading": "Meilensteine werden geladen …",
   "discovered": "Entdeckt",
   "connoisseur": "Kenner",
   "complete": "Vollständig",
   "explorer": "Entdecker der Ordnungen",
-  "sectionLabel": "Meilensteine",
-  "openList": "Offene Meilensteine",
+  "openSection": "Offen",
+  "reachedSection": "Erreicht",
   "progressOf": "Fortschritt {name}",
+  "count": "{current} von {target}",
   "remainingLead": "Noch {remaining}:",
+  "remainingOfLead": "Noch {remaining} von diesen {missing}:",
   "needTree": "Meilensteine brauchen den Baum der Arten, der noch nicht aufgebaut ist.",
   "none": "Keine offenen Meilensteine.",
-  "reachedOne": "1 Meilenstein erreicht",
-  "reachedMany": "{count} Meilensteine erreicht",
+  "noneReached": "Noch keine Meilensteine erreicht.",
+  "dateUnknown": "Datum unbekannt",
   "opener": "Meilensteine ansehen"
 }

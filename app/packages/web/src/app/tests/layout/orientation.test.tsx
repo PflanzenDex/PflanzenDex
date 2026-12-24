@@ -56,7 +56,6 @@ function renderAt(path: string, answer: (url: string) => unknown = () => undefin
           session={{ token: async () => "tok" } as never}
           account={{ id: "1", displayName: "Lena", email: "l@example.test", ...everyone } as never}
           onOpen={() => undefined}
-          onOpenProfile={() => undefined}
           handOver={{
             newSpecies: null,
             setNewSpecies: () => undefined,
@@ -156,7 +155,9 @@ describe("US-QS-09 · a view with nothing to do says so and names the next step 
       "/hints": { hints: [] },
       "/specimens/hints": { hints: [] },
       "/locations": { locations: [] },
-      "/specimens/difficulty": { rows: [] },
+      "/pokedex/ownership": { ownership: { caught: [], unidentified: [] } },
+      "/pokedex/seen": { seen: [] },
+      "/pokedex/tree": { tree: null },
     })[path];
 
   it("US-QS-09 · US-QS-18 the empty hints (a page of Heute) say so in text with a button to the next place, under the page heading", async () => {
@@ -170,10 +171,11 @@ describe("US-QS-09 · a view with nothing to do says so and names the next step 
     expect(screen.getByRole("heading", { level: 1, name: "Fehlt noch" })).toBeTruthy();
   });
 
-  it("US-QS-09 the empty species comparison names what to do in its text", async () => {
+  it("US-QS-09 · US-BES-05 the species ordered by difficulty, while empty, name what to do in their text", async () => {
     renderAt(DIFFICULTY_ADDRESS, empty);
-    await screen.findByRole("heading", { name: "Noch keine Art mit aktiver Pflanze" });
-    expect(screen.getByText(/Lege in der Sammlung eine Pflanze an/)).toBeTruthy();
+    await screen.findByRole("heading", { name: "Noch keine Art gefangen" });
+    expect(screen.getByText(/Lege eine Pflanze mit bestimmter Art an/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pflanze anlegen" })).toBeTruthy();
   });
 
   it("US-QS-09 a view that failed to load shows its heading, the reason and a retry, not a blank page", async () => {

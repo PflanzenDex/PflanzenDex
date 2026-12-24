@@ -31,6 +31,7 @@ const SORTS: readonly { id: PokedexSort; label: string }[] = [
   { id: "family", label: ui("sorts.family") },
   { id: "catch_date", label: ui("sorts.catchDate") },
   { id: "species_count", label: ui("sorts.speciesCount") },
+  { id: "difficulty", label: ui("sorts.difficulty") },
 ];
 
 /**

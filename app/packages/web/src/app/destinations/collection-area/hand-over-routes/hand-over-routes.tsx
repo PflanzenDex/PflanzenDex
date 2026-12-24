@@ -2,14 +2,20 @@ import type { ReactElement } from "react";
 import { Navigate, Route, useLocation } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies } from "@/catalog";
+import { OldSpeciesSheet } from "@/pokedex";
 import type { WishToPlant } from "@/wishlist";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
+import { CollectionArea } from "../../area-parts/lazy-areas";
 import {
+  ARCHIVE_PATH,
   COLLECTION_DEVICES_PATH,
   PATHS,
+  legacyArchiveAddress,
+  legacyComparisonAddress,
   legacyDeviceAddress,
+  legacyMilestonesAddress,
   legacyPlantAddress,
+  legacySpeciesSheet,
   legacyWishAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
@@ -17,8 +23,7 @@ import {
   pushedPagePattern,
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { careProfile } from "./care-profile/care-profile";
-import { catalogPicture } from "./catalog-picture/catalog-picture";
+import { DiscoverRoute } from "./discover-route/discover-route";
 import { FullPage, PageContent, type ShownPage, type Token } from "./shown-page/shown-page";
 
 /** The start page and the further-plant flow find species through the catalog without importing it (ADR 0003). */
@@ -44,7 +49,7 @@ export type HandOver = {
   account?: string;
 };
 
-type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => void };
+type Wiring = { api: string; token: Token; h: HandOver };
 
 /**
  * The route of "Sammlung", of its species page (`page`) and of the page of a plant (its address decides, `usePlantPageId`): from 1024 px the species page is
@@ -53,17 +58,23 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * own and the list is not shown (SG-NAV-04). The plant, the wish, the device and the list of the devices are pages of their
  * own at every width (US-QS-32, F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old
  * address of their layers redirects to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`,
- * `legacyDeviceAddress`).
+ * `legacyDeviceAddress`, `legacyMilestonesAddress`, `legacyArchiveAddress`, `legacyComparisonAddress`,
+ * `legacySpeciesSheet`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
-  const { api, token, h, open } = props;
+  const { api, token, h } = props;
   const split = useIsLg();
   const { pathname, search } = useLocation();
   const legacy =
     legacyPlantAddress(pathname, search) ??
     legacyWishAddress(pathname, search) ??
-    legacyDeviceAddress(pathname, search);
+    legacyDeviceAddress(pathname, search) ??
+    legacyMilestonesAddress(pathname, search) ??
+    legacyArchiveAddress(pathname, search) ??
+    legacyComparisonAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
+  // The old address of the species layer names the scientific name: the page needs the id, read from the account (US-POK-09).
+  const species = legacySpeciesSheet(pathname, search);
   if (props.page && !split)
     return (
       <FullPage api={api} token={token} tab="collection" kind={props.page} onChoose={h.choose} />
@@ -78,7 +89,7 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
       embedded
     />
   ) : undefined;
-  return (
+  const area = (
     <CollectionArea
       api={api}
       token={token}
@@ -91,42 +102,15 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
         onDismiss: () => h.setNewSpecies(null),
         ...(h.wish && h.dropWish ? { wish: { title: h.wish.title, onDrop: h.dropWish } } : {}),
       }}
-      onOpenSpecies={open}
       onCreateSpecimen={h.startFromWish}
       {...(page ? { page } : {})}
     />
   );
-}
-
-/** The route of "Entdecken" and of its species page, wired like `CollectionRoute`. */
-function DiscoverRoute(props: Wiring & { page: ShownPage | null }) {
-  const { api, token, h } = props;
-  const split = useIsLg();
-  if (props.page && !split)
-    return (
-      <FullPage api={api} token={token} tab="discover" kind={props.page} onChoose={h.choose} />
-    );
-  const page = props.page ? (
-    <PageContent
-      api={api}
-      token={token}
-      tab="discover"
-      kind={props.page}
-      onChoose={h.choose}
-      embedded
-    />
-  ) : undefined;
+  if (species === null) return area;
   return (
-    <DiscoverArea
-      api={api}
-      token={token}
-      onChoose={h.choose}
-      profileSection={careProfile(api, token)}
-      profilePicture={catalogPicture(api, token)}
-      {...(h.searchStart ? { searchStart: h.searchStart } : {})}
-      {...(page ? { page } : {})}
-      {...(h.account ? { account: h.account } : {})}
-    />
+    <OldSpeciesSheet api={api} token={token} {...species}>
+      {area}
+    </OldSpeciesSheet>
   );
 }
 
@@ -137,8 +121,8 @@ const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: ShownPage | null }) =>
 };
 
 /** The catalog and the collection hand the chosen species over to each other (US-BES-02); the wishlist starts the way to the plant (US-WUN-05). */
-export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id: string) => void) {
-  const wiring = { api, token, h, open };
+export function handOverRoutes(api: string, token: Token, h: HandOver) {
+  const wiring = { api, token, h };
   return [
     <Route
       key="collection"
@@ -166,6 +150,12 @@ export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id
     <Route
       key="plant"
       path={pushedPagePattern("collection", "plant")}
+      element={<CollectionRoute {...wiring} page={null} />}
+    />,
+    // The archive is a page of the Sammlung at every width, too (US-BES-07, issue 1855).
+    <Route
+      key="archive"
+      path={ARCHIVE_PATH}
       element={<CollectionRoute {...wiring} page={null} />}
     />,
     // The page of a wish is a page of the Sammlung at every width (F-0163); it renders the area's own element like the plant.

@@ -13,6 +13,7 @@ const card = (species: string, extra: Partial<CaughtSpecies> = {}): CaughtSpecie
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
   ...extra,
 });
 const ficus = card("Ficus lyrata", {
@@ -132,5 +133,26 @@ describe("US-QS-32 the sort follows the name shown (F-0119)", () => {
       (g) => g.family === "Moraceae",
     );
     expect(names(moraceae?.species ?? [])).toEqual(["Ficus lyrata", "Ficus elastica"]);
+  });
+});
+
+describe("US-BES-05 the species ordered by difficulty", () => {
+  it("US-BES-05 the easiest first, a tie by the shown name, an unknown difficulty last (P-08)", () => {
+    const list = [
+      card("Aloe vera"),
+      card("Ficus lyrata", { germanName: "Geigenfeige", difficulty: 2 }),
+      card("Citrus limon", { germanName: "Zitrone", difficulty: 1 }),
+      card("Abutilon pictum"),
+      card("Ficus elastica", { germanName: "Gummibaum", difficulty: 1 }),
+    ];
+    const sorted = browsePokedex(list, { query: "", filter: "all", sort: "difficulty" });
+    expect(names(sorted.flat)).toEqual([
+      "Ficus elastica",
+      "Citrus limon",
+      "Ficus lyrata",
+      "Abutilon pictum",
+      "Aloe vera",
+    ]);
+    expect(sorted.groups).toEqual([]);
   });
 });
