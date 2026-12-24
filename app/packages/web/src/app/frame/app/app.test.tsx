@@ -190,6 +190,14 @@ const FRAME_READS: Record<string, unknown> = {
   "/watering/plan": { rows: [] },
   "/treatments": { treatments: [] },
   "/specimens/hints": { hints: [] },
+  // The feed banner of the frame (`Banner`, core): nothing new, so the news tile stays hidden.
+  "/feed/banner": {
+    firstVisit: false,
+    count: 0,
+    items: [],
+    read: [],
+    asOf: "2026-10-03T08:00:00.000Z",
+  },
 };
 /** The body of a read every page of the frame makes, or `undefined`; `caught` are the species the Pokédex reads use. */
 const frameRead = (path: string, caught: readonly { species: string }[] = []): unknown =>

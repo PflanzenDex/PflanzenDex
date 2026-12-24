@@ -2,7 +2,7 @@ import type { InvitationRecord, OperatorCostFigure } from "@pflanzendex/core";
 import { useUndo } from "@/shared/feedback/undo-row/use-undo";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { useInvalidate } from "../../../shared/data";
+import { useInvalidate, useReload } from "../../../shared/data";
 import {
   clearOperatorCost,
   restoreInvitation,
@@ -60,6 +60,7 @@ function useCodeUndo(api: string, run: Run) {
   const codes = useUndo<InvitationRecord>();
   const announce = useAnnounce();
   const reload = useInvalidate(OPERATOR_KEY);
+  const settle = useReload(OPERATOR_KEY);
   return {
     codes,
     /** Withdraws an open code; it stays in its place with its undo (`index` is its place in the list). */
@@ -87,6 +88,9 @@ function useCodeUndo(api: string, run: Run) {
           return null;
         },
       );
+      // The hold ends once the list has the restored code: until then the row would show the withdrawn state and no button,
+      // and the focus of the undo would have no control to return to (issue 1629).
+      if (done) await settle();
       codes.release(record.id);
       if (!done) reload();
     },

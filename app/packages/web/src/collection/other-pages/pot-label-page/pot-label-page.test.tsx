@@ -114,7 +114,15 @@ const showWithHistory = (entries: string[]) =>
     </AnnouncerProvider>,
   );
 const where = () => screen.getByTestId("where").textContent;
-const systemBack = () => act(() => system.back());
+// Awaited, so React flushes what the Back renders inside the act scope; a sync act reported the work outside it (issue 1629).
+const systemBack = () =>
+  act(async () => {
+    system.back();
+    await Promise.resolve();
+  });
+// Leaves the typed field before a Back, as a tap elsewhere does: the blur runs the form's validation inside act, where
+// React expects the update it makes. The guard asks about the typed value, not about the focus.
+const leaveField = () => act(() => (document.activeElement as HTMLElement | null)?.blur());
 const MEASURE_ADDRESS = "/label/e1?form=measure&plant=e1";
 
 afterEach(() => {
@@ -222,6 +230,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     await userEvent.click(await screen.findByRole("button", { name: "Messen" }));
     // No wait between the input and Back: the form's own changed state arms the guard (issue 3064).
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    leaveField();
     await systemBack();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(where()).toBe(MEASURE_ADDRESS);

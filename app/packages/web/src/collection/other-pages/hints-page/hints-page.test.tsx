@@ -142,7 +142,16 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
   it("US-QS-18 · US-QS-15 on the page of Heute the hints are one scrolling list, with no pages and no position in the address (issue 2418)", async () => {
     // A page of Heute, a sheet, a dialog or a pane never pages: it scrolls (SG-LIST-01).
     setViewportWidth(768);
-    fakeServer(() => response(200, { hints: [noZone, noSpecies, noLocation, noZone] }));
+    // One hint per kind and specimen (core): the fourth row is a second plant without a zone, not a copy of "Aloe".
+    const noZoneElsewhere = {
+      ...noZone,
+      specimenId: "e4",
+      specimenName: "Kakteen",
+      locationId: "s2",
+      text: "„Kakteen“ steht am Standort „Fenster“, der noch keine Lichtzone hat.",
+      nextAction: "Weise dem Standort „Fenster“ eine Lichtzone zu.",
+    };
+    fakeServer(() => response(200, { hints: [noZone, noSpecies, noLocation, noZoneElsewhere] }));
     render(
       <MemoryRouter initialEntries={["/today/hints?lfrom=3"]}>
         <LayerScope.Provider value>
