@@ -28,6 +28,8 @@ const ui = texts(table);
 export function WishForm(props: {
   access: { api: string; token: () => Promise<string | undefined> };
   zones: readonly ZoneStock[];
+  /** The zone of the shortage: the form starts with it (Q-110). */
+  startZoneId?: string;
   running: boolean;
   message: string | null;
   error: ApiError | null;
@@ -35,7 +37,7 @@ export function WishForm(props: {
   onSend: (input: WishInput) => Promise<boolean>;
 }) {
   const formId = useId();
-  const [startZone] = useState(() => startZoneOf(props.zones));
+  const [startZone] = useState(() => startZoneOf(props.zones, props.startZoneId));
   // A saved wish empties the form and starts the pick again: the field groups mount anew for each saved wish.
   const [saved, setSaved] = useState(0);
   const start: WishFields = { ...EMPTY_FIELDS, targetZoneId: startZone };

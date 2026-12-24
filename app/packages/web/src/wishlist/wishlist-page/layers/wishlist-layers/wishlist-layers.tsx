@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router";
 import type { ZoneStock } from "@pflanzendex/core";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { ApiError } from "../../../../shared/data";
@@ -9,6 +10,8 @@ import table from "../../../wishlist.de.json";
 const t = texts(table);
 
 export const NEW_WISH_LAYER = "new-wish";
+/** While the restock row stands, the "+" names its zone with the layer (`?sheet=new-wish&wzone=<id>`, Q-110). */
+export const ZONE_PARAM = "wzone";
 
 type Token = () => Promise<string | undefined>;
 
@@ -20,11 +23,14 @@ function NewWishLayer(props: {
   onSend: (input: WishInput) => Promise<boolean>;
 }) {
   const { closeLayer } = useLayer(NEW_WISH_LAYER);
+  const [params] = useSearchParams();
+  const named = params.get(ZONE_PARAM);
   return (
     <LayerSheet id={NEW_WISH_LAYER} title={t("layers.newWish")}>
       <WishForm
         access={props.access}
         zones={props.zones}
+        {...(named ? { startZoneId: named } : {})}
         running={props.running}
         message={null}
         error={props.error}

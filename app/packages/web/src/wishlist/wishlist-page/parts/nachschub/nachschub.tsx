@@ -33,6 +33,10 @@ export function groupsOf(
   return groups.sort((a, b) => a.open - b.open);
 }
 
+/** The zone a new wish starts with while the row stands: the first one of its first line, the thinnest (Q-110). */
+export const restockZoneOf = (zones: readonly ReplenishZone[]): string | null =>
+  groupsOf(zones)[0]?.zones[0]?.zoneId ?? null;
+
 function lineOf(open: number, zones: readonly ReplenishZone[]): string {
   const where = zonesText(zones.map((z) => z.zoneNumber));
   if (open === 0) return t("nachschub.none", { zones: where });
@@ -64,8 +68,9 @@ function useKeptLines(zones: readonly ReplenishZone[]) {
  * One line per count ("Für Zone 4 ist nur 1 Wunsch da.") and "Entdecken" for the first warned zone that has an undecided
  * catalog species (`discoverZone`, US-ENT-07), which is not always the emptiest zone. "Entdecken" goes while the function
  * "discover" is switched off (US-ONB-09, P-12). A wish is added with the "+" of the top bar and never with a button here
- * (SG-LIST-02, finding J0-37). Without a shortage the row does not exist (P-09). It keeps its lines on the device for this
- * account, so its loading picture has as many lines the next time (issue 3139).
+ * (SG-LIST-02, finding J0-37); while the row stands, that form starts with the zone of its first line (`restockZoneOf`).
+ * Without a shortage the row does not exist (P-09). It keeps its lines on the device for this account, so its loading picture
+ * has as many lines the next time (issue 3139).
  */
 export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   const heading = useId();
