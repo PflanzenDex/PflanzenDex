@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { useRepeatKey, useWriteAction } from "@/shared/data";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { Button } from "@/shared/ui/button";
 import { FormBar } from "@/shared/ui/form-bar";
@@ -23,10 +24,10 @@ afterEach(() => {
 const setOnline = (online: boolean) =>
   Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
 
-// The note of a layer is one short line, no title and no body (owner decision, issue 1866).
-const SHORT = "Du bist offline. Änderungen warten.";
-// Issue 3223: a layer that holds a control which needs a connection says nothing about waiting.
+// The note of a layer is one short line, no title and no body (owner decision, issue 1866). Issue 3223: it says that
+// changes wait only where the layer holds a write that is kept and sent later.
 const STATE = "Du bist offline.";
+const WAITS = "Du bist offline. Änderungen warten.";
 const REASON = "Du bist offline. Das geht erst wieder mit Verbindung.";
 
 function renderLayer() {
@@ -71,7 +72,7 @@ describe("US-QS-32 · SG-STATE-05 · issue 1866 a layer open offline carries the
       const notes = within(dialog).getAllByRole("note");
       expect(notes).toHaveLength(1);
       const note = notes[0] as HTMLElement;
-      expect(note.textContent).toBe(SHORT);
+      expect(note.textContent).toBe(STATE);
       const body = dialog.querySelector("[data-layer-body]") as HTMLElement;
       const region = body.querySelector("[data-scroll-region]") as HTMLElement;
       // In the flow of the scrolling content, so it scrolls away with it and the browser keeps the visible rows in place
@@ -121,6 +122,20 @@ async function renderOpen(body: ReactNode) {
   return screen.findByRole("dialog", { name: "Licht" });
 }
 
+const token = async () => "token";
+
+/** A write that is kept offline and sent later (US-QS-10). */
+function Keeps() {
+  useWriteAction(token, () => undefined);
+  return <Button>Sichern</Button>;
+}
+
+/** A write that does not pass the outbox: offline it is refused. */
+function SendsDirectly() {
+  useRepeatKey();
+  return <Button>Wählen</Button>;
+}
+
 function ActionThatLeaves() {
   const [shown, setShown] = useState(true);
   return (
@@ -167,18 +182,40 @@ describe("US-QS-32 · SG-BTN-05 · issue 3223 what a layer says offline agrees w
   it("US-QS-32 · US-QS-10 · issue 3223 a layer whose changes are kept says that they wait and blocks nothing", async () => {
     setViewportWidth(360);
     setOnline(false);
-    const dialog = await renderOpen(<Button>Sichern</Button>);
-    expect(within(dialog).getByRole("note").textContent).toBe(SHORT);
+    const dialog = await renderOpen(<Keeps />);
+    expect(within(dialog).getByRole("note").textContent).toBe(WAITS);
     expect(within(dialog).getByRole("button", { name: "Sichern" }).ariaDisabled).toBeNull();
     expect(seen(dialog, REASON)).toHaveLength(0);
+  });
+
+  it.each([
+    ["without any write", <Button key="none">Weiter</Button>],
+    ["whose write is not kept", <SendsDirectly key="direct" />],
+    [
+      "with one kept write and one that is not",
+      <div key="both">
+        <Keeps />
+        <SendsDirectly />
+      </div>,
+    ],
+  ])("US-QS-32 · issue 3223 a layer %s does not say that changes wait", async (_name, body) => {
+    setViewportWidth(360);
+    setOnline(false);
+    const dialog = await renderOpen(body);
+    expect(within(dialog).getByRole("note").textContent).toBe(STATE);
   });
 
   it("US-QS-32 · issue 3223 the note follows the layer: the control that needs a connection leaves, the note says again that changes wait", async () => {
     setViewportWidth(360);
     setOnline(false);
-    const dialog = await renderOpen(<ActionThatLeaves />);
+    const dialog = await renderOpen(
+      <>
+        <Keeps />
+        <ActionThatLeaves />
+      </>,
+    );
     expect(within(dialog).getByRole("note").textContent).toBe(STATE);
     await userEvent.click(within(dialog).getByRole("button", { name: "Weiter" }));
-    expect(within(dialog).getByRole("note").textContent).toBe(SHORT);
+    expect(within(dialog).getByRole("note").textContent).toBe(WAITS);
   });
 });

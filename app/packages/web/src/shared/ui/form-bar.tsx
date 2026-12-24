@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { useOnline } from "@/shared/platform/browser/network";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
-import { offlineReason, useReportNetworkNeed } from "./button.network-gate";
+import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
+import { offlineReason } from "./button.network-gate";
 import { useFormBarHost, type BarSlots } from "./form-bar.host";
 import { useFormBarRegion, usePageBar } from "./form-bar.page";
 import {

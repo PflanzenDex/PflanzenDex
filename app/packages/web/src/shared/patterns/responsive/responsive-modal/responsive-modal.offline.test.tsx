@@ -21,8 +21,9 @@ afterEach(() => {
 const setOnline = (online: boolean) =>
   Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
 
-// The note of a sheet and a dialog is one short line, no title and no body (owner decision, issue 1866).
-const SHORT = "Du bist offline. Änderungen warten.";
+// The note of a sheet and a dialog is one short line, no title and no body (owner decision, issue 1866). Without a write
+// that is kept and sent later it says only that the device is offline (issue 3223).
+const SHORT = "Du bist offline.";
 
 function Modal(props: { offlineNote?: boolean }) {
   return (

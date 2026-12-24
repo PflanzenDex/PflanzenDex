@@ -3,6 +3,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useOnline } from "@/shared/platform/browser/network";
+import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
 import table from "./button.de.json";
 
 const t = texts(table);
@@ -36,41 +37,6 @@ export function NetworkReason(props: {
 
 /** The id of the reason line of the enclosing `NetworkSlot`, `null` outside one. */
 const SlotContext = React.createContext<string | null>(null);
-
-/**
- * What the controls of a layer tell its offline note (issue 3223): a `control` needs a connection and gives the reason where
- * it stands; the `bar` of a form gives it right under the title.
- */
-export type NetworkNeed = "control" | "bar";
-type Report = (need: NetworkNeed) => () => void;
-const ReportContext = React.createContext<Report | null>(null);
-const NeedsContext = React.createContext<Readonly<Record<NetworkNeed, number>>>({
-  control: 0,
-  bar: 0,
-});
-
-/** The scope of one layer: it counts what needs a connection among its controls, as long as they are in it. */
-export function NetworkScope(props: { children: React.ReactNode }) {
-  const [needs, setNeeds] = React.useState({ control: 0, bar: 0 });
-  const report = React.useCallback<Report>((need) => {
-    const count = (by: number) => setNeeds((now) => ({ ...now, [need]: now[need] + by }));
-    count(1);
-    return () => count(-1);
-  }, []);
-  return (
-    <ReportContext.Provider value={report}>
-      <NeedsContext.Provider value={needs}>{props.children}</NeedsContext.Provider>
-    </ReportContext.Provider>
-  );
-}
-
-/** Tells the enclosing layer, before the paint, that something in it needs a connection; outside a layer it tells nobody. */
-export function useReportNetworkNeed(need: NetworkNeed, needed: boolean): void {
-  const report = React.useContext(ReportContext);
-  React.useLayoutEffect(() => (needed ? report?.(need) : undefined), [report, need, needed]);
-}
-
-export const useNetworkNeeds = () => React.useContext(NeedsContext);
 
 /**
  * A group of controls that write at once (US-QS-30): the reason stands once below the group, never between its buttons,
@@ -120,7 +86,7 @@ export function useNetworkGate<E extends HTMLElement>(
   const ownId = React.useId();
   const offline = !online;
   const reasonId = slot ?? ownId;
-  useReportNetworkNeed("control", true);
+  useReportNetworkNeed("control");
   return {
     offline,
     inline: offline && slot === null,

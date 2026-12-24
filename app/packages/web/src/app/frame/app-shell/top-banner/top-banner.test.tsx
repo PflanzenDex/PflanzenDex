@@ -26,8 +26,8 @@ const TITLE = "Du bist offline";
 const BODY =
   "Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.";
 const SPOKEN = `${TITLE}. ${BODY}`;
-// The note in a sheet is one short line (owner decision, issue 1866).
-const SHORT = "Du bist offline. Änderungen warten.";
+// The note in a sheet is one short line (owner decision, issue 1866); this sheet holds no write that waits (issue 3223).
+const SHORT = "Du bist offline.";
 
 const heard = () => document.querySelector('.sr-only[aria-live="polite"]')?.textContent;
 

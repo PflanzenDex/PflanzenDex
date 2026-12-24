@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { LayerScope } from "@/shared/ui/layer-scope";
-import { NetworkScope } from "@/shared/ui/button.network-gate";
+import { NetworkScope } from "@/shared/platform/browser/network-need/network-need";
 import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/sheet";
 import { OfflineNote } from "@/shared/patterns/states/offline-note/offline-note";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
