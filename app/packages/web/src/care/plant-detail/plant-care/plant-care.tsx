@@ -14,6 +14,7 @@ import { RefusalAlert, StatusNote } from "../../shared/notices/notices";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { dateText, UNKNOWN } from "../../shared/text";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { CHECK_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { NO_OPEN_TREATMENT } from "@/shared/lib/format";
@@ -58,6 +59,7 @@ function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Spe
               items={rows}
               pageSize={1}
               label={ui("openLabel")}
+              listClassName={CHECK_GROUP}
               getKey={(row) => row.id}
               renderItem={(row) => (
                 <OpenRow

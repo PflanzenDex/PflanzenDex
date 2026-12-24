@@ -37,8 +37,17 @@ function hairlineOnRows(inset: readonly string[]): string {
 /** The hairline of object rows starts after the 56 px thumbnail (8 + 56 + 8 px), so the title lines up with it. */
 const OBJECT_HAIRLINE = hairlineOnRows(["left-[72px]", "right-2"]);
 
+/** The hairline of check rows starts at the text: 8 px inside the group, the 44 px check and 8 px (SG-SHAPE-07, SG-SHAPE-08). */
+const CHECK_HAIRLINE = hairlineOnRows(["left-[60px]", "right-4"]);
+
 /** The hairline of settings and task rows starts at the text's left edge, 16 px (SG-SHAPE-07). */
 const ROW_HAIRLINE = hairlineOnRows(["inset-x-4"]);
+
+/**
+ * One group of rows with a round check at the leading edge (open treatments, US-QS-18): one rounded group on the card colour,
+ * not a card per row (SG-SHAPE-03, SG-SHAPE-04). The row brings its own sides, 8 px before the check and 16 px after the text.
+ */
+export const CHECK_GROUP = `${ENTRY_LIST} ${ROWS_OF_GROUP} ${CHECK_HAIRLINE}`;
 
 /** One group of object rows (SG-LIST-03): a plant list with the card on its rows and a hairline between them. */
 export const OBJECT_GROUP = `${ENTRY_LIST} ${ROWS_OF_GROUP} ${OBJECT_HAIRLINE}`;
@@ -69,7 +78,7 @@ export const ROW =
  * which leaves the title the width it needs at 200 % text (US-QS-32). The row wraps: when the name keeps less than 96 px beside the
  * trailing element (a badge at 200 % text in a layer), the trailing element moves below the name (US-QS-15, QG-U8).
  */
-export const OBJECT_ROW = "flex-wrap gap-2 px-2 py-2.5";
+export const OBJECT_ROW = "flex-wrap gap-2 px-2 py-2";
 export const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 export const INTERACTIVE = `hover:bg-muted hover:text-foreground ${FOCUS}`;
