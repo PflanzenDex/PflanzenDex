@@ -15,6 +15,7 @@ import {
 } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../equipment.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -23,7 +24,7 @@ const LEVEL_OPTIONS: readonly SegmentedOption<SupplyLevel>[] = LEVELS.map((level
   value: level,
   label: SUPPLY_LABELS[level],
 }));
-const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
+const LABEL = "min-w-0 text-sm";
 
 export interface SupplyActions {
   busy: boolean;
@@ -40,20 +41,20 @@ function LinkForm(props: { item: EquipmentRow; actions: SupplyActions }) {
     actions.onLink(item, text.trim() || null);
   };
   return (
-    <FormRoot
-      onSubmit={submit}
-      aria-label={`Verknüpfung für ${item.name}`}
-      className="mt-2 flex flex-col gap-2"
-    >
-      <label className={LABEL}>
-        Text in der Behandlung (optional)
-        <Input value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      {/* One line at 14 px (SG-COPY-05, SG-TYPE-03; the sentence was 12 px); the rest sits behind Mehr erfahren. */}
-      <MoreHelp more={t("link.more")}>Dein Behandlungstext bleibt, wie er ist.</MoreHelp>
-      <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
-        Verknüpfung sichern
-      </Button>
+    <FormRoot onSubmit={submit} aria-label={t("link.form", { name: item.name })}>
+      <Stack>
+        <label className={LABEL}>
+          <Stack dense as="span">
+            {t("link.text")}
+            <Input value={text} onChange={(e) => setText(e.target.value)} />
+          </Stack>
+        </label>
+        {/* One line at 14 px (SG-COPY-05, SG-TYPE-03; the sentence was 12 px); the rest sits behind Mehr erfahren. */}
+        <MoreHelp more={t("link.more")}>{t("link.help")}</MoreHelp>
+        <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
+          {t("link.save")}
+        </Button>
+      </Stack>
     </FormRoot>
   );
 }
@@ -61,8 +62,10 @@ function LinkForm(props: { item: EquipmentRow; actions: SupplyActions }) {
 /**
  * The supply of a consumable (US-EQU-05): one tap sets it to available, low or empty. A consumable that is low or empty
  * is a need that "Was fehlt?" derives (US-EQU-07). A plant agent can be linked to the text of a treatment. A device has
- * no supply. A saved level shows under the control as "Vorrat: <Stufe> · Rückgängig" for the undo window (`ChangeLine`,
- * SG-FEED-03, US-QS-32): the live region says it once, and the undo writes the level from before through the same operation.
+ * no supply. After a saved level "Rückgängig" shows at the end of the row of "Vorrat" for the undo window (`ChangeLine`,
+ * SG-FEED-03, US-QS-32): the control shows the level, the live region says it once, and the undo writes the level from before
+ * through the same operation. Nothing is reserved below the control: the next block follows 12 px later, or the disclosure row
+ * of a plant agent directly (SG-SHAPE-07, SG-SHAPE-09).
  */
 export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
   const { item, actions } = props;
@@ -72,36 +75,38 @@ export function Supply(props: { item: EquipmentRow; actions: SupplyActions }) {
     const before = item.supply;
     if (before === null || level === before) return;
     if (!(await actions.onSupply(item, level))) return;
-    changes.hold(item.id, before, {
-      result: t("supply.result", { level: SUPPLY_LABELS[level] }),
-      said: t("supply.said", { name: item.name, level: SUPPLY_LABELS[level] }),
-    });
+    changes.hold(
+      item.id,
+      before,
+      t("supply.said", { name: item.name, level: SUPPLY_LABELS[level] }),
+    );
   };
   return (
-    <div className="mt-2 flex flex-col gap-2 text-sm">
-      <div className="flex flex-col gap-1">
-        <p className="font-semibold">{t("supply.label")}</p>
+    <div className="flex flex-col text-sm">
+      <ChangeLine
+        result={changes.resultOf(
+          item.id,
+          (before) => actions.onSupply(item, before),
+          t("supply.undone", { name: item.name }),
+        )}
+        subject={t("supply.undoSubject", { name: item.name })}
+        busy={actions.busy}
+        label={<p className="font-semibold">{t("supply.label")}</p>}
+      >
         <SegmentedControl
-          label={`Vorrat von ${item.name}`}
+          label={t("supply.group", { name: item.name })}
           options={LEVEL_OPTIONS}
           value={item.supply}
           disabled={actions.busy}
           onChange={(level) => void change(level)}
         />
-        <ChangeLine
-          result={changes.resultOf(
-            item.id,
-            (before) => actions.onSupply(item, before),
-            t("supply.undone", { name: item.name }),
-          )}
-          subject={t("supply.undoSubject", { name: item.name })}
-          busy={actions.busy}
-        />
-      </div>
+      </ChangeLine>
       {item.type === EQUIPMENT_TYPE_PLANT_AGENT ? (
         <details>
           <DisclosureSummary>
-            Verknüpfung mit Behandlungen{item.agentLink ? `: ${item.agentLink}` : " (keine)"}
+            {item.agentLink
+              ? t("link.summaryWith", { link: item.agentLink })
+              : t("link.summaryNone")}
           </DisclosureSummary>
           <LinkForm key={`${item.id}:${item.agentLink}`} item={item} actions={actions} />
         </details>

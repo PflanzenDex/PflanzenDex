@@ -5,14 +5,12 @@ import {
   DEFAULT_BAR_SLOTS,
   DISCOVER_ADDRESS,
   DISCOVER_VIEW_KEY,
-  DISPLAY_NAME,
   FRIENDS_ADDRESS,
   OPERATOR_ADDRESS,
   barSlot,
   barWords,
   barWordsStyle,
   bottomBar,
-  brandLink,
   isTabStart,
   stackedItem,
   stackedLabel,
@@ -20,7 +18,6 @@ import {
   startTitleOf,
   topBar,
 } from "@/shared/patterns/navigation/nav-item";
-import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PageSkeleton } from "@/shared/patterns/states/page-skeleton/page-skeleton";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -36,6 +33,7 @@ import { OperatorRouteBody } from "@/account";
 import { DiscoverBody } from "@/app/destinations/discover-area/discover-body/discover-body";
 import { discoverViewOf, useSuggestionsOn } from "@/app/destinations/discover-area/discover-mode";
 import { readStored } from "@/shared/platform/browser/storage";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /**
  * The skeleton body of the address, the body its route shows while it loads (issue 2230): "Heute" for the root and for
@@ -95,7 +93,7 @@ function StartBar() {
 
 /**
  * The page skeleton of the address while the shell's routes load (SG-STATE-02, issue 1876, issue 2230): the title in the top bar
- * below `md` (it claims the bar), from `md` in the content, then the body of the address. The shell shows it until the route's
+ * below `lg` (it claims the bar), from `lg` in the content, then the body of the address. The shell shows it until the route's
  * own skeleton is there, so the start is one picture.
  */
 export function StartPageSkeleton() {
@@ -103,16 +101,18 @@ export function StartPageSkeleton() {
   const narrow = !useIsLg();
   const title = startTitleOf(pathname, narrow);
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-      {title !== null ? <PageTitle title={title} large={isTabStart(pathname, narrow)} /> : null}
-      <StartBody pathname={pathname} search={search} />
+    <div className="mx-auto w-full min-w-0 max-w-180">
+      <Stack dense>
+        {title !== null ? <PageTitle title={title} large={isTabStart(pathname, narrow)} /> : null}
+        <StartBody pathname={pathname} search={search} />
+      </Stack>
     </div>
   );
 }
 
 /**
- * The frame of the signed-in app while it starts (SG-STATE-02, owner answer Q-27, issue 1876): the brand header below `md`,
- * the bottom bar below `lg` and the sidebar from `lg` (US-QS-32, no rail), with the page skeleton in the main column. It has
+ * The frame of the signed-in app while it starts (SG-STATE-02, owner answer Q-27, issue 1876): the top bar (no brand,
+ * SG-HEAD-02) and the bottom bar below `lg` and the sidebar from `lg` (US-QS-32, no rail), with the page skeleton in the main column. It has
  * the boxes of `AppShell` (the same classes for frame, header, main and bar), so nothing moves when the shell replaces it,
  * and it shows through the session check and while the code of the shell loads. It is drawn, not operable: the bars have
  * no links yet, so it holds no control and no landmark for them. The top bar carries the title of the address where the
@@ -123,8 +123,7 @@ export function StartFrame({ body }: { body?: ReactNode }) {
   const { pathname, search } = useLocation();
   const narrow = !useIsLg();
   const title = startTitleOf(pathname, narrow);
-  const md = useIsMd();
-  const inBar = title !== null && !md;
+  const inBar = title !== null && narrow;
   // The start page of a tab shows its large title in the content, and the bar holds its hidden place (US-QS-32, SG-HEAD-01);
   // the start can be taller than the window, so the bar's copy and its hairline follow the scroll here too.
   const large = isTabStart(pathname, narrow);
@@ -146,15 +145,18 @@ export function StartFrame({ body }: { body?: ReactNode }) {
               <TitleRow title={title} inBar large={large} gone={gone} />
             </div>
           ) : (
-            <span className={brandLink}>{DISPLAY_NAME}</span>
+            // No brand in the bar (SG-HEAD-02): the bar stays empty and holds the height of a title row.
+            <div aria-hidden="true" className="min-h-[44px] min-w-0 flex-1" />
           )}
         </div>
         <main className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[calc(5rem+env(safe-area-inset-bottom))] tall-window:lg:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10">
-          <div className="mx-auto flex w-full min-w-0 max-w-180 flex-col gap-2">
-            {title !== null && (!inBar || large) ? (
-              <TitleRow title={title} inBar={false} large={large} headingRef={heading} />
-            ) : null}
-            {body ?? <StartBody pathname={pathname} search={search} />}
+          <div className="mx-auto w-full min-w-0 max-w-180">
+            <Stack dense>
+              {title !== null && (!inBar || large) ? (
+                <TitleRow title={title} inBar={false} large={large} headingRef={heading} />
+              ) : null}
+              {body ?? <StartBody pathname={pathname} search={search} />}
+            </Stack>
           </div>
         </main>
       </div>

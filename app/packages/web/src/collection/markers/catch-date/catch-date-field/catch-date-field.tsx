@@ -17,6 +17,8 @@ import { DateField } from "@/shared/ui/input.date-field";
 import type { ApiError } from "../../../../shared/data";
 import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
 import { FormBar } from "@/shared/ui/form-bar";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useEdited, useRefusal } from "../../../specimens/model/refusal";
 import {
   catchDateSchema,
@@ -135,6 +137,7 @@ export function CatchDateForm(props: {
     resolver: zodResolver(catchDateSchema),
     defaultValues: { catchDate: open.caughtAt ?? today },
   });
+  useUnsavedInput(form.formState.isDirty);
   const alertText = useRefusal(error, form.setError, catchDateFields);
   useEdited(
     form,
@@ -151,21 +154,18 @@ export function CatchDateForm(props: {
       editsStored
     >
       <Form {...form}>
-        <FormRoot
-          id={FORM_ID}
-          onSubmit={submit}
-          aria-label={tx("form")}
-          className="flex max-w-xl flex-col gap-4"
-        >
-          <CorrectedDateField control={form.control} today={today} />
-          {alertText !== null && (
-            <ErrorNotice>
-              <p>{alertText}</p>
-            </ErrorNotice>
-          )}
-          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
-            {tx("submit")}
-          </FormBar>
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")} className="max-w-xl">
+          <Stack>
+            <CorrectedDateField control={form.control} today={today} />
+            {alertText !== null && (
+              <ErrorNotice>
+                <p>{alertText}</p>
+              </ErrorNotice>
+            )}
+            <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+              {tx("submit")}
+            </FormBar>
+          </Stack>
         </FormRoot>
       </Form>
     </PlantTask>

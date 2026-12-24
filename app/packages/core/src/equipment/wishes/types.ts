@@ -13,6 +13,11 @@ export interface EquipmentWishRow {
   readonly productId: string | null;
   readonly priceEur: number | null;
   readonly status: WishStatus;
+  /**
+   * The keeper's local purchase date `YYYY-MM-DD` (US-EQU-08), set by "Bought" when the client sent `on`; null while the
+   * wish is open, when it was discarded, or when it was bought without a date (nothing invented, P-08).
+   */
+  readonly boughtAt: string | null;
 }
 
 /** `nameKey` is derived from the name (`wishNameKey`): the name is unique among all wishes of the account (FR-WUN-06). */
@@ -35,8 +40,15 @@ export interface EquipmentWishStore {
   create(userId: string, values: EquipmentWishValues): Promise<EquipmentWishRow | "name_taken">;
   /** Equipment wishes of any status, open ones first by age, then bought and discarded by name. */
   list(userId: string): Promise<readonly EquipmentWishRow[]>;
-  /** An open wish becomes `bought`; one that is bought already is returned unchanged; `not_open`: discarded. */
-  buy(userId: string, wishId: string): Promise<EquipmentWishChange | "not_found" | "not_open">;
+  /**
+   * An open wish becomes `bought` and stores `on` (the keeper's date, or null when none was given); one that is bought
+   * already is returned unchanged, its date too; `not_open`: discarded.
+   */
+  buy(
+    userId: string,
+    wishId: string,
+    on: string | null,
+  ): Promise<EquipmentWishChange | "not_found" | "not_open">;
   /** An open wish becomes `discarded` (kept, P-10); `not_open`: it is bought and stays bought. */
   discard(userId: string, wishId: string): Promise<EquipmentWishChange | "not_found" | "not_open">;
 }

@@ -70,6 +70,12 @@ describe("US-QS-32 · SG-SYS-02 a cold start restores the tab and the page the k
     await reaches("/today", 0);
   });
 
+  it("US-QS-32 a stored page with a search restores the same page with an empty search", async () => {
+    rememberPlace("a1", "/discover?view=catalog&q=rosa", Date.now() - HOUR);
+    start();
+    await reaches("/discover?view=catalog", 1);
+  });
+
   it("US-QS-32 a place just under 8 h old is still restored", async () => {
     rememberPlace("a1", "/friends", Date.now() - RESTORE_WITHIN_MS + 5000);
     start();

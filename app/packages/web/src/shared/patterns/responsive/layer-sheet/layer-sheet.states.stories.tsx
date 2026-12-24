@@ -50,17 +50,38 @@ const reducedMotion: Decorator = (Story) => {
   return <Story />;
 };
 
-// 200 % text: title and actions do not fit within half height, so the sheet opens at full height and keeps one height.
+// 200 % text in a phone held sideways: title and actions do not fit within 3/4 of the window, so the sheet opens at full
+// height and keeps one height.
 export const LargeText: Story = {
   decorators: [largeText],
+  // A phone held sideways. A viewport of its own, because the test run ignores `isRotated`.
+  parameters: {
+    viewport: {
+      options: {
+        sideways: {
+          name: "Phone 640x360",
+          styles: { width: "640px", height: "360px" },
+          type: "mobile",
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "sideways", isRotated: false } },
   render: () => <Layer long />,
   play: async ({ canvasElement }) => {
     await openLayer(canvasElement);
     const sheet = sheetOf();
     if (sheet && hasLayout(sheet)) {
-      await waitForKind(sheet, "full");
-      await waitForHeight(sheet, visibleHeight(), "the sheet opens at full height");
-      if (sheet.querySelector('[data-sheet-handle][role="separator"]'))
+      // Only the Storybook applies the viewport above; the browser run of the conformance judges at 360 x 640 px, where
+      // title and actions fit within 3/4 and the sheet keeps two heights.
+      const fits = visibleHeight() > 400;
+      await waitForKind(sheet, fits ? "two" : "full");
+      await waitForHeight(
+        sheet,
+        fits ? Math.round(visibleHeight() * 0.75) : visibleHeight(),
+        "the sheet opens at the height that title and actions fit in",
+      );
+      if (!fits && sheet.querySelector('[data-sheet-handle][role="separator"]'))
         throw new Error("play: a sheet with one height has no control for the height");
     }
     await closeLayer();
@@ -133,7 +154,7 @@ const question = () =>
       d.textContent?.includes("Eingabe verwerfen?"),
   ) ?? null;
 
-// Unsaved input: Escape asks "Eingabe verwerfen?" at half height too, "Weiter bearbeiten" keeps the layer.
+// Unsaved input: Escape asks "Eingabe verwerfen?" below full height too, "Weiter bearbeiten" keeps the layer.
 export const UnsavedInputAsks: Story = {
   render: () => (
     <Layer>

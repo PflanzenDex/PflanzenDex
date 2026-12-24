@@ -1,6 +1,7 @@
 import type { WishChange, WishPurchase, WishRow, WishStatus, WishStore, WishValues } from "./types";
 import { wishNameKey } from "./repair/name-key";
-import { bare, type Stored } from "./candidates/stored-wish-test-helpers";
+import { bare, holdsOpenName, type Stored } from "./candidates/stored-wish-test-helpers";
+import { setZoneInMemory } from "./zone/set-zone-test-helpers";
 
 export { bare };
 
@@ -9,7 +10,7 @@ export class InMemoryWishes implements WishStore {
   readonly rows: Stored[] = [];
   writes = 0;
 
-  constructor(private readonly zones: Readonly<Record<string, readonly string[]>> = {}) {}
+  constructor(readonly zones: Readonly<Record<string, readonly string[]>> = {}) {}
 
   async create(
     userId: string,
@@ -18,15 +19,8 @@ export class InMemoryWishes implements WishStore {
     this.writes += 1;
     if (values.targetZoneId !== null && !this.zones[userId]?.includes(values.targetZoneId))
       return "zone_unknown";
-    if (
-      this.rows.some(
-        (r) =>
-          r.userId === userId &&
-          !r.keyless &&
-          (r.nameKey ?? wishNameKey(r.name)) === values.nameKey,
-      )
-    )
-      return "name_taken";
+    const open = (values.status ?? "wishlist") === "wishlist";
+    if (open && holdsOpenName(this.rows, userId, values.nameKey)) return "name_taken";
     const { nameKey, source, decidedAt, status, ...fields } = values;
     const row: WishRow = {
       ...fields,
@@ -117,15 +111,23 @@ export class InMemoryWishes implements WishStore {
     return this.rows.filter((r) => r.userId === userId && r.status === "discarded").map(bare);
   }
 
-  async reopen(userId: string, wishId: string): Promise<WishChange | "not_found" | "has_specimen"> {
+  async reopen(
+    userId: string,
+    wishId: string,
+  ): Promise<WishChange | "not_found" | "has_specimen" | "name_taken"> {
     const row = this.rows.find((r) => r.userId === userId && r.id === wishId);
     if (!row) return "not_found";
     if (row.specimenId !== null) return "has_specimen";
     if (row.status === "wishlist") return { wish: bare(row), changed: false };
+    const key = row.nameKey ?? wishNameKey(row.name);
+    if (holdsOpenName(this.rows, userId, key)) return "name_taken";
     this.writes += 1;
     row.status = "wishlist";
     return { wish: bare(row), changed: true };
   }
+
+  setZone = (userId: string, wishId: string, zoneId: string | null) =>
+    setZoneInMemory(this, userId, wishId, zoneId);
 
   readonly specimens: Record<string, readonly string[]> = {};
 

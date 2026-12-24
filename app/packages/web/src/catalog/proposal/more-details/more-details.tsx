@@ -1,21 +1,26 @@
 import type { Control } from "react-hook-form";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { AreaField, TextField } from "../field-controls/field-controls";
 import { LightStepFields } from "../required-fields/required-fields";
 import { FIELD_LABELS } from "../../shared/proposal-fields";
 import type { ProposalFields } from "../../shared/schemas";
+import table from "./more-details.de.json";
+
+const ui = texts(table);
 
 const TEXTS: [name: keyof ProposalFields, help?: string][] = [
   ["germanName"],
   ["englishName"],
   ["familyGerman"],
   ["familyLatin"],
-  ["locationHint", "z. B. „Fensterbank kühl“"],
-  ["wateringHint", "ein Satz"],
-  ["substrate", "ein Satz"],
-  ["pruning", "ein Satz"],
-  ["growthHacks", "ein Satz"],
-  ["source", "Woher stammen die Angaben? Für die Freigabe nötig."],
+  ["locationHint", ui("locationHint.hint")],
+  ["wateringHint", ui("oneSentence.hint")],
+  ["substrate", ui("oneSentence.hint")],
+  ["pruning", ui("oneSentence.hint")],
+  ["growthHacks", ui("oneSentence.hint")],
+  ["source", ui("source.hint")],
 ];
 
 /** Every optional field of step 2: the light demand and the details. A value or a refusal in one opens "Mehr Angaben". */
@@ -53,7 +58,7 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
         optional
         inputMode="numeric"
         placeholder="11-15"
-        help="Monat und Tag, z. B. 11-15."
+        help={ui("dormancyFrom.hint")}
       />
       <TextField
         control={control}
@@ -62,13 +67,13 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
         optional
         inputMode="numeric"
         placeholder="02-28"
-        help="Beide Angaben zusammen oder keine."
+        help={ui("dormancyUntil.hint")}
       />
       <AreaField
         control={control}
         name="synonyms"
         label={FIELD_LABELS.synonyms}
-        help="Eins pro Zeile."
+        help={ui("synonyms.hint")}
         optional
         wide
         rows={2}
@@ -92,11 +97,11 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
  */
 export function MoreDetails({ control }: { control: Control<ProposalFields> }) {
   return (
-    <FormMoreFields control={control} names={OPTIONAL} className="md:col-span-2">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormMoreFields control={control} names={OPTIONAL} className="@md:col-span-2">
+      <Columns kind="fields">
         <LightStepFields control={control} />
         <DetailFields control={control} />
-      </div>
+      </Columns>
     </FormMoreFields>
   );
 }

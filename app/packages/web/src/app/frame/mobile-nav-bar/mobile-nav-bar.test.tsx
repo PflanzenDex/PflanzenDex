@@ -132,6 +132,13 @@ describe("US-QS-32 the bottom bar: selection cue, icons, labels, lock mark (FX-1
     expect(slots.map((l) => l.textContent)).toEqual(items.map((i) => i.label));
   });
 
+  it("US-QS-32 a slot keeps no side room, so a label has the whole slot of a 320 px bar (SG-NAV-07, issue 3177)", () => {
+    renderBar("/p0", items);
+    for (const slot of bar().getAllByRole("link"))
+      // px-0 must be there: without it the px-0.5 of `stackedItem` comes back.
+      expect(classesOf(slot).filter((c) => /^(p|px|pl|pr|ps|pe)-/.test(c))).toEqual(["px-0"]);
+  });
+
   it("US-QS-32 the custom property of a bar is the character count of the longest word of all its labels, so one long word sizes every label (SG-NAV-07, issue 2245, issue 2806)", () => {
     expect(barWordsStyle(["Heute"])).toEqual({ "--bar-word": 5 });
     expect(barWordsStyle(["Heute", "Noch gesperrt"])).toEqual({ "--bar-word": 8 });
@@ -475,5 +482,40 @@ describe("US-QS-32 a tap on the selected destination (SG-NAV-03, owner answer Q0
     expect(isActivePath("/collections", "/collection")).toBe(false);
     expect(isActivePath("/", "/")).toBe(true);
     expect(isActivePath("/today", "/")).toBe(false);
+  });
+});
+
+describe("US-QS-32 a lock view keeps the destination it was opened from selected (issue 1949, Q-161, SG-NAV-06)", () => {
+  const current = () =>
+    bar()
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.textContent);
+
+  it.each([
+    ["/account/functions?sheet=fn-swapping", "Konto"],
+    ["/collection?view=plants", "Sammlung"],
+    ["/today/locked", "Heute"],
+    ["/friends", "Freunde"],
+  ])("US-QS-32 opened from %s, the lock view keeps %s selected", (lockOrigin, label) => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/unlock/swapping", state: { lockOrigin } }]}>
+        <MobileNavBar items={navItems({})} />
+      </MemoryRouter>,
+    );
+    expect(current()).toEqual([label]);
+  });
+
+  it.each([
+    ["a direct link", undefined],
+    ["a state with another origin", { lockOrigin: "https://example.org/collection" }],
+    ["a protocol-relative origin", { lockOrigin: "//example.org/collection" }],
+  ])("US-QS-32 with %s the lock view belongs to Heute", (_, state) => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/unlock/swapping", state }]}>
+        <MobileNavBar items={navItems({})} />
+      </MemoryRouter>,
+    );
+    expect(current()).toEqual(["Heute"]);
   });
 });

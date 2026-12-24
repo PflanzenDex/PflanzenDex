@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
 import { dateText, rangeText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { PLOT_REM, plotOf } from "./chart-plot";
-import { PlotArea, TimeAxis, ValueAxis } from "./growth-chart.parts";
+import { PlotArea, TimeAxis, ValueAxis, type PickReading } from "./growth-chart.parts";
 import table from "./growth-chart.de.json";
 
 const t = texts(table);
@@ -15,7 +16,14 @@ const t = texts(table);
  * with invented steps, no value between two readings. The labels are text of the page, not of the drawing, so they
  * follow the text size of the keeper (WCAG 1.4.4); the picture has one text alternative for all of it.
  */
-export function GrowthChart({ measurements }: { measurements: readonly MeasurementRow[] }) {
+export function GrowthChart({
+  measurements,
+  onPick,
+}: {
+  measurements: readonly MeasurementRow[];
+  /** Makes every point a button that opens its reading (US-WAC-08); without it the chart is one picture. */
+  onPick?: PickReading;
+}) {
   const plot = plotOf(measurements);
   if (!plot) return <p className="text-muted-foreground">{t("empty")}</p>;
   const { points, first, last, low, high } = plot;
@@ -32,24 +40,28 @@ export function GrowthChart({ measurements }: { measurements: readonly Measureme
     ...(etiolated ? [t("summary.etiolated", { count: etiolated })] : []),
   ].join(", ");
   return (
-    <figure className="m-0 flex max-w-xl flex-col gap-1">
-      <div role="img" aria-label={summary} className="@container flex flex-col gap-1">
-        <div
-          style={{ "--plot": `${PLOT_REM}rem` } as CSSProperties}
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground @max-[14rem]:flex @max-[14rem]:flex-wrap @max-[14rem]:items-baseline"
-        >
-          <ValueAxis high={high} />
-          <PlotArea plot={plot} />
-          <TimeAxis first={first} last={last} />
+    <div className="max-w-xl">
+      <TextPair as="figure">
+        <div role={onPick ? "group" : "img"} aria-label={summary} className="@container">
+          <TextPair>
+            <div
+              style={{ "--plot": `${PLOT_REM}rem` } as CSSProperties}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 text-xs leading-4 tabular-nums text-muted-foreground @max-[14rem]:flex @max-[14rem]:flex-wrap @max-[14rem]:items-baseline"
+            >
+              <ValueAxis high={high} />
+              <PlotArea plot={plot} onPick={onPick} />
+              <TimeAxis first={first} last={last} />
+            </div>
+            <p className="m-0 text-sm text-muted-foreground tabular-nums">
+              {t("range.label")}{" "}
+              <span data-range className="font-semibold whitespace-nowrap text-foreground">
+                {rangeText(low, high)}
+              </span>
+            </p>
+          </TextPair>
         </div>
-        <p className="m-0 text-sm text-muted-foreground tabular-nums">
-          {t("range.label")}{" "}
-          <span data-range className="font-semibold whitespace-nowrap text-foreground">
-            {rangeText(low, high)}
-          </span>
-        </p>
-      </div>
-      <figcaption className="text-sm text-muted-foreground">{t("legend")}</figcaption>
-    </figure>
+        <figcaption className="text-sm text-muted-foreground">{t("legend")}</figcaption>
+      </TextPair>
+    </div>
   );
 }

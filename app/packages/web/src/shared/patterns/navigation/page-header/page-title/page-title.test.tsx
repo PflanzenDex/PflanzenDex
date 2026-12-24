@@ -26,7 +26,7 @@ afterEach(cleanup);
 beforeEach(() => setViewportWidth(360));
 
 describe("US-QS-32 the title of a loading page (PageTitle, issue 2230)", () => {
-  it("US-QS-32 · the title takes the top bar below md, with the row and title classes of the page header", () => {
+  it("US-QS-32 · the title takes the top bar below lg, with the row and title classes of the page header", () => {
     const title = render(shell(<PageTitle title="Heute" />));
     const bar = title.container.querySelector("[data-app-bar-slot]");
     const h1 = bar?.querySelector("h1");
@@ -49,7 +49,17 @@ describe("US-QS-32 the title of a loading page (PageTitle, issue 2230)", () => {
     expect(container.querySelectorAll("h1")).toHaveLength(1);
   });
 
-  it("US-QS-32 · from md the title is the content's h1 and the bar holds nothing", () => {
+  it.each([768, 1023])(
+    "US-QS-32 · at %i px (md to below lg) the title takes the top bar, as on a phone",
+    (width) => {
+      setViewportWidth(width);
+      const { container } = render(shell(<PageTitle title="Betreiber" />));
+      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Betreiber");
+      expect(container.querySelectorAll("h1")).toHaveLength(1);
+    },
+  );
+
+  it("US-QS-32 · from lg the title is the content's h1 and the bar holds nothing", () => {
     setViewportWidth(1024);
     const { container } = render(shell(<PageTitle title="Heute" />));
     expect(container.querySelector("[data-app-bar-slot] h1")).toBeNull();

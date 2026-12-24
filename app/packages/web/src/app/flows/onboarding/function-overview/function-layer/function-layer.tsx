@@ -1,8 +1,9 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { UnlockEntry } from "../../../unlock/model/unlock-api";
@@ -16,6 +17,7 @@ import { useWriteAction } from "../../../../../shared/data";
 import { functionLayerId } from "../../../../../shared/patterns/navigation/navigation/navigation";
 import table from "../function-overview.de.json";
 import { FUNCTION_PURPOSES } from "./function-purposes";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 // The layer of one function of the overview (US-ONB-06, US-QS-15, US-ONB-09): its sentence, its way, its link and, for a
 // feature outside the core, the keeper's switch. The texts come from the overview's message table.
@@ -138,6 +140,7 @@ export function FunctionLayer(props: {
   onKeeper: (feature: string, enabled: boolean, name: string) => void;
 }) {
   const { entry, write } = props;
+  const { pathname, search } = useLocation();
   const name = functionName(entry.id);
   const state = overviewState(entry);
   const off = state === "ausgeschaltet" || state === "betreiberAus";
@@ -159,7 +162,7 @@ export function FunctionLayer(props: {
         ) : undefined
       }
     >
-      <div className="flex min-w-0 flex-col gap-3">
+      <Stack>
         <p className="m-0">{FUNCTION_PURPOSES[entry.id]}</p>
         <SwitchPart
           entry={entry}
@@ -172,11 +175,12 @@ export function FunctionLayer(props: {
           <p className="m-0 text-sm text-muted-foreground">{t("way", { ways: waysText(entry) })}</p>
         )}
         {!off && (
-          // The link is a button of the quiet "link" look (US-QS-32, F-0298): it names its function, and it keeps the
-          // 44 px hit area the underlined link had.
-          <Button asChild variant="link" size="sm" className="self-start">
+          // The one action of the layer is a plain button (SG-BTN-01, US-QS-32, F-0298): green text, no underline. It names its
+          // function (SG-COPY-02) and keeps the 44 px hit area; -ml-3 puts its text on the edge of the text above.
+          <Button asChild variant="plain" size="sm" className="-ml-3 self-start">
             <Link
               to={locked ? lockAddress(entry.id) : functionAddress(entry.id)}
+              state={locked ? lockPageState(pathname + search) : undefined}
               aria-label={locked ? t("link.lookAria", { name }) : t("link.openAria", { name })}
             >
               {locked ? t("link.look", { name }) : t("link.open", { name })}
@@ -184,7 +188,7 @@ export function FunctionLayer(props: {
           </Button>
         )}
         <WriteNotes {...write} />
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }

@@ -41,6 +41,7 @@ export const SECRET_COLUMNS: Record<string, readonly string[]> = {
 /** Columns that hold the name of a stored photo, as `<account id>/<name>` in the object store (US-WAC-06). */
 export const PHOTO_COLUMNS: readonly { table: string; column: string }[] = [
   { table: "measurement", column: "photo" },
+  { table: "measurement_deleted", column: "photo" },
   { table: "wish", column: "image_object" },
 ];
 

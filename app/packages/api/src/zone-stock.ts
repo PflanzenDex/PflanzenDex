@@ -13,6 +13,7 @@ import {
   ZonePostgres,
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
+import { discoverableZones } from "./discover";
 import { sharedFindMany, sharedReads } from "./kernel";
 
 /**
@@ -29,7 +30,8 @@ export function zoneStockFor(pool: Pool): ZoneStockSource {
     zones: sharedReads(new ZonePostgres(pool), "zone", ["list"]),
     profiles: sharedReads(new CareProfilePostgres(pool), "care-profile", ["list"]),
   };
-  const accounts = new ProfilePostgres(pool);
+  // The account row is read by the buffer and by the Discover zones of the same request: one read (NFR-12).
+  const accounts = sharedReads(new ProfilePostgres(pool), "profile", ["find"]);
   return {
     async stock(userId) {
       const { zones } = await zoneDistribution(deps, userId);
@@ -43,6 +45,10 @@ export function zoneStockFor(pool: Pool): ZoneStockSource {
     async uncounted(userId) {
       const lowest = cuttingLight(await deps.zones.list(userId));
       return lowest ? [{ zoneId: lowest.id, name: lowest.name }] : [];
+    },
+    /** The zones 2 to 4 with an undecided catalog species (US-WUN-02, US-ENT-07), read as the Discover candidates. */
+    async discoverable(userId) {
+      return discoverableZones(pool, userId, (await accounts.find(userId))?.timeZone);
     },
   };
 }

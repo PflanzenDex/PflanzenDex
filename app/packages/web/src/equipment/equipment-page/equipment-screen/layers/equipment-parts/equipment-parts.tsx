@@ -1,29 +1,20 @@
-import { zoneLabel } from "@pflanzendex/core";
-import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { kindFill } from "../../../../equipment-form/kind-fill";
 import type { EquipmentFill } from "../../../../equipment-form/equipment-form";
-import type { EquipmentData, EquipmentRow } from "../../../../equipment-api";
-import { LampLightView } from "../../../../lamp-light/lamp-light";
+import type { EquipmentData } from "../../../../equipment-api";
 import { CostsView } from "../../../../overviews/costs-view/costs-view";
 import { SensorsView } from "../../../../overviews/sensors-view/sensors-view";
 import { ZonesView } from "../../../../overviews/zones-view/zones-view";
 import type { useLampActions } from "../../../lamp-actions/lamp-actions";
-import { ItemRow } from "../../item-row/item-row";
+import { DeviceList } from "../device-list/device-list";
+import { ITEMS_LAYER } from "../../tiles/equipment-tiles/equipment-tiles";
 import type { useDelete } from "../../use-change/use-delete";
 import table from "../../../../equipment.de.json";
 
 const t = texts(table);
-
-/**
- * Rows per page of the list of what I own (starting value, assumption; the page size from the free height is issue 1029).
- * Five object rows of 76 px and the page bar fit the layer at 360 x 640 px (one-screen, US-QS-22, US-QS-32).
- */
-const ITEMS_PER_PAGE = 5;
 
 export type Lamps = ReturnType<typeof useLampActions>;
 export type Delete = ReturnType<typeof useDelete>;
@@ -45,25 +36,8 @@ function Nothing(props: { text: string; action: string; fill: Fill; type: Equipm
   );
 }
 
-/** The row of a deleted record: it keeps its place for the undo window, then the list closes up (SG-FEED-03, US-QS-32). */
-function DeletedRow(props: { item: EquipmentRow; result: string; onUndo: () => void }) {
-  return (
-    <div className="flex min-h-11 items-center px-4 py-3">
-      <UndoRow
-        result={props.result}
-        subject={t("item.deleteUndoSubject", { name: props.item.name })}
-        onUndo={props.onUndo}
-      />
-    </div>
-  );
-}
-
 export function Items(props: { data: EquipmentData; del: Delete; fill: Fill }) {
   const { data, del } = props;
-  // The row's meta line joins the zone with " · ", so the cutting light reads "Zone 1 (Stecklingslicht)" (US-QS-32).
-  const zoneNames = new Map(
-    data.zones.zones.map((z) => [z.zoneId, zoneLabel(z.name, { inLine: true })]),
-  );
   const rows = placeHeld(data.items, del.held, (item) => item.id);
   if (rows.length === 0)
     return (
@@ -74,21 +48,34 @@ export function Items(props: { data: EquipmentData; del: Delete; fill: Fill }) {
         type=""
       />
     );
+  return <DeviceList rows={rows} zones={data.zones.zones} del={del} label={t("items.label")} />;
+}
+
+/**
+ * The records without a price (US-EQU-09, P-09), as rows like the list of what I own. A row keeps the list in the history,
+ * so Back from the page of a device lands here again and the next price follows. Once the last one has its price the list
+ * says so in one line and offers to leave it (SG-STATE-01).
+ */
+export function UnpricedPart(props: { data: EquipmentData; del: Delete }) {
+  const { data, del } = props;
+  const { closeLayer } = useLayer(ITEMS_LAYER);
+  const rows = placeHeld(data.items, del.held, (item) => item.id).filter(
+    (item) => item.priceEur === null,
+  );
+  if (rows.length === 0)
+    return (
+      <EmptySection
+        text={t("unpriced.none")}
+        action={{ label: t("unpriced.done"), onClick: closeLayer }}
+      />
+    );
   return (
-    <ScrollEntries
-      items={rows}
-      pageSize={ITEMS_PER_PAGE}
-      label={t("items.label")}
-      listClassName={OBJECT_GROUP}
-      getKey={(item) => item.id}
-      renderItem={(item) => {
-        const held = del.held.find((h) => h.key === item.id);
-        return held ? (
-          <DeletedRow item={item} result={held.result} onUndo={() => del.undo(item.id)} />
-        ) : (
-          <ItemRow item={item} zone={zoneNames.get(item.lightZoneId ?? "")} />
-        );
-      }}
+    <DeviceList
+      rows={rows}
+      zones={data.zones.zones}
+      del={del}
+      label={t("unpriced.label")}
+      replace={false}
     />
   );
 }
@@ -120,8 +107,13 @@ export function LampsPart({
     data.light.lamps.length === 0;
   return (
     <>
-      <ZonesView view={data.zones} actions={lamps.actions} fill={fill} />
-      <LampLightView view={data.light} actions={lamps.light} />
+      <ZonesView
+        view={data.zones}
+        light={data.light}
+        actions={lamps.actions}
+        lightActions={lamps.light}
+        fill={fill}
+      />
       {none ? (
         <Nothing
           text={t("lamps.none.line")}

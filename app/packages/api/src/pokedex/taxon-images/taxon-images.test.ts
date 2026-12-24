@@ -10,7 +10,12 @@ import {
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { checkTaxonImages, taxonImageJobHandlers, taxonImagesEnabled } from "./taxon-images";
+import {
+  checkTaxonImages,
+  scheduleTaxonImageChecks,
+  taxonImageJobHandlers,
+  taxonImagesEnabled,
+} from "./taxon-images";
 
 // US-POK-03, FR-POK-07 (issue 2979): the picture backfill job against real PostgreSQL; the sources are a fake (no network).
 // It reads the approved catalog and writes `taxon_image`. The species of the test is unique per run; the shared test
@@ -141,6 +146,10 @@ describe("US-POK-03 the switch of the picture backfill", () => {
     expect(() => taxonImagesEnabled({ TAXON_IMAGES: "yes" })).toThrow(
       /TAXON_IMAGES must be "on" or "off"/,
     );
+  });
+
+  it("US-POK-03 with the switch off the daily check is not started: it returns at once, without a check or a timer", () => {
+    expect(scheduleTaxonImageChecks(pool, false)).toBeUndefined();
   });
 });
 

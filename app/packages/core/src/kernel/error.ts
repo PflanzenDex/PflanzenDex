@@ -4,6 +4,8 @@ import { WUN_ERROR_TEXTS } from "./error-texts/wun";
 import { IMPORT_ERROR_TEXTS, REVIEW_ERROR_TEXTS } from "./error-texts/catalog";
 import { ACCOUNT_ERROR_TEXTS } from "./error-texts/account";
 import { DEMO_ERROR_TEXTS } from "./error-texts/demo";
+import { CARE_ERROR_TEXTS } from "./error-texts/care";
+import { SWAP_ERROR_TEXTS } from "./error-texts/swap";
 export const ERROR_TEXTS = {
   "input.invalid": "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
   "idempotency.key_missing": "Der Wiederholungsschutz-Schlüssel fehlt.",
@@ -19,6 +21,7 @@ export const ERROR_TEXTS = {
   "species.duplicate":
     "Diese Art gibt es schon (gleicher Name oder Synonym). Wähle die vorhandene Art, statt eine zweite anzulegen.",
   "species.not_found": "Diese Art gibt es nicht.",
+  "species.invalid_query": "Diese Suche ist ungültig. Lade den Katalog neu.",
   "catalog.name_hybrid":
     "Hybridzeichen (× oder x) gehören nicht in den Katalog. Trage die Art ohne Hybridzeichen ein, zum Beispiel „Citrus limon“ statt „Citrus x limon“.",
   "catalog.name_addition":
@@ -47,11 +50,6 @@ export const ERROR_TEXTS = {
   "specimen.not_archived": "Diese Pflanze ist nicht archiviert.",
   "specimen.archived":
     "Diese Pflanze ist archiviert. Stelle sie zuerst wieder her, dann kannst du damit arbeiten.",
-  "measurement.not_found":
-    "Für diesen Tag gibt es noch keine Messung. Erfasse zuerst die Messung, dann kannst du das Foto dazu speichern; es wurde nichts gespeichert.",
-  "measurement.photo_not_found": "Zu dieser Messung gibt es kein Foto.",
-  "measurement.photo_exists":
-    "Zu dieser Messung gibt es schon ein Foto. Bestätige, dass es ersetzt werden soll; bis dahin bleibt das alte Foto unverändert.",
   "treatment.not_found": "Diese Behandlung gibt es nicht.",
   "treatment.not_reopenable": "Nur heute erledigte Behandlungen lassen sich wieder öffnen.",
   "friend.unknown_code":
@@ -94,21 +92,7 @@ export const ERROR_TEXTS = {
     "Für diese Pflanze gibt es schon ein offenes Angebot. Ziehe es zurück, bevor du ein neues erstellst.",
   "offer.treatment_open":
     "Für diese Pflanze läuft noch eine Behandlung. Bestätige ausdrücklich, dass du sie trotzdem anbieten willst.",
-  "swap.not_found": "Diese Anfrage gibt es nicht. Lade die Liste neu.",
-  "swap.not_allowed":
-    "Diese Antwort ist hier nicht möglich. Die Anfrage kann nur die andere Seite so beantworten.",
-  "swap.wrong_state":
-    "Die Anfrage ist schon beantwortet und kann so nicht mehr geändert werden. Lade die Liste neu.",
-  "swap.friendship_ended":
-    "Ihr seid nicht mehr befreundet. Die Anfrage wurde abgebrochen; es wurde nichts übergeben.",
-  "swap.own_offer": "Das ist dein eigenes Angebot. Du kannst es nicht selbst anfragen.",
-  "swap.already_requested":
-    "Du hast dieses Angebot schon angefragt. Warte auf die Antwort; es wurde nichts doppelt gesendet.",
-  "swap.counter_not_allowed":
-    "Zu einem Geschenk gibt es kein Gegenangebot. Frage ohne Gegenangebot an; es wurde nichts gesendet.",
-  "swap.counter_not_shared":
-    "Dein Gegenangebot muss für Freunde freigegeben sein. Gib die Pflanze frei oder wähle eine andere; es wurde nichts gesendet.",
-  "offer.not_found": "Dieses Angebot gibt es nicht. Lade die Liste neu.",
+  "offer.not_found": "Dieses Angebot gibt es nicht. Sieh in der Tauschbörse nach, was offen ist.",
   "offer.not_active":
     "Dieses Angebot ist schon übergeben und kann nicht mehr zurückgezogen werden. Es wurde nichts geändert.",
   "discover.not_suggested":
@@ -121,9 +105,11 @@ export const ERROR_TEXTS = {
     "Diese Art hast du nicht auf einer Entdecken-Karte entschieden. Es wurde nichts zurückgenommen; ändere sie in der Wunschliste.",
   ...ACCOUNT_ERROR_TEXTS,
   ...DEMO_ERROR_TEXTS,
+  ...CARE_ERROR_TEXTS,
   ...ONBOARDING_ERROR_TEXTS,
   ...WUN_ERROR_TEXTS,
   ...REVIEW_ERROR_TEXTS,
+  ...SWAP_ERROR_TEXTS,
   ...IMPORT_ERROR_TEXTS,
   "pokedex.not_caught":
     "Diese Art hast du noch nicht gefangen und kann deshalb nicht als gesehen vermerkt werden. Lade den Pokédex neu; es wurde nichts geändert.",

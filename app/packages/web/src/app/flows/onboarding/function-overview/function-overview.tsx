@@ -16,9 +16,12 @@ import { functionEmpty, functionName } from "../../unlock/model/unlock-texts";
 import { UNLOCKS_KEY, useUnlocks } from "../../unlock/model/unlocks/unlocks";
 import table from "./function-overview.de.json";
 import { FunctionLayer, overviewState, STATE_WORD } from "./function-layer/function-layer";
+import { purposeOf } from "./function-layer/function-purposes";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
 import { useKeptLines } from "./kept-data/kept-data";
 import { withOperatorOff } from "./operator-off";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
@@ -38,7 +41,7 @@ export const overviewEntries = (entries: readonly UnlockEntry[]): readonly Unloc
 /** A failed load stays visible with a retry (P-10). */
 function FailedOverview(props: { code: string | undefined; retry: () => void }) {
   return (
-    <div className="flex flex-col gap-3">
+    <Stack>
       <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
         {errorText(props.code)}
       </p>
@@ -47,7 +50,7 @@ function FailedOverview(props: { code: string | undefined; retry: () => void }) 
           {t("retry")}
         </Button>
       </div>
-    </div>
+    </Stack>
   );
 }
 
@@ -80,7 +83,7 @@ function useOverviewWrites(api: string, token: Token) {
 /**
  * The fixed overview "Was die App kann" (US-ONB-06, section "Funktionen" of "Konto"): every function with its state, one
  * sentence about its use and a link; the same list for style `few` and `many` and in the order of the navigation. Each row
- * names the function and its state and opens its layer; the list is in pages (US-QS-15). What the operator switched off is
+ * names the function, says in that sentence what it does (US-ONB-05) and its state, and opens its layer; the list is in pages (US-QS-15). What the operator switched off is
  * not listed, but "Freunde", whose tab stays in the bar (`withOperatorOff`). The keeper's switches sit in the layers (US-ONB-09): switching on or off is a write, and the lock
  * states are refreshed at once, so navigation and "Heute" follow. A failure stays visible with a retry (P-10); without
  * locked functions it says "Alles ist offen." and names the next step (P-09).
@@ -99,47 +102,51 @@ function Overview(props: { api: string; token: Token }) {
   const allOpen = entries.every((e) => e.state === "open");
   return (
     // No `min-h-0` here (US-QS-15, issue 2691): the box is as high as its sentence and the list's minimum, because the list is
-    // size-contained below. At 200 % text it does not shrink under the version line, the frame scrolls.
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
-      {allOpen && (
-        <p className="m-0">
-          {t("allOpen")}{" "}
-          <Link to={PATHS.today} className={LINK}>
-            {t("allOpen.next")}
-          </Link>
-        </p>
-      )}
-      <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="flex min-h-0 min-w-0 flex-col">
-          <ScrollEntries
-            items={entries}
-            pageSize={size}
-            label={t("list.label")}
-            getKey={(e) => e.id}
-            renderItem={(e) => (
-              <>
-                <LayerOpenRow
-                  id={functionLayerId(e.id)}
-                  title={functionName(e.id)}
-                  value={STATE_WORD[overviewState(e)]}
-                />
-                {kept.has(e.id) && (
-                  <p className="m-0 px-3 pb-2 text-sm text-muted-foreground">{kept.get(e.id)}</p>
-                )}
-              </>
-            )}
-          />
+    // size-contained below. At 200 % text it does not shrink under the version line, the frame scrolls. The grid around the
+    // column gives it the height of the box without `min-h-0`.
+    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
+      <Stack>
+        {allOpen && (
+          <p className="m-0">
+            {t("allOpen")}{" "}
+            <Link to={PATHS.today} className={LINK}>
+              {t("allOpen.next")}
+            </Link>
+          </p>
+        )}
+        <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="flex min-h-0 min-w-0 flex-col">
+            <ScrollEntries
+              items={entries}
+              pageSize={size}
+              label={t("list.label")}
+              getKey={(e) => e.id}
+              renderItem={(e) => (
+                <>
+                  <LayerOpenRow
+                    id={functionLayerId(e.id)}
+                    title={functionName(e.id)}
+                    body={purposeOf(e.id)}
+                    value={STATE_WORD[overviewState(e)]}
+                  />
+                  {kept.has(e.id) && (
+                    <p className="m-0 px-3 pb-2 text-sm text-muted-foreground">{kept.get(e.id)}</p>
+                  )}
+                </>
+              )}
+            />
+          </div>
+          {entries.map((e) => (
+            <FunctionLayer
+              key={e.id}
+              entry={e}
+              write={write}
+              onUnlock={(id) => void unlock(id)}
+              onKeeper={(feature, enabled, name) => void keeper(feature, enabled, name)}
+            />
+          ))}
         </div>
-        {entries.map((e) => (
-          <FunctionLayer
-            key={e.id}
-            entry={e}
-            write={write}
-            onUnlock={(id) => void unlock(id)}
-            onKeeper={(feature, enabled, name) => void keeper(feature, enabled, name)}
-          />
-        ))}
-      </div>
+      </Stack>
     </div>
   );
 }
@@ -150,11 +157,13 @@ const appVersion = () =>
 /** The overview and below it the version of the app, which no page footer shows any more (US-QS-17, P-08). */
 export default function FunctionOverview(props: { api: string; token: Token }) {
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <Overview {...props} />
-      <p className="m-0 text-sm text-muted-foreground">
-        {t("version", { version: appVersion() || t("unknown") })}
-      </p>
+    <div className="grid flex-1 grid-cols-[minmax(0,1fr)]">
+      <PageSections>
+        <Overview {...props} />
+        <p className="m-0 text-sm text-muted-foreground">
+          {t("version", { version: appVersion() || t("unknown") })}
+        </p>
+      </PageSections>
     </div>
   );
 }

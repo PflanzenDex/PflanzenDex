@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../views.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
 /** The three value lines of the frame; the sign-in theme shows the same three (app/config/dev/keycloak-theme, US-QS-14). */
-const VALUE_LINES = [
-  "Sammle deine Pflanzen wie Karten",
-  "Miss Wachstum gegen deine eigene Geschichte",
-  "Tausche Stecklinge mit Freunden",
-] as const;
+const VALUE_LINES = [t("frame.collect"), t("frame.measure"), t("frame.swap")] as const;
 
 /**
  * The shelf of pots as line art in the brand green (US-QS-14, owner decision 2026-10-30). Decorative, so it is hidden
@@ -70,16 +67,18 @@ export function AuthFrame(props: { children: ReactNode }) {
       <div
         role="region"
         aria-label={t("frame.region")}
-        className="flex flex-col items-center justify-start gap-2 bg-muted px-4 py-1.5 md:justify-center md:gap-8 md:p-12"
+        className="flex flex-col justify-start bg-muted px-4 py-1.5 md:justify-center md:p-12"
       >
-        <ShelfDrawing />
-        <ul className="list-none text-sm leading-[1.3] text-muted-foreground md:max-w-[440px] md:text-base md:leading-snug">
-          {VALUE_LINES.map((line, index) => (
-            <li key={line} className={index > 0 ? "mt-1 md:mt-3" : undefined}>
-              {line}
-            </li>
-          ))}
-        </ul>
+        <Stack align="center">
+          <ShelfDrawing />
+          <div className="text-sm leading-[1.3] text-muted-foreground md:max-w-[440px] md:text-base md:leading-snug">
+            <Stack as="ul" dense>
+              {VALUE_LINES.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </Stack>
+          </div>
+        </Stack>
       </div>
       <main className="flex min-w-0 flex-col items-center px-4 pt-3 pb-4 md:justify-center md:p-12">
         <div className="flex w-full max-w-[26rem] min-w-0 flex-col">{props.children}</div>

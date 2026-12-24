@@ -2,7 +2,7 @@ import { ok } from "../../../kernel";
 import type { Result, SourceClient } from "../../../kernel";
 import { enrichText, genusSpeciesCount, natureRarity } from "../enrich";
 import { resolveLineages } from "../resolve";
-import type { GenusCount, Taxon, TaxonFailure } from "../types";
+import type { GenusCount, SynonymMap, Taxon, TaxonFailure } from "../types";
 
 export interface BuiltTree {
   readonly taxa: readonly Taxon[];
@@ -14,16 +14,31 @@ export const normalizeNames = (names: readonly string[]): string[] =>
   [...new Set(names.map((n) => n.trim().replace(/\s+/g, " ")).filter((n) => n !== ""))].sort();
 
 /**
+ * The synonyms each catalog name is looked up under (US-POK-03): normalized like the names, sorted, without the name
+ * itself. A name without synonyms gets an empty list.
+ */
+export function synonymLists(names: readonly string[], synonyms: SynonymMap): SynonymMap {
+  return new Map(
+    names.map((name): [string, string[]] => [
+      name,
+      normalizeNames(synonyms.get(name) ?? []).filter((s) => s !== name),
+    ]),
+  );
+}
+
+/**
  * Builds the tree from the catalog names: lineage (OpenTree), then Wikipedia/Wikidata text, the rarity in nature (GBIF,
  * US-POK-13) and the GBIF species count of each genus (once per genus). Unresolvable names land in `failures` with a
- * reason. A source failure returns the error and builds nothing, so the caller keeps the previous good tree
- * (US-POK-03).
+ * reason. A name OpenTree does not know is looked up under its `synonyms` (US-POK-03). A source failure returns the
+ * error and builds nothing, so the caller keeps the previous good tree (US-POK-03).
  */
 export async function buildTaxonomy(
   sources: SourceClient,
   names: readonly string[],
+  synonyms: SynonymMap = new Map(),
 ): Promise<Result<BuiltTree>> {
-  const resolution = await resolveLineages(sources, normalizeNames(names));
+  const catalog = normalizeNames(names);
+  const resolution = await resolveLineages(sources, catalog, synonymLists(catalog, synonyms));
   if (!resolution.ok) return resolution;
   const counts = new Map<string, GenusCount | null>();
   const taxa: Taxon[] = [];

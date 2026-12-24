@@ -15,6 +15,7 @@ import { NewlyCaught } from "../caught/newly-caught/newly-caught";
 import { Unidentified } from "./unidentified/unidentified";
 import table from "./pokedex-page.de.json";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 const plural = plurals(table);
@@ -62,32 +63,31 @@ export function PokedexPage(props: {
         {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
       >
         {(ownership: Ownership) => (
-          <section
-            aria-labelledby="pokedex-title"
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
-          >
-            <ReportCaption host={host} caught={ownership.caught.length} />
-            {host ? (
-              <h2 id="pokedex-title" className="sr-only">
-                {ui("sectionHeading")}
-              </h2>
-            ) : (
-              <PageHeader headingId="pokedex-title" title={ui("heading")} />
-            )}
-            <NewlyCaught api={api} token={token} caught={ownership.caught} />
-            <ProgressLine
-              api={api}
-              token={token}
-              caught={ownership.caught}
-              uncounted={ownership.unidentified.length}
-            />
-            <Browse
-              caught={ownership.caught}
-              level={host ? 3 : 2}
-              plants={{ api, token }}
-              {...(onOpenSpecies ? { onOpenSpecies } : {})}
-            />
-            <Layers api={api} token={token} ownership={ownership} />
+          <section aria-labelledby="pokedex-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <Stack dense fill>
+              <ReportCaption host={host} caught={ownership.caught.length} />
+              {host ? (
+                <h2 id="pokedex-title" className="sr-only">
+                  {ui("sectionHeading")}
+                </h2>
+              ) : (
+                <PageHeader headingId="pokedex-title" title={ui("heading")} />
+              )}
+              <NewlyCaught api={api} token={token} caught={ownership.caught} />
+              <ProgressLine
+                api={api}
+                token={token}
+                caught={ownership.caught}
+                uncounted={ownership.unidentified.length}
+              />
+              <Browse
+                caught={ownership.caught}
+                level={host ? 3 : 2}
+                plants={{ api, token }}
+                {...(onOpenSpecies ? { onOpenSpecies } : {})}
+              />
+              <Layers api={api} token={token} ownership={ownership} />
+            </Stack>
           </section>
         )}
       </LoadFrame>
@@ -120,7 +120,7 @@ function ProgressSheet({ api, token, ownership }: LayerProps) {
   );
   return (
     <LayerSheet id={PROGRESS_LAYER} title={ui("progressTitle")}>
-      <div className="flex flex-col gap-3">
+      <Stack>
         <LoadFrame
           queryKey={TREE_KEY}
           token={token}
@@ -143,16 +143,16 @@ function ProgressSheet({ api, token, ownership }: LayerProps) {
           )}
         </LoadFrame>
         {tree.status === "error" ? entries : null}
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }
 
-/** The sheet "Meilensteine" (US-QS-32): its skeleton shows at once and has the height of the loaded sheet (half height). */
+/** The sheet "Meilensteine" (US-QS-15, US-QS-32): it opens at full height, so the loaded list neither moves it nor ends inside a row. */
 function MilestonesSheet({ api, token, ownership }: LayerProps) {
   const load = useCallback((t: string) => loadTree(api, t), [api]);
   return (
-    <LayerSheet id={MILESTONES_LAYER} title={ui("milestonesTitle")} halfHeight>
+    <LayerSheet id={MILESTONES_LAYER} title={ui("milestonesTitle")} fullHeight>
       <LoadFrame
         queryKey={TREE_KEY}
         token={token}

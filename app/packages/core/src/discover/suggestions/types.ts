@@ -48,9 +48,13 @@ export interface Suggestion {
   readonly exploration: boolean;
 }
 
-/** Why there is nothing to suggest, and what to do next (P-09). */
+/**
+ * Why there is nothing to suggest, and what to do next (P-09). The two `zone_` reasons belong to a deck filtered to one
+ * light zone (US-ENT-07): the catalog has no species of the zone, or the account decided all of them.
+ */
 export interface NoSuggestions {
-  readonly reason: "catalog_empty" | "all_decided" | "deck_exhausted";
+  readonly reason:
+    "catalog_empty" | "all_decided" | "deck_exhausted" | "zone_catalog_empty" | "zone_all_decided";
   readonly text: string;
   readonly nextAction: string;
 }

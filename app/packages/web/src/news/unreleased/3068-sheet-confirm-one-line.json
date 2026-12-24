@@ -1,0 +1,6 @@
+{
+  "title": "Bestätigen-Knopf auf einer Zeile",
+  "line": "Der Bestätigen-Knopf einer Karte bleibt auf schmalen Handys einzeilig, und der Titel rutscht nicht mehr darunter.",
+  "area": "Überall",
+  "kind": "fix"
+}

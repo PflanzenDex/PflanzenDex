@@ -40,10 +40,10 @@ Decisions (assumption, decided by the PO): limits are starting values (name 80, 
 
 Acceptance criteria:
 
-- A lamp device belongs to exactly one light zone (selection, no text).
+- A lamp device belongs to exactly one light zone (selection, no text). Its row names this one zone and nothing else: there is no list of "other zones" a lamp lights (owner decision 2026-12-19, issue 1939).
 - The zone view shows per zone the assigned devices and their state (`active`, `defective`, `retired`).
-- Given a changed state of a device, when it is saved, then its row says the new state ("Zustand: Defekt") with "Rückgängig" for 8 s, which writes the previous state back, and the live region says it once (US-QS-32, SG-FEED-03, P-10).
-- Warning if a zone 2–4 has specimens but **no active lamp device** (P-10).
+- Given a changed state of a device, when it is saved, then its control shows the new state and "Rückgängig" stands for 8 s at the end of the row of "Zustand", which writes the previous state back, and the live region says it once (US-QS-32, SG-FEED-03, P-10; owner decision 2026-12-22, issue 3119).
+- Warning if a zone 2–4 has specimens but **no active lamp device** (P-10). A daylight zone (US-LIC-06) gets no warning: it needs no lamp.
 - Hint (no error) if an active lamp device serves no occupied zone (unused capacity).
 - The distribution of the specimens (US-LIC-02) stays unchanged; equipment extends it with the device list.
 
@@ -55,6 +55,7 @@ Acceptance criteria:
 
 - Measurement log per lamp device: `{Date, Lux, Distance_cm, Method}`; one entry makes it "measured".
 - The display separates **manufacturer value** and **measured** (last measurement with date); without a measurement "not measured".
+- The opened lamp shows the manufacturer value, the measurement and the ceiling of its zone first, above "Zustand" and "Lichtzone"; the history, the form to measure and the manufacturer's data follow below the fields. A lamp that the light view does not know shows its values as "unbekannt" (P-08), so their rows have their place from the first paint (SG-FEED-05; owner decision 2026-12-22, issue 3119).
 - If the last measurement deviates from the zone ceiling by more than a configurable share (default open, **to be set by the keeper**), "Check zone" appears.
 - Fulfills FR-LIC-06.
 
@@ -78,7 +79,7 @@ Acceptance criteria:
 - `low`/`empty` creates an entry in "Rebuy" (US-EQU-07).
 - A plant agent can be linked to `Treatment.Agent`; without a link the free text stays unchanged.
 - The species' `Substrate` stays free text; optional link to a consumable.
-- Given a changed supply, when it is saved, then the line under its control says the new level ("Vorrat: Wird knapp") with "Rückgängig" for 8 s, which writes the previous level back, and the live region says it once (US-QS-32, SG-FEED-03, P-10).
+- Given a changed supply, when it is saved, then the control shows the new level and "Rückgängig" stands for 8 s at the end of the row of "Vorrat", which writes the previous level back, and the live region says it once (US-QS-32, SG-FEED-03, P-10; owner decision 2026-12-22, issue 3119).
 
 Decisions (assumption, decided by the PO): the consumable types are `Substrate`, `Fertilizer` and `Plant agent`; `Other` stays a device with a state, because a generic record cannot be both. A new consumable starts `available`; a consumable recorded before has no value and reads `available`; a device has no supply. The supply changes by tap and may jump to any level. `Agent_Link` is a text of up to 80 characters that the keeper links to a plant agent; it is matched against `Treatment.Agent` case-insensitively and never changes the free text of a treatment. The entry in "Rebuy" is derived by US-EQU-07, not stored. The link from the species' `Substrate` to a consumable is open: a species is shared, equipment is private to the account (P-05), so the link needs its own decision.
 
@@ -100,12 +101,16 @@ Acceptance criteria:
 
 - Block "Missing / Rebuy": derived items, each with reason and source:
   1. Consumable `low`/`empty`.
-  2. Zone without an active lamp device.
-  3. Wish with a target zone without an active lamp device.
+  2. Zone without an active lamp device (not a daylight zone, US-LIC-06).
+  3. Wish with a target zone without an active lamp device (not a daylight zone, US-LIC-06).
   4. Device `defective`/`retired` without replacement.
 - Every item says what to do (P-09), without invented urgency. Purely computed (NFR-04).
+- Given the needs, when the sheet "Bedarf" opens, then each item is one flat row: the step as its title ("Aroid-Mix nachkaufen", "Lampe für Zone 3 erfassen", "Stecklingslampe 15 W ersetzen"), one meta line with the cause ("wird knapp", "14 Pflanzen und 6 Wünsche ohne aktive Lampe", "defekt"), a chevron, and the whole row is the target: it opens the device (consumable, defective device) or the form "Neues Gerät" with the type Lampe and the zone preset (zone). The row shows no source line and the sheet no second heading (US-QS-32, F-0153).
+- Given a zone, when its plants and its wishes both lack an active lamp, then they make one row, not two. A zone with no lamp and no plant or wish is no item.
+- Given a light zone that the keeper marked as daylight (US-LIC-06, owner answer Q-103), when the needs are derived, then the zone raises no item: not for its plants and not for the wishes that aim at it, with or without a lamp, and a lamp of the zone stays listed. Given the keeper turns the mark off again, then the zone is a normal zone and the item appears again when it has no active lamp. A daylight zone does not change the other items: a consumable that is low and a device that is defective without replacement (a lamp of a daylight zone included) still arise.
+- Given no recommendation exists, when the sheet opens, then it shows no section "Empfehlungen zu deinem Bedarf" (F-0154).
 
-Decisions (assumption, decided by the PO): the zone rule counts only zones 2 to 4 with specimens, as in US-EQU-02. A wish counts when its target zone has no active lamp, whether or not the zone holds specimens; wishes of one zone are one item. A defective or retired device has a replacement when another active device of the same type exists; for a lamp the replacement must serve the same zone. Items are listed by kind in the order above and carry no priority, urgency or price (P-08). The block also appears when nothing is missing and then says so. Showing the items in "Today" is open.
+Decisions (assumption, decided by the PO): the zone rule counts only zones 2 to 4 with specimens, as in US-EQU-02, and no daylight zone (owner answer Q-103, 2026-11-13; made concrete on 2026-12-19, issue 3003). A wish counts when its target zone has no active lamp, whether or not the zone holds specimens; the plants and the wishes of one zone are one item, whose cause counts both (owner decision 2026-12-19, issue 1940). The source stays in the data (reason, source and next action for the AI client and for recommendations) and is not shown in the row. A defective or retired device has a replacement when another active device of the same type exists; for a lamp the replacement must serve the same zone. Items are listed by kind in the order above and carry no priority, urgency or price (P-08). The block also appears when nothing is missing and then says so. Showing the items in "Today" is open.
 
 ### US-EQU-08 · Take over a purchase · 🟨 new
 
@@ -114,6 +119,7 @@ Acceptance criteria:
 - The wishlist knows wishes of type equipment; "Gekauft" opens US-EQU-01 with prefilled fields (name, product id, type, price) and writes nothing. The wish moves to "Gekauft" only when the device is saved; "Abbrechen" or closing the form leaves the wish open as it was (P-10).
 - Given the device was saved but marking the wish fails, then the device stays saved, the wish stays open, and the refusal shows in place with the text of its code; the live region says that the device is saved (P-10). Given both writes worked, then the live region says it once: the device is saved and the wish is marked bought.
 - Price and purchase date go, if set, into the cost view (US-EQU-09); if they are missing, nothing is invented.
+- Given "Gekauft" is written for an open equipment wish, then the wish stores the purchase date (`bought_at`), the local calendar date of the keeper that the client sends as `on` (NFR-08), and the row under "Gekauft" shows "gekauft <Datum>" in its meta line. Given a wish that was bought before this date was stored, or bought without `on`, then `bought_at` stays empty and the row shows no date (P-08). A repeated call does not change the stored date.
 - Plant and equipment wishes are counted separately; the buffer check (US-WUN-02) counts only plants.
 - Given the page "Geräte-Wünsche", then a segmented control "Offen | Gekauft | Verworfen" with the count of each shows one group as a list that scrolls with the page (US-QS-15), and "Geräte-Wunsch erfassen" opens the form as a sheet; saving or "Abbrechen" returns to the wishes. Target for the page and the sheet; today "Geräte-Wünsche" is a layer that fits one screen, its list scrolls inside the layer, and the form is a layer of its own.
 
@@ -127,7 +133,7 @@ Acceptance criteria:
 - The display states for how many devices the price is missing ("sum over 7 of 11 devices").
 - No estimate of electricity or replacement costs without input.
 
-Decisions (assumption, decided by the PO): "devices" means every equipment record, consumables included, because each has an optional price (DM-EQU-01). The sum is derived on every view from the keeper's own records (`equipmentCosts`), nothing is stored, and it uses only the `Price` and never a purchase date, so no time range or depreciation is implied. Per type and in total the view shows the sum, how many records have a price and how many exist; where no record of a type has a price the sum reads "unbekannt", never 0, while a price of 0 counts as a price. Sums are added in whole cents (at most two decimals). A line says what is not included: electricity and replacement costs. The price of a wish (US-EQU-08) enters only once the equipment is recorded. Friends never see prices (US-EQU-12).
+Decisions (assumption, decided by the PO): "devices" means every equipment record, consumables included, because each has an optional price (DM-EQU-01). The sum is derived on every view from the keeper's own records (`equipmentCosts`), nothing is stored, and it uses only the `Price` and never a purchase date, so no time range or depreciation is implied. Per type and in total the view shows the sum; where no record of a type has a price the sum reads "unbekannt", never 0, while a price of 0 counts as a price. The view names only what is missing (owner answer Q-101, issue 1937): a type with a gap has the line "1 von 3 ohne Preis", a complete type has no line. While a price is missing, the view shows one row "2 Geräte ohne Preis" ("1 Gerät ohne Preis" for one record). The row opens the list of exactly those records, in the form of the list "Geräte". Each record opens its device page, where "Bearbeiten" records the price (US-EQU-01), and Back returns to the list. When the last price is recorded, the list says so in one line and offers to close (P-09). The row "Kosten" of the equipment shows the sum with the second line "2 ohne Preis"; it shows the sum alone when every price is known, and "unbekannt" alone when no price is known (P-08). Sums are added in whole cents (at most two decimals). A line says what is not included: electricity and replacement costs. The price of a wish (US-EQU-08) enters only once the equipment is recorded. Friends never see prices (US-EQU-12).
 
 ### US-EQU-10 · See matching recommendations · 🟨 new
 

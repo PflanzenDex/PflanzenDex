@@ -26,7 +26,7 @@ export function Photo({
   /** The plant's card, or an archived plant's entry: only what the photo needs. */
   card: Pick<SpecimenCard, "id" | "name" | "photo">;
   access: PhotoAccess;
-  /** A thumbnail beside the facts instead of the full-width picture, so the overview fits one screen (US-QS-23). */
+  /** A small 4:3 box beside the facts instead of the full-width picture, so the overview fits one screen (US-QS-23, SG-PHOTO-01). */
   compact?: boolean;
 }) {
   const state = useStoredPhoto(access, card.photo?.url);
@@ -39,7 +39,7 @@ export function Photo({
       <div
         className={cn(
           "grid place-items-center rounded-lg border border-dashed border-border text-center text-muted-foreground",
-          compact ? "size-20 shrink-0 p-1 text-sm" : "min-h-[72px]",
+          compact ? "aspect-[4/3] w-20 shrink-0 p-1 text-sm" : "min-h-[72px]",
         )}
       >
         <span>{t("none")}</span>
@@ -63,7 +63,8 @@ export function Photo({
         onClick={viewer.show}
         className={cn(
           "block overflow-hidden rounded-lg bg-background p-0",
-          compact ? "size-20 shrink-0" : "aspect-[4/3] w-full",
+          "aspect-[4/3]",
+          compact ? "w-20 shrink-0" : "w-full",
         )}
       >
         <img className="block size-full object-cover" src={state} alt={alt} />

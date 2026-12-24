@@ -1,8 +1,10 @@
 import { useId } from "react";
-import { ExternalLink } from "lucide-react";
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
+import { OutsideLinkText } from "@/shared/patterns/elements/outside-link-text/outside-link-text";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
@@ -53,20 +55,6 @@ function wikipedia(c: Card): Source | null {
   };
 }
 
-/** The name of a source and the external-link icon; the last word and the icon form one run, so the icon never stands alone on a line. */
-function NameWithIcon({ name }: { name: string }) {
-  const cut = name.lastIndexOf(" ");
-  return (
-    <span>
-      {name.slice(0, cut + 1)}
-      <span className="whitespace-nowrap">
-        {name.slice(cut + 1)}
-        <ExternalLink aria-hidden="true" className="ml-1 inline size-5 align-text-bottom" />
-      </span>
-    </span>
-  );
-}
-
 /**
  * The link to a source site (US-POK-03, SG-PHOTO-04): it opens the site in a new tab, with the lucide external-link icon after
  * its last word. The caller sets the size of the target. The picture credit (`PictureSource`) uses it too, so the links of
@@ -75,7 +63,7 @@ function NameWithIcon({ name }: { name: string }) {
 export function SourceLink(props: { href: string; name: string; className: string }) {
   return (
     <a href={props.href} target="_blank" rel="noopener noreferrer" className={props.className}>
-      <NameWithIcon name={props.name} />
+      <OutsideLinkText text={props.name} />
     </a>
   );
 }
@@ -94,30 +82,33 @@ export function SourcesRow({ card }: { card: Card }) {
   );
   if (sources.length === 0) return null;
   return (
-    <div
-      role="group"
-      aria-labelledby={titleId}
-      className="grid min-w-0 gap-1 text-sm text-muted-foreground"
-    >
-      <h3 id={titleId} className="m-0 text-base font-semibold text-foreground">
-        {t("sources.title")}
-      </h3>
-      <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-3">
-        {sources.map((s) => (
-          <span key={s.key} className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
-            {s.url === null ? (
-              <span className="inline-flex min-h-11 items-center">{s.name}</span>
-            ) : (
-              <SourceLink
-                href={s.url}
-                name={s.name}
-                className="inline-flex min-h-11 min-w-11 items-center underline"
-              />
-            )}
-            {s.note !== null && <span>{s.note}</span>}
-          </span>
-        ))}
-      </div>
+    <div role="group" aria-labelledby={titleId} className="min-w-0 text-sm text-muted-foreground">
+      <TextPair>
+        <h3 id={titleId} className="m-0 text-base font-semibold text-foreground">
+          {t("sources.title")}
+        </h3>
+        <div className="flex min-h-11 min-w-0 items-center">
+          <MetaLine>
+            {sources.map((s) => (
+              <MetaLine key={s.key} as="span">
+                {s.url === null ? (
+                  <span className="inline-flex min-h-11 items-center">{s.name}</span>
+                ) : (
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 min-w-11 items-center underline"
+                  >
+                    <OutsideLinkText text={s.name} />
+                  </a>
+                )}
+                {s.note !== null && <span>{s.note}</span>}
+              </MetaLine>
+            ))}
+          </MetaLine>
+        </div>
+      </TextPair>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 // included, and cannot drift from the check. Only the descriptions are written here, for the model (English; field names
 // are code identifiers). Describing changes no right and no check: the operation still decides.
 import {
-  discoverDecideSchema,
+  discoverDecisionDraftSchema,
   jsonSchemaOf,
   measurementAssessSchema,
   speciesSchema,
@@ -100,12 +100,13 @@ const WISH: DraftContent = {
 };
 
 const DISCOVER_DECISION: DraftContent = {
-  schema: discoverDecideSchema,
+  schema: discoverDecisionDraftSchema,
   description:
-    "The keeper's answer to a Discover suggestion (US-ENT-08); usually sent with decide_discover_suggestion.",
+    "The keeper's answer to a Discover suggestion (US-ENT-08); usually sent with decide_discover_suggestion. " +
+    "Only yes or no: a later is no draft, it is saved only by the write path (US-ENT-12).",
   fields: {
     species: "Species name exactly as in the suggestion.",
-    decision: "yes (onto the wishlist), no (discard) or later (nothing is written).",
+    decision: "yes (onto the wishlist) or no (discard).",
     timeZone: "IANA time zone of the keeper, e.g. Europe/Berlin.",
   },
 };

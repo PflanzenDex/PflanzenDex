@@ -6,6 +6,8 @@ import { useAnnounce } from "@/shared/platform/announcer/context";
 import { copyText, shareText } from "@/shared/platform/browser/clipboard";
 import { instantText } from "../../../api/access-api";
 import partsTable from "../operator-parts.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(partsTable);
 
@@ -58,31 +60,33 @@ export function NewCode(props: { created: CreatedInvitation }) {
   return (
     <section
       aria-label={t("code.section")}
-      className="flex flex-col gap-2 rounded-lg border-2 border-primary px-3 py-2"
+      className="rounded-lg border-2 border-primary px-3 py-2"
     >
-      <div
-        ref={line}
-        role="region"
-        aria-label={t("code.label")}
-        tabIndex={scrolls ? 0 : undefined}
-        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <code className="block font-mono text-base whitespace-nowrap select-all">
-          {created.code}
-        </code>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="tinted" onClick={() => void shareCode()}>
-          {t("code.share")}
-        </Button>
-        <Button type="button" variant="link" onClick={() => void copyCode()}>
-          {copy === "copied" ? t("code.copied") : t("code.copy")}
-        </Button>
-      </div>
-      {copy === "failed" && <p>{t("code.copyFailed")}</p>}
-      <p className="rounded-lg border border-border p-3">
-        {t("code.validity", { until: instantText(created.expiresAt) })}
-      </p>
+      <Stack dense>
+        <div
+          ref={line}
+          role="region"
+          aria-label={t("code.label")}
+          tabIndex={scrolls ? 0 : undefined}
+          className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <code className="block font-mono text-base whitespace-nowrap select-all">
+            {created.code}
+          </code>
+        </div>
+        <ControlRow>
+          <Button type="button" variant="tinted" onClick={() => void shareCode()}>
+            {t("code.share")}
+          </Button>
+          <Button type="button" variant="link" onClick={() => void copyCode()}>
+            {copy === "copied" ? t("code.copied") : t("code.copy")}
+          </Button>
+        </ControlRow>
+        {copy === "failed" && <p>{t("code.copyFailed")}</p>}
+        <p className="rounded-lg border border-border p-3">
+          {t("code.validity", { until: instantText(created.expiresAt) })}
+        </p>
+      </Stack>
     </section>
   );
 }

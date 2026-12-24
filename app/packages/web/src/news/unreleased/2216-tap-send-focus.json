@@ -1,3 +1,6 @@
 {
-  "line": "Ein Tippen auf „Sichern“ mit einem fehlenden Feld springt jetzt zu diesem Feld, auch wenn du vorher darin geschrieben hast."
+  "title": "Fehlendes Feld bekommt den Fokus",
+  "line": "Ein Tippen auf „Sichern“ mit einem fehlenden Feld springt jetzt zu diesem Feld, auch wenn du vorher darin geschrieben hast.",
+  "area": "Überall",
+  "kind": "fix"
 }

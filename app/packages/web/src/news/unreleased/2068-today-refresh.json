@@ -1,3 +1,6 @@
 {
-  "line": "Heute: Nach dem Abhaken, Planen oder Standort-Setzen zeigt die erste Karte sofort den neuen Stand."
+  "title": "Erste Karte sofort aktuell",
+  "line": "Heute: Nach dem Abhaken, Planen oder Standort-Setzen zeigt die erste Karte sofort den neuen Stand.",
+  "area": "Heute",
+  "kind": "fix"
 }

@@ -113,6 +113,7 @@ const READS: Record<string, unknown> = {
     replenishment: {
       buffer: 2,
       zones: [],
+      discoverZone: null,
       actions: { discover: false, suggestions: false },
       nextAction: null,
     },
@@ -180,7 +181,7 @@ const open = async () => {
       <App />
     </MemoryRouter>,
   );
-  const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
+  const list = await screen.findByRole("grid", { name: "Gekaufte Wünsche" });
   await userEvent.click(within(list).getByRole("button", { name: /^Pflanze anlegen: / }));
 };
 

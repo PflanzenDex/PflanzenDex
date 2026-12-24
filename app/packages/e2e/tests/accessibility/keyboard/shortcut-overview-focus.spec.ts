@@ -5,7 +5,11 @@ import { openView } from "../../../support/display/display";
 // US-QS-08 (issue 1573): in a real browser, Escape in the shortcut overview returns the focus to what opened it. The
 // phone opens the overview as a sheet and the desktop as a dialog; both projects run these tests.
 
-test.describe("US-QS-08 the shortcut overview returns the focus (DS-40)", () => {
+// The button "Tastenkürzel anzeigen" shows on a device with a keyboard only, told by `any-pointer: fine` (SG-SYS-05): a
+// touch-only phone hides it. So the phone project runs these two with a fine pointer, as a phone with a mouse or trackpad.
+test.describe("US-QS-08 the shortcut overview returns the focus to its button (DS-40)", () => {
+  test.use({ hasTouch: false });
+
   test("US-QS-08 opened from its button by a click, Escape returns the focus to the button", async ({
     page,
     account,
@@ -33,7 +37,9 @@ test.describe("US-QS-08 the shortcut overview returns the focus (DS-40)", () => 
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(help).toBeFocused();
   });
+});
 
+test.describe("US-QS-08 the shortcut overview returns the focus (DS-40)", () => {
   test("US-QS-08 opened with ?, Escape moves the focus to the heading of the view, not to body", async ({
     page,
     account,

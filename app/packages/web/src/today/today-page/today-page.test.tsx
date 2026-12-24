@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render as plainRender, screen, within } from "@testing-library/react";
+import { cleanup, render as plainRender, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { TodayList } from "@pflanzendex/core";
 import { TodayPage } from "./today-page";
+import { Below } from "./today-list/today-list";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -129,7 +131,7 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     );
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />, "/today?sheet=tasks");
     const layer = await screen.findByRole("dialog", { name: "Weitere Aufgaben" });
-    const list = await within(layer).findByRole("list", { name: "Weitere Aufgaben" });
+    const list = await within(layer).findByRole("grid", { name: "Weitere Aufgaben" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
   });
@@ -142,8 +144,8 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     render(<TodayPage api="http://api" token={token} onOpen={() => undefined} />);
     expect(await screen.findByRole("link", { name: /^Abweichung „Efeu“/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /„Farn“/ })).toBeNull();
-    const layerRows = within(screen.getByRole("list", { name: "Weitere Aufgaben" })).getAllByRole(
-      "listitem",
+    const layerRows = within(screen.getByRole("grid", { name: "Weitere Aufgaben" })).getAllByRole(
+      "row",
     );
     expect(layerRows).toHaveLength(1);
   });
@@ -195,10 +197,10 @@ describe("US-QS-18 the most urgent item of Heute", () => {
     );
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: [OVERDUE, ...more] }));
     render(<TodayPage api="http://api" token={token} onOpen={() => undefined} />);
-    const list = await screen.findByRole("list", { name: "Weitere Aufgaben" });
+    const list = await screen.findByRole("grid", { name: "Weitere Aufgaben" });
     expect(screen.queryAllByText("Stelle es um.")).toHaveLength(0);
     // On a phone every further task is in the one list; no page is turned (US-QS-32).
-    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(list).getAllByRole("row")).toHaveLength(5);
     expect(within(list).getByRole("link", { name: /^Abweichung „Pflanze 1“/ })).toBeTruthy();
     expect(within(list).getByRole("link", { name: /^Abweichung „Pflanze 5“/ })).toBeTruthy();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
@@ -295,13 +297,13 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     expect(region.getAttribute("tabindex")).toBeNull();
     expect(region.className).not.toContain("overflow-y-auto");
     // The notice comes first, then the heading and the rows; its room is taken from the region, not from the frame.
-    const [first] = Array.from(region.children);
+    const [first] = Array.from(region.firstElementChild?.children ?? []);
     expect(first?.textContent).toBe("Neu in PflanzenDéx");
-    const list = within(region).getByRole("list", { name: "Weitere Aufgaben" });
+    const list = within(region).getByRole("grid", { name: "Weitere Aufgaben" });
     expect(
       within(region).getByRole("heading", { level: 2, name: "Weitere Aufgaben" }),
     ).toBeTruthy();
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getAllByRole("row")).toHaveLength(2);
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(list.className).not.toContain("overflow-y-auto");
@@ -326,18 +328,42 @@ describe("US-QS-15 · SG-LIST-01 a notice at the top of the further tasks (issue
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} lead={null} />);
     await screen.findByText("Stand: 03.10.2026");
     const region = screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" });
-    expect(region?.childElementCount ?? 0).toBe(0);
-    expect(region?.className ?? "").toContain("empty:hidden");
+    expect(region?.firstElementChild?.childElementCount ?? 0).toBe(0);
+    expect(region?.className ?? "").toContain("has-[>:empty]:hidden");
   });
 
   it("US-QS-32 · SG-LIST-02 without a notice the further tasks flow in the page: no scroll region of their own", async () => {
     fakeServer(() => response(200, { date: "2026-10-03", upcoming: 0, items: FURTHER }));
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} />);
-    const list = await screen.findByRole("list", { name: "Weitere Aufgaben" });
+    const list = await screen.findByRole("grid", { name: "Weitere Aufgaben" });
     expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(0);
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(screen.queryByRole("region", { name: "Aufgaben und Neuigkeiten" })).toBeNull();
   });
+
+  it.each([
+    ["without a notice", undefined],
+    ["with a notice", notice],
+  ])(
+    "US-QS-18 · US-QS-15 %s the further tasks stay mounted while the later line comes and goes",
+    (_case, lead) => {
+      const list = (upcoming: number) =>
+        ({ date: "2026-10-03", upcoming, items: FURTHER }) as unknown as TodayList;
+      const tasks = (upcoming: number) => (
+        <MemoryRouter initialEntries={["/today"]}>
+          <Below list={list(upcoming)} {...(lead ? { lead } : {})} />
+        </MemoryRouter>
+      );
+      const view = plainRender(tasks(0));
+      const grid = screen.getByRole("grid", { name: "Weitere Aufgaben" });
+      view.rerender(tasks(2));
+      expect(screen.getByText("2 Termine später")).toBeTruthy();
+      expect(screen.getByRole("grid", { name: "Weitere Aufgaben" })).toBe(grid);
+      view.rerender(tasks(0));
+      expect(screen.queryByText("2 Termine später")).toBeNull();
+      expect(screen.getByRole("grid", { name: "Weitere Aufgaben" })).toBe(grid);
+    },
+  );
 });
 
 describe("US-QS-14 Heute mixes no two secondary styles", () => {
@@ -446,12 +472,16 @@ describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and
     const tasks = screen
       .getByRole("heading", { level: 2, name: "Weitere Aufgaben" })
       .closest("section") as HTMLElement;
-    // 8 px between the rows and the label inside a section, 16 px of margin on top of the page's 8 px between sections.
+    // 24 px between the sections and 8 px between the label and the rows inside one.
+    const sections = now.parentElement as HTMLElement;
+    expect(sections.className).toContain("gap-6");
+    expect(sections.contains(tasks)).toBe(true);
     for (const section of [now, tasks]) {
-      expect(section.className).toContain("mt-4");
-      expect(section.className).toContain("gap-2");
+      expect(section.firstElementChild?.className).toContain("gap-2");
     }
-    expect(now.parentElement?.className).toContain("gap-2");
+    // 24 px above the first section: the 8 px of the page and 16 px of the wrapper of the sections.
+    expect(sections.parentElement?.className).toContain("mt-4");
+    expect(sections.parentElement?.parentElement?.className).toContain("gap-2");
   });
 
   it("US-QS-32 · F-0027 the label 'Weitere Aufgaben' is a section label: 16 px semibold, not 14 px", async () => {
@@ -478,7 +508,9 @@ describe("US-QS-32 · F-0027 · F-0028 the sections of Heute are 24 px apart and
       />,
     );
     const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
-    expect(region.className).toContain("mt-4");
+    // The region and the later line are one section of the page: their box is one of the page's sections.
+    const box = region.parentElement?.parentElement;
+    expect(box?.parentElement?.className).toContain("gap-6");
   });
 });
 
@@ -518,5 +550,34 @@ describe("US-QS-32 · F-0099 a task never points into a function that the page c
     render(<TodayPage api="http://api" token={token} onOpen={vi.fn()} withheld={() => true} />);
     expect(await screen.findByText("Heute steht nichts an")).toBeTruthy();
     expect(screen.queryByText(/Nachschub/)).toBeNull();
+  });
+});
+
+describe("US-WUN-02 Heute follows a decision made in Discover", () => {
+  it("US-WUN-02 US-ENT-07 reads its list again when it is opened again, so a zone without an undecided species loses Entdecken", async () => {
+    const buffer = {
+      ...item("buffer_low", "wishlist", "z3", "Zone 3 braucht Nachschub.", "Erfasse einen Wunsch."),
+      specimenId: null,
+      specimenName: null,
+    };
+    let undecided = true;
+    fakeServer(() =>
+      response(200, {
+        date: "2026-10-03",
+        upcoming: 0,
+        items: [undecided ? { ...buffer, discoverZone: 3 } : buffer],
+      }),
+    );
+    const page = <TodayPage api="http://api" token={token} onOpen={vi.fn()} />;
+    const view = render(page);
+    expect(await screen.findByRole("link", { name: "Entdecken für Zone 3" })).toBeTruthy();
+    // The keeper decides the last species of the zone in Discover: Heute is gone meanwhile and comes back afterwards.
+    view.rerender(<MemoryRouter>{null}</MemoryRouter>);
+    undecided = false;
+    view.rerender(<MemoryRouter>{page}</MemoryRouter>);
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Entdecken für Zone 3" })).toBeNull(),
+    );
+    expect(screen.getByRole("link", { name: /^Nachschub/ })).toBeTruthy();
   });
 });

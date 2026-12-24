@@ -1,5 +1,7 @@
 import { useId } from "react";
-import { Form, FormRoot } from "@/shared/ui/form";
+import type { Control } from "react-hook-form";
+import { Form, FormField, FormRoot } from "@/shared/ui/form";
+import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
 import { Field } from "@/shared/ui/field";
 import type { ApiError, LightZone } from "../../shared/light-api/light-api";
@@ -29,6 +31,8 @@ export interface ZoneInput {
   luxCeiling: number;
   ppfd: number | null;
   sortOrder: number | null;
+  /** Daylight is enough in this zone, so it needs no lamp (US-LIC-06). */
+  daylight: boolean;
 }
 
 /** `clearNote` removes the form's refusal: a key conflict of a new zone carries a dismiss that calls it (US-QS-03). */
@@ -43,7 +47,33 @@ function zoneDefaults(z: LightZone | undefined): ZoneFields {
     name: z?.name ?? "",
     luxCeiling: z ? String(z.luxCeiling) : "",
     ppfd: z?.ppfd == null ? "" : String(z.ppfd),
+    daylight: z?.daylight ?? false,
   };
+}
+
+/**
+ * "Tageslicht reicht" (US-LIC-06, Q-103): a switch in the form. The form has its own bar, so the mark applies with "Sichern",
+ * together with the other fields; the row writes nothing at once and needs no network of its own. The row takes back its
+ * 16 px at the sides (`-mx-4`), so its label lines up with the labels of the fields.
+ */
+function DaylightSwitch({ control }: { control: Control<ZoneFields> }) {
+  return (
+    <FormField
+      control={control}
+      name="daylight"
+      render={({ field }) => (
+        <SwitchRow
+          bare
+          className="-mx-4 md:col-span-2"
+          name={field.name}
+          label={ui("zone.daylight")}
+          help={ui("zone.daylightHelp")}
+          checked={field.value}
+          onCheckedChange={field.onChange}
+        />
+      )}
+    />
+  );
 }
 
 /** Form for creating and changing a zone; fields stay in place on an error. */
@@ -82,6 +112,7 @@ export function ZoneForm(props: { start?: LightZone; onSave: Save; onCancel?: ()
           suffix={ui("zone.luxUnit")}
           {...numeric(LUX_LIMITS)}
         />
+        <DaylightSwitch control={control} />
         {/* The PPFD is a second value of the same light: it waits behind "Mehr Angaben" and says what it is for (issue 1955). */}
         <FormMoreFields control={control} names={["ppfd"]} className="md:col-span-2">
           <Field

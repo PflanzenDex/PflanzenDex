@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { expectQuietLoadingLine } from "@/shared/ui/skeleton.loading-contract";
+import { expectQuietLoadingLine } from "@/shared/testing/quiet-loading-line";
 import { CollectorCardsSkeleton } from "../pokedex-cards/collector-cards/collector-cards.skeleton";
 import { PokedexPage } from "./pokedex-page";
 import table from "./pokedex-page.de.json";
@@ -174,6 +174,16 @@ describe("US-QS-32 the sheet Meilensteine opens with its skeleton (SG-STATE-02, 
     expect(within(sheet).getAllByRole("status")).toHaveLength(1);
     expect(parts(sheet, "milestone")).toHaveLength(2);
     tree.release();
+  });
+
+  it("US-QS-15 opens at full height on a phone, so the loaded list neither moves it nor ends inside a row", async () => {
+    setViewportWidth(390);
+    server({});
+    page("/?sheet=milestones");
+    const sheet = await screen.findByRole("dialog", { name: "Meilensteine" });
+    await vi.waitFor(() =>
+      expect(sheet.style.getPropertyValue("--sheet-height")).toBe(`${window.innerHeight}px`),
+    );
   });
 });
 

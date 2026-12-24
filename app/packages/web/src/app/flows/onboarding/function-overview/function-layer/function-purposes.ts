@@ -29,3 +29,7 @@ export const FUNCTION_PURPOSES: Record<UnlockFunctionId, string> = {
   anniversaries: "Erinnert an Jahrestage, an denen eine Pflanze zu dir gekommen ist.",
   year_in_review: "Ein Rückblick auf dein Pflanzenjahr aus deinen eigenen Daten.",
 };
+
+/** The sentence of a function by its id, `undefined` for an id that has none (a lock row or notice then leaves it out). */
+export const purposeOf = (id: string): string | undefined =>
+  Object.hasOwn(FUNCTION_PURPOSES, id) ? FUNCTION_PURPOSES[id as UnlockFunctionId] : undefined;

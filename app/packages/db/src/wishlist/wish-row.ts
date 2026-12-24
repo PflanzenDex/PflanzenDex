@@ -17,6 +17,23 @@ export async function findWish(c: PoolClient, wishId: string): Promise<WishRow |
 }
 
 /**
+ * The one-statement move of a plant wish (buy, discard, reopen, zone): `sql` takes the wish ID as `$1` and returns the
+ * changed row, which is `changed: true`. When it changes nothing, the wish that stands is read and `explain` says why:
+ * the same wish with `changed: false`, or a refusal. A wish the row rules hide (another account) is `not_found`.
+ */
+export async function moveWish<R extends string>(
+  c: PoolClient,
+  sql: string,
+  values: readonly [wishId: string, ...rest: unknown[]],
+  explain: (wish: WishRow) => WishChange | R,
+): Promise<WishChange | "not_found" | R> {
+  const changed = await c.query<WishRow>(sql, [...values]);
+  if (changed.rows[0]) return { wish: changed.rows[0], changed: true };
+  const wish = await findWish(c, values[0]);
+  return wish ? explain(wish) : "not_found";
+}
+
+/**
  * Inserts a wish of the account. A Discover Yes or No (`lastDecision`, US-ENT-04) first moves the mark of the account's
  * last decision away from its earlier wish, under a lock per account, so two decisions at once cannot both hold it. A
  * refused insert (name taken) rolls the move back with the transaction, since the caller runs it in one.

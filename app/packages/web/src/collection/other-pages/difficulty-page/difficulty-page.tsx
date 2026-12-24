@@ -11,6 +11,7 @@ import {
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { FactGrid } from "@/shared/patterns/responsive/responsive-table/fact-grid/fact-grid";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
@@ -139,41 +140,40 @@ function DifficultyTable(props: {
   // The comparison layer keeps its species while it slides out: the address has lost it at once (US-QS-15, F12).
   const shown = useExitValue(chosen);
   return (
-    <section
-      aria-labelledby="difficulty-title"
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
-    >
-      {host ? (
-        <h2 id="difficulty-title" className="sr-only">
-          {t("title")}
-        </h2>
-      ) : (
-        <PageHeader headingId="difficulty-title" title={t("title")} />
-      )}
-      <UnreadableNote count={props.unreadable} />
-      {rows.length === 0 ? (
-        <EmptyState
-          title={t("empty.title")}
-          description={t("empty.description")}
-          action={{ label: t("empty.action"), href: "/collection" }}
-        />
-      ) : (
-        <>
-          <ScrollEntries
-            items={rows}
-            pageSize={size}
-            label={t("title")}
-            getKey={(r) => r.speciesId}
-            listClassName={`${OBJECT_GROUP} [&>li]:shrink-0`}
-            renderItem={(r) => <Entry row={r} />}
+    <section aria-labelledby="difficulty-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Stack dense fill>
+        {host ? (
+          <h2 id="difficulty-title" className="sr-only">
+            {t("title")}
+          </h2>
+        ) : (
+          <PageHeader headingId="difficulty-title" title={t("title")} />
+        )}
+        <UnreadableNote count={props.unreadable} />
+        {rows.length === 0 ? (
+          <EmptyState
+            title={t("empty.title")}
+            description={t("empty.description")}
+            action={{ label: t("empty.action"), href: "/collection" }}
           />
-        </>
-      )}
-      {shown ? (
-        <LayerSheet id={layerId(shown)} title={shown.speciesName}>
-          <Values row={shown} />
-        </LayerSheet>
-      ) : null}
+        ) : (
+          <>
+            <ScrollEntries
+              items={rows}
+              pageSize={size}
+              label={t("title")}
+              getKey={(r) => r.speciesId}
+              listClassName={`${OBJECT_GROUP} [&>li]:shrink-0`}
+              renderItem={(r) => <Entry row={r} />}
+            />
+          </>
+        )}
+        {shown ? (
+          <LayerSheet id={layerId(shown)} title={shown.speciesName}>
+            <Values row={shown} />
+          </LayerSheet>
+        ) : null}
+      </Stack>
     </section>
   );
 }

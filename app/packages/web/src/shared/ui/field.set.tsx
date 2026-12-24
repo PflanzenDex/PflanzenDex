@@ -13,7 +13,7 @@ export function FieldSet({ className, ...props }: ComponentProps<"fieldset">) {
   return (
     <fieldset
       data-slot="field-set"
-      className={cn("flex min-w-0 flex-col gap-4", className)}
+      className={cn("flex min-w-0 flex-col gap-3", className)}
       {...props}
     />
   );
@@ -29,8 +29,8 @@ const legendVariants = cva("", {
     srOnly: { true: "sr-only", false: "" },
   },
   compoundVariants: [
-    { variant: "legend", srOnly: false, className: "mb-1.5 text-base font-semibold" },
-    { variant: "label", srOnly: false, className: "mb-1.5 text-sm font-semibold" },
+    { variant: "legend", srOnly: false, className: "mb-2 text-base font-semibold" },
+    { variant: "label", srOnly: false, className: "mb-2 text-sm font-semibold" },
   ],
   defaultVariants: { variant: "legend", srOnly: false },
 });

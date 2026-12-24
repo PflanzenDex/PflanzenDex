@@ -16,6 +16,7 @@ import { BrowseLayers } from "./browse-layers/browse-layers";
 import type { PlantsSource } from "../pokedex-detail/pokedex-detail";
 import { useBrowseAddress } from "./use-browse-address";
 import table from "../pokedex-page/pokedex-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
@@ -59,7 +60,7 @@ export function Browse(props: {
     search.current?.focus();
   };
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <Stack dense fill>
       <Controls query={query} searchRef={search} onQuery={address.onQuery} />
       {shown !== caught.length && <ShownCount shown={shown} total={caught.length} />}
       {shown === 0 ? (
@@ -91,7 +92,7 @@ export function Browse(props: {
         onOpenSpecies={onOpenSpecies}
         plants={plants}
       />
-    </div>
+    </Stack>
   );
 }
 
@@ -126,15 +127,14 @@ function NoHit(props: { onReset: () => void }) {
 
 /**
  * The species by family (SG-LIST-06): every family is a section of one scrolling list, in the order of the sort, the species
- * without a known family last. The caption says "Artenzahl unbekannt" without the catalog tree (US-POK-03), never guessed
- * (P-08).
+ * without a known family last ("Familie unbekannt"). The heading names the family and the species caught of it, "Moraceae · 2
+ * Arten"; it compares with the species count of the family only where the catalog tree knows it (US-POK-03, P-08, F-0142).
  */
 function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 3 }) {
   const groups: SectionGroup<CaughtSpecies>[] = props.result.groups.map((g) => {
     const name = g.family === null ? ui("browse.noFamily") : g.family;
     const german = g.familyGerman === null ? "" : ` (${g.familyGerman})`;
-    // Without a family there is no family total to compare with: "1 Art" (P-08). The heading names the short count and its nouns
-    // (F-0142).
+    // Without a family there is no family total to compare with: "1 Art" (P-08). The heading names the count with its noun (F-0142).
     const caption = g.family === null ? plural(g.caught) : familyCaption(g.caught, g.total);
     return {
       key: g.family ?? "none",

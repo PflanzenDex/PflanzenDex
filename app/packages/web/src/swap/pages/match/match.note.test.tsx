@@ -140,6 +140,8 @@ describe("US-TAU-02 the first answered card counts as the dismissal of the note"
     await current();
     await press(/^Später/);
     await waitFor(() => expect(decided).toHaveBeenCalledOnce());
+    // The second card is shown after the first answer is committed: wait for it before the swipe.
+    await screen.findByText("Karte 2 von 3");
     drag(await current(), [150, 300], [150, 120]);
     await waitFor(() => expect(decided).toHaveBeenCalledTimes(2));
   });
@@ -159,12 +161,12 @@ describe("US-TAU-02 the first answered card counts as the dismissal of the note"
     await waitFor(() => expect(decided).toHaveBeenCalledOnce());
   });
 
-  it("US-TAU-02 P-10 a swipe to the right only asks for confirmation: nothing is decided yet", async () => {
+  it("US-TAU-02 FR-TAU-03 a swipe to the right sends the request at once, so it decides like the button", async () => {
     const decided = vi.fn();
     open(hostWith(decided));
     drag(await current(), [50, 100], [250, 105]);
-    expect(await screen.findByText("Karte 1 von 3")).toBeTruthy();
-    expect(decided).not.toHaveBeenCalled();
+    await waitFor(() => expect(decided).toHaveBeenCalledOnce());
+    expect(await screen.findByText("Karte 2 von 3")).toBeTruthy();
   });
 
   it("US-TAU-02 P-10 a refused write keeps the card and does not count: the note stays", async () => {
@@ -185,7 +187,8 @@ describe("US-TAU-02 the first answered card counts as the dismissal of the note"
     await current();
     await press(/^Ablehnen:/);
     await waitFor(() => expect(decided).toHaveBeenCalledOnce());
-    await press("Rückgängig");
+    // The undo line is committed after the answer: wait for its button before the press.
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
     await screen.findByText("Karte 1 von 3");
     expect(decided).toHaveBeenCalledOnce();
   });

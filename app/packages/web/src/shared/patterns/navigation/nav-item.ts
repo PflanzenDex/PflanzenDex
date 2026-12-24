@@ -79,11 +79,11 @@ export const BRAND_HREF = "/today";
 
 /**
  * The classes of the shell's bars and of their rows (issue 2230): the top bar, the bottom bar, the row of a page's title in
- * the bar (`barRow`, `barTitle`) and in the content (`contentRow`), the brand and the words under the icons (`barWords`).
+ * the bar (`barRow`, `barTitle`) and in the content (`contentRow`) and the words under the icons (`barWords`).
  * The shell and the start frame use these strings, so the start draws the bars at the height the page's bars have.
- */
+ * The top bar stands below `lg`, as the bottom bar does (US-QS-32). */
 export const topBar =
-  "top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky md:hidden " +
+  "top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky lg:hidden " +
   // While a large title shows under the bar (`data-large="true"` on the bar title), the bar is the page itself: no hairline, no
   // card fill; the hairline and the fill come when the title moves into the bar (SG-HEAD-01).
   "has-[[data-bar-title][data-large=true]]:border-transparent has-[[data-bar-title][data-large=true]]:bg-background";
@@ -93,14 +93,12 @@ export const topBar =
  */
 export const bottomBar =
   "inset-x-0 bottom-0 z-40 flex items-stretch gap-[2px] border-t border-border bg-card px-[4px] pb-[env(safe-area-inset-bottom)] tall-window:fixed lg:hidden";
-export const brandLink =
-  "flex min-h-[44px] items-center text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const barRow = "flex min-h-[44px] w-full min-w-0 flex-wrap items-center gap-2";
 /** The title in the bar: Headline, 17 px semibold (SG-TYPE-02). */
 export const barTitle = "min-w-0 flex-1 break-words text-base font-semibold";
 export const contentRow = "flex min-w-0 flex-wrap items-center gap-2";
-/** From `md` (no top bar) the head of a page stays on top (SG-LIST-02); `z-20`: above the sticky group headings (`z-10`), so its menus show. */
-export const stickyHead = "md:sticky md:top-0 md:z-20 md:bg-background";
+/** From `lg` (no top bar) the head of a page stays on top (SG-LIST-02); `z-20`: above the sticky group headings (`z-10`), so its menus show. */
+export const stickyHead = "lg:sticky lg:top-0 lg:z-20 lg:bg-background";
 /**
  * The words under an icon (SG-NAV-07, issue 2245): whole words that wrap at spaces to at most two lines and never break
  * inside a word (`hyphens-manual` and the default break, no syllables). A word wider than its slot shrinks: the font size is
@@ -110,16 +108,17 @@ export const stickyHead = "md:sticky md:top-0 md:z-20 md:bg-background";
  * em for "Sammlung" in Figtree semibold, which is the selected look, and 0.643 em in the system font (`system-ui`, macOS) a browser shows
  * until the web font is there; at 0.61 em "Sammlung" was cut to "Sammlu…" at 360 px and 200 % text in that font. A bar whose longest word fits
  * keeps its size. `overflow-hidden text-ellipsis` is the last safety net. The size never goes below 12 px, the size at 100 % text:
- * at 360 px and at 320 px, 100 % text, "Entdecken" (58.1 px at 12 px, semibold) fits its slot without a cut.
+ * there "Entdecken" is up to 60 px wide (semibold, 59 px regular, with glyph advances in whole pixels as on Linux, issue 3177),
+ * which fits the 60.8 px slot of a 320 px bar.
  */
 export const barWords =
   "block max-w-full overflow-hidden text-center text-ellipsis hyphens-manual [font-size:max(12px,min(var(--text-xs),calc(100cqi/(var(--bar-word)*0.66))))]";
 /**
  * The slots of the bottom bar and of the start frame's bar are size containers, so their words size by the slot, and they
- * keep 1 px of side room in px (issue 2249, `bottomBar`): the 2 px of before left a slot of a 320 px bar 56.8 px for a word,
- * 1.3 px less than "Entdecken" needs at the 12 px floor (issue 2778).
+ * have no side room (issue 3177): at 320 px, 1 px at each side left 58.8 of the 60.8 px, too few for "Entdecken".
+ * `px-0` stays written out, or the `px-0.5` of `stackedItem` comes back.
  */
-export const barSlot = "[container-type:inline-size] px-px";
+export const barSlot = "[container-type:inline-size] px-0";
 const words = (label: string) => label.split(/\s+/).map((word) => [...word].length);
 /** The custom property `barWords` sizes by, set once on the bar: the characters of the longest word of all its labels (issue 2806). */
 export const barWordsStyle = (labels: readonly string[]): CSSProperties =>

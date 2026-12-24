@@ -1,4 +1,4 @@
-import { useId, type RefObject } from "react";
+import type { RefObject } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { ChipRow } from "@/shared/patterns/elements/chip-row/chip-row";
@@ -26,7 +26,6 @@ type Chip = {
   key: string;
   label: string;
   pressed: boolean;
-  disabled: boolean;
   toggle: () => void;
 };
 
@@ -38,7 +37,7 @@ type Chip = {
  * (SG-COLOR-03, SG-COLOR-05; `aria-pressed` besides). The variant is the neutral `ghost` for both. It is a 44 px target that
  * never shrinks and never breaks its text.
  */
-function ToggleChip(props: { chip: Chip; describedBy?: string | undefined; measure?: boolean }) {
+function ToggleChip(props: { chip: Chip; measure?: boolean }) {
   const { chip, measure } = props;
   const pressed = measure ? true : chip.pressed;
   return (
@@ -46,8 +45,6 @@ function ToggleChip(props: { chip: Chip; describedBy?: string | undefined; measu
       type="button"
       variant="ghost"
       aria-pressed={pressed}
-      disabled={!measure && chip.disabled}
-      aria-describedby={props.describedBy}
       tabIndex={measure ? -1 : undefined}
       className={cn(
         "shrink-0 whitespace-nowrap rounded-full px-4",
@@ -74,7 +71,7 @@ function MeasureRow(props: { chips: readonly Chip[]; measure: RefObject<HTMLDivE
       inert
       className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
     >
-      <div ref={props.measure} data-quick-measure="" className="flex w-max gap-2">
+      <div ref={props.measure} data-quick-measure="" className="flex w-max">
         {props.chips.map((chip) => (
           <ToggleChip key={chip.key} chip={chip} measure />
         ))}
@@ -86,40 +83,26 @@ function MeasureRow(props: { chips: readonly Chip[]; measure: RefObject<HTMLDivE
 /**
  * The quick filters of "Entdecken", mode Katalog (US-QS-15, US-QS-21, issue 2587): "Leicht" and "Noch
  * nicht gefangen" as toggle chips in one chip row under the search field. They are the same filters as the layer "Filter"
- * holds (difficulty 1 and uncaught), so chips and layer are one state. The row wraps while the chips fit and scrolls sideways
- * inside itself when they do not (`ChipRow`, `useChipsFit`, SG-LIST-06), with one change: on
+ * holds (difficulty 1 and uncaught), so chips and layer are one state, and the server applies them (FR-BES-24): the chip
+ * "Noch nicht gefangen" needs no list of caught species in the browser, so it is never disabled. The row wraps while the
+ * chips fit and scrolls sideways inside itself when they do not (`ChipRow`, `useChipsFit`, SG-LIST-06), with one change: on
  * a phone it may take two lines (`MAX_LINES`), so at 360 px both pressed chips are whole in two lines and none stands half out
- * of the row (issue 2612). The form never depends on the chosen chips: the decision reads the widest (pressed) form. While the caught
- * species are not known (`caughtKnown` false) "Noch nicht gefangen" is disabled, never filtering on a guess (P-08, P-10). When
- * the load has failed (`caughtLoading` false) it says why in a visible line under the row (`aria-describedby` points to it;
- * SG-BTN-05, issue 2610). While the species still load (`caughtLoading` true) the chip is disabled and the line stays away,
- * so it does not flash on every cold start and push the list down (issue 2615). The line stands outside the row, so it stays
- * in view when the chips scroll sideways, and the measuring row does not count it.
+ * of the row (issue 2612). The form never depends on the chosen chips: the decision reads the widest (pressed) form.
  */
-export function QuickFilterChips(props: {
-  filters: Filters;
-  caughtKnown: boolean;
-  /** The caught species are on their way: the chip is disabled, but the reason is not shown yet. */
-  caughtLoading?: boolean;
-  onChange: FilterChange;
-}) {
-  const { filters, caughtKnown, caughtLoading = false, onChange } = props;
-  const showWhy = !caughtKnown && !caughtLoading;
+export function QuickFilterChips(props: { filters: Filters; onChange: FilterChange }) {
+  const { filters, onChange } = props;
   const { row, measure, fits } = useChipsFit(true, MAX_LINES);
-  const whyId = useId();
   const chips: readonly Chip[] = [
     {
       key: "easy",
       label: DIFFICULTY[1] ?? "",
       pressed: filters.difficulty === 1,
-      disabled: false,
       toggle: () => onChange({ difficulty: filters.difficulty === 1 ? null : 1 }, KEEP_FOCUS),
     },
     {
       key: "uncaught",
       label: t("quick.uncaught"),
       pressed: filters.uncaught,
-      disabled: !caughtKnown,
       toggle: () => onChange({ uncaught: !filters.uncaught }, KEEP_FOCUS),
     },
   ];
@@ -127,18 +110,9 @@ export function QuickFilterChips(props: {
     <div ref={row} data-quick-row="" className="relative min-w-0">
       <ChipRow label={t("quick.label")} scroll={!fits}>
         {chips.map((chip) => (
-          <ToggleChip
-            key={chip.key}
-            chip={chip}
-            describedBy={chip.disabled && showWhy ? whyId : undefined}
-          />
+          <ToggleChip key={chip.key} chip={chip} />
         ))}
       </ChipRow>
-      {showWhy && (
-        <p id={whyId} className="mt-2 text-sm text-muted-foreground">
-          {t("quick.uncaughtUnknown")}
-        </p>
-      )}
       <MeasureRow chips={chips} measure={measure} />
     </div>
   );

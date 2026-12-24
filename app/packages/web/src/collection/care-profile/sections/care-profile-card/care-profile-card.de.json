@@ -1,0 +1,9 @@
+{
+  "active.one": "{count} aktive Pflanze",
+  "active.other": "{count} aktive Pflanzen",
+  "deviates": "Meine Abweichung gilt",
+  "save": "Sichern",
+  "resetDone": "„{label}“ für „{name}“ gilt wieder nach Katalog.",
+  "saved": "Pflegeprofil für „{name}“ gesichert.",
+  "confirm": "Sichern: {name}"
+}

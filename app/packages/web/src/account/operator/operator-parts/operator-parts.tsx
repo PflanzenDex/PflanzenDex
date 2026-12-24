@@ -11,10 +11,11 @@ import type { Token } from "../operator-page/operator-actions";
 import type { OperatorUndo } from "../operator-page/use-operator-undo";
 import { InvitationForm } from "./invitation-form/invitation-form";
 import { NewCode } from "./new-code/new-code";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /** The row's look, for a link and for a button alike: a line of the topic's name and its value, and a chevron at the end. */
 const ROW =
-  "h-auto min-h-12 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left font-normal";
+  "h-auto min-h-12 w-full justify-start whitespace-normal px-3 py-2 text-left font-normal";
 
 /** The name and the value of a topic, and the chevron. The value wraps instead of being cut off, so it stays readable at 200 % text. */
 function RowBody(props: { title: string; value: ReactNode }) {
@@ -78,7 +79,7 @@ export function InvitationsArea(props: {
 }) {
   const field = useRef<HTMLInputElement | null>(null);
   return (
-    <div className="flex flex-col gap-4">
+    <Stack>
       <InvitationForm running={props.running} onCreate={props.onCreate} focusRef={field} />
       {props.created && <NewCode created={props.created} />}
       <InvitationList
@@ -87,6 +88,6 @@ export function InvitationsArea(props: {
         undo={props.undo}
         running={props.running}
       />
-    </div>
+    </Stack>
   );
 }

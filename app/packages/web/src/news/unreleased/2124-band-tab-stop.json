@@ -1,3 +1,6 @@
 {
-  "line": "Auf der Willkommens- und Anmeldeseite hält die Tab-Taste am Band mit den drei Sätzen nur noch, wenn es sich scrollen lässt."
+  "title": "Tab-Stopp nur am scrollbaren Band",
+  "line": "Auf der Willkommens- und Anmeldeseite hält die Tab-Taste am Band mit den drei Sätzen nur noch, wenn es sich scrollen lässt.",
+  "area": "Konto",
+  "kind": "fix"
 }

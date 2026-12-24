@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { labelAddress, qrModules } from "../label-code";
 import { cn } from "@/shared/lib/utils";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { QrCode } from "../qr-code/qr-code";
 
 /** A4 sheet of 70 x 37 mm labels, three in a row; the single format is one 62 mm label per page (US-BES-17, starting values, assumption). */
@@ -36,6 +37,24 @@ function PotLabel(props: { plant: LabelPlant; format: LabelFormat; origin: strin
         ) : null}
       </div>
     </article>
+  );
+}
+
+/**
+ * One label as a preview on screen (US-BES-17): the very label that prints. It is no part of the print region and is
+ * hidden in print, so it never prints a second time.
+ */
+export function SampleLabel(props: { plant: LabelPlant; format: LabelFormat; label: string }) {
+  return (
+    <div className="print:hidden">
+      {/* The caption stands as the direct child of the figure (HTML-AAM). */}
+      <TextPair as="figure">
+        <figcaption className="text-sm text-muted-foreground">{props.label}</figcaption>
+        <div className="w-fit max-w-full border border-border forced-colors:border-[CanvasText]">
+          <PotLabel plant={props.plant} format={props.format} origin={window.location.origin} />
+        </div>
+      </TextPair>
+    </div>
   );
 }
 

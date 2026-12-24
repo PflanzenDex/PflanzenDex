@@ -2,6 +2,7 @@
 export { OffersPostgres } from "./offers.ts";
 export { MatchAnswersPostgres } from "./match-answers.ts";
 export { SwapsPostgres } from "./swaps.ts";
+export { SwapNoticePostgres, SwapNoticeRosterPostgres } from "./swap-notice.ts";
 export type {
   AnswerOutcome,
   AnswerResult,
@@ -11,7 +12,7 @@ export type {
   SwapAction,
   SwapChange,
   SwapRow,
-} from "./swaps.ts";
+} from "./swap-rows.ts";
 export { FIXTURES_SWAP } from "./fixtures.ts";
 export { HandoverSession } from "./handover.ts";
 export type { HandoverContext, HandoverOutcome, ReceiveRefusal } from "./handover.ts";

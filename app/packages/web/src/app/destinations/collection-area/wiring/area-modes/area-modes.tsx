@@ -2,6 +2,7 @@ import type { Species, Specimen } from "@pflanzendex/core";
 import {
   CollectionPage,
   DifficultyPage,
+  FormGuard,
   type FormAddress,
   type FormPlant,
   type MeasureStart,
@@ -132,16 +133,18 @@ export function ModeBody(p: ModeProps) {
     <>
       {plants}
       {p.measure ? (
-        <MeasurePage
-          api={api}
-          token={token}
-          specimen={p.measure}
-          onBack={p.leaveMeasure}
-          asking={p.form.asking}
-          onSaved={p.measureSaved}
-          startWithPhoto={p.measureStart.photo}
-          onPhotoStarted={p.measureStart.started}
-        />
+        <FormGuard form={p.form}>
+          <MeasurePage
+            api={api}
+            token={token}
+            specimen={p.measure}
+            onBack={p.leaveMeasure}
+            asking={p.form.asking}
+            onSaved={p.measureSaved}
+            startWithPhoto={p.measureStart.photo}
+            onPhotoStarted={p.measureStart.started}
+          />
+        </FormGuard>
       ) : null}
     </>
   );

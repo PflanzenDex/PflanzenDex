@@ -635,8 +635,9 @@ describe("US-TAU-03 Yes on a match card through the API", () => {
     });
   });
 
-  it("Yes creates one swap request with an open return; the giver sees it like any request; a second Yes creates nothing", async () => {
+  it("Yes creates one swap request with an open return; the requester sees it at once, the giver 8 s later; a second Yes creates nothing", async () => {
     const offerId = await openOffer("T7");
+    clockNow = new Date();
     const first = await yes(subE, offerId);
     expect(first).toMatchObject({ status: 201, body: { outcome: "requested" } });
     const again = await yes(subE, offerId);
@@ -644,12 +645,18 @@ describe("US-TAU-03 Yes on a match card through the API", () => {
       status: 201,
       body: { outcome: "already_requested", swapId: null },
     });
+    expect((await swaps(subE)).sent.filter((r) => r.swapId === first.body.swapId)).toHaveLength(1);
+    // Inside the 8 s window the giver does not see the Yes yet (US-TAU-03, the undo window of US-TAU-02).
+    expect((await swaps(subA)).received.filter((r) => r.swapId === first.body.swapId)).toHaveLength(
+      0,
+    );
+    clockNow = new Date(clockNow.getTime() + 8_000);
     const received = (await swaps(subA)).received.filter((r) => r.swapId === first.body.swapId);
     expect(received).toHaveLength(1);
     expect(
       (await swaps(subA)).received.filter((r) => r.status === "requested").length,
     ).toBeGreaterThan(0);
-    expect((await swaps(subE)).sent.filter((r) => r.swapId === first.body.swapId)).toHaveLength(1);
+    clockNow = NOW;
   });
 
   it("the giver, a stranger and a non-friend cannot answer Yes on this offer (P-04, P-05)", async () => {

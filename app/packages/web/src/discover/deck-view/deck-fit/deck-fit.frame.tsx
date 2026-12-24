@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { DeckView } from "../deck-view";
 
 // The Entdecken deck in the frame of the page, for the story that judges the result line in the browser (US-ENT-04, US-QS-15,
-// F-0231): the card, the line under it and the row of decision buttons stand in the same frame as in the app.
+// F-0231): the card, the line over it and the row of decision buttons stand in the same frame as in the app.
 
 /** A suggestion of the deck: a short card, as the deck shows it. */
 const suggestion = (species: string, germanName: string | null): Suggestion => ({
@@ -30,9 +30,18 @@ const suggestion = (species: string, germanName: string | null): Suggestion => (
 
 const SPECIES = ["Zamioculcas zamiifolia", "Aloe vera", "Hoya carnosa"] as const;
 
+/** An empty 4:3 drawing as the picture of a card, and the page it is credited to. */
+const PICTURE =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'/%3E";
+const SOURCE = "https://de.wikipedia.org/wiki/Aloe_vera";
+
+/** The bars of the app on a phone of 360 px, which this frame does not build: the page title with the tabs, and the tab bar. */
+const ABOVE_DECK = "h-36";
+const TAB_BAR = "58px";
+
 /** The deck of three cards: the names of the story, or the default of a scientific name, a short German one and another scientific name. */
-function deckOf(names?: readonly [string, string, string]): SuggestionDeck {
-  return {
+function deckOf(names?: readonly [string, string, string], longest?: boolean): SuggestionDeck {
+  const deck: SuggestionDeck = {
     deck: 1,
     empty: null,
     zoneFilter: null,
@@ -44,6 +53,10 @@ function deckOf(names?: readonly [string, string, string]): SuggestionDeck {
           suggestion(SPECIES[2], null),
         ],
   };
+  if (longest !== true) return deck;
+  // Both facts unknown make two rows of chips, and a picture brings its credit line: the highest card front.
+  const highest = { lightZone: null, difficulty: null, imageUrl: PICTURE, sourceUrl: SOURCE };
+  return { ...deck, suggestions: deck.suggestions.map((s) => ({ ...s, ...highest })) };
 }
 
 /** German names of 33 to 34 characters (issue 2769 item 3); the three have nearly the same length, so the cards wrap alike. */
@@ -67,17 +80,25 @@ export const NAMES_47 = [
  * in a window of 360 px) lays the deck out at the width the story names. The widths stay below the first breakpoint (`md`,
  * 768 px), so the layout at that width in a narrower window is the one of a window of that width.
  */
-function PageFrame(props: { children: ReactNode; width?: number | undefined }) {
+function PageFrame(props: {
+  children: ReactNode;
+  width?: number | undefined;
+  app?: boolean | undefined;
+}) {
+  const style: Record<string, string | number> = {};
+  if (props.width !== undefined) style.width = props.width;
+  if (props.app === true) style["--bar-height"] = TAB_BAR;
   return (
     <div
       data-page-frame=""
-      style={props.width === undefined ? undefined : { width: props.width }}
+      style={style}
       className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground lg:flex-row"
     >
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]">
           <div className="mx-auto w-full max-w-180">
             <div className="flex min-w-0 flex-col">
+              {props.app === true && <div aria-hidden="true" className={ABOVE_DECK} />}
               <section className="flex min-w-0 flex-col">{props.children}</section>
             </div>
           </div>
@@ -89,14 +110,20 @@ function PageFrame(props: { children: ReactNode; width?: number | undefined }) {
 
 /**
  * The deck of three cards in the frame of the page; a decision is saved at once and can be taken back. It stands in a router,
- * because "Mehr" of a card pushes a page (US-QS-32).
+ * because "Mehr" of a card pushes a page (US-QS-32). `longest` shows the highest card front; `app` leaves the room of the bars
+ * of the app above and below the deck.
  */
-export function FramedDeck(props: { names?: readonly [string, string, string]; width?: number }) {
+export function FramedDeck(props: {
+  names?: readonly [string, string, string];
+  width?: number;
+  longest?: boolean;
+  app?: boolean;
+}) {
   return (
     <MemoryRouter initialEntries={["/discover?view=suggestions"]}>
-      <PageFrame width={props.width}>
+      <PageFrame width={props.width} app={props.app}>
         <DeckView
-          deck={deckOf(props.names)}
+          deck={deckOf(props.names, props.longest)}
           onDecide={async (_species, decision) => ({
             ok: true as const,
             value: { decision, saved: true },

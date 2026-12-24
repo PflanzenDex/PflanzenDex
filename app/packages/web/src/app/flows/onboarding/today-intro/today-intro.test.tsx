@@ -22,10 +22,17 @@ const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const token = async () => "tok";
 const ZONES = [
-  { id: "z1", name: "Stecklingslicht", luxCeiling: 5000, ppfd: null, sortOrder: 1 },
-  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 2 },
-  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 3 },
-  { id: "z4", name: "Zone 4", luxCeiling: 60000, ppfd: null, sortOrder: 4 },
+  {
+    id: "z1",
+    name: "Stecklingslicht",
+    luxCeiling: 5000,
+    ppfd: null,
+    sortOrder: 1,
+    daylight: false,
+  },
+  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 2, daylight: false },
+  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 3, daylight: false },
+  { id: "z4", name: "Zone 4", luxCeiling: 60000, ppfd: null, sortOrder: 4, daylight: false },
 ];
 const HIT = { id: "sp1", latinName: "Monstera deliciosa", germanName: "Fensterblatt" };
 const SPECIES = { ...HIT, lightDemandLux: 12000, standardLevel: 2, softLeaf: false };

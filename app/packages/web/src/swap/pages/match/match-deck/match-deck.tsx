@@ -1,18 +1,23 @@
 import type { EmptyReason, MatchCard as Card, MatchEntry } from "@pflanzendex/core";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
+import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../../swap.de.json";
 import { MatchCard } from "../match-card/match-card";
 import { AnswerLists } from "./answer-lists/answer-lists";
-import type { DeckAction, DeckState } from "./deck-state";
-import { Confirm, Empty, UndoButton, type Answer } from "./match-actions/match-actions";
+import { hasAnswerUndo, type DeckState } from "./deck-state";
+import { Empty, UndoButton, type Answer } from "./match-actions/match-actions";
 import { End } from "./deck-end/deck-end";
 import { BelowCard } from "./below-card/below-card";
 import { DeckHelp } from "./deck-help/deck-help";
-import { useDeck, type OnAnswer, type OnUndo, type OnYes } from "./use-deck";
+import { ResultLine } from "./result-line/result-line";
+import type { OnAnswer, OnUndo, OnYes } from "./answer-writes";
+import { useDeck } from "./use-deck";
 
 const t = texts(table);
 
@@ -38,58 +43,77 @@ interface CurrentProps {
   exit: SwipeDirection | null;
   /** The calm gesture note above the stack while it is due (US-TAU-02, US-ONB-07). */
   note: ReactNode;
-  ask: (counter: string | null) => void;
+  /** The line "Angefragt · Rückgängig" is open (US-TAU-02). */
+  yesOpen: boolean;
   undo: () => void;
+  /** The ref of the badge "Angefragt" of the line, which takes the focus after a new request (SG-BASE-01). */
+  badge: Ref<HTMLSpanElement>;
   lists: ReactNode;
-  dispatch: (a: DeckAction) => void;
 }
 
 function Current(props: CurrentProps) {
-  const { s, c, dispatch } = props;
+  const { s, c } = props;
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <Stack dense fill>
       {props.note}
       {/* The row is as high as the 44 px target of the info button (SG-TOUCH-01), with no negative margin: the whole target and its
           4 px focus ring stand inside the frame, 4 px clear of the counter text (gap-2) and 4 px clear of the card (the column's
           gap-2). The 24 px of the taller row come from the card and the list region below it; the column gap, 4 px less than
           before at its three gaps, gives 12 of them back (US-QS-15, issue 2611). */}
-      <div className="flex items-center justify-center gap-2">
+      <ControlRow nowrap justify="center">
         <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
           {t("deck.counter", { pos: s.pos + 1, total: s.round.length })}
         </p>
         <DeckHelp />
-      </div>
-      {s.notice !== null && (
+      </ControlRow>
+      {/* A notice with no way back ("Schon angefragt: …") stands above the card; the one of "Ablehnen" or "Später" lies over it. */}
+      {s.notice !== null && !hasAnswerUndo(s) && (
         <p role="status" className="m-0 text-center text-sm">
           {s.notice}
         </p>
       )}
-      <SwipeCard
-        key={c.offerId}
-        exit={props.exit}
-        stamps={STAMPS}
-        stacked={s.pos + 1 < s.round.length}
-        disabled={props.busy}
-        onSwipe={props.swipe}
-        onExited={props.finish}
-        // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes its
-        // chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
-        className="mx-auto flex w-full min-w-0 max-w-md flex-none"
+      {/* The last answer lies over the top of the card and takes no room, so nothing moves (US-TAU-02, SG-FEED-05). */}
+      <OverCard
+        className="mx-auto max-w-md flex-none"
+        line={
+          hasAnswerUndo(s) ? (
+            <UndoButton over notice={s.notice} onClick={props.undo} />
+          ) : (
+            <ResultLine over open={props.yesOpen} onUndo={props.undo} badge={props.badge} />
+          )
+        }
       >
-        <MatchCard card={c} />
-      </SwipeCard>
-      {s.confirming && (
-        <Confirm
-          c={c}
-          busy={props.busy}
-          onYes={props.ask}
-          onCancel={() => dispatch({ type: "confirm", on: false })}
-        />
-      )}
-      {s.error !== null && <Banner variant="error">{s.error}</Banner>}
-      {s.last !== null && <UndoButton onClick={props.undo} />}
-      <BelowCard c={c} busy={props.busy} answer={props.answer} lists={props.lists} />
-    </div>
+        <SwipeCard
+          key={c.offerId}
+          exit={props.exit}
+          stamps={STAMPS}
+          stacked={s.pos + 1 < s.round.length}
+          disabled={props.busy}
+          onSwipe={props.swipe}
+          onExited={props.finish}
+          // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes its
+          // chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
+          className="flex-none"
+        >
+          <MatchCard card={c} />
+        </SwipeCard>
+      </OverCard>
+      <BelowCard
+        c={c}
+        busy={props.busy}
+        answer={props.answer}
+        lists={props.lists}
+        // The error stands above the decision row, inside the pinned element: it is read at once (role alert) and nothing
+        // covers it (P-10, US-TAU-02, issue 3002).
+        notice={
+          s.error !== null ? (
+            <Banner variant="error" className="w-full">
+              {s.error}
+            </Banner>
+          ) : null
+        }
+      />
+    </Stack>
   );
 }
 
@@ -113,10 +137,13 @@ export function MatchDeck(props: {
   onDecided?: () => void;
   onYes: OnYes;
   onAnswer: OnAnswer;
+  /** Takes a stored No or Later back. */
   onUndo: OnUndo;
+  /** Takes a request back while the line "Angefragt · Rückgängig" is open (US-TAU-02). */
+  onUndoYes: OnUndo;
 }) {
-  const { s, dispatch, busy, current, heading, answer, swipe, finish, exit, ask, undo, takeBack } =
-    useDeck(props);
+  const deck = useDeck(props);
+  const { s, dispatch, busy, current } = deck;
   const lists = (
     <AnswerLists
       entries={s.entries}
@@ -124,8 +151,8 @@ export function MatchDeck(props: {
       laterAction={current !== undefined || s.requested > 0}
       busy={busy}
       onShowLater={() => dispatch({ type: "again" })}
-      onReconsider={(offerId) => takeBack(offerId, { type: "reconsider", offerId })}
-      onRemove={(offerId) => takeBack(offerId, { type: "remove", offerId })}
+      onReconsider={(offerId) => deck.takeBack(offerId, { type: "reconsider", offerId })}
+      onRemove={(offerId) => deck.takeBack(offerId, { type: "remove", offerId })}
     />
   );
   if (props.cards.length === 0 && props.entries.length === 0)
@@ -135,10 +162,12 @@ export function MatchDeck(props: {
       <End
         calm={props.calm ?? false}
         s={s}
-        undo={undo}
+        undo={deck.undo}
+        yesOpen={deck.yesOpen}
+        badge={deck.badge}
         lists={lists}
         dispatch={dispatch}
-        heading={heading}
+        heading={deck.heading}
       />
     );
   return (
@@ -146,15 +175,15 @@ export function MatchDeck(props: {
       s={s}
       c={current}
       busy={busy}
-      answer={answer}
-      swipe={swipe}
-      finish={finish}
-      exit={exit}
+      answer={deck.answer}
+      swipe={deck.swipe}
+      finish={deck.finish}
+      exit={deck.exit}
       note={props.note ?? null}
-      ask={ask}
-      undo={undo}
+      yesOpen={deck.yesOpen}
+      badge={deck.badge}
+      undo={deck.undo}
       lists={lists}
-      dispatch={dispatch}
     />
   );
 }

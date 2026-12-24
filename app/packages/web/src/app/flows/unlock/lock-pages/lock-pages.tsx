@@ -1,13 +1,15 @@
 import { useCallback, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import type { TodayItem, TodayTarget } from "@pflanzendex/core";
 import {
   SheetNoticeContext,
   type SheetNotice,
 } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
+import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { FUNCTION_PURPOSES } from "../../onboarding/function-overview/function-layer/function-purposes";
+import { purposeOf } from "../../onboarding/function-overview/function-layer/function-purposes";
 import { UnlockPage } from "../unlock-page/unlock-page";
-import { isShownLocked, lockAddress, lockLine, lockMark } from "../model/unlock-texts";
+import { isShownLocked, lockAddress, lockLine, lockSentence } from "../model/unlock-texts";
 import { useUnlocks } from "../model/unlocks/unlocks";
 
 import table from "./lock-pages.de.json";
@@ -23,9 +25,10 @@ export function useLockPages(api: string, token: Token) {
   return {
     page: (id: string) =>
       ids.has(id) ? <UnlockPage api={api} token={token} id={id} /> : undefined,
-    mark: (id: string) => {
+    /** What a locked row of the function says outside the lists of locked rows: what it is for and what is missing. */
+    lock: (id: string) => {
       const entry = locked.find((e) => e.id === id);
-      return entry ? lockMark(entry) : undefined;
+      return entry ? { purpose: purposeOf(id), condition: lockSentence(entry) } : undefined;
     },
   };
 }
@@ -81,22 +84,22 @@ const LAYER_FUNCTION: Readonly<Record<string, string>> = { news: "friends" };
  * belongs to "Freunde"); the frame asks this lookup before it says "unknown".
  */
 export function LockNotices({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  const from = pathname + search;
   const { entries } = useUnlocks();
   const lookup = useCallback(
     (sheet: string): SheetNotice | null => {
       const id = Object.hasOwn(LAYER_FUNCTION, sheet) ? LAYER_FUNCTION[sheet] : sheet;
       const entry = entries.find((e) => e.id === id && isShownLocked(e));
       if (!entry) return null;
-      const purpose = Object.hasOwn(FUNCTION_PURPOSES, entry.id)
-        ? FUNCTION_PURPOSES[entry.id as keyof typeof FUNCTION_PURPOSES]
-        : undefined;
+      const purpose = purposeOf(entry.id);
       return {
         title: lockLine(entry),
         ...(purpose ? { description: purpose } : {}),
-        action: { label: t("unlock"), to: lockAddress(entry.id) },
+        action: { label: t("unlock"), to: lockAddress(entry.id), state: lockPageState(from) },
       };
     },
-    [entries],
+    [entries, from],
   );
   return <SheetNoticeContext.Provider value={lookup}>{children}</SheetNoticeContext.Provider>;
 }

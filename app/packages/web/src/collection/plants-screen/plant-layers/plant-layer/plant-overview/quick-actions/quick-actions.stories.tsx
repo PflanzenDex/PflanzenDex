@@ -1,20 +1,17 @@
-import { useContext, useRef } from "react";
-import { createPortal } from "react-dom";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
-import { useReturnFocus, useUndo } from "@/shared/feedback/undo-row/use-undo";
+import { useUndo } from "@/shared/feedback/undo-row/use-undo";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { liveText } from "@/shared/testing/story-frame/sheet-play";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
 import { check, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { Button } from "@/shared/ui/button";
-import { ResultHost } from "../../plant-layer.slot";
+import { cn } from "@/shared/lib/utils";
 import { QuickActions } from "./quick-actions";
 
-// The result of "Gießen" on the page of a plant (US-QS-15, US-QS-32, issue 2536, SG-SHEET-08): the line under the quick actions
-// says "Gegossen heute · Rückgängig", the focus stays on "Gießen", the row does not move. The slot is `monitoring`'s `WaterAction`
-// without its write (`collection` does not know that module): the same `useUndo`, `UndoRow` with `keepFocus`, `useReturnFocus`.
+// The undo of "Gießen" on the page of a plant (US-QS-15, US-QS-32, SG-SHEET-08, issue 3069): the same button reads "Rückgängig"
+// in its own place, the focus stays on it, the row does not move and no line appears under it. The slot is `monitoring`'s
+// `WaterAction` without its write (`collection` does not know that module): the same `useUndo` and the same two stacked labels.
 const meta = {
   title: "collection/PlantLayer/QuickActions",
   component: Page,
@@ -43,40 +40,40 @@ const CARD: SpecimenCard = {
   moreTreatments: 0,
 };
 
-/** "Gießen" of the monitoring module without its write: a tap holds the result with its undo, drawn into the line under the row. */
+/** "Gießen" of the monitoring module without its write: a tap holds the result, the button turns into "Rückgängig". */
 function Water(props: { card: SpecimenCard }) {
-  const host = useContext(ResultHost);
   const undo = useUndo<string>();
-  const button = useRef<HTMLButtonElement>(null);
   const held = undo.held.length > 0;
-  useReturnFocus(held, button);
   const { id, name } = props.card;
   return (
-    <>
-      <Button
-        ref={button}
-        type="button"
-        variant="tinted"
-        aria-label={`Gießen: ${name}`}
-        onClick={() =>
-          undo.hold([{ key: id, group: id, item: id, index: 0, undoable: true }], "Gegossen heute")
-        }
-      >
-        Gießen
-      </Button>
-      {held && host
-        ? createPortal(
-            <UndoRow
-              result="Gegossen heute"
-              subject={name}
-              keepFocus
-              compact
-              onUndo={() => undo.release(id)}
-            />,
-            host,
-          )
-        : null}
-    </>
+    <Button
+      type="button"
+      variant="tinted"
+      aria-label={held ? `Rückgängig: ${name}` : `Gießen: ${name}`}
+      onClick={() => {
+        if (held) undo.release(id);
+        else
+          undo.hold(
+            [{ key: id, group: id, item: id, index: 0, undoable: true }],
+            "Gegossen heute. Rückgängig möglich.",
+          );
+      }}
+    >
+      <span className="grid justify-items-center">
+        {["Gießen", "Rückgängig"].map((label, index) => {
+          const shown = held === (index === 1);
+          return (
+            <span
+              key={label}
+              className={cn("col-start-1 row-start-1", !shown && "invisible")}
+              aria-hidden={!shown || undefined}
+            >
+              {label}
+            </span>
+          );
+        })}
+      </span>
+    </Button>
   );
 }
 
@@ -108,8 +105,11 @@ const button = (scope: ParentNode, name: string) =>
     `the button "${name}"`,
   );
 
-// The result and its undo show under the row of the quick actions; the focus stays on "Gießen", and the row keeps its place.
-export const ResultBelowRow: Story = {
+const widths = (row: HTMLElement) =>
+  Array.from(row.querySelectorAll("button"), (b) => b.getBoundingClientRect().width);
+
+// The undo stands where "Gießen" stood; the focus stays on it, the row keeps its places and widths, and nothing appears below.
+export const UndoInPlace: Story = {
   render: () => <Page />,
   play: async ({ canvasElement }) => {
     calls = 0;
@@ -119,19 +119,27 @@ export const ResultBelowRow: Story = {
     );
     const water = button(row, "Gießen: Aloe");
     const before = water.getBoundingClientRect().top;
+    const sizes = widths(row);
     water.focus();
     water.click();
-    const line = must(row.nextElementSibling, "the line under the row");
     await waitUntil(
-      () => line.textContent === "Gegossen heute · Rückgängig",
-      "the result and its undo show under the row",
+      () => water.getAttribute("aria-label") === "Rückgängig: Aloe",
+      "Gießen turns into Rückgängig",
     );
-    check(document.activeElement === water, "the focus stays on Gießen");
-    await waitUntil(() => liveText() === "Gegossen heute", "the result is announced once");
-    check(water.getBoundingClientRect().top === before, "Gießen did not move");
-    button(line, "Rückgängig: Aloe").click();
-    await waitUntil(() => line.childNodes.length === 0, "the undo takes the result away");
-    check(document.activeElement === water, "the focus is on Gießen after the undo");
+    check(document.activeElement === water, "the focus stays on the button");
+    await waitUntil(
+      () => liveText() === "Gegossen heute. Rückgängig möglich.",
+      "the result is announced once",
+    );
+    check(water.getBoundingClientRect().top === before, "the button did not move");
+    check(widths(row).join() === sizes.join(), "no button changes its width");
+    check(row.nextElementSibling?.childNodes.length === 0, "no line appears under the row");
+    water.click();
+    await waitUntil(
+      () => water.getAttribute("aria-label") === "Gießen: Aloe",
+      "the undo turns it back into Gießen",
+    );
+    check(document.activeElement === water, "the focus stays on the button after the undo");
     button(row, "Messen: Aloe").click();
     check(calls === 1, "Messen calls its handler");
   },

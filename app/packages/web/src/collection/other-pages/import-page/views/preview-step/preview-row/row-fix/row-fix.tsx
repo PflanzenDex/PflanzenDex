@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { PreviewRow } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { FormRoot } from "@/shared/ui/form";
@@ -19,8 +21,8 @@ function Candidates(props: { row: Row; onFix: OnFix }) {
   const { row, onFix } = props;
   if (row.species.candidates.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+    <Stack dense>
+      <ControlRow>
         {row.species.candidates.map((c) => (
           <Button
             key={c.id}
@@ -32,11 +34,11 @@ function Candidates(props: { row: Row; onFix: OnFix }) {
             {ui("chooseSpecies", { name: c.name })}
           </Button>
         ))}
-      </div>
+      </ControlRow>
       {row.species.more ? (
         <p className="m-0 text-sm text-muted-foreground">{ui("moreCandidates")}</p>
       ) : null}
-    </div>
+    </Stack>
   );
 }
 
@@ -46,25 +48,24 @@ function MarkerFix(props: { row: Row; onFix: OnFix }) {
   const [marker, setMarker] = useState(row.marker ?? "");
   const id = `import-marker-${row.line}`;
   return (
-    <FormRoot
-      className="flex flex-col gap-2"
-      onSubmit={() => onFix(row.line, { marker: marker.trim() })}
-    >
-      <Label htmlFor={id}>{ui("markerLabel")}</Label>
-      <Input
-        id={id}
-        value={marker}
-        aria-describedby={`${id}-hint`}
-        onChange={(e) => setMarker(e.target.value)}
-      />
-      <p id={`${id}-hint`} className="m-0 text-sm text-muted-foreground">
-        {ui("markerHint")}
-      </p>
-      <div>
-        <Button type="submit" variant="tinted" size="touch">
-          {ui("markerSave")}
-        </Button>
-      </div>
+    <FormRoot onSubmit={() => onFix(row.line, { marker: marker.trim() })}>
+      <Stack dense>
+        <Label htmlFor={id}>{ui("markerLabel")}</Label>
+        <Input
+          id={id}
+          value={marker}
+          aria-describedby={`${id}-hint`}
+          onChange={(e) => setMarker(e.target.value)}
+        />
+        <p id={`${id}-hint`} className="m-0 text-sm text-muted-foreground">
+          {ui("markerHint")}
+        </p>
+        <div>
+          <Button type="submit" variant="tinted" size="touch">
+            {ui("markerSave")}
+          </Button>
+        </div>
+      </Stack>
     </FormRoot>
   );
 }
@@ -99,9 +100,9 @@ export function RowFixControls(props: { row: Row; onFix: OnFix }) {
   const needsMarker = row.reasons.some((r) => r.field === "nickname");
   if (!hasCandidates && !needsMarker) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <Stack>
       <Candidates row={row} onFix={onFix} />
       {needsMarker ? <MarkerFix row={row} onFix={onFix} /> : null}
-    </div>
+    </Stack>
   );
 }

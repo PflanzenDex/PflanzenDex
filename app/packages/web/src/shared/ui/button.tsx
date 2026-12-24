@@ -2,7 +2,12 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { barShapeVariants } from "./button.bar-shape";
 import { NetworkReason, useNetworkGate } from "./button.network-gate";
+import table from "./button.de.json";
+
+const t = texts(table);
 
 /** Button looks (US-QS-07, DS-34, DS-35). Sizes are by role; every size keeps a 44 px hit area on touch (DS-15). */
 const buttonVariants = cva(
@@ -44,6 +49,7 @@ const buttonVariants = cva(
         row: "h-auto min-h-11 w-full justify-start gap-3 rounded-none px-4 py-3 text-left text-base font-normal",
       },
     },
+    compoundVariants: barShapeVariants,
     defaultVariants: { variant: "default", size: "default" },
   },
 );
@@ -103,7 +109,7 @@ const ButtonControl = React.forwardRef<HTMLButtonElement, ControlProps>(
       size,
       asChild = false,
       pending = false,
-      pendingLabel = "Lädt …",
+      pendingLabel = t("pending"),
       disabled,
       onClick,
       "aria-describedby": describedBy,

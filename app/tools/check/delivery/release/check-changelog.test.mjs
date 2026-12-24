@@ -36,24 +36,39 @@ test("US-DEV-06 QG-U3: fix without a fragment fails", () => {
   assert.equal(run({ title: "fix(api): crash" }).ok, false);
 });
 
-test("US-DEV-06 QG-U3: feat that adds a fragment with a line passes", () => {
+test("US-DEV-06 QG-U3: feat that adds a fragment with a title and a line passes", () => {
+  const text =
+    '{ "title": "Phasen", "line": "Neu: Phasen.", "area": "Sammlung", "kind": "feature" }';
   const r = run({
     title: "feat(pha): add phase",
     changes: [added(FRAGMENT)],
-    texts: { [FRAGMENT]: '{ "line": "Neu: Phasen." }' },
+    texts: { [FRAGMENT]: text },
   });
   assert.equal(r.ok, true);
   assert.match(r.message, /1490-neu\.json/);
+});
+
+test("US-DEV-06 QG-U3 issue 3149: a new fragment without a title does not satisfy the gate", () => {
+  for (const title of ["", '"title": "  ", ', '"title": 7, ']) {
+    const r = run({
+      title: "fix(api): crash",
+      changes: [added(FRAGMENT)],
+      texts: { [FRAGMENT]: `{ ${title}"line": "Neu.", "area": "Heute", "kind": "fix" }` },
+    });
+    assert.equal(r.ok, false, title);
+    assert.match(r.message, /1490-neu\.json has no valid "title", "line"/);
+    assert.match(r.message, /"title": "<German title>"/);
+  }
 });
 
 test("US-DEV-06 QG-U3: a fragment whose line is empty does not satisfy the gate", () => {
   const r = run({
     title: "feat(pha): add phase",
     changes: [added(FRAGMENT)],
-    texts: { [FRAGMENT]: '{ "line": "  " }' },
+    texts: { [FRAGMENT]: '{ "title": "Neu", "line": "  ", "area": "Heute", "kind": "fix" }' },
   });
   assert.equal(r.ok, false);
-  assert.match(r.message, /1490-neu\.json has no non-empty "line"/);
+  assert.match(r.message, /1490-neu\.json has no valid "title", "line"/);
 });
 
 test("US-DEV-06 QG-U3: a fragment that is not JSON does not satisfy the gate", () => {
@@ -63,7 +78,7 @@ test("US-DEV-06 QG-U3: a fragment that is not JSON does not satisfy the gate", (
     texts: { [FRAGMENT]: "Text ohne JSON" },
   });
   assert.equal(r.ok, false);
-  assert.match(r.message, /has no non-empty "line"/);
+  assert.match(r.message, /has no valid "title", "line", "area" and "kind"/);
 });
 
 test("US-DEV-06 QG-U3: editing an existing fragment does not satisfy the gate", () => {
@@ -116,7 +131,7 @@ test("US-DEV-06 QG-U3: a feat PR that adds a fragment and also edits news.de.jso
   const r = run({
     title: "feat(pha): add phase",
     changes: [{ status: "M", path: CHANGELOG_FILE }, added(FRAGMENT)],
-    texts: { [FRAGMENT]: '{ "line": "Neu." }' },
+    texts: { [FRAGMENT]: '{ "title": "Neu", "line": "Neu.", "area": "Heute", "kind": "fix" }' },
   });
   assert.equal(r.ok, true);
 });
@@ -129,4 +144,40 @@ test("US-DEV-06 QG-U3: [skip-changelog] in the title or body passes", () => {
 test("US-DEV-06 QG-U3: other types need no entry", () => {
   for (const t of ["docs: x", "chore(deps): x", "refactor(core): x", "ci: x", "test(web): x"])
     assert.equal(run({ title: t }).ok, true, t);
+});
+
+test("US-DEV-06 QG-U3: a fragment without area or kind, or with an unknown one, does not satisfy the gate", () => {
+  for (const text of [
+    '{ "title": "Neu", "line": "Neu." }',
+    '{ "title": "Neu", "line": "Neu.", "area": "Heute" }',
+    '{ "title": "Neu", "line": "Neu.", "kind": "fix" }',
+    '{ "title": "Neu", "line": "Neu.", "area": "Pflanzen", "kind": "fix" }',
+    '{ "title": "Neu", "line": "Neu.", "area": "Heute", "kind": "bug" }',
+  ]) {
+    const r = run({
+      title: "fix(api): crash",
+      changes: [added(FRAGMENT)],
+      texts: { [FRAGMENT]: text },
+    });
+    assert.equal(r.ok, false, text);
+    assert.match(r.message, /"area" and "kind"/);
+  }
+});
+
+test("US-DEV-06 QG-U3: highlight is only true and only for a feature", () => {
+  const entry = '"title": "Neu", "line": "Neu.", "area": "Heute"';
+  const ok = `{ ${entry}, "kind": "feature", "highlight": true }`;
+  assert.equal(
+    run({ title: "feat(x): y", changes: [added(FRAGMENT)], texts: { [FRAGMENT]: ok } }).ok,
+    true,
+  );
+  for (const text of [
+    `{ ${entry}, "kind": "fix", "highlight": true }`,
+    `{ ${entry}, "kind": "feature", "highlight": false }`,
+  ])
+    assert.equal(
+      run({ title: "feat(x): y", changes: [added(FRAGMENT)], texts: { [FRAGMENT]: text } }).ok,
+      false,
+      text,
+    );
 });

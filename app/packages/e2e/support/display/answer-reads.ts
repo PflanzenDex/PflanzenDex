@@ -63,6 +63,7 @@ export function wishReads(stored: boolean): Record<string, unknown> {
       replenishment: {
         buffer: 3,
         zones: [],
+        discoverZone: null,
         actions: { discover: false, suggestions: false },
         nextAction: null,
       },

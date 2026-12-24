@@ -167,7 +167,7 @@ describe("US-QS-32 · #1945 a bought wish is an object row", () => {
 
   it("US-QS-32 the list keeps its name for assistive technology", () => {
     showBought(bought([{}, { id: "b2", name: "Cereus", title: "Cereus", german: null }]));
-    expect(screen.getByRole("list", { name: "Gekaufte Wünsche" })).toBeTruthy();
+    expect(screen.getByRole("grid", { name: "Gekaufte Wünsche" })).toBeTruthy();
   });
 });
 

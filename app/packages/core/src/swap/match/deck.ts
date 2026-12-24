@@ -128,7 +128,7 @@ export async function readDeck(
   const species = [...new Set(wished.map((o) => o.speciesLatin as string))];
   const [reasoning, asked, pictures] = await Promise.all([
     deps.wishes.reasoningOf(userId, species),
-    ownOffersAsked(deps, context.mine, userId, context.friendWishes),
+    ownOffersAsked(deps, context.mine, userId, context),
     picturesOf(context, species),
   ]);
   const matching = wished

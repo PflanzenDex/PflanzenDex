@@ -277,3 +277,28 @@ describe("US-QS-32 · SG-SHEET-09 the repot form is a modal sheet: the task is i
     );
   });
 });
+
+describe("US-BES-19 the form of a repot waits for the pots of the plant", () => {
+  it("US-BES-19 while the pots are read the form says so, and the form follows once they are read", async () => {
+    fakeRepotServer({
+      planDelayMs: 900,
+      plan: { freePots: [{ id: "p1", name: "Topf A", diameterCm: 14 }] },
+    });
+    renderCollection();
+    await chooseRepot("Umtopfen eintragen");
+    expect(await screen.findByText("Die Töpfe werden geladen …")).toBeTruthy();
+    expect(
+      await screen.findByRole("form", { name: "Pflanze umtopfen" }, { timeout: 3000 }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Die Töpfe werden geladen …")).toBeNull();
+  });
+
+  it("US-BES-19 pots that cannot be read say so with the German text of the error and offer to read them again (P-09, P-10)", async () => {
+    fakeRepotServer({ planFails: true });
+    renderCollection();
+    await chooseRepot("Umtopfen eintragen");
+    expect(await screen.findByText("Die Töpfe konnten nicht geladen werden.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Pflanze umtopfen" })).toBeNull();
+  });
+});

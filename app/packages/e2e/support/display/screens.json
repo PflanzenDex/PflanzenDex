@@ -407,6 +407,17 @@
     "title": "So funktionieren Anfragen"
   },
   {
+    "id": "friends-match-card-page",
+    "account": "test3",
+    "path": "/friends/match",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/match",
+    "steps": [{ "role": "button", "re": "^Mehr: ", "nth": 0 }],
+    "route": "/friends/match/card/:id"
+  },
+  {
     "id": "friends-exchange-part-friends",
     "account": "test2",
     "path": "/friends/exchange?part=friends",
@@ -1340,6 +1351,17 @@
     "parent": "/collection?view=equipment",
     "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Kosten"
+  },
+  {
+    "id": "collection-view-equipment-sheet-items-unpriced",
+    "account": "test2",
+    "path": "/collection?view=equipment&sheet=items&tab=unpriced",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
+    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "title": "Ohne Preis"
   },
   {
     "id": "collection-view-equipment-sheet-needs",
@@ -2310,6 +2332,24 @@
     "expect": {
       "text": "Was die App kann"
     }
+  },
+  {
+    "id": "today-news-banner",
+    "account": "test2",
+    "path": "/today",
+    "kind": "overview",
+    "state": "due-hints",
+    "tab": "today",
+    "parent": null,
+    "family": "today",
+    "title": "Heute",
+    "storage": {
+      "pflanzendex.news-seen-lines": "[]"
+    },
+    "expect": {
+      "text": "Neu in PflanzenDéx"
+    },
+    "sizes": ["360x640", "390x844", "768x1024", "1024x768", "1920x1080", "360x640@200%"]
   },
   {
     "id": "today-new-keeper",

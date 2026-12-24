@@ -2,6 +2,7 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /**
  * The opener row "Lichtzonen" of the loaded page (`ZoneInsightRow`): one row of its own group, built as the loaded row is. The
@@ -33,9 +34,11 @@ function ZoneRowSkeleton() {
  */
 export function CollectionPageSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-      <ZoneRowSkeleton />
-      <ObjectRowsSkeleton rows={5} />
+    <SkeletonGroup label={label}>
+      <Stack>
+        <ZoneRowSkeleton />
+        <ObjectRowsSkeleton rows={5} />
+      </Stack>
     </SkeletonGroup>
   );
 }

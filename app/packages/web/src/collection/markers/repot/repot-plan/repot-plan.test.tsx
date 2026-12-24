@@ -24,14 +24,15 @@ afterEach(() => {
   cleanup();
 });
 
-/** Opens the tab Pflege of the plant and lets its plan answer: the plan is read with the tab. */
+/**
+ * Opens the tab Pflege of the plant and lets its plan answer: the plan is read with the tab, and the tab shows the answer
+ * (the loading line of the section Umtopfen is gone) before the test looks at it. No fixed pause (issue 2955).
+ */
 async function openPflege() {
   await openPlant("Bogenhanf");
   await openTab("Pflege");
   await waitFor(() => expect(planReads().length).toBeGreaterThan(0));
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  });
+  await waitFor(() => expect(screen.queryByText("Umtopfen wird geladen …")).toBeNull());
 }
 
 /** The headings of the sections of "Pflege", in their order: one scrolling tab, no second segmented control (Q11). */
@@ -46,7 +47,6 @@ const freePots = () => screen.queryByRole("region", { name: "Freie Töpfe" });
  */
 async function openPlan(): Promise<HTMLElement | null> {
   await openPflege();
-  await waitFor(() => expect(screen.queryByText("Umtopfen wird geladen …")).toBeNull());
   return screen.queryByRole("region", { name: "Umtopfen" });
 }
 
@@ -239,7 +239,8 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     const section = within(freePots() as HTMLElement);
     await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
     const sheet = await screen.findByRole("dialog", { name: "Topf erfassen" });
-    expect(screen.getByTestId("address").textContent).toMatch(/sheet=new-pot/);
+    // The address follows the sheet a render later than the dialog shows, so it is waited for (issue 2955).
+    await waitFor(() => expect(screen.getByTestId("address").textContent).toMatch(/sheet=new-pot/));
     const name = within(sheet).getByLabelText("Name");
     await waitFor(() => expect(document.activeElement).toBe(name));
     await userEvent.type(name, "Terrakotta");
@@ -251,10 +252,11 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
       name: "Terrakotta",
       diameterCm: 14,
     });
-    expect(section.getByText("Terrakotta · 14 cm")).toBeTruthy();
-    // The save closed the sheet: no dialog, no ?sheet= in the address, the plant's page stays.
+    await waitFor(() => expect(section.getByText("Terrakotta · 14 cm")).toBeTruthy());
+    // The save closed the sheet: no dialog, no ?sheet= in the address, the plant's page stays. The address clears a
+    // render after the dialog closes (issue 2955), so both are waited for.
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Topf erfassen" })).toBeNull());
-    expect(screen.getByTestId("address").textContent).not.toMatch(/sheet=/);
+    await waitFor(() => expect(screen.getByTestId("address").textContent).not.toMatch(/sheet=/));
     expect(screen.getByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
   });
 

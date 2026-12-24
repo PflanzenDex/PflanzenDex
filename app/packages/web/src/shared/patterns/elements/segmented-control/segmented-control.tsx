@@ -1,11 +1,16 @@
 import { OctagonAlert } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
+import { BUSY_LOOK, cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { LabelProbe, useStacked } from "./label-probe/label-probe";
 
 export type SegmentedOption<V extends string> = {
   value: V;
   label: string;
+  /**
+   * The label without its count ("Offen" for "Offen (3)", SG-CTRL-01): shown while the full labels do not fit their columns,
+   * before the segments stack. The accessible name keeps the full label.
+   */
+  shortLabel?: string | undefined;
   /** The keyboard shortcut of this choice (US-QS-11): shown on desktop, announced with the choice. */
   keyHint?: { visible: string; aria: string } | undefined;
 };
@@ -22,8 +27,9 @@ export type SegmentedControlProps<V extends string> = {
    */
   alerts?: Readonly<Partial<Record<V, string | undefined>>>;
   /**
-   * Locks every segment while an action runs (the busy state of a write). The chosen level stays pressed (aria-pressed)
-   * while the group is locked; the others cannot be chosen.
+   * Locks every segment while an action runs (the busy state of a write): each is `aria-disabled` and ignores a press, so
+   * it keeps the focus (F-0094, US-QS-15); a `disabled` control would lose it. The chosen level stays pressed
+   * (aria-pressed) while the group is locked; the others cannot be chosen.
    */
   disabled?: boolean;
   className?: string;
@@ -42,23 +48,36 @@ const STACK_LAYOUT = "grid-cols-1 rounded-2xl";
 // is a 22 px card radius, not a lozenge (SG-SHAPE-02); the segments themselves stay pills.
 const FOUR_LAYOUT = "grid-cols-2 rounded-2xl @min-[20rem]:grid-cols-4 @min-[20rem]:rounded-full";
 
+/** The text of a segment: its label, or its label without the count, then with the full one for assistive technology. */
+function SegmentText(props: { label: string; short: string | undefined }) {
+  if (props.short === undefined) return <>{props.label}</>;
+  return (
+    <>
+      <span aria-hidden="true">{props.short}</span>
+      <span className="sr-only">{props.label}</span>
+    </>
+  );
+}
+
 /**
  * A segmented control of two to four exclusive choices (US-QS-14, DS-15, US-QS-32, SG-CTRL-01): toggle buttons in a named
  * group, so Tab reaches every segment, Enter and Space choose, and screen readers say which one is pressed. Every segment
  * is a 44 px target that shares the full width. The selected one is a raised card fill with a semibold label and a 1 px
  * boundary in the field colour; the others carry the same boundary, transparent, so nothing jumps. The selection is never
  * shown by colour alone.
- * Two or three choices sit in one row while the longest label fits its column; when it does not (200 % text on a phone,
- * issue 2232) the segments stack in one column at the full width, so no label is clipped, runs past its segment or
- * scrolls sideways. The row is judged by measuring, not by a fixed breakpoint, because the labels differ per screen.
+ * Two or three choices sit in one row while the longest label fits its column; when it does not, the segments show their
+ * short labels without counts (`shortLabel`, SG-CTRL-01); when those do not fit either (200 % text on a phone, issue 2232)
+ * the segments stack in one column at the full width, so no label is clipped, runs past its segment or scrolls sideways.
+ * The row is judged by measuring, not by a fixed breakpoint, because the labels differ per screen.
  * Four choices are one row at normal text on a phone and a 2 x 2 grid at a larger text size, so every view stays visible
  * (issue 1858). The grid is judged by the width of its container (a container query in rem), not by the viewport.
  */
 export function SegmentedControl<V extends string>(props: SegmentedControlProps<V>) {
   const { options, value, onChange, alerts, disabled } = props;
   const four = options.length === 4;
-  const labels = options.map((o) => o.label).join("\u0000");
-  const { group: groupRef, probe, stacked } = useStacked(!four, labels);
+  const labels = options.map((o) => `${o.label}\u0000${o.shortLabel ?? ""}`).join("\u0000");
+  const { group: groupRef, probe, fit } = useStacked(!four, labels);
+  const stacked = fit === "stacked";
   const group = (
     <div
       ref={groupRef}
@@ -78,11 +97,13 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
             key={o.value}
             type="button"
             variant="ghost"
-            disabled={disabled}
+            data-value={o.value}
+            aria-disabled={disabled || undefined}
             aria-pressed={selected}
             aria-keyshortcuts={o.keyHint?.aria}
-            onClick={() => onChange(o.value)}
+            onClick={disabled ? undefined : () => onChange(o.value)}
             className={cn(
+              BUSY_LOOK,
               // The segment is 44 px high at least (the button's minimum); its vertical padding is 4 px, not the button's 8 px,
               // so that two rows of four at 200 % text fit on a 360 x 640 window (issue 1858, round 3).
               "min-w-[44px] gap-1 rounded-full border px-1 py-1",
@@ -94,7 +115,7 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
                 : "border-transparent font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
             )}
           >
-            {o.label}
+            <SegmentText label={o.label} short={fit === "short" ? o.shortLabel : undefined} />
             {alerts?.[o.value] ? (
               <>
                 <OctagonAlert aria-hidden="true" className="size-4 shrink-0 text-destructive" />

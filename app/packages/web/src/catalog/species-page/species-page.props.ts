@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Species } from "@pflanzendex/core";
 import type { PageTab } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import type { QuickFilters } from "../search-view/search-filters/search-filters";
 
 export type SpeciesPageProps = {
   api: string;
@@ -14,6 +13,11 @@ export type SpeciesPageProps = {
   openId?: string | null;
   /** The tab whose stack holds the species page; "Entdecken" for a link that belongs to no tab. */
   tab?: PageTab;
+  /**
+   * The proposal form starts with this light zone 2 to 4 (US-ENT-07, F-0240): a deck for one zone that has no card sends the
+   * keeper here to propose a species for the zone; the app reads it from the address and wires it.
+   */
+  proposalZone?: number;
   /** Start the search with this text (a bought wish whose species is not in the catalog yet, US-WUN-05). */
   initialSearch?: string;
   /**
@@ -24,9 +28,9 @@ export type SpeciesPageProps = {
   /** Shown below the title of a destination (Entdecken, mode Katalog): the headings are h2 (US-QS-14). */
   embedded?: boolean;
   /**
-   * The chips "Leicht" and "Noch nicht gefangen" under the search field, with the ids of the caught species that the app
-   * reads from `pokedex` (`null` while unknown); only "Entdecken" sets it, so the collection's hand-over has no chips
-   * (US-QS-15, US-QS-21, issue 2587).
+   * The chips "Leicht" and "Noch nicht gefangen" under the search field (the filter "Noch nicht gefangen" is applied by
+   * the server, FR-BES-24); only "Entdecken" sets it, so the collection's hand-over has no chips (US-QS-15, US-QS-21,
+   * issue 2587).
    */
-  quickFilters?: QuickFilters;
+  quickFilters?: boolean;
 };

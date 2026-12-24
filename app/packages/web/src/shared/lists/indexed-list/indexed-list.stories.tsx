@@ -52,7 +52,7 @@ const listOf = (canvas: HTMLElement) =>
   must(canvas.querySelector<HTMLElement>("ul[aria-label]"), "the list");
 
 // The strip stands beside the list: one slider with a name, 27 places, the letters without an entry dimmed and kept; it is as
-// wide as a touch target and as high as the list, and the list gives up its width.
+// wide as a touch target and as high as the visible part of the list, and the list gives up its width.
 export const Default: Story = {
   play: ({ canvasElement }) => {
     const strip = must(stripOf(canvasElement), "the letter index");

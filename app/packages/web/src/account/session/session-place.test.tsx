@@ -33,6 +33,10 @@ vi.mock("oidc-client-ts", () => ({
 import { todayLocal } from "@/shared/data";
 import { DECK_POSITION_KEY, saveDeckPosition } from "@/shared/platform/browser/deck-position";
 import {
+  readRecentSearches,
+  writeRecentSearches,
+} from "@/shared/platform/browser/recent-searches/recent-searches";
+import {
   PLACE_KEY,
   rememberPlace,
   storedPlace,
@@ -142,5 +146,54 @@ describe("US-ENT-01 the card positions of the decks go with the session", () => 
     );
     await act(() => result.current.everywhereSignOut());
     expect(keptPositions()).toHaveLength(0);
+  });
+});
+
+describe("US-ENT-13 the recent searches go with a sign-out", () => {
+  const lists = () => [...readRecentSearches("1"), ...readRecentSearches("2")];
+  async function signedInWithSearches() {
+    const session = await signedIn();
+    writeRecentSearches("1", ["Aloe"]);
+    writeRecentSearches("2", ["Hoya"]);
+    window.localStorage.setItem("pflanzendex.other", "stays");
+    return session;
+  }
+
+  it("US-ENT-13 signing out drops the lists on this device, and nothing else", async () => {
+    const { result } = await signedInWithSearches();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(lists()).toEqual([]);
+    expect(window.localStorage.getItem("pflanzendex.other")).toBe("stays");
+  });
+
+  it("US-ENT-13 the detour to another account drops the lists as well", async () => {
+    const { result } = await signedInWithSearches();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(lists()).toEqual([]);
+  });
+
+  it("US-ENT-13 signing out on all devices drops the lists", async () => {
+    const { result } = await signedInWithSearches();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(200, { ended: true })),
+    );
+    await act(() => result.current.everywhereSignOut());
+    expect(lists()).toEqual([]);
+  });
+
+  it("US-ENT-13 a session that ends without a sign-out keeps the lists", async () => {
+    writeRecentSearches("1", ["Aloe"]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => response(401, { error: { code: "access.not_signed_in" } })),
+    );
+    mgr.getUser.mockResolvedValue(user);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedOut"));
+    expect(mgr.removeUser).toHaveBeenCalled();
+    expect(readRecentSearches("1")).toEqual(["Aloe"]);
   });
 });

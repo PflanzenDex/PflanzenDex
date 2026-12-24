@@ -12,8 +12,15 @@ beforeEach(() => setViewportWidth(1024));
 afterEach(() => cleanup());
 
 const zones: LightZone[] = [
-  { id: "z2", name: "Fensterbank", luxCeiling: 15000, ppfd: 300, sortOrder: 2 },
-  { id: "z1", name: "Zone 1 · Stecklingslicht", luxCeiling: 1500, ppfd: null, sortOrder: 1 },
+  { id: "z2", name: "Fensterbank", luxCeiling: 15000, ppfd: 300, sortOrder: 2, daylight: false },
+  {
+    id: "z1",
+    name: "Zone 1 · Stecklingslicht",
+    luxCeiling: 1500,
+    ppfd: null,
+    sortOrder: 1,
+    daylight: false,
+  },
 ];
 
 describe("US-LIC-04 look up the classification rules (view)", () => {
@@ -34,7 +41,7 @@ describe("US-LIC-04 look up the classification rules (view)", () => {
     expect(rows[1]?.textContent).toMatch(/^Fensterbank/);
     expect(plain(rows[1]?.textContent)).toMatch(/bis 15\.000\s+Lux · PPFD 300\s+µmol\/m²\/s/);
     expect(document.body.textContent).not.toContain("Zone Zone");
-    expect(screen.queryByRole("row")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("US-QS-15 SG-TYPE-05 at 360 px the lux and the PPFD of a zone are one part each, so '300 µmol/m²/s' never breaks inside (issue 2640)", () => {

@@ -19,6 +19,8 @@ export interface LightZone {
   readonly luxCeiling: number;
   readonly ppfd: number | null;
   readonly sortOrder: number;
+  /** Daylight is enough here (US-LIC-06, Q-103): the zone needs no lamp, so it raises no lamp need. */
+  readonly daylight: boolean;
 }
 
 /** `sortOrder: null`: the operation places the zone by its lux ceiling (`zones.ts`); the adapter appends it when the operation gives no number. */
@@ -27,6 +29,7 @@ export interface ZoneValues {
   readonly luxCeiling: number;
   readonly ppfd: number | null;
   readonly sortOrder: number | null;
+  readonly daylight: boolean;
 }
 
 export interface LightLocation {

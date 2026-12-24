@@ -1,4 +1,5 @@
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../deletion-card.de.json";
 
 const t = texts(table);
@@ -6,7 +7,7 @@ const t = texts(table);
 /** What goes and what stays, named once, behind "Mehr erfahren" in the alert of the deletion (US-ACC-04, Q14). */
 export function WhatHappens() {
   return (
-    <div className="flex flex-col gap-2 text-sm">
+    <Stack dense>
       <p className="m-0 font-semibold">{t("what.goes")}</p>
       <ul className="m-0 list-disc pl-5">
         <li>{t("what.goes.data")}</li>
@@ -21,6 +22,6 @@ export function WhatHappens() {
         <li>{t("what.stays.login")}</li>
       </ul>
       <p className="m-0">{t("what.final")}</p>
-    </div>
+    </Stack>
   );
 }

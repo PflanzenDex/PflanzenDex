@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as network from "@/shared/platform/browser/network";
-import { Button } from "./button";
+import { Button, type ButtonProps } from "./button";
 import { NetworkSlot } from "./button.network-gate";
 
 // The network hook is spied on: a plain Button must never call it (no listener, no re-render for the network state).
@@ -424,5 +424,45 @@ describe("Button needsNetwork (US-QS-30 · SG-BTN-05, SG-STATE-05)", () => {
         </Button>,
       ),
     ).toThrow(/needsNetwork cannot be combined with asChild/);
+  });
+});
+
+describe("US-QS-15 a filled button in the top bar of a page (SG-BTN-07, issue 3077)", () => {
+  const filled = ["default", "secondary", "tinted", "destructive"] as const;
+  const unfilled = ["plain", "ghost", "link", "destructive-plain"] as const;
+  type ButtonSize = NonNullable<ButtonProps["size"]>;
+  // Read from the rendered element: the class merge of `cn` must keep every class of the shape.
+  const barClasses = (variant: (typeof filled | typeof unfilled)[number], size: ButtonSize) => {
+    cleanup();
+    render(
+      <Button variant={variant} size={size} aria-label="x">
+        x
+      </Button>,
+    );
+    return screen
+      .getByRole("button")
+      .className.split(/\s+/)
+      .filter((c) => c.startsWith("page-bar:"));
+  };
+
+  it.each(filled)("US-QS-15 draws the %s fill 36 px high in the bar", (variant) => {
+    for (const size of ["default", "sm", "icon"] as const)
+      expect(barClasses(variant, size)).toEqual(
+        expect.arrayContaining([
+          "page-bar:border-y-4",
+          "page-bar:border-transparent",
+          "page-bar:bg-clip-padding",
+        ]),
+      );
+  });
+
+  it.each(unfilled)("US-QS-15 keeps the look of a %s button, which has no fill", (variant) => {
+    for (const size of ["default", "sm", "icon"] as const)
+      expect(barClasses(variant, size)).toEqual([]);
+  });
+
+  it("US-QS-15 changes no other button height", () => {
+    for (const size of ["lg", "touch", "row"] as const)
+      expect(barClasses("default", size)).toEqual([]);
   });
 });

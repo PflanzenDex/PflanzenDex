@@ -3,6 +3,9 @@ import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { localToday, MAX_PAUSE_DAYS } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { DateField } from "@/shared/ui/input.date-field";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { isHandedDate } from "@/shared/ui/input.date-schema";
 import { dateText } from "@/shared/lib/format";
 import { errorText } from "@/shared/lib/error-text";
@@ -27,21 +30,23 @@ const ui = texts(table);
 function PauseList(props: { pauses: RhythmPauseItem[]; remove: (id: string) => void }) {
   if (props.pauses.length === 0) return null;
   return (
-    <ul aria-label="Eingetragener Urlaub" className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+    <TextPair as="ul" label={ui("list.label")}>
       {props.pauses.map((p) => (
-        <li key={p.id} className="flex items-center gap-2">
-          <span>{`${dateText(p.from)} bis ${dateText(p.until)}`}</span>
-          <Button
-            type="button"
-            variant="destructive-plain"
-            size="sm"
-            onClick={() => props.remove(p.id)}
-          >
-            {`Urlaub vom ${dateText(p.from)} entfernen`}
-          </Button>
+        <li key={p.id}>
+          <ControlRow nowrap>
+            <span>{ui("list.range", { from: dateText(p.from), until: dateText(p.until) })}</span>
+            <Button
+              type="button"
+              variant="destructive-plain"
+              size="sm"
+              onClick={() => props.remove(p.id)}
+            >
+              {ui("list.remove", { from: dateText(p.from) })}
+            </Button>
+          </ControlRow>
         </li>
       ))}
-    </ul>
+    </TextPair>
   );
 }
 
@@ -74,17 +79,19 @@ const UntilField = forwardRef<
   const messageId = useId();
   return (
     <>
-      <label className="flex flex-col gap-1">
-        Bis (einschließlich)
-        <DateField
-          ref={ref}
-          value={until}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={onLeave}
-          max={from !== "" && isHandedDate(from) ? lastPauseDay(from) : undefined}
-          invalid={message !== null}
-          aria-describedby={message ? messageId : undefined}
-        />
+      <label>
+        <Stack dense as="span">
+          {ui("until.label")}
+          <DateField
+            ref={ref}
+            value={until}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={onLeave}
+            max={from !== "" && isHandedDate(from) ? lastPauseDay(from) : undefined}
+            invalid={message !== null}
+            aria-describedby={message ? messageId : undefined}
+          />
+        </Stack>
       </label>
       {message && (
         <p id={messageId} role="alert" className="text-sm font-semibold text-destructive">
@@ -102,14 +109,14 @@ function usePauseWrites(api: string, token: Token) {
   const add = (from: string, until: string) =>
     void write.run(
       (t, o) => addRhythmPause(api, t, { from, until }, o),
-      "Urlaub eingetragen.",
+      ui("added"),
       // A create (a pause is added): the operation only, the dates are the body (US-QS-03).
       createKey("pause", "add"),
     );
   const remove = (id: string) =>
     void write.run(
       (t, o) => removeRhythmPause(api, t, id, o),
-      "Urlaub entfernt.",
+      ui("removed"),
       entityKey("pause", id, "remove"),
     );
   return { write, add, remove };
@@ -140,40 +147,37 @@ export function RhythmPauses(props: { api: string; token: Token; pauses: RhythmP
     add(from, until);
   };
   return (
-    <div className="flex min-w-0 flex-col gap-3 text-sm">
-      <div className="flex flex-col gap-2">
-        <p className="m-0 text-muted-foreground">
-          Urlaub oder Krankheit, höchstens 4 Wochen: fällige Termine zählen dann nicht gegen deinen
-          Pflegerhythmus. Auch Tage, an denen alle deine Pflanzen ruhen, zählen nicht.
-        </p>
-        <label className="flex flex-col gap-1">
-          Von
-          <DateField value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <UntilField
-          ref={untilRef}
-          from={from}
-          until={until}
-          message={stop}
-          onChange={setUntil}
-          onLeave={() => setUntilLeft(true)}
-        />
-        <Button type="button" onClick={submit} disabled={write.running} className="self-start">
-          Urlaub eintragen
-        </Button>
-      </div>
-      <PauseList pauses={pauses} remove={remove} />
-      {write.error && write.error.code !== TOO_LONG && (
-        <p role="alert" className="mt-2 text-destructive">
-          {errorText(write.error.code)}
-          <RefusalClose error={write.error} />
-        </p>
-      )}
-      {write.message && (
-        <p role="status" className="mt-2">
-          {write.message}
-        </p>
-      )}
+    <div className="min-w-0 text-sm">
+      <Stack>
+        <Stack dense>
+          <p className="m-0 text-muted-foreground">{ui("intro")}</p>
+          <label>
+            <Stack dense as="span">
+              {ui("from.label")}
+              <DateField value={from} onChange={(e) => setFrom(e.target.value)} />
+            </Stack>
+          </label>
+          <UntilField
+            ref={untilRef}
+            from={from}
+            until={until}
+            message={stop}
+            onChange={setUntil}
+            onLeave={() => setUntilLeft(true)}
+          />
+          <Button type="button" onClick={submit} disabled={write.running} className="self-start">
+            {ui("add")}
+          </Button>
+        </Stack>
+        <PauseList pauses={pauses} remove={remove} />
+        {write.error && write.error.code !== TOO_LONG && (
+          <p role="alert" className="text-destructive">
+            {errorText(write.error.code)}
+            <RefusalClose error={write.error} />
+          </p>
+        )}
+        {write.message && <p role="status">{write.message}</p>}
+      </Stack>
     </div>
   );
 }

@@ -13,14 +13,13 @@ import { useLayer, useUnsavedInput } from "@/shared/patterns/responsive/layer-sh
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./form-groups.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ProfileSaver } from "../profile-saver";
 import { PROFILE_LAYER, SETTINGS_LAYER } from "../../../index";
 
 const t = texts(table);
 
 type Key = "displayName" | "timeZone" | "replenishBuffer" | "positionThresholds";
-
-const INVALID = "Prüfe die markierten Felder.";
 
 /** The form fields a key stands for: the four threshold fields of "positionThresholds" (US-LIC-03). */
 function fieldPathsOf(key: Key): Path<Fields>[] {
@@ -74,7 +73,7 @@ function useGroupForm(
         layer.closeLayer();
       }
     },
-    () => announce?.announce(INVALID),
+    () => announce?.announce(t("invalid")),
   );
   const send = (event: FormEvent<HTMLFormElement>) => {
     if (inactive) return;
@@ -112,22 +111,19 @@ function GroupForm(props: {
 
   return (
     <Form {...form}>
-      <FormRoot
-        id={formId}
-        aria-label={props.label}
-        onSubmit={send}
-        className="flex flex-col gap-4"
-      >
-        {props.children(form.control)}
-        {alertText !== null && (
-          <Banner variant="error" tabIndex={-1} ref={alertRef}>
-            {alertText}
-          </Banner>
-        )}
-        {/* "Abbrechen" and "Sichern" stand after the last field, in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-        <FormBar formId={formId} inactive={inactive} needsNetwork>
-          {saver.saving ? "Sichert …" : "Sichern"}
-        </FormBar>
+      <FormRoot id={formId} aria-label={props.label} onSubmit={send}>
+        <Stack>
+          {props.children(form.control)}
+          {alertText !== null && (
+            <Banner variant="error" tabIndex={-1} ref={alertRef}>
+              {alertText}
+            </Banner>
+          )}
+          {/* "Abbrechen" and "Sichern" stand after the last field, in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
+          <FormBar formId={formId} inactive={inactive} needsNetwork>
+            {saver.saving ? t("saving") : t("save")}
+          </FormBar>
+        </Stack>
       </FormRoot>
     </Form>
   );
@@ -142,7 +138,7 @@ export function ProfileGroup({ saver }: { saver: ProfileSaver }) {
   const fromDevice = saver.saved.timeZone === null;
   return (
     <GroupForm
-      label="Profil"
+      label={t("profile.label")}
       keys={PROFILE_KEYS}
       layerId={PROFILE_LAYER}
       saver={saver}
@@ -157,7 +153,7 @@ export function ProfileGroup({ saver }: { saver: ProfileSaver }) {
 export function WishlistGroup({ saver }: { saver: ProfileSaver }) {
   return (
     <GroupForm
-      label="Wunschliste"
+      label={t("wishlist.label")}
       keys={WISHLIST_KEYS}
       layerId={SETTINGS_LAYER.wishlist}
       saver={saver}
@@ -170,7 +166,12 @@ export function WishlistGroup({ saver }: { saver: ProfileSaver }) {
 /** Group "Licht": the thresholds of the position recommendation (US-LIC-03). */
 export function LightGroup({ saver }: { saver: ProfileSaver }) {
   return (
-    <GroupForm label="Licht" keys={LIGHT_KEYS} layerId={SETTINGS_LAYER.light} saver={saver}>
+    <GroupForm
+      label={t("light.label")}
+      keys={LIGHT_KEYS}
+      layerId={SETTINGS_LAYER.light}
+      saver={saver}
+    >
       {(control) => <ThresholdsField control={control} />}
     </GroupForm>
   );

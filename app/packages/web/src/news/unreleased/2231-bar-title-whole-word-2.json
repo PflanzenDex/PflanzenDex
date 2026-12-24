@@ -1,0 +1,6 @@
+{
+  "title": "Seitenname nicht mitten im Wort",
+  "line": "Bei großer Schrift trennt die Leiste einen Seitennamen wie „Sammlung“ nicht mehr mitten im Wort; der Knopf daneben rückt darunter.",
+  "area": "Überall",
+  "kind": "fix"
+}

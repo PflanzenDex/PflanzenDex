@@ -8,8 +8,8 @@ import { useLightZone } from "./light-zone-form";
 // The zones come from a stable list, so the send can only change when its own inputs do.
 const zones = vi.hoisted(() => ({
   items: [
-    { id: "z1", name: "Hell", luxCeiling: 5000, ppfd: null, sortOrder: 1 },
-    { id: "z2", name: "Halbschatten", luxCeiling: 1000, ppfd: null, sortOrder: 2 },
+    { id: "z1", name: "Hell", luxCeiling: 5000, ppfd: null, sortOrder: 1, daylight: false },
+    { id: "z2", name: "Halbschatten", luxCeiling: 1000, ppfd: null, sortOrder: 2, daylight: false },
   ],
   failed: false,
 }));

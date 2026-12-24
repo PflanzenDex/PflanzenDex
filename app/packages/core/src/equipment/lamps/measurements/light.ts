@@ -2,7 +2,7 @@ import type { LightZone, ZoneStore } from "../../../light";
 import { EQUIPMENT_TYPE_LAMP, type EquipmentStatus, type EquipmentStore } from "../../store/types";
 import { PERCENT } from "../../../kernel";
 import type { DeviationLimitStore, LampMeasurement, LampMeasurementStore } from "./types";
-import { zoneLabel } from "../../../light";
+import { zoneNameAfterZone } from "../../../light";
 
 /** "Check zone" (US-EQU-03): the last measurement deviates from the zone ceiling by more than the keeper's limit. */
 export interface ZoneCheck {
@@ -42,6 +42,7 @@ export interface LampLightDependencies {
 }
 
 const lux = (n: number): string => `${n.toLocaleString("de-DE")} lx`;
+const germanDate = (iso: string): string => iso.split("-").reverse().join(".");
 
 function checkOf(
   last: LampMeasurement | null,
@@ -53,7 +54,7 @@ function checkOf(
   if (deviation <= limit) return null;
   return {
     deviationPercent: deviation,
-    text: `Die letzte Messung (${lux(last.lux)} am ${last.measuredOn}) weicht um ${deviation} % von der Obergrenze der Zone ${zoneLabel(zone.name)} (${lux(zone.luxCeiling)}) ab.`,
+    text: `Die letzte Messung (${lux(last.lux)} am ${germanDate(last.measuredOn)}) weicht um ${deviation} % von der Obergrenze der Zone ${zoneNameAfterZone(zone.name)} (${lux(zone.luxCeiling)}) ab.`,
     nextAction: "Prüfe die Zone: Miss nach oder ordne die Lampe der passenden Zone zu.",
   };
 }

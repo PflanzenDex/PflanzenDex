@@ -14,8 +14,8 @@ const SPECIES = { ...HIT, lightDemandLux: 12000, standardLevel: 2, softLeaf: fal
 /** A species that names no light need (P-08): the catalog has no lux value and no default level for it (Q-119). */
 const NO_NEED = { ...HIT, lightDemandLux: null, standardLevel: null, softLeaf: null };
 const DEFAULT_ZONES = [
-  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 2 },
-  { id: "z4", name: "Zone 4", luxCeiling: 60000, ppfd: null, sortOrder: 4 },
+  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 2, daylight: false },
+  { id: "z4", name: "Zone 4", luxCeiling: 60000, ppfd: null, sortOrder: 4, daylight: false },
 ];
 const DEFAULT_LOCATIONS = [{ id: "l1", name: "Zuhause", lightZoneId: null, kind: "indoor" }];
 const REASON = "Keine Verbindung. Deine Eingabe bleibt hier stehen.";

@@ -20,7 +20,7 @@ import {
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { errorBody, statusFor, body, write, type AuthEnv } from "../kernel";
-import { measurementRecordFor } from "./measurement-operations";
+import { measurementEditFor, measurementRecordFor } from "./measurement-operations";
 
 /** HTTP 502: the media storage is not configured, so a photo cannot be read or stored. */
 const STORAGE_UNAVAILABLE = 502;
@@ -67,7 +67,39 @@ function addPhotoRead(
 }
 
 /**
- * Measurements of a specimen (US-WAC-01). Writing goes only through `measurement.record` (P-03, with
+ * US-WAC-08: correct, delete and restore a measurement. The path names the measurement; ids in the body are not read
+ * (the path decides the target). Writes go through the measurement operations (P-03, with `Idempotency-Key`).
+ */
+function measurementEditRoutes(
+  routes: Hono<AuthEnv>,
+  deps: { idempotency: IdempotencyPostgres },
+  edit: ReturnType<typeof measurementEditFor>,
+): void {
+  routes.put("/specimens/:id/measurements/:measurementId", async (c) =>
+    write(c, deps, edit.correct, {
+      input: {
+        ...(await body(c)),
+        specimenId: c.req.param("id"),
+        measurementId: c.req.param("measurementId"),
+      },
+    }),
+  );
+  // Answers the removed row: the snapshot the client keeps for the restore.
+  routes.delete("/specimens/:id/measurements/:measurementId", async (c) =>
+    write(c, deps, edit.remove, {
+      input: { specimenId: c.req.param("id"), measurementId: c.req.param("measurementId") },
+    }),
+  );
+  routes.post("/specimens/:id/measurements/restore", async (c) =>
+    write(c, deps, edit.restore, {
+      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      success: 201,
+    }),
+  );
+}
+
+/**
+ * Measurements of a specimen (US-WAC-01, US-WAC-08). Writing goes only through the measurement operations (P-03, with
  * `Idempotency-Key`); reading returns only measurements of the own account, a foreign or unknown specimen looks the
  * same: 404 (P-04).
  */
@@ -76,6 +108,7 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
   const measurements = new MeasurementsPostgres(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const record = measurementRecordFor(pool, opt.clock ?? (() => new Date()));
+  const edit = measurementEditFor(pool, opt.clock ?? (() => new Date()));
   const routes = new Hono<AuthEnv>();
 
   routes.get("/specimens/:id/measurements", async (c) => {
@@ -92,6 +125,7 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
       success: 201,
     }),
   );
+  measurementEditRoutes(routes, deps, edit);
   routes.post("/specimens/:id/measurements/photo", async (c) => {
     if (!opt.media)
       return c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);

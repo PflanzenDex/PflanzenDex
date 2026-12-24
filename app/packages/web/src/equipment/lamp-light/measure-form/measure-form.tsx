@@ -5,11 +5,17 @@ import { FormRoot } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { DateField } from "@/shared/ui/input.date-field";
 import { isHandedDate } from "@/shared/ui/input.date-schema";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { currentTimeZone } from "../../../shared/data";
 import type { MeasurementInput } from "../../equipment-api";
+import table from "../../equipment.de.json";
 import { wholeNumber } from "../parse";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
-const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
+const t = texts(table);
+
+const LABEL = "min-w-0 text-sm";
 
 /** Checks the fields and builds the input, or names what to fix. */
 function toInput(
@@ -21,9 +27,8 @@ function toInput(
   const value = wholeNumber(luxText);
   const cm = wholeNumber(distance);
   if (value === null || Number.isNaN(value) || value < 1)
-    return { problem: "Gib die Lux-Messung als ganze Zahl an." };
-  if (cm !== null && (Number.isNaN(cm) || cm < 1))
-    return { problem: "Der Abstand ist eine ganze Zahl in Zentimetern." };
+    return { problem: t("measure.problemLux") };
+  if (cm !== null && (Number.isNaN(cm) || cm < 1)) return { problem: t("measure.problemDistance") };
   const trimmed = method.trim();
   return {
     input: {
@@ -47,38 +52,46 @@ function MeasureFields(props: {
   onMethod: (value: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <Columns kind="pair">
       <label className={LABEL}>
-        Datum
-        <DateField value={props.date} onChange={(e) => props.onDate(e.target.value)} required />
+        <Stack dense as="span">
+          {t("measure.date")}
+          <DateField value={props.date} onChange={(e) => props.onDate(e.target.value)} required />
+        </Stack>
       </label>
       <label className={LABEL}>
-        Lichtstärke
-        <Input
-          inputMode="numeric"
-          value={props.lux}
-          suffix="lx"
-          onChange={(e) => props.onLux(e.target.value)}
-        />
+        <Stack dense as="span">
+          {t("measure.lux")}
+          <Input
+            inputMode="numeric"
+            value={props.lux}
+            suffix={t("unit.lux")}
+            onChange={(e) => props.onLux(e.target.value)}
+          />
+        </Stack>
       </label>
       <label className={LABEL}>
-        Abstand (optional)
-        <Input
-          inputMode="numeric"
-          value={props.distance}
-          suffix="cm"
-          onChange={(e) => props.onDistance(e.target.value)}
-        />
+        <Stack dense as="span">
+          {t("measure.distance")}
+          <Input
+            inputMode="numeric"
+            value={props.distance}
+            suffix="cm"
+            onChange={(e) => props.onDistance(e.target.value)}
+          />
+        </Stack>
       </label>
       <label className={LABEL}>
-        Methode (optional)
-        <Input
-          value={props.method}
-          maxLength={60}
-          onChange={(e) => props.onMethod(e.target.value)}
-        />
+        <Stack dense as="span">
+          {t("measure.method")}
+          <Input
+            value={props.method}
+            maxLength={60}
+            onChange={(e) => props.onMethod(e.target.value)}
+          />
+        </Stack>
       </label>
-    </div>
+    </Columns>
   );
 }
 
@@ -111,29 +124,27 @@ export function MeasureForm(props: MeasureFormProps) {
     }
   };
   return (
-    <FormRoot
-      onSubmit={submit}
-      aria-label={`Messung für ${props.lampName}`}
-      className="flex flex-col gap-2"
-    >
-      <MeasureFields
-        date={date}
-        onDate={setDate}
-        lux={luxText}
-        onLux={setLuxText}
-        distance={distance}
-        onDistance={setDistance}
-        method={method}
-        onMethod={setMethod}
-      />
-      {problem ? (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      ) : null}
-      <Button type="submit" variant="tinted" size="touch" disabled={props.busy}>
-        Messung sichern
-      </Button>
+    <FormRoot onSubmit={submit} aria-label={t("measure.form", { name: props.lampName })}>
+      <Stack>
+        <MeasureFields
+          date={date}
+          onDate={setDate}
+          lux={luxText}
+          onLux={setLuxText}
+          distance={distance}
+          onDistance={setDistance}
+          method={method}
+          onMethod={setMethod}
+        />
+        {problem ? (
+          <p role="alert" className="text-sm text-destructive">
+            {problem}
+          </p>
+        ) : null}
+        <Button type="submit" variant="tinted" size="touch" disabled={props.busy}>
+          {t("measure.save")}
+        </Button>
+      </Stack>
     </FormRoot>
   );
 }

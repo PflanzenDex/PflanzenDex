@@ -17,13 +17,18 @@ export const heightOf = (sheet: HTMLElement): string =>
   sheet.style.getPropertyValue("--sheet-height");
 export const maxOf = (sheet: HTMLElement): string => sheet.style.getPropertyValue("--sheet-max");
 
-/** The height of a sheet in px, from its variables and the fake layout;. */
+/** The floor a sheet of `halfHeight` keeps (`--sheet-min`, US-QS-15): empty for a sheet without one. */
+export const minOf = (sheet: HTMLElement): string => sheet.style.getPropertyValue("--sheet-min");
+
+/** The height of a sheet in px, from its variables and the fake layout. */
 function sheetPx(sheet: HTMLElement): number {
   const set = parseFloat(heightOf(sheet));
   if (!Number.isNaN(set)) return set;
   const max = parseFloat(maxOf(sheet));
   const natural = layout.header + layout.content + layout.pinned;
-  return Number.isNaN(max) ? natural : Math.min(natural, max);
+  const fitted = Number.isNaN(max) ? natural : Math.min(natural, max);
+  // An inline `min-height` wins over the class that reads `--sheet-min`, as in a browser.
+  return Math.max(fitted, parseFloat(sheet.style.minHeight || minOf(sheet)) || 0);
 }
 
 /** Gives the sheet, its header and its body the sizes of `layout`; undone by `vi.restoreAllMocks()`. */
@@ -52,13 +57,19 @@ function scrolls(el: Element): boolean {
 }
 
 /**
- * Boxes: the sheet (its height) and its handle (44 px), which the plays of the stories measure; a scroll region ends at 400 px. Every element has a client rect, so
- * `hasLayout` of the plays is true.
+ * Boxes: the sheet (its height) and its handle (44 px), which the plays of the stories measure; a scroll region ends at 400 px. An
+ * element with `data-box="top bottom"` has that box, so a test can put a control of the content across the lower edge. Every
+ * element has a client rect, so `hasLayout` of the plays is true.
  */
 export function stubBoxes(): void {
   const rect = (bottom: number, height = 0) =>
     ({ top: 0, left: 0, right: 0, width: 0, height, x: 0, y: 0, bottom }) as DOMRect;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const box = this.getAttribute("data-box")?.split(" ").map(Number);
+    if (box) {
+      const [top = 0, bottom = 0] = box;
+      return { ...rect(bottom, bottom - top), top, y: top } as DOMRect;
+    }
     if (this.hasAttribute("data-sheet-height")) return rect(0, sheetPx(this as HTMLElement));
     if (this.hasAttribute("data-sheet-handle")) return rect(0, 44);
     return rect(this.hasAttribute("data-scroll-region") ? 400 : 0);

@@ -1,3 +1,6 @@
 {
-  "line": "Nach dem Speichern einer Messung steht neben „Verlauf ansehen“, wie viel die Pflanze gewachsen ist, zum Beispiel „12 cm seit 01.08.2026“."
+  "title": "Wachstum nach dem Sichern sichtbar",
+  "line": "Nach dem Speichern einer Messung steht neben „Verlauf ansehen“, wie viel die Pflanze gewachsen ist, zum Beispiel „12 cm seit 01.08.2026“.",
+  "area": "Sammlung",
+  "kind": "feature"
 }

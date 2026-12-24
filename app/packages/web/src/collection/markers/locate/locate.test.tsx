@@ -107,6 +107,25 @@ describe("US-PHA-03 set the location from the hint 'location missing' (BES-08)",
     expect(JSON.parse(String(posts(fetchFn)[0]?.[1]?.body))).toEqual({ locationId: "s2" });
   });
 
+  it("US-QS-18 · issue 3080 placing the last plant asks for no count and keeps the status on the page", async () => {
+    const state = {
+      hints: [noLocation],
+      locate: async () => {
+        state.hints = [];
+        return response(200, { id: "e1", locationId: "s2" });
+      },
+    };
+    const fetchFn = fakeServer(state);
+    render(<HintsPage api="http://api" token={token} onOpen={noop} />);
+    await userEvent.selectOptions(await screen.findByLabelText("Standort für „Bogenhanf“"), "s2");
+    await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
+    expect(await screen.findByText(/Nichts fehlt/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("„Bogenhanf“ steht jetzt");
+    expect(fetchFn.mock.calls.map(([url]) => new URL(String(url)).pathname)).not.toContain(
+      "/specimens/count",
+    );
+  });
+
   it("US-PHA-03 the location is selected from the own ones, never typed, and nothing is sent before a choice", async () => {
     const fetchFn = fakeServer({ hints: [noLocation] });
     render(<HintsPage api="http://api" token={token} onOpen={noop} />);

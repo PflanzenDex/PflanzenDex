@@ -134,8 +134,13 @@ export type PagesRequest<P> = {
   hasMore: boolean;
   /** A further page is on its way. */
   loadingMore: boolean;
-  /** Asks for the next page; nothing happens while one is on its way or none follows. */
+  /** Asks for the next page; nothing happens while one is on its way, while `placeholder` holds or none follows. */
   loadMore: () => void;
+  /**
+   * `pages` are those of the previous key (`keepPrevious`) while the first page of the new key is on its way: the view
+   * keeps them on screen and says that a new answer is coming. No further page is asked for meanwhile.
+   */
+  placeholder: boolean;
   /** A failed further page continues from the same cursor; a failed first page is read again. */
   retry: () => void;
 };
@@ -152,11 +157,14 @@ export function useRequestPages<P extends { next: string | null }>(props: {
   token: Token;
   load: (token: string, after: string | undefined) => Promise<Response<P>>;
   enabled?: boolean;
+  /** While the key changes (a new search text) the pages of the last key stay on screen until the new first page is there. */
+  keepPrevious?: boolean;
 }): PagesRequest<P> {
-  const { queryKey, token, load, enabled } = props;
+  const { queryKey, token, load, enabled, keepPrevious } = props;
   const q = useInfiniteQuery({
     queryKey,
     ...(enabled === undefined ? {} : { enabled }),
+    ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const t = await token();
@@ -170,14 +178,17 @@ export function useRequestPages<P extends { next: string | null }>(props: {
   });
   const failure = q.error instanceof RequestFailure ? q.error.error : undefined;
   const hasData = q.data !== undefined;
+  const placeholder = q.isPlaceholderData;
   return {
     status: hasData ? "ready" : q.isError ? "error" : "pending",
     error: failure,
     pages: q.data?.pages ?? NO_PAGES,
-    hasMore: q.hasNextPage,
+    // The next page of the previous key's pages is no page of the key on its way (`placeholder`).
+    hasMore: q.hasNextPage && !placeholder,
     loadingMore: q.isFetchingNextPage,
+    placeholder,
     loadMore: () => {
-      if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+      if (q.hasNextPage && !q.isFetchingNextPage && !placeholder) void q.fetchNextPage();
     },
     retry: () => void (q.isFetchNextPageError ? q.fetchNextPage() : q.refetch()),
   };

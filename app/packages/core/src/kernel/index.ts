@@ -5,6 +5,7 @@ export type { AppError, ErrorCode, ErrorDetail } from "./error";
 export { failed, ok } from "./result";
 export type { Result } from "./result";
 export {
+  booleanField,
   identifierField,
   integerField,
   isId,
@@ -34,6 +35,7 @@ export type {
   Context,
 } from "./ports/ports";
 export {
+  localClock,
   localToday,
   isTimeZone,
   isCalendarDate,

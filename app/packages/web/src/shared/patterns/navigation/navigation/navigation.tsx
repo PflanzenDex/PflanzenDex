@@ -1,12 +1,16 @@
+import { texts } from "@/shared/lib/text-rules/texts";
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
-import { MATCH_HELP_PATH, isExchangePath } from "./friends-address";
+import { MATCH_HELP_PATH, isExchangePath, isMatchCardPath } from "./friends-address";
 import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE } from "./plant-address";
 import { todaySectionOf } from "./today-sections";
+import table from "./nav-list/nav-list.de.json";
+
+const ui = texts(table);
 
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
@@ -87,6 +91,11 @@ export const LABELS_PATH = `${PATHS.collection}/labels`;
 export const IMPORT_PATH = `${PATHS.collection}/import`;
 export const LEGACY_SPECIES_PATH = "/species";
 export const CATALOG_ADDRESS = `${PATHS.discover}?view=catalog`;
+/** The proposal layer of the catalog (`?sheet=propose`, US-QS-21): "Art vorschlagen" opens its form at once, not the list (F-0240). */
+export const PROPOSE_ADDRESS = `${CATALOG_ADDRESS}&sheet=propose`;
+/** The proposal form that starts with a light zone 2 to 4 (`&zone=<n>`): "Art vorschlagen" of a deck for one zone (US-ENT-07). */
+export const proposeAddress = (zone?: number): string =>
+  zone === undefined ? PROPOSE_ADDRESS : `${PROPOSE_ADDRESS}&zone=${zone}`;
 export const PROFILE_BASE = `${PATHS.discover}/species`;
 export const COLLECTION_PROFILE_BASE = `${PATHS.collection}/species`;
 export const profileAddress = (id: string) => `${PROFILE_BASE}/${encodeURIComponent(id)}`;
@@ -140,16 +149,17 @@ export function viewTitle(pathname: string): string {
   if (entry) return pageTitle(entry);
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));
-  if (isExchangePath(pathname)) return pageTitle("Tauschbörse");
-  if (pathname === MATCH_PATH) return pageTitle("Passende Angebote");
-  if (pathname === MATCH_HELP_PATH) return pageTitle("So funktionieren Anfragen");
-  if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle("Sammlung eines Freundes");
-  if (pathname.startsWith("/unlock/")) return pageTitle("Funktion freischalten");
-  if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle("Pflanze");
-  if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle("Wunsch");
-  if (pathname.startsWith(`${COLLECTION_DEVICE_BASE}/`)) return pageTitle("Gerät");
+  if (isExchangePath(pathname)) return pageTitle(ui("title.exchange"));
+  if (pathname === MATCH_PATH) return pageTitle(ui("title.match"));
+  if (pathname === MATCH_HELP_PATH) return pageTitle(ui("title.matchHelp"));
+  if (isMatchCardPath(pathname)) return pageTitle(ui("title.card"));
+  if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle(ui("title.friend"));
+  if (pathname.startsWith("/unlock/")) return pageTitle(ui("title.unlock"));
+  if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle(ui("title.plant"));
+  if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle(ui("title.wish"));
+  if (pathname.startsWith(`${COLLECTION_DEVICE_BASE}/`)) return pageTitle(ui("title.device"));
   if ([COLLECTION_CARD_BASE, DISCOVER_CARD_BASE].some((b) => pathname.startsWith(`${b}/`)))
-    return pageTitle("Karte");
+    return pageTitle(ui("title.card"));
   const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));
-  return species ? pageTitle("Artprofil") : pageTitle();
+  return species ? pageTitle(ui("title.species")) : pageTitle();
 }

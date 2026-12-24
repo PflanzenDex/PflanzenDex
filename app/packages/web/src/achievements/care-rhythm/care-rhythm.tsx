@@ -1,10 +1,17 @@
 import { useCallback } from "react";
 import { Check, CircleDot, Clock, Minus, type LucideIcon } from "lucide-react";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { dateText } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { useRequest } from "../../shared/data";
 import { RhythmPauses } from "./rhythm-pauses/rhythm-pauses";
 import { loadRhythm, type RhythmWeekState } from "../achievements-api";
+import table from "./care-rhythm.de.json";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -13,16 +20,16 @@ type Token = () => Promise<string | undefined>;
  * open tasks is no loss, only "offen" (FR-ACH-06).
  */
 const WEEK: Record<RhythmWeekState, { icon: LucideIcon; word: string }> = {
-  on_time: { icon: Check, word: "pünktlich" },
-  open: { icon: CircleDot, word: "offen" },
-  pending: { icon: Clock, word: "läuft noch" },
-  none: { icon: Minus, word: "nichts fällig" },
+  on_time: { icon: Check, word: ui("week.onTime") },
+  open: { icon: CircleDot, word: ui("week.open") },
+  pending: { icon: Clock, word: ui("week.pending") },
+  none: { icon: Minus, word: ui("week.none") },
 };
 
 /** The legend under the grid, in the order of the states: each icon with its word (SG-COLOR-05, F-0295). */
 const LEGEND: readonly RhythmWeekState[] = ["on_time", "open", "pending", "none"];
 
-const weeks = (n: number): string => (n === 1 ? "1 Woche" : `${n} Wochen`);
+const weeks = (n: number): string => ui(n === 1 ? "weeks.one" : "weeks.other", { count: n });
 
 /** The text of the rhythm: the run, the open tasks and what to do next, or what fills it (P-08, P-09). */
 function RhythmText(props: {
@@ -32,29 +39,19 @@ function RhythmText(props: {
   openTasks: number;
 }) {
   const { hasTasks, currentRun, longestRun, openTasks } = props;
-  if (!hasTasks)
-    return (
-      <p className="m-0 text-sm text-muted-foreground">
-        Noch war kein Pflegetermin fällig. Sobald Behandlungen oder Messungen anstehen, siehst du
-        hier, wie regelmäßig du pflegst.
-      </p>
-    );
+  if (!hasTasks) return <p className="m-0 text-sm text-muted-foreground">{ui("text.empty")}</p>;
   return (
     <>
       <p className="m-0">
-        Aktueller Rhythmus: {weeks(currentRun)} pünktlich. Längster Rhythmus bisher:{" "}
-        {weeks(longestRun)}.
+        {ui("text.run", { current: weeks(currentRun), longest: weeks(longestRun) })}
       </p>
       {openTasks > 0 && (
         <p className="m-0 text-sm">
-          {openTasks === 1 ? "1 Termin ist" : `${openTasks} Termine sind`} offen. Erledige{" "}
-          {openTasks === 1 ? "ihn" : "sie"} unter „Heute“.
+          {ui(openTasks === 1 ? "text.open.one" : "text.open.other", { count: openTasks })}
         </p>
       )}
       {openTasks === 0 && currentRun === 0 && (
-        <p className="m-0 text-sm text-muted-foreground">
-          Eine pünktliche Woche startet den Rhythmus neu.
-        </p>
+        <p className="m-0 text-sm text-muted-foreground">{ui("text.restart")}</p>
       )}
     </>
   );
@@ -68,10 +65,7 @@ function RhythmText(props: {
 function RhythmWeeks(props: { weeks: readonly { start: string; state: RhythmWeekState }[] }) {
   return (
     <>
-      <ol
-        aria-label="Die letzten 12 Wochen"
-        className="m-0 grid list-none grid-cols-6 gap-1 p-0 @md:grid-cols-12"
-      >
+      <Columns kind="cells" as="ol" label={ui("weeks.label")}>
         {props.weeks.map((w) => {
           const { icon: Icon, word } = WEEK[w.state];
           return (
@@ -80,21 +74,23 @@ function RhythmWeeks(props: { weeks: readonly { start: string; state: RhythmWeek
               className="flex h-10 items-center justify-center rounded border border-border"
             >
               <Icon aria-hidden="true" className="size-5" />
-              <span className="sr-only">{`Woche vom ${dateText(w.start)}: ${word}`}</span>
+              <span className="sr-only">{ui("weeks.name", { date: dateText(w.start), word })}</span>
             </li>
           );
         })}
-      </ol>
-      <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {LEGEND.map((state) => {
-          const { icon: Icon, word } = WEEK[state];
-          return (
-            <span key={state} className="inline-flex items-center gap-1">
-              <Icon aria-hidden="true" className="size-4 shrink-0" />
-              {word}
-            </span>
-          );
-        })}
+      </Columns>
+      <p className="m-0 text-sm text-muted-foreground">
+        <MetaLine as="span">
+          {LEGEND.map((state) => {
+            const { icon: Icon, word } = WEEK[state];
+            return (
+              <span key={state} className="inline-flex items-center gap-1">
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                {word}
+              </span>
+            );
+          })}
+        </MetaLine>
       </p>
     </>
   );
@@ -117,12 +113,12 @@ export function CareRhythmSection(props: { api: string; token: Token }) {
     <>
       <LayerPart
         id="rhythm"
-        title="Pflegerhythmus"
+        title={ui("rhythm.heading")}
         value={
-          !v.hasTasks ? "Noch kein Pflegetermin fällig" : `Aktuell ${weeks(v.currentRun)} pünktlich`
+          !v.hasTasks ? ui("rhythm.none") : ui("rhythm.current", { weeks: weeks(v.currentRun) })
         }
       >
-        <div className="@container flex min-w-0 flex-col gap-3">
+        <Stack>
           <RhythmText
             hasTasks={v.hasTasks}
             currentRun={v.currentRun}
@@ -130,13 +126,9 @@ export function CareRhythmSection(props: { api: string; token: Token }) {
             openTasks={v.openTasks}
           />
           <RhythmWeeks weeks={v.weeks} />
-        </div>
+        </Stack>
       </LayerPart>
-      <LayerPart
-        id="pause"
-        title="Urlaub eintragen"
-        value="Bis 4 Wochen, zählt nicht gegen deinen Pflegerhythmus"
-      >
+      <LayerPart id="pause" title={ui("pause.heading")} value={ui("pause.value")}>
         <RhythmPauses api={api} token={token} pauses={v.pauses ?? []} />
       </LayerPart>
     </>

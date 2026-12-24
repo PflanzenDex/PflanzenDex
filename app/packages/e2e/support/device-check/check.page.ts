@@ -3,7 +3,15 @@ import { layoutProblems } from "../display/display";
 import { sizeFound } from "../display/one-screen/judge.size";
 import type { Size } from "../display/one-screen/judge";
 import { sizesOf } from "../display/one-screen/fit.sizes";
-import { boolCheck, floorCheck, overflowCheck, textCheck, type Boxes, type Check } from "./check";
+import {
+  barCheck,
+  boolCheck,
+  floorCheck,
+  overflowCheck,
+  textCheck,
+  type Boxes,
+  type Check,
+} from "./check";
 
 // The browser side of the reusable checks (US-DEV-01, issue 2504): reads what a check judges, from the page the cell shows. The
 // judgement is in check.ts. Every function here reads only; none clicks or writes.
@@ -48,6 +56,21 @@ export function toastCountOf(page: Page): Promise<number> {
 /** The height of the page in CSS pixels (the document, not a region). */
 export function pageHeightOf(page: Page): Promise<number> {
   return page.evaluate(() => (document.scrollingElement ?? document.documentElement).scrollHeight);
+}
+
+/**
+ * The height of the content that holds an element, in CSS pixels: the scroll height of its nearest ancestor that scrolls by its own
+ * style (the body of a sheet), or of the document when none does. A layer lies over a page that may change under it (a note that a
+ * save adds to the card behind the sheet), so what a keeper sees move in a layer is the content of that layer, not the page.
+ */
+export function contentHeightOf(inside: Locator): Promise<number> {
+  return inside.first().evaluate((element) => {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      const { overflowY } = getComputedStyle(parent);
+      if (overflowY === "auto" || overflowY === "scroll") return parent.scrollHeight;
+    }
+    return (document.scrollingElement ?? document.documentElement).scrollHeight;
+  });
 }
 
 /** The root font size in px, read from the page: 16 at 100 %, 32 at 200 % (the text size of the cell). */
@@ -107,9 +130,18 @@ export function windowOf(page: Page): Promise<{ width: number; height: number }>
   return page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
 }
 
+/** The height of the top bar in CSS pixels; `null` when no bar is shown (from `lg` the bar is hidden and the sidebar stands instead). */
+export function barHeightOf(page: Page): Promise<number | null> {
+  return page.evaluate(() => {
+    const bar = document.querySelector("[data-global-header]");
+    const box = bar?.getBoundingClientRect();
+    return box && box.height > 0 ? box.height : null;
+  });
+}
+
 /**
- * The screen-level default check of every cell (US-DEV-01): horizontal overflow, the size floors of judge.size.ts, and the text
- * size of the cell. A picture, row or name below its floor fails even when nothing overflows (#2383, #2315).
+ * The screen-level default check of every cell (US-DEV-01): horizontal overflow, the size floors of judge.size.ts, the height of
+ * the top bar (issue 3067) and the text size of the cell. A picture, row or name below its floor fails even when nothing overflows (#2383, #2315).
  */
 export async function screenChecksOf(
   page: Page,
@@ -119,7 +151,12 @@ export async function screenChecksOf(
   const problems = await layoutProblems(page, { skipScrollX: true });
   const sized = await sizesOf(page);
   const found = sizeFound(sized, size);
-  return [overflowCheck(problems), floorCheck(found), textCheck(await rootFontOf(page), text)];
+  return [
+    overflowCheck(problems),
+    floorCheck(found),
+    barCheck(await barHeightOf(page), text),
+    textCheck(await rootFontOf(page), text),
+  ];
 }
 
 /** A screenshot of the window into `path` (the first screen of the cell, as the user sees it). */

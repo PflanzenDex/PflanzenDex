@@ -6,6 +6,9 @@ import { CardFacts } from "@/shared/patterns/display/card/card-facts/card-facts"
 import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
 import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { cn } from "@/shared/lib/utils";
+import { LINE_HIT } from "@/shared/feedback/line-hit";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PictureSource } from "@/pokedex";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -15,7 +18,8 @@ const t = texts(table);
 /**
  * The picture with its credit directly under it (US-QS-32, SG-PHOTO-03): the image is a link to its source, not a copy
  * (P-05); without a picture the drawn placeholder of the family stands in (SG-PHOTO-02), never an emoji, and nothing is
- * credited. The credit of the text is on the page of "Mehr".
+ * credited. The credit of the text is on the page of "Mehr". On a short phone window the box is lower (US-QS-15, issue 3072):
+ * at 360 x 640 both names, one of them on two lines, and two rows of facts stand above the decision row.
  */
 function Picture({ s }: { s: Suggestion }) {
   const shown = s.imageUrl !== null;
@@ -23,6 +27,7 @@ function Picture({ s }: { s: Suggestion }) {
     <CardPicture
       src={s.imageUrl}
       alt={t("card.imageAlt", { species: s.species })}
+      shortReserve="34rem"
       overlay={
         s.exploration ? (
           <Badge className="max-w-full whitespace-normal">{t("card.exploration")}</Badge>
@@ -35,7 +40,7 @@ function Picture({ s }: { s: Suggestion }) {
             credit={s.imageCredit}
             sourceUrl={s.sourceUrl}
             shown
-            className="-my-3 inline-flex min-h-11 items-center text-muted-foreground"
+            className={cn(LINE_HIT, "inline-flex min-h-11 items-center text-muted-foreground")}
           />
         ) : undefined
       }
@@ -76,42 +81,44 @@ export function SuggestionCard(props: {
     <article
       aria-labelledby={titleId}
       className={cn(
-        "mx-auto flex w-full min-w-0 max-w-md touch-pan-y flex-col gap-2 break-words",
+        "mx-auto w-full min-w-0 max-w-md touch-pan-y break-words",
         "rounded-card border border-border bg-card p-3 text-card-foreground",
         // The content sets the height: no size container, so the chips and the text lie inside the card (issue F2, 360 x 640).
         fill ? "min-h-[15.5rem] flex-none" : "flex-none",
       )}
     >
-      <Picture s={s} />
-      {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-2">
-        <div className="min-w-0 flex-[1_1_12rem]">
-          <h2
-            id={titleId}
-            ref={props.titleRef}
-            tabIndex={-1}
-            className="m-0 scroll-mb-24 text-base font-semibold"
-          >
-            {s.species}
-          </h2>
-          <p className="m-0 text-base">{s.germanName ?? t("card.germanNameUnknown")}</p>
-        </div>
-        {props.preview ? (
-          <MoreButton name={s.species} />
-        ) : (
-          <MoreButton
-            name={s.species}
-            onClick={(event) => {
-              // A tap does not focus a button in every browser (Safari): the focus is on this button when the page opens, so
-              // Back returns it here (RouteFocus, SG-NAV-08).
-              event.currentTarget.focus();
-              props.onMore?.();
-              openPage("discover", "card", s.species);
-            }}
-          />
-        )}
-      </div>
-      <CardFacts lightZone={s.lightZone} difficulty={s.difficulty} />
+      <Stack dense>
+        <Picture s={s} />
+        {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
+        <ControlRow justify="split" align="top">
+          <div className="min-w-0 flex-[1_1_12rem]">
+            <h2
+              id={titleId}
+              ref={props.titleRef}
+              tabIndex={-1}
+              className="m-0 scroll-mb-24 text-base font-semibold"
+            >
+              {s.species}
+            </h2>
+            <p className="m-0 text-base">{s.germanName ?? t("card.germanNameUnknown")}</p>
+          </div>
+          {props.preview ? (
+            <MoreButton name={s.species} />
+          ) : (
+            <MoreButton
+              name={s.species}
+              onClick={(event) => {
+                // A tap does not focus a button in every browser (Safari): the focus is on this button when the page opens,
+                // so Back returns it here (RouteFocus, SG-NAV-08).
+                event.currentTarget.focus();
+                props.onMore?.();
+                openPage("discover", "card", s.species);
+              }}
+            />
+          )}
+        </ControlRow>
+        <CardFacts lightZone={s.lightZone} difficulty={s.difficulty} />
+      </Stack>
     </article>
   );
 }

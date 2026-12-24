@@ -2,7 +2,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { Context as AnnouncerContext } from "@/shared/platform/announcer/context";
@@ -12,41 +11,96 @@ import { WaterAction } from "./water-action";
 afterEach(() => {
   cleanup();
   host.remove();
+  overview.remove();
   vi.unstubAllGlobals();
 });
 
-/** The line of the overview whose place the result takes (`SlotContext.resultHost`, SG-FEED-05). */
+/** The place under the row of the quick actions for what the write says (`SlotContext.resultHost`, SG-FEED-05). */
 const host = document.createElement("div");
-beforeEach(() => document.body.append(host));
+/** The place in "Überblick" beside the photo for "Zuletzt gegossen" (`SlotContext.lastHost`, issue 3110). */
+const overview = document.createElement("div");
+beforeEach(() => document.body.append(host, overview));
 
-const show = (resultHost: HTMLElement | null = host) => {
-  const view = render(
-    <AnnouncerProvider>
-      <WaterAction
-        api="http://api"
-        token={async () => "tok"}
-        specimen={{ id: "e1", name: "Aloe" }}
-        resultHost={resultHost}
-      />
-    </AnnouncerProvider>,
-  );
-  // The line of the result stands after the button in the page, as under the row of the quick actions (the order of Tab).
-  document.body.append(host);
+const action = (resultHost: HTMLElement | null, lastHost: HTMLElement | null) => (
+  <AnnouncerProvider>
+    <WaterAction
+      api="http://api"
+      token={async () => "tok"}
+      specimen={{ id: "e1", name: "Aloe" }}
+      resultHost={resultHost}
+      lastHost={lastHost}
+    />
+  </AnnouncerProvider>
+);
+
+const show = (resultHost: HTMLElement | null = host, lastHost: HTMLElement | null = overview) => {
+  const view = render(action(resultHost, lastHost));
+  // The hosts stand after the button in the page, as under the row of the quick actions and in the tab below it.
+  document.body.append(host, overview);
   return view;
 };
 
 /** What the shared live region says (DS-69). */
 const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";
 
+/** The words a sighted keeper reads on the button: the label that is not hidden. */
+const visible = (button: HTMLElement) =>
+  [...button.querySelectorAll("span > span")]
+    .filter((s) => s.getAttribute("aria-hidden") !== "true")
+    .map((s) => s.textContent)
+    .join("");
+
+const WATER = "Gießen: Aloe";
+const UNDO = "Rückgängig: Aloe";
+const waterButton = () => screen.getByRole("button", { name: WATER });
+const undoButton = () => screen.findByRole("button", { name: UNDO });
+
+/** The read of the plant's latest watering (issue 3124); every other request of these tests is a write. */
+const READ = "/specimens/e1/watering";
+const pathOf = (url: unknown) => new URL(String(url)).pathname;
+
+/** A server that answers the read with `lastWateredOn` and hands every write to `write`. */
+const serving = (write: typeof fetch, lastWateredOn: () => string | null = () => null) =>
+  vi.fn<typeof fetch>(async (url, init) =>
+    pathOf(url) === READ ? Response.json({ lastWateredOn: lastWateredOn() }) : write(url, init),
+  );
+
+/** The writes only, in the order they were sent. */
+const writes = (fetchFn: ReturnType<typeof serving>) =>
+  fetchFn.mock.calls.filter(([url]) => pathOf(url) !== READ);
+const requests = (fetchFn: ReturnType<typeof serving>) =>
+  writes(fetchFn).map(([url]) => pathOf(url));
+
+/** A server whose watering made a new entry, so there is something to undo; its read follows its own log. */
+const newEntry = (before: string | null = null) => {
+  let last = before;
+  return serving(
+    async (url) => {
+      const undo = pathOf(url) === "/watering/unwater";
+      last = undo ? before : "2026-11-20";
+      const count = undo ? { removed: 1 } : { created: 1 };
+      return Response.json({ date: "2026-11-20", specimens: ["e1"], ...count });
+    },
+    () => last,
+  );
+};
+
+/** A server that finds the entry of the day already there: the write makes nothing. */
+const alreadyThere = (date = "2026-11-20") =>
+  serving(
+    async () => Response.json({ date, specimens: ["e1"], created: 0 }),
+    () => date,
+  );
+
 describe("US-QS-23 Gießen of a plant", () => {
-  it("US-QS-23 · US-QS-32 enters the watering through the existing operation and shows its result in place (SG-FEED-01)", async () => {
-    const fetchFn = vi.fn<typeof fetch>(async () => Response.json({ watered: [] }));
+  it("US-QS-23 · US-QS-32 enters the watering through the existing operation and says what it found (SG-FEED-01)", async () => {
+    const fetchFn = serving(async () => Response.json({ watered: [] }));
     vi.stubGlobal("fetch", fetchFn);
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
-    const [url, init] = fetchFn.mock.calls[0] ?? [];
-    expect(new URL(String(url)).pathname).toBe("/watering");
+    await userEvent.click(waterButton());
+    await waitFor(() => expect(said()).toBe("Zuletzt gegossen: heute"));
+    const [url, init] = writes(fetchFn)[0] ?? [];
+    expect(pathOf(url)).toBe("/watering");
     expect(JSON.parse(String(init?.body))).toMatchObject({ specimenIds: ["e1"] });
   });
 
@@ -55,54 +109,48 @@ describe("US-QS-23 Gießen of a plant", () => {
     const gate = new Promise<void>((done) => {
       release = done;
     });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () => {
-        await gate;
-        return Response.json({ watered: [] });
-      }),
-    );
+    const fetchFn = serving(async () => {
+      await gate;
+      return Response.json({ watered: [] });
+    });
+    vi.stubGlobal("fetch", fetchFn);
     show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
+    const button = waterButton();
     button.focus();
     await userEvent.click(button);
     await vi.waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("true"));
     expect(button.hasAttribute("disabled")).toBe(false);
     expect(document.activeElement).toBe(button);
-    release();
-    await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
-  });
-
-  it("US-QS-32 · F-0094 after a successful 'Gießen' the focus stays on the button", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () => Response.json({ watered: [] })),
-    );
-    show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
+    // A second tap while the write runs sends no second write.
     await userEvent.click(button);
-    await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
-    expect(document.activeElement).toBe(button);
-    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(writes(fetchFn)).toHaveLength(1);
+    release();
+    await waitFor(() => expect(said()).toBe("Zuletzt gegossen: heute"));
   });
 
-  it("US-QS-23 · US-QS-32 · P-10 a refusal stays visible in the result line with the German text of its code, never as a toast (SG-FEED-01)", async () => {
+  it("US-QS-23 · US-QS-32 · P-10 a refusal stays visible under the row with the German text of its code, never as a toast (SG-FEED-01)", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async () =>
+      serving(async () =>
         Response.json({ error: { code: "access.not_signed_in", text: "raw" } }, { status: 401 }),
       ),
     );
     show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
+    const button = waterButton();
     await userEvent.click(button);
     const alert = await within(host).findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["access.not_signed_in"]);
     expect(alert.textContent).not.toContain("raw");
+    // It takes height and stands in the flow: it lies over nothing.
+    expect(alert.className.split(" ")).not.toContain("absolute");
     // No toast: no assertive region exists, and the button keeps its place and its focus.
     expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
+    // The refusal stays at the control: the place in "Überblick" holds the line "Zuletzt gegossen" only.
+    expect(overview.childElementCount).toBe(1);
+    expect(overview.textContent).toBe("Zuletzt gegossen: unbekannt");
     expect(document.activeElement).toBe(button);
+    expect(waterButton()).toBe(button);
   });
 
   it("US-QS-32 · P-10 a refusal without a result host stands next to the button, so it is never lost", async () => {
@@ -113,7 +161,7 @@ describe("US-QS-23 Gießen of a plant", () => {
       ),
     );
     show(null);
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
+    await userEvent.click(waterButton());
     expect((await screen.findByRole("alert")).textContent).toBe(
       ERROR_TEXTS["access.not_signed_in"],
     );
@@ -123,7 +171,7 @@ describe("US-QS-23 Gießen of a plant", () => {
     const keys: string[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (_url, init) => {
+      serving(async (_url, init) => {
         keys.push((init?.headers as Record<string, string>)["Idempotency-Key"] ?? "");
         return Response.json(
           { error: { code: "idempotency.key_conflict", text: "raw" } },
@@ -133,15 +181,17 @@ describe("US-QS-23 Gießen of a plant", () => {
     );
     show();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    await within(host).findByRole("alert");
+    await user.click(waterButton());
+    const notice = await within(host).findByRole("alert");
+    // Only the measurement and the plant create can take the change over: this write stays dismiss-only (#2460, #2461).
+    expect(within(notice).queryByRole("button", { name: "Änderung sichern" })).toBeNull();
     // The key is held while the notice stands: the next tap repeats it.
-    await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
+    await user.click(waterButton());
     await vi.waitFor(() => expect(keys).toHaveLength(2));
     expect(keys[1]).toBe(keys[0]);
     await user.click(await within(host).findByRole("button", { name: "Hinweis schließen" }));
     expect(within(host).queryByRole("alert")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
+    await user.click(waterButton());
     await vi.waitFor(() => expect(keys).toHaveLength(3));
     expect(keys[2]).not.toBe(keys[0]);
   });
@@ -156,7 +206,7 @@ function wateringServer(lost: number) {
   const keys: string[] = [];
   const records: string[] = [];
   let left = lost;
-  const fetchFn = vi.fn<typeof fetch>(async (_url, init) => {
+  const fetchFn = serving(async (_url, init) => {
     const key = (init?.headers as Record<string, string>)["Idempotency-Key"] ?? "";
     const body = String(init?.body ?? "");
     keys.push(key);
@@ -180,16 +230,12 @@ describe("US-QS-03 · a daily watering names its local day in its key", () => {
       const server = wateringServer(1);
       vi.stubGlobal("fetch", server.fetchFn);
       show();
-      fireEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-      await waitFor(() => expect(server.fetchFn).toHaveBeenCalledTimes(1));
-      await waitFor(() =>
-        expect(
-          screen.getByRole("button", { name: "Gießen: Aloe" }).getAttribute("aria-disabled"),
-        ).not.toBe("true"),
-      );
+      fireEvent.click(waterButton());
+      await waitFor(() => expect(server.keys).toHaveLength(1));
+      await waitFor(() => expect(waterButton().getAttribute("aria-disabled")).not.toBe("true"));
       vi.setSystemTime(new Date(2026, 10, 21, 8, 0));
-      fireEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-      await waitFor(() => expect(server.fetchFn).toHaveBeenCalledTimes(2));
+      fireEvent.click(waterButton());
+      await waitFor(() => expect(server.keys).toHaveLength(2));
       expect(server.keys[1]).not.toBe(server.keys[0]);
       expect(server.records).toHaveLength(2);
     } finally {
@@ -198,153 +244,172 @@ describe("US-QS-03 · a daily watering names its local day in its key", () => {
   });
 });
 
-describe("US-QS-32 Gießen stays in place with its undo (SG-FEED-03)", () => {
-  const newEntry = (path: string) =>
-    path === "/watering/unwater"
-      ? Response.json({ date: "2026-11-20", specimens: ["e1"], removed: 1 })
-      : Response.json({ date: "2026-11-20", specimens: ["e1"], created: 1 });
-
-  it("US-QS-32 · SG-FEED-05 a new entry leaves the button where it is and shows 'Gegossen heute · Rückgängig' in the result host", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
+describe("US-QS-32 · US-QS-23 'Gießen' turns into 'Rückgängig' in the same spot (SG-FEED-03, owner decision 2026-12-22)", () => {
+  it("US-QS-32 a new entry turns the same button into 'Rückgängig', and nothing is drawn under it or under the row", async () => {
+    vi.stubGlobal("fetch", newEntry());
     const { container } = show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
-    const before = button.outerHTML;
+    const button = waterButton();
+    expect(visible(button)).toBe("Gießen");
     await userEvent.click(button);
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(undo.closest("p")?.textContent).toBe("Gegossen heute · Rückgängig");
-    // The result stands in the host, outside the row of the buttons: the row is the one of before (SG-FEED-05).
-    expect(host.contains(undo)).toBe(true);
-    expect(container.contains(undo)).toBe(false);
-    expect(screen.getByRole("button", { name: "Gießen: Aloe" })).toBe(button);
-    expect(button.outerHTML).toBe(before);
+    expect(await undoButton()).toBe(button);
+    // WCAG 2.5.3: the name starts with the word the keeper reads.
+    expect(visible(button)).toBe("Rückgängig");
+    expect(screen.queryByRole("button", { name: WATER })).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(1);
     expect(container.querySelector("p")).toBeNull();
+    expect(host.textContent).toBe("");
+    expect(isTinted(button)).toBe(true);
   });
 
-  it("US-QS-32 · SG-FEED-05 the undo row is one text line high: its button reaches over the line by negative margins, not by height", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
+  it("US-QS-32 both words lie in one grid cell and the hidden one is invisible, so the button keeps its width", async () => {
+    vi.stubGlobal("fetch", newEntry());
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(undo.className.split(" ")).toContain(LINE_HIT);
-  });
-
-  it("US-QS-15 · issue 2536 · SG-FEED-05 the focus stays on Gießen while the undo shows: no other element is focused, so nothing scrolls", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
-    show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
-    button.focus();
-    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    const button = waterButton();
+    const labels = () => [...button.querySelectorAll("span > span")];
+    const cells = () =>
+      labels().map((s) => [s.textContent, s.classList.contains("invisible")] as const);
+    expect(labels().every((s) => s.classList.contains("col-start-1"))).toBe(true);
+    expect(labels().every((s) => s.classList.contains("row-start-1"))).toBe(true);
+    expect(cells()).toEqual([
+      ["Gießen", false],
+      ["Rückgängig", true],
+    ]);
     await userEvent.click(button);
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(document.activeElement).toBe(button);
-    expect(document.activeElement).not.toBe(undo);
-    // A `focus()` call is what scrolls a view to its target: nothing but the button of the keeper's own tap gets one.
-    expect(focus.mock.contexts.every((target) => target === button)).toBe(true);
-    focus.mockRestore();
+    await undoButton();
+    expect(cells()).toEqual([
+      ["Gießen", true],
+      ["Rückgängig", false],
+    ]);
   });
 
-  it("US-QS-15 · issue 2536 a tap that focuses nothing (Safari and iOS give a button no focus on tap) still leaves the undo unfocused: the view does not scroll to it", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
+  it("US-QS-32 'Rückgängig' takes the entry back with one request to the undo route, and the button reads 'Gießen' again", async () => {
+    const fetchFn = newEntry();
+    vi.stubGlobal("fetch", fetchFn);
     show();
-    const focus = vi.spyOn(HTMLElement.prototype, "focus");
-    expect(document.activeElement).toBe(document.body);
-    fireEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(document.activeElement).not.toBe(undo);
-    expect(focus).not.toHaveBeenCalled();
-    focus.mockRestore();
-  });
-
-  it("US-QS-32 · SG-FEED-05 without a result host the result stands next to the button and its undo takes the focus from the button, as before", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
-    const { container } = show(null);
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
-    button.focus();
+    const button = waterButton();
     await userEvent.click(button);
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(container.contains(undo)).toBe(true);
-    expect(host.contains(undo)).toBe(false);
-    expect(document.activeElement).toBe(undo);
-  });
-
-  it("US-QS-15 · issue 2536 · SG-FEED-05 the result row stands in the host, and the undo of the keyboard follows Gießen by Tab", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
-    show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
+    await undoButton();
     await userEvent.click(button);
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    expect(host.contains(undo)).toBe(true);
-    await userEvent.tab();
-    expect(document.activeElement).toBe(undo);
+    await waitFor(() => expect(waterButton()).toBe(button));
+    expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
+    expect(JSON.parse(String(writes(fetchFn)[1]?.[1]?.body))).toMatchObject({
+      specimenIds: ["e1"],
+      date: "2026-11-20",
+    });
+    expect(said()).toBe("Rückgängig gemacht.");
+    expect(host.textContent).toBe("");
   });
 
-  it("US-QS-32 · SG-BASE-01 the button keeps the focus when the undo window ends, and when the undo ran by a tap", async () => {
+  it("US-QS-32 without a tap the button reads 'Gießen' again after 8 s, and nothing else is sent", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-      );
+      const fetchFn = newEntry();
+      vi.stubGlobal("fetch", fetchFn);
       show();
-      const button = screen.getByRole("button", { name: "Gießen: Aloe" });
+      const button = waterButton();
       await userEvent.click(button);
-      await screen.findByRole("button", { name: "Rückgängig: Aloe" });
+      await undoButton();
+      act(() => vi.advanceTimersByTime(7000));
+      expect(screen.getByRole("button", { name: UNDO })).toBe(button);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(waterButton()).toBe(button);
+      expect(visible(button)).toBe("Gießen");
+      expect(requests(fetchFn)).toEqual(["/watering"]);
+      // The result is said once; nothing else follows the window.
+      expect(said()).toBe("Gegossen heute. Rückgängig möglich.");
+      expect(host.childElementCount).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("US-QS-32 · SG-BASE-01 the focus stays on the button through the change, the undo and the end of the window", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.stubGlobal("fetch", newEntry());
+      show();
+      const button = waterButton();
+      await userEvent.click(button);
+      await undoButton();
+      expect(document.activeElement).toBe(button);
+      await userEvent.click(button);
+      await waitFor(() => expect(waterButton()).toBe(button));
+      expect(document.activeElement).toBe(button);
+      await userEvent.click(button);
+      await undoButton();
       act(() => vi.advanceTimersByTime(8000));
-      expect(screen.queryByRole("button", { name: "Rückgängig: Aloe" })).toBeNull();
-      expect(document.activeElement).toBe(button);
-      await userEvent.click(button);
-      expect(document.activeElement).toBe(button);
-      await userEvent.click(await screen.findByRole("button", { name: "Rückgängig: Aloe" }));
-      await waitFor(() =>
-        expect(screen.queryByRole("button", { name: "Rückgängig: Aloe" })).toBeNull(),
-      );
-      // A tap focuses the undo (the keeper's own act); when the row goes the focus returns to the button, not to the body.
       expect(document.activeElement).toBe(button);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("US-QS-32 · issue 2536 the keyboard path: Tab to Rückgängig and Enter takes the entry back, and the focus returns to Gießen", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
+  it("US-QS-32 the keyboard path: Enter waters, and Enter again takes it back", async () => {
+    const fetchFn = newEntry();
+    vi.stubGlobal("fetch", fetchFn);
     show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
-    await userEvent.click(button);
-    await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    await userEvent.tab();
+    const button = waterButton();
+    button.focus();
     await userEvent.keyboard("{Enter}");
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Rückgängig: Aloe" })).toBeNull(),
-    );
-    expect(document.activeElement).toBe(button);
+    await undoButton();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(waterButton()).toBe(button));
+    expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
   });
 
-  it("US-QS-15 · issue 2536 · SG-FEED-02 · SG-FEED-04 the result is announced once through the shared live region, and the row adds no live region", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-    );
+  it("US-QS-23 · US-QS-32 a held Enter writes once and never takes the entry back", async () => {
+    const fetchFn = newEntry();
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    const button = waterButton();
+    button.focus();
+    // Four keydowns of one press, 50 ms apart: the write has answered before the first repeat.
+    await userEvent.setup({ delay: 50 }).keyboard("{Enter>4/}");
+    expect(await undoButton()).toBe(button);
+    expect(requests(fetchFn)).toEqual(["/watering"]);
+    // Only Enter is held back: a held Tab that arrives here still moves on.
+    expect(fireEvent.keyDown(button, { key: "Tab", repeat: true })).toBe(true);
+  });
+
+  it("US-QS-32 the second tap of a double tap does not undo what the first one entered", async () => {
+    const fetchFn = newEntry();
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    const button = waterButton();
+    fireEvent.click(button, { detail: 1 });
+    await undoButton();
+    fireEvent.click(button, { detail: 2 });
+    expect(requests(fetchFn)).toEqual(["/watering"]);
+    expect(screen.getByRole("button", { name: UNDO })).toBe(button);
+  });
+
+  it("US-QS-32 while the undo runs the button is aria-disabled and a second tap sends nothing more", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    const fetchFn = serving(async (url) => {
+      if (pathOf(url) !== "/watering/unwater")
+        return Response.json({ date: "2026-11-20", specimens: ["e1"], created: 1 });
+      await gate;
+      return Response.json({ date: "2026-11-20", specimens: ["e1"], removed: 1 });
+    });
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    const button = waterButton();
+    await userEvent.click(button);
+    await undoButton();
+    await userEvent.click(button);
+    await vi.waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("true"));
+    await userEvent.click(button);
+    expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
+    release();
+    await waitFor(() => expect(waterButton()).toBe(button));
+    expect(button.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("US-QS-15 · SG-FEED-02 · SG-FEED-04 the result is announced once through the shared live region, and the button adds none", async () => {
+    vi.stubGlobal("fetch", newEntry());
     const announce = vi.fn();
     render(
       <AnnouncerContext.Provider value={{ announce, buffer: vi.fn(), note: null }}>
@@ -356,201 +421,211 @@ describe("US-QS-32 Gießen stays in place with its undo (SG-FEED-03)", () => {
         />
       </AnnouncerContext.Provider>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    const undo = await screen.findByRole("button", { name: "Rückgängig: Aloe" });
+    await userEvent.click(waterButton());
+    const undo = await undoButton();
     expect(announce).toHaveBeenCalledOnce();
     expect(announce).toHaveBeenCalledWith("Gegossen heute. Rückgängig möglich.");
-    // The row has no `aria-live`, no `role="status"` and no `role="alert"` above it: the announcer is the one channel.
+    // No `aria-live`, no `role="status"` and no `role="alert"` around the button: the announcer is the one channel.
     expect(undo.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
-    expect(host.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
   });
 
-  it("US-QS-32 'Rückgängig' takes the entry back with one request to the undo route, and the result row goes", async () => {
-    const fetchFn = vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname));
+  it("US-QS-32 'Rückgängig' with nothing left to remove says so honestly, not as restored", async () => {
+    const fetchFn = serving(async (url) =>
+      pathOf(url) === "/watering/unwater"
+        ? Response.json({ date: "2026-11-19", specimens: ["e1"], removed: 0 })
+        : Response.json({ date: "2026-11-19", specimens: ["e1"], created: 1 }),
+    );
     vi.stubGlobal("fetch", fetchFn);
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig: Aloe" }));
-    await waitFor(() => expect(host.textContent).toBe(""));
-    expect(screen.getByRole("button", { name: "Gießen: Aloe" })).toBeTruthy();
-    const paths = fetchFn.mock.calls.map(([url]) => new URL(String(url)).pathname);
-    expect(paths).toEqual(["/watering", "/watering/unwater"]);
-    const undoBody = JSON.parse(String(fetchFn.mock.calls[1]?.[1]?.body));
-    expect(undoBody).toMatchObject({ specimenIds: ["e1"] });
-  });
-
-  it("US-QS-32 the undo is gone after 8 s without a tap: the result row is empty and the button was there all along", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-      );
-      show();
-      const button = screen.getByRole("button", { name: "Gießen: Aloe" });
-      await userEvent.click(button);
-      await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-      act(() => vi.advanceTimersByTime(8000));
-      expect(screen.queryByRole("button", { name: "Rückgängig: Aloe" })).toBeNull();
-      expect(host.textContent).toBe("");
-      expect(screen.getByRole("button", { name: "Gießen: Aloe" })).toBe(button);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("US-QS-32 · SG-FEED-01 a watering that was already entered today has nothing to undo: its result is the line 'Zuletzt gegossen: heute', announced once, no toast", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () =>
-        Response.json({ date: "2026-11-20", specimens: ["e1"], created: 0 }),
-      ),
+    const button = waterButton();
+    await userEvent.click(button);
+    await undoButton();
+    await userEvent.click(button);
+    await vi.waitFor(() =>
+      expect(said()).toBe("Nichts mehr rückgängig zu machen – der Eintrag ist schon weg."),
     );
+    expect(JSON.parse(String(writes(fetchFn)[1]?.[1]?.body))).toMatchObject({
+      specimenIds: ["e1"],
+      date: "2026-11-19",
+    });
+    expect(waterButton()).toBe(button);
+  });
+});
+
+describe("US-QS-32 a watering that was already entered today: 'Zuletzt gegossen: heute' (SG-SHAPE-09)", () => {
+  it("US-QS-32 · SG-FEED-01 has nothing to undo: the button stays 'Gießen' and the line is announced once, no toast", async () => {
+    vi.stubGlobal("fetch", alreadyThere());
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date(2026, 10, 20, 12));
       show();
-      await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-      const line = await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
+      const button = waterButton();
+      await userEvent.click(button);
+      await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
+      expect(waterButton()).toBe(button);
       expect(said()).toBe("Zuletzt gegossen: heute");
       expect(screen.queryByRole("status")).toBeNull();
-      expect(screen.queryByRole("button", { name: "Rückgängig: Aloe" })).toBeNull();
-      // The line stands in the result host, not in the row of the buttons: it covers no button and adds no row (SG-FEED-05).
-      expect(host.contains(line)).toBe(true);
-      expect(
-        screen.getByRole("button", { name: "Gießen: Aloe" }).parentElement?.contains(line),
-      ).toBe(false);
+      expect(screen.queryByRole("button", { name: UNDO })).toBeNull();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("US-QS-32 · US-MON-05 · SG-SHAPE-09 the line stands in the place of 'Überblick', nothing under the quick actions (issue 3110)", async () => {
+    vi.stubGlobal("fetch", alreadyThere());
+    show();
+    await userEvent.click(waterButton());
+    const line = await screen.findByText(/^Zuletzt gegossen: /, { selector: "p" });
+    expect(overview.contains(line)).toBe(true);
+    // Nothing is drawn under the quick actions or next to the button, and the line lies over nothing.
+    expect(host.childElementCount).toBe(0);
+    expect(waterButton().parentElement?.contains(line)).toBe(false);
+    expect(line.className.split(" ")).not.toContain("absolute");
   });
 
   it("US-QS-32 · date-and-timezone the line says 'gestern' for an entry of the day before, read against the keeper's day", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () =>
-        Response.json({ date: "2026-11-19", specimens: ["e1"], created: 0 }),
-      ),
-    );
+    vi.stubGlobal("fetch", alreadyThere("2026-11-19"));
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date(2026, 10, 20, 12));
       show();
-      await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
+      await userEvent.click(waterButton());
       await screen.findByText("Zuletzt gegossen: gestern", { selector: "p" });
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("US-QS-32 · SG-FEED-02 the line of an earlier write does not come back: a later watering that made an entry clears it for good", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      let created = 0;
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async () =>
-          Response.json({ date: "2026-11-20", specimens: ["e1"], created }),
-        ),
-      );
-      vi.setSystemTime(new Date(2026, 10, 20, 12));
-      show();
-      await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-      await screen.findByText("Zuletzt gegossen: heute", { selector: "p" });
-      created = 1;
-      await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-      await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-      act(() => vi.advanceTimersByTime(8000));
-      expect(screen.getByRole("button", { name: "Gießen: Aloe" })).toBeTruthy();
-      expect(screen.queryByText(/Zuletzt gegossen/, { selector: "p" })).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("US-QS-32 · SG-FEED-02 a new entry is said once, by its undo row: no second line follows when the 8 s are over", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn<typeof fetch>(async (url) => newEntry(new URL(String(url)).pathname)),
-      );
-      show();
-      await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-      await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-      expect(said()).toBe("Gegossen heute. Rückgängig möglich.");
-      act(() => vi.advanceTimersByTime(8000));
-      expect(screen.getByRole("button", { name: "Gießen: Aloe" })).toBeTruthy();
-      expect(screen.queryByText("Zuletzt gegossen: heute", { selector: "p" })).toBeNull();
-      expect(said()).toBe("Gegossen heute. Rückgängig möglich.");
-    } finally {
-      vi.useRealTimers();
-    }
+  it("US-QS-32 · SG-FEED-04 on a tab without that place no line is drawn anywhere; the live region still says it (issue 3110)", async () => {
+    vi.stubGlobal("fetch", alreadyThere());
+    const view = show(host, null);
+    await userEvent.click(waterButton());
+    await waitFor(() => expect(said()).toMatch(/^Zuletzt gegossen: /));
+    expect(screen.queryByText(/^Zuletzt gegossen: /, { selector: "p" })).toBeNull();
+    expect(host.childElementCount).toBe(0);
+    expect(view.container.querySelector("p")).toBeNull();
+    // Back on "Überblick" the place is there again and the line stands in it.
+    view.rerender(action(host, overview));
+    const line = await screen.findByText(/^Zuletzt gegossen: /, { selector: "p" });
+    expect(overview.contains(line)).toBe(true);
   });
 });
 
-describe("US-QS-32 · SG-FEED-05 the button stays while the undo shows", () => {
-  it("US-QS-32 · SG-FEED-02 a second tap while the undo is open does not bring 'Zuletzt gegossen: heute' back after the undo took the entry away", async () => {
-    let created = 1;
-    const fetchFn = vi.fn<typeof fetch>(async (url) =>
-      new URL(String(url)).pathname === "/watering/unwater"
-        ? Response.json({ date: "2026-11-20", specimens: ["e1"], removed: 1 })
-        : Response.json({ date: "2026-11-20", specimens: ["e1"], created }),
-    );
+describe("US-MON-05 · US-QS-32 'Zuletzt gegossen' stands from the opening of the page and shows the server's value (issue 3124)", () => {
+  const line = () => overview.textContent;
+  const freeze = () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 20, 12));
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("US-MON-05 the label stands alone while the read is on its way, then the day of the latest entry", async () => {
+    freeze();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    const fetchFn = vi.fn<typeof fetch>(async () => {
+      await gate;
+      return Response.json({ lastWateredOn: "2026-11-19" });
+    });
     vi.stubGlobal("fetch", fetchFn);
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    await screen.findByRole("button", { name: "Rückgängig: Aloe" });
-    created = 0;
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig: Aloe" }));
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Rückgängig: Aloe" })).toBeNull(),
-    );
-    expect(host.textContent).toBe("");
+    expect(line()).toBe("Zuletzt gegossen:");
+    release();
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: gestern"));
+    expect(fetchFn.mock.calls.map(([url]) => pathOf(url))).toEqual([READ]);
   });
 
-  it("US-QS-32 · SG-FEED-05 without a result host the result stands next to the button, so it is never lost", async () => {
+  it("US-MON-05 P-08 without an entry it says 'unbekannt'", async () => {
+    vi.stubGlobal("fetch", newEntry(null));
+    show();
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: unbekannt"));
+  });
+
+  it("US-MON-05 P-10 a failed read says 'nicht geladen', not 'unbekannt'", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async () =>
-        Response.json({ date: "2026-11-20", specimens: ["e1"], created: 0 }),
+        Response.json({ error: { code: "specimen.not_found", text: "raw" } }, { status: 404 }),
       ),
     );
-    const { container } = show(null);
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    const line = await screen.findByText(/^Zuletzt gegossen: /, { selector: "p" });
-    expect(container.contains(line)).toBe(true);
-    expect(host.textContent).toBe("");
+    show();
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: nicht geladen"));
   });
-});
 
-describe("US-QS-32 the undo takes the day of its write and says when nothing was left", () => {
-  it("US-QS-32 Rückgängig sends the date the write used; removed 0 is said honestly, not as restored", async () => {
-    const fetchFn = vi.fn<typeof fetch>(async (url) =>
-      new URL(String(url)).pathname === "/watering/unwater"
-        ? Response.json({ date: "2026-11-19", specimens: ["e1"], removed: 0 })
-        : Response.json({ date: "2026-11-19", specimens: ["e1"], created: 1 }),
-    );
+  it("US-MON-05 after 'Gießen' and after 'Rückgängig' it shows what the server holds, read again", async () => {
+    freeze();
+    const fetchFn = newEntry("2026-11-19");
     vi.stubGlobal("fetch", fetchFn);
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Gießen: Aloe" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig: Aloe" }));
-    await vi.waitFor(() =>
-      expect(said()).toBe("Nichts mehr rückgängig zu machen – der Eintrag ist schon weg."),
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: gestern"));
+    const button = waterButton();
+    await userEvent.click(button);
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: heute"));
+    await userEvent.click(button);
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: gestern"));
+    expect(requests(fetchFn)).toEqual(["/watering", "/watering/unwater"]);
+    expect(fetchFn.mock.calls.filter(([url]) => pathOf(url) === READ)).toHaveLength(3);
+  });
+
+  /** Lets what is on its way arrive. */
+  const settle = () => act(() => new Promise<void>((done) => void setTimeout(done, 0)));
+
+  /** A server that holds every read of the line until the test answers it with what the server held when it looked. */
+  const heldReads = () => {
+    const server = newEntry();
+    const reads: ((lastWateredOn: string | null) => void)[] = [];
+    const fetchFn = vi.fn<typeof fetch>((url, init) =>
+      pathOf(url) === READ
+        ? new Promise<Response>((done) => {
+            reads.push((lastWateredOn) => done(Response.json({ lastWateredOn })));
+          })
+        : server(url, init),
     );
-    expect(JSON.parse(String(fetchFn.mock.calls[1]?.[1]?.body))).toMatchObject({
-      specimenIds: ["e1"],
-      date: "2026-11-19",
-    });
+    /** Answers the reads asked so far, the older ones first. */
+    const answer = async (...held: (string | null)[]) => {
+      reads.forEach((read, i) => read(held[i] ?? null));
+      await settle();
+    };
+    return { fetchFn, answer };
+  };
+
+  it("US-MON-05 a 'Gießen' answered while the first read is on its way does not leave the older answer", async () => {
+    freeze();
+    const { fetchFn, answer } = heldReads();
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    await userEvent.click(waterButton());
+    await undoButton();
+    await settle();
+    // The first read looked before the write, a later one after it.
+    await answer(null, "2026-11-20");
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: heute"));
+  });
+
+  it("US-MON-05 a 'Rückgängig' answered while a read is still on its way does not leave the watered day", async () => {
+    freeze();
+    const { fetchFn, answer } = heldReads();
+    vi.stubGlobal("fetch", fetchFn);
+    show();
+    await userEvent.click(waterButton());
+    const undo = await undoButton();
+    await settle();
+    await userEvent.click(undo);
+    await screen.findByRole("button", { name: WATER });
+    await settle();
+    // Every read before the last looked between the write and the undo, the last one after the undo.
+    await answer("2026-11-20", "2026-11-20", null);
+    await waitFor(() => expect(line()).toBe("Zuletzt gegossen: unbekannt"));
   });
 });
 
 describe("US-QS-32 · SG-BTN-01 the watering button of a plant is tinted, not outlined (FX-39 sweep 3)", () => {
   it("US-QS-32 · SG-BTN-01 'Gießen' is a tinted button without a border", () => {
+    vi.stubGlobal("fetch", newEntry());
     show();
-    const button = screen.getByRole("button", { name: "Gießen: Aloe" });
+    const button = waterButton();
     expect(isTinted(button)).toBe(true);
     expect(hasOwnBorder(button)).toBe(false);
   });

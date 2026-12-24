@@ -1,5 +1,13 @@
-import { measurementRecord } from "@pflanzendex/core";
-import { MeasurementsPostgres, SpecimenPostgres } from "@pflanzendex/db";
+import {
+  MEASUREMENT_PURGE_JOB,
+  measurementCorrect,
+  measurementDelete,
+  measurementPurgeJob,
+  measurementRecord,
+  measurementRestore,
+  type ObjectStore,
+} from "@pflanzendex/core";
+import { JobsPostgres, MeasurementsPostgres, SpecimenPostgres } from "@pflanzendex/db";
 import type { Pool } from "pg";
 
 /**
@@ -12,4 +20,32 @@ export function measurementRecordFor(pool: Pool, clock: () => Date) {
     specimens: new SpecimenPostgres(pool),
     clock,
   });
+}
+
+/**
+ * The edit operations of a measurement (US-WAC-08): correction, deletion and the restore of a deletion. Built once per
+ * app, with the same clock as the record operation, so the date rules are the same everywhere. The deletion orders the
+ * purge job of the deleted row (`measurementPurgeHandlers`).
+ */
+export function measurementEditFor(pool: Pool, clock: () => Date) {
+  const measurements = new MeasurementsPostgres(pool);
+  const specimens = new SpecimenPostgres(pool);
+  return {
+    correct: measurementCorrect({ measurements, specimens, clock }),
+    remove: measurementDelete({ measurements, specimens, queue: new JobsPostgres(pool), clock }),
+    restore: measurementRestore({ measurements, specimens, clock }),
+  };
+}
+
+/**
+ * The job handler that drops a deleted measurement for good after its undo window (US-WAC-08): the row and its photo
+ * object. Without a photo store (`NO_STORE`) a photo removal fails, so the job retries and ends dead, visibly (P-10).
+ */
+export function measurementPurgeHandlers(pool: Pool, photos: ObjectStore) {
+  return {
+    [MEASUREMENT_PURGE_JOB]: measurementPurgeJob({
+      tombstones: new MeasurementsPostgres(pool),
+      photos: { remove: (accountId, name) => photos.delete(accountId, name) },
+    }),
+  };
 }

@@ -1,3 +1,6 @@
 {
-  "line": "Pflegephasen: Eine Pflanze ohne Standort zeigt in ihrer Zeile jetzt „Kein Standort“ und daneben den Knopf „Standort setzen“, der die Standortwahl der Pflanze öffnet."
+  "title": "„Kein Standort“ mit Knopf",
+  "line": "Pflegephasen: Eine Pflanze ohne Standort zeigt in ihrer Zeile jetzt „Kein Standort“ und daneben den Knopf „Standort setzen“, der die Standortwahl der Pflanze öffnet.",
+  "area": "Sammlung",
+  "kind": "feature"
 }

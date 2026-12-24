@@ -7,6 +7,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey, useWriteAction, type Response } from "../../../shared/data";
 import { removeDuplicateWish, renameWish } from "../../wishlist-api";
 import table from "../../wishlist.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -50,9 +52,9 @@ type Repair = ReturnType<typeof useRepair>;
 function Confirm(props: { w: DuplicateWish; repair: Repair; onCancel: () => void }) {
   const { w, repair } = props;
   return (
-    <div className="grid gap-2">
+    <Stack dense>
       <p className="m-0">{t("dup.confirm")}</p>
-      <div className="flex flex-wrap gap-2">
+      <ControlRow>
         <Button
           type="button"
           variant="destructive"
@@ -66,8 +68,8 @@ function Confirm(props: { w: DuplicateWish; repair: Repair; onCancel: () => void
         <Button type="button" variant="plain" size="touch" onClick={props.onCancel}>
           {t("dup.cancel")}
         </Button>
-      </div>
-    </div>
+      </ControlRow>
+    </Stack>
   );
 }
 
@@ -83,8 +85,8 @@ function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
     repair.rename(w, name.trim());
   };
   return (
-    <div className="grid min-w-0 gap-2">
-      <div className="grid gap-1">
+    <Stack dense>
+      <Stack dense>
         <Label htmlFor={field}>{t("dup.field", { title: w.title })}</Label>
         <Input
           id={field}
@@ -99,8 +101,8 @@ function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
             {problem}
           </p>
         )}
-      </div>
-      <div className="flex flex-wrap gap-2">
+      </Stack>
+      <ControlRow>
         <Button
           type="button"
           variant="tinted"
@@ -125,8 +127,8 @@ function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
             {t("dup.delete")}
           </Button>
         )}
-      </div>
-    </div>
+      </ControlRow>
+    </Stack>
   );
 }
 
@@ -143,14 +145,16 @@ export function DuplicateNote(props: { wishId: string; list: CandidateList; repa
   return (
     <section
       aria-labelledby={heading}
-      className="grid min-w-0 gap-2 break-words rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
+      className="min-w-0 break-words rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
     >
-      <h2 id={heading} className="m-0 text-base font-semibold">
-        {t("wish.duplicate")}
-      </h2>
-      <p className="m-0">{list.duplicateHint.text}</p>
-      <p className="m-0 font-semibold">{list.duplicateHint.nextAction}</p>
-      <Repairs w={w} repair={repair} />
+      <Stack dense>
+        <h2 id={heading} className="m-0 text-base font-semibold">
+          {t("wish.duplicate")}
+        </h2>
+        <p className="m-0">{list.duplicateHint.text}</p>
+        <p className="m-0 font-semibold">{list.duplicateHint.nextAction}</p>
+        <Repairs w={w} repair={repair} />
+      </Stack>
     </section>
   );
 }

@@ -43,8 +43,8 @@ type RowFit = { name: string; textRem: number; inside: boolean };
 /**
  * The rows that the page shows. `object`: a due plant of the page "Gießen" (WL-3), a row of the object shape with one button
  * "Gießen bei <name>" beside its text or, when both do not fit, below it (issue 2322); the text keeps its column.
- * `box`: a row that is a label with a checkbox, as in the plant picker of "Behandlung planen" (F-0109); its text is the second
- * span, after the thumbnail.
+ * `box`: a row that is a label with a checkbox, as in the plant picker of "Behandlung planen" (the check row, F-0109,
+ * US-QS-32); its text is the second span of the row's line, after the thumbnail.
  */
 function rowFits(page: Page, kind: "object" | "box"): Promise<RowFit[]> {
   return page.evaluate((kind) => {
@@ -56,7 +56,7 @@ function rowFits(page: Page, kind: "object" | "box"): Promise<RowFit[]> {
       const labels = document.querySelectorAll("[role=dialog] label:has(input[type=checkbox])");
       return shown(Array.from(labels)).map((label) => {
         const [text, box, row] = [
-          label.querySelector(":scope > span:nth-of-type(2)"),
+          label.querySelector(":scope > span > span > span:nth-of-type(2)"),
           label,
           label.parentElement,
         ];

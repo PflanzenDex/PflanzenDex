@@ -1,26 +1,22 @@
 import type { Pool } from "pg";
 import { withAccount } from "../kernel/index.ts";
 import { readGrouped } from "./group-rows.ts";
+import { COLUMNS, FOREIGN_KEY } from "./measurement-sql.ts";
+import {
+  correctMeasurement,
+  purgeMeasurement,
+  removeMeasurement,
+  restoreMeasurement,
+} from "./measurement-edit.ts";
 
-// Same shapes as the interfaces in `core` (structurally equal; `db` does not import `core`).
-export interface MeasurementRow {
-  readonly id: string;
-  readonly specimenId: string;
-  readonly date: string;
-  readonly value: number;
-  readonly quality: "healthy" | "etiolated";
-  readonly note: string | null;
-  readonly ratedBy: "keeper" | "ai_adopted";
-  readonly photo: string | null;
-}
-export type MeasurementValues = Omit<MeasurementRow, "id" | "photo">;
+import type {
+  MeasurementRow,
+  MeasurementValues,
+  RestoreRefusal,
+  RestoreValues,
+} from "./measurement-types.ts";
 
-// `date` comes back as text (the driver would build a `Date` in the server's time zone, NFR-08) and
-// `numeric` as a number instead of text.
-const COLUMNS = `id, specimen_id as "specimenId", to_char(date, 'YYYY-MM-DD') as date, value::float8 as value,
-  quality, note, rated_by as "ratedBy", photo`;
-
-const FOREIGN_KEY = "23503";
+export * from "./measurement-types.ts";
 
 /**
  * Adapter for measurements; every call runs as the account of the caller under the row rules (P-04). The specimen hangs
@@ -169,5 +165,34 @@ export class MeasurementsPostgres {
         return "specimen_unknown";
       throw e;
     }
+  }
+
+  /** Sets date and value (US-WAC-08); `null` for a foreign or unknown measurement (P-04). */
+  correct(
+    userId: string,
+    measurementId: string,
+    change: { readonly date: string; readonly value: number },
+  ): Promise<MeasurementRow | null> {
+    return correctMeasurement(this.pool, userId, measurementId, change);
+  }
+
+  /** Deletes the measurement, keeps it as a deleted row and returns its row (US-WAC-08); `null` for a foreign one. */
+  remove(userId: string, measurementId: string, deletedAt: Date): Promise<MeasurementRow | null> {
+    return removeMeasurement(this.pool, userId, measurementId, deletedAt);
+  }
+
+  /** Writes a deleted row back with its id (US-WAC-08); see `restoreMeasurement`. */
+  restore(userId: string, values: RestoreValues): Promise<MeasurementRow | RestoreRefusal> {
+    return restoreMeasurement(this.pool, userId, values);
+  }
+
+  /** Drops a deleted row for good (US-WAC-08, the purge job); see `purgeMeasurement`. */
+  purgeDeleted(
+    userId: string,
+    measurementId: string,
+    deletedAt: Date,
+    removePhoto: (photo: string) => Promise<void>,
+  ): Promise<boolean> {
+    return purgeMeasurement(this.pool, userId, { id: measurementId, deletedAt }, removePhoto);
   }
 }

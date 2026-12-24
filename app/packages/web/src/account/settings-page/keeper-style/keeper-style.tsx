@@ -16,40 +16,45 @@ import {
 } from "./style-parts/style-parts";
 import { useStyleChange } from "./style-change/use-style-change";
 import table from "./keeper-style.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
 const styleMessage = (style: string) =>
-  style === "many" ? "Alles ist jetzt offen." : "Neue Funktionen zeigt dir die App nach und nach.";
+  style === "many" ? ui("result.many") : ui("result.fewLocked");
 
 function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleState }) {
   const change = useStyleChange(props, props.state.style);
   return (
     <FieldSet className="gap-0 rounded-lg border-2 border-border px-3 pb-2 pt-1">
-      <FieldLegend srOnly>Wie nutzt du die App?</FieldLegend>
-      <StyleSelect
-        value={change.style}
-        busy={change.busy}
-        onPick={change.pick}
-        selectRef={change.field}
-      />
-      {/* One line of hint (SG-COPY-05, US-QS-32); what the chosen style means and what stays open sit behind it. */}
-      <MoreHelp
-        more={
-          <>
-            <p className="m-0">
-              {KEEPER_STYLE_CHOICES.find((c) => c.style === change.style)?.hint}
-            </p>
-            <p className="m-0">{ui("kept")}</p>
-          </>
-        }
-      >
-        Du kannst das jederzeit ändern.
-      </MoreHelp>
-      <Refusal error={change.error} />
-      <StyleResult line={change.line} onUndo={change.onUndo} busy={change.busy} />
+      <FieldLegend srOnly>{ui("question")}</FieldLegend>
+      <Stack dense>
+        <div>
+          <StyleSelect
+            value={change.style}
+            busy={change.busy}
+            onPick={change.pick}
+            selectRef={change.field}
+          />
+          {/* One line of hint (SG-COPY-05, US-QS-32); what the chosen style means and what stays open sit behind it. */}
+          <MoreHelp
+            more={
+              <>
+                <p className="m-0">
+                  {KEEPER_STYLE_CHOICES.find((c) => c.style === change.style)?.hint}
+                </p>
+                <p className="m-0">{ui("kept")}</p>
+              </>
+            }
+          >
+            {ui("changeAnytime")}
+          </MoreHelp>
+        </div>
+        <Refusal error={change.error} />
+        <StyleResult line={change.line} onUndo={change.onUndo} busy={change.busy} />
+      </Stack>
     </FieldSet>
   );
 }
@@ -57,7 +62,7 @@ function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleSta
 /** "Wie nutzt du die App?" in the profile (US-ONB-03, US-ACC-02): the style can change at any time and takes effect at once. */
 export function KeeperStyleSection(props: { api: string; token: Token }) {
   const load = useCallback((t: string) => loadKeeperStyle(props.api, t), [props.api]);
-  const loading = "Einstellung wird geladen …";
+  const loading = ui("loading");
   return (
     <LoadFrame
       queryKey={["onboarding", "style"]}
@@ -66,7 +71,7 @@ export function KeeperStyleSection(props: { api: string; token: Token }) {
       load={load}
       loadingText={loading}
       loadingFallback={
-        <SkeletonGroup label={loading} className="flex min-w-0 max-w-xl flex-col gap-2">
+        <SkeletonGroup label={loading} className="min-w-0 max-w-xl">
           <Skeleton className="h-24 w-full" />
         </SkeletonGroup>
       }
@@ -79,20 +84,22 @@ export function KeeperStyleSection(props: { api: string; token: Token }) {
 function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleState) => void }) {
   const { save, saving, error } = useSaveStyle(props, props.onDone);
   return (
-    <section aria-label="Wie nutzt du die App?" className="flex flex-col gap-2">
-      <h3 className="m-0 text-base font-semibold">Wie nutzt du die App?</h3>
-      <StyleButtons disabled={saving} onPick={(s) => void save(s)} />
-      <Refusal error={error} />
-      <div>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={saving}
-          onClick={() => void save("few")}
-        >
-          Später
-        </Button>
-      </div>
+    <section aria-label={ui("question")}>
+      <Stack dense>
+        <h3 className="m-0 text-base font-semibold">{ui("question")}</h3>
+        <StyleButtons disabled={saving} onPick={(s) => void save(s)} />
+        <Refusal error={error} />
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={saving}
+            onClick={() => void save("few")}
+          >
+            {ui("later")}
+          </Button>
+        </div>
+      </Stack>
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { Select } from "@/shared/ui/select";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { EquipmentRow } from "../../../equipment-api";
 import table from "../../../equipment.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -36,31 +37,40 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
   return (
     <FormRoot
       onSubmit={submit}
-      aria-label={`Freigabe für ${item.name}`}
-      className="mt-2 flex flex-col gap-2 text-sm"
+      aria-label={t("share.form", { name: item.name })}
+      className="text-sm"
     >
-      <label className="flex min-w-0 flex-col gap-1">
-        Freigabe für Freunde
-        <Select value={share} onChange={(e) => setShare(e.target.value as "private" | "friends")}>
-          <option value="private">Privat</option>
-          <option value="friends">Für Freunde sichtbar</option>
-        </Select>
-      </label>
-      {share === EQUIPMENT_SHARE_FRIENDS ? (
-        <label className="flex min-w-0 flex-col gap-1">
-          Erfahrung für Freunde (optional)
-          <Input
-            value={note}
-            maxLength={SHARE_NOTE_LIMITS.max}
-            onChange={(e) => setNote(e.target.value)}
-          />
+      <Stack>
+        <label className="min-w-0">
+          <Stack dense as="span">
+            {t("share.audience")}
+            <Select
+              value={share}
+              onChange={(e) => setShare(e.target.value as "private" | "friends")}
+            >
+              <option value="private">{t("share.private")}</option>
+              <option value="friends">{t("share.friends")}</option>
+            </Select>
+          </Stack>
         </label>
-      ) : null}
-      {/* One line at 14 px (SG-COPY-05, SG-TYPE-03); the full list and the withdrawal sit behind Mehr erfahren. */}
-      <MoreHelp more={t("share.more")}>Freunde sehen nie den Preis.</MoreHelp>
-      <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
-        Freigabe sichern
-      </Button>
+        {share === EQUIPMENT_SHARE_FRIENDS ? (
+          <label className="min-w-0">
+            <Stack dense as="span">
+              {t("share.note")}
+              <Input
+                value={note}
+                maxLength={SHARE_NOTE_LIMITS.max}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </Stack>
+          </label>
+        ) : null}
+        {/* One line at 14 px (SG-COPY-05, SG-TYPE-03); the full list and the withdrawal sit behind Mehr erfahren. */}
+        <MoreHelp more={t("share.more")}>{t("share.help")}</MoreHelp>
+        <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
+          {t("share.save")}
+        </Button>
+      </Stack>
     </FormRoot>
   );
 }

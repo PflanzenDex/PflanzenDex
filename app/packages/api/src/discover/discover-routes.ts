@@ -3,27 +3,19 @@ import {
   ZONE_FILTER_MAX,
   ZONE_FILTER_MIN,
   appError,
-  discoverDecide,
-  discoverUndo,
   isTimeZone,
-  NO_APP_RARITY,
+  streamRequestOf,
+  suggestionStream,
   suggestions,
-  type SuggestionsDependencies,
+  type StreamDependencies,
+  type StreamRequest,
   type ZoneStockSource,
 } from "@pflanzendex/core";
-import {
-  DecisionsPostgres,
-  IdempotencyPostgres,
-  SpeciesPostgres,
-  SpecimenPostgres,
-  TaxonAttributesPostgres,
-  TaxonomyPostgres,
-  WishesPostgres,
-} from "@pflanzendex/db";
+import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, write, type AuthEnv } from "../kernel";
-import { zoneStockFor } from "../zone-stock";
+import { discoverDependencies } from "./discover-deps";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 const DISCOVER_PATHS = ["/discover"] as const;
@@ -36,58 +28,45 @@ const DISCOVER_PATHS = ["/discover"] as const;
  * `ZoneStockSource` that the app root fills from the light distribution (US-LIC-02). The guard is applied here, so the module needs only this one line in the app.
  * `zone=<2..4>` (US-ENT-07) filters the deck to one light zone and adds `zoneFilter` (candidates, shortfall against the
  * account's buffer); a zone outside 2 to 4 is 400 `input.invalid`.
+ * `limit=<1..10>` (default 3) or a `hold` parameter answers one page of the day's stream instead of a deck (US-ENT-12):
+ * `{ suggestions, empty, zoneFilter, more }`. `hold` repeats once per card the client holds (its Latin name, in stack
+ * order, at most 30); a held card is never handed out again. `deck` together with either is 400; a bad `limit` or `hold`
+ * is 400 naming that field; the deck answer is unchanged when neither is sent. The stack is random, not a catalog order,
+ * and the same account gets the same page for the same state (seeded draw, no clock).
  * Decisions (US-ENT-04): `POST /discover/decisions` `{ species, decision: yes|no|later, timeZone }` (with
  * `Idempotency-Key`) runs `discover.decide` and answers `{ decision, saved }`; Yes writes an open wish with
- * `source: discover`, No a discarded one, Later nothing. A species that is not suggested to the account is refused with
- * 409 `discover.not_suggested`. The decision is as private as the wishlist (P-04, FR-ENT-08).
+ * `source: discover`, No a discarded one, Later a postponement (US-ENT-12, DM-ENT-02) and no wish. A species that is not
+ * suggested to the account is refused with 409 `discover.not_suggested`. The decision is as private as the wishlist
+ * (P-04, FR-ENT-08).
  * Undo (US-ENT-04): `POST /discover/decisions/undo` `{ species }` (with `Idempotency-Key`) runs `discover.undo` and
  * answers `{ undone }`; it takes back the account's last Yes or No only (409 `discover.undo_not_last`, `undo_changed`,
  * `not_a_decision`), and a species without such a decision answers `undone: false`.
  */
-export function discoverDependencies(pool: Pool, stock: ZoneStockSource = zoneStockFor(pool)) {
-  const specimens = new SpecimenPostgres(pool);
-  const species = new SpeciesPostgres(pool);
-  const taxa = new TaxonomyPostgres(pool);
-  const deps = {
-    ownership: { specimens, species },
-    tree: {
-      tree: () => taxa.tree(),
-      facts: (userId: string) => species.approvedFacts(userId),
-      // Discover never uses the rarity (US-POK-13/14: not a criterion): an empty basis.
-      appRarity: async () => NO_APP_RARITY,
-    },
-    wishes: new WishesPostgres(pool),
-    stock,
-    // The researched attributes with their sources (US-ENT-09); the shared table is readable by every account.
-    // The cast only joins the `db` record and the `core` fact types, which are separate packages.
-    attributes: new TaxonAttributesPostgres(pool) as NonNullable<
-      SuggestionsDependencies["attributes"]
-    >,
-  };
-  return {
-    deps,
-    decide: discoverDecide({ ...deps, clock: () => new Date() }),
-    undo: discoverUndo({ decisions: new DecisionsPostgres(pool) }),
-  };
-}
-
 export function discoverRoutes(
   pool: Pool,
   auth: MiddlewareHandler,
-  stock: ZoneStockSource = zoneStockFor(pool),
+  stock: ZoneStockSource,
 ): Hono<AuthEnv> {
-  const { deps, decide, undo } = discoverDependencies(pool, stock);
+  const { deps, streamDeps, decide, undo } = discoverDependencies(pool, stock);
   const writes = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   for (const path of DISCOVER_PATHS) routes.use(`${path}/*`, auth);
   routes.get("/discover/suggestions", async (c) => {
     const timeZone = c.req.query("timeZone");
-    const deck = Number(c.req.query("deck") ?? "1");
+    const stream = streamRequestOf({
+      deck: c.req.query("deck"),
+      limit: c.req.query("limit"),
+      hold: c.req.queries("hold"),
+    });
     if (!isTimeZone(timeZone)) return invalid(c, "timeZone");
+    if (stream !== null) {
+      if (!stream.ok) return c.json(errorBody(stream.error), 400);
+      return streamAnswer(c, streamDeps, timeZone, stream.value);
+    }
+    const deck = Number(c.req.query("deck") ?? "1");
     if (!validDeck(deck)) return invalid(c, "deck");
-    const zoneQuery = c.req.query("zone");
-    const zone = zoneQuery === undefined ? undefined : Number(zoneQuery);
-    if (zone !== undefined && !validZone(zone)) return invalid(c, "zone");
+    const zone = zoneOf(c);
+    if (zone === null) return invalid(c, "zone");
     return c.json(
       await suggestions(
         deps,
@@ -111,6 +90,33 @@ const invalid = (c: Context<AuthEnv>, field: string) =>
     errorBody(appError("input.invalid", { details: [{ field, code: "input.invalid" }] })),
     400,
   );
+
+/** One page of the day's stream (US-ENT-12); the zone is checked as for a deck (US-ENT-07). */
+async function streamAnswer(
+  c: Context<AuthEnv>,
+  deps: StreamDependencies,
+  timeZone: string,
+  request: StreamRequest,
+) {
+  const zone = zoneOf(c);
+  if (zone === null) return invalid(c, "zone");
+  return c.json(
+    await suggestionStream(
+      deps,
+      c.get("account").id,
+      timeZone,
+      zone === undefined ? request : { ...request, zone },
+    ),
+  );
+}
+
+/** The light zone of the query (US-ENT-07): `undefined` when not sent, `null` when it is not 2 to 4. */
+const zoneOf = (c: Context<AuthEnv>): number | undefined | null => {
+  const raw = c.req.query("zone");
+  if (raw === undefined) return undefined;
+  const zone = Number(raw);
+  return validZone(zone) ? zone : null;
+};
 
 /** Light zone 2 to 4 of the catalog (US-ENT-07). */
 const validZone = (n: number) =>

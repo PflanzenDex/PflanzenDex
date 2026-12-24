@@ -62,9 +62,10 @@ export const CheckRow = forwardRef<HTMLInputElement, CheckRowProps>(function Che
             <span className="break-words text-sm text-muted-foreground">{props.meta}</span>
           )}
         </span>
+        {/* In px, not rem, as `RowChevron`: a mark does not double with the text size, so the name keeps the room at 200 %. */}
         <Check
           aria-hidden="true"
-          className="size-6 shrink-0 text-primary opacity-0 group-has-[:checked]:opacity-100 forced-colors:text-[Highlight]"
+          className="size-[24px] shrink-0 text-primary opacity-0 group-has-[:checked]:opacity-100 forced-colors:text-[Highlight]"
         />
       </span>
     </Checkbox>

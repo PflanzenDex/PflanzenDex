@@ -45,13 +45,12 @@ function rulePartsFor(zones: readonly LightZone[], size: number): ReactNode[] {
     sorted.length === 0
       ? [
           <p key="empty" className="text-sm text-muted-foreground">
-            Deine Zonentabelle erscheint hier, sobald du unten Lichtzonen übernommen oder angelegt
-            hast.
+            {t("zones.empty")}
           </p>,
         ]
       : pagesOf(sorted, size).map((page, i) => (
           // One zone is one row: its name once, its reach in the meta line (US-QS-32).
-          <GroupedList key={`zones-${i}`} label="Deine Lichtzonen" level={3}>
+          <GroupedList key={`zones-${i}`} label={t("zones.label")} level={3}>
             {page.map((z) => (
               <GroupedRow key={z.id} title={zoneLabel(z.name)} meta={zoneMeta(z)} />
             ))}
@@ -62,11 +61,11 @@ function rulePartsFor(zones: readonly LightZone[], size: number): ReactNode[] {
     ...zonePages,
     <div key="indicators" className="flex min-w-0 flex-col gap-3">
       <MoreHelp
-        more={`Eine Art steigt auf, wenn ihr Bedarf mindestens ${promoteFromPercent}\u00a0% der Lux-Obergrenze ihrer Zone erreicht; liegt er mehr als ${stayBelowGapPercent}\u00a0% unter der Obergrenze der nächsten Zone, bleibt sie, denn mehr Licht bringt dann Stress.`}
+        more={t("indicators.more", { promote: promoteFromPercent, gap: stayBelowGapPercent })}
       >
-        Die niedrigste Zone ist Stecklingslicht und nie Ziel für erwachsene Pflanzen.
+        {t("indicators.lowest")}
       </MoreHelp>
-      <h3 className={H3}>Indikatoren für höhere Zonen</h3>
+      <h3 className={H3}>{t("indicators.heading")}</h3>
       <ul className={LIST}>
         {rules.indicators.map((i) => (
           <li key={i.key}>{i.text}</li>
@@ -75,7 +74,7 @@ function rulePartsFor(zones: readonly LightZone[], size: number): ReactNode[] {
     </div>,
     ...warningPages.map((page, i) => (
       <div key={`warnings-${i}`} className="flex min-w-0 flex-col gap-3">
-        <h3 className={H3}>Warnzeichen</h3>
+        <h3 className={H3}>{t("warnings.heading")}</h3>
         <ul className={LIST}>
           {page.map((w) => (
             <li key={w.key}>
@@ -95,12 +94,12 @@ export function RulesView({ zones }: { zones: readonly LightZone[] }) {
   return (
     <section aria-labelledby="rules" className="flex min-w-0 flex-col gap-3">
       <h2 id="rules" className={H2}>
-        Einstufungsregeln
+        {t("heading")}
       </h2>
       <ScrollEntries
         items={parts}
         pageSize={1}
-        label="Teile der Einstufungsregeln"
+        label={t("parts.label")}
         getKey={(_, i) => i}
         renderItem={(part) => part}
       />

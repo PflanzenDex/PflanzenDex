@@ -25,6 +25,10 @@ export const SHARED_OTHER = {
   offers: ["species", "name", "kind", "mode", "wish", "note", "health", "phase", "photo"],
 } as const;
 export type SharedKind = keyof typeof SHARED_OTHER;
+/** The kinds in the order of their rows: the page "Was Freunde sehen" and the help list one row for each. */
+export const SHARED_KINDS = Object.keys(SHARED_OTHER) as SharedKind[];
+/** The name of one kind of share, the title of its row. */
+export const sharedTitle = (kind: SharedKind): string => tx(`sharing.other.${kind}`);
 
 /** The field names of each kind of share, in the order of its list. */
 const NAMES: Record<SharedKind, () => string[]> = {

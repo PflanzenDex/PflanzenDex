@@ -3,7 +3,7 @@
 import type { ExplorationPick } from "../exploration";
 import { DECK_SIZE, type NoSuggestions, type Suggestion, type SuggestionDeck } from "./types";
 
-const NOTHING_LEFT: NoSuggestions = {
+export const NOTHING_LEFT: NoSuggestions = {
   reason: "all_decided",
   text: "Keine neuen Vorschläge: Du besitzt alle Arten des Katalogs oder hast dich schon entschieden.",
   nextAction: "Schlage eine neue Art für den Katalog vor.",
@@ -18,6 +18,26 @@ const DECK_DONE: NoSuggestions = {
   text: "Keine weiteren Vorschläge: Dieser Stapel ist der letzte.",
   nextAction: "Schlage eine neue Art für den Katalog vor.",
 };
+
+/**
+ * Pure: why a deck filtered to one light zone has no card (US-ENT-07, F-0239). `label` names the zone ("Lampe 2" or
+ * "Zone 2"); `catalogHasZone` says whether the catalog holds a species of this zone at all. The reason is true: either the
+ * catalog has none, or the account owns or decided every one of them (P-09, P-10).
+ */
+export function zoneEmptyOf(label: string, catalogHasZone: boolean): NoSuggestions {
+  return catalogHasZone
+    ? {
+        reason: "zone_all_decided",
+        text: "Du hast alle passenden Arten schon entschieden.",
+        nextAction:
+          "Du kannst eine neue Art für den Katalog vorschlagen oder alle Vorschläge zeigen.",
+      }
+    : {
+        reason: "zone_catalog_empty",
+        text: `Im Katalog passt noch keine Art zu ${label}.`,
+        nextAction: "Du kannst eine Art für den Katalog vorschlagen oder alle Vorschläge zeigen.",
+      };
+}
 
 /** Pure: deck number `deck` (1-based) of `size` cards, or the reason why there is none. */
 export function deckOf(

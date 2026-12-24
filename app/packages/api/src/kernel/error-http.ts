@@ -1,9 +1,10 @@
 import type { AppError, ErrorCode } from "@pflanzendex/core";
-
+import { SWAP_STATUS } from "./error-http-swap";
 type Status = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 503 | 504;
 
 // Stable mapping of error code -> HTTP status (FR-QG-11). Unknown codes are a server error, never a success.
 const STATUS: Partial<Record<ErrorCode, Status>> = {
+  ...SWAP_STATUS,
   "input.invalid": 400,
   "idempotency.key_missing": 400,
   "import.file_unreadable": 400,
@@ -40,12 +41,14 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "review.not_rejected": 409,
   "review.not_yours": 404,
   "species.not_found": 404,
+  "species.invalid_query": 400,
   "specimen.caught_in_future": 400,
   "specimen.repotted_in_future": 400,
   "specimen.repotted_before_caught": 400,
   "specimen.not_found": 404,
   "treatment.not_found": 404,
   "treatment.not_reopenable": 409,
+  "measurement.exists": 409,
   "measurement.not_found": 404,
   "measurement.photo_not_found": 404,
   "measurement.photo_exists": 409,
@@ -120,20 +123,13 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "offer.already_open": 409,
   "offer.treatment_open": 409,
   "offer.not_found": 404,
-  "swap.not_found": 404,
-  "swap.not_allowed": 409,
-  "swap.wrong_state": 409,
-  "swap.friendship_ended": 409,
-  "swap.own_offer": 409,
-  "swap.already_requested": 409,
-  "swap.counter_not_allowed": 409,
-  "swap.counter_not_shared": 409,
   "offer.not_active": 409,
   "discover.not_suggested": 409,
   "discover.undo_not_last": 409,
   "discover.undo_changed": 409,
   "discover.not_a_decision": 409,
   "wish.name_taken": 409,
+  "wish.reopen_name_taken": 409,
   "equipment.name_taken": 409,
   "equipment.pot_not_found": 404,
   "equipment.pot_taken": 409,
@@ -154,6 +150,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "wish.image_license_unsupported": 422,
   "wish.not_open": 409,
   "wish.not_open_for_friends": 409,
+  "wish.not_open_for_zone": 409,
   "wish.not_duplicate": 409,
   "wish.already_bought": 409,
   "wish.not_bought": 409,
@@ -181,8 +178,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "source.response_invalid": 502,
   "source.request_rejected": 502,
   "source.timeout": 504,
-  // The database did not answer in time or cannot be reached (NFR-12): retry later, the request itself is fine.
-  "system.database_unavailable": 503,
+  "system.database_unavailable": 503, // NFR-12: the database did not answer or cannot be reached; retry later.
 };
 /** HTTP 500: an error code without a status in the table is an unexpected failure. */
 const INTERNAL_ERROR_STATUS = 500;

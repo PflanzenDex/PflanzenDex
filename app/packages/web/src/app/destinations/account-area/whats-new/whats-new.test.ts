@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import news from "@/news/news.de.json";
-import { newsEntries, planRelease } from "./news-lines.mjs";
+import newsFile from "@/news/news.de.json";
+import { AREAS, KINDS, lineObject, newsEntries, planRelease } from "./news-lines.mjs";
 import { capSeen, lineKey, SEEN_CAP } from "./news-keys";
 import {
   NEWS_ENTRIES,
@@ -11,11 +11,13 @@ import {
   markKeysSeen,
   unseenEntries,
 } from "./whats-new";
-import type { NewsEntry } from "./news-lines.mjs";
+import type { NewsEntry, NewsFile } from "./news-lines.mjs";
 
+/** The news file in the shape its lines have (an empty list of unreleased lines types as `never[]` otherwise). */
+const news = newsFile as NewsFile;
 const SEEN = "pflanzendex.news-seen-lines";
 const LEGACY = "pflanzendex.news-seen";
-const ALL_KEYS = NEWS_ENTRIES.map((entry) => lineKey(entry.text));
+const ALL_KEYS = NEWS_ENTRIES.map((entry) => lineKey(entry.line));
 
 /** The line at a position of the list; a position outside the list is a broken test. */
 function at(index: number): NewsEntry {
@@ -38,7 +40,16 @@ function unseenAt(unseen: readonly number[]) {
   );
 }
 
-const textsOf = (entries: readonly { text: string }[]) => entries.map((entry) => entry.text);
+const textsOf = (entries: readonly { line: string }[]) => entries.map((entry) => entry.line);
+
+/** True for one sentence of at most 200 characters. The dots of "z. B.", "d. h.", "u. a.", "bzw." and "ca." do not end a sentence. */
+function holdsOneChange(line: string): boolean {
+  const sentences = line
+    .replace(/\b(z|d|u)\. ?(B|h|a)\./g, "$1$2")
+    .replace(/\b(bzw|ca)\./g, "$1")
+    .split(/[.!?](?:\s|$)/);
+  return line.length <= 200 && sentences.filter((part) => part.trim() !== "").length <= 1;
+}
 
 describe("US-DEV-06 the changelog lines", () => {
   // The lines no version holds yet (fragments and the unreleased lines of the file); none right after a news release.
@@ -48,7 +59,7 @@ describe("US-DEV-06 the changelog lines", () => {
 
   it("US-DEV-06 the unreleased lines of news.de.json come last of the open lines, in the file's order (newest first)", () => {
     const legacy = open.slice(open.length - news.unreleased.length);
-    expect(legacy.map((entry) => entry.text)).toEqual(news.unreleased);
+    expect(legacy.map((entry) => entry.line)).toEqual(news.unreleased.map((entry) => entry.line));
     // The open lines lead the list under the heading without a version; right after a news release there are none
     // and the newest version leads.
     expect(NEWS_ENTRIES[0]?.heading).toEqual(
@@ -61,6 +72,102 @@ describe("US-DEV-06 the changelog lines", () => {
   it("US-DEV-06 every fragment file of news/unreleased is a line of the list", () => {
     const files = Object.keys(import.meta.glob("../../../../news/unreleased/*.json"));
     expect(open.length - news.unreleased.length).toBe(files.length);
+  });
+
+  it("US-DEV-06 every line of the list is shown: none is left out for a missing area or kind", () => {
+    const released = news.versions.reduce((sum, version) => sum + version.lines.length, 0);
+    const files = Object.keys(import.meta.glob("../../../../news/unreleased/*.json")).length;
+    expect(NEWS_ENTRIES).toHaveLength(files + news.unreleased.length + released);
+  });
+});
+
+describe("US-DEV-06 the lines of the files carry an area and a kind", () => {
+  const fragmentFiles = import.meta.glob<{ default: unknown }>(
+    "../../../../news/unreleased/*.json",
+    { eager: true },
+  );
+  const files = [
+    ...Object.entries(fragmentFiles).map(([path, mod]) => ({ where: path, value: mod.default })),
+    ...news.unreleased.map((value, index) => ({ where: `unreleased ${index + 1}`, value })),
+    ...news.versions.flatMap((version) =>
+      version.lines.map((value, index) => ({ where: `${version.version} ${index + 1}`, value })),
+    ),
+  ];
+
+  it("US-DEV-06 every fragment, every unreleased line and every released line is a valid line object", () => {
+    const invalid = files
+      .filter((file) => lineObject(file.value) === null)
+      .map((file) => file.where);
+    expect(invalid).toEqual([]);
+  });
+
+  it("US-DEV-06 a line has no other field than title, line, area, kind and highlight", () => {
+    const extra = files.filter((file) =>
+      Object.keys(file.value as object).some(
+        (key) => !["title", "line", "area", "kind", "highlight"].includes(key),
+      ),
+    );
+    expect(extra.map((file) => file.where)).toEqual([]);
+  });
+
+  // Issue 2015: a line that bundled several changes in one text of 400 and more characters is split into one line for each
+  // change. Each has a short title and one sentence, so the page shows a row (SG-LIST-04) and no clamp "Mehr anzeigen".
+  const lineOf = (file: { value: unknown }) => (file.value as { line: string }).line;
+  const titleOf = (file: { value: unknown }) => (file.value as { title?: string }).title;
+  const titled = files.filter((file) => titleOf(file) !== undefined);
+
+  it("US-DEV-06 · issue 2015 no line of the changelog needs the clamp: a bundle of changes is split into titled lines", () => {
+    const tooLong = files.filter((file) => lineOf(file).length > 400).map((file) => file.where);
+    expect(tooLong).toEqual([]);
+  });
+
+  it("US-DEV-06 · issue 2015 the split lines carry a title", () => {
+    expect(titled.length).toBeGreaterThanOrEqual(45);
+  });
+
+  it("US-DEV-06 · SG-COPY-01 · issue 2015 a title is short and has no full stop at the end", () => {
+    const bad = titled.filter((file) => {
+      const title = titleOf(file) ?? "";
+      return title.length > 40 || title !== title.trim() || /[.!?:;,]$/.test(title);
+    });
+    expect(bad.map((file) => file.where)).toEqual([]);
+  });
+
+  it("US-DEV-06 · SG-COPY-01 · issue 3081 every entry holds one change: one sentence of at most 200 characters", () => {
+    const bad = files.filter((file) => !holdsOneChange(lineOf(file)));
+    expect(bad.map((file) => `${file.where}: ${lineOf(file)}`)).toEqual([]);
+  });
+
+  it("US-DEV-06 · SG-COPY-01 · issue 3081 the one-change rule can fail: two sentences are rejected, one sentence passes", () => {
+    expect(holdsOneChange("Eine Änderung. Noch eine Änderung.")).toBe(false);
+    expect(holdsOneChange("x".repeat(201))).toBe(false);
+    expect(holdsOneChange("Eine kurze Änderung.")).toBe(true);
+    expect(holdsOneChange("Die Pflanze, z. B. eine Palme, wächst.")).toBe(true);
+  });
+
+  it("US-DEV-06 · issue 2015 the list shows the title of every titled line of the files", () => {
+    const shown = NEWS_ENTRIES.filter((entry) => entry.title !== undefined).length;
+    expect(shown).toBe(titled.length);
+  });
+
+  it("US-DEV-06 the area is one of the six areas and the kind one of the two kinds", () => {
+    for (const entry of NEWS_ENTRIES) {
+      expect(AREAS).toContain(entry.area);
+      expect(KINDS).toContain(entry.kind);
+    }
+  });
+
+  it("US-DEV-06 highlight stands only on features, and a group holds at most 3 highlights", () => {
+    expect(
+      NEWS_ENTRIES.filter((entry) => entry.highlight).every((entry) => entry.kind === "feature"),
+    ).toBe(true);
+    let group = "";
+    const perGroup = new Map<string, number>();
+    for (const entry of NEWS_ENTRIES) {
+      if (entry.heading) group = entry.heading.version ?? "unreleased";
+      if (entry.highlight) perGroup.set(group, (perGroup.get(group) ?? 0) + 1);
+    }
+    for (const count of perGroup.values()) expect(count).toBeLessThanOrEqual(3);
   });
 });
 
@@ -85,7 +192,7 @@ describe("US-QS-27 the seen lines are identities, not a count (US-DEV-06)", () =
     // A fragment with a lower issue number sorts below the seen lines: the unseen line is in the middle of the list.
     unseenAt([10]);
     const unseen = unseenEntries();
-    expect(textsOf(unseen)).toEqual([at(10).text]);
+    expect(textsOf(unseen)).toEqual([at(10).line]);
     expect(unseen[0]).not.toBe(NEWS_ENTRIES[0]);
   });
 
@@ -97,7 +204,7 @@ describe("US-QS-27 the seen lines are identities, not a count (US-DEV-06)", () =
 
   it("US-QS-27 markKeysSeen adds keys and keeps the stored ones", () => {
     unseenAt([0, 1, 2]);
-    expect(markKeysSeen([lineKey(at(1).text)])).toBe(true);
+    expect(markKeysSeen([lineKey(at(1).line)])).toBe(true);
     expect(textsOf(unseenEntries())).toEqual(textsOf([at(0), at(2)]));
   });
 
@@ -112,7 +219,12 @@ describe("US-QS-27 the seen lines are identities, not a count (US-DEV-06)", () =
     const stored = ["s1", "s2", "s3", "s4", "c1", "c2", "c3"];
     expect(capSeen(stored, current, 4)).toEqual(["s4", "c1", "c2", "c3"]);
     expect(capSeen(stored, current, 10)).toEqual(stored);
-    expect(SEEN_CAP).toBe(1000);
+    expect(SEEN_CAP).toBe(4000);
+  });
+
+  it("US-QS-27 the cap holds every line of the list, so no seen line is dropped and no banner comes back", () => {
+    expect(ALL_KEYS.length).toBeLessThanOrEqual(SEEN_CAP);
+    expect(capSeen(ALL_KEYS, new Set(ALL_KEYS))).toEqual(ALL_KEYS);
   });
 
   it("US-DEV-06 the count of the rule before is migrated once: its first unseen lines stay unseen, the rest count as seen", () => {
@@ -166,7 +278,7 @@ describe("US-QS-27 the banner's batch and its session", () => {
     window.sessionStorage.clear();
     // Line 7 arrives between the sessions: it was seen before, now it is unseen and not part of the old batch.
     unseenAt([0, 1, 2, 7]);
-    expect(textsOf(bannerBatch())).toEqual([at(7).text]);
+    expect(textsOf(bannerBatch())).toEqual([at(7).line]);
   });
 
   it("US-QS-27 ending the banner (Neuerungen ansehen or Hinweis ausblenden) ends it on this visit and for every later one", () => {
@@ -185,16 +297,52 @@ describe("US-QS-27 the banner's batch and its session", () => {
   });
 });
 
+describe("US-QS-27 the identity of a line object is the hash of its text", () => {
+  it("US-QS-27 a line with an unchanged text keeps its key when its area, kind or highlight differ", () => {
+    const text = "Eine Zeile, die schon gesehen ist.";
+    const empty = { unreleased: [], versions: [] };
+    const first = newsEntries(empty, [
+      { name: "1-a.json", line: text, area: "Heute", kind: "feature" },
+    ]);
+    const second = newsEntries(empty, [
+      { name: "1-a.json", line: text, area: "Überall", kind: "feature", highlight: true },
+    ]);
+    expect(lineKey(second[0]?.line ?? "")).toBe(lineKey(first[0]?.line ?? ""));
+  });
+
+  it("US-QS-27 a line with a changed text is a new line and shows as unseen", () => {
+    expect(lineKey("Eine Zeile.")).not.toBe(lineKey("Eine Zeile"));
+    // Every line is seen but the first one: a rewritten first line has a key that is not stored.
+    window.localStorage.setItem(SEEN, JSON.stringify(ALL_KEYS.slice(1)));
+    expect(textsOf(unseenEntries())).toEqual([at(0).line]);
+  });
+
+  it("US-QS-27 the key of a listed line is the key of its text", () => {
+    expect(ALL_KEYS).toEqual(NEWS_ENTRIES.map((entry) => lineKey(entry.line)));
+  });
+});
+
 describe("US-DEV-06 a release keeps the identity of its lines", () => {
   it("US-DEV-06 a release moves the lines into a version and their keys stay the same, so they are not new", () => {
     const before = {
-      unreleased: ["Alt A", "Alt B"],
-      versions: [{ version: "1.0.0", date: "2026-10-01", lines: ["Vorher"] }],
-    };
-    const fragments = [{ name: "1490-neu.json", line: "Neu" }];
+      unreleased: [
+        { line: "Alt A", area: "Heute", kind: "fix" },
+        { line: "Alt B", area: "Konto", kind: "feature" },
+      ],
+      versions: [
+        {
+          version: "1.0.0",
+          date: "2026-10-01",
+          lines: [{ line: "Vorher", area: "Heute", kind: "fix" }],
+        },
+      ],
+    } as Parameters<typeof newsEntries>[0];
+    const fragments = [
+      { name: "1490-neu.json", line: "Neu", area: "Heute", kind: "feature" },
+    ] as const;
     const plan = planRelease({ news: before, fragments, version: "1.1.0", date: "2026-11-06" });
-    const keysBefore = newsEntries(before, fragments).map((entry) => lineKey(entry.text));
-    const keysAfter = newsEntries(plan.news, []).map((entry) => lineKey(entry.text));
+    const keysBefore = newsEntries(before, fragments).map((entry) => lineKey(entry.line));
+    const keysAfter = newsEntries(plan.news, []).map((entry) => lineKey(entry.line));
     expect(keysAfter).toEqual(keysBefore);
   });
 });

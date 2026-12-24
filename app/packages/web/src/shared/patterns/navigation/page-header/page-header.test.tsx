@@ -2,7 +2,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeStories } from "@storybook/react-vite";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -10,6 +17,7 @@ import { AppBarSlotProvider, useAppBarSlot } from "./app-bar-slot/app-bar-slot";
 import { PageHeader, type PageActions } from "./page-header";
 import * as stories from "./page-header.stories";
 import { LayerScope } from "@/shared/ui/layer-scope";
+import { pushedState } from "../pushed-page/pushed-page";
 
 /** Renders inside a router, because the back control of a page is a link to its address. */
 const inRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -19,7 +27,6 @@ function TestBar() {
   const bar = useAppBarSlot();
   return (
     <header>
-      {bar?.claimed ? null : <span>Marke</span>}
       <div data-app-bar-slot="" ref={bar?.setElement} />
     </header>
   );
@@ -253,7 +260,7 @@ describe("US-QS-14 · US-QS-15 PageHeader, the one header of a sub-page", () => 
   });
 });
 
-describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, SG-HEAD-05)", () => {
+describe("US-QS-32 PageHeader in the top bar below lg (SG-HEAD-01, SG-HEAD-04, SG-HEAD-05)", () => {
   const back = { label: "Zurück zu Freunde", to: "/friends" };
 
   it("US-QS-32 below md the h1, the way back and the actions go into the bar, and the content keeps none of them", () => {
@@ -289,7 +296,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("US-QS-32 below md the bar title is Headline (17 px semibold) and wraps instead of being cut, the row is at least 44 px high", () => {
+  it("US-QS-32 · US-QS-15 below lg the bar title is Headline (17 px semibold), one line first and never cut by an ellipsis, the row is at least 44 px high", () => {
     render(
       <InShell>
         <PageHeader title="Tauschbörse" back={back} />
@@ -298,12 +305,13 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.className).toContain("text-base");
     expect(title.className).toContain("font-semibold");
-    expect(title.className).toContain("break-words");
+    // The row yields before the title wraps (SG-HEAD-04, issue 3067): one line first, a second one only as the last step.
+    expect(title.className).toContain("whitespace-nowrap");
     expect(title.className).not.toContain("truncate");
     expect(document.querySelector("[data-page-header]")?.className).toContain("min-h-[44px]");
   });
 
-  it("US-QS-32 in the bar an action wraps below the title and the title keeps its longest word, so no bar row squeezes the title to nothing at 200 % text (FX-44)", () => {
+  it("US-QS-15 · SG-HEAD-04 in the bar an action never wraps below the title: the row is one row, the title gives way, the action keeps its size (issue 3067)", () => {
     render(
       <InShell>
         <PageHeader
@@ -314,23 +322,24 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
       </InShell>,
     );
     const row = document.querySelector("[data-app-bar-slot] [data-page-header]") as HTMLElement;
-    expect(row.className.split(" ")).toContain("flex-wrap");
+    expect(row.className.split(" ")).toContain("flex-nowrap");
+    expect(row.className.split(" ")).not.toContain("flex-wrap");
     const title = within(row).getByRole("heading", { level: 1 });
-    expect(title.className.split(" ")).toContain("min-w-min");
-    expect(title.className.split(" ")).not.toContain("min-w-0");
+    expect(title.className.split(" ")).toContain("min-w-0");
+    expect(title.className.split(" ")).not.toContain("min-w-min");
     expect(title.className).toContain("text-base");
+    expect(within(row).getByRole("button").parentElement?.className).toContain("shrink-0");
   });
 
-  it("US-QS-32 a bar title beside an action is never hyphenated, so its longest word stays whole and the action wraps under it at 200 % text (issue 2231)", () => {
+  it("US-QS-32 a bar title beside an action is never hyphenated, so a word stays whole when the title takes its second line (issue 2231)", () => {
     render(
       <InShell>
         <PageHeader title="Sammlung" action={<button type="button">Ansicht</button>} />
       </InShell>,
     );
-    // The base layer hyphenates every h1 (issue 1315); a hyphenation point would lower the title's minimum to "Samm-".
+    // The base layer hyphenates every h1 (issue 1315); a hyphenation point would break "Sammlung" into "Samm-" and "lung".
     const title = screen.getByRole("heading", { level: 1 });
     expect(title.className.split(" ")).toContain("hyphens-manual");
-    expect(title.className.split(" ")).toContain("min-w-min");
   });
 
   it("NFR-13 a content title that keeps its longest word is never hyphenated, with an action or a way back (issue 2231)", () => {
@@ -363,7 +372,26 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     expect(link.parentElement?.firstElementChild).toBe(link);
   });
 
-  it("US-QS-32 wide (md and up) the header stays in the content, as before, even with a bar", () => {
+  it.each([768, 1023])(
+    "US-QS-32 · SG-HEAD-01 at %i px (md to below lg) the header goes into the bar, as on a phone: the tab bar stands there too",
+    (width) => {
+      setViewportWidth(width);
+      const { container } = render(
+        <InShell>
+          <PageHeader title="Tauschbörse" back={back} />
+        </InShell>,
+      );
+      expect(container.querySelector("[data-app-bar-slot] h1")?.textContent).toBe("Tauschbörse");
+      expect(container.querySelector("main h1")).toBeNull();
+      expect(
+        within(container.querySelector("[data-app-bar-slot]") as HTMLElement).getByRole("link", {
+          name: "Zurück zu Freunde",
+        }),
+      ).toBeTruthy();
+    },
+  );
+
+  it("US-QS-32 wide (lg and up) the header stays in the content, as before, even with a bar", () => {
     setViewportWidth(1024);
     const { container } = render(
       <InShell>
@@ -447,7 +475,7 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Neu", "Ansicht"]);
   });
 
-  it("US-QS-32 the claim is released when the header unmounts: the brand comes back", () => {
+  it("US-QS-32 · SG-HEAD-02 the claim is released when the header unmounts: the bar is empty again, with no brand", () => {
     const { rerender, container } = render(
       <InShell>
         <PageHeader title="Heute" />
@@ -460,6 +488,8 @@ describe("US-QS-32 PageHeader in the top bar below md (SG-HEAD-01, SG-HEAD-04, S
       </InShell>,
     );
     expect(container.querySelector("[data-app-bar-slot] h1")).toBeNull();
+    expect(container.querySelector("[data-app-bar-slot]")?.children).toHaveLength(0);
+    expect(container.querySelector("header")?.textContent).toBe("");
   });
 });
 
@@ -511,20 +541,20 @@ describe("US-QS-32 the catalog stories of PageHeader render (TE-18, DS-64)", () 
   });
 });
 
-describe("US-QS-32 · SG-LIST-02 from md the head of a page stays at the top of the window", () => {
-  it("US-QS-32 · SG-LIST-02 the head of a page is sticky from md, and a head inside a layer or a card is not", () => {
+describe("US-QS-32 · SG-LIST-02 from lg the head of a page stays at the top of the window", () => {
+  it("US-QS-32 · SG-LIST-02 the head of a page is sticky from lg, and a head inside a layer or a card is not", () => {
     const { rerender } = render(<PageHeader title="Heute" />);
     expect(
       screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
-    ).toContain("md:sticky");
+    ).toContain("lg:sticky");
     rerender(<PageHeader title="Heute" sticky={false} />);
     expect(
       screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
-    ).not.toContain("md:sticky");
+    ).not.toContain("lg:sticky");
     rerender(<LayerHeader />);
     expect(
       screen.getByRole("heading", { level: 1 }).closest("[data-page-header]")?.className,
-    ).not.toContain("md:sticky");
+    ).not.toContain("lg:sticky");
   });
 });
 
@@ -559,12 +589,82 @@ describe("US-QS-32 · SG-HEAD-04 a header that is the bar of a pane (issue 1910)
     );
     const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
     expect(title.closest("[data-app-bar-slot]")).toBeNull();
-    expect(screen.getByText("Marke")).toBeTruthy();
+    // No page claimed the bar: it stays empty, and shows no brand (SG-HEAD-02).
+    expect(document.querySelector("[data-app-bar-slot]")?.children).toHaveLength(0);
   });
 
   it("US-QS-32 without `bar` the row is the content row, as before", () => {
     inRouter(<PageHeader heading="h2" sticky={false} title="Aloe vera" back={back} />);
     const title = screen.getByRole("heading", { level: 2, name: "Aloe vera" });
     expect(title.className).toContain("basis-[230px]");
+  });
+});
+
+/** Where the router stands and how it got there; a probe button takes the step that system Back takes. */
+function Where() {
+  const location = useLocation();
+  const how = useNavigationType();
+  const navigate = useNavigate();
+  return (
+    <div>
+      <p data-testid="where">{`${location.pathname} ${how}`}</p>
+      <button type="button" onClick={() => navigate(-1)}>
+        System Back
+      </button>
+    </div>
+  );
+}
+
+/** The exchange page below "Freunde", opened at the last of `entries`. */
+function exchangeAt(entries: ReadonlyArray<string | { pathname: string; state: unknown }>) {
+  render(
+    <MemoryRouter initialEntries={[...entries]} initialIndex={entries.length - 1}>
+      <Where />
+      <Routes>
+        <Route
+          path="/friends/exchange"
+          element={
+            <PageHeader title="Tauschbörse" back={{ label: "Zurück zu Freunde", to: "/friends" }} />
+          }
+        />
+        <Route path="/friends" element={<p>Freunde-Liste</p>} />
+        <Route path="/start" element={<p>Start</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const where = () => screen.getByTestId("where").textContent;
+
+describe("US-QS-32 · SG-NAV-05 the chevron of a page goes where system Back goes (issue 2011)", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/"));
+
+  it("US-QS-32 SG-NAV-05 with a page of the app below, the chevron steps back and adds no entry", async () => {
+    exchangeAt(["/start", "/friends", { pathname: "/friends/exchange", state: pushedState() }]);
+    await userEvent.click(screen.getByRole("link", { name: "Zurück zu Freunde" }));
+    expect(await screen.findByText("Freunde-Liste")).toBeTruthy();
+    expect(where()).toBe("/friends POP");
+    // One entry fewer, not one more: Back from the list goes below it, never into the page the chevron left.
+    await userEvent.click(screen.getByRole("button", { name: "System Back" }));
+    expect(await screen.findByText("Start")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Tauschbörse" })).toBeNull();
+  });
+
+  it("US-QS-32 SG-NAV-05 without a page of the app below (a link opened directly), the chevron replaces the entry with its parent", async () => {
+    exchangeAt(["/friends/exchange"]);
+    await userEvent.click(screen.getByRole("link", { name: "Zurück zu Freunde" }));
+    expect(await screen.findByText("Freunde-Liste")).toBeTruthy();
+    expect(where()).toBe("/friends REPLACE");
+  });
+
+  it("US-QS-32 SG-NAV-05 the chevron stays a link to its parent for a new tab, and a click with a modifier key is left to the browser", async () => {
+    exchangeAt(["/start", "/friends", { pathname: "/friends/exchange", state: pushedState() }]);
+    const back = screen.getByRole("link", { name: "Zurück zu Freunde" });
+    expect(back.getAttribute("href")).toBe("/friends");
+    const user = userEvent.setup();
+    await user.keyboard("{Control>}");
+    await user.click(back);
+    await user.keyboard("{/Control}");
+    expect(where()).toBe("/friends/exchange POP");
   });
 });

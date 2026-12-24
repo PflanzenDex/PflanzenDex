@@ -1,11 +1,45 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/utils";
-import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./undo-row.de.json";
 
 const ui = texts(table);
+
+/** The visible word of the undo, for a caller that keeps the width of the button free at rest (`ChangeLine`). */
+export function UndoWord() {
+  return <>{ui("undo")}</>;
+}
+
+/**
+ * The undo itself (SG-FEED-03): a real button whose name starts with the visible word (2.5.3). While a write of the undo runs
+ * it stays focusable (`aria-disabled`, F-0094) and a tap does nothing. Its place and size are the caller's: at the end of a
+ * result line (`UndoRow`) or alone at the end of a label row (`ChangeLine`).
+ */
+export function UndoButton(props: {
+  ref?: Ref<HTMLButtonElement>;
+  subject: string;
+  onUndo: () => void;
+  busy?: boolean | undefined;
+  className: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Button
+      ref={props.ref}
+      type="button"
+      variant="plain"
+      size="sm"
+      className={props.className}
+      aria-disabled={props.busy || undefined}
+      aria-label={ui("undoLabel", { subject: props.subject })}
+      onClick={() => {
+        if (!props.busy) props.onUndo();
+      }}
+    >
+      {props.children ?? <UndoWord />}
+    </Button>
+  );
+}
 
 /**
  * A changed row in its place for the undo window (SG-FEED-03, US-QS-32): "<result> · Rückgängig". The undo is a real
@@ -13,12 +47,10 @@ const ui = texts(table);
  * from a control that is gone, the focus goes to the undo, so it is not lost to the body; a focus another control holds
  * stays where it is. A control that stays on the page (`from`, the button that caused the change) holds the focus until the
  * undo appears: the undo takes it from there too, unless the row sets `keepFocus`: it never takes the focus, so the keeper's
- * place and the scroll position of the view stay (the quick action "Gießen" with its result in the pinned line under the
- * row, US-QS-15, SG-FEED-05, issue 2536); the undo is the next stop of the keyboard, and the screen reader hears the result
- * from the shared live region, not from the row. Without `onUndo` the row says its result only, because a bulk write shows its
- * undo on one row. `compact` keeps the row one text line high: the button keeps its 44 px hit area through a negative
- * margin of half its overhang (`LINE_HIT`), as the achievement notice does, so a line of a view can give its place to the
- * row (SG-FEED-05). No animation: the change is a text, reduced motion needs nothing more.
+ * place and the scroll position of the view stay (the select of the keeper style; US-QS-15, SG-FEED-05, issue 2536); the
+ * undo is the next stop of the keyboard, and the screen reader hears the result from the shared live region, not from the
+ * row. Without `onUndo` the row says its result only, because a bulk write shows its undo on one row. No animation: the
+ * change is a text, reduced motion needs nothing more.
  */
 export function UndoRow(props: {
   result: string;
@@ -31,8 +63,6 @@ export function UndoRow(props: {
   from?: RefObject<HTMLElement | null> | undefined;
   /** The row never takes the focus, `from` or not: the control that caused the change keeps it (issue 2536). */
   keepFocus?: boolean | undefined;
-  /** One text line high (SG-FEED-05): the button's hit area reaches above and below the line. */
-  compact?: boolean | undefined;
 }) {
   const undo = useRef<HTMLButtonElement>(null);
   const { from, keepFocus } = props;
@@ -56,21 +86,14 @@ export function UndoRow(props: {
       {props.onUndo && (
         <>
           {" "}
-          <Button
+          <UndoButton
             ref={undo}
-            type="button"
-            variant="plain"
-            size="sm"
+            subject={props.subject}
+            onUndo={props.onUndo}
+            busy={props.busy}
             // `-ml-2` takes back the 8 px of padding on its leading side, so the word stands flush with the line above when wrapped.
-            className={cn("-ml-2 px-2 font-semibold", props.compact && LINE_HIT)}
-            aria-disabled={props.busy || undefined}
-            aria-label={ui("undoLabel", { subject: props.subject })}
-            onClick={() => {
-              if (!props.busy) props.onUndo?.();
-            }}
-          >
-            {ui("undo")}
-          </Button>
+            className="-ml-2 px-2 font-semibold"
+          />
         </>
       )}
     </p>

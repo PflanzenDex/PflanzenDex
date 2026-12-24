@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import type { MenuItem } from "@/shared/patterns/display/panels/menu/menu";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -53,8 +53,36 @@ export function moreItems(
   ];
 }
 
-/** The tabs with their content (US-QS-23): the overview, the history, the care and the location of the plant. */
-export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>, note: PlantNote) {
+/** The tab "Standort": the location of the plant, with each action only when the screen gave its handler. */
+function locationTab(p: PlantPageProps): ReactNode {
+  const { card } = p;
+  const lightZone = p.onLightZone;
+  return (
+    <PlantLocation
+      card={card}
+      locations={p.locations}
+      onLocate={
+        p.onLocate
+          ? async (locationId, success) =>
+              (await p.onLocate?.(card.id, locationId, success)) ?? null
+          : undefined
+      }
+      onLightZone={lightZone ? () => lightZone(card) : undefined}
+      onManage={p.onManage}
+    />
+  );
+}
+
+/**
+ * The tabs with their content (US-QS-23): the overview, the history, the care and the location of the plant. `lastHost` receives
+ * the place in the overview for "Zuletzt gegossen" (`SlotContext.lastHost`).
+ */
+export function plantTabs(
+  p: PlantPageProps,
+  tab: ReturnType<typeof usePlantTab>,
+  note: PlantNote,
+  lastHost: Ref<HTMLDivElement>,
+) {
   const { card } = p;
   const measure = () => p.onMeasure?.(card);
   const slot = (
@@ -68,14 +96,15 @@ export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>
   const growthLine = p.slots?.growth
     ? slot(p.slots.growth, "growth", p.slots.growthFallback)
     : undefined;
-  const lightZone = p.onLightZone;
   const content: Record<(typeof TABS)[number]["value"], ReactNode> = {
     ueberblick: (
       <PlantOverview
         card={card}
         access={p.photoAccess}
+        note={note("first_plant_saved")}
         growth={opensPage && growthLine ? <GrowthLink>{growthLine}</GrowthLink> : growthLine}
         facts={<RepotFacts card={card} access={p.photoAccess} />}
+        lastHost={lastHost}
         onTreat={() => tab.choose("pflege")}
       />
     ),
@@ -96,20 +125,7 @@ export function plantTabs(p: PlantPageProps, tab: ReturnType<typeof usePlantTab>
         }
       />
     ),
-    standort: (
-      <PlantLocation
-        card={card}
-        locations={p.locations}
-        onLocate={
-          p.onLocate
-            ? async (locationId, success) =>
-                (await p.onLocate?.(card.id, locationId, success)) ?? null
-            : undefined
-        }
-        onLightZone={lightZone ? () => lightZone(card) : undefined}
-        onManage={p.onManage}
-      />
-    ),
+    standort: locationTab(p),
   };
   return TABS.map((entry) => ({ ...entry, content: content[entry.value] }));
 }

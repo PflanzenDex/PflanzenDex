@@ -7,6 +7,8 @@ import type { ApiError } from "../../../../shared/data";
 import { MarkerInput } from "../marker-fields/marker-fields";
 import { PlantTask, ErrorNotice, Quiet } from "../../../specimens/cards/parts/parts";
 import { FormBar } from "@/shared/ui/form-bar";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { refusalText } from "@/shared/lib/error-text";
 import { useEdited } from "../../../specimens/model/refusal";
 import { markerSchema, type MarkerFields } from "../../../specimens/model/schemas";
@@ -35,6 +37,8 @@ export function MarkerForm(props: {
     resolver: zodResolver(markerSchema),
     defaultValues: { marker: props.marker ?? "" },
   });
+  // The form tells its address whether it differs from its start value: that arms the guard against Back (SG-FORM-06).
+  useUnsavedInput(form.formState.isDirty);
   const [error, setError] = useState<ApiError | null>(null);
   const typed = useWatch({ control: form.control, name: "marker" }).trim();
   useEdited(
@@ -51,33 +55,30 @@ export function MarkerForm(props: {
       editsStored
     >
       <Form {...form}>
-        <FormRoot
-          id={FORM_ID}
-          onSubmit={submit}
-          aria-label={tx("form")}
-          className="flex max-w-xl flex-col gap-4"
-        >
-          {props.speciesName && (
-            // One line that says what the plant will be called: secondary text, no frame, no lead above it (#1978, SG-LIST-04).
-            <Quiet live className="m-0 break-words">
-              {tx("preview", { name: specimenName(props.speciesName, typed || null) })}
-            </Quiet>
-          )}
-          <MarkerInput
-            control={form.control}
-            name="marker"
-            label={tx("label")}
-            description={tx("hint")}
-            placeholder={tx("placeholder")}
-          />
-          {error && (
-            <ErrorNotice>
-              <p>{refusalText(error)}</p>
-            </ErrorNotice>
-          )}
-          <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
-            {tx("submit")}
-          </FormBar>
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")} className="max-w-xl">
+          <Stack>
+            {props.speciesName && (
+              // One line that says what the plant will be called: secondary text, no frame, no lead above it (#1978, SG-LIST-04).
+              <Quiet live className="m-0 break-words">
+                {tx("preview", { name: specimenName(props.speciesName, typed || null) })}
+              </Quiet>
+            )}
+            <MarkerInput
+              control={form.control}
+              name="marker"
+              label={tx("label")}
+              description={tx("hint")}
+              placeholder={tx("placeholder")}
+            />
+            {error && (
+              <ErrorNotice>
+                <p>{refusalText(error)}</p>
+              </ErrorNotice>
+            )}
+            <FormBar formId={FORM_ID} pending={form.formState.isSubmitting} needsNetwork>
+              {tx("submit")}
+            </FormBar>
+          </Stack>
         </FormRoot>
       </Form>
     </PlantTask>

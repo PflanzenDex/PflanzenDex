@@ -39,7 +39,8 @@ export function FriendEnd(props: {
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
-  const line = useEndLine({ api: props.api, token: props.token, friendId: props.friendId, open });
+  const { api, token, friendId, name } = props;
+  const line = useEndLine({ api, token, friendId, name, open });
   return (
     <span ref={wrap} className="contents">
       <Menu

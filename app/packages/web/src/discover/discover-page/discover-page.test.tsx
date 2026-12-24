@@ -146,7 +146,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     expect(c.queryByRole("link")).toBeNull();
   });
 
-  it("US-ENT-01 offers Kein Interesse, Später and Wünschen as buttons and moves to the next card", async () => {
+  it("US-ENT-01 offers Wünschen, and below it Kein Interesse and Später, as buttons and moves to the next card", async () => {
     fakeServer(async () =>
       response(200, deckOf(suggestion("Aspidistra elatior"), suggestion("Ficus lyrata"))),
     );
@@ -155,9 +155,9 @@ describe("US-ENT-01 suggestions as a card", () => {
     await card();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "Mehr",
+      "Wünschen",
       "Kein Interesse",
       "Später",
-      "Wünschen",
     ]);
     await user.click(screen.getByRole("button", { name: "Später" }));
     expect(await screen.findByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
@@ -208,7 +208,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     ).toEqual(["1", "2"]);
   });
 
-  it("US-ENT-01 without candidates says why and offers to propose a species", async () => {
+  it("US-ENT-01 · F-0240 without candidates says why and offers to propose a species, at the form (not the list)", async () => {
     fakeServer(async () => response(200, nothing));
     render(<DiscoverPage api="http://api" token={token} />);
     expect(
@@ -218,7 +218,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     ).toBeTruthy();
     expect(screen.getByText("Schlage eine neue Art für den Katalog vor.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Art vorschlagen" }).getAttribute("href")).toBe(
-      "/discover?view=catalog",
+      "/discover?view=catalog&sheet=propose",
     );
   });
 

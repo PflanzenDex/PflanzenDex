@@ -1,3 +1,6 @@
 {
-  "line": "Pflanze anlegen: Die Zurück-Taste im zweiten Schritt führt jetzt zum ersten Schritt zurück, deine Art bleibt gewählt."
+  "title": "Zurück führt zum ersten Schritt",
+  "line": "Pflanze anlegen: Die Zurück-Taste im zweiten Schritt führt jetzt zum ersten Schritt zurück, deine Art bleibt gewählt.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

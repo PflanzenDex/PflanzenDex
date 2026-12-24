@@ -1,11 +1,12 @@
 // User-facing changelog gate (QG-U3, US-DEV-06): a PR whose title has type `feat` or `fix` adds one NEW fragment file,
-// app/packages/web/src/news/unreleased/<issue>-<slug>.json with a non-empty "line", or says `[skip-changelog]` in its
-// title or body. Editing or deleting an existing entry does not count. Inputs come from environment variables, never from
-// the command line (PR titles and bodies are untrusted input).
+// app/packages/web/src/news/unreleased/<issue>-<slug>.json with a valid "title", "line", "area" and "kind", or says
+// `[skip-changelog]` in its title or body. Released lines from before issue 3081 have no title, so the reader (news-lines.mjs)
+// accepts that; a new fragment needs one (issue 3149). Editing or deleting an existing entry does not count. Inputs come from
+// environment variables, never from the command line (PR titles and bodies are untrusted input).
 import { execFileSync } from "node:child_process";
 import {
   FRAGMENT_DIR,
-  fragmentLine,
+  fragmentEntry,
   isFragmentName,
 } from "../../../../packages/web/src/app/destinations/account-area/whats-new/news-lines.mjs";
 import { isEntryPoint } from "../../shared/entry-point.mjs";
@@ -41,19 +42,22 @@ export function checkChangelog({ title, body = "", changes, readFile }) {
   const added = changes
     .filter((change) => change.status === "A" && isFragmentPath(change.path))
     .map((change) => change.path);
-  const withLine = added.filter((path) => fragmentLine(readFile(path)) !== null);
+  const withLine = added.filter((path) => fragmentEntry(readFile(path))?.title !== undefined);
   if (withLine.length > 0)
     return { ok: true, message: `changelog: ${withLine.join(", ")} adds the line` };
   if (`${title}\n${body}`.toLowerCase().includes(SKIP_MARKER))
     return { ok: true, message: `changelog: skipped via ${SKIP_MARKER}` };
   const reasons = [];
-  if (added.length > 0) reasons.push(`${added.join(", ")} has no non-empty "line"`);
+  if (added.length > 0)
+    reasons.push(
+      `${added.join(", ")} has no valid "title", "line", "area" and "kind" (a "highlight" is only true and only for a feature)`,
+    );
   if (changes.some((change) => change.path === CHANGELOG_FILE))
     reasons.push(`${CHANGELOG_FILE} takes no new lines any more, the release moves them there`);
   return {
     ok: false,
     message:
-      `changelog: a "${type}:" PR needs one new fragment ${FRAGMENT_DIR}/<issue>-<slug>.json with {"line": "<German text>"} ("Neu in dieser Version"). ` +
+      `changelog: a "${type}:" PR needs one new fragment ${FRAGMENT_DIR}/<issue>-<slug>.json with {"title": "<German title>", "line": "<one German sentence>", "area": "Heute|Sammlung|Entdecken|Freunde|Konto|Überall", "kind": "feature|fix"} and optionally "highlight": true for a feature ("Neu in dieser Version"). ` +
       (reasons.length > 0 ? `${reasons.join("; ")}. ` : "") +
       `If the change is internal and users see nothing, put ${SKIP_MARKER} in the PR title or description.`,
   };

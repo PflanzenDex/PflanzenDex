@@ -3,6 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type UseFormReturn, type UseFormSetError } from "react-hook-form";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../../shared/data";
 import { duplicate } from "../form";
 import { MoreDetails } from "../more-details/more-details";
@@ -69,6 +71,11 @@ function useProposalSteps(
 export function ProposalForm(props: {
   start?: string;
   /**
+   * The light zone 2 to 4 the proposal starts with: the zone of the deck that the keeper left to propose a species for it
+   * (US-ENT-07, F-0240). It is shown in step 2, where "Mehr Angaben" opens for it; without it the light zone stays unknown (P-08).
+   */
+  startZone?: number;
+  /**
    * The values the form starts with: those of a rejected proposal that the keeper proposes again (US-BES-10). The Latin name
    * is among them, so `start` is not used with it.
    */
@@ -83,45 +90,48 @@ export function ProposalForm(props: {
   const formId = useId();
   const form = useFieldForm<ProposalFields>({
     resolver: zodResolver(proposalSchema),
-    defaultValues: props.initial ?? { ...EMPTY_PROPOSAL, latinName: props.start ?? "" },
+    defaultValues: props.initial ?? {
+      ...EMPTY_PROPOSAL,
+      latinName: props.start ?? "",
+      ...(props.startZone === undefined ? {} : { standardLevel: String(props.startZone) }),
+    },
   });
   const { error, step, setStep, submit, next } = useProposalSteps(form, props);
   const { alertRef, namesField, existing } = useRefusal(error, form.setError);
   return (
-    <section className="flex min-w-0 flex-col gap-3">
-      {props.reason ? <RejectionReason reason={props.reason} /> : null}
-      <StepNotice step={step} />
-      <Form {...form}>
-        <FormRoot
-          id={formId}
-          onSubmit={submit}
-          aria-label={t("label")}
-          className="grid gap-4 md:grid-cols-2"
-        >
-          {step === 1 ? (
-            <NameStepFields control={form.control} />
-          ) : (
-            <>
-              <TextStepFields control={form.control} />
-              <MoreDetails control={form.control} />
-            </>
-          )}
-          <RefusalNotice
-            error={error}
-            namesField={namesField}
-            alertRef={alertRef}
-            existing={existing}
-            onExisting={props.onExisting}
-          />
-          <StepActions
-            step={step}
-            formId={formId}
-            pending={form.formState.isSubmitting}
-            onNext={next}
-            onBack={() => setStep(1)}
-          />
-        </FormRoot>
-      </Form>
+    <section className="min-w-0">
+      <Stack>
+        {props.reason ? <RejectionReason reason={props.reason} /> : null}
+        <StepNotice step={step} />
+        <Form {...form}>
+          <FormRoot id={formId} onSubmit={submit} aria-label={t("label")}>
+            <Columns kind="fields">
+              {step === 1 ? (
+                <NameStepFields control={form.control} />
+              ) : (
+                <>
+                  <TextStepFields control={form.control} />
+                  <MoreDetails control={form.control} />
+                </>
+              )}
+              <RefusalNotice
+                error={error}
+                namesField={namesField}
+                alertRef={alertRef}
+                existing={existing}
+                onExisting={props.onExisting}
+              />
+              <StepActions
+                step={step}
+                formId={formId}
+                pending={form.formState.isSubmitting}
+                onNext={next}
+                onBack={() => setStep(1)}
+              />
+            </Columns>
+          </FormRoot>
+        </Form>
+      </Stack>
     </section>
   );
 }

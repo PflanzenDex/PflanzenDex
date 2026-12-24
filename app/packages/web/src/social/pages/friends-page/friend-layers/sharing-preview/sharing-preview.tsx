@@ -1,12 +1,14 @@
 import { useCallback, useId } from "react";
 import { previewPhotoPath } from "@pflanzendex/core";
+import { PRIVACY_SWITCH_ADDRESS } from "@/account";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { RetryFailedLoad } from "@/shared/patterns/states/request-state/failed-value/failed-value";
 import { Badge } from "@/shared/ui/badge";
@@ -92,7 +94,7 @@ function PreviewRow(props: { specimen: PreviewSpecimen; access: PhotoAccess }) {
 /** What friends see, as read-only rows: no switch, link or action of their own (PV-7). */
 function Shared(props: { specimens: readonly PreviewSpecimen[]; access: PhotoAccess }) {
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <Stack>
       {groupBySpecies(props.specimens).map((group) => (
         <GroupedList key={group.key} label={group.label} level={4}>
           {group.rows.map((s) => (
@@ -100,7 +102,7 @@ function Shared(props: { specimens: readonly PreviewSpecimen[]; access: PhotoAcc
           ))}
         </GroupedList>
       ))}
-    </div>
+    </Stack>
   );
 }
 
@@ -115,7 +117,7 @@ function Answer(props: {
     return (
       <EmptySection
         text={tx("preview.everythingPrivate")}
-        action={{ label: tx("preview.toSettings"), href: accountAddress("settings") }}
+        action={{ label: tx("preview.toSettings"), href: PRIVACY_SWITCH_ADDRESS }}
       />
     );
   if (preview.specimens.length === 0)
@@ -150,35 +152,35 @@ export function SharingPreviewCard(props: {
   const heading = useId();
   const access = { api, token: props.token };
   return (
-    <section
-      aria-labelledby={heading}
-      aria-busy={preview.refreshing}
-      className="mt-4 flex min-w-0 flex-col gap-3"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 id={heading} className="text-base font-semibold">
-          {tx("preview.title")}
-        </h3>
-        <Badge variant="outline">{tx("preview.label")}</Badge>
-      </div>
-      {preview.status === "pending" && (
-        <DelayedSkeleton>
-          <SkeletonGroup label={tx("preview.loading")}>
-            <Skeleton className="h-16 w-full" />
-          </SkeletonGroup>
-        </DelayedSkeleton>
-      )}
-      {preview.status === "error" && (
-        <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
-          {tx("preview.loadFailed")}
-          <RetryFailedLoad name={tx("preview.title")} onRetry={preview.retry} />
-        </p>
-      )}
-      {preview.value !== undefined && (
-        <>
-          <Answer preview={preview.value} access={access} onShare={props.onShare} />
-        </>
-      )}
+    <section aria-labelledby={heading} aria-busy={preview.refreshing} className="min-w-0">
+      <Stack>
+        <ControlRow>
+          <h3 id={heading} className="text-base font-semibold">
+            {tx("preview.title")}
+          </h3>
+          <Badge variant="outline">{tx("preview.label")}</Badge>
+        </ControlRow>
+        {preview.status === "pending" && (
+          <DelayedSkeleton>
+            <SkeletonGroup label={tx("preview.loading")}>
+              <Skeleton className="h-16 w-full" />
+            </SkeletonGroup>
+          </DelayedSkeleton>
+        )}
+        {preview.status === "error" && (
+          <p role="status" className="text-sm">
+            <ControlRow as="span">
+              {tx("preview.loadFailed")}
+              <RetryFailedLoad name={tx("preview.title")} onRetry={preview.retry} />
+            </ControlRow>
+          </p>
+        )}
+        {preview.value !== undefined && (
+          <>
+            <Answer preview={preview.value} access={access} onShare={props.onShare} />
+          </>
+        )}
+      </Stack>
     </section>
   );
 }

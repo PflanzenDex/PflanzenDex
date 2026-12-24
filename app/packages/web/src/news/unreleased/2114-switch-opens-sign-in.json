@@ -1,3 +1,6 @@
 {
-  "line": "Konto wechseln: Nach dem Abmelden öffnet sich jetzt gleich die Anmeldung für das andere Konto, ohne Umweg über die Willkommensseite."
+  "title": "Anmeldung nach dem Abmelden direkt",
+  "line": "Konto wechseln: Nach dem Abmelden öffnet sich jetzt gleich die Anmeldung für das andere Konto, ohne Umweg über die Willkommensseite.",
+  "area": "Konto",
+  "kind": "fix"
 }

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Context, type Api } from "@/shared/platform/announcer/context";
-import type { EquipmentRow } from "../../../equipment-api";
+import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
+import type { EquipmentRow, SupplyLevel } from "../../../equipment-api";
 import { Supply } from "./supply";
 
 const consumable = (extra: Partial<EquipmentRow> = {}): EquipmentRow => ({
@@ -38,7 +40,10 @@ const consumable = (extra: Partial<EquipmentRow> = {}): EquipmentRow => ({
 
 const actions = () => ({ busy: false, onSupply: vi.fn(async () => true), onLink: vi.fn() });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("US-EQU-05 supply of a consumable", () => {
   it("US-EQU-05 marks the current level and sends the tapped one", async () => {
@@ -84,7 +89,7 @@ describe("US-EQU-05 supply of a consumable", () => {
       "true",
     );
     for (const name of ["Vorhanden", "Wird knapp", "Leer"])
-      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
     await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
     expect(a.onSupply).not.toHaveBeenCalled();
   });
@@ -132,43 +137,37 @@ describe("US-EQU-05 supply of a consumable", () => {
   });
 });
 
-describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new level shows under the control, with its undo", () => {
-  /** The line under the segmented control. */
-  const lineOf = () =>
-    screen.getByRole("group", { name: "Vorrat von Neem" }).nextElementSibling as HTMLElement;
+describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a saved level shows its undo at the end of the row of 'Vorrat'", () => {
+  const undo = () => screen.getByRole("button", { name: /^Rückgängig/ });
+  const noUndo = () => screen.queryByRole("button", { name: /^Rückgängig/ });
+  const tap = (name: string) => userEvent.setup().click(screen.getByRole("button", { name }));
 
-  it("US-QS-32 · F-0160 the line is reserved at rest: one text line, empty, so nothing moves when the result comes", () => {
-    render(<Supply item={consumable()} actions={actions()} />);
-    expect(lineOf().textContent).toBe("");
-    expect(lineOf().className.split(" ")).toContain("min-h-[1lh]");
-  });
-
-  it("US-QS-32 · SG-FEED-03 a saved level says 'Vorrat: Wird knapp · Rückgängig' under the control, no toast shows it", async () => {
+  it("US-QS-15 · SG-FEED-03 a saved level shows only 'Rückgängig', no result text and no toast", async () => {
     const a = actions();
-    render(<Supply item={consumable()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Wird knapp" }));
-    await waitFor(() => expect(lineOf().textContent).toBe("Vorrat: Wird knapp · Rückgängig"));
+    const { container } = render(<Supply item={consumable()} actions={a} />);
+    await tap("Wird knapp");
+    await waitFor(() => expect(undo().textContent).toBe("Rückgängig"));
+    expect(container.textContent).not.toContain("Vorrat:");
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
     expect(a.onSupply).toHaveBeenCalledWith(expect.objectContaining({ id: "c1" }), "low");
   });
 
-  it("US-QS-32 · SG-FEED-03 the undo sends the level from before again and clears the line", async () => {
+  it("US-QS-32 · SG-FEED-03 the undo sends the level from before again and takes the button away", async () => {
     const a = actions();
     render(<Supply item={consumable()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
-    await waitFor(() => expect(lineOf().textContent).toContain("Vorrat: Leer"));
-    await userEvent.setup().click(within(lineOf()).getByRole("button", { name: /^Rückgängig/ }));
+    await tap("Leer");
+    await userEvent.setup().click(await screen.findByRole("button", { name: /^Rückgängig/ }));
     await waitFor(() => expect(a.onSupply).toHaveBeenCalledTimes(2));
     expect(a.onSupply).toHaveBeenLastCalledWith(expect.objectContaining({ id: "c1" }), "available");
-    await waitFor(() => expect(lineOf().textContent).toBe(""));
+    await waitFor(() => expect(noUndo()).toBeNull());
   });
 
-  it("US-QS-32 · P-10 a refused write leaves the line empty: the refusal shows in the layer", async () => {
+  it("US-QS-32 · P-10 a refused write shows no undo: the refusal shows in the layer", async () => {
     const a = { ...actions(), onSupply: vi.fn(async () => false) };
     render(<Supply item={consumable()} actions={a} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Leer" }));
+    await tap("Leer");
     await waitFor(() => expect(a.onSupply).toHaveBeenCalled());
-    expect(lineOf().textContent).toBe("");
+    expect(noUndo()).toBeNull();
   });
 
   it("US-QS-32 · SG-FEED-04 the result and the undo are announced once through the shared live region", async () => {
@@ -179,12 +178,139 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 the new level shows under the con
         <Supply item={consumable()} actions={actions()} />
       </Context.Provider>,
     );
-    await userEvent.setup().click(screen.getByRole("button", { name: "Wird knapp" }));
+    await tap("Wird knapp");
     await waitFor(() =>
       expect(announce).toHaveBeenCalledWith("Vorrat von „Neem“ ist jetzt „Wird knapp“."),
     );
-    await userEvent.setup().click(within(lineOf()).getByRole("button", { name: /^Rückgängig/ }));
+    await userEvent.setup().click(undo());
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Vorrat von „Neem“ zurückgesetzt."));
     expect(announce).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("US-QS-15 SG-SHAPE-07 SG-SHAPE-09 the distances of a consumable (issues 3073 and 3119)", () => {
+  const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
+
+  /** The block of the label row and the control. */
+  const fieldOf = () =>
+    screen.getByRole("group", { name: "Vorrat von Neem" }).parentElement?.parentElement;
+
+  it("US-QS-15 SG-SHAPE-09 at rest nothing is reserved below the control: the next block follows 12 px later, as after any field", () => {
+    const { container } = render(
+      <Supply item={consumable({ type: "Substrate" })} actions={actions()} />,
+    );
+    const root = container.firstElementChild;
+    expect(root?.querySelector('[class*="min-h-[1lh]"]')).toBeNull();
+    expect(root?.lastElementChild).toBe(fieldOf());
+    // The column of the card sets the 12 px (`ItemCard`); the supply adds no distance of its own.
+    expect(classesOf(root).filter((c) => /m[tby]-|^gap-/.test(c))).toEqual([]);
+  });
+
+  it("US-QS-15 SG-SHAPE-07 the disclosure row of a plant agent follows the control without a margin, open or closed", () => {
+    const { container } = render(<Supply item={consumable()} actions={actions()} />);
+    const details = fieldOf()?.nextElementSibling;
+    expect(details?.tagName).toBe("DETAILS");
+    expect(classesOf(details).filter((c) => /m[tby]-/.test(c))).toEqual([]);
+    expect(classesOf(container.firstElementChild).filter((c) => /m[tby]-/.test(c))).toEqual([]);
+  });
+
+  it("US-QS-15 the fields of the link form are 12 px apart; the button follows the help's disclosure row without a margin", () => {
+    render(<Supply item={consumable()} actions={actions()} />);
+    const form = screen.getByRole("form", { name: "Verknüpfung für Neem", hidden: true });
+    expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const column = form.firstElementChild;
+    expect(classesOf(column)).toContain("gap-3");
+    const save = screen.getByRole("button", { name: "Verknüpfung sichern", hidden: true });
+    expect(save.parentElement).toBe(column);
+    expect(classesOf(save.previousElementSibling).filter((c) => /m[tby]-/.test(c))).toEqual([]);
+  });
+});
+
+/** The supply as the page runs it: a write keeps the actions busy until it is answered, then the reload shows its level. */
+function WrittenSupply(props: { send: (level: SupplyLevel) => Promise<void> }) {
+  const [item, setItem] = useState(consumable());
+  const [busy, setBusy] = useState(false);
+  const onSupply = async (_: EquipmentRow, supply: SupplyLevel) => {
+    setBusy(true);
+    await props.send(supply);
+    setItem((i) => ({ ...i, supply }));
+    setBusy(false);
+    return true;
+  };
+  return <Supply item={item} actions={{ busy, onSupply, onLink: vi.fn() }} />;
+}
+
+/** Writes that stay unresolved until `finish` answers the oldest one. */
+function pending() {
+  const open: (() => void)[] = [];
+  const sent: SupplyLevel[] = [];
+  return {
+    sent,
+    send: (level: SupplyLevel) => {
+      sent.push(level);
+      return new Promise<void>((resolve) => open.push(resolve));
+    },
+    finish: () => act(async () => open.shift()?.()),
+  };
+}
+
+async function tabTo(user: UserEvent, target: HTMLElement) {
+  for (let i = 0; i < 20 && document.activeElement !== target; i++) await user.tab();
+  expect(document.activeElement).toBe(target);
+}
+
+describe("US-QS-15 the keyboard focus stays on the supply while it is saved and undone (issue 3130)", () => {
+  const level = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  const undo = () => screen.getByRole("button", { name: /^Rückgängig/ });
+
+  it("US-QS-15 a keyboard save keeps the focus on the chosen segment, during the write and after it, and a second Enter sends nothing", async () => {
+    const write = pending();
+    render(<WrittenSupply send={write.send} />);
+    const user = userEvent.setup();
+    await tabTo(user, level("Wird knapp"));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(level("Wird knapp"));
+    expect(level("Wird knapp").disabled).toBe(false);
+    expect(level("Wird knapp").getAttribute("aria-disabled")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(write.sent).toEqual(["low"]);
+    await write.finish();
+    expect(document.activeElement).toBe(level("Wird knapp"));
+    expect(level("Wird knapp").getAttribute("aria-pressed")).toBe("true");
+    expect(level("Wird knapp").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("US-QS-15 Enter on 'Rückgängig' puts the focus on the level that comes back, during the undo write and after it", async () => {
+    const write = pending();
+    render(<WrittenSupply send={write.send} />);
+    const user = userEvent.setup();
+    await tabTo(user, level("Leer"));
+    await user.keyboard("{Enter}");
+    await write.finish();
+    await tabTo(user, undo());
+    await user.keyboard("{Enter}");
+    // The focus is not on the level pressed when the undo was taken ("Leer"), but on the restored one.
+    expect(document.activeElement).toBe(level("Vorhanden"));
+    expect(level("Vorhanden").disabled).toBe(false);
+    await write.finish();
+    expect(write.sent).toEqual(["empty", "available"]);
+    expect(document.activeElement).toBe(level("Vorhanden"));
+    expect(level("Vorhanden").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("US-QS-15 when the undo window ends with the focus on 'Rückgängig', the focus goes to the chosen level", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const write = pending();
+    render(<WrittenSupply send={write.send} />);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await tabTo(user, level("Wird knapp"));
+    await user.keyboard("{Enter}");
+    await write.finish();
+    await tabTo(user, undo());
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS);
+    });
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+    expect(document.activeElement).toBe(level("Wird knapp"));
   });
 });

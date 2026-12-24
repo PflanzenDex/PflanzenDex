@@ -54,6 +54,15 @@ function navigationProblems(s: Screen): string[] {
   return problems;
 }
 
+/** The localStorage keys of an entry (#2710): each key is a name and each value a text (the page parses it). */
+function storageProblems(s: Screen): string[] {
+  if (s.storage === undefined) return [];
+  const bad = Object.entries(s.storage).filter(
+    ([key, value]) => key === "" || typeof value !== "string",
+  );
+  return bad.map(([key]) => `${s.id}: storage key "${key}" needs a name and a text value`);
+}
+
 /** A reply answers the write of a step (issue 2622): it needs a step, an API path and a status of an answer. */
 function replyProblems(s: Screen): string[] {
   const reply = s.reply;
@@ -80,6 +89,7 @@ function entryProblems(s: Screen, sizeNames: ReadonlySet<string>): string[] {
   if (s.expect && !s.expect.text && !s.expect.css)
     problems.push(`${s.id}: expect names neither a text nor a css selector`);
   problems.push(...replyProblems(s));
+  problems.push(...storageProblems(s));
   problems.push(...navigationProblems(s));
   return problems;
 }

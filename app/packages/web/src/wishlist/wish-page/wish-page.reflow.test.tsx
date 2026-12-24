@@ -46,6 +46,10 @@ const render = (c: Candidate) =>
         onBuy={vi.fn(async () => true)}
         onDiscard={vi.fn(async () => true)}
         onStoreImage={vi.fn()}
+        zone={{
+          zones: [{ zoneId: "z1", name: "Lampe 3", count: 1 }],
+          onPick: vi.fn(async () => true),
+        }}
         outcome={null}
         duplicate={null}
       />
@@ -93,7 +97,7 @@ describe("US-QS-15 · US-QS-32 the wish page at 200 % text keeps its picture sou
     });
     expect(classesOf(picture)).toContain("shrink-0");
     const stack = picture.parentElement;
-    expect(classesOf(stack)).toEqual(expect.arrayContaining(["grid", "min-w-0"]));
+    expect(classesOf(stack)).toEqual(expect.arrayContaining(["flex-col", "min-w-0"]));
   });
 
   it("US-QS-15 the two actions wrap onto the next line when the text is large", () => {

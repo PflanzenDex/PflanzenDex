@@ -1,16 +1,16 @@
 import { useLayoutEffect, type RefObject } from "react";
-import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 
 /**
- * Tells the sticky group headings of the list how tall the stuck title row is (issue 2797, SG-LIST-06). From `md` the title
+ * Tells the sticky group headings of the list how tall the stuck title row is (issue 2797, SG-LIST-06). From `lg` the title
  * row sticks at the top of the page; a group heading that sticks at the top as well would stand on it. The height of the row is
  * written as `--title-clearance` on the document, as the shell writes `--header-clearance` for the top bar, and the headings
  * stick below it (`GroupedList`). The value follows the row when it changes its size (a longer title at a larger text size, a
- * wrapped action) and goes when the page does. Below `md` the row is in the top bar and sticks nowhere: no value, so the
+ * wrapped action) and goes when the page does. Below `lg` the row is in the top bar and sticks nowhere: no value, so the
  * variable reads 0.
  */
 export function useTitleClearance(row: RefObject<HTMLElement | null>): void {
-  const wide = useIsMd();
+  const wide = useIsLg();
   useLayoutEffect(() => {
     const el = row.current;
     if (!el || !wide) return;

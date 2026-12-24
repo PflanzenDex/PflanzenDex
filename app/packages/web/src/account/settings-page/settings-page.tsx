@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { LayerHost, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { CalmModeSection } from "../../achievements";
@@ -9,6 +10,10 @@ import { SettingsRow } from "./groups/settings-row/settings-row";
 import { SettingsPageSkeleton } from "./settings-page.skeleton";
 import { SETTINGS_LAYER } from "../index";
 import { useSettingsLayers, type SettingsLayer } from "./use-settings-layers/use-settings-layers";
+import table from "./settings-page.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -36,7 +41,7 @@ function Groups(props: { api: string; token: Token; profile: AccountProfile; aft
   const layers = useSettingsLayers(props.api, props.token, props.profile);
   return (
     <>
-      <div className="flex min-w-0 max-w-xl flex-1 flex-col gap-6">
+      <PageSections>
         <GroupedList>
           {row(layers.notifications)}
           {row(layers.privacy)}
@@ -51,7 +56,7 @@ function Groups(props: { api: string; token: Token; profile: AccountProfile; aft
           {row(layers.light)}
         </GroupedList>
         {props.after}
-      </div>
+      </PageSections>
       {LAYER_IDS.map((id) => (
         <LayerSheet key={id} id={id} title={layers[id].title} editsStored>
           {layers[id].body}
@@ -75,7 +80,7 @@ export function SettingsPage(props: {
   after?: ReactNode;
 }) {
   const load = useCallback((t: string) => loadProfile(props.api, t), [props.api]);
-  const loading = "Einstellungen werden geladen …";
+  const loading = ui("loading");
   return (
     // The layers beside the list, not inside it (US-QS-15).
     // A hosted page sits in the frame of "Konto", which has a given height: from 1024 px the host may be lower than its content
@@ -83,14 +88,8 @@ export function SettingsPage(props: {
     // does not grow (no `flex-1`). Below 1024 px there is no pane: the host keeps the height of its list, so at 200 % text the
     // frame scrolls (US-QS-15, issue 2691). A layer is a centred dialog and takes no room here (US-QS-32).
     <LayerHost className={props.host === true ? "lg:min-h-0" : undefined}>
-      <div
-        className={
-          props.host === true
-            ? "flex min-w-0 flex-col gap-2 lg:flex-row lg:items-start"
-            : "flex min-w-0 flex-col gap-4"
-        }
-      >
-        {props.host !== true && <PageHeader title="Einstellungen" />}
+      <PageSections>
+        {props.host !== true && <PageHeader title={ui("page.heading")} />}
         <LoadFrame
           queryKey={["account", "profile"]}
           fresh
@@ -108,7 +107,7 @@ export function SettingsPage(props: {
             />
           )}
         </LoadFrame>
-      </div>
+      </PageSections>
     </LayerHost>
   );
 }

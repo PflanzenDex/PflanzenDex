@@ -36,6 +36,14 @@ export interface LoadCase {
    * so this case does not ask for it. Its skeleton and its layout shift of 0 are checked as for every other view.
    */
   noLine?: boolean;
+  /**
+   * The view stands in its final shape at once and only values fill in (issue 3109): no skeleton and no quiet line are asked
+   * for. Every element that `blocks` selects keeps its place and height from the held state to the loaded one, and the held
+   * state already shows the `labels`.
+   */
+  inPlace?: { blocks: string; labels: readonly string[] };
+  /** What the held read answers instead of the server's body: data that the demo seed does not record. */
+  answer?: (body: object) => object;
 }
 
 /**
@@ -43,6 +51,29 @@ export interface LoadCase {
  * tasks. The intro decides between the guide, the empty state and the tasks from the first two, so a keeper sees one final shape.
  */
 const HEUTE_READS = /^\/(specimens\/count|onboarding\/hints|today)$/;
+
+/**
+ * "Überblick" of a plant: the last watering (US-MON-05) and the repot facts (US-BES-19) are read after the page. All labels
+ * stand at once, and no block of the tab moves when the values arrive (issues 3109 and 3124, owner decisions 2026-12-22).
+ */
+const PLANT_FACTS = {
+  held: /^\/specimens\/[^/]+\/(repot-plan|watering)$/,
+  byStep: true,
+  inPlace: {
+    blocks: '[role="tabpanel"] > div > *',
+    labels: ["Zuletzt gegossen:", "Zuletzt umgetopft:", "Topf:"],
+  },
+} as const;
+
+/** A day of the last watering, a repot day and a pot: the demo seed records none of them for this plant. */
+const recorded = (body: object): object =>
+  "lastWateredOn" in body
+    ? { ...body, lastWateredOn: "2026-03-05" }
+    : {
+        ...body,
+        lastRepot: "2026-03-05",
+        currentPot: { id: "p1", name: "Terrakotta", diameterCm: 14 },
+      };
 
 export const LOAD_CASES: readonly LoadCase[] = [
   { screen: "collection-view-species-sheet-progress", held: /^\/pokedex\/tree$/ },
@@ -53,6 +84,8 @@ export const LOAD_CASES: readonly LoadCase[] = [
   { screen: "collection-plant-notes", held: /^\/specimens\/[^/]+$/, byStep: true },
   { screen: "today-new-keeper", held: HEUTE_READS, noLine: true },
   { screen: "today-hint", held: HEUTE_READS, noLine: true },
+  { screen: "collection-plant-layer", ...PLANT_FACTS, answer: recorded },
+  { screen: "collection-plant-layer-hint", ...PLANT_FACTS },
 ];
 
 /** The sum of the layout shifts that no input caused: the load check wants exactly 0, not the rounded score of the session window. */

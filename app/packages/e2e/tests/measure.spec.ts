@@ -41,7 +41,7 @@ async function withSpecimen(page: Page, species: string): Promise<void> {
 async function openHistory(page: Page): Promise<Locator> {
   await page.getByRole("link", { name: "Verlauf ansehen" }).click();
   await expect(page).toHaveURL(/[?&]page=verlauf\b/);
-  const readings = page.getByRole("list", { name: "Messungen und Fotos" });
+  const readings = page.getByRole("grid", { name: "Messungen und Fotos" });
   await expect(readings).toBeVisible();
   return readings;
 }
@@ -113,10 +113,10 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
     // The history is the page "Verlauf" of the plant: the readings as plain rows, the newest first, without a photo form each.
     const readings = await openHistory(page);
-    await expect(readings.getByRole("listitem")).toHaveCount(2);
-    await expect(readings.getByRole("listitem").nth(0)).toContainText(/^12,5\scm · /);
-    await expect(readings.getByRole("listitem").nth(0)).toContainText("nach dem Umtopfen");
-    await expect(readings.getByRole("listitem").nth(1)).toContainText("10 cm · 02.01.2026");
+    await expect(readings.getByRole("row")).toHaveCount(2);
+    await expect(readings.getByRole("row").nth(0)).toContainText(/^12,5\scm · /);
+    await expect(readings.getByRole("row").nth(0)).toContainText("nach dem Umtopfen");
+    await expect(readings.getByRole("row").nth(1)).toContainText("10 cm · 02.01.2026");
     await expect(page.getByText("Foto hinzufügen")).toHaveCount(0);
     await axeReport(page, info, "measure-verlauf");
     await backToMeasure(page);
@@ -124,7 +124,8 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
   test("US-WAC-01 an invalid input is rejected and writes nothing", async ({ page, account }) => {
     await signIn(page, account);
-    await withSpecimen(page, "Aloe polyphylla");
+    // A species of its own, as above: a retry on the same database would find "Aloe polyphylla" and be refused (409).
+    await withSpecimen(page, uniqueLatin("Aloe"));
     await openFirstPlant(page);
     await page.getByRole("button", { name: /^Messen: / }).click();
     const form = page.getByRole("form", { name: "Messung erfassen" });

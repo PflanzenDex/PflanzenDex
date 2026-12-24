@@ -73,9 +73,25 @@ async function call(
   return { status: res.status, body: await res.json() };
 }
 
-const latin = `Sozialis${randomUUID()
-  .replace(/[0-9-]/g, "x")
-  .slice(0, 8)} amicus`;
+/**
+ * The reply of a setup call, which must answer `status`. Any other answer stops the test here, with the reply: a 409 or a
+ * 400 of a setup call used to leave `.body.id` undefined, and the later calls then failed far from their cause (issue 2996).
+ */
+function setupReply(what: string, r: Response, status: number): Response {
+  if (r.status !== status)
+    throw new Error(`${what} answered ${r.status}, expected ${status}: ${JSON.stringify(r.body)}`);
+  return r;
+}
+
+// Issue 2996: the Latin names of this file are unique by construction. A name word takes letters and hyphens only
+// (core naming/name.ts), and two proposals of one account with the same normalized Latin name answer 409
+// species.duplicate (FR-BES-03). So a name is a letters-only run tag (8 random hex digits, each mapped to a letter, no
+// collapse) plus a counter, never 8 random characters with the digits replaced by one letter.
+const toLetters = (hex: string) =>
+  hex.replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
+const runTag = toLetters(randomUUID().slice(0, 8));
+let proposals = 0;
+const latin = `Sozialis${runTag} amicus`;
 let speciesId = "";
 let annaSpecimen = "";
 let annaMarked = "";
@@ -83,23 +99,26 @@ let friendOfBen = ""; // Ben's friendship id for Anna
 let friendOfAnna = "";
 
 const newSpecimen = async (sub: string, name: string, marker?: string) =>
-  (
+  setupReply(
+    "a specimen of the setup",
     await call(sub, "POST", "/specimens", {
       timeZone: "Europe/Berlin",
       speciesId,
       marker: marker ?? null,
       ...(marker ? {} : { name }),
-    })
+    }),
+    201,
   ).body as { id: string };
 
 // A specimen of a private catalog proposal of Anna (FR-BES-11): the species is not approved, so friends learn none of its
 // names (P-05). A third plant of one species needs a marker on each, so every specimen gets a species of its own. Its
 // stored name is the species name, with a marker the species name and the marker (DM-BES-03).
 const proposalSpecimen = async (marker?: string) => {
-  const unique = randomUUID().slice(0, 8);
-  const latinName = `Sozialis${unique.replace(/[0-9-]/g, "x")} privatus`;
-  const germanName = `Privatvorschlag ${unique}`;
-  const species = (
+  proposals += 1;
+  const latinName = `Sozialis${runTag}${toLetters(proposals.toString(16))} privatus`;
+  const germanName = `Privatvorschlag ${randomUUID().slice(0, 8)}`;
+  const species = setupReply(
+    "a proposal species of the setup",
     await call(subA, "POST", "/species", {
       latinName,
       germanName,
@@ -110,14 +129,17 @@ const proposalSpecimen = async (marker?: string) => {
       etiolationSigns: "Rosette streckt sich.",
       successCriteria: "Dichte, flache Rosette.",
       source: "RHS",
-    })
+    }),
+    201,
   ).body.id as string;
-  const id = (
+  const id = setupReply(
+    "a proposal specimen of the setup",
     await call(subA, "POST", "/specimens", {
       timeZone: "Europe/Berlin",
       speciesId: species,
       ...(marker ? { marker } : {}),
-    })
+    }),
+    201,
   ).body.id as string;
   return { id, speciesId: species, latinName, germanName, marker: marker ?? null };
 };
@@ -134,6 +156,17 @@ function expectNoProposalText(body: unknown, p: Proposal) {
     expect(json).not.toContain(text);
 }
 
+/** The review case of a species in the review list (operators only); a species that is not listed stops the test. */
+async function reviewCaseOf(species: string): Promise<string> {
+  const entries = (await call(subOp, "GET", "/review")).body.entries as {
+    species: { id: string } | null;
+    reviewCase: { id: string };
+  }[];
+  const entry = entries.find((e) => e.species?.id === species);
+  if (!entry) throw new Error(`species ${species} is not in the review list`);
+  return entry.reviewCase.id;
+}
+
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
@@ -145,7 +178,8 @@ beforeAll(async () => {
     "insert into account_role (account, role) select id, 'operator' from account where subject = $1",
     [subOp],
   );
-  speciesId = (
+  speciesId = setupReply(
+    "the species of the setup",
     await call(subA, "POST", "/species", {
       latinName: latin,
       germanName: "Freundespflanze",
@@ -156,15 +190,14 @@ beforeAll(async () => {
       etiolationSigns: "Rosette streckt sich.",
       successCriteria: "Dichte, flache Rosette.",
       source: "RHS",
-    })
+    }),
+    201,
   ).body.id;
   // A new species is a private proposal; friends learn species names only after the review approved it (P-05).
-  const entries = (await call(subOp, "GET", "/review")).body.entries as {
-    species: { id: string } | null;
-    reviewCase: { id: string };
-  }[];
-  const entry = entries.find((e) => e.species?.id === speciesId);
-  await call(subOp, "POST", `/review/${entry?.reviewCase.id}/decide`, { status: "reviewed" });
+  const decision = await call(subOp, "POST", `/review/${await reviewCaseOf(speciesId)}/decide`, {
+    status: "reviewed",
+  });
+  setupReply("the approval of the species of the setup", decision, 200);
   annaSpecimen = (await newSpecimen(subA, "Anna Eins")).id;
   annaMarked = (await newSpecimen(subA, "x", "M1")).id;
   await newSpecimen(subB, "Ben Eins");
@@ -575,12 +608,8 @@ describe("US-SOZ-04 what a friend sees", () => {
       beforeAll(async () => {
         p = await proposalSpecimen(withMarker ? newMarker() : undefined);
         await call(subA, "PUT", `/sharing/specimens/${p.id}`, { share: "friends" });
-        const entries = (await call(subOp, "GET", "/review")).body.entries as {
-          species: { id: string } | null;
-          reviewCase: { id: string };
-        }[];
-        const entry = entries.find((e) => e.species?.id === p.speciesId);
-        const merged = await call(subOp, "POST", `/review/${entry?.reviewCase.id}/merge`, {
+        const reviewCase = await reviewCaseOf(p.speciesId);
+        const merged = await call(subOp, "POST", `/review/${reviewCase}/merge`, {
           targetSpeciesId: speciesId,
         });
         expect(merged.status).toBe(200);

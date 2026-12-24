@@ -5,7 +5,6 @@ import { DiscoverPage } from "@/discover";
 import { DeckNoteHost } from "@/app/flows";
 import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 import { SpeciesPage } from "@/catalog";
-import { useCaughtSpeciesIds } from "@/pokedex";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { SammlungHeader } from "@/app/destinations/collection-area/sammlung-header/sammlung-header";
 import { DISCOVER_VIEWS, useDiscoverView, useSuggestionsOn } from "./discover-view";
@@ -15,7 +14,11 @@ import table from "./discover-area.de.json";
 
 const t = texts(table);
 
-/** The light zone of "Discover for <zone>" from the address (`?zone=3`, US-ENT-07); anything but 2 to 4 means no filter. */
+/**
+ * The light zone of "Discover for <zone>" from the address (`?zone=3`, US-ENT-07); anything but 2 to 4 means no filter, so
+ * `?zone=1` shows the plain deck without a zone line. In the catalog the same parameter is the zone the proposal form
+ * starts with.
+ */
 function zoneOf(value: string | null): number | undefined {
   const n = Number(value);
   return value !== null && Number.isInteger(n) && n >= 2 && n <= 4 ? n : undefined;
@@ -36,8 +39,8 @@ const deckNoteHost =
   );
 
 /**
- * The mode "Katalog" (US-QS-21): the species page with the chips "Leicht" and "Noch nicht gefangen" (US-QS-15, issue 2587). The app wires them: it reads the caught species from `pokedex` and hands the ids to `catalog`, which does
- * not know `pokedex`. They load only while this mode shows, and the chip waits for them (`null`, disabled, quiet while `loading`) instead of guessing.
+ * The mode "Katalog" (US-QS-21): the species page with the chips "Leicht" and "Noch nicht gefangen" (US-QS-15, issue 2587).
+ * The server applies the filters, "Noch nicht gefangen" included, so the page reads no caught species itself (FR-BES-24).
  */
 function CatalogMode(props: {
   api: string;
@@ -45,8 +48,9 @@ function CatalogMode(props: {
   onChoose: (species: Species) => void;
   profileSection: (species: Species) => ReactNode;
   searchStart?: string | undefined;
+  /** The light zone the proposal form starts with (`&zone=<n>` of "Art vorschlagen" of a deck for one zone, US-ENT-07). */
+  proposalZone?: number | undefined;
 }) {
-  const quickFilters = useCaughtSpeciesIds(props.api, props.token);
   return (
     <SpeciesPage
       api={props.api}
@@ -55,8 +59,9 @@ function CatalogMode(props: {
       openId={null}
       profileSection={props.profileSection}
       embedded
-      quickFilters={quickFilters}
+      quickFilters
       {...(props.searchStart ? { initialSearch: props.searchStart } : {})}
+      {...(props.proposalZone === undefined ? {} : { proposalZone: props.proposalZone })}
     />
   );
 }
@@ -96,27 +101,32 @@ export function DiscoverArea(props: {
         options={options}
         onChoose={choose}
         caption={null}
+        body={
+          <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
+            {view === "catalog" ? (
+              <CatalogMode
+                api={props.api}
+                token={props.token}
+                onChoose={props.onChoose}
+                profileSection={props.profileSection}
+                searchStart={props.searchStart}
+                proposalZone={zone}
+              />
+            ) : (
+              <DiscoverPage
+                // A deck of another zone starts at its first deck (US-ENT-07): "Alle Vorschläge zeigen" leaves the zone, not the number.
+                key={zone ?? "all"}
+                api={props.api}
+                token={props.token}
+                embedded
+                noteHost={deckNoteHost(props.api, props.token)}
+                {...(props.account === undefined ? {} : { account: props.account })}
+                {...(zone === undefined ? {} : { zone })}
+              />
+            )}
+          </Suspense>
+        }
       />
-      <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
-        {view === "catalog" ? (
-          <CatalogMode
-            api={props.api}
-            token={props.token}
-            onChoose={props.onChoose}
-            profileSection={props.profileSection}
-            searchStart={props.searchStart}
-          />
-        ) : (
-          <DiscoverPage
-            api={props.api}
-            token={props.token}
-            embedded
-            noteHost={deckNoteHost(props.api, props.token)}
-            {...(props.account === undefined ? {} : { account: props.account })}
-            {...(zone === undefined ? {} : { zone })}
-          />
-        )}
-      </Suspense>
     </LayerHost>
   );
 }

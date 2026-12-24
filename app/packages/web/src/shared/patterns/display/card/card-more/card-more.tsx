@@ -41,8 +41,8 @@ export function MoreButton(props: {
 }
 
 /**
- * The details of a card behind its "Mehr" button (US-QS-15, US-QS-32): a sheet at half height below
- * 768 px, a dialog from 768 px (`ResponsiveModal`, so the heights, the handle, the toggle "Vollbild" / "Halbe Höhe", the
+ * The details of a card behind its "Mehr" button (US-QS-15, US-QS-32): a sheet half high at least below
+ * 768 px, a dialog from 768 px (`ResponsiveModal`, so the heights, the handle, its value texts "Vollbild" / "Teilhöhe", the
  * close control and the focus return are the sheet's own, SG-SHEET-02). The sheet is titled with the name of the card. The
  * button reads "Mehr" and is named "Mehr: {name}" for assistive technology, so the visible word starts the name (WCAG 2.5.3)
  * and a row of cards has one button per card that says which card it opens. The details are built only while the sheet is

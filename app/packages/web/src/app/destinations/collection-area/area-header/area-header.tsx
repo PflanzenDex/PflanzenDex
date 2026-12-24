@@ -28,9 +28,10 @@ const SHORTCUT_OF_VIEW: Partial<Record<SammlungView, ShortcutId>> = {
 
 /**
  * The title area of the Sammlung: the switch and, beside the heading, the menu "Ansicht" that arranges the plants or the
- * species (SG-HEAD-05, issue 1096, US-QS-32: in the top bar below `md`). Geräte has nothing to arrange, so it has no
+ * species (SG-HEAD-05, issue 1096, US-QS-32: in the top bar below `lg`). Geräte has nothing to arrange, so it has no
  * action: no invisible stand-in keeps an empty row (F-0112). The plants hand in their "+" and the wishlist its two trailing
  * actions, "+" and "Mehr" (`actions`, SG-HEAD-05, US-WUN-03), once their list is there; the plants' "+" stands before "Ansicht".
+ * The mode's `body` stands under the switch; with `bare` it stands alone (`SammlungHeader`).
  */
 export function AreaHeader(props: {
   view: SammlungView;
@@ -44,6 +45,8 @@ export function AreaHeader(props: {
   onChoose: (v: SammlungView) => void;
   /** The trailing actions the shown mode reports; only the plants and the wishlist have them. */
   actions?: PageActions | null;
+  body: ReactNode;
+  bare: boolean;
 }) {
   const { hint } = useShortcuts();
   const offered = useOfferedView();
@@ -61,6 +64,8 @@ export function AreaHeader(props: {
       onChoose={props.onChoose}
       caption={props.caption}
       reserveCaption={!props.settled}
+      body={props.body}
+      bare={props.bare}
       {...trailingOf(
         props.actions && REPORTS_ACTIONS[props.view] ? props.actions : undefined,
         props.view === "plants" || props.view === "species" ? (

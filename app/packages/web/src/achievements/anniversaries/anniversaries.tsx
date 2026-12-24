@@ -4,6 +4,9 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { useStoredPhoto } from "@/shared/platform/browser/use-stored-photo";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { useRequest } from "../../shared/data";
 import {
@@ -31,7 +34,7 @@ function Photo(props: { api: string; token: Token; photo: AnniversaryPhoto; labe
   if (state === null || typeof state === "object") return null;
   const date = dateText(props.photo.date);
   return (
-    <figure className="m-0 flex flex-col gap-1">
+    <TextPair as="figure">
       <img
         src={state}
         alt={t("photo.alt", { label: props.label, date })}
@@ -40,7 +43,7 @@ function Photo(props: { api: string; token: Token; photo: AnniversaryPhoto; labe
       <figcaption className="text-sm text-muted-foreground">
         {t("photo.caption", { label: props.label, date })}
       </figcaption>
-    </figure>
+    </TextPair>
   );
 }
 
@@ -64,7 +67,7 @@ function Entry(props: { api: string; token: Token; item: AnniversaryItem }) {
           <DisclosureSummary className="py-2 text-sm font-semibold">
             {t("photos")}
           </DisclosureSummary>
-          <div className="flex flex-wrap gap-3">
+          <ControlRow align="top">
             {item.first && (
               <Photo
                 api={props.api}
@@ -81,7 +84,7 @@ function Entry(props: { api: string; token: Token; item: AnniversaryItem }) {
                 label={t("photo.latest")}
               />
             )}
-          </div>
+          </ControlRow>
         </details>
       )}
     </li>
@@ -105,12 +108,12 @@ export function Anniversaries(props: { api: string; token: Token }) {
   const v = useAnniversaries(api, token).value;
   if (!v || v.calmMode || !Array.isArray(v.items) || v.items.length === 0) return null;
   return (
-    <section aria-label={t("layer.title")} className="flex min-w-0 flex-col gap-3">
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+    <section aria-label={t("layer.title")} className="min-w-0">
+      <Stack as="ul" dense>
         {v.items.map((item) => (
           <Entry key={`${item.specimenId}:${item.months}`} api={api} token={token} item={item} />
         ))}
-      </ul>
+      </Stack>
     </section>
   );
 }

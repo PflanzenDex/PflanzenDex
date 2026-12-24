@@ -2,15 +2,16 @@ import { useCallback, useState } from "react";
 import type { LightZone, Species, Specimen } from "@pflanzendex/core";
 import {
   createKey,
+  describeConflict,
   REFERENCE_STALE_TIME,
   releaseRepeatKey,
   useRequest,
   useRepeatKey,
 } from "../../../shared/data";
 import { ZONES_KEY, loadZones } from "../../../light";
-import { describeConflict } from "@/shared/data/write-action/conflict/describe-saved";
 import type { ApiError } from "../../../shared/data";
 import type { CreateInput } from "./create-input";
+import { useKeepPlant } from "./create-keep/use-keep-plant";
 import { createSpecimen } from "../model/specimens-api";
 import { SIGN_IN, type Token } from "../hooks/use-collection";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -47,6 +48,16 @@ export function useCreate(
   const keys = useRepeatKey();
   const { after, completed, say } = on;
   const zones = useZones(api, token, !!newSpecies);
+  // The create is complete: said, the list reloads and the caller learns the plant (after a send and after a kept change).
+  const finish = useCallback(
+    (specimen: Specimen) => {
+      say(createdText(specimen));
+      setCreated(specimen);
+      after();
+      completed(specimen);
+    },
+    [after, completed, say],
+  );
   const send = useCallback(
     async (input: CreateInput): Promise<ApiError | null> => {
       const t = await token();
@@ -57,17 +68,18 @@ export function useCreate(
         createKey("specimen", "create"),
       );
       if (!r.ok) return describeConflict(r.error, describeCreated);
-      say(createdText(r.value));
-      setCreated(r.value);
-      after();
-      completed(r.value);
+      finish(r.value);
       return null;
     },
-    [api, token, newSpecies, after, completed, say, keys],
+    [api, token, newSpecies, finish, keys],
   );
+  const { keep, forget } = useKeepPlant(api, token, finish);
   // Dismissing the conflict banner frees the create key, so the next send is a new specimen (US-QS-03).
-  const dismissRefusal = useCallback(() => releaseRepeatKey(createKey("specimen", "create")), []);
-  return { created, send, zones, dismissRefusal };
+  const dismissRefusal = useCallback(() => {
+    forget();
+    releaseRepeatKey(createKey("specimen", "create"));
+  }, [forget]);
+  return { created, send, keep, zones, dismissRefusal };
 }
 
 /**

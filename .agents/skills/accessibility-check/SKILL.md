@@ -5,9 +5,9 @@ description: Use when you build or change anything a keeper sees or operates in 
 
 # Accessibility check
 
-Scope until the public launch: per change, walk only the keyboard (section 2) and check axe, visible unobscured focus, 44 px targets and reflow at 360 px (section 1). Sections 3 to 5 (screen reader, zoom and text size, reduced motion and forced colors) are deferred: do not run them per change. `nightly-a11y` (blocking for releases) repeats the section 1 checks over every screen; the warning run `nightly-a11y-report` watches 200 % text, forced colors and reduced motion; screen reader narration and 400 % zoom have no run until the launch work. The criteria stay in the spec and the steps stay below for those runs and for the work before the launch.
+Scope until the public launch: per change, check axe, visible unobscured focus and 44 px targets (section 1), walk the keyboard (section 2), and check reflow at 360 px and the dark scheme (section 3). Screen reader, 400 % zoom, 200 % text, reduced motion and forced colors are deferred: do not run them per change. Their steps are in `.agents/skills/accessibility-check/deferred-checks.md`; read it only when the brief asks for one of them, or for the work before the launch. `nightly-a11y` (blocking for releases) repeats the section 1 checks over every screen; the warning run `nightly-a11y-report` watches 200 % text, forced colors and reduced motion; screen reader narration and 400 % zoom have no run until the launch work. The criteria stay in the spec.
 
-Automated gates come first (section 1). This playbook covers what they cannot: the real focus order, what a screen reader announces, zoom and text size in the real layout, and the motion and colour settings of the people who use the app. The target is WCAG 2.2 AA (NFR-13, E-23; EN 301 549 V3.2.1 is the legal floor); the axe run applies the WCAG 2.2 rules (FR-QG-24). Visual and interaction rules are in `docs/guides/reference/style-guide.md` (SG-BASE-01, SG-BASE-02). The standing criteria are US-QS-08 to US-QS-12 in `docs/specs/product/14-cross-cutting.md`; the bracketed numbers in the steps name the WCAG success criteria they cover.
+Automated gates come first (section 1). This playbook covers what they cannot, above all the real focus order. The target is WCAG 2.2 AA (NFR-13, E-23; EN 301 549 V3.2.1 is the legal floor); the axe run applies the WCAG 2.2 rules (FR-QG-24). Visual and interaction rules are in `docs/guides/reference/style-guide.md` (SG-BASE-01, SG-BASE-02). The standing criteria are US-QS-08 to US-QS-12 in `docs/specs/product/14-cross-cutting.md`; the bracketed numbers in the steps name the WCAG success criteria they cover.
 
 Run the steps on each changed view and on every layer it opens: a phone at 390 × 844 px and a desktop at 1440 × 900 px (the screenshot sizes of `story-test-protocol`). Start the app with `make dev`, and `make auth-up` for sign-in.
 
@@ -37,33 +37,12 @@ Do this with the mouse out of reach and Chromium at 1440 × 900 px.
 6. Submit a form with empty required fields. The focus moves to the first invalid field or to an error summary, and each message names its field (US-QS-10, 3.3.1).
 7. Write the stops into the protocol as a table: number, element, visible focus (yes or no), result.
 
-## 3. Screen reader smoke test (deferred)
+## 3. Reflow at 360 px and dark scheme
 
-Use one screen reader of the platform (NVDA or Narrator on Windows, VoiceOver on macOS or iOS, Orca on Linux) and write its name and version into the protocol header. If none is available on the machine, mark this section ⏭️. The browser's accessibility tree in DevTools is a proxy only; say so in the protocol and do not write it up as a spoken result.
+1. A window of 360 × 640 px: no horizontal scrolling, no content cut off (1.4.10).
+2. DevTools, Rendering, emulate `prefers-color-scheme: dark`: the focus indicator, the borders of controls and the status texts stay visible, and the text keeps its contrast (1.4.3, 1.4.11).
 
-1. Open the view: its title is announced ("… – PflanzenDex") and the focus is on its main heading (US-QS-09, 2.4.2, 2.4.3).
-2. Header, navigation and main content are reachable as regions, and the view has exactly one h1 (1.3.1, 2.4.6).
-3. Save, delete or tick off something: the result is announced once ("Gespeichert", "Behandlung abgehakt") and the focus stays on the control (US-QS-10, 4.1.3).
-4. A write that is buffered offline: both states are announced and shown as text (US-QS-10, P-10).
-5. A photo: its alternative text names the species or specimen and the date; a decorative image is silent (1.1.1).
-6. A status shown by colour, icon or emoji (care phase, etiolation, overdue) is also read as text (1.4.1).
-7. An unknown value is read as "unbekannt", never as a number (P-08).
-8. A chart: the same values are available as text or a table (1.1.1, 1.3.1).
-
-## 4. Zoom, text size and viewport (deferred; reflow at 360 px stays)
-
-1. Browser zoom 400 % on a 1280 px window (the same as 320 CSS px): no horizontal scrolling, no content cut off (1.4.10, 1.4.4, US-QS-12).
-2. Text size 200 % (set the root font size, or the operating system text size): no overlapping text, no button or row label that breaks between random letters (a word wider than its row breaks at a syllable with a hyphen); content that no longer fits scrolls inside its own region, not the page (DS-61, DS-63).
-3. User text spacing (line height 1.5, paragraph spacing 2, letter spacing 0.12 and word spacing 0.16 times the font size; a bookmarklet or an injected stylesheet): no text overlaps or is cut off (1.4.12).
-4. Portrait and landscape, at 360 × 640 and 390 × 844 px for phones and 1024 × 768 px for a tablet: every view works in both (1.3.4).
-
-## 5. Reduced motion, forced colors and dark scheme (deferred; the dark scheme stays)
-
-1. DevTools, Rendering, emulate `prefers-reduced-motion: reduce`: layers and pages change without sliding, toggles switch without animation, and nothing is lost (2.3.3, US-QS-12).
-2. DevTools, Rendering, emulate `forced-colors: active`: the focus indicator, the borders of controls and the status texts stay visible (1.4.11, 2.4.7). A box-shadow ring can vanish in forced colors; if it does, report it as ❌. Do not fix it with `outline: none` (DS-37 allows that only for a heading that is focused by script).
-3. DevTools, Rendering, emulate `prefers-color-scheme: dark`: the same elements stay visible and the text keeps its contrast (1.4.3, 1.4.11).
-
-## 6. Record the result
+## 4. Record the result
 
 Write the result into the story's test protocol, following `story-test-protocol` (file and screenshot folder under `docs/records/test-logs/`, legend, header, one section per criterion with "Erwartet" and "Beobachtet").
 
@@ -74,10 +53,10 @@ Write the result into the story's test protocol, following `story-test-protocol`
 - Mark everything not done as ⏭️ (for example no screen reader on the machine). Never write ✅ for what only the automated run shows, without saying so (story-test-protocol, step 7).
 - Link the protocol from the pull request under "Test evidence", and tick "View, flow or control changed?" in the Definition of Done only with this text in the PR.
 
-## 7. When something fails
+## 5. When something fails
 
 - A keyboard trap, a missing focus ring or an unlabelled control: write a failing automated test first where possible (an e2e keyboard test or a component test), then the fix, then update the protocol (story-test-protocol, step 9).
-- Do not add a finding to `app/config/gates/baselines/a11y-routes-baseline.json` or any other baseline to make a run pass. Baselines only shrink (FR-QG-17) and they are gate files (AGENTS.md).
+- Do not add a finding to `app/config/gates/baselines/a11y-routes-baseline.json` or any other baseline to make a run pass. Baselines only shrink (FR-QG-17); the hook judges a change that grows one.
 - A gap the story cannot fix goes into the protocol under "Offene Punkte" and into a GitHub issue with the label `accessibility`; the known gaps are what the accessibility statement lists (US-QS-13).
 
 ## Check

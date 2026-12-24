@@ -184,7 +184,7 @@ describe("US-QS-32 segmented control with four choices (the Sammlung switch)", (
 });
 
 describe("US-QS-32 segmented control while an action runs (busy)", () => {
-  it("US-QS-32 a locked group keeps the chosen segment pressed and disables every segment", () => {
+  const locked = (onChange: () => void) =>
     render(
       <SegmentedControl
         label="Vorrat"
@@ -193,15 +193,35 @@ describe("US-QS-32 segmented control while an action runs (busy)", () => {
           { value: "b", label: "Leer" },
         ]}
         value="a"
-        onChange={() => undefined}
+        onChange={onChange}
         disabled
       />,
     );
+
+  it("US-QS-32 a locked group keeps the chosen segment pressed and locks every segment", () => {
+    locked(() => undefined);
     expect(screen.getByRole("button", { name: "Vorhanden" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    for (const choice of screen.getAllByRole("button"))
-      expect((choice as HTMLButtonElement).disabled).toBe(true);
+    for (const choice of screen.getAllByRole("button")) {
+      expect(choice.getAttribute("aria-disabled")).toBe("true");
+      expect(choice.className).toContain("aria-disabled:cursor-not-allowed");
+    }
+  });
+
+  it("US-QS-15 · F-0094 a locked segment stays focusable, not disabled, and Enter or Space chooses nothing (issue 3130)", async () => {
+    const onChange = vi.fn();
+    locked(onChange);
+    const user = userEvent.setup();
+    const empty = screen.getByRole("button", { name: "Leer" }) as HTMLButtonElement;
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(empty);
+    expect(empty.disabled).toBe(false);
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(empty);
   });
 });
 
@@ -296,6 +316,58 @@ describe("US-QS-15 the switch at a larger text size (issue 1019, issue 2232)", (
       expect(copy?.textContent).toBe("");
       expect(copy?.closest('[aria-hidden="true"]')).toBeTruthy();
     });
+  });
+});
+
+describe("US-QS-15 · SG-CTRL-01 (issue 3074) counted labels that do not fit their columns lose the count before the row stacks", () => {
+  let width = 0;
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+    // A copy of a label is 8 px wide per character; three columns of the group share `width`.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const text = this.querySelector("[data-label]")?.getAttribute("data-label") ?? "";
+      return { width: text.length * 8 } as DOMRect;
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const WISHES = [
+    { value: "open", label: "Offen (3)", shortLabel: "Offen" },
+    { value: "bought", label: "Gekauft (0)", shortLabel: "Gekauft" },
+    { value: "discarded", label: "Verworfen (1)", shortLabel: "Verworfen" },
+  ];
+  const renderWishes = () =>
+    render(
+      <SegmentedControl label="Stand" options={WISHES} value="open" onChange={() => undefined} />,
+    );
+  const group = () => document.querySelector('[role="group"]');
+  const shown = () =>
+    screen.getAllByRole("button").map((b) => b.querySelector("[aria-hidden]")?.textContent ?? "");
+
+  it("US-QS-15 the full labels fit: each shows its count", () => {
+    width = 330;
+    renderWishes();
+    expect(group()?.hasAttribute("data-stacked")).toBe(false);
+    expect(screen.getByRole("button", { name: "Verworfen (1)" }).textContent).toBe("Verworfen (1)");
+  });
+
+  it("US-QS-15 they do not fit, the short ones do: one row without counts, each name keeps its count", () => {
+    width = 270;
+    renderWishes();
+    expect(group()?.hasAttribute("data-stacked")).toBe(false);
+    expect(group()?.className).toContain("grid-flow-col");
+    expect(shown()).toEqual(["Offen", "Gekauft", "Verworfen"]);
+    expect(screen.getByRole("button", { name: "Offen (3)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Verworfen (1)" })).toBeTruthy();
+  });
+
+  it("US-QS-15 not even the short labels fit: the segments stack and show their counts", () => {
+    width = 200;
+    renderWishes();
+    expect(group()?.hasAttribute("data-stacked")).toBe(true);
+    expect(screen.getByRole("button", { name: "Offen (3)" }).textContent).toBe("Offen (3)");
   });
 });
 

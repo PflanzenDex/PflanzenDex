@@ -3,6 +3,7 @@ export { exchangeList } from "./read/list";
 export type { ExchangeQuery } from "./read/list";
 export { swapRequest, REFUSAL as SWAP_REQUEST_REFUSAL } from "./write/request";
 export { swapAnswer } from "./write/answer";
+export { swapCounter } from "./write/counter";
 export { swapOverview } from "./read/overview";
 export { swapHistory, swapProvenance } from "./read/history";
 export type { HistoryEntry } from "./read/history";
@@ -17,6 +18,7 @@ export {
 } from "./types";
 export type {
   SwapAnswerOutcome,
+  SwapCounterOutcome,
   SwapAction,
   SwapCause,
   ExchangeDependencies,
@@ -25,8 +27,10 @@ export type {
   FriendOffer,
   OfferFacts,
   RequestOutcome,
+  StoredSwapSide,
   SwapSide,
   SwapStatus,
+  UndoOutcome,
   WishHints,
 } from "./types";
 export type {

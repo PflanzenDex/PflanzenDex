@@ -17,8 +17,8 @@ import table from "./plan-layer.de.json";
 type Token = () => Promise<string | undefined>;
 /** The layer's address value, `?sheet=plan` (US-QS-18). */
 const PLAN_LAYER = "plan";
-const LOADING = "Pflanzen werden geladen …";
 const ui = texts(table);
+const LOADING = ui("loading");
 
 /** The form with the plants of the account; it loads only while the layer is open (a closed layer loads nothing). */
 function PlanBody(props: {
@@ -76,7 +76,7 @@ export function PlanLayer(props: { api: string; token: Token }) {
     return ok;
   };
   return (
-    <LayerSheet id={PLAN_LAYER} title="Behandlung planen">
+    <LayerSheet id={PLAN_LAYER} title={ui("layerTitle")}>
       <PlanBody
         api={api}
         token={token}

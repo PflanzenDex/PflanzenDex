@@ -31,6 +31,7 @@ export type {
   IucnCategory,
   NatureRarity,
   PictureCredit,
+  SynonymMap,
   Taxon,
   TaxonFailure,
   TaxonImage,

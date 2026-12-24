@@ -37,7 +37,7 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
     delayLoads();
     view(page());
     expect((await screen.findByRole("status")).textContent).toContain("geladen");
-    const item = (await screen.findAllByRole("listitem"))[0] as HTMLElement;
+    const item = (await screen.findAllByRole("row"))[0] as HTMLElement;
     expect(item.textContent).toContain("Korbmarante");
     expect(item.textContent).not.toMatch(/^1\./);
     // The scientific name is italic on the meta line, once (SG-TYPE-08, Q-76).
@@ -67,9 +67,9 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
   it("US-QS-32 · SG-LIST-03 every wish is one row of one group with the drawn placeholder as its thumbnail", async () => {
     fakeServer(list([candidate({ image: null })]));
     view(page());
-    const group = await screen.findByRole("list", { name: "Offene Kandidaten" });
+    const group = await screen.findByRole("grid", { name: "Offene Kandidaten" });
     expect(group.className).toContain("[&>li:first-child]:rounded-t-card");
-    const item = within(group).getAllByRole("listitem")[0] as HTMLElement;
+    const item = within(group).getAllByRole("row")[0] as HTMLElement;
     expect(item.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
   });
 
@@ -95,7 +95,7 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
       ]),
     );
     view(page());
-    const rows = await screen.findAllByRole("listitem");
+    const rows = await screen.findAllByRole("row");
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain("Aaa");
     expect(plain(rows[0]?.textContent)).toContain("Zone 3 · alle Zonen gleich belegt");
@@ -111,7 +111,7 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
       ),
     );
     view(page());
-    await screen.findAllByRole("listitem");
+    await screen.findAllByRole("row");
     expect(screen.queryByText("Beginne oben.")).toBeNull();
     expect(screen.queryByText(/Als Nächstes dran/)).toBeNull();
     expect(screen.queryByText(/Besorge diese Pflanze/)).toBeNull();
@@ -125,7 +125,7 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
       }),
     );
     view(page());
-    const item = (await screen.findAllByRole("listitem"))[0] as HTMLElement;
+    const item = (await screen.findAllByRole("row"))[0] as HTMLElement;
     expect(item.textContent).toContain("doppelter Name");
   });
 
@@ -145,7 +145,7 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
     );
     view(page());
     await screen.findByRole("link", { name: /Wunsch 1\b/ });
-    expect(screen.getAllByRole("listitem")).toHaveLength(12);
+    expect(screen.getAllByRole("row")).toHaveLength(12);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
   });
@@ -163,7 +163,7 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
     expect(screen.getByText("Hier steht, welche Pflanze als nächste einzieht.")).toBeTruthy();
     const action = screen.getByRole("button", { name: "Wunsch erfassen" });
     expect(isFilled(action)).toBe(true);
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.queryAllByRole("row")).toHaveLength(0);
     expect(screen.queryByText(/offene Wünsche?$/)).toBeNull();
     expect(screen.queryByRole("heading", { name: "Nachschub" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Hinweise/ })).toBeNull();
@@ -182,7 +182,7 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
 });
 
 describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () => {
-  const short = (open: number, numbers: number[], discover = false) =>
+  const short = (open: number, numbers: number[], discoverZone: number | null = null) =>
     list([candidate()], {
       replenishment: {
         buffer: 2,
@@ -193,7 +193,8 @@ describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () =
           open,
           text: `Zone ${n} braucht Nachschub.`,
         })),
-        actions: { discover, suggestions: false },
+        discoverZone,
+        actions: { discover: discoverZone !== null, suggestions: false },
         nextAction: null,
       },
     });
@@ -226,12 +227,12 @@ describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () =
   });
 
   it("US-QS-32 · F-0162 'Entdecken' is offered only when the catalog has a species for the zone", async () => {
-    fakeServer(short(1, [4], true));
+    fakeServer(short(1, [4], 4));
     view(page());
     const row = await screen.findByRole("region", { name: "Nachschub" });
     expect(within(row).getByRole("link", { name: /Entdecken für Zone 4/ })).toBeTruthy();
     cleanup();
-    fakeServer(short(1, [4], false));
+    fakeServer(short(1, [4], null));
     view(page());
     const without = await screen.findByRole("region", { name: "Nachschub" });
     expect(within(without).queryByRole("link", { name: /Entdecken/ })).toBeNull();
@@ -240,14 +241,14 @@ describe("US-QS-32 · F-0162 Nachschub dissolves the hints of the toolbar", () =
   it("US-QS-32 · F-0162 without a shortage there is no Nachschub row", async () => {
     fakeServer(list([candidate()]));
     view(page());
-    await screen.findAllByRole("listitem");
+    await screen.findAllByRole("row");
     expect(screen.queryByRole("region", { name: "Nachschub" })).toBeNull();
   });
 
   it("US-QS-32 · Q-110 the old address '?sheet=hints' leads to the list, with no layer", async () => {
     fakeServer(list([candidate()]));
     view(page(), "/?sheet=hints");
-    await screen.findAllByRole("listitem");
+    await screen.findAllByRole("row");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
@@ -263,7 +264,7 @@ describe("US-QS-32 · F-0162 wishes without a zone are the last section", () => 
     expect(
       within(section).getByText("Ohne Zone zählt ein Wunsch bei der Platzfrage nicht mit."),
     ).toBeTruthy();
-    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(section).getAllByRole("row")).toHaveLength(2);
     // The ranked wish stays above, outside of the section.
     expect(within(section).queryByText(/Korbmarante/)).toBeNull();
     const body = document.body.textContent ?? "";
@@ -283,7 +284,7 @@ describe("US-QS-32 · F-0162 wishes without a zone are the last section", () => 
   it("US-QS-32 · F-0162 without such a wish there is no section", async () => {
     fakeServer(list([candidate()]));
     view(page());
-    await screen.findAllByRole("listitem");
+    await screen.findAllByRole("row");
     expect(screen.queryByText(/Ziel-Lichtzone unbekannt ·/)).toBeNull();
   });
 });
@@ -361,7 +362,7 @@ describe("US-QS-14 · US-WUN-01 the wishlist hosted by the Sammlung", () => {
     fakeServer(list([candidate()]));
     const onCaption = vi.fn();
     const shown = view(<WishlistPage api="http://api" token={token} host={{ onCaption }} />);
-    await screen.findByRole("list", { name: "Offene Kandidaten" });
+    await screen.findByRole("grid", { name: "Offene Kandidaten" });
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Wunschliste" })).toBeTruthy();
     expect(onCaption).toHaveBeenLastCalledWith("1 offener Wunsch");
@@ -375,7 +376,7 @@ describe("US-QS-14 · US-WUN-01 the wishlist hosted by the Sammlung", () => {
     const shown = view(
       <WishlistPage api="http://api" token={token} host={{ onCaption: vi.fn(), onActions }} />,
     );
-    await screen.findByRole("list", { name: "Offene Kandidaten" });
+    await screen.findByRole("grid", { name: "Offene Kandidaten" });
     expect(screen.queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
     expect(onActions.mock.calls.at(-1)?.[0]).toHaveLength(2);

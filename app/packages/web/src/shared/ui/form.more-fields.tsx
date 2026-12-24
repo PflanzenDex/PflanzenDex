@@ -7,7 +7,11 @@ import {
   type FieldValues,
 } from "react-hook-form";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import table from "./more-help.de.json";
+
+const ui = texts(table);
 
 type MoreFieldsProps = {
   /** Open while true: a field inside holds a value or a refusal (P-10). */
@@ -28,7 +32,7 @@ type MoreFieldsProps = {
 export function MoreFields({
   forced = false,
   defaultOpen = false,
-  label = "Mehr Angaben",
+  label = ui("fields"),
   className,
   children,
 }: MoreFieldsProps) {

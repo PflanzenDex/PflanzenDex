@@ -62,6 +62,11 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   friend_equipment: ["fixed", "chain 0091, now in the baseline"],
   friend_offers: ["fixed", "chain 0089, now in the baseline"],
   request_swap: ["fixed", "chain 0089, now in the baseline"],
+  request_swap_visible: ["scoped", "migration 0019, bound to current_account() like request_swap"],
+  undo_swap_request: [
+    "scoped",
+    "migration 0019, names the account of both sides in every read and write",
+  ],
   friend_wants: ["scoped", "wish of the friend by explicit account"],
   set_swap_state: ["fixed", "chain 0092, now in the baseline"],
   reopen_offer: ["fixed", "chain 0092, now in the baseline"],
@@ -72,6 +77,15 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   confirm_handover: ["fixed", "chain 0092, now in the baseline"],
   finish_handover: ["fixed", "chain 0092, now in the baseline"],
   reminder_accounts: ["gated", "worker only, id and time zone of accounts with a zone"],
+  swap_notices_due: [
+    "gated",
+    "worker only, ids of giver rows whose swap notice is due, nothing else",
+  ],
+  change_swap_counter: ["id-bound", "own request row; the giver's side is written by its swap id"],
+  swap_counter_notices_due: [
+    "gated",
+    "worker only, ids of giver rows whose counter-offer notice is due, nothing else",
+  ],
   features_of_account: ["scoped", "own switches"],
   rarity_participants: ["gated", "ids of accounts that consented, nothing else"],
   active_species_of: ["fixed", "chain 0093, now in the baseline"],

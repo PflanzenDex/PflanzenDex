@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 // @ts-expect-error TS7016: clean-ports.checkout.mjs has no declaration file; its exports are typed by E2eGuard below (US-DEV-08).
 import * as guard from "../../tools/workflow/worktree/clean-ports.checkout.mjs";
-import { engineOf } from "./support/device-check/device.filters";
+import { engineOf, runLimitOf } from "./support/device-check/device.filters";
 
 // The checkout check of the e2e ports (US-DEV-08, issue 2390) is plain Node code of the tools. A .d.mts beside it would be an
 // unused file for knip, and config/lint/knip.json is a gate file, so its exports are typed here.
@@ -51,7 +51,12 @@ if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
 const webBuild = process.env["E2E_WEB_BUILD"] === "1";
 /** The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (anchored on the file name). */
 const GATE_SPECS =
-  /(one-screen|merge-shards|touched-screens|selection|a11y-routes(-self-test)?|display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine)?)\.spec\.ts$/;
+  /(one-screen|merge-shards|touched-screens|selection|offline-shell|a11y-routes(-self-test)?|display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine|\.self-groups)?)\.spec\.ts$/;
+// US-QS-30 (issue 1687): the offline start runs against the production build only (the worker exists there). `make ui-gates SHARD=i/n`
+// sets ONE_SCREEN_SHARD to "i/n": the spec runs in shard 1 only, so one run of the gates has it once. Unset (a local run) it runs;
+// any other shard matches no spec, and Playwright then has nothing to run for that project.
+const ONE_SCREEN_SHARD = process.env["ONE_SCREEN_SHARD"] ?? "";
+const OFFLINE_SHELL_HERE = ONE_SCREEN_SHARD === "" || ONE_SCREEN_SHARD.startsWith("1/");
 // US-QG-01 (issue 2429): the browser of the two UI gates runs in the pinned Playwright container. dev-servers.gate-browser.mjs
 // starts it and sets PW_GATE_WS to its WebSocket address; `exposeNetwork` lets that browser reach the web and API ports of this
 // machine on the loopback (localhost:<port>). Without PW_GATE_WS (UI_GATES_HOST=1, the host Chromium: informational) the
@@ -84,6 +89,8 @@ export default defineConfig({
   testDir: "tests",
   outputDir: "test-results",
   timeout: 60_000,
+  // The run of a WebKit check in CI ends by itself before the job limit (issue 2918); every other run has no limit.
+  globalTimeout: runLimitOf(DEVICE_CHECK_ENGINE, inCi),
   expect: { timeout: 10_000 },
   retries: inCi ? 1 : 0,
   workers: 1, // both projects share one database; every test creates its own account
@@ -115,12 +122,20 @@ export default defineConfig({
       outputDir: "test-results/a11y-routes",
       use: { ...devices["Desktop Chrome"], ...GATE_CONNECT },
     },
+    // US-QS-30 (issue 1687): the offline start of the installed app, against the production build (E2E_WEB_BUILD=1, `vite preview`).
+    // Shard 1 of `make ui-gates` runs it (OFFLINE_SHELL_HERE); the other shards and `make e2e` match no spec.
+    {
+      name: "offline-shell",
+      testMatch: OFFLINE_SHELL_HERE ? /offline-shell\.spec\.ts$/ : [],
+      outputDir: "test-results/offline-shell",
+      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT },
+    },
     // US-DEV-01 (issue 2504): `make device-check` (the parametrized device check, not a CI gate). Its run folder is named once here,
     // before the workers start, so every cell writes into the same device-check-report/<timestamp>/ folder.
     {
       name: "device-check",
       testMatch:
-        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine)?\.spec\.ts$/,
+        /display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine|\.self-groups|\.self-webkit)?\.spec\.ts$/,
       outputDir: "test-results/device-check",
       use: {
         ...devices["Desktop Chrome"],

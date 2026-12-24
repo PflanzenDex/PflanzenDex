@@ -36,7 +36,8 @@ if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
   git worktree add -b "$branch" "$dir" "origin/$branch"
   git -C "$dir" branch --set-upstream-to="origin/$branch" "$branch" > /dev/null
 else
-  git worktree add -b "$branch" "$dir" origin/dev
+  # No upstream (#3106): with dev as the upstream and push.default=upstream, `git push origin <branch>` would send the commits to dev.
+  git worktree add --no-track -b "$branch" "$dir" origin/dev
 fi
 node "$here/app/tools/workflow/worktree/worktree-env.mjs" "$branch" > "$dir/.env.worktree"
 

@@ -4,7 +4,8 @@ import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { keepTogether } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { accountKey } from "../../shared/data";
+import { forgetRecentSearchesOf } from "@/shared/platform/browser/recent-searches/forget-recent-searches";
+import { accountKey, useAccountId } from "../../shared/data";
 import { requestDeletion } from "../privacy-api";
 import { dueIfRequestedNow } from "../deletion-card/deletion-day";
 import { WhatHappens } from "../deletion-card/what-happens/what-happens";
@@ -13,6 +14,7 @@ import {
   type useDeletionAction,
 } from "../deletion-card/use-deletion-action/use-deletion-action";
 import table from "../deletion-card/deletion-card.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const t = texts(table);
 
@@ -28,9 +30,7 @@ function More() {
       <DisclosureSummary className="inline-flex w-auto gap-2 text-primary underline underline-offset-2">
         {t("alert.more")}
       </DisclosureSummary>
-      <div className="mt-1">
-        <WhatHappens />
-      </div>
+      <WhatHappens />
     </details>
   );
 }
@@ -39,7 +39,8 @@ function More() {
  * The one confirmation of the account deletion (Q-153, US-ACC-04, SG-SHEET-05): an alert with one line that says what happens
  * and when, "Abbrechen" as the default (it has the focus) and the red "Konto in 7 Tagen löschen". No second step and no typed
  * word. What goes and what stays is behind "Mehr erfahren", once. A refusal stays in the alert (P-10); a request that
- * is sent closes it, and the row behind it shows the date and "Löschung zurücknehmen".
+ * is sent closes it, and the row behind it shows the date and "Löschung zurücknehmen". An accepted request also drops the
+ * recent searches of this account on this device (US-ENT-13); taking it back does not bring them back.
  */
 export function DeletionAlert(props: {
   open: boolean;
@@ -48,9 +49,12 @@ export function DeletionAlert(props: {
 }) {
   const { act } = props;
   const cancel = useRef<HTMLButtonElement>(null);
+  const account = useAccountId();
   const confirm = async () => {
     const sent = await act.send(requestDeletion, t("alert.sent"), REQUEST);
-    if (sent) props.onOpenChange(false);
+    if (!sent) return;
+    if (account) forgetRecentSearchesOf(account);
+    props.onOpenChange(false);
   };
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -69,7 +73,7 @@ export function DeletionAlert(props: {
             {failureText(act.error)}
           </p>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        <ControlRow justify="end">
           <Button
             ref={cancel}
             type="button"
@@ -89,7 +93,7 @@ export function DeletionAlert(props: {
           >
             {act.running ? t("alert.running") : keepTogether(t("alert.confirm"))}
           </Button>
-        </div>
+        </ControlRow>
       </DialogContent>
     </Dialog>
   );

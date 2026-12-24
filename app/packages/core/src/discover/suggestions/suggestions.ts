@@ -19,12 +19,12 @@ import {
   type SuggestionDeck,
   type SuggestionOptions,
   type SuggestionsDependencies,
-  type ZoneFilter,
 } from "./types";
 import { EMPTY_CATALOG, exploringDeckOf } from "./deck";
+import { emptyOf, zoneFilterOf } from "./zone-filter";
 
 /** At most 3 reasons are shown (US-ENT-03). */
-const MAX_REASONS = 3;
+export const MAX_REASONS = 3;
 
 /**
  * The space share of FR-ENT-02 (US-LIC-02): the zone of the species is the zone with the fewest plants of the account.
@@ -47,7 +47,7 @@ interface Shares {
   readonly score: number;
 }
 
-function sharesOf(
+export function sharesOf(
   card: CollectorCard,
   newFamily: boolean,
   stock: readonly ZoneStock[],
@@ -66,7 +66,7 @@ function sharesOf(
   return { reasons: reasons.slice(0, MAX_REASONS), score };
 }
 
-function suggestionOf(card: CollectorCard, reasons: readonly string[]): Suggestion {
+export function suggestionOf(card: CollectorCard, reasons: readonly string[]): Suggestion {
   return {
     species: card.species,
     germanName: card.germanName,
@@ -109,12 +109,11 @@ export function candidatesOf(
   return scored.sort((a, b) => b.rank - a.rank).map(({ c, reasons }) => suggestionOf(c, reasons));
 }
 
-/** The ordered candidates of the account with the zone stock and the wished names they were derived from (P-04). */
-export async function candidatesFor(
-  deps: SuggestionsDependencies,
-  userId: string,
-  timeZone: string,
-) {
+/**
+ * The account of a request, read live (P-04): the catalog cards with their ownership, the wished names of every status,
+ * the zone stock and the yes and no decisions (the open and bought wishes, the discarded ones). Pure reads, no order.
+ */
+export async function accountOf(deps: SuggestionsDependencies, userId: string, timeZone: string) {
   const { caught } = await pokedexOwnership(deps.ownership, userId, timeZone);
   const [cards, open, bought, discarded, stock] = await Promise.all([
     readCollectorCards(deps.tree, userId, caught),
@@ -125,43 +124,27 @@ export async function candidatesFor(
   ]);
   const names = [...open, ...bought, ...discarded].map((w) => w.name);
   // US-ENT-05: yes = open and bought wishes, no = discarded wishes, derived live on every deck.
-  const decisions = {
-    yes: [...open, ...bought].map((w) => w.name),
-    no: discarded.map((w) => w.name),
-  };
   return {
     catalogEmpty: cards.length === 0,
     cards,
     names,
     stock,
-    candidates: candidatesOf(cards, names, stock, decisions),
+    yes: [...open, ...bought].map((w) => w.name),
+    no: discarded.map((w) => w.name),
   };
 }
 
-/**
- * The zone filter of US-ENT-07: how many candidates the zone has and whether that is fewer than the buffer of the
- * account (US-WUN-02), then the way on is the proposal of a species (P-09). Without a stock the zone has no name.
- */
-function zoneFilterOf(
-  zone: number,
-  available: number,
-  buffer: number,
-  stock: readonly ZoneStock[],
-): ZoneFilter {
-  const name = stock[zone - FIRST_ADULT_ZONE]?.name ?? null;
-  const label = name ?? `Zone ${zone}`;
-  const short = available < buffer;
+/** The ordered candidates of the account with the zone stock and the wished names they were derived from (P-04). */
+export async function candidatesFor(
+  deps: SuggestionsDependencies,
+  userId: string,
+  timeZone: string,
+) {
+  const account = await accountOf(deps, userId, timeZone);
+  const decisions = { yes: account.yes, no: account.no };
   return {
-    zone,
-    name,
-    available,
-    shortfall: short
-      ? {
-          text: `Für ${label} gibt es im Katalog nur ${available} passende ${available === 1 ? "Art" : "Arten"} (Puffer: ${buffer}).`,
-          nextAction:
-            "Du kannst eine neue Art für den Katalog vorschlagen (Katalog, „Art vorschlagen“).",
-        }
-      : null,
+    ...account,
+    candidates: candidatesOf(account.cards, account.names, account.stock, decisions),
   };
 }
 
@@ -192,6 +175,7 @@ export async function suggestions(
   const picked = exploringDeckOf(inZone, plan, deck);
   const result = {
     ...picked,
+    empty: emptyOf(zone, inZone, picked.empty, { cards, stock }),
     suggestions: await withAttributes(picked.suggestions, deps.attributes),
   };
   if (zone === undefined) return result;

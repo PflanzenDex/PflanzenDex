@@ -1,3 +1,6 @@
 {
-  "line": "Auf dem Handy hat jedes Fenster, das von unten aufgeht, oben rechts ein „Schließen“-Kreuz; ungesicherte Eingaben fragen weiterhin vorher nach."
+  "title": "Schließkreuz in jedem Fenster",
+  "line": "Auf dem Handy hat jedes Fenster, das von unten aufgeht, oben rechts ein „Schließen“-Kreuz; ungesicherte Eingaben fragen weiterhin vorher nach.",
+  "area": "Überall",
+  "kind": "fix"
 }

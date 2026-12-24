@@ -1,7 +1,5 @@
-import type { MouseEventHandler, ReactNode } from "react";
-import { Link } from "react-router";
+import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { metaParts } from "./row-parts.meta";
 
@@ -14,8 +12,17 @@ import { metaParts } from "./row-parts.meta";
  * spaces, and `break-word` lets one word wider than the column break as the last resort only. `text-pretty` keeps a single
  * word from standing alone on the last line of such a part. The meta line of a settings row (the `list` variant) keeps the
  * same parts whole (`metaParts`, SG-TYPE-05, issue 2640); it keeps its own wrap rule, `anywhere`, and its title no clamp.
+ *
+ * A name column narrower than 7 rem means a large text size (the column of a phone row is 9 rem and more at 100 %): the clamp is
+ * off there, because at 200 % text nothing primary is cut (SG-TYPE-05). The column is the size container (`objectColumn`).
  */
-export const OBJECT_TITLE = "line-clamp-2 hyphens-auto";
+export const OBJECT_TITLE = "line-clamp-2 hyphens-auto @max-[7rem]:line-clamp-none";
+/**
+ * The text column of an object row. Its own width decides about the clamp of the name (`OBJECT_TITLE`), so it is a size
+ * container; beside a `value` the row is asked instead (`VALUE_ROW`).
+ */
+const objectColumn = (object: boolean, withValue: boolean) =>
+  object && cn("basis-[96px]", !withValue && "@container");
 export const OBJECT_META = "text-pretty [overflow-wrap:break-word]";
 /**
  * The meta line of a settings row breaks at German syllables first, so "überfällig" wraps as "überfäl-lig" and not inside a
@@ -28,10 +35,11 @@ const META_LIST = "hyphens-auto [overflow-wrap:anywhere]";
  * The text column of a row with a `value` (issue 2302). Narrow: a column, the name, then the value (small, muted), then the meta
  * line. From 18 rem of the row (the row is the container, `VALUE_ROW`) the column is a grid of two columns: the name left, the
  * value in the second column on the line of the name, right-aligned at the trailing edge, and the meta line across both. The
- * value is one element that changes its place, so the row has no copy of it and the accessible name holds it once.
+ * value is one element that changes its place, so the row has no copy of it and the accessible name holds it once. The name
+ * column keeps at least 7 rem, so a long value wraps in its own column and does not crush the name to single letters.
  */
 const COLUMN_WITH_VALUE =
-  "@min-[18rem]:grid @min-[18rem]:grid-cols-[minmax(0,1fr)_auto] @min-[18rem]:gap-x-3";
+  "@min-[18rem]:grid @min-[18rem]:grid-cols-[minmax(7rem,1fr)_auto] @min-[18rem]:gap-x-3";
 const VALUE =
   "text-sm tabular-nums text-muted-foreground [overflow-wrap:anywhere] @min-[18rem]:col-start-2 @min-[18rem]:row-start-1 @min-[18rem]:text-right @min-[18rem]:text-base @min-[18rem]:text-foreground";
 const META_ACROSS = "@min-[18rem]:col-span-2";
@@ -39,6 +47,8 @@ const META_ACROSS = "@min-[18rem]:col-span-2";
 export type RowContentProps = {
   leading: ReactNode;
   title: ReactNode;
+  /** A sentence between the name and the meta line (`GroupedRow`, SG-LIST-04); the name is then semibold. */
+  body?: ReactNode;
   meta: ReactNode;
   trailing: ReactNode;
   /** The value that stands beside the name in a wide row and under it in a narrow one (`GroupedRow`, issue 2302). */
@@ -88,6 +98,23 @@ function RowMeta(
   );
 }
 
+/** The sentence between the name and the meta line (SG-LIST-04), across both columns beside a `value`, with a space before. */
+function RowBody(props: { body: ReactNode; value: ReactNode }) {
+  return (
+    <>
+      {" "}
+      <span
+        className={cn(
+          "text-base hyphens-auto [overflow-wrap:anywhere]",
+          props.value !== undefined && META_ACROSS,
+        )}
+      >
+        {props.body}
+      </span>
+    </>
+  );
+}
+
 /**
  * The inside of a row: the leading mark, the title and meta line, the trailing value and the chevron. The accessible name of
  * a link or button comes from this content, so it holds every visible text in its visible order (WCAG 2.5.3, US-QS-32).
@@ -101,7 +128,7 @@ export function RowContent(props: RowContentProps) {
       <span
         className={cn(
           "flex min-w-0 flex-1 flex-col gap-0.5",
-          props.object && "basis-[96px]",
+          objectColumn(props.object, props.value !== undefined),
           props.value !== undefined && COLUMN_WITH_VALUE,
         )}
       >
@@ -112,7 +139,8 @@ export function RowContent(props: RowContentProps) {
             // A name of an object wraps to two lines (OBJECT_TITLE); the title of a settings row hyphenates at German syllables
             // first, so "Beobachtungen" breaks as "Beobach-tungen" at 200 % text, not "Beobachtun-gen" (issue 1889, SG-TYPE-05).
             props.object ? OBJECT_TITLE : "hyphens-auto",
-            props.current ? "font-semibold" : "font-normal",
+            // Beside a body the name is the semibold level of the three (SG-LIST-04), else the body would read like the name.
+            props.current || props.body !== undefined ? "font-semibold" : "font-normal",
             props.destructive && "text-destructive",
           )}
         >
@@ -124,6 +152,7 @@ export function RowContent(props: RowContentProps) {
             <span className={VALUE}>{props.value}</span>
           </>
         )}
+        {props.body !== undefined && <RowBody body={props.body} value={props.value} />}
         {props.meta !== undefined && (
           <>
             {" "}
@@ -141,60 +170,5 @@ export function RowContent(props: RowContentProps) {
       )}
       {props.chevron && <RowChevron warning={props.warning} />}
     </>
-  );
-}
-
-/** The focusable element of a row: a link (`to`), a button (`onClick`) or plain content. */
-export function RowElement(props: {
-  id: string | undefined;
-  to: string | undefined;
-  /** The history state of the link (`to`): what the page it opens may read about where it was opened from. */
-  linkState?: Record<string, unknown> | undefined;
-  /** The link replaces the entry of the current address instead of adding one (a page that a layer opens, SG-NAV-05). */
-  replace?: boolean | undefined;
-  onClick: MouseEventHandler<HTMLButtonElement> | undefined;
-  haspopup: "dialog" | undefined;
-  expanded: boolean | undefined;
-  current: boolean | undefined;
-  /** The accessible name where it adds a word to the visible text (`GroupedRow` `label`); none: the content names the element. */
-  label?: string | undefined;
-  look: string;
-  children: ReactNode;
-}) {
-  // The id sits on the focusable element, so a view can return the focus to the row (the Konto index does).
-  if (props.to !== undefined)
-    return (
-      <Link
-        id={props.id}
-        to={props.to}
-        state={props.linkState}
-        {...(props.replace ? { replace: true } : {})}
-        aria-current={props.current ? "page" : undefined}
-        aria-label={props.label}
-        className={props.look}
-      >
-        {props.children}
-      </Link>
-    );
-  if (props.onClick !== undefined)
-    return (
-      <Button
-        id={props.id}
-        type="button"
-        variant="ghost"
-        size="row"
-        onClick={props.onClick}
-        aria-haspopup={props.haspopup}
-        aria-expanded={props.expanded}
-        {...(props.label !== undefined ? { "aria-label": props.label } : {})}
-        className={props.look}
-      >
-        {props.children}
-      </Button>
-    );
-  return (
-    <div id={props.id} className={props.look}>
-      {props.children}
-    </div>
   );
 }

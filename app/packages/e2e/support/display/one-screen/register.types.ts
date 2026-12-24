@@ -67,6 +67,9 @@ export interface Reply {
 // US-QS-32 (issue 2748, SG-NAV-04, SG-NAV-05): `tab` is the destination that the bottom bar selects on the screen (`null`: none, as on
 // the welcome page), and `parent` the address (path and query) that the back chevron, Back of the browser, Escape on a sheet and
 // a reload land on (`null`: the screen is a page of a destination itself, with no way back). A sheet's parent is its page.
+// #2710 (US-QS-27): `storage` presets keys of the localStorage of the app before the page loads, so a state that depends on what
+// the device has stored is reachable (the seen list of the news, empty: Heute shows the banner "Neu in PflanzenDéx"). The value
+// replaces what the signed-in session holds, on every load.
 export interface Screen {
   id: string;
   account: "test" | "test2" | "test3" | "test4" | "test5" | "test6" | "test7" | "anon";
@@ -85,6 +88,7 @@ export interface Screen {
   reply?: Reply;
   expect?: Expect;
   sizes?: string[];
+  storage?: Record<string, string>;
   tab?: Tab | null;
   parent?: string | null;
 }

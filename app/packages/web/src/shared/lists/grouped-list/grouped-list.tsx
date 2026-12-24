@@ -1,31 +1,32 @@
 import { useId, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { cn } from "@/shared/lib/utils";
-import { RowContent, RowElement } from "./row-parts/row-parts";
+import { RowContent } from "./row-parts/row-parts";
+import { RowElement } from "./row-parts/row-parts.element";
+import { GroupHead } from "./group-head/group-head";
 import {
   FOCUS,
   GROUP,
   HAIRLINE,
-  HEADING_TEXT,
   INTERACTIVE,
   OBJECT_ROW,
   ROW,
-  ROW_ACTION,
-  STICKY,
   SURFACE,
-  TOP,
   VALUE_ROW,
 } from "./group-classes";
 
 // The flat grouped list of the phone look (US-QS-32, SG-SHAPE-03): one rounded group on the page colour, rows separated
 // by a hairline that starts at the text, no shadow (SG-SHAPE-05) and no group inside a group (SG-SHAPE-06). The group
 // keeps its boundary in forced colors. The space between groups (24 px, SG-SHAPE-07) is the caller's.
-// A long name breaks at a syllable with a hyphen where it is wider than the row, as at 200 % text (DS-63), and never runs sideways.
-const LABEL = "text-base font-semibold text-foreground hyphens-auto [overflow-wrap:anywhere]";
 const FOOTER = "text-sm text-muted-foreground";
 
 export type GroupedListProps = {
   /** The name of the section; the section is labelled by it. Without a label the group has no name (the sign-out row). */
   label?: ReactNode;
+  /**
+   * A line of facts under the label, outside the heading (14 px, muted): the label names the section, the line describes it
+   * ("Zone 3 (Stecklingslicht) · 5 Pflanzen" under "Wohnzimmer", F-0123). The section is described by it (`aria-describedby`).
+   */
+  secondary?: ReactNode;
   /** The heading level of the label: 2 below the page's one h1 (SG-HEAD-03), 3 or 4 inside a layer. */
   level?: 2 | 3 | 4;
   /** A quiet line under the group (14 px, muted), for example what the group does not show. */
@@ -56,33 +57,26 @@ export type GroupedListProps = {
  */
 export function GroupedList(props: GroupedListProps) {
   const id = useId();
-  const Heading = `h${props.level ?? 2}` as "h2" | "h3" | "h4";
+  const noteId = useId();
   const head =
-    props.label === undefined ? null : props.sticky === undefined && props.action === undefined ? (
-      <Heading id={id} className={LABEL}>
-        {props.label}
-      </Heading>
-    ) : (
-      <div
-        data-group-heading=""
-        className={cn(
-          "flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1",
-          props.sticky && [STICKY, TOP[props.sticky], SURFACE[props.sticky]],
-        )}
-      >
-        <Heading
-          id={id}
-          className={cn(LABEL, "min-w-0", props.action !== undefined && HEADING_TEXT)}
-        >
-          {props.label}
-        </Heading>
-        {props.action !== undefined && <div className={ROW_ACTION}>{props.action}</div>}
-      </div>
+    props.label === undefined ? null : (
+      <GroupHead
+        id={id}
+        noteId={noteId}
+        level={props.level ?? 2}
+        label={props.label}
+        sticky={props.sticky}
+        {...(props.secondary === undefined ? {} : { secondary: props.secondary })}
+        {...(props.action === undefined ? {} : { action: props.action })}
+      />
     );
   return (
     <section
       ref={props.ref}
       aria-labelledby={props.label === undefined ? undefined : id}
+      aria-describedby={
+        props.label === undefined || props.secondary === undefined ? undefined : noteId
+      }
       {...(props.groupKey === undefined ? {} : { "data-group-key": props.groupKey })}
       className={cn("flex min-w-0 flex-col gap-2", props.className)}
     >
@@ -129,6 +123,8 @@ export type GroupedRowProps = {
   leading?: ReactNode;
   /** The row's name: 16 px, wraps and is never cut (SG-TYPE-05). */
   title: ReactNode;
+  /** A sentence under the title, body text: what the thing does (SG-LIST-04, three levels). The title is then semibold. */
+  body?: ReactNode | undefined;
   /** The line under the title, 14 px muted (SG-TYPE-02); it wraps between its " · " parts and never inside one (SG-TYPE-05). */
   meta?: ReactNode | undefined;
   /** A value (16 px, tabular) or another trailing element; neutral, never green (SG-COLOR-02). */
@@ -169,7 +165,7 @@ export function GroupedRow(props: GroupedRowProps) {
     destructive && "text-destructive",
     warning && "bg-warning text-warning-foreground",
   );
-  const body = (
+  const row = (
     <RowElement
       id={props.id}
       to={props.to}
@@ -185,6 +181,7 @@ export function GroupedRow(props: GroupedRowProps) {
       <RowContent
         leading={props.leading}
         title={props.title}
+        body={props.body}
         meta={props.meta}
         trailing={props.trailing}
         value={props.value}
@@ -196,5 +193,5 @@ export function GroupedRow(props: GroupedRowProps) {
       />
     </RowElement>
   );
-  return props.bare ? body : <li className={HAIRLINE}>{body}</li>;
+  return props.bare ? row : <li className={HAIRLINE}>{row}</li>;
 }

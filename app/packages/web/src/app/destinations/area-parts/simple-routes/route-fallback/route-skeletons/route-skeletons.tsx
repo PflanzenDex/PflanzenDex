@@ -10,6 +10,7 @@ import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/f
 import { FriendCollectionSkeleton } from "@/social";
 import { PANE_CARD, PROFILE_CARD, ProfileSkeleton } from "@/catalog";
 import table from "./route-skeletons.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -23,10 +24,12 @@ const t = texts(table);
 export function FriendsRouteSkeleton() {
   return (
     <LayerHost placeholder className="min-h-0">
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-        {/* The title is the page's header: in the top bar below md, where the page puts it (issue 2230). */}
-        <PageHeader large fallback title={t("friends.title")} />
-        <FriendsPageBody />
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Stack fill>
+          {/* The title is the page's header: in the top bar below lg, where the page puts it (issue 2230). */}
+          <PageHeader large fallback title={t("friends.title")} />
+          <FriendsPageBody />
+        </Stack>
       </section>
     </LayerHost>
   );
@@ -34,7 +37,7 @@ export function FriendsRouteSkeleton() {
 
 /**
  * The route's fallback of "Freundes Sammlung" until its chunk is there (issue 1727): the page's header (the title as the one
- * h1 in the top bar below md, named like the page before the friend's name is known (P-08), with its way back and the devices
+ * h1 in the top bar below lg, named like the page before the friend's name is known (P-08), with its way back and the devices
  * action, US-QS-32); the action keeps its box from the first frame, and the blocks wait for the delay (DS-57).
  */
 export function FriendCollectionRouteSkeleton() {
@@ -45,7 +48,7 @@ export function FriendCollectionRouteSkeleton() {
         title={t("friendCollection.title")}
         back={{ label: t("friendCollection.back"), to: PATHS.friends }}
         action={
-          <div className="h-11 w-24 shrink-0">
+          <div className="h-11 w-24 shrink-0 page-bar:h-9">
             <DelayedSkeleton>
               <Skeleton className="h-full w-full rounded-control" />
             </DelayedSkeleton>
@@ -80,7 +83,7 @@ export function ProfileRouteSkeleton() {
         </div>
       ) : (
         <div className={PROFILE_CARD}>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <ProfileSkeleton />
           </div>
         </div>

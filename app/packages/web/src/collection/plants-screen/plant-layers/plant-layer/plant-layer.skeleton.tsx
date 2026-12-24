@@ -1,19 +1,43 @@
 import type { ReactNode } from "react";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
-/** The plant's layer while the plant loads: the photo, the name and the two actions of the layer (US-BES-01, DS-52, DS-53); shows after the delay (DS-57). */
+/**
+ * The page of a plant while it loads (US-BES-01, US-QS-23, DS-52, DS-53): the quick actions, 24 px under them the tabs, then in
+ * the tab the chips and the photo beside the last measurement, in the order of the page, so nothing moves when it arrives
+ * (issue 3069). Shows after the delay (DS-57).
+ */
 export function PlantLayerSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-3">
-        <Skeleton className="h-40 w-full rounded-card" />
-        <Skeleton className="h-7 w-2/3" />
-        <Skeleton className="h-5 w-1/2" />
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-11 w-32" />
-          <Skeleton className="h-11 w-32" />
-        </div>
+      <SkeletonGroup label={label}>
+        <PageSections>
+          <ControlRow nowrap>
+            <Skeleton className="h-11 flex-1 rounded-pill" />
+            <Skeleton className="h-11 flex-1 rounded-pill" />
+            <Skeleton className="h-11 flex-1 rounded-pill" />
+          </ControlRow>
+          <Stack>
+            <Skeleton className="h-13 w-full rounded-pill" />
+            <ControlRow>
+              <Skeleton className="h-6 w-16 rounded-pill" />
+              <Skeleton className="h-6 w-32 rounded-pill" />
+            </ControlRow>
+            <ControlRow nowrap align="top">
+              <Skeleton className="aspect-[4/3] w-20 shrink-0 rounded-card" />
+              <div className="flex-1">
+                <TextPair>
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-5 w-1/2" />
+                </TextPair>
+              </div>
+            </ControlRow>
+          </Stack>
+        </PageSections>
       </SkeletonGroup>
     </DelayedSkeleton>
   );
@@ -58,8 +82,8 @@ const SHAPES: Record<SkeletonPart, ReactNode> = {
 export function PlantSlotSkeleton({ part, label }: { part: SkeletonPart; label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="grid min-w-0 gap-3">
-        {SHAPES[part]}
+      <SkeletonGroup label={label}>
+        <Stack>{SHAPES[part]}</Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

@@ -23,7 +23,7 @@ export type Boxes = Record<string, Box | null>;
 /** The px a control may move before it counts as moved (sub-pixel rounding). */
 export const MOVE_TOLERANCE_PX = 1;
 
-const px = (n: number) => `${Math.round(n)} px`;
+export const px = (n: number) => `${Math.round(n)} px`;
 
 /** Nothing moves under the finger: every named control that was shown before is still at its place after the action. */
 export function stillCheck(before: Boxes, after: Boxes, tolerance = MOVE_TOLERANCE_PX): Check {
@@ -133,6 +133,36 @@ export function textCheck(rem: number, text: "100" | "200"): Check {
     ok,
     measured: `${rem.toFixed(1)} px`,
     ...(ok ? {} : { detail: `expected ${expected} px` }),
+  };
+}
+
+/** The top bar below `lg`: a 44 px row and the 1 px hairline under it (SG-HEAD-04, SG-HEAD-05, issue 3067). */
+export const TOP_BAR_PX = 45;
+
+/**
+ * The top bar is one row of 45 px, whatever the title and the actions (US-QS-15, SG-HEAD-04, SG-HEAD-05, issue 3067). `height`
+ * is the bar's height in CSS pixels, `null` when no bar is shown (from `lg`, where the sidebar replaces it). A larger text size
+ * may grow the bar (200 % is optional, owner decision 2026-12-13), so the check judges the cells at 100 % only.
+ */
+export function barCheck(height: number | null, text: "100" | "200"): Check {
+  if (height === null || text === "200") {
+    return {
+      name: `bar: the top bar is one row of ${TOP_BAR_PX} px`,
+      ok: true,
+      measured:
+        height === null ? "no top bar shown" : `${height.toFixed(1)} px (not judged at 200 % text)`,
+    };
+  }
+  const ok = Math.abs(height - TOP_BAR_PX) <= MOVE_TOLERANCE_PX;
+  return {
+    name: `bar: the top bar is one row of ${TOP_BAR_PX} px`,
+    ok,
+    measured: `${height.toFixed(1)} px`,
+    ...(ok
+      ? {}
+      : {
+          detail: `the bar is ${px(height - TOP_BAR_PX)} too ${height > TOP_BAR_PX ? "high" : "low"}: title and actions wrap to a second row or the title takes a third line`,
+        }),
   };
 }
 

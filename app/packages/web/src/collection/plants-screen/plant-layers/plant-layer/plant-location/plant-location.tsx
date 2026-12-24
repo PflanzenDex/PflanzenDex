@@ -3,9 +3,12 @@ import { Button } from "@/shared/ui/button";
 import { LightNeedAction } from "@/light";
 import type { ApiError } from "@/shared/data";
 import { LocateControl } from "../../../../markers/locate/locate-control/locate-control";
-import { Actions, Quiet } from "../../../../specimens/cards/parts/parts";
+import { Quiet } from "../../../../specimens/cards/parts/parts";
 import { UNKNOWN, zoneText } from "../../../../specimens/model/text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "./plant-location.de.json";
 
 const t = texts(table);
@@ -31,32 +34,35 @@ export function PlantLocation(props: {
   // The select holds the location once, so the line stands only where there is no select (issue 1889, F-0042, Q14).
   const select = props.locations !== undefined && props.locations.length > 0 && props.onLocate;
   return (
-    <div className="grid gap-2">
-      {select ? null : (
-        <Quiet className={FIELD}>{t("location", { value: card.location ?? UNKNOWN })}</Quiet>
-      )}
-      <Quiet className={FIELD}>{t("zone", { value: zoneText(card) })}</Quiet>
-      {card.lightNeedUnknown ? (
-        <Actions>
-          <LightNeedAction
-            speciesId={card.speciesId}
-            speciesName={card.speciesName ?? card.name}
-            tab="collection"
-          />
-        </Actions>
-      ) : null}
-      {props.onLightZone ? (
-        <Actions>
-          <Button
-            type="button"
-            variant="tinted"
-            aria-label={t("zone.change.label", { name: card.name })}
-            onClick={props.onLightZone}
-          >
-            {t("zone.change")}
-          </Button>
-        </Actions>
-      ) : null}
+    // Two sections, the light and the location, 24 px apart (SG-SHAPE-07, issue 3069).
+    <PageSections>
+      <Stack dense>
+        {select ? null : (
+          <Quiet className={FIELD}>{t("location", { value: card.location ?? UNKNOWN })}</Quiet>
+        )}
+        <Quiet className={FIELD}>{t("zone", { value: zoneText(card) })}</Quiet>
+        {card.lightNeedUnknown ? (
+          <ControlRow>
+            <LightNeedAction
+              speciesId={card.speciesId}
+              speciesName={card.speciesName ?? card.name}
+              tab="collection"
+            />
+          </ControlRow>
+        ) : null}
+        {props.onLightZone ? (
+          <ControlRow>
+            <Button
+              type="button"
+              variant="tinted"
+              aria-label={t("zone.change.label", { name: card.name })}
+              onClick={props.onLightZone}
+            >
+              {t("zone.change")}
+            </Button>
+          </ControlRow>
+        ) : null}
+      </Stack>
       {props.locations && props.onLocate ? (
         <LocateControl
           specimenName={card.name}
@@ -69,6 +75,6 @@ export function PlantLocation(props: {
           onCreateLocation={props.onManage ?? (() => undefined)}
         />
       ) : null}
-    </div>
+    </PageSections>
   );
 }

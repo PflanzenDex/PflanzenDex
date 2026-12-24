@@ -125,6 +125,9 @@ type Setup = {
   anniversaries?: unknown;
   /** The plants of the watering plan, due or later (US-MON-05, US-QS-26). */
   due?: unknown[];
+  /** The active plants of the account; a test may change it while the page runs. One without it. */
+  plants?: number;
+  countStatus?: number;
 };
 
 const SPECIMENS = [{ id: "s-a", name: "Aloe", status: "plant" }];
@@ -231,7 +234,10 @@ function fakeServer(setup: Setup = {}) {
           }),
         "/watering/plan": () => response(200, { rows: setup.due ?? [] }),
         "/treatments/done": () => response(200, { treatments: [] }),
-        "/specimens/count": () => response(200, { count: 1, archived: 0 }),
+        "/specimens/count": () =>
+          setup.countStatus
+            ? response(setup.countStatus, { error: { code: "server.error", text: "x" } })
+            : response(200, { count: setup.plants ?? 1, archived: 0 }),
         "/onboarding/hints": () => response(200, { hint: null, guideEnded: false }),
         "/specimens": () => response(200, { specimens: setup.specimens ?? SPECIMENS }),
         "/specimens/cards": () => response(200, pageOf(setup.cards ?? setup.specimens ?? CARDS)),
@@ -373,7 +379,7 @@ describe("US-QS-18 Heute fits one screen", () => {
     await waitFor(() => expect(entry.textContent).toContain("nicht geladen"));
   });
 
-  it("US-QS-18 the category tiles stand three in a row while a label fits and stack when the text is larger (issue 1019)", async () => {
+  it("US-QS-18 as many category tiles stand in a row as their labels fit, and they stack when the text is larger (issue 1019)", async () => {
     fakeServer({ items: [todayItem] });
     show();
     const list = await screen.findByRole("list", { name: "Themen" });
@@ -496,6 +502,74 @@ describe("US-QS-18 Heute fits one screen", () => {
     expect(address()).toBe("/today/hints");
   });
 
+  /** Buttons of the test for Back of the browser and for the typed address. */
+  function Browser() {
+    const navigate = useNavigate();
+    return (
+      <>
+        <button type="button" onClick={() => void navigate(-1)}>
+          Browser zurück
+        </button>
+        <button type="button" onClick={() => void navigate("/today/hints")}>
+          Adresse eingeben
+        </button>
+      </>
+    );
+  }
+  const showFromCollection = () =>
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/collection", "/today/hints"]} initialIndex={1}>
+          {area()}
+          <Address />
+          <Browser />
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+
+  it("US-QS-18 · issue 3080 without a plant the address /today/hints returns to Heute and takes its place in the history", async () => {
+    fakeServer({ treatments: [], hints: [], plants: 0 });
+    const user = userEvent.setup();
+    showFromCollection();
+    await waitFor(() => expect(address()).toBe("/today"));
+    expect(screen.queryByRole("heading", { name: "Nichts fehlt" })).toBeNull();
+    // Back skips the replaced address, so it does not loop back into the redirect.
+    await user.click(screen.getByRole("button", { name: "Browser zurück" }));
+    expect(address()).toBe("/collection");
+  });
+
+  it("US-QS-18 · issue 3080 a plant saved after a return is counted on the next visit, not the earlier zero", async () => {
+    const setup: Setup = { treatments: [], hints: [], plants: 0 };
+    fakeServer(setup);
+    const user = userEvent.setup();
+    showFromCollection();
+    await waitFor(() => expect(address()).toBe("/today"));
+    setup.plants = 1;
+    await user.click(screen.getByRole("button", { name: "Adresse eingeben" }));
+    expect(await screen.findByRole("heading", { name: "Nichts fehlt" })).toBeTruthy();
+    expect(address()).toBe("/today/hints");
+  });
+
+  it("US-QS-18 · issue 3080 while the plants are counted the page loads: it does not say „Nichts fehlt“ and does not return", async () => {
+    fakeServer({ treatments: [], hints: [], plants: 0 });
+    const release = holdPath("/specimens/count");
+    show("/today/hints");
+    const region = within(await page("Fehlt noch"));
+    await waitFor(() => expect(loadingStatuses()).not.toHaveLength(0));
+    expect(region.queryByRole("heading", { name: "Nichts fehlt" })).toBeNull();
+    expect(address()).toBe("/today/hints");
+    release();
+    await waitFor(() => expect(address()).toBe("/today"));
+  });
+
+  it("US-QS-18 · issue 3080 · P-10 an unknown number of plants keeps the page with its empty state", async () => {
+    fakeServer({ treatments: [], hints: [], plants: 0, countStatus: 500 });
+    show("/today/hints");
+    const region = within(await page("Fehlt noch"));
+    expect(await region.findByRole("heading", { name: "Nichts fehlt" })).toBeTruthy();
+    expect(address()).toBe("/today/hints");
+  });
+
   it("US-QS-18 · F-0103 a section without a wired page says so and names the way back to Heute", async () => {
     fakeServer();
     const user = userEvent.setup();
@@ -584,7 +658,7 @@ describe("US-QS-15 · SG-LIST-01 the notice that the app wires in stands in the 
     );
     const region = await screen.findByRole("region", { name: "Aufgaben und Neuigkeiten" });
     expect(within(region).getByRole("status").textContent).toBe("Neu in PflanzenDéx");
-    expect(within(region).getByRole("list", { name: "Weitere Aufgaben" })).toBeTruthy();
+    expect(within(region).getByRole("grid", { name: "Weitere Aufgaben" })).toBeTruthy();
     expect(document.querySelectorAll("[data-scroll-region]")).toHaveLength(0);
   });
 });
@@ -726,7 +800,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     });
     show("/today/treatments");
     const layer = within(await page("Behandlungen"));
-    await layer.findAllByRole("list", { name: "Offene Behandlungen" });
+    await layer.findAllByRole("grid", { name: "Offene Behandlungen" });
     // One list of due items: the sections in the order of SG-LIST-10, each with its count, and every row on it at once.
     expect(layer.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Überfällig · 2\u00a0Termine",
@@ -753,7 +827,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     fakeServer({ treatments: ten, items: [todayItem, ...FURTHER_TASKS] });
     show("/today/treatments");
     const layer = await page("Behandlungen");
-    const [list] = await within(layer).findAllByRole("list", { name: "Offene Behandlungen" });
+    const [list] = await within(layer).findAllByRole("grid", { name: "Offene Behandlungen" });
     expect(within(list as HTMLElement).getAllByRole("heading", { level: 4 })).toHaveLength(10);
     expect(within(layer).queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(within(layer).queryByText(/^Seite \d+ von \d+$/)).toBeNull();
@@ -802,15 +876,15 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
     const form = await dialog("Behandlung planen");
     // A list in a layer is its scroll content (US-QS-15): every plant, no pages, search and location filter above the list.
-    expect(within(form).getByRole("list", { name: "Pflanzen" }).children).toHaveLength(9);
+    expect(within(form).getByRole("grid", { name: "Pflanzen" }).children).toHaveLength(9);
     expect(within(form).queryByText(/Seite \d+ von \d+/)).toBeNull();
     await user.type(within(form).getByRole("searchbox", { name: "Pflanze suchen" }), "EFE");
     expect(within(form).queryByRole("checkbox", { name: /^Aloe/ })).toBeNull();
     expect(within(form).getByRole("checkbox", { name: /^Efeu/ })).toBeTruthy();
     await user.clear(within(form).getByRole("searchbox", { name: "Pflanze suchen" }));
     await user.selectOptions(within(form).getByRole("combobox", { name: "Standort" }), "Balkon");
-    const balcony = within(form).getByRole("list", { name: "Pflanzen" });
-    expect(within(balcony).getAllByRole("listitem")).toHaveLength(4);
+    const balcony = within(form).getByRole("grid", { name: "Pflanzen" });
+    expect(within(balcony).getAllByRole("row")).toHaveLength(4);
     await user.selectOptions(within(form).getByRole("combobox", { name: "Standort" }), "");
     await user.click(within(form).getByRole("checkbox", { name: /^Aloe/ }));
     // The date and the reason are one view further; the save is in the bar of the layer (SG-SHEET-04), not in a footer.
@@ -854,7 +928,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
       expect(pinned.closest("[data-form-bar]")).not.toBeNull();
       expect(pinned.closest("[data-top-bar]")).not.toBeNull();
       expect(
-        within(layer).getByRole("list", { name: "Pflanzen" }).closest("[data-top-bar]"),
+        within(layer).getByRole("grid", { name: "Pflanzen" }).closest("[data-top-bar]"),
       ).toBeNull();
       expect(layer.querySelector("[data-layer-bar]")).toBeNull();
       expect(within(layer).getAllByRole("button", { name: "Abbrechen" })).toHaveLength(1);
@@ -1094,7 +1168,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
       expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
     );
     const open = within(await page("Behandlungen"));
-    await open.findAllByRole("list", { name: "Offene Behandlungen" });
+    await open.findAllByRole("grid", { name: "Offene Behandlungen" });
     const list = open.getByRole("region", { name: "Offene Behandlungen" });
     expect(open.queryByText(/^Keine offenen Behandlungen\.$/)).toBeNull();
     expect(within(list).getByRole("heading", { level: 4, name: "Aloe" })).toBeTruthy();
@@ -1170,7 +1244,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     );
     const reopened = within(await page("Behandlungen"));
     release();
-    const list = await reopened.findByRole("list", { name: "Offene Behandlungen" });
+    const list = await reopened.findByRole("grid", { name: "Offene Behandlungen" });
     expect(within(list).getByText(/Läuse/)).toBeTruthy();
   });
 

@@ -23,9 +23,9 @@ const none = <T,>(): Layered<T> => ({
 const living = { id: "l1", name: "Wohnzimmer", lightZoneId: "z2", kind: "indoor" };
 const hall = { id: "l2", name: "Kühler Flur", lightZoneId: null, kind: "indoor" };
 const zones = [
-  { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: null, sortOrder: 0 },
-  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 1 },
-  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 2 },
+  { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: null, sortOrder: 0, daylight: false },
+  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 1, daylight: false },
+  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 2, daylight: false },
 ];
 
 /** An entry as the API delivers it: the catalog says Zone 3 and 01.11. to 15.03., I deviate in nothing yet. */
@@ -497,6 +497,61 @@ describe("US-BES-09 change my deviation", () => {
     );
     await screen.findByText(SAVED);
     expect(sent(fetchFn)).toEqual([{ dormancyFrom: null, dormancyUntil: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my watering interval sends null for that interval only", async () => {
+    const own = entry(
+      { wateringGrowthDays: { catalog: null, own: 7, effective: 7, source: "profile" } },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Gießintervall Wachstumsphase (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ wateringGrowthDays: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my growth location sends null for that location", async () => {
+    const own = entry(
+      { growthLocation: { catalog: null, own: "l1", effective: "l1", source: "profile" } },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Soll-Standort Wachstumsphase (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ growthLocationId: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my own hints sends null for the hints", async () => {
+    const own = entry(
+      {
+        ownHints: {
+          catalog: null,
+          own: "Mag keine Zugluft",
+          effective: "Mag keine Zugluft",
+          source: "profile",
+        },
+      },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Eigene Hinweise (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ ownHints: null }]);
   });
 
   it("US-BES-09 a refusal stays visible with the text of the error (P-10)", async () => {

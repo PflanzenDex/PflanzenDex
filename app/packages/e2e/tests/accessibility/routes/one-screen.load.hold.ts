@@ -103,7 +103,13 @@ export interface Hold {
 }
 
 // Every GET passes at once but the held ones, which wait for `release`; every write aborts, as in the one-screen project.
-export async function holdReads(context: BrowserContext, api: string, held: RegExp): Promise<Hold> {
+// `answer` replaces the body of a held read once it is let through (data that the demo seed does not record).
+export async function holdReads(
+  context: BrowserContext,
+  api: string,
+  held: RegExp,
+  answer?: (body: object) => object,
+): Promise<Hold> {
   let armed = false;
   let count = 0;
   let release: () => void = () => undefined;
@@ -114,6 +120,11 @@ export async function holdReads(context: BrowserContext, api: string, held: RegE
     if (armed && held.test(new URL(request.url()).pathname)) {
       count++;
       await gate;
+      if (answer) {
+        const response = await route.fetch();
+        const json = answer((await response.json()) as object);
+        return route.fulfill({ response, json }).catch(() => undefined);
+      }
     }
     return route.continue().catch(() => undefined);
   });

@@ -5,10 +5,12 @@ import {
 } from "@/shared/patterns/elements/empty-state/empty-state";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../../swap.de.json";
-import { countOf, laterCards, type DeckAction, type DeckState } from "../deck-state";
+import { countOf, hasAnswerUndo, laterCards, type DeckAction, type DeckState } from "../deck-state";
 import { UndoButton } from "../match-actions/match-actions";
+import { ResultLine } from "../result-line/result-line";
 
 const t = texts(table);
 
@@ -49,6 +51,10 @@ export function End(props: {
   calm: boolean;
   s: DeckState;
   undo: () => void;
+  /** The line "Angefragt · Rückgängig" of the last Yes is open (US-TAU-02); absent: closed. */
+  yesOpen?: boolean;
+  /** The ref of the badge "Angefragt" of that line, which takes the focus after a new request (SG-BASE-01). */
+  badge?: Ref<HTMLSpanElement>;
   lists: ReactNode;
   dispatch: (a: DeckAction) => void;
   heading: Ref<HTMLHeadingElement>;
@@ -60,7 +66,7 @@ export function End(props: {
   const counts = props.calm ? null : countsOf(s.requested, later, declined);
   const action = endAction(s.requested, later, declined, dispatch);
   return (
-    <div className="grid gap-3">
+    <Stack>
       {s.notice !== null && (
         <p role="status" className="m-0 text-center text-sm">
           {s.notice}
@@ -74,8 +80,15 @@ export function End(props: {
         description={t("deck.end.description")}
         {...(action ? { action } : {})}
       />
-      {s.last !== null && <UndoButton onClick={props.undo} />}
+      {hasAnswerUndo(s) && <UndoButton onClick={props.undo} />}
+      {/* The last card was a Yes: its line keeps its room when the window ends, so nothing moves (SG-FEED-05, US-TAU-02). */}
+      <ResultLine
+        open={props.yesOpen ?? false}
+        reserve={s.last === "yes"}
+        onUndo={props.undo}
+        {...(props.badge ? { badge: props.badge } : {})}
+      />
       {props.lists}
-    </div>
+    </Stack>
   );
 }

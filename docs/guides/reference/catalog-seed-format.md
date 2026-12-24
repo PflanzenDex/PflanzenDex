@@ -269,3 +269,99 @@ The keys, links and dates below are placeholders that show the shape. Do not cop
 ```
 
 The first row shows a species with a synonym and a GBIF key. If a database holds `Sansevieria trifasciata` already with the same GBIF key, the runner adds `Dracaena trifasciata` to its synonyms and creates no second species. The second row has no English name and no German family name: no source was cited, so both are `null` and have no key in `sources`. The third row is a cultivar: its own name key, the link to `Monstera deliciosa`, and no family or GBIF key of its own.
+
+## Care seeds
+
+A care seed fills care values of entries that exist already: difficulty, watering hint, substrate and dormancy (FR-BES-30, US-BES-12; owner decision 2026-12-18, issue 2984). It creates no entry. The procedure is in [catalog-seeds.md](../operations/catalog-seeds.md). Status: built (FR-BES-30 🟨: the yield of batch 1 is not measured yet). The check and the runner read the `C` files (`app/packages/db/src/catalog/seeds/care/`); the history compares each series with its own files.
+
+### Files of a care seed
+
+- Folder: `app/packages/db/seeds/catalog/`, the same folder as the `V` seeds.
+- Name: `C<nnn>__<name>.json`. The care seeds have their own version series (`C001` to `C999`); the `V` series keeps its numbers. Example: `C001__most-kept-40.json`.
+- The runner applies all `V` seeds first and then the `C` seeds in version order. It records each file in `catalog_seed_history` with its checksum. An applied file never changes; to correct it, add a new `C` version.
+
+### Top-level object of a care seed
+
+```json
+{ "format": 1, "kind": "care", "rows": [] }
+```
+
+| Key      | Type    | Rule                                             |
+| -------- | ------- | ------------------------------------------------ |
+| `format` | integer | Always `1`.                                      |
+| `kind`   | text    | Always `"care"`. A `V` seed has no `kind` key.   |
+| `rows`   | array   | One object per entry. An empty array is allowed. |
+
+The check refuses any other key.
+
+### Rows of a care seed
+
+A row has the keys `latin`, `values` and `sources`, and no other key.
+
+| Key       | Type   | Rule                                                                                      |
+| --------- | ------ | ----------------------------------------------------------------------------------------- |
+| `latin`   | text   | Latin name of an approved entry: a species or a cultivar, not a genus (see "Latin name")  |
+| `values`  | object | The values that a source states. Each key is optional. A value without a source is absent |
+| `sources` | object | One source object per key of `values`, with the same key, and no other key                |
+
+The keys of `values`:
+
+| Key            | Type    | Rule                                                                                                                                            |
+| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `difficulty`   | integer | `1`, `2` or `3`. Only from an explicit statement: "easy" gives `1`, "demanding" gives `3`, `2` only when the source says "medium" or "moderate" |
+| `wateringHint` | text    | One short sentence in our own words, 1 to 200 characters, only when the source states how to water                                              |
+| `substrate`    | text    | One short sentence in our own words, 1 to 200 characters, only when the source states the substrate                                             |
+| `dormancy`     | object  | `{ "from": "MM-DD", "until": "MM-DD" }`, both keys present. The range may cross the new year. Only when the source states a rest period         |
+
+The check refuses any other key in `values`. A light zone, a default level and a light demand (lux) are never in a care seed: no open source states them as numbers, and nothing derives them from prose (P-08). A light description stays a statement in the species attributes (DM-ENT-01).
+
+A source object has the keys of the section "Sources" above (`source`, `url`, `license`, `retrievedOn`), without `items`. The sources are `gbif`, `wikidata` and `wikipedia` (E-25), with the hosts of the table above.
+
+Owner decision 2026-12-18 (issue 2984, US-BES-12): the source gives a rest period in months. Write day 1 of the first month as `from` and the last day of the last month as `until`. February ends on `02-28`.
+
+### Rules of a care seed file
+
+The seed check refuses a care seed file when one of these rules fails. It names the file, the row and the rule.
+
+1. The file name, the top-level object and every row follow the sections above.
+2. The rows are sorted by the name key of `latin`, in ascending order of the Unicode code points.
+3. No two rows of the file have the same name key.
+4. Each key of `values` has a key in `sources`, and each key of `sources` has a key in `values`.
+
+### How the runner applies a care row
+
+- The name key of `latin` is matched against the Latin names and the synonyms of the approved entries (FR-BES-29). If it matches no entry, the runner skips the row and reports it. The start does not fail. If it matches two entries, the runner reports the row as ambiguous and writes nothing for it.
+- If the entry matches an earlier row of the same file (for example its Latin name in one row and a synonym in another), the runner reports the later row as a duplicate and writes nothing for it. The duplicate is not counted as kept, and the entry's version does not rise for it. The check compares name keys only, so it cannot see this pair; the runner does, because it reads the synonyms of the entries.
+- For each value, the runner sets the field of the entry only while the field is unknown (`null`). A value that is set already stays, and the runner reports it as kept. The dormancy counts as one field: the runner sets `from` and `until` together, or neither.
+- Each set value gets one provenance row (DM-BES-06) with origin `source` and the field name `difficulty`, `watering_hint`, `substrate` or `dormancy`.
+- The version of an entry rises once per care seed version that sets at least one of its values (FR-BES-12).
+- One transaction per file, under the advisory lock `catalog-seeds` that the `V` seeds use. `CATALOG_SEED=off` skips the care seeds too.
+
+### Example of a care seed
+
+The links and dates below are placeholders that show the shape. Do not copy them into a seed file.
+
+```json
+{
+  "format": 1,
+  "kind": "care",
+  "rows": [
+    {
+      "latin": "Monstera deliciosa",
+      "values": {
+        "difficulty": 1
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Monstera_deliciosa",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    }
+  ]
+}
+```
+
+The row has a difficulty and no other value: in this example the source states no watering, substrate or rest period, so those keys are absent and the catalog shows "unbekannt" for them.

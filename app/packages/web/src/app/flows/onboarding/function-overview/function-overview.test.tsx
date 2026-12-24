@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { UNLOCK_FUNCTIONS } from "@pflanzendex/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { navItems, PATHS } from "../../../../shared/patterns/navigation/navigation/navigation";
@@ -44,12 +44,14 @@ const keeperOff = (id: string, keeperSwitch: string) =>
 
 /** What the API sends for style `many` (everything open) or `few` (a few locked); switched-off ones are missing. */
 const allIds = UNLOCK_FUNCTIONS.map((f) => f.id as string);
+/** The name of a function as the keeper reads it (the id itself would fail the label tests below, so no fallback hides a gap). */
+const nameOf = (id: string): string =>
+  FUNCTION_NAMES[id as keyof typeof FUNCTION_NAMES] ?? `?${id}`;
 const many = allIds.map((id) => entry(id, "open"));
-const few = allIds.map((id) =>
-  entry(id, ["friends", "swapping", "ai_access"].includes(id) ? "locked" : "open"),
-);
+const LOCKED_IN_FEW = ["friends", "swapping", "ai_access"];
+const few = allIds.map((id) => entry(id, LOCKED_IN_FEW.includes(id) ? "locked" : "open"));
 
-function show(functions: unknown[], status = 200) {
+function show(functions: unknown[], status = 200, beside?: React.ReactNode) {
   const posts: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -66,6 +68,7 @@ function show(functions: unknown[], status = 200) {
     <MemoryRouter>
       <UnlocksProvider api="http://api.test" token={async () => "tok"}>
         <FunctionOverview api="http://api.test" token={async () => "tok"} />
+        {beside}
       </UnlocksProvider>
     </MemoryRouter>,
   );
@@ -74,7 +77,7 @@ function show(functions: unknown[], status = 200) {
 
 /** The rows of the list, in order: name and state word. On a phone the list holds every function (US-QS-32). */
 async function rows(): Promise<{ name: string; state: string }[]> {
-  const list = await screen.findByRole("list", { name: "Funktionen" });
+  const list = await screen.findByRole("grid", { name: "Funktionen" });
   return within(list)
     .getAllByRole("button")
     .map((b) => ({
@@ -85,7 +88,7 @@ async function rows(): Promise<{ name: string; state: string }[]> {
 
 /** Opens the layer of one function: the row is chosen by its name. */
 async function openFunction(name: string) {
-  const list = await screen.findByRole("list", { name: "Funktionen" });
+  const list = await screen.findByRole("grid", { name: "Funktionen" });
   const row = within(list)
     .queryAllByRole("button")
     .find((b) => b.querySelector(".font-semibold")?.textContent === name);
@@ -190,7 +193,7 @@ describe("US-QS-17 the version in Was die App kann", () => {
 describe("US-QS-15 issue 2691 · the overview keeps its boxes whole at 200 % text", () => {
   it("US-QS-32 the list flows in the overview: no size containment, and the version line stays below the list", async () => {
     show(many);
-    const list = await screen.findByRole("list", { name: "Funktionen" });
+    const list = await screen.findByRole("grid", { name: "Funktionen" });
     // The page scrolls as one view (SG-LIST-02): the rows count towards the height of the overview, and the version line follows them.
     expect(list.className).not.toContain("[contain:size]");
     const version = screen.getByText("Version unbekannt");
@@ -222,6 +225,21 @@ describe("US-ONB-06 function overview", () => {
     expect(look.getAttribute("href")).toBe("/unlock/swapping");
   });
 
+  it("US-ONB-05 · US-QS-32 every row says what the function does, between its name and its state, all rows alike", async () => {
+    show(few);
+    const list = await screen.findByRole("grid", { name: "Funktionen" });
+    const texts = within(list)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    const states = (await rows()).map((r) => r.state);
+    expect(texts).toEqual(
+      allIds.map((id, i) => {
+        const key = id as keyof typeof FUNCTION_NAMES;
+        return `${FUNCTION_NAMES[key]} ${FUNCTION_PURPOSES[key]} ${states[i]}`;
+      }),
+    );
+  });
+
   it("US-QS-32 · F-0298 the link of an open function names the function: Heute öffnen", async () => {
     show(few);
     await openFunction("Heute");
@@ -230,6 +248,26 @@ describe("US-ONB-06 function overview", () => {
     expect(open.textContent).toBe("Heute öffnen");
     expect(within(dialog).queryByRole("link", { name: "Öffnen" })).toBeNull();
   });
+
+  it.each(allIds)(
+    "US-QS-32 · F-0298 the layer of %s ends with its action: a button style, labelled with the function, no underlined link",
+    async (id) => {
+      show(few);
+      const name = nameOf(id);
+      await openFunction(name);
+      const dialog = await screen.findByRole("dialog");
+      const locked = LOCKED_IN_FEW.includes(id);
+      const label = locked ? `${name} ansehen` : `${name} öffnen`;
+      const action = within(dialog).getByRole("link", { name: label });
+      expect(action.textContent).toBe(label);
+      // The last control of the layer's body is this one action (SG-COPY-02): object and verb, never a bare "Öffnen".
+      const links = within(dialog).getAllByRole("link");
+      expect(links[links.length - 1]).toBe(action);
+      // One of the three button styles (SG-BTN-01): plain, green text; the link look (underline) is not an action look.
+      expect(action.className).toContain("text-primary");
+      expect(action.className).not.toContain("underline");
+    },
+  );
 
   it("US-ONB-06 shows the same list for style many, all aktiv, and says Alles ist offen with the next step", async () => {
     show(many);
@@ -445,6 +483,23 @@ describe("US-ONB-09 keeper switches in Was die App kann", () => {
   });
 });
 
+describe("US-QS-32 · SG-COPY-03 · P-12 the core note of a layer names its own function (F-0299)", () => {
+  it.each(allIds)(
+    "US-ONB-09 · US-QS-32 the core note of the layer of %s names that function and no other, in one sentence",
+    async (id) => {
+      showWrites(many);
+      const name = nameOf(id);
+      await openFunction(name);
+      const dialog = await screen.findByRole("dialog");
+      const note = within(dialog).getByText(/gehört zum Kern der App/);
+      expect(note.textContent).toBe(`${name} gehört zum Kern der App und bleibt immer an.`);
+      const rest = (note.textContent ?? "").replace(name, "");
+      const others = Object.values(FUNCTION_NAMES).filter((n) => n !== name && rest.includes(n));
+      expect(others).toEqual([]);
+    },
+  );
+});
+
 /** The lock states as the API sends them while the operator switched `social` off: "Freunde" and "Tauschbörse" are left out. */
 const withoutSocial = many.filter((e) => e.id !== "friends" && e.id !== "swapping");
 
@@ -533,4 +588,23 @@ describe("US-QS-14 issue 1697 · the functions show their shaped skeleton once",
       <FunctionOverviewSkeleton label={table["loading"]} />,
       table["loading"],
     ));
+});
+
+/** The history state of the address the router shows. */
+let entryState: unknown = null;
+function EntryState() {
+  entryState = useLocation().state as unknown;
+  return null;
+}
+
+describe("US-QS-32 the way from a function to its lock page (issue 1949, Q-161)", () => {
+  it("US-QS-32 the link to the lock page names the address of the layer it stands in", async () => {
+    show(few, 200, <EntryState />);
+    await openFunction("Tauschbörse");
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("link", { name: "Tauschbörse ansehen" }));
+    const state = entryState as { pagePushed?: boolean; lockOrigin?: string };
+    expect(state.pagePushed).toBe(true);
+    expect(state.lockOrigin).toMatch(/^\/\?.*swapping/);
+  });
 });

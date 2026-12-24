@@ -4,6 +4,8 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { appendKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import {
   friendOffersKey,
@@ -36,11 +38,11 @@ function OfferBadges(props: {
 }) {
   const o = props.offer;
   return (
-    <span className="flex flex-wrap items-center gap-2">
+    <ControlRow as="span">
       {o.requested && <Badge {...props.requestedBadge}>{t("friends.requested")}</Badge>}
       {o.lack === true && <Badge variant="default">{t("friends.lack")}</Badge>}
       {o.onWishlist && <Badge variant="outline">{t("friends.onWishlist")}</Badge>}
-    </span>
+    </ControlRow>
   );
 }
 
@@ -59,7 +61,7 @@ function RequestArea(props: {
   if (o.requested) return null;
   if (!props.open)
     return (
-      <span className="mt-1 flex">
+      <span className="flex">
         <Button
           ref={props.opener}
           type="button"
@@ -73,8 +75,9 @@ function RequestArea(props: {
     );
   return (
     <RequestForm
-      offer={o}
-      title={offerTitle(o)}
+      mode={o.mode}
+      label={t("request.label", { title: offerTitle(o) })}
+      submit={t("request.send")}
       choices={props.choices}
       busy={props.busy}
       onSend={props.onSend}
@@ -114,26 +117,28 @@ function FriendOfferBody(props: {
   );
   const who = o.ownerName ?? t("friends.someone");
   return (
-    <div className="grid min-w-0 gap-2 break-words">
-      <WriteNotice error={write.error} />
-      <OfferBadges offer={o} requestedBadge={badge} />
-      {o.speciesLatin && o.speciesGerman && (
-        <span className="text-sm italic">{o.speciesLatin}</span>
-      )}
-      <span className="text-sm">
-        {metaParts(`${who} · ${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]}`)}
-      </span>
-      <OfferFacts offer={o} />
-      <RequestArea
-        offer={o}
-        open={open}
-        choices={props.data.counterChoices}
-        busy={write.running}
-        opener={opener}
-        onOpen={() => setOpen(true)}
-        onSend={onSend}
-        onCancel={onCancel}
-      />
+    <div className="min-w-0 break-words">
+      <Stack dense>
+        <WriteNotice error={write.error} />
+        <OfferBadges offer={o} requestedBadge={badge} />
+        {o.speciesLatin && o.speciesGerman && (
+          <span className="text-sm italic">{o.speciesLatin}</span>
+        )}
+        <span className="text-sm">
+          {metaParts(`${who} · ${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]}`)}
+        </span>
+        <OfferFacts offer={o} />
+        <RequestArea
+          offer={o}
+          open={open}
+          choices={props.data.counterChoices}
+          busy={write.running}
+          opener={opener}
+          onOpen={() => setOpen(true)}
+          onSend={onSend}
+          onCancel={onCancel}
+        />
+      </Stack>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Control } from "react-hook-form";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Form, FormControl, FormField, FormItem, FormRoot } from "@/shared/ui/form";
 import type { DerivationRequest, Derivation, Response } from "../../shared/light-api/light-api";
 import { FORM_GRID, RefusalAlert, SelectField, useSaveForm } from "../../shared/ui/form/form";
@@ -14,6 +15,9 @@ import {
   type DerivationFields,
 } from "../../shared/schemas";
 import { derivationText } from "../../shared/texts";
+import table from "../../light.de.json";
+
+const ui = texts(table);
 
 function SoftLeaf({ control }: { control: Control<DerivationFields> }) {
   return (
@@ -30,7 +34,7 @@ function SoftLeaf({ control }: { control: Control<DerivationFields> }) {
               checked={field.value}
               onChange={(e) => field.onChange(e.target.checked)}
             >
-              Sonnenliebende C3-Pflanze mit weichem Blatt
+              {ui("derive.softLeaf")}
             </Checkbox>
           </FormControl>
         </FormItem>
@@ -59,22 +63,22 @@ export function DerivationForm({ onDerive }: { onDerive: Derive }) {
   const text = response?.ok ? derivationText(response.value) : null;
   return (
     <Form {...sent.form}>
-      <FormRoot className={FORM_GRID} onSubmit={sent.send} aria-label="Zone ermitteln">
+      <FormRoot className={FORM_GRID} onSubmit={sent.send} aria-label={ui("derive.form")}>
         <TextField
           control={control}
           name="lightDemandLux"
-          label="Lichtbedarf der Art"
-          suffix="lx"
+          label={ui("derive.lux")}
+          suffix={ui("zone.luxUnit")}
           type="number"
           inputMode="numeric"
           min={LUX_LIMITS[0]}
           max={LUX_LIMITS[1]}
           step={1}
         />
-        <SelectField control={control} name="standardLevel" label="Standard-Lichtzone">
-          <option value="2">Zone 2</option>
-          <option value="3">Zone 3</option>
-          <option value="4">Zone 4</option>
+        <SelectField control={control} name="standardLevel" label={ui("derive.level")}>
+          <option value="2">{ui("derive.zone", { level: 2 })}</option>
+          <option value="3">{ui("derive.zone", { level: 3 })}</option>
+          <option value="4">{ui("derive.zone", { level: 4 })}</option>
         </SelectField>
         <SoftLeaf control={control} />
         <RefusalAlert sent={sent} />
@@ -91,7 +95,7 @@ export function DerivationForm({ onDerive }: { onDerive: Derive }) {
         )}
         <div className="md:col-span-2">
           <Button type="submit" disabled={sent.running}>
-            Zone ermitteln
+            {ui("derive.form")}
           </Button>
         </div>
       </FormRoot>

@@ -17,4 +17,3 @@ export { PictureSource } from "./pokedex-cards/collector-card/picture-source/pic
 export { PokedexPageSkeleton } from "./pokedex-page/pokedex-page.skeleton";
 // The ids of the caught species for the catalog's quick filter on "Entdecken" (US-QS-15, US-QS-21, issue 2587): the hook and the
 // ownership call only, so the page itself stays out of the chunk of "Entdecken".
-export { useCaughtSpeciesIds } from "./caught/caught-species-ids";

@@ -5,10 +5,12 @@ import { equipmentRecommendations, type ProductEntry } from "./index";
 const need = (id: string, kind: Need["kind"]): Need => ({
   id,
   kind,
+  title: `Schritt ${id}`,
+  cause: `Ursache ${id}`,
   reason: `Grund ${id}`,
   source: "Quelle",
   nextAction: "Tu etwas",
-  target: null,
+  target: { kind: "zone", zoneId: id },
 });
 const product = (over: Partial<ProductEntry> & { productId: string }): ProductEntry => ({
   name: over.productId,

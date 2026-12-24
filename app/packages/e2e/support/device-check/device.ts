@@ -1,12 +1,32 @@
-import { devices as presets } from "@playwright/test";
+import { EMULATED_DEVICES, type Device } from "./device.emulated";
+export { EMULATED_DEVICES, type Device } from "./device.emulated";
 
 // The devices of the device check (US-DEV-01, issue 2504; the emulated set since issue 2908): three emulated phones in the pinned
-// browser, the emulated tablet (`tablet`, issue 2937: it runs only when DEVICE names it), and the real phone (`phone`, local only
-// and optional; none is attached on the devbox). The sizes are CSS widths: 360 px is the narrowest width of the reflow rule, and
-// the heights are the usual ones.
+// browser, the emulated tablets (`tablet`, issue 2937, and the three tablets of issue 3009) and the desktops (issue 3009), all on
+// request, and the real phone (`phone`, local only and optional; none is attached on the devbox). The sizes are CSS widths: 360 px
+// is the narrowest width of the reflow rule, and the heights are the usual ones.
 
-export const DEVICE_IDS = ["iphone16", "oneplus15r", "small-android", "tablet", "phone"] as const;
+export const DEVICE_IDS = [
+  "iphone16",
+  "oneplus15r",
+  "small-android",
+  "phone-360x640",
+  "tablet",
+  "tablet-portrait",
+  "tablet-air",
+  "tablet-landscape",
+  "laptop",
+  "desktop",
+  "wide",
+  "phone",
+] as const;
 export type DeviceId = (typeof DEVICE_IDS)[number];
+// The groups of DEVICE (issue 3009): `DEVICE=tablets` is its three ids, `DEVICE=desktops` its three, and a list mixes them with the ids.
+export const DEVICE_GROUPS = {
+  tablets: ["tablet-portrait", "tablet-air", "tablet-landscape"],
+  desktops: ["laptop", "desktop", "wide"],
+} as const satisfies Record<string, readonly DeviceId[]>;
+export type DeviceGroup = keyof typeof DEVICE_GROUPS;
 export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 export const TEXT_SIZES = ["100", "200"] as const;
@@ -15,64 +35,33 @@ export type TextSize = (typeof TEXT_SIZES)[number];
 export const ENGINES = ["chromium", "webkit"] as const;
 export type Engine = (typeof ENGINES)[number];
 
-/** A device of the matrix: an emulated context, or the real phone (`phone: true`). */
-export interface Device {
-  id: DeviceId;
-  label: string;
-  width: number;
-  height: number;
-  deviceScaleFactor: number;
-  userAgent: string;
-  phone: boolean;
+/** The names of the device groups (`DEVICE=tablets`, `DEVICE=desktops`, issue 3009), in their order. */
+export const GROUP_NAMES: readonly string[] = Object.keys(DEVICE_GROUPS);
+
+/** A group name of DEVICE (issue 3009): `tablets` and `desktops`. `Object.hasOwn`, so `constructor` is no group. */
+function isGroup(value: string): value is DeviceGroup {
+  return Object.hasOwn(DEVICE_GROUPS, value);
 }
 
-const IPHONE_UA = presets["iPhone 16"].userAgent ?? "";
-const ANDROID_UA = presets["Pixel 7"].userAgent ?? "";
-const IPAD_UA = presets["iPad Mini"].userAgent ?? "";
+/** The values with each group name replaced by its ids (issue 3009): `tablets` becomes its three ids, the other values stay. */
+export function expandGroups(values: readonly string[]): string[] {
+  return values.flatMap((value) => (isGroup(value) ? [...DEVICE_GROUPS[value]] : [value]));
+}
 
-export const EMULATED_DEVICES: readonly Device[] = [
-  {
-    id: "iphone16",
-    label: "iPhone 16",
-    width: 393,
-    height: 852,
-    deviceScaleFactor: 3,
-    userAgent: IPHONE_UA,
-    phone: false,
-  },
-  {
-    id: "oneplus15r",
-    label: "OnePlus 15R",
-    width: 424,
-    height: 919,
-    deviceScaleFactor: 2.625,
-    userAgent: ANDROID_UA,
-    phone: false,
-  },
-  {
-    id: "small-android",
-    label: "Small Android phone",
-    width: 360,
-    height: 780,
-    deviceScaleFactor: 3,
-    userAgent: ANDROID_UA,
-    phone: false,
-  },
-  // The tablet (issue 2937, FX-41 and FX-44): the portrait iPad mini, 744 px wide, so the tab bar of the band below 1024 px is
-  // rechecked on a tablet. Only on request: a blank DEVICE runs the three phones (`DEFAULT_DEVICES`).
-  {
-    id: "tablet",
-    label: "iPad mini",
-    width: 744,
-    height: 1133,
-    deviceScaleFactor: 2,
-    userAgent: IPAD_UA,
-    phone: false,
-  },
+/**
+ * The devices that run only when DEVICE names them (issues 2937 and 3009, and 3008 for the 360 x 640 phone): not part of a blank
+ * DEVICE, so a default run stays the three phones. A group name (`DEVICE_GROUPS`) names on-request devices too.
+ */
+export const ON_REQUEST_DEVICES: readonly DeviceId[] = [
+  "phone-360x640",
+  "tablet",
+  "tablet-portrait",
+  "tablet-air",
+  "tablet-landscape",
+  "laptop",
+  "desktop",
+  "wide",
 ];
-
-/** The devices that run only when DEVICE names them (issue 2937): not part of a blank DEVICE, so a default run stays the phones. */
-export const ON_REQUEST_DEVICES: readonly DeviceId[] = ["tablet"];
 
 /**
  * The devices of a blank DEVICE: the emulated devices, the tablet excepted (`ON_REQUEST_DEVICES`). The real phone has no size of its

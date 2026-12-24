@@ -8,14 +8,15 @@ import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
 import { badge } from "../../shared/text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../search-view.de.json";
 
 const ui = texts(table);
 
-/** Hits per page without a layout: three compact rows fit a 360 x 640 px screen with the search above (starting value, assumption; US-QS-21). With a layout the page takes the free height (issue 1029). */
-export const HITS_PER_PAGE = 3;
+/** Hits asked for past the loaded ones in one step (the server part decides how many arrive, FR-BES-24). */
+const HITS_PER_PAGE = 3;
 
 const FOUND: Record<NameField, string> = {
   latin: ui("found.latin"),
@@ -56,12 +57,47 @@ function Hit({ t, onOpen }: { t: SpeciesHit; onOpen: (id: string) => void }) {
   return <ObjectRow title={title} meta={meta} onClick={() => onOpen(t.id)} />;
 }
 
-/** A page of compact results (name, scientific name, family); the page is in the address (US-QS-21, US-QS-15). */
+/**
+ * The parts of the hits that the server still holds (FR-BES-24): `available` says that a next part follows the loaded
+ * hits, `loading` that it is on its way, `failure` (the German text of the refusal) that it failed, and the loaded hits
+ * stay on screen then (P-10).
+ */
+export type MoreHits = {
+  available: boolean;
+  loading: boolean;
+  failure?: string | undefined;
+  onMore: () => void;
+  onRetry: () => void;
+};
+
+/**
+ * The paging of the list for `ScrollEntries`. The server counts no hits (no count over the whole catalog, NFR-12), so
+ * the total is not invented (P-08): while a part follows, the list is told of one entry past the loaded ones, which asks for
+ * the next part as the end comes near and shows no end marker; when no part follows, the loaded hits are the whole list
+ * and the marker names their true count.
+ */
+function pagingOf(more: MoreHits, loaded: number): EntriesPaging {
+  return {
+    total: more.available ? loaded + 1 : loaded,
+    loading: more.loading,
+    ...(more.failure === undefined ? {} : { failure: more.failure }),
+    onMore: more.onMore,
+    onRetry: more.onRetry,
+    loadingText: ui("hits.loading"),
+    retryText: ui("hits.retry"),
+  };
+}
+
+/**
+ * The compact results (name, scientific name, family) in one scrolling list: the next part loads while the keeper scrolls
+ * (US-QS-21, US-QS-15, FR-BES-24). Without `more` the list holds every hit it is given (the picker lists).
+ */
 export function HitList(props: {
   hit: readonly SpeciesHit[];
   onOpen: (id: string) => void;
-  /** A changed search text or filter starts at page 1. */
+  /** A changed search text or filter starts at the first hit. */
   resetKey: string;
+  more?: MoreHits | undefined;
 }) {
   return (
     <ScrollEntries
@@ -72,6 +108,7 @@ export function HitList(props: {
       getKey={(t) => t.id}
       listClassName={OBJECT_GROUP}
       renderItem={(t) => <Hit t={t} onOpen={props.onOpen} />}
+      {...(props.more ? { paging: pagingOf(props.more, props.hit.length) } : {})}
     />
   );
 }

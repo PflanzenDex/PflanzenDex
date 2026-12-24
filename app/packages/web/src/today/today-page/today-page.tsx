@@ -1,5 +1,7 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { useRequest, type Request } from "../../shared/data";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
@@ -66,22 +68,22 @@ export function TodayPage(props: {
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <PageHeader large headingId="today-title" title={t("page.title")} />
       {props.summary?.(treatmentFirst)}
-      {/* 24 px between the sections: the 8 px of the page and 16 px of the section (SG-SHAPE-07, F-0028). */}
-      <section aria-labelledby="now-title" className="mt-4 flex min-w-0 flex-col gap-2">
-        <h2 id="now-title" className="sr-only">
-          {t("page.now")}
-        </h2>
-        <ListState
-          today={today}
-          loading={loading}
-          onOpen={props.onOpen}
-          {...(props.treatmentsEntry ? { treatmentsEntry: props.treatmentsEntry } : {})}
-        />
-      </section>
-      {props.tiles?.(treatmentFirst)}
-      {today.value && (
-        <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
-      )}
+      {/* 24 px above the first section, as between the sections: the 8 px of the page and 16 px here (SG-SHAPE-07, F-0028).
+          The title and its line are one block, 8 px apart, and a day without a line keeps the 24 px below the title. */}
+      <div className="mt-4 min-w-0">
+        <PageSections>
+          <NowSection
+            today={today}
+            loading={loading}
+            onOpen={props.onOpen}
+            {...(props.treatmentsEntry ? { treatmentsEntry: props.treatmentsEntry } : {})}
+          />
+          {props.tiles?.(treatmentFirst)}
+          {today.value && (
+            <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
+          )}
+        </PageSections>
+      </div>
       {/* The former address of the further tasks stays valid: the layer lists the same rows. */}
       <LayerSheet id={TASKS} title={t("tasks.title")}>
         {/* The same request as the page (no second observer, see above). The rows page by the free height of the layer,
@@ -96,6 +98,20 @@ export function TodayPage(props: {
         </RequestState>
       </LayerSheet>
     </div>
+  );
+}
+
+/** "Jetzt dran", the first section of Heute: its heading for screen readers, then the list or the list's own state. */
+function NowSection(props: Parameters<typeof ListState>[0]) {
+  return (
+    <section aria-labelledby="now-title">
+      <Stack dense>
+        <h2 id="now-title" className="sr-only">
+          {t("page.now")}
+        </h2>
+        <ListState {...props} />
+      </Stack>
+    </section>
   );
 }
 

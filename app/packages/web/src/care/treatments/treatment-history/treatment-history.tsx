@@ -1,5 +1,6 @@
 import type { DoneListRow } from "@pflanzendex/core";
 import { useCallback, useState } from "react";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
@@ -53,16 +54,18 @@ function DoneList(props: { rows: readonly DoneListRow[] }) {
     <>
       {/* One plant needs no choice (F-0101); with two or more the keeper narrows the list to one of them. */}
       {plants.length > 1 && (
-        <div className="flex max-w-xl flex-col gap-2">
-          <Label htmlFor="done-plant">{ui("filter.label")}</Label>
-          <Select id="done-plant" value={plant} onChange={(e) => setPlant(e.target.value)}>
-            <option value={ALL}>{ui("filter.all")}</option>
-            {plants.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
+        <div className="max-w-xl">
+          <Stack dense>
+            <Label htmlFor="done-plant">{ui("filter.label")}</Label>
+            <Select id="done-plant" value={plant} onChange={(e) => setPlant(e.target.value)}>
+              <option value={ALL}>{ui("filter.all")}</option>
+              {plants.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          </Stack>
         </div>
       )}
       {shown.length === 0 ? (
@@ -91,22 +94,24 @@ export function TreatmentHistory(props: { api: string; token: Token; host?: bool
   const { api, token } = props;
   const load = useCallback((t: string) => loadDoneTreatments(api, t), [api]);
   return (
-    <section aria-labelledby="treatment-history-title" className="flex flex-col gap-3">
-      <h2
-        id="treatment-history-title"
-        className={props.host ? "sr-only" : "text-base font-semibold"}
-      >
-        {ui("title")}
-      </h2>
-      <LoadFrame
-        queryKey={DONE_KEY}
-        token={token}
-        load={load}
-        loadingText={ui("loading")}
-        loadingFallback={<TreatmentHistorySkeleton label={ui("loading")} />}
-      >
-        {(rows: readonly DoneListRow[]) => <DoneList rows={rows} />}
-      </LoadFrame>
+    <section aria-labelledby="treatment-history-title">
+      <Stack>
+        <h2
+          id="treatment-history-title"
+          className={props.host ? "sr-only" : "text-base font-semibold"}
+        >
+          {ui("title")}
+        </h2>
+        <LoadFrame
+          queryKey={DONE_KEY}
+          token={token}
+          load={load}
+          loadingText={ui("loading")}
+          loadingFallback={<TreatmentHistorySkeleton label={ui("loading")} />}
+        >
+          {(rows: readonly DoneListRow[]) => <DoneList rows={rows} />}
+        </LoadFrame>
+      </Stack>
     </section>
   );
 }

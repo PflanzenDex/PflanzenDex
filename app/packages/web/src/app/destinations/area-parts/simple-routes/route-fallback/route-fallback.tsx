@@ -7,6 +7,7 @@ import {
 import {
   MATCH_HELP_PATH,
   isExchangePath,
+  isMatchCardPath,
 } from "@/shared/patterns/navigation/navigation/friends-address";
 import { pushedPageKindOf } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { readStored } from "@/shared/platform/browser/storage";
@@ -42,8 +43,9 @@ export function useRouteFallback(pathname: string, search: string): ReactNode | 
   return routeFallbackOf(pathname, search, { suggestionsOn, offered });
 }
 
-/** An offer or a request of the exchange and the help of the match deck are pages of their own (US-QS-32). */
-const hasOwnPage = (pathname: string) => isExchangePath(pathname) || pathname === MATCH_HELP_PATH;
+/** An offer or a request of the exchange, the help of the match deck and the details of a match card are pages of their own (US-QS-32). */
+const hasOwnPage = (pathname: string) =>
+  isExchangePath(pathname) || pathname === MATCH_HELP_PATH || isMatchCardPath(pathname);
 
 /**
  * The fallback of a route's Suspense boundary (US-QS-14, issues 1697 and 1727): "Heute", "Entdecken", "Sammlung", "Freunde",

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "bromeliad": a funnel of arching leaves around an upright spike of bracts. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path transform="translate(262 400) rotate(-4) scale(0.95)" d="M-18 0C-8 -92 84 -164 184 -100C104 -122 46 -78 22 0Z"/>
+  <path transform="translate(258 400) rotate(-30) scale(0.86)" d="M-18 0C-8 -92 84 -164 184 -100C104 -122 46 -78 22 0Z"/>
+  <path transform="translate(266 400) rotate(22) scale(0.78)" d="M-18 0C-8 -92 84 -164 184 -100C104 -122 46 -78 22 0Z"/>
+  <path transform="translate(250 400) rotate(8) scale(-1 1)" d="M-18 0C-8 -92 84 -164 184 -100C104 -122 46 -78 22 0Z"/>
+  <path transform="translate(254 400) rotate(32) scale(-0.84 0.84)" d="M-18 0C-8 -92 84 -164 184 -100C104 -122 46 -78 22 0Z"/>
+  <path transform="translate(246 400) rotate(-20) scale(-0.74 0.74)" d="M-18 0C-8 -92 84 -164 184 -100C104 -122 46 -78 22 0Z"/>
+  <rect x="247" y="190" width="18" height="210" rx="9"/>
+  <path transform="translate(256 276) rotate(-34) scale(0.44)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 276) rotate(34) scale(0.44)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 238) rotate(-32) scale(0.4)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 238) rotate(32) scale(0.4)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 200) rotate(-30) scale(0.36)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 200) rotate(30) scale(0.36)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 176) scale(0.5)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+</svg>

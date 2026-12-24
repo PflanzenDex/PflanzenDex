@@ -23,7 +23,7 @@ const response = (status: number, body: unknown) =>
 
 describe("US-QS-32 · SG-HEAD-01 Entdecken puts its title into the top bar", () => {
   it.each(["/discover", "/discover?view=catalog"])(
-    'US-QS-32 below md %s has one h1, "Entdecken", in the bar, and the brand is not shown',
+    'US-QS-32 below lg %s has one h1, "Entdecken", in the bar, and the brand is not shown',
     async (entry) => {
       vi.stubGlobal(
         "fetch",

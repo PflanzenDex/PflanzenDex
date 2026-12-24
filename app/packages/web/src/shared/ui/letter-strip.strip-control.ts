@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from "react";
 import { LETTERS, letterAt } from "./letter-strip.letters";
+import type { Grip } from "./letter-strip.visible-part";
 
 /**
  * How many letters apart the labels stand so that they do not touch: 1 while every letter fits, 2 when every other one does.
@@ -33,23 +34,27 @@ export function useLabelStep(strip: RefObject<HTMLElement | null>): number {
 }
 
 /**
- * What a touch and a key do on the strip: the letter it stands on, whether a finger is down, and the handlers that jump
- * (`onJump`) to the letter under the finger or to the next or previous letter that has an entry.
+ * What a touch and a key do on the strip: the letter it stands on, whether a finger is down and at which height (viewport px),
+ * and the handlers that jump (`onJump`) to the letter under the finger or to the next or previous letter that has an entry.
+ * While the finger is down the strip is held where it is (`grip`), or the page that a jump scrolls would take it along.
  */
 export function useStripControl(
   strip: RefObject<HTMLElement | null>,
   present: ReadonlySet<string>,
   onJump: (letter: string) => void,
+  grip: Grip,
 ) {
   const letters = LETTERS.filter((l) => present.has(l));
   const [current, setCurrent] = useState<string | undefined>(letters[0]);
   const [dragging, setDragging] = useState(false);
+  const [finger, setFinger] = useState(0);
   const jumpTo = (letter: string | undefined) => {
     if (letter === undefined) return;
     setCurrent(letter);
     onJump(letter);
   };
   const jumpAt = (event: PointerEvent) => {
+    setFinger(event.clientY);
     const rect = strip.current?.getBoundingClientRect();
     if (!rect || !(rect.height > 0)) return;
     jumpTo(letterAt((event.clientY - rect.top) / rect.height, present));
@@ -66,21 +71,27 @@ export function useStripControl(
     event.preventDefault();
     jumpTo(next);
   };
+  const lift = () => {
+    setDragging(false);
+    grip.release();
+  };
   const shown = current ?? letters[0];
   return {
     letters,
     shown,
     dragging,
+    finger,
     handlers: {
       onKeyDown,
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
         event.currentTarget.setPointerCapture?.(event.pointerId);
+        grip.hold();
         setDragging(true);
         jumpAt(event);
       },
       onPointerMove: (event: PointerEvent) => dragging && jumpAt(event),
-      onPointerUp: () => setDragging(false),
-      onPointerCancel: () => setDragging(false),
+      onPointerUp: lift,
+      onPointerCancel: lift,
     },
   };
 }

@@ -110,15 +110,18 @@ describe("US-QS-32 · F-0247 the rows of Freunde are grouped-list rows that open
     );
   });
 
-  it("US-ONB-05 · US-QS-32 while the exchange is locked the rows carry the text mark and no count", () => {
+  it("US-ONB-05 · US-QS-32 · SG-STATE-04 while the exchange is locked the rows say what they do, then the condition, and no count", () => {
+    const lock = { purpose: "Tausche Pflanzen.", condition: "Braucht noch 3 Pflanzen." };
     render(
       <MemoryRouter>
-        <ExchangeRows offers={undefined} matching={undefined} swapMark="Bald" />
+        <ExchangeRows offers={undefined} matching={undefined} lock={lock} />
       </MemoryRouter>,
     );
-    expect(read(screen.getByRole("link", { name: /Tauschbörse/ }))).toBe("Tauschbörse Bald");
+    const offers = screen.getByRole("link", { name: /Tauschbörse/ });
+    expect(read(offers)).toBe("Tauschbörse Tausche Pflanzen. Braucht noch 3 Pflanzen.");
+    expect(offers.getAttribute("href")).toBe("/friends/exchange");
     expect(read(screen.getByRole("link", { name: /Passende Angebote/ }))).toBe(
-      "Passende Angebote Bald",
+      "Passende Angebote Sieh die Angebote deiner Freunde, die zu deiner Wunschliste passen. Braucht noch 3 Pflanzen.",
     );
   });
 });

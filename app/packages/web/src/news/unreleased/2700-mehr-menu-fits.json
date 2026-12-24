@@ -1,3 +1,6 @@
 {
-  "line": "Das Menü „Mehr“ einer Pflanze passt jetzt in das Fenster: Es öffnet sich nach oben oder scrollt, sodass „Pflanze archivieren“ immer erreichbar ist."
+  "title": "Mehr-Menü ohne Abschneiden",
+  "line": "Das Menü „Mehr“ einer Pflanze passt jetzt in das Fenster: Es öffnet sich nach oben oder scrollt, sodass „Pflanze archivieren“ immer erreichbar ist.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

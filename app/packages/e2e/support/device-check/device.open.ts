@@ -1,6 +1,7 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import type { SignedInState } from "../display/one-screen/sign-in";
-import { PASSWORD } from "../display/one-screen/sign-in";
+import { NAV_MS, PASSWORD, STEP_MS } from "../display/one-screen/sign-in";
+import { keepRealmCookiesOnHttp } from "../display/one-screen/sign-in.webkit";
 import { emulatedOf, type Cell, type Device, type Theme } from "./device";
 
 // Opening one cell on an emulated device (US-DEV-01, issue 2504): a context with the device's viewport, user agent, scale and
@@ -69,15 +70,19 @@ export async function signInOnPage(page: Page, base: string, account: string): P
   await shell.waitFor({ state: "visible", timeout: 30_000 });
 }
 
-/** Options of the context of an emulated device: viewport, scale, user agent, touch, locale and the theme of the cell. */
+/**
+ * Options of the context of an emulated device: viewport, scale, user agent, touch, locale and the theme of the cell. The touch
+ * flag of the device sets both `isMobile` and `hasTouch` (issue 3009): the phones and the tablets are touch devices in the mobile
+ * mode, the desktops are neither.
+ */
 export function contextOptionsOf(device: Device, cell: Cell, state?: SignedInState) {
   return {
     locale: "de-DE",
     viewport: { width: device.width, height: device.height },
     deviceScaleFactor: device.deviceScaleFactor,
     userAgent: device.userAgent,
-    isMobile: true,
-    hasTouch: true,
+    isMobile: device.touch,
+    hasTouch: device.touch,
     colorScheme: cell.theme,
     ...(state ? { storageState: state } : {}),
   };
@@ -92,6 +97,11 @@ export async function openEmulated(
   const device = emulatedOf(cell.device);
   if (!device) throw new Error(`device-check: ${cell.device} is not an emulated device`);
   const context = await browser.newContext(contextOptionsOf(device, cell, state));
+  // The time limits of the cell (issue 2918): an action or a navigation the page never answers fails this cell, and the run goes on.
+  context.setDefaultTimeout(STEP_MS);
+  context.setDefaultNavigationTimeout(NAV_MS);
+  // WebKit keeps no Secure cookie from http://localhost (issue 2918): the realm answers of this context are rewritten as well.
+  if (browser.browserType().name() === "webkit") await keepRealmCookiesOnHttp(context);
   const page = await context.newPage();
   await applyPageSettings(page, cell);
   return { context, page, device };

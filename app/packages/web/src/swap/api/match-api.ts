@@ -19,6 +19,12 @@ export interface DeckData {
   readonly requested?: number;
 }
 
+/**
+ * The key of the match deck in the data layer: the deck of the page and the page of the details of one card ("Mehr", US-TAU-01,
+ * US-QS-32) read the same copy, so opening a card asks nothing again.
+ */
+export const MATCH_DECK_KEY = ["swap", "match"] as const;
+
 /** The match deck (US-TAU-01): open offers of friends whose species is on the own wishlist, derived on every request. */
 export async function loadMatchDeck(
   api: string,
@@ -45,19 +51,29 @@ export async function saveAnswer(
   return r.ok ? { ok: true, value: r.value as { answeredOn: string } } : r;
 }
 
+/** Takes back what the keeper stored or asked for on a card: its answer, or its request (the part of the address). */
+const takeBack =
+  (part: "answer" | "yes") =>
+  async (
+    api: string,
+    token: string,
+    offerId: string,
+    options: WriteOptions,
+  ): Promise<Response<unknown>> =>
+    createWrite(
+      api,
+      token,
+      options,
+    )("DELETE", `/exchange/match/${encodeURIComponent(offerId)}/${part}`);
+
 /** "Rückgängig" after Ablehnen or Später, "Wieder ansehen" and "Aus der Liste entfernen" (US-TAU-06): takes the stored answer back. */
-export async function undoAnswer(
-  api: string,
-  token: string,
-  offerId: string,
-  options: WriteOptions,
-): Promise<Response<unknown>> {
-  return createWrite(
-    api,
-    token,
-    options,
-  )("DELETE", `/exchange/match/${encodeURIComponent(offerId)}/answer`);
-}
+export const undoAnswer = takeBack("answer");
+
+/**
+ * "Rückgängig" after Anfragen (US-TAU-02): deletes the request silently while the giver cannot see it yet (8 s, US-TAU-03); after
+ * that the server refuses with `swap.undo_window_closed`, and a request that is gone with `swap.not_found`.
+ */
+export const undoYes = takeBack("yes");
 
 /** "Anfragen" on a card (US-TAU-03): the swap request of US-SOZ-09; asking twice answers `already_requested`. On a card that fits both ways an own offer can be proposed as the counter-offer (US-TAU-05). */
 export async function answerYes(

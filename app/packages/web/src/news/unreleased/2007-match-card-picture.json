@@ -1,3 +1,6 @@
 {
-  "line": "Passende Angebote zeigen das Bild der Art mit Quelle darunter, ohne Bild eine gezeichnete Pflanze; bei großer Schrift folgen die Knöpfe der Karte."
+  "title": "Angebotskarten mit Bild und Quelle",
+  "line": "Passende Angebote zeigen das Bild der Art mit Quelle darunter, ohne Bild eine gezeichnete Pflanze; bei großer Schrift folgen die Knöpfe der Karte.",
+  "area": "Freunde",
+  "kind": "fix"
 }

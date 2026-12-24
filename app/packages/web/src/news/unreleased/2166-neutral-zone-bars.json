@@ -1,3 +1,6 @@
 {
-  "line": "Lichtzonen: Die Balken der Verteilung sind jetzt neutral grau; Grün bleibt den Aktionen vorbehalten, und „am leersten“ zeigt weiterhin die dünnste Zone."
+  "title": "Verteilungsbalken neutral grau",
+  "line": "Lichtzonen: Die Balken der Verteilung sind jetzt neutral grau; Grün bleibt den Aktionen vorbehalten, und „am leersten“ zeigt weiterhin die dünnste Zone.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

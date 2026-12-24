@@ -43,6 +43,23 @@ export {
   wateringOccasions,
   wateringPlan,
 } from "./watering/watering";
+export {
+  SWAP_NOTICE_JOB_TYPE,
+  scheduleSwapNotices,
+  swapNoticeHandler,
+  swapNoticeMessage,
+} from "./swap/swap-notice";
+export type {
+  DueSwapNotice,
+  NoticeSwitchSource,
+  NoticeSwitches,
+  SwapNotice,
+  SwapNoticeDependencies,
+  SwapNoticeRoster,
+  SwapNoticeSchedulerDependencies,
+  SwapNoticeStore,
+  SwapOfferType,
+} from "./swap/swap-notice";
 export { fertilizingOf, monitoringFertilize } from "./fertilizing/fertilizing";
 export type { FertilizedDependencies } from "./fertilizing/fertilizing";
 export type {
@@ -51,5 +68,7 @@ export type {
   WateringDue,
   WateringPlanned,
 } from "./watering/watering";
+export { wateringOf } from "./watering/watering-of";
+export type { WateringReadDependencies, WateringView } from "./watering/watering-of";
 export { monitoringUnwater } from "./watering/unwater";
 export type { UnwateredDependencies, UnwaterResult } from "./watering/unwater";

@@ -25,7 +25,7 @@ export type ResponsiveModalProps = {
   onExited?: () => void;
   /** How often the parent refused a close (US-QS-32): a sheet snaps back to its place at each one; a dialog does not move. */
   closeRefusals?: number;
-  /** A sheet opens at half height at least, also with a short content (US-QS-15, owner decision 2026-11-22, issue 2424); a dialog is not affected. */
+  /** A sheet is half high at least, also with a short content (US-QS-15, owner decision 2026-11-22, issue 2424); a dialog is not affected. */
   halfHeight?: boolean;
   /** A sheet opens at full height and keeps both heights ("Messen", the forms of a plant, SG-SHEET-02); a dialog is not affected. */
   fullHeight?: boolean;
@@ -46,8 +46,10 @@ export type ResponsiveModalProps = {
 /**
  * The children render once into a stable node that moves into whichever container is open, so their state survives a
  * viewport change across `md` (DS-23). `body` is the container's slot; `host` is what the children render into.
- * `onExited` runs once a closed modal has left the page: when its container unmounts after the exit animation (a sheet
- * slides out, a dialog has none), or at once when no container is mounted (US-QS-15, F7).
+ * `onExited` runs once after each close, when the modal has left the page: when its container unmounts after the exit
+ * animation (a sheet slides out, a dialog has none), or at once when no container is mounted (US-QS-15, F7). A modal that
+ * was never open owes no exit, so its mount does not call it: a tap in the mount turn must keep the content it asked for
+ * (issue 3103).
  */
 function useHost(open: boolean, onExited: (() => void) | undefined) {
   const [host] = React.useState(() => {
@@ -57,20 +59,31 @@ function useHost(open: boolean, onExited: (() => void) | undefined) {
   });
   const mounted = React.useRef<HTMLDivElement | null>(null);
   const exited = React.useRef(onExited);
+  // `isOpen` is `open` as of the last commit; `owed` is set by an opening and cleared by the exit it pays for.
+  const isOpen = React.useRef(false);
+  const owed = React.useRef(false);
   React.useLayoutEffect(() => {
     exited.current = onExited;
+    isOpen.current = open;
+    if (open) owed.current = true;
   });
+  // An unmounting container of a modal that is open (a viewport change across `md`) is no exit: the next container takes over.
+  const leave = React.useCallback(() => {
+    if (!owed.current || isOpen.current || mounted.current) return;
+    owed.current = false;
+    exited.current?.();
+  }, []);
   const slot = React.useCallback(
     (el: HTMLDivElement | null) => {
       el?.appendChild(host);
       mounted.current = el;
-      if (!el) exited.current?.();
+      if (!el) leave();
     },
-    [host],
+    [host, leave],
   );
   React.useEffect(() => {
-    if (!open && !mounted.current) exited.current?.();
-  }, [open]);
+    leave();
+  }, [open, leave]);
   return { host, body: <div ref={slot} className="contents" /> };
 }
 

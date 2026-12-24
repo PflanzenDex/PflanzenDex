@@ -4,11 +4,32 @@ export {
   DECK_SIZE,
   ZONE_FILTER_MAX,
   ZONE_FILTER_MIN,
+  candidatesFor,
   candidatesOf,
   deckOf,
+  STREAM_DEFAULT_LIMIT,
+  STREAM_HOLD_MAX,
+  STREAM_HOLD_NAME_MAX,
+  STREAM_MAX_LIMIT,
+  streamRequestOf,
   suggestions,
+  suggestionStream,
 } from "./suggestions";
-export { discoverDecide, discoverDecideSchema, discoverUndo, discoverUndoSchema } from "./decide";
+export type {
+  StreamDependencies,
+  StreamOptions,
+  StreamQuery,
+  StreamRequest,
+  SuggestionPage,
+} from "./suggestions";
+export type { Postponement, PostponementStore } from "./postponement";
+export {
+  discoverDecide,
+  discoverDecideSchema,
+  discoverDecisionDraftSchema,
+  discoverUndo,
+  discoverUndoSchema,
+} from "./decide";
 export type {
   DecideDependencies,
   DecideResult,

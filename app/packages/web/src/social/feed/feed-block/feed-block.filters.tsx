@@ -5,6 +5,8 @@ import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { keepTogether } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { FeedFilter } from "../../api/feed-api";
 import { nameOf } from "../../parts/request-list/request-list";
 import table from "../../social.de.json";
@@ -20,8 +22,8 @@ type Props = { friends: Friends; value: FeedFilter; onChange: (f: FeedFilter) =>
 
 function Filters({ friends, value, onChange }: Props) {
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-col gap-1">
+    <ControlRow align="bottom">
+      <Stack dense>
         <Label htmlFor="feed-friend">{t("feed.friend")}</Label>
         <Select
           id="feed-friend"
@@ -35,8 +37,8 @@ function Filters({ friends, value, onChange }: Props) {
             </option>
           ))}
         </Select>
-      </div>
-      <div className="flex flex-col gap-1">
+      </Stack>
+      <Stack dense>
         <Label htmlFor="feed-days">{t("feed.period")}</Label>
         <Select
           id="feed-days"
@@ -49,14 +51,14 @@ function Filters({ friends, value, onChange }: Props) {
             </option>
           ))}
         </Select>
-      </div>
+      </Stack>
       <Checkbox
         checked={value.onlyNewSpecies}
         onChange={(e) => onChange({ ...value, onlyNewSpecies: e.target.checked })}
       >
         {t("feed.onlyNew")}
       </Checkbox>
-    </div>
+    </ControlRow>
   );
 }
 

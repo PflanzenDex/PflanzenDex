@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
@@ -114,17 +115,17 @@ describe("US-QS-32 the growth slot shows the fallback of its loaded height while
 });
 
 describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result under the quick actions (issues 2462, 2536)", () => {
-  it("US-QS-15 · issue 2536 the slot's context holds the line under the row of the quick actions at the top of the page", async () => {
+  it("US-QS-15 · issue 2536 the slot's context holds the place under the row of the quick actions for a refusal", async () => {
     setViewportWidth(360);
     show({
       water: (_card, ctx) => (
         <>
           <button type="button">Gießen</button>
-          {ctx.resultHost && createPortal(<p>Zuletzt gegossen: heute</p>, ctx.resultHost)}
+          {ctx.resultHost && createPortal(<p>Abgelehnt</p>, ctx.resultHost)}
         </>
       ),
     });
-    const result = await screen.findByText("Zuletzt gegossen: heute");
+    const result = await screen.findByText("Abgelehnt");
     const row = screen.getByRole("group", { name: "Schnellaktionen" });
     const host = result.parentElement as HTMLElement;
     // Directly below the row at the top of the page: the focus stays on the button, so nothing moves.
@@ -132,5 +133,42 @@ describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result und
     expect(row.querySelector("p")).toBeNull();
     // The 'Art · Status' line of the overview stays as it is.
     expect(screen.getByText(metaLine("Art: Aloe vera · Status: Pflanze"))).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · US-MON-05 the water slot gets the place in 'Überblick' for 'Zuletzt gegossen' (issue 3110)", () => {
+  it("US-MON-05 · US-QS-32 the label stands in that place from the first paint, while the part of 'Gießen' still loads (issue 3124)", async () => {
+    setViewportWidth(360);
+    show({ water: () => <Pending /> });
+    const line = await screen.findByText(table["slot.lastWatered"], { selector: "p" });
+    const host = line.parentElement as HTMLElement;
+    expect((host.parentElement as HTMLElement).textContent).toContain("12,5\u00a0cm");
+    expect(screen.getByRole("button", { name: "Gießen" }).getAttribute("aria-busy")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: "Verlauf" }));
+    expect(screen.queryByText(table["slot.lastWatered"])).toBeNull();
+  });
+
+  it("US-QS-32 · US-MON-05 the line stands beside the photo under the last measurement, on no other tab, and again after the way back", async () => {
+    setViewportWidth(360);
+    show({
+      water: (_card, ctx) => (
+        <>
+          <button type="button">Gießen</button>
+          {ctx.lastHost && createPortal(<p>Zuletzt gegossen: heute</p>, ctx.lastHost)}
+        </>
+      ),
+    });
+    const host = (await screen.findByText("Zuletzt gegossen: heute")).parentElement as HTMLElement;
+    const column = host.parentElement as HTMLElement;
+    expect(column.lastElementChild).toBe(host);
+    expect(column.textContent).toContain("12,5\u00a0cm");
+    expect(screen.getByRole("tabpanel").contains(host)).toBe(true);
+    // Nothing is drawn into the gap between the quick actions and the tabs.
+    const row = screen.getByRole("group", { name: "Schnellaktionen" });
+    expect(row.nextElementSibling?.childElementCount).toBe(0);
+    await userEvent.click(screen.getByRole("tab", { name: "Verlauf" }));
+    expect(screen.queryByText("Zuletzt gegossen: heute")).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Überblick" }));
+    expect(await screen.findByText("Zuletzt gegossen: heute")).toBeTruthy();
   });
 });

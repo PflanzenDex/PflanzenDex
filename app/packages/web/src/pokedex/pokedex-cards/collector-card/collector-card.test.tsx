@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { CollectorCard as Card } from "@pflanzendex/core";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -45,6 +45,11 @@ const card = (extra: Partial<Card> = {}): Card => ({
   appRarity: null,
   ...extra,
 });
+/** A caught card: only a caught card shows its photo on the front (US-POK-01). */
+const CAUGHT = {
+  state: "caught",
+  caughtDate: { date: "2026-03-12", source: "caught_at" },
+} as const;
 /** The card in a router: "Mehr" pushes a page, so the card needs the address (US-QS-32). */
 const ui = (c: Card) => (
   <MemoryRouter>
@@ -69,6 +74,14 @@ function showMore(c: Card = card()) {
   );
   return { ...view, sheet: within(screen.getByRole("region", { name: "Details" })) };
 }
+
+/** The rows of the facts group of the details, each as a keeper reads it: the label, a space, the value (US-QS-32). */
+const factRows = (sheet: ReturnType<typeof within>) =>
+  within(sheet.getByRole("region", { name: "Merkmale" }))
+    .getAllByRole("listitem")
+    .map((row) => plain(row.textContent));
+/** A line no card shows: the keeper cannot add the facts from it (US-QS-24, owner decision 2026-12-23). */
+const NEXT_STEP = /Ergänzen, sobald/;
 
 /** The address of the router, so a test sees where "Mehr" leads. */
 function Where() {
@@ -100,7 +113,7 @@ describe("US-POK-01 collector card", () => {
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByText("Ein Baum.")).toBeNull();
     expect(screen.queryByText(/Gattung/)).toBeNull();
-    expect(screen.queryByText(/In der Natur|In PflanzenDéx/)).toBeNull();
+    expect(screen.queryByText(/in der Natur|In PflanzenDéx/)).toBeNull();
     expect(screen.queryByRole("group", { name: "Quellen" })).toBeNull();
   });
 
@@ -112,8 +125,38 @@ describe("US-POK-01 collector card", () => {
   it("US-POK-01 the details shows the short text, the genus count and the scientific name above the sections", () => {
     const { sheet } = showMore();
     expect(sheet.getByText("Ein Baum.")).toBeTruthy();
-    expect(sheet.getByText("Gattung: 800 Arten")).toBeTruthy();
+    expect(factRows(sheet)).toContain("Gattung 800 Arten");
     expect(sheet.getByText("Ficus benjamina").className).toContain("italic");
+  });
+
+  it("US-QS-32 · SG-LIST-04 the facts are one group of label and value rows, each fact once", () => {
+    const { sheet } = showMore(
+      card({
+        specimenCount: 2,
+        natureRarity: GBIF,
+        appRarity: { owners: 8, participants: 20, percent: 40 },
+      }),
+    );
+    expect(factRows(sheet)).toEqual([
+      "Gattung 800 Arten",
+      "Schwierigkeit ★★☆2 von 3 Mittel",
+      "Lichtzone 3",
+      "Gefährdung in der Natur gefährdet (VU)",
+      "Fundmeldungen in der Natur 1.231",
+      "In PflanzenDéx 40 % (8 von 20 Sammlern mit freigegebener Statistik)",
+      "Pflanzen 2",
+    ]);
+    const facts = sheet.getByRole("region", { name: "Merkmale" });
+    expect(within(facts).getAllByRole("list")).toHaveLength(1);
+    expect(sheet.queryByText(NEXT_STEP)).toBeNull();
+  });
+
+  it("US-QS-32 · SG-FMT-02 · SG-FMT-03 the genus count agrees in number and groups its thousands", () => {
+    expect(factRows(showMore(card({ genusSpeciesCount: 1 })).sheet)).toContain("Gattung 1 Art");
+    cleanup();
+    expect(factRows(showMore(card({ genusSpeciesCount: 2150 })).sheet)).toContain(
+      "Gattung 2.150 Arten",
+    );
   });
 
   it("US-POK-01 · P-08 unknown values read 'unbekannt' instead of a number, on the front and in the details", () => {
@@ -122,16 +165,22 @@ describe("US-POK-01 collector card", () => {
     );
     expect(screen.getByText("Lichtzone unbekannt")).toBeTruthy();
     expect(screen.getByText("Schwierigkeit unbekannt")).toBeTruthy();
-    // Unknown lines fold into one line that opens them, with the next step (US-QS-24).
-    expect(sheet.getByText("4 Angaben fehlen")).toBeTruthy();
-    const fold = sheet.getByText("4 Angaben fehlen").closest("details") as HTMLElement;
-    expect(fold.textContent).toContain("Gattung: Artenzahl unbekannt");
+    expect(factRows(sheet)).toEqual(
+      expect.arrayContaining([
+        "Gattung unbekannt",
+        "Schwierigkeit unbekannt",
+        "Lichtzone unbekannt",
+      ]),
+    );
+    // No fold hides a row any more: each unknown value stands in its row, and no line asks the keeper to add it (US-QS-24).
+    expect(sheet.queryByText(/Angaben? fehlen?/)).toBeNull();
+    expect(sheet.queryByText(NEXT_STEP)).toBeNull();
   });
 
   it("US-POK-01 a missing card keeps name and facts visible and says it is not caught yet", () => {
     show(card());
     expect(screen.getByText(/noch nicht gefangen/)).toBeTruthy();
-    expect(screen.queryByText(/^\d+ Pflanzen$/)).toBeNull();
+    expect(screen.queryByText("Pflanzen")).toBeNull();
   });
 
   it("US-POK-01 a caught card shows the number with the date as TT.MM.JJJJ (SG-FMT-01), the number of specimens only above 1 and in the details", () => {
@@ -141,10 +190,25 @@ describe("US-POK-01 collector card", () => {
     } as const;
     const one = showMore(card({ ...caught, specimenCount: 1 }));
     expect(badgeLine("#007 · gefangen 12.03.2026")).toBeTruthy();
-    expect(one.sheet.queryByText(/^\d+ Pflanzen?$/)).toBeNull();
+    expect(factRows(one.sheet).some((row) => row.startsWith("Pflanzen"))).toBe(false);
     cleanup();
     const three = showMore(card({ ...caught, specimenCount: 3 }));
-    expect(three.sheet.getByText("3 Pflanzen")).toBeTruthy();
+    expect(factRows(three.sheet)).toContain("Pflanzen 3");
+  });
+
+  it("US-QS-32 · SG-COLOR-01 the badge of a caught card is as neutral as that of an uncaught one: the words carry the state", () => {
+    const badge = (text: string) => badgeLine(text).parentElement as HTMLElement;
+    show(card());
+    const uncaught = badge("#007 · noch nicht gefangen").className;
+    cleanup();
+    show(card(CAUGHT));
+    expect(badge("#007 · gefangen 12.03.2026").className).toBe(uncaught);
+    expect(uncaught).toContain("border-border");
+  });
+
+  it("US-POK-01 · SG-COLOR-01 the badge of a species-poor genus is a neutral state badge in the details", () => {
+    const { sheet } = showMore(card({ speciesPoor: true }));
+    expect(sheet.getByText("Artenarm").className).toContain("border-border");
   });
 
   it("US-POK-07 a creation date reads 'gefangen ≈ …', and a caught card without a date still says it is caught (P-08)", () => {
@@ -161,18 +225,46 @@ describe("US-POK-01 collector card", () => {
     expect(sheet.getByText("Keine Beschreibung vorhanden.")).toBeTruthy();
   });
 
-  it("US-POK-01 links the image from its source, with the license in the credit under it", () => {
-    show(card());
+  it("US-POK-01 a caught card links the image from its source, with the license in the credit under it", () => {
+    show(card(CAUGHT));
     expect(screen.getByRole("img").getAttribute("src")).toBe("https://upload.example/ficus.jpg");
     const link = screen.getByRole("link", { name: /^Bild: Wikipedia/ });
     expect(link.getAttribute("href")).toBe("https://de.wikipedia.org/wiki/Ficus_benjamina");
     expect(link.textContent).toContain("CC BY-SA");
   });
 
-  it("US-POK-01 without an image the drawn placeholder stands in and without source there is no link on the front", () => {
-    show(card({ imageUrl: null, sourceUrl: null }));
+  it("US-POK-01 an uncaught card shows the family silhouette instead of the photo, with no image, credit or link on its front", () => {
+    const { container } = show(card({ family: "Cactaceae" }));
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
+    expect(figureOf(container).querySelector("figcaption")).toBeNull();
+    const silhouette = boxOf(container).querySelector("[data-motif]") as HTMLElement;
+    expect(silhouette.getAttribute("data-motif")).toBe("cactus");
+    expect(silhouette.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText(/noch nicht gefangen/)).toBeTruthy();
+  });
+
+  it("US-POK-01 a caught card without a picture, or with one that fails to load, shows the family silhouette", () => {
+    const { container } = show(card({ ...CAUGHT, family: "Araceae", imageUrl: null }));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(boxOf(container).querySelector("[data-motif]")?.getAttribute("data-motif")).toBe("arum");
+    cleanup();
+    const failed = show(card({ ...CAUGHT, family: "Arecaceae" }));
+    fireEvent.error(screen.getByRole("img"));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(boxOf(failed.container).querySelector("[data-motif]")?.getAttribute("data-motif")).toBe(
+      "palm",
+    );
+  });
+
+  it("US-POK-01 an unlisted family and an unknown family show the sprout", () => {
+    for (const family of ["Moraceae", null]) {
+      const { container } = show(card({ family }));
+      expect(boxOf(container).querySelector("[data-motif]")?.getAttribute("data-motif")).toBe(
+        "sprout",
+      );
+      cleanup();
+    }
   });
 
   it("US-POK-01 a species-poor genus gets the badge in the details, a caught one also the rarity frame on the card", () => {
@@ -281,7 +373,7 @@ describe("US-QS-06 sources and licenses on the collector card (FR-POK-07)", () =
   });
 
   it("US-QS-06 a Wikipedia image without a known source link also names source and license", () => {
-    show(card({ summary: null, sourceUrl: null }));
+    show(card({ ...CAUGHT, summary: null, sourceUrl: null }));
     expect(screen.getByText("Bild: Wikipedia (CC BY-SA), Link unbekannt")).toBeTruthy();
   });
 
@@ -300,9 +392,13 @@ describe("US-POK-13 rarity in nature on the card", () => {
 
   it("US-POK-13 says unknown when no source gave a value (P-08)", () => {
     const { sheet } = showMore();
-    const fold = sheet.getByText(/Angaben fehlen/).closest("details") as HTMLElement;
-    expect(fold.textContent).toContain("In der Natur: Gefährdung unbekannt");
-    expect(fold.textContent).toContain("In der Natur: Fundmeldungen unbekannt");
+    expect(factRows(sheet)).toEqual(
+      expect.arrayContaining([
+        "Gefährdung in der Natur unbekannt",
+        "Fundmeldungen in der Natur unbekannt",
+      ]),
+    );
+    expect(sheet.queryByText(NEXT_STEP)).toBeNull();
     expect(sheet.queryByText(/Hinweis/)).toBeNull();
   });
 
@@ -321,8 +417,12 @@ describe("US-POK-13 rarity in nature on the card", () => {
         },
       }),
     );
-    expect(sheet.getByText("In der Natur: gefährdet (VU)")).toBeTruthy();
-    expect(sheet.getByText("In der Natur: 1.231 Fundmeldungen (GBIF)")).toBeTruthy();
+    expect(factRows(sheet)).toEqual(
+      expect.arrayContaining([
+        "Gefährdung in der Natur gefährdet (VU)",
+        "Fundmeldungen in der Natur 1.231",
+      ]),
+    );
     const row = sheet.getByRole("group", { name: "Quellen" });
     expect(within(row).getAllByRole("link", { name: "GBIF" })).toHaveLength(1);
     expect(row.textContent).toContain("abgerufen 16.10.2026");
@@ -339,7 +439,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
         },
       }),
     );
-    expect(safe.sheet.getByText("In der Natur: nicht gefährdet (LC)")).toBeTruthy();
+    expect(factRows(safe.sheet)).toContain("Gefährdung in der Natur nicht gefährdet (LC)");
     expect(safe.sheet.queryByText(/Hinweis/)).toBeNull();
     cleanup();
     const threatened = showMore(
@@ -400,33 +500,32 @@ describe("US-POK-13 rarity in nature on the card", () => {
 });
 
 describe("US-POK-14 rarity in PflanzenDex on the card", () => {
-  it("US-POK-14 says unknown when no account takes part", () => {
+  it("US-POK-14 · P-05 has no row, not even 'unbekannt', when the server sends none (too few accounts)", () => {
     const { sheet } = showMore();
-    const fold = sheet.getByText(/Angaben fehlen/).closest("details") as HTMLElement;
-    expect(fold.textContent).toContain("In PflanzenDéx: unbekannt (noch kein Konto nimmt teil)");
+    expect(factRows(sheet).filter((row) => row.startsWith("In PflanzenDéx"))).toEqual([]);
   });
 
-  it("US-POK-14 shows the share with its basis, labelled 'in PflanzenDex'", () => {
-    const { sheet } = showMore(card({ appRarity: { owners: 2, participants: 5, percent: 40 } }));
-    expect(sheet.getByText("In PflanzenDéx: 40 % (2 von 5 Konten)")).toBeTruthy();
+  it("US-POK-14 shows the share with its basis and says whom it counts, labelled 'in PflanzenDex'", () => {
+    const { sheet } = showMore(
+      card({ appRarity: { owners: 482, participants: 1204, percent: 40 } }),
+    );
+    expect(factRows(sheet)).toContain(
+      "In PflanzenDéx 40 % (482 von 1.204 Sammlern mit freigegebener Statistik)",
+    );
   });
 
-  it("US-POK-14 rounds honestly at the edges and uses the singular for one account", () => {
+  it("US-POK-14 rounds honestly at the edges", () => {
     const texts = [
-      [
-        { owners: 1, participants: 300, percent: 0 },
-        "In PflanzenDéx: weniger als 1 % (1 von 300 Konten)",
-      ],
-      [
-        { owners: 299, participants: 300, percent: 100 },
-        "In PflanzenDéx: mehr als 99 % (299 von 300 Konten)",
-      ],
-      [{ owners: 0, participants: 4, percent: 0 }, "In PflanzenDéx: 0 % (0 von 4 Konten)"],
-      [{ owners: 1, participants: 1, percent: 100 }, "In PflanzenDéx: 100 % (1 von 1 Konto)"],
+      [{ owners: 1, participants: 300, percent: 0 }, "weniger als 1 % (1 von 300"],
+      [{ owners: 299, participants: 300, percent: 100 }, "mehr als 99 % (299 von 300"],
+      [{ owners: 0, participants: 20, percent: 0 }, "0 % (0 von 20"],
+      [{ owners: 1200, participants: 3000, percent: 40 }, "40 % (1.200 von 3.000"],
     ] as const;
-    for (const [appRarity, text] of texts) {
+    for (const [appRarity, share] of texts) {
       const { sheet } = showMore(card({ appRarity }));
-      expect(sheet.getByText(text)).toBeTruthy();
+      expect(factRows(sheet)).toContain(
+        `In PflanzenDéx ${share} Sammlern mit freigegebener Statistik)`,
+      );
       cleanup();
     }
   });
@@ -479,7 +578,7 @@ const boxOf = (container: HTMLElement) => figureOf(container).firstElementChild 
 
 describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 box (F-0133)", () => {
   it("US-QS-32 · SG-PHOTO-01 a card with a picture shows it in the shared 4:3 box, not as a 128 px strip", () => {
-    const { container } = show(card());
+    const { container } = show(card(CAUGHT));
     const img = screen.getByRole("img", { name: "Bild von Ficus benjamina" });
     expect(img.getAttribute("src")).toBe("https://upload.example/ficus.jpg");
     expect(boxOf(container).className).toContain("aspect-[4/3]");
@@ -487,7 +586,7 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
     expect(container.innerHTML).not.toContain("h-32");
   });
 
-  it("US-QS-32 · SG-PHOTO-02 a card without a picture keeps the same 4:3 box with the drawn placeholder, no emoji", () => {
+  it("US-QS-32 · SG-PHOTO-02 a card without a picture keeps the same 4:3 box with the drawn silhouette, no emoji", () => {
     const { container } = show(card({ imageUrl: null, sourceUrl: null }));
     expect(container.querySelector("img")).toBeNull();
     expect(boxOf(container).className).toContain("aspect-[4/3]");
@@ -512,13 +611,12 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
     expect(boxOf(container).className).not.toContain("mx-auto");
   });
 
-  it("US-QS-32 · Q-91 an uncaught card keeps its picture in grey, a caught one shows it in colour", () => {
+  it("US-POK-01 no picture is shown in grey: an uncaught card has no photo, a caught one shows it in colour", () => {
     const { container, rerender } = show(card());
-    expect(figureOf(container).parentElement?.className).toContain("[&_img]:grayscale");
-    rerender(
-      ui(card({ state: "caught", caughtDate: { date: "2026-03-05", source: "caught_at" } })),
-    );
-    expect(figureOf(container).parentElement?.className ?? "").not.toContain("grayscale");
+    expect(container.innerHTML).not.toContain("grayscale");
+    rerender(ui(card(CAUGHT)));
+    expect(screen.getByRole("img")).toBeTruthy();
+    expect(container.innerHTML).not.toContain("grayscale");
   });
 
   it("US-QS-32 · SG-TYPE-04 the catch badge may wrap inside the card at large text (no nowrap, never wider than the card)", () => {
@@ -531,7 +629,7 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
 
 describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the picture (F-0135)", () => {
   it("US-QS-32 · SG-PHOTO-03 the credit is the caption right after the box, before the number, and its link leads to the Wikipedia page", () => {
-    const { container } = show(card());
+    const { container } = show(card(CAUGHT));
     const caption = figureOf(container).querySelector("figcaption") as HTMLElement;
     expect(caption.textContent).toBe("Bild: Wikipedia (CC BY-SA)");
     expect(caption.previousElementSibling).toBe(boxOf(container));
@@ -544,13 +642,13 @@ describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the pic
   });
 
   it("US-QS-32 · SG-TOUCH-01 the credit link is a 44 px target", () => {
-    const { container } = show(card());
+    const { container } = show(card(CAUGHT));
     const link = figureOf(container).querySelector("figcaption a") as HTMLElement;
     expect(link.className).toContain("min-h-11");
   });
 
   it("US-QS-32 · SG-PHOTO-03 a picture without a known page names source and license under it, without a link", () => {
-    const { container } = show(card({ sourceUrl: null }));
+    const { container } = show(card({ ...CAUGHT, sourceUrl: null }));
     expect(figureOf(container).querySelector("figcaption")?.textContent).toBe(
       "Bild: Wikipedia (CC BY-SA), Link unbekannt",
     );
@@ -558,8 +656,37 @@ describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the pic
   });
 
   it("US-QS-32 · SG-PHOTO-03 a card without a picture has no picture credit, because there is no outside picture to credit", () => {
-    const { container } = show(card({ imageUrl: null }));
+    const { container } = show(card({ ...CAUGHT, imageUrl: null }));
     expect(figureOf(container).querySelector("figcaption")).toBeNull();
+  });
+});
+
+describe("US-POK-01 the page of 'Mehr' shows the photo of an uncaught card", () => {
+  const details = (c: Card) => render(<CollectorDetails card={c} />);
+
+  it("US-POK-01 an uncaught card with a Wikipedia picture shows it in colour with its credit directly under it", () => {
+    const { container } = details(card());
+    const img = screen.getByRole("img", { name: "Bild von Ficus benjamina" });
+    expect(img.getAttribute("src")).toBe("https://upload.example/ficus.jpg");
+    const caption = figureOf(container).querySelector("figcaption") as HTMLElement;
+    expect(caption.textContent).toBe("Bild: Wikipedia (CC BY-SA)");
+    expect(caption.previousElementSibling).toBe(boxOf(container));
+    expect(caption.querySelector("a")?.getAttribute("href")).toBe(
+      "https://de.wikipedia.org/wiki/Ficus_benjamina",
+    );
+    expect(container.innerHTML).not.toContain("grayscale");
+  });
+
+  it("US-POK-01 an uncaught card without a picture has no picture and no picture credit on the page", () => {
+    const { container } = details(card({ imageUrl: null }));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(figureOf(container)).toBeNull();
+  });
+
+  it("US-POK-01 a caught card has no picture on the page, its front shows it", () => {
+    const { container } = details(card(CAUGHT));
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(figureOf(container)).toBeNull();
   });
 });
 
@@ -640,7 +767,7 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each
 
   it("US-QS-32 · SG-TOUCH-01 the row of links is at least 44 px high and each link target is at least 44 px", () => {
     const { sheet } = showMore(withGbif());
-    expect((sourcesOf(sheet).lastElementChild as HTMLElement).className).toContain("min-h-11");
+    expect(sourcesOf(sheet).querySelector("h3 + div")?.className).toContain("min-h-11");
     for (const link of within(sourcesOf(sheet)).getAllByRole("link")) {
       expect(link.className).toContain("min-h-11");
       expect(link.className).toContain("min-w-11");

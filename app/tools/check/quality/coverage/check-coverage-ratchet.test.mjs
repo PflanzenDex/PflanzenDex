@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import { compare } from "./check-coverage-ratchet.mjs";
-import { unmeasuredFrom } from "./coverage-config.mjs";
+import { coverageFor, unmeasuredFrom } from "./coverage-config.mjs";
 
 const limits = { lines: 90, branches: 80, functions: 80, statements: 90 };
 const total = (l, b = 80, f = 80, s = 90) => ({
@@ -74,6 +75,18 @@ test("US-QG-02: the input names only known packages; an unknown name fails, an e
     /COVERAGE_UNMEASURED names an unknown package: webb \(known: core, api, web, db\)/,
   );
   assert.throws(() => unmeasuredFrom("web,nope", known), /unknown package: nope/);
+});
+
+test("US-QG-06: tests and Storybook example pages do not count as app code, everything beside them does", () => {
+  const { include, exclude } = coverageFor("web");
+  const counts = (file) =>
+    include.some((glob) => path.matchesGlob(file, glob)) &&
+    !exclude.some((glob) => path.matchesGlob(file, glob));
+  assert.equal(counts("src/shared/ui/button.stories.tsx"), false);
+  assert.equal(counts("src/shared/ui/button.stories.test.tsx"), false);
+  assert.equal(counts("src/shared/ui/button.test.tsx"), false);
+  assert.equal(counts("src/shared/ui/button.tsx"), true);
+  assert.equal(counts("src/app/stories/card-reads.ts"), true);
 });
 
 test("US-QG-02: by default the known packages are the ones of coverage-thresholds.json", () => {

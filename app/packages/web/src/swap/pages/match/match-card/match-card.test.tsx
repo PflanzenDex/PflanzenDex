@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 import type { MatchCard as Card } from "@pflanzendex/core";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderPlain, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLocation } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { MatchCard } from "./match-card";
+import { MatchDetails } from "./match-details/match-details";
 
-beforeAll(() => {
-  // jsdom has no pointer capture; Vaul calls it on pointerdown inside the sheet.
-  Element.prototype.setPointerCapture ??= () => undefined;
-  Element.prototype.releasePointerCapture ??= () => undefined;
-  setViewportWidth(360);
-});
+beforeAll(() => setViewportWidth(360));
 
 afterEach(cleanup);
 
@@ -57,10 +55,20 @@ const wishlist = { kind: "wishlist", species: "Aloe vera", reasoning: null };
 const boxOf = (container: HTMLElement) =>
   container.querySelector("figure[data-card-picture]")?.firstElementChild as HTMLElement;
 
-/** Opens the sheet of "Mehr" and returns it (US-QS-15). */
-async function openMore(name = "Echte Aloe") {
-  await userEvent.click(screen.getByRole("button", { name: `Mehr: ${name}` }));
-  return within(await screen.findByRole("dialog", { name }));
+/** The details of "Mehr" as the page shows them (`MatchCardPage`): the card's own `MatchDetails`, with no router around it. */
+const details = (c: Card) => within(renderPlain(<MatchDetails card={c} />).container);
+
+/** The address and the state of the router, so a test sees where "Mehr" leads. */
+function Where() {
+  const { pathname, state } = useLocation();
+  return (
+    <output
+      data-testid="where"
+      data-pushed={String((state as { pagePushed?: boolean } | null)?.pagePushed === true)}
+    >
+      {pathname}
+    </output>
+  );
 }
 
 describe("US-QS-32 · SG-PHOTO-01 the match card shows its catalog picture in a 4:3 box", () => {
@@ -82,12 +90,18 @@ describe("US-QS-32 · SG-PHOTO-01 the match card shows its catalog picture in a 
     expect(container.textContent).not.toContain("🌱");
   });
 
-  it("US-QS-32 · SG-PHOTO-01 the card has its own height: the picture is the full width of the card in its 4:3 box, with no cap and no size container", () => {
+  it("US-QS-32 · SG-PHOTO-01 · US-QS-15 the card has its own height: the picture is the full width of the card in its 4:3 box, smaller only on a short phone window, with no size container", () => {
     const { container } = render(<MatchCard card={card()} />);
     const box = boxOf(container);
     expect(box.className).toContain("w-full");
     expect(box.className).toContain("aspect-[4/3]");
-    expect(box.className).not.toMatch(/cqh|dvh|mx-auto/);
+    // Every class that narrows the box stands behind the query of the short phone window (issue 3072).
+    const narrowing = box.className.split(" ").filter((c) => /mx-auto|max-w-/.test(c));
+    expect(narrowing).toHaveLength(2);
+    for (const c of narrowing) {
+      expect(c.startsWith("[@media(max-height:779px)_and_(max-width:639px)]:")).toBe(true);
+    }
+    expect(box.getAttribute("style")).toContain("--short-rest: 34rem");
     // The card is as high as its content: a size container would hide the chips under the frame (issue 2777).
     expect(screen.getByRole("article").className).not.toContain("[container-type:size]");
     expect(screen.getByRole("article").className).not.toContain("flex-1");
@@ -219,16 +233,18 @@ describe("US-QS-32 the front of the match card: one reason, the giver, the offer
     expect(reason.className).toContain("text-sm");
   });
 
-  it("US-QS-32 F-0282 'Passt in beide Richtungen' wins over the wish: it is the one reason line, the wish goes into the sheet", async () => {
-    render(<MatchCard card={card({ reasons: [wishlist, bothWays] })} />);
+  it("US-QS-32 F-0282 'Passt in beide Richtungen' wins over the wish: it is the one reason line, the wish goes into the details of Mehr", () => {
+    const both = card({ reasons: [wishlist, bothWays] });
+    render(<MatchCard card={both} />);
     const front = screen.getByRole("article");
     const reason = within(front).getByText("Passt in beide Richtungen");
     expect(reason.tagName).toBe("P");
     expect(reason.previousElementSibling?.textContent).toBe("Von Ben");
     expect(within(front).queryByText("Auf deiner Wunschliste")).toBeNull();
-    const sheet = await openMore();
-    expect(sheet.getByText("Auf deiner Wunschliste")).toBeTruthy();
-    expect(sheet.getByText(/Ben möchte Geigenfeige von dir\./)).toBeTruthy();
+    cleanup();
+    const more = details(both);
+    expect(more.getByText("Auf deiner Wunschliste")).toBeTruthy();
+    expect(more.getByText(/Ben möchte Geigenfeige von dir\./)).toBeTruthy();
   });
 
   it("US-QS-32 a card with no reason shows no reason line, and no empty box on the picture", () => {
@@ -247,53 +263,75 @@ describe("US-QS-32 the front of the match card: one reason, the giver, the offer
   });
 });
 
-describe("US-QS-15 · US-QS-32 the sheet of Mehr holds what is not on the front", () => {
-  it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {title}' and opens a sheet titled with the card name", async () => {
+describe("US-TAU-01 · US-QS-32 'Mehr' opens the page of the card, not a sheet", () => {
+  it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {title}' and reads 'Mehr'", () => {
     render(<MatchCard card={card()} />);
     expect(screen.getByRole("button", { name: "Mehr: Echte Aloe" }).textContent).toBe("Mehr");
-    await openMore();
   });
 
-  it("US-QS-15 the sheet holds Gesundheit, Hinweis von {name}, Wunsch von {name} and Gründe", async () => {
+  it("US-TAU-01 · US-QS-32 a tap pushes the page of the offer below the deck, marked as pushed by the app, and opens no dialog", async () => {
     render(
-      <MatchCard
-        card={card({
-          wish: "Eine Ficus-Stecklinge",
-          note: "Abholung samstags",
-          phase: "dormancy",
-          health: {
-            treatmentOpen: false,
-            lastTreated: { reason: "Thripse", doneAt: "2026-03-12" },
-          },
-          reasons: [{ ...wishlist, reasoning: "Steht schon lange auf meiner Liste" }],
-        })}
-      />,
+      <>
+        <MatchCard card={card()} />
+        <Where />
+      </>,
+      { url: "/friends/match" },
     );
-    const sheet = await openMore();
-    const names = sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(names).toEqual(["Gesundheit", "Hinweis von Ben", "Wunsch von Ben", "Gründe"]);
-    expect(sheet.getByText("Zuletzt behandelt: Thripse, 12.03.2026")).toBeTruthy();
-    expect(sheet.getByText("Zurzeit in der Ruhephase.")).toBeTruthy();
-    expect(sheet.getByText("Abholung samstags")).toBeTruthy();
-    expect(sheet.getByText("Eine Ficus-Stecklinge")).toBeTruthy();
-    expect(sheet.getByText("Dein Grund: Steht schon lange auf meiner Liste")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Echte Aloe" }));
+    const where = screen.getByTestId("where");
+    expect(where.textContent).toBe("/friends/match/card/o1");
+    expect(where.getAttribute("data-pushed")).toBe("true");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-15 · P-08 without a name the sections say 'einem Freund'; without a wish and a note they are not there", async () => {
-    render(<MatchCard card={card({ ownerName: null, wish: "Aloe", note: null })} />);
-    const sheet = await openMore();
-    const names = sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(names).toEqual(["Gesundheit", "Wunsch von einem Freund", "Gründe"]);
-    expect(sheet.getByText("Keine Behandlung bekannt")).toBeTruthy();
-  });
-
-  it("US-QS-15 · US-QS-08 closing the sheet returns the focus to 'Mehr'", async () => {
+  it("US-QS-32 · US-QS-08 'Mehr' has the focus when the page opens, so Back finds it again (Safari does not focus a tapped button)", async () => {
     render(<MatchCard card={card()} />);
     const button = screen.getByRole("button", { name: "Mehr: Echte Aloe" });
-    const sheet = await openMore();
-    await userEvent.click(sheet.getByRole("button", { name: "Schließen" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // A click event with no pointer before it focuses nothing by itself: the handler focuses the button.
+    fireEvent.click(button);
     expect(document.activeElement).toBe(button);
+  });
+
+  it("US-QS-32 the address of the page carries the id of the offer, encoded", async () => {
+    render(
+      <>
+        <MatchCard card={card({ offerId: "o 1/x" })} />
+        <Where />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Mehr: Echte Aloe" }));
+    expect(screen.getByTestId("where").textContent).toBe("/friends/match/card/o%201%2Fx");
+  });
+});
+
+describe("US-QS-15 · US-QS-32 the details of Mehr hold what is not on the front", () => {
+  it("US-QS-15 the details hold Gesundheit, Hinweis von {name}, Wunsch von {name} and Gründe", () => {
+    const more = details(
+      card({
+        wish: "Eine Ficus-Stecklinge",
+        note: "Abholung samstags",
+        phase: "dormancy",
+        health: {
+          treatmentOpen: false,
+          lastTreated: { reason: "Thripse", doneAt: "2026-03-12" },
+        },
+        reasons: [{ ...wishlist, reasoning: "Steht schon lange auf meiner Liste" }],
+      }),
+    );
+    const names = more.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(names).toEqual(["Gesundheit", "Hinweis von Ben", "Wunsch von Ben", "Gründe"]);
+    expect(more.getByText("Zuletzt behandelt: Thripse, 12.03.2026")).toBeTruthy();
+    expect(more.getByText("Zurzeit in der Ruhephase.")).toBeTruthy();
+    expect(more.getByText("Abholung samstags")).toBeTruthy();
+    expect(more.getByText("Eine Ficus-Stecklinge")).toBeTruthy();
+    expect(more.getByText("Dein Grund: Steht schon lange auf meiner Liste")).toBeTruthy();
+  });
+
+  it("US-QS-15 · P-08 without a name the sections say 'einem Freund'; without a wish and a note they are not there", () => {
+    const more = details(card({ ownerName: null, wish: "Aloe", note: null }));
+    const names = more.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(names).toEqual(["Gesundheit", "Wunsch von einem Freund", "Gründe"]);
+    expect(more.getByText("Keine Behandlung bekannt")).toBeTruthy();
   });
 });
 

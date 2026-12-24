@@ -1,3 +1,6 @@
 {
-  "line": "Heute: Die Jubiläen-Kachel sagt bei einem Eintrag „1 Jubiläum“ statt „1 Jubiläen“."
+  "title": "Jubiläen-Zahl in der Einzahl",
+  "line": "Heute: Die Jubiläen-Kachel sagt bei einem Eintrag „1 Jubiläum“ statt „1 Jubiläen“.",
+  "area": "Heute",
+  "kind": "fix"
 }

@@ -642,7 +642,7 @@ function judgeXargs(args, ctx, depth) {
 // Issue 2893: `git merge origin/dev` in a linked worktree brings reviewed dev work into the branch. It passes, also for a subagent:
 // the after-bash check still compares every gate file with origin/dev and blocks a file that differs (a conflict, or a gate change
 // of the branch that dev changed too). Only plain options are allowed, no other ref, no `-C` and no strategy option; the main
-// checkout (or a folder that is not known) keeps the old answer.
+// checkout (or a folder that is not known) keeps the old answer, except for the one command of fastForwardsMain.
 const MERGE_OPTIONS = new Set(["--ff-only", "--ff", "--no-ff", "--no-edit", "-q", "--quiet"]);
 const inLinkedWorktree = (base, linked) =>
   base !== null && linked.some((top) => base === top || base.startsWith(top + path.sep));
@@ -652,6 +652,26 @@ function mergesOriginDev(args, ctx) {
   if (words.includes(null)) return false;
   const refs = words.filter((w) => !MERGE_OPTIONS.has(w));
   return refs.length === 1 && refs[0] === "origin/dev";
+}
+
+// Issue 3095: after its merge a ticket lead brings the main checkout to the new dev. Only this whole command passes, and only while
+// dev is checked out there (`mainOnDev`). It merges what it has just fetched, so a local ref that an earlier command moved
+// (`git update-ref`, a fetch with a refspec) cannot bring in another commit. The full name of the branch is needed: for the short
+// name `dev`, git takes a remote tag `dev` before the branch.
+const FAST_FORWARD =
+  /^(?:cd (\S+) && )?git fetch (?:-q )?origin refs\/heads\/dev && git merge --ff-only FETCH_HEAD$/;
+function fastForwardsMain(raw, cwd, mainOnDev) {
+  const match = FAST_FORWARD.exec(raw.trim());
+  return match !== null && mainOnDev !== null && (match[1] ?? path.resolve(cwd)) === mainOnDev;
+}
+
+// Issue 3150: the shell of a subagent starts each call in the main checkout, so `cd <worktree> && git merge ...` was judged for both
+// folders and refused. Only this whole command passes: `&&` runs the merge only after the `cd` worked, and the path must be the top
+// folder of a linked worktree, letter by letter (a variable, a glob or a relative path never is).
+const MERGE_IN_WORKTREE = /^cd (\S+) && git merge --no-edit origin\/dev$/;
+function mergesDevInWorktree(raw, linkedWorktrees) {
+  const match = MERGE_IN_WORKTREE.exec(raw.trim());
+  return match !== null && linkedWorktrees.includes(match[1]);
 }
 
 // git: the subcommands that rewrite the tree are judged as a whole; the ones that write the paths they name judge those paths.
@@ -688,7 +708,9 @@ function judgeSimple(command, ctx, depth) {
   const argv = unwrap(command.words);
   if (argv.length === 0) return;
   const [head, ...args] = argv;
-  if (head.dynamic) return args.forEach((a) => judgeTarget(a, ctx));
+  // `[` and `[[` are commands like `test`, no pattern (issue 3164); with a substitution in the word the name stays unknown.
+  const bracket = (head.value === "[" || head.value === "[[") && head.subst.length === 0;
+  if (head.dynamic && !bracket) return args.forEach((a) => judgeTarget(a, ctx));
   // An alias defined earlier in the text stands for its value (issue 2554): `alias s=sed; s -i ...` judges `sed -i ...`.
   if (programOf(head.value) === "alias") {
     for (const a of args) {
@@ -764,8 +786,11 @@ function judgeScript(raw, ctx, depth) {
 // The verdict for a Bash command: null when it writes no gate file, else { decision, reason, file }. A deny wins over an ask.
 // `cwd` is the folder the shell is in. `isGate(absolutePath)` answers for a gate file (case-corrected, links followed). `opts`:
 // subagent (the actor), gatesIn(absolutePath) (a folder holds gate files), linked(absolutePath) (a hard link), gatePaths (the gate
-// files as absolute paths, for globs), linkedWorktrees (the linked worktrees as absolute paths).
+// files as absolute paths, for globs), linkedWorktrees (the linked worktrees as absolute paths), mainOnDev (the main checkout
+// while dev is checked out there).
 export function bashGateWrite(raw, cwd, isGate, opts = {}) {
+  if (fastForwardsMain(raw, cwd, opts.mainOnDev ?? null)) return null;
+  if (mergesDevInWorktree(raw, opts.linkedWorktrees ?? [])) return null;
   const ctx = {
     bases: new Set([path.resolve(cwd)]),
     isGate,

@@ -1,7 +1,7 @@
 import { useRef, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
-import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import {
   barRow,
   barTitle,
@@ -12,11 +12,12 @@ import {
   largeTitleStyle,
 } from "../../nav-item";
 import { useAppBarSlot, useBarClaim, useBarYielded } from "../app-bar-slot/app-bar-slot";
+import { BAR_ROW_ONE, BAR_TITLE_ONE } from "../header-row/bar-classes";
 import { barCopyFade, useTitleGone } from "../large-title/title-gone";
 
 /**
- * The row of a page's title as its header draws it (SG-HEAD-01, issue 2230): the bar's row and title below `md`, the
- * content's row and title from `md`. A route fallback or the start frame shows the title with these classes, so the title
+ * The row of a page's title as its header draws it (SG-HEAD-01, issue 2230): the bar's row and title below `lg`, the
+ * content's row and title from `lg`. A route fallback or the start frame shows the title with these classes, so the title
  * does not move when the page replaces it. It is the one h1 of the loading picture and is marked as a fallback, so the focus
  * waits for the page's own heading (RouteFocus).
  *
@@ -50,7 +51,7 @@ export function TitleRow(props: {
     <div
       data-page-header=""
       data-large-title={props.large === true ? "" : undefined}
-      className={cn(props.inBar ? barRow : contentRow, props.large === true && largeTitleRow)}
+      className={cn(props.inBar ? BAR_ROW_ONE : contentRow, props.large === true && largeTitleRow)}
     >
       <h1
         ref={props.headingRef}
@@ -60,7 +61,7 @@ export function TitleRow(props: {
           props.large === true
             ? largeTitle
             : props.inBar
-              ? barTitle
+              ? BAR_TITLE_ONE
               : cn(contentTitle, "font-semibold text-xl")
         }
       >
@@ -71,14 +72,14 @@ export function TitleRow(props: {
 }
 
 /**
- * The title of a loading page below and from `md` (issue 2230). Inside a shell with a bar it claims the bar like a page
- * header, and renders into the bar while it holds the claim, so the brand does not show between the start and the page;
- * without a bar, or from `md`, it stays in the content. It is light (no button, no icon): the start frame and the Heute
+ * The title of a loading page below and from `lg` (issue 2230). Inside a shell with a bar it claims the bar like a page
+ * header, and renders into the bar while it holds the claim, so the bar does not change between the start and the page;
+ * without a bar, or from `lg`, it stays in the content. It is light (no button, no icon): the start frame and the Heute
  * skeleton both use it, and the start chunk must not load the page header. `large`: the start page of a tab, the title is
  * the large title in the content and the bar holds its hidden place (US-QS-32).
  */
 export function PageTitle(props: { title: string; large?: boolean }) {
-  const narrow = !useIsMd();
+  const narrow = !useIsLg();
   const bar = useAppBarSlot();
   const element = bar?.element ?? null;
   const yielded = useBarYielded();

@@ -8,6 +8,7 @@ import { BUSY_LOOK } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DAYS, invitationDaysSchema, type InvitationDaysFields } from "../../../schemas";
 import partsTable from "../operator-parts.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(partsTable);
 
@@ -32,27 +33,29 @@ export function InvitationForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-        <TextField
-          control={form.control}
-          name="days"
-          label={t("days.label")}
-          focusRef={props.focusRef}
-          type="number"
-          inputMode="numeric"
-          min={DAYS.min}
-          max={DAYS.max}
-        />
-        <Button
-          type="submit"
-          size="touch"
-          needsNetwork
-          aria-disabled={props.running || undefined}
-          aria-busy={props.running || undefined}
-          className={BUSY_LOOK}
-        >
-          {t("code.create")}
-        </Button>
+      <FormRoot onSubmit={submit} className="max-w-xl">
+        <Stack>
+          <TextField
+            control={form.control}
+            name="days"
+            label={t("days.label")}
+            focusRef={props.focusRef}
+            type="number"
+            inputMode="numeric"
+            min={DAYS.min}
+            max={DAYS.max}
+          />
+          <Button
+            type="submit"
+            size="touch"
+            needsNetwork
+            aria-disabled={props.running || undefined}
+            aria-busy={props.running || undefined}
+            className={BUSY_LOOK}
+          >
+            {t("code.create")}
+          </Button>
+        </Stack>
       </FormRoot>
     </Form>
   );

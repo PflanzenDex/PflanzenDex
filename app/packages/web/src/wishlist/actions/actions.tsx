@@ -2,12 +2,13 @@ import { useEffect, useRef } from "react";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
-import { cn } from "@/shared/lib/utils";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../shared/data";
 import table from "../wishlist.de.json";
 import { useCandidateWrite, type Outcome, type WishToPlant } from "./use-candidate-write";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 export { useCandidateWrite };
 export type { Outcome, WishToPlant };
@@ -17,14 +18,20 @@ const t = texts(table);
 function Done(props: { done: Outcome; onCreateSpecimen?: (w: WishToPlant) => void }) {
   const { done, onCreateSpecimen } = props;
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), [done]);
+  useEffect(() => {
+    if (!done.keepFocus) ref.current?.focus();
+  }, [done]);
   return (
     <div ref={ref} tabIndex={-1} role="status" className="rounded-lg border border-primary p-3">
-      <p>{done.hint.text}</p>
-      <p className="mt-1 font-semibold">{done.hint.nextAction}</p>
-      {done.toPlant && onCreateSpecimen && (
-        <CreateSpecimenButton wish={done.toPlant} onCreate={onCreateSpecimen} />
-      )}
+      <Stack dense align="start">
+        <TextPair>
+          <p>{done.hint.text}</p>
+          <p className="font-semibold">{done.hint.nextAction}</p>
+        </TextPair>
+        {done.toPlant && onCreateSpecimen && (
+          <CreateSpecimenButton wish={done.toPlant} onCreate={onCreateSpecimen} />
+        )}
+      </Stack>
     </div>
   );
 }
@@ -37,19 +44,16 @@ export function CreateSpecimenButton(props: {
   variant?: "default" | "tinted";
   /** Names the wish in the accessible name when several buttons stand next to each other. */
   named?: boolean;
-  /** The button sits beside the text of an object row, so it has no margin above it (SG-LIST-03). */
-  flush?: boolean;
 }) {
   return (
     <Button
       type="button"
       variant={props.variant}
       size="touch"
-      className={props.flush ? undefined : "mt-2"}
-      aria-label={props.named ? `Pflanze anlegen: ${props.wish.title}` : "Pflanze anlegen"}
+      aria-label={props.named ? t("create.label", { title: props.wish.title }) : t("create.button")}
       onClick={() => props.onCreate(props.wish)}
     >
-      Pflanze anlegen
+      {t("create.button")}
     </Button>
   );
 }
@@ -65,15 +69,12 @@ export function ReopenButton(props: {
   onReopen: (w: WishToPlant) => void;
   busy: boolean;
   variant?: "tinted" | "plain";
-  /** The button sits beside the text of an object row, so it has no margin above it (SG-LIST-03). */
-  flush?: boolean;
 }) {
   return (
     <Button
       type="button"
       variant={props.variant ?? "tinted"}
       size="touch"
-      className={props.flush ? undefined : "mt-2"}
       disabled={props.busy}
       aria-label={t("reopen.label", { title: props.wish.title })}
       onClick={() => props.onReopen(props.wish)}
@@ -120,22 +121,17 @@ export type PathNotice = {
  * The line that says a plant is on its way from a bought wish (US-WUN-05, P-10): above the page, and inside the create sheet
  * above its form, where the page behind it cannot be reached. "Verknüpfung abbrechen" drops the link.
  */
-export function WishNote(props: {
-  wish: { title: string };
-  onDrop: () => void;
-  className?: string;
-}) {
+export function WishNote(props: { wish: { title: string }; onDrop: () => void }) {
   return (
-    <div
-      role="status"
-      className={cn("grid gap-2 rounded-lg border border-primary p-3", props.className)}
-    >
-      <p className="m-0">{t("path.note", { title: props.wish.title })}</p>
-      <div>
-        <Button type="button" variant="plain" size="touch" onClick={props.onDrop}>
-          {t("path.drop")}
-        </Button>
-      </div>
+    <div role="status" className="rounded-lg border border-primary p-3">
+      <Stack dense>
+        <p className="m-0">{t("path.note", { title: props.wish.title })}</p>
+        <div>
+          <Button type="button" variant="plain" size="touch" onClick={props.onDrop}>
+            {t("path.drop")}
+          </Button>
+        </div>
+      </Stack>
     </div>
   );
 }
@@ -161,20 +157,22 @@ export function PathNotes(props: {
   }, [text, say]);
   return (
     <>
-      {wish && <WishNote wish={wish} onDrop={onDrop} className="mb-3" />}
+      {wish && <WishNote wish={wish} onDrop={onDrop} />}
       {notice && notice.path === props.pathname && (
         <div
           role={notice.kind === "alert" ? "alert" : "status"}
-          className="mb-3 grid gap-2 rounded-lg border border-border p-3"
+          className="rounded-lg border border-border p-3"
         >
-          <p>{notice.text}</p>
-          {notice.retry && (
-            <div>
-              <Button type="button" variant="tinted" size="touch" onClick={notice.retry}>
-                Erneut verknüpfen
-              </Button>
-            </div>
-          )}
+          <Stack dense>
+            <p>{notice.text}</p>
+            {notice.retry && (
+              <div>
+                <Button type="button" variant="tinted" size="touch" onClick={notice.retry}>
+                  {t("path.retry")}
+                </Button>
+              </div>
+            )}
+          </Stack>
         </div>
       )}
     </>

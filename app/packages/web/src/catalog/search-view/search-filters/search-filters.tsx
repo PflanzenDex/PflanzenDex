@@ -1,4 +1,3 @@
-import type { SpeciesHit } from "@pflanzendex/core";
 import { useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
@@ -6,6 +5,8 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { dropPageParts, PAGE_PARAM } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DIFFICULTY } from "../../shared/text";
 import table from "../search-view.de.json";
 
@@ -22,27 +23,18 @@ export type Filters = { difficulty: 1 | 2 | 3 | null; own: boolean; uncaught: bo
 /** A changed filter moves the focus to the heading, unless the control stays and passes `keepFocus` (US-QS-15, issue 2628). */
 export type FilterChange = (patch: Partial<Filters>, options?: { keepFocus?: boolean }) => void;
 
-/**
- * The quick filters of "Entdecken" (US-QS-15, US-QS-21, issues 2587 and 2615): the chips "Leicht" and
- * "Noch nicht gefangen" above the list. `caught` holds the ids of the species the account has caught, which the app reads
- * (`catalog` does not know `pokedex`); `null` while that is not known, and then the filter "Noch nicht gefangen" is off
- * (P-08, P-10). `loading` (default false) says the species are still on their way: the chip waits without a reason, so the
- * row does not shift when they arrive; `null` with `loading` false means the load failed, and the chip says why.
- * Without this prop (the collection's hand-over) the page has no chips and no such filter.
- */
-export type QuickFilters = { caught: ReadonlySet<string> | null; loading?: boolean };
-
 function difficultyOf(raw: string | null): Filters["difficulty"] {
   return raw === "1" ? 1 : raw === "2" ? 2 : raw === "3" ? 3 : null;
 }
 
 /**
  * The chosen filters live in the address (`?difficulty=1&own=1&uncaught=1`), so a copied link shows the same list
- * (US-QS-21). `canUncaught` says whether "Noch nicht gefangen" can work (the caught species are known): without it the
- * filter reads as off, so no view claims or applies a filter that the list cannot keep; the address keeps its choice and
- * it takes effect as soon as the species are known.
+ * (US-QS-21, FR-BES-24). The server applies them (`useSearch`); the list is its answer, never filtered again in the browser.
+ * `canUncaught` says whether "Noch nicht gefangen" is a filter of this page (the quick filters of "Entdecken", issue 2587,
+ * are on): without it the filter reads as off, so no view claims a filter that the page does not offer; the address keeps
+ * its choice.
  */
-function useFilters(canUncaught: boolean) {
+export function useCatalogFilters(canUncaught: boolean) {
   const [params, setParams] = useSearchParams();
   const chosen: Filters = {
     difficulty: difficultyOf(params.get(DIFFICULTY_PARAM)),
@@ -77,30 +69,6 @@ function useFilters(canUncaught: boolean) {
 }
 
 /**
- * The filters of the catalog list and the hits that pass them: "Noch nicht gefangen" works when `quick` holds the caught
- * species (US-QS-21, issue 2587).
- */
-export function useCatalogFilters(hits: readonly SpeciesHit[], quick: QuickFilters | undefined) {
-  const caught = quick?.caught ?? null;
-  const filtering = useFilters(caught !== null);
-  return { ...filtering, shown: applyFilters(hits, filtering.filters, caught) };
-}
-
-/** The hits that pass the filters; "Noch nicht gefangen" drops the species of `caught` (US-QS-21, issue 2587). */
-function applyFilters(
-  hits: readonly SpeciesHit[],
-  f: Filters,
-  caught: ReadonlySet<string> | null,
-): readonly SpeciesHit[] {
-  return hits.filter(
-    (h) =>
-      (f.difficulty === null || h.difficulty === f.difficulty) &&
-      (!f.own || h.own) &&
-      !(f.uncaught && caught?.has(h.id)),
-  );
-}
-
-/**
  * The chosen filters as removable chips, each a 44 px target with its own name (US-QS-21). With the quick filters on
  * (`quick`) "Leicht" and "Noch nicht gefangen" are pressed chips above the list and are not repeated here (SG-LIST-07);
  * "Noch nicht gefangen" is only in force with the quick filters, so it has no entry of its own.
@@ -116,7 +84,7 @@ export function FilterChips(props: { filters: Filters; quick?: boolean; onChange
   if (filters.own) chips.push({ name: t("chip.own"), remove: () => onChange({ own: false }) });
   if (chips.length === 0) return null;
   return (
-    <ul aria-label={t("chips.label")} className="m-0 flex list-none flex-wrap gap-2 p-0">
+    <ControlRow as="ul" label={t("chips.label")}>
       {chips.map((chip) => (
         <li key={chip.name}>
           <Button
@@ -130,7 +98,7 @@ export function FilterChips(props: { filters: Filters; quick?: boolean; onChange
           </Button>
         </li>
       ))}
-    </ul>
+    </ControlRow>
   );
 }
 
@@ -152,31 +120,28 @@ const CHOICES: readonly { value: Filters["difficulty"]; label: string }[] = [
 
 /**
  * The layer with the filters of the catalog list; the one filled action is "Fertig" (US-QS-21, US-QS-15). With the quick
- * filters on (`quick`) it also holds the checkbox "Noch nicht gefangen", the same filter as the chip; it is disabled while
- * the caught species are not known.
+ * filters on (`quick`) it also holds the checkbox "Noch nicht gefangen", the same filter as the chip.
  */
-export function FiltersLayer(props: {
-  filters: Filters;
-  quick: QuickFilters | undefined;
-  onChange: FilterChange;
-}) {
+export function FiltersLayer(props: { filters: Filters; quick: boolean; onChange: FilterChange }) {
   // The controls stay in the layer after a change, so the focus stays on the one that was used (issue 2628).
   const change = (patch: Partial<Filters>) => props.onChange(patch, { keepFocus: true });
   return (
     <LayerSheet id={FILTERS_LAYER} title={t("filter")} primaryAction={<Done />} editsStored>
-      <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {t("filters.difficulty")}
-          <Select
-            value={props.filters.difficulty === null ? "" : String(props.filters.difficulty)}
-            onChange={(e) => change({ difficulty: difficultyOf(e.target.value || null) })}
-          >
-            {CHOICES.map((c) => (
-              <option key={c.label} value={c.value === null ? "" : String(c.value)}>
-                {c.label}
-              </option>
-            ))}
-          </Select>
+      <Stack>
+        <label className="text-sm font-semibold">
+          <Stack as="span" dense>
+            {t("filters.difficulty")}
+            <Select
+              value={props.filters.difficulty === null ? "" : String(props.filters.difficulty)}
+              onChange={(e) => change({ difficulty: difficultyOf(e.target.value || null) })}
+            >
+              {CHOICES.map((c) => (
+                <option key={c.label} value={c.value === null ? "" : String(c.value)}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+          </Stack>
         </label>
         <Checkbox checked={props.filters.own} onChange={(e) => change({ own: e.target.checked })}>
           {t("chip.own")}
@@ -184,13 +149,12 @@ export function FiltersLayer(props: {
         {props.quick && (
           <Checkbox
             checked={props.filters.uncaught}
-            disabled={props.quick.caught === null}
             onChange={(e) => change({ uncaught: e.target.checked })}
           >
             {t("quick.uncaught")}
           </Checkbox>
         )}
-      </div>
+      </Stack>
     </LayerSheet>
   );
 }

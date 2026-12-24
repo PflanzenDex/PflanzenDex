@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { Pool } from "pg";
-import { COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
+import { CAUGHT_SPECIES, COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
 import { ALL_FEATURES, appError, imageReader } from "@pflanzendex/core";
 import {
   OPERATOR_PATHS,
@@ -52,13 +52,13 @@ import { bindHealth } from "./health";
 import { LIGHT_PATHS, lightRoutes } from "./light";
 import { POKEDEX_PATHS, pokedexRoutes } from "./pokedex";
 import { achievementsRoutes } from "./achievements";
-import { discoverRoutes } from "./discover";
 import { monitoringRoutes } from "./monitoring";
 import { deletionRoutes, exportRoutes, operatorDeletionRoutes } from "./privacy";
 import { aiAccessRoutes } from "./ai";
 import type { AppOptions } from "./app-options";
 import {
   bindCareOne,
+  bindDiscover,
   bindEquipment,
   bindToday,
   bindWishlist,
@@ -129,7 +129,7 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
     ),
   );
   for (const path of SPECIES_PATHS) app.use(`${path}/*`, auth);
-  app.route("/", speciesRoutes(pool));
+  app.route("/", speciesRoutes(pool, CAUGHT_SPECIES));
   for (const path of REVIEW_PATHS) app.use(`${path}/*`, auth);
   app.route("/", reviewRoutes(pool, COLLECTION_REPOINTERS));
   for (const path of GAP_PATHS) app.use(path, auth);
@@ -140,7 +140,7 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
   app.route("/", specimenRoutes(pool, { clock: opt.clock, ...careSources(pool, opt) }));
   for (const path of POKEDEX_PATHS) app.use(`${path}/*`, auth);
   app.route("/", pokedexRoutes(pool));
-  app.route("/", discoverRoutes(pool, auth, opt.zoneStock));
+  bindDiscover(app, pool, auth, opt);
   app.route("/", achievementsRoutes(pool, auth, opt.clock));
   app.route("/", unlockRoutes(pool, auth, features, opt));
   app.route("/", monitoringRoutes(pool, auth, opt.clock));

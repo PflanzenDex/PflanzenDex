@@ -14,10 +14,12 @@ const noop = () => undefined;
 
 const need = (over: Partial<Need> & Pick<Need, "id">): Need => ({
   kind: "supply_low",
+  title: `${over.id} nachkaufen`,
+  cause: "wird knapp",
   reason: `${over.id} wird knapp.`,
   source: "Vorrat unter Geräte",
   nextAction: "Kaufe Nachschub und stelle den Vorrat danach wieder auf „Vorhanden“.",
-  target: null,
+  target: { kind: "device", id: over.id },
   ...over,
 });
 
@@ -26,8 +28,8 @@ describe("US-EQU-07 what is missing", () => {
     render(
       <NeedsView needs={[need({ id: "a" }), need({ id: "b" }), need({ id: "c" })]} fill={noop} />,
     );
-    const list = screen.getByRole("list", { name: "Fehlt / Nachkaufen" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    expect(within(list).getAllByRole("row")).toHaveLength(3);
     expect(list.hasAttribute("data-page-fit")).toBe(false);
     expect(list.hasAttribute("data-scroll-region")).toBe(false);
     expect(screen.queryByRole("button", { name: /^(Weiter|Zurück)$/ })).toBeNull();
@@ -61,43 +63,53 @@ describe("US-EQU-07 what is missing", () => {
   });
 });
 
-describe("US-QS-32 needs are rows titled by their next action, opening where it is done", () => {
-  it("US-QS-32 each need is one row: the core's next action as its title, the reason and the source as one meta line", () => {
+describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where it is done", () => {
+  it("US-QS-32 F-0153 each need is one row: the step as its title, the cause as the one meta line, no source", () => {
     render(
       <NeedsView
-        needs={[
-          need({
-            id: "supply:1",
-            reason: "„Erde“ wird knapp.",
-            nextAction: "Kaufe Nachschub und stelle den Vorrat danach wieder auf „Vorhanden“.",
-          }),
-        ]}
+        needs={[need({ id: "supply:1", title: "Aroid-Mix nachkaufen", cause: "wird knapp" })]}
         fill={noop}
       />,
     );
-    const row = screen.getByText(/Kaufe Nachschub/).closest("li");
-    expect(row?.textContent).toBe(
-      "Kaufe Nachschub und stelle den Vorrat danach wieder auf „Vorhanden“. „Erde“ wird knapp. Quelle: Vorrat unter Geräte",
-    );
+    const row = screen.getByText("Aroid-Mix nachkaufen").closest("li");
+    expect(row?.textContent).toBe("Aroid-Mix nachkaufen wird knapp");
+    expect(row?.textContent).not.toContain("Quelle");
+    expect(row?.textContent).not.toContain("Kaufe Nachschub");
   });
 
-  it("US-QS-32 a need whose step is done in the app with a device is one link to the device's record, with a chevron", () => {
+  it("US-QS-32 F-0153 the sheet shows no second heading beside its own title, and the list keeps its name for assistive technology", () => {
+    render(<NeedsView needs={[need({ id: "a" })]} fill={noop} />);
+    expect(screen.queryByRole("heading", { name: "Fehlt / Nachkaufen" })).toBeNull();
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getByRole("grid", { name: "Fehlt / Nachkaufen" })).toBeTruthy();
+  });
+
+  it("US-QS-32 F-0153 a consumable or a defective device is one link to the device's record, with a chevron", () => {
     render(
       <NeedsView
         needs={[
           need({
+            id: "supply:soil",
+            title: "Erde nachkaufen",
+            target: { kind: "device", id: "soil" },
+          }),
+          need({
             id: "replace:lamp-7",
             kind: "no_replacement",
-            nextAction: "Repariere das Gerät, erfasse ein Ersatzgerät oder wünsche dir eines.",
+            title: "Stecklingslampe 15 W ersetzen",
+            cause: "defekt",
             target: { kind: "device", id: "lamp-7" },
           }),
         ]}
         fill={noop}
       />,
     );
-    const link = screen.getByRole("link", { name: /Repariere das Gerät/ });
-    expect(link.getAttribute("href")).toBe("/collection/device/lamp-7");
-    expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    const lamp = screen.getByRole("link", { name: /Stecklingslampe 15 W ersetzen/ });
+    expect(lamp.getAttribute("href")).toBe("/collection/device/lamp-7");
+    expect(lamp.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    const soil = screen.getByRole("link", { name: /Erde nachkaufen/ });
+    expect(soil.getAttribute("href")).toBe("/collection/device/soil");
+    expect(soil.querySelector("svg.lucide-chevron-right")).not.toBeNull();
   });
 
   it("US-QS-32 · SG-NAV-05 the link to the device replaces the needs layer: Back from the device lands on the equipment, not on the layer", async () => {
@@ -116,7 +128,8 @@ describe("US-QS-32 needs are rows titled by their next action, opening where it 
             need({
               id: "replace:lamp-7",
               kind: "no_replacement",
-              nextAction: "Repariere das Gerät, erfasse ein Ersatzgerät oder wünsche dir eines.",
+              title: "Stecklingslampe 15 W ersetzen",
+              cause: "defekt",
               target: { kind: "device", id: "lamp-7" },
             }),
           ]}
@@ -126,13 +139,13 @@ describe("US-QS-32 needs are rows titled by their next action, opening where it 
         <Where />
       </MemoryRouter>,
     );
-    await user.click(screen.getByRole("link", { name: /Repariere das Gerät/ }));
+    await user.click(screen.getByRole("link", { name: /Stecklingslampe 15 W ersetzen/ }));
     expect(screen.getByTestId("where").textContent).toBe("/collection/device/lamp-7");
     await user.click(screen.getByRole("button", { name: "Zurück" }));
     expect(screen.getByTestId("where").textContent).toBe("/collection");
   });
 
-  it("US-QS-32 a need for a lamp in a light zone opens the form with that zone filled in, and the row is its opener", async () => {
+  it("US-QS-32 F-0153 a zone without a lamp is one row whose whole target opens the form Neues Gerät with Lampe and the zone filled in", async () => {
     const fill = vi.fn();
     render(
       <NeedsView
@@ -140,17 +153,20 @@ describe("US-QS-32 needs are rows titled by their next action, opening where it 
           need({
             id: "zone:zone-3",
             kind: "zone_without_lamp",
-            reason: "Die Lichtzone Zone 3 hat 14 Pflanzen, aber keine aktive Lampe.",
-            source: "Pflanzen je Lichtzone",
-            nextAction: "Ordne dieser Zone eine aktive Lampe zu oder erfasse eine neue Lampe.",
+            title: "Lampe für Zone 3 erfassen",
+            cause: "14 Pflanzen und 6 Wünsche ohne aktive Lampe",
             target: { kind: "zone", zoneId: "zone-3" },
           }),
         ]}
         fill={fill}
       />,
     );
-    const row = screen.getByRole("button", { name: /Ordne dieser Zone eine aktive Lampe zu/ });
+    const row = screen.getByRole("button", { name: /Lampe für Zone 3 erfassen/ });
     expect(row.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(row.textContent).toBe(
+      "Lampe für Zone 3 erfassen 14 Pflanzen und 6 Wünsche ohne aktive Lampe",
+    );
+    expect(row.querySelector("svg.lucide-chevron-right")).not.toBeNull();
     await userEvent.click(row);
     expect(fill).toHaveBeenCalledWith(
       { type: "Lamp", name: "", productId: null, priceEur: null, lightZoneId: "zone-3" },
@@ -158,33 +174,47 @@ describe("US-QS-32 needs are rows titled by their next action, opening where it 
     );
   });
 
-  it("US-QS-32 a need whose step happens outside the app is plain text: no link, no button, no chevron, and no record opens for buying", () => {
-    render(<NeedsView needs={[need({ id: "supply:soil" })]} fill={noop} />);
-    const row = screen.getByText(/Kaufe Nachschub/).closest("li") as HTMLElement;
-    expect(within(row).queryByRole("link")).toBeNull();
-    expect(within(row).queryByRole("button")).toBeNull();
-    expect(row.querySelector("svg")).toBeNull();
+  it("US-QS-32 F-0153 every row of the list is a target: a link or a button, each with a chevron", () => {
+    render(
+      <NeedsView
+        needs={[
+          need({ id: "supply:soil" }),
+          need({ id: "zone:z3", target: { kind: "zone", zoneId: "z3" } }),
+        ]}
+        fill={noop}
+      />,
+    );
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    for (const row of within(list).getAllByRole("row")) {
+      expect(
+        within(row).queryAllByRole("link").length + within(row).queryAllByRole("button").length,
+      ).toBe(1);
+      expect(row.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    }
   });
 
   it("US-QS-32 the needs form one flat group of rows, not a box per need", () => {
     render(<NeedsView needs={[need({ id: "a" }), need({ id: "b" })]} fill={noop} />);
-    const list = screen.getByRole("list", { name: "Fehlt / Nachkaufen" });
-    const rows = within(list).getAllByRole("listitem");
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
+    const rows = within(list).getAllByRole("row");
     expect(rows).toHaveLength(2);
     expect(list.className).toContain("[&>li:first-child]:rounded-t-card");
     for (const row of rows) expect(row.className).not.toContain("rounded-lg");
   });
 
-  it("US-QS-32 · issue 2535 the list of the needs is as high as its rows (no size containment), and the section never shrinks below its content, so the rows never lie under the recommendations at 200 % text (issues 2272, 2535)", () => {
+  it("US-QS-32 · issue 2535 · F-0144 the list of the needs is as high as its rows (no size containment), and the section never shrinks below its content, so the rows never lie under the recommendations at 200 % text (issues 2272, 2535)", () => {
     render(<NeedsView needs={[need({ id: "a" }), need({ id: "b" })]} fill={noop} />);
-    const list = screen.getByRole("list", { name: "Fehlt / Nachkaufen" });
+    const list = screen.getByRole("grid", { name: "Fehlt / Nachkaufen" });
     // Size containment would make the list 0 px high in the layer: its rows would run over what stands below the list.
     expect(list.className).not.toContain("contain:size");
     // A row never shrinks below its content, so a squeezed list cannot collapse it to its borders (issue 2272). The list
     // gives each of its rows that rule (issue 2315), so the list needs no rule of its own.
-    for (const row of within(list).getAllByRole("listitem"))
+    for (const row of within(list).getAllByRole("row"))
       expect(row.classList.contains("shrink-0")).toBe(true);
     const section = list.closest("section") as HTMLElement;
-    expect(section.className.split(" ")).not.toContain("min-h-0");
+    const classes = section.className.split(" ");
+    // No part of the sheet shrinks or grows to fill it: the layer scrolls as a whole (F-0144).
+    for (const rule of ["min-h-0", "flex-1", "overflow-auto", "overflow-y-auto"])
+      expect(classes).not.toContain(rule);
   });
 });

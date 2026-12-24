@@ -1,3 +1,6 @@
 {
-  "line": "Geräte: Die Ansicht „Sensoren“ zeigt ihren Titel jetzt nur noch einmal."
+  "title": "Sensoren ohne doppelten Titel",
+  "line": "Geräte: Die Ansicht „Sensoren“ zeigt ihren Titel jetzt nur noch einmal.",
+  "area": "Sammlung",
+  "kind": "fix"
 }

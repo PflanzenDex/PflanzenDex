@@ -8,6 +8,7 @@ import { EquipmentPage } from "../../equipment-page/equipment-page";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { setProfileTimeZone } from "../../../shared/data";
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.
 Element.prototype.setPointerCapture ??= () => undefined;
@@ -37,6 +38,7 @@ const wish = (extra: Record<string, unknown> = {}) => ({
   productId: "GL-1",
   priceEur: 49.9,
   status: "wishlist",
+  boughtAt: null,
   ...extra,
 });
 
@@ -48,7 +50,7 @@ function fakeServer(
   const bought = () =>
     response(200, {
       changed: true,
-      wish: wish({ status: "bought" }),
+      wish: wish({ status: "bought", boughtAt: "2026-12-21" }),
       prefill: { type: "Lamp", name: "Growlight X", productId: "GL-1", priceEur: 49.9 },
       hint: { text: "ok", nextAction: "next" },
     });
@@ -76,15 +78,23 @@ function fakeServer(
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
+  setProfileTimeZone(null);
 });
+
+/** The clock of the page is `instant`; only `Date` is faked, so the timers of the test keep running. */
+const clockAt = (instant: string) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(instant));
+};
 
 describe("US-EQU-08 equipment wishes in the equipment page", () => {
   it("US-EQU-08 shows open wishes with unknown price as unknown and counts them apart from plants", async () => {
     fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
     view();
     expect(await screen.findByText(/1 offener Geräte-Wunsch, getrennt/)).toBeTruthy();
-    const list = screen.getByRole("list", { name: "Offene Geräte-Wünsche" });
+    const list = screen.getByRole("grid", { name: "Offene Geräte-Wünsche" });
     expect(plain(list.textContent)).toContain("Produkt-ID unbekannt");
     expect(plain(list.textContent)).toContain("Preis unbekannt");
   });
@@ -93,8 +103,8 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     setViewportWidth(360);
     fakeServer({ open: [wish({ priceEur: null, productId: null })], bought: [], discarded: [] });
     view();
-    const list = await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
-    expectWholeParts(within(list).getByRole("listitem"), [
+    const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    expectWholeParts(within(list).getByRole("row"), [
       "Lampe ·",
       "Produkt-ID unbekannt ·",
       "Preis unbekannt",
@@ -200,7 +210,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
       discarded: [],
     });
     view();
-    const list = await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
+    const list = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
     expect(
       within(list)
         .getAllByRole("button")
@@ -253,7 +263,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     });
     view();
     const user = userEvent.setup();
-    const open = await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
+    const open = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
     // US-QS-15: the list is the scroll content of the layer, it does not page by a free height.
     expect(open.hasAttribute("data-page-fit")).toBe(false);
     const segment = screen.getByRole("group", { name: "Geräte-Wünsche nach Stand" });
@@ -263,7 +273,7 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
     await user.click(within(segment).getByRole("button", { name: /Gekauft \(1\)/ }));
-    const bought = screen.getByRole("list", { name: "Gekaufte Geräte-Wünsche" });
+    const bought = screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" });
     expect(within(bought).getByText("Heizmatte")).toBeTruthy();
     // A bought wish offers no buy or discard again.
     expect(within(bought).queryByRole("button")).toBeNull();
@@ -271,12 +281,135 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     expect(screen.getByText("Noch kein Geräte-Wunsch verworfen.")).toBeTruthy();
   });
 
+  it("US-QS-15 · US-EQU-08 · SG-CTRL-01 (issue 3074) where the counts do not fit the row the segments drop them and keep the names", async () => {
+    // Columns of 90 px: "Verworfen (0)" needs 104 px at 8 px a character, "Verworfen" 72 px.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => 270);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const text = this.querySelector("[data-label]")?.getAttribute("data-label") ?? "";
+      return { width: text.length * 8, height: 0, top: 0, left: 0, right: 0, bottom: 0 } as DOMRect;
+    });
+    fakeServer({ open: [wish()], bought: [], discarded: [] });
+    view();
+    const segment = await screen.findByRole("group", { name: "Geräte-Wünsche nach Stand" });
+    expect(segment.hasAttribute("data-stacked")).toBe(false);
+    for (const [shown, name] of [
+      ["Offen", "Offen (1)"],
+      ["Gekauft", "Gekauft (0)"],
+      ["Verworfen", "Verworfen (0)"],
+    ] as const) {
+      const button = within(segment).getByRole("button", { name });
+      expect(button.querySelector("[aria-hidden]")?.textContent).toBe(shown);
+    }
+    vi.restoreAllMocks();
+  });
+
   it("US-EQU-08 · issue 1154 the layer does not repeat its title as a visible heading", async () => {
     fakeServer({ open: [wish()], bought: [], discarded: [] });
     view();
-    await screen.findByRole("list", { name: "Offene Geräte-Wünsche" });
+    await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
     // The layer's own title is the visible one; the section heading is for screen readers only.
     const heading = document.getElementById("equipment-wishes-title") as HTMLElement;
     expect(heading.className).toContain("sr-only");
+  });
+
+  it("US-EQU-08 the buy write sends the local date of the keeper as `on`, not the UTC date", async () => {
+    setProfileTimeZone("Pacific/Auckland");
+    clockAt("2026-12-20T23:30:00Z");
+    const fetchFn = fakeServer({
+      open: [wish({ equipmentType: "Timer", name: "Zeitschaltuhr", productId: null })],
+      bought: [],
+      discarded: [],
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Gekauft: Zeitschaltuhr" }));
+    const form = await screen.findByRole("region", { name: "Gerät erfassen" });
+    await waitFor(() =>
+      expect((within(form).getByLabelText("Name") as HTMLInputElement).value).toBe("Zeitschaltuhr"),
+    );
+    await user.click(screen.getByRole("button", { name: "Gerät sichern" }));
+    await screen.findByText(
+      "Gerät „Zeitschaltuhr“ gesichert, der Wunsch ist als gekauft vermerkt.",
+    );
+    const buy = fetchFn.mock.calls.find(([url]) =>
+      String(url).endsWith("/equipment/wishes/w1/buy"),
+    );
+    expect(JSON.parse(String(buy?.[1]?.body))).toEqual({ on: "2026-12-21" });
+  });
+
+  it("US-EQU-08 a bought wish shows 'gekauft <Datum>' in its meta line, relative within 7 days (SG-FMT-01)", async () => {
+    clockAt("2026-12-20T10:00:00Z");
+    fakeServer({
+      open: [],
+      bought: [
+        wish({ id: "w2", name: "Heizmatte", status: "bought", boughtAt: "2026-12-20" }),
+        wish({ id: "w3", name: "Ventilator", status: "bought", boughtAt: "2026-12-17" }),
+        wish({ id: "w4", name: "Thermometer", status: "bought", boughtAt: "2026-10-03" }),
+      ],
+      discarded: [],
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Gekauft \(3\)/ }));
+    const rows = within(screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" })).getAllByRole(
+      "row",
+    );
+    const text = (name: string) =>
+      plain(rows.find((r) => r.textContent?.includes(name))?.textContent ?? "");
+    expect(text("Heizmatte")).toContain("Preis 49,90 € · gekauft heute");
+    expect(text("Ventilator")).toContain("Preis 49,90 € · gekauft vor 3 Tagen");
+    expect(text("Thermometer")).toContain("Preis 49,90 € · gekauft am 03.10.2026");
+  });
+
+  it("US-EQU-08 a bought wish without a stored date shows no date and no placeholder (P-08)", async () => {
+    fakeServer({
+      open: [],
+      bought: [wish({ id: "w2", name: "Heizmatte", status: "bought", boughtAt: null })],
+      discarded: [],
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Gekauft \(1\)/ }));
+    const row = within(screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" })).getByRole(
+      "row",
+    );
+    expect(plain(row.textContent)).toBe("HeizmatteLampe · Produkt-ID GL-1 · Preis 49,90 €");
+  });
+
+  it("US-EQU-08 open and discarded rows show no purchase date", async () => {
+    fakeServer({
+      open: [wish()],
+      bought: [],
+      discarded: [wish({ id: "w2", name: "Heizmatte", status: "discarded" })],
+    });
+    view();
+    const user = userEvent.setup();
+    const open = await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    expect(plain(open.textContent)).not.toContain("gekauft");
+    await user.click(await screen.findByRole("button", { name: /Verworfen \(1\)/ }));
+    const discarded = screen.getByRole("grid", { name: "Verworfene Geräte-Wünsche" });
+    expect(plain(discarded.textContent)).not.toContain("gekauft");
+  });
+
+  it("US-QS-15 SG-TYPE-05 at 360 px the date of a bought wish is one part of the meta line", async () => {
+    setViewportWidth(360);
+    clockAt("2026-12-20T10:00:00Z");
+    fakeServer({
+      open: [],
+      bought: [wish({ id: "w2", name: "Heizmatte", status: "bought", boughtAt: "2026-10-03" })],
+      discarded: [],
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Gekauft \(1\)/ }));
+    const list = screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" });
+    expectWholeParts(within(list).getByRole("row"), [
+      "Lampe ·",
+      "Produkt-ID GL-1 ·",
+      "Preis 49,90 € ·",
+      "gekauft am 03.10.2026",
+    ]);
   });
 });

@@ -1,3 +1,6 @@
 {
-  "line": "Profil, Gerät, Wunsch und Notiz fragen jetzt nach, bevor eine noch nicht gesicherte Eingabe beim Schließen oder mit Zurück verworfen wird."
+  "title": "Vier Formulare fragen vorher nach",
+  "line": "Profil, Gerät, Wunsch und Notiz fragen jetzt nach, bevor eine noch nicht gesicherte Eingabe beim Schließen oder mit Zurück verworfen wird.",
+  "area": "Überall",
+  "kind": "fix"
 }

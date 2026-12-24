@@ -1,5 +1,6 @@
-// Applies the versioned catalog seeds in version order (US-BES-12, FR-BES-28, DM-BES-11): each seed once, in one
-// transaction under an advisory lock, with its history row. A refused check or a changed applied seed writes nothing.
+// Applies the versioned catalog seeds (US-BES-12, FR-BES-28, FR-BES-30, DM-BES-11): the V seeds in version order, then the
+// care seeds (C) in version order. Each file runs once, in one transaction under an advisory lock, with its history row.
+// A refused check or a changed applied file writes nothing.
 import type { Pool, PoolClient } from "pg";
 import {
   beginPlain,
@@ -7,6 +8,9 @@ import {
   inTransaction,
   LONG_LIMITS,
 } from "../../kernel/index.ts";
+import { applyCareRows, type CareReport } from "./care/care-apply.ts";
+import type { CareSeedFile } from "./care/care-types.ts";
+import { appliedHistory, historyIssues } from "./seed-history.ts";
 import { applyRows, type RowsReport } from "./seed-apply.ts";
 import { checkSeedFolder } from "./seed-check.ts";
 import { readSeedFolder, type SeedText } from "./seed-folder.ts";
@@ -15,11 +19,22 @@ import type { SeedFile, SeedIssue } from "./seed-types.ts";
 
 const LOCK_KEY = "catalog-seeds";
 
-/** What the runner did with one seed: applied now, or applied before and left as it is. */
+/** What the runner did with one file: applied now, or applied before and left as it is. */
 export interface SeedReport extends RowsReport {
   readonly name: string;
   readonly state: "applied" | "unchanged";
+  /** Care seeds: the values the file set on existing entries (0 for a V seed). */
+  readonly set: number;
+  /** Care seeds: `<Latin name>: <field>` for each value the entry had already (FR-BES-19; no provenance row). */
+  readonly kept: readonly string[];
+  /** Care seeds: the Latin names that match two entries; nothing is written for them. */
+  readonly ambiguous: readonly string[];
+  /** Care seeds: the Latin names whose entry an earlier row of the same file names; nothing is written for them. */
+  readonly duplicate: readonly string[];
 }
+
+/** The writes of one file, as the report shows them. */
+type Writes = Omit<SeedReport, "name" | "state">;
 
 /** A seed folder that the runner refuses: every finding, nothing written. */
 export class CatalogSeedError extends Error {
@@ -31,51 +46,6 @@ export class CatalogSeedError extends Error {
     );
     this.name = "CatalogSeedError";
   }
-}
-
-/** The applied seeds of the history: name and checksum (DM-BES-11). */
-async function appliedHistory(pool: Pool): Promise<Map<string, string>> {
-  const r = await pool.query<{ name: string; checksum: string }>(
-    "select name, checksum from catalog_seed_history",
-  );
-  return new Map(r.rows.map((row) => [row.name, row.checksum]));
-}
-
-/** Refuses a history that the folder contradicts: a changed or missing applied seed, a new seed below an applied one. */
-function historyIssues(
-  seeds: readonly SeedFile[],
-  applied: ReadonlyMap<string, string>,
-): SeedIssue[] {
-  const issues: SeedIssue[] = [];
-  const byName = new Map(seeds.map((s) => [s.name, s]));
-  for (const [name, checksum] of applied) {
-    const seed = byName.get(name);
-    if (!seed)
-      issues.push({
-        file: name,
-        row: null,
-        rule: "history",
-        message: "an applied seed is missing from the folder",
-      });
-    else if (seed.checksum !== checksum)
-      issues.push({
-        file: name,
-        row: null,
-        rule: "history",
-        message: "an applied seed changed (checksum differs)",
-      });
-  }
-  const latest = Math.max(0, ...seeds.filter((s) => applied.has(s.name)).map((s) => s.version));
-  for (const seed of seeds) {
-    if (!applied.has(seed.name) && seed.version < latest)
-      issues.push({
-        file: seed.name,
-        row: null,
-        rule: "order",
-        message: "a seed below an applied seed is new: use a new version",
-      });
-  }
-  return issues;
 }
 
 /** Writes one provenance row with owner rights (DM-BES-06): origin `source`, its link, license and day. */
@@ -95,11 +65,53 @@ async function saveProvenance(client: PoolClient, p: PendingProvenance): Promise
   );
 }
 
-/** One seed in one transaction: the lock, the history check again, the rows as the operator, then owner rights. */
-async function applyOne(pool: Pool, seed: SeedFile, operator: string): Promise<SeedReport> {
-  const empty: RowsReport = { created: 0, skipped: [], folded: [], heldTradeNames: [] };
+/** The writes of one V seed: the rows as the operator under the row rules, then provenance with owner rights. */
+async function writeV(client: PoolClient, seed: SeedFile, operator: string): Promise<Writes> {
+  // A load writes many rows in one transaction: the long-operation limits (NFR-12).
+  await enterApplicationRole(client, LONG_LIMITS, [["app.account_id", operator]]);
+  const { report, provenance } = await applyRows(client, operator, seed.name, seed.rows);
+  // Back to the owner of the transaction: provenance and history have no policy for the application role.
+  await client.query("reset role");
+  for (const p of provenance) await saveProvenance(client, p);
+  return { ...report, set: 0, kept: [], ambiguous: [], duplicate: [] };
+}
+
+/** The writes of one care seed: the fill of the unknown values, with the catalog fill policy (as the fill job does). */
+async function writeC(client: PoolClient, seed: CareSeedFile): Promise<Writes> {
+  await client.query("select set_config('app.catalog_fill', 'on', true)");
+  const report: CareReport = await applyCareRows(client, seed.rows);
+  return {
+    created: 0,
+    skipped: report.skipped,
+    folded: [],
+    heldTradeNames: [],
+    set: report.set,
+    kept: report.kept,
+    ambiguous: report.ambiguous,
+    duplicate: report.duplicate,
+  };
+}
+
+/**
+ * One file in one transaction: the lock, the history check again, the writes of the file, then the history row. A
+ * second runner waits for the lock, then finds the file in the history and changes nothing.
+ */
+async function applyOnce(
+  pool: Pool,
+  seed: { name: string; checksum: string },
+  write: (client: PoolClient) => Promise<Writes>,
+): Promise<SeedReport> {
+  const empty: Writes = {
+    created: 0,
+    skipped: [],
+    folded: [],
+    heldTradeNames: [],
+    set: 0,
+    kept: [],
+    ambiguous: [],
+    duplicate: [],
+  };
   return inTransaction(pool, beginPlain, async (client) => {
-    // One runner at a time: a second start waits, then finds the seed in the history and changes nothing.
     await client.query("select pg_advisory_xact_lock(hashtext($1))", [LOCK_KEY]);
     const done = await client.query<{ checksum: string }>(
       "select checksum from catalog_seed_history where name = $1",
@@ -113,23 +125,18 @@ async function applyOne(pool: Pool, seed: SeedFile, operator: string): Promise<S
         ]);
       return { ...empty, name: seed.name, state: "unchanged" };
     }
-    // A load writes many rows in one transaction: the long-operation limits (NFR-12).
-    await enterApplicationRole(client, LONG_LIMITS, [["app.account_id", operator]]);
-    const { report, provenance } = await applyRows(client, operator, seed.name, seed.rows);
-    // Back to the owner of the transaction: provenance and history have no policy for the application role.
-    await client.query("reset role");
-    for (const p of provenance) await saveProvenance(client, p);
+    const writes = await write(client);
     await client.query("insert into catalog_seed_history (name, checksum) values ($1, $2)", [
       seed.name,
       seed.checksum,
     ]);
-    return { ...report, name: seed.name, state: "applied" };
+    return { ...writes, name: seed.name, state: "applied" };
   });
 }
 
 /**
  * Applies the seed files given (name and content) for the operator account. The whole folder is checked first; any
- * finding, a changed applied seed or a new seed below an applied one refuses the run before the first write.
+ * finding, a changed applied file or a new file below an applied one of its series refuses the run before the first write.
  */
 export async function applySeeds(
   pool: Pool,
@@ -139,10 +146,15 @@ export async function applySeeds(
 ): Promise<SeedReport[]> {
   const checked = checkSeedFolder(files, today);
   if (checked.issues.length > 0) throw new CatalogSeedError(checked.issues);
-  const issues = historyIssues(checked.seeds, await appliedHistory(pool));
+  const issues = historyIssues([...checked.seeds, ...checked.care], await appliedHistory(pool));
   if (issues.length > 0) throw new CatalogSeedError(issues);
   const reports: SeedReport[] = [];
-  for (const seed of checked.seeds) reports.push(await applyOne(pool, seed, operator));
+  for (const seed of checked.seeds) {
+    reports.push(await applyOnce(pool, seed, (client) => writeV(client, seed, operator)));
+  }
+  for (const seed of checked.care) {
+    reports.push(await applyOnce(pool, seed, (client) => writeC(client, seed)));
+  }
   return reports;
 }
 

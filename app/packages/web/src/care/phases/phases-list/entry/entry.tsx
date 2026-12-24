@@ -4,6 +4,8 @@ import {
   type PhaseStatus,
   type PhasesRow,
 } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
@@ -31,7 +33,7 @@ function HintChip({ hints }: { hints: readonly string[] }) {
   return (
     <p
       title={hints.join(" ")}
-      className="mt-1 w-fit rounded-full border border-transparent bg-secondary px-2 py-0.5 text-xs font-semibold text-foreground"
+      className="w-fit rounded-full border border-transparent bg-secondary px-2 py-0.5 text-xs font-semibold text-foreground"
     >
       {hints[0]}
       {hints.length > 1 && (
@@ -118,7 +120,7 @@ function CompactEntry(props: {
   ) : undefined;
   const hints = <HintChip hints={rowHints(z, status, canSwitch)} />;
   return (
-    <div className="flex flex-col gap-1">
+    <Stack dense>
       <ObjectRow
         rootRef={ref}
         src={src}
@@ -130,14 +132,14 @@ function CompactEntry(props: {
       />
       {locate ? (
         // The chip and the action share one line; the line wraps at large text, so the row keeps its full width (issue 2150).
-        <div className="flex flex-wrap items-center gap-2">
+        <ControlRow>
           {hints}
           <LocateAction row={z} opens={props.opens} />
-        </div>
+        </ControlRow>
       ) : (
         hints
       )}
-    </div>
+    </Stack>
   );
 }
 

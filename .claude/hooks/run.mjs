@@ -540,6 +540,13 @@ function bashGateVerdict(command, where = {}) {
       gatePaths,
       readScript,
       linkedWorktrees: where.linked ?? [],
+      // The branch is read only for a command that names a merge (issue 3095).
+      mainOnDev:
+        where.main &&
+        /\bmerge\b/.test(command) &&
+        confirmationSpot(where.main)?.branch === "refs/heads/dev"
+          ? where.main
+          : null,
     });
   } catch {
     return {

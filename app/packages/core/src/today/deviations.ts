@@ -46,17 +46,21 @@ export async function etiolatedItems(
   });
 }
 
-/** One item per zone 2 to 4 below the buffer of open candidates, with the action of the wishlist (US-WUN-02). */
+/**
+ * One item per zone 2 to 4 below the buffer of open candidates, with the action of the wishlist (US-WUN-02). The warning
+ * is derived like the one of the wishlist, with the zones that have an undecided catalog species (US-ENT-07).
+ */
 export async function bufferItems(
   deps: DeviationDependencies,
   userId: string,
 ): Promise<TodayItem[]> {
-  const [open, zones, buffer] = await Promise.all([
+  const [open, zones, buffer, discoverable] = await Promise.all([
     deps.wishes.open(userId),
     deps.stock.stock(userId),
     deps.stock.buffer?.(userId),
+    deps.stock.discoverable?.(userId) ?? ([] as readonly number[]),
   ]);
-  const r = replenishment(open, zones, buffer);
+  const r = replenishment(open, zones, buffer, discoverable);
   if (r.nextAction === null) return [];
   const nextAction = r.nextAction;
   return r.zones.map((z) => ({
@@ -67,5 +71,6 @@ export async function bufferItems(
     text: z.text,
     nextAction,
     target: "wishlist",
+    ...(discoverable.includes(z.zoneNumber) ? { discoverZone: z.zoneNumber } : {}),
   }));
 }

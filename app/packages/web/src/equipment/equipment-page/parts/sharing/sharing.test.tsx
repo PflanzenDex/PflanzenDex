@@ -56,3 +56,17 @@ describe("US-EQU-12 sharing control", () => {
     expect(onShare).toHaveBeenCalledWith(item, "private", null);
   });
 });
+
+describe("US-QS-15 SG-SHAPE-07 the sharing form (issue 3073, W-08 to W-10)", () => {
+  it("US-QS-15 the fields are 12 px apart; the form takes no margin and the button follows the help's disclosure row", () => {
+    render(<Sharing item={item} actions={{ busy: false, shared: new Map(), onShare: vi.fn() }} />);
+    const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
+    const form = screen.getByRole("form", { name: "Freigabe für Lampe Alpha" });
+    expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
+    const column = form.firstElementChild;
+    expect(classesOf(column)).toContain("gap-3");
+    const save = screen.getByRole("button", { name: "Freigabe sichern" });
+    expect(save.parentElement).toBe(column);
+    expect(classesOf(save.previousElementSibling).filter((c) => /m[tby]-/.test(c))).toEqual([]);
+  });
+});

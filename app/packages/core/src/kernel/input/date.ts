@@ -30,6 +30,18 @@ export function localToday(now: Date, timeZone: string): string {
   return `${share["year"]}-${share["month"]}-${share["day"]}`;
 }
 
+/** The wall clock time `HH:MM` of the user's time zone at the moment `now` (quiet hours, NFR-08). */
+export function localClock(now: Date, timeZone: string): string {
+  const format = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const share = Object.fromEntries(format.formatToParts(now).map((t) => [t.type, t.value]));
+  return `${share["hour"]}:${share["minute"]}`;
+}
+
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** A calendar date `YYYY-MM-DD` that exists in the calendar (no 31st of February, leap years respected). */

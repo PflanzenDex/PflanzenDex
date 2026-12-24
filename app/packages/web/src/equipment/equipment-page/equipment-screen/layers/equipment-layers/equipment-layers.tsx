@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useExitValue } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import type { EquipmentData } from "../../../../equipment-api";
 import { NeedsView } from "../../../../overviews/needs-view/needs-view";
 import { RecommendationsView } from "../../../../overviews/needs-view/recommendations-view/recommendations-view";
 import { NEW_WISH_LAYER, WishesView } from "../../../../overviews/wishes-view/wishes-view";
 import { WishForm } from "../../../../overviews/wishes-view/wish-form/wish-form";
 import type { useWishActions } from "../../../../overviews/wishes-view/use-wish-actions";
+import { UNPRICED_FILTER } from "../../../../overviews/costs-view/costs-view";
 import { NewForm } from "../new-form/new-form";
 import type { useRecord } from "../../use-record/use-record";
 import {
@@ -13,6 +16,7 @@ import {
   Items,
   LampsPart,
   SensorsPart,
+  UnpricedPart,
   type Delete,
   type Fill,
   type Lamps,
@@ -28,6 +32,8 @@ import {
 } from "../../tiles/equipment-tiles/equipment-tiles";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../../equipment.de.json";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -64,13 +70,37 @@ function WishLayers(props: {
     <>
       <LayerSheet id={WISHES_LAYER} title={t("layers.wishes")}>
         {/* As high as its content, so the layer scrolls and the wishes below the first are reachable (issue 1940). */}
-        <div className="flex flex-col gap-3">
+        <Stack>
           {props.outcome}
           <WishesView wishes={props.data.wishes} actions={props.actions} />
-        </div>
+        </Stack>
       </LayerSheet>
       <NewWishLayer actions={props.actions} />
     </>
+  );
+}
+
+/**
+ * The list of what I own, with the refusal of a deletion on the page of one of its records (P-10). Opened from the costs it
+ * shows the records without a price only, under their own title (`UNPRICED_FILTER`, US-EQU-09).
+ */
+function ItemsLayer(props: { data: EquipmentData; del: Delete; fill: Fill; outcome: ReactNode }) {
+  const [params] = useSearchParams();
+  const { open } = useLayer(ITEMS_LAYER);
+  // Kept while the layer leaves, so its title and rows do not change under the keeper's eyes (US-QS-15).
+  const filter = useExitValue(open ? (params.get("tab") ?? "") : null);
+  const unpriced = filter === UNPRICED_FILTER.tab;
+  return (
+    <LayerSheet id={ITEMS_LAYER} title={t(unpriced ? "layers.unpriced" : "layers.items")}>
+      <Stack>
+        {props.outcome}
+        {unpriced ? (
+          <UnpricedPart data={props.data} del={props.del} />
+        ) : (
+          <Items data={props.data} del={props.del} fill={props.fill} />
+        )}
+      </Stack>
+    </LayerSheet>
   );
 }
 
@@ -84,23 +114,23 @@ function PartLayers(props: { data: EquipmentData; lamps: Lamps; fill: Fill; outc
       </LayerSheet>
       <LayerSheet id={NEEDS_LAYER} title={t("layers.needs")}>
         {/* The needs and, below them, the recommendations, each as high as its content: the layer scrolls (issue 1940). */}
-        <div className="flex flex-col gap-4">
+        <PageSections>
           <NeedsView needs={data.needs} unknown={data.items.length === 0} fill={fill} />
           <RecommendationsView data={data} />
-        </div>
+        </PageSections>
       </LayerSheet>
-      <LayerSheet id={LAMPS_LAYER} title={t("layers.lamps")}>
-        {/* The two lists carry visible labels, 24 px apart (SG-HEAD-03, SG-SHAPE-07, issue 1939). */}
-        <div className="flex flex-col gap-6">
+      <LayerSheet id={LAMPS_LAYER} title={t("layers.lamps")} editsStored>
+        {/* One list: a section per zone with a visible label, 24 px apart (SG-HEAD-03, SG-SHAPE-07, issue 1939). The sheet edits stored values, so the title takes the focus on a touch screen (SG-SHEET-07). */}
+        <Stack>
           {props.outcome}
           <LampsPart data={data} lamps={lamps} fill={fill} />
-        </div>
+        </Stack>
       </LayerSheet>
       <LayerSheet id={SENSORS_LAYER} title={t("layers.sensors")}>
-        <div className="flex flex-col gap-3">
+        <Stack>
           {props.outcome}
           <SensorsPart data={data} lamps={lamps} fill={fill} />
-        </div>
+        </Stack>
       </LayerSheet>
     </>
   );
@@ -127,12 +157,7 @@ export function EquipmentLayers(props: {
   const { data, lamps, fill } = props;
   return (
     <>
-      <LayerSheet id={ITEMS_LAYER} title={t("layers.items")}>
-        <div className="flex flex-col gap-3">
-          {props.outcome}
-          <Items data={data} del={props.del} fill={fill} />
-        </div>
-      </LayerSheet>
+      <ItemsLayer data={data} del={props.del} fill={fill} outcome={props.outcome} />
       <PartLayers data={data} lamps={lamps} fill={fill} outcome={props.outcome} />
       <WishLayers data={data} actions={props.wishes.actions} outcome={props.outcome} />
       <LayerSheet id={NEW_LAYER} title={t("layers.new")}>

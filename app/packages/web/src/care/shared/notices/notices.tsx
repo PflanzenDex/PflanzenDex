@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { refusalText } from "@/shared/lib/error-text";
-import { Banner } from "@/shared/patterns/states/banner/banner";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Banner, type BannerAction } from "@/shared/patterns/states/banner/banner";
 import type { ApiError } from "../../../shared/data";
 
 /** What a successful action says happened (P-09). */
@@ -16,15 +17,35 @@ export function StatusNote(props: { children: React.ReactNode }) {
  * A refusal of an action: stays visible with the text of its code and takes the focus (P-10). The one error tone of the app
  * (SG-COLOR-04, SG-STATE-03): red border and error mark. A key conflict names what is saved (US-QS-03) and has its one
  * control, "Hinweis schließen", which frees the key of the action: the error of `useWriteAction` carries it (`error.dismiss`),
- * `onDismiss` takes another.
+ * `onDismiss` takes another. Where the saved result can take the keeper's change, `action` is "Änderung sichern"
+ * (`useKeepChange`) and `note` names what is not saved yet, in a line of its own (US-QS-03).
  */
-export function RefusalAlert({ error, onDismiss }: { error: ApiError; onDismiss?: () => void }) {
+export function RefusalAlert(props: {
+  error: ApiError;
+  onDismiss?: () => void;
+  action?: BannerAction | undefined;
+  note?: string | null | undefined;
+}) {
+  const { error, action, note } = props;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), [error]);
-  const dismiss = onDismiss ?? error.dismiss;
+  const dismiss = props.onDismiss ?? error.dismiss;
   return (
-    <Banner variant="error" tabIndex={-1} ref={ref} {...(dismiss ? { onDismiss: dismiss } : {})}>
-      {refusalText(error)}
+    <Banner
+      variant="error"
+      tabIndex={-1}
+      ref={ref}
+      {...(action ? { action } : {})}
+      {...(dismiss ? { onDismiss: dismiss } : {})}
+    >
+      {note ? (
+        <Stack dense>
+          <p>{refusalText(error)}</p>
+          <p>{note}</p>
+        </Stack>
+      ) : (
+        refusalText(error)
+      )}
     </Banner>
   );
 }
@@ -34,9 +55,6 @@ export const ATTENTION_CLASSES = "border border-warning-border bg-warning text-w
 
 /** Card of one list entry. */
 export const CARD_CLASSES = "min-w-0 rounded-lg border border-border p-3 [overflow-wrap:anywhere]";
-
-/** A list of cards on a phone: one column, no bullets. */
-export const LIST_CLASSES = "m-0 flex list-none flex-col gap-3 p-0";
 
 /** A warning line (deviation, missing location). */
 export const WARNING_CLASSES =

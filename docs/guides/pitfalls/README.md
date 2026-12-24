@@ -258,7 +258,7 @@ IDs are never renumbered.
 
 - **Symptom:** A web test that presses Back or a button right after a question or view appears times out only under load (CI, a busy machine). The step it waits for never comes; unloaded it passes in milliseconds.
 - **Cause:** The routers apply history changes in `startTransition` (`TransitionRouter`, `MemoryRouter`), while state such as an open question renders at normal priority. The question can be on screen while the history entry pushed with it is still pending. A step back taken then lands on the entry already committed, the location key does not change, and an effect keyed on it never runs again. A lazy part requested on a timer (the sheet asks for its code 1.5 s after it mounts) can also land in the middle of a test and stall it.
-- **Fix:** Wait in the test for the committed location the next step needs (a probe in the router, as `Address` records `route.guarded` in `collection-area.test.tsx`), and load the lazy parts of the path in `beforeAll` (#444). To find such a race, log every committed location with a timestamp in the test router and compare a hung run with a passing one; CPU load (24 busy loops, five parallel runs) reproduces it. A test that chains several waits of 4 to 5 s each cannot fit into the default test budget of 5 s: one runner stall of about 4 s fails it before any assertion does. Give its `describe` a budget above the measured stalls (`describe(name, fn, 15_000)`, with the reason in a comment) and keep the wait timeouts (issue 1839).
+- **Fix:** Wait in the test for the committed location the next step needs (a probe in the router, as `Address` records `route.guarded` in `collection-area.test.tsx`), and load the lazy parts of the path in `beforeAll` (#444). A test that ends while a component's lazy import is still loading fails its file at teardown (`EnvironmentTeardownError`, all tests green): load that module with a top-level `await import()` in the test file (issue 3099). To find such a race, log every committed location with a timestamp in the test router and compare a hung run with a passing one; CPU load (24 busy loops, five parallel runs) reproduces it. A test that chains several waits of 4 to 5 s each cannot fit into the default test budget of 5 s: one runner stall of about 4 s fails it before any assertion does. Give its `describe` a budget above the measured stalls (`describe(name, fn, 15_000)`, with the reason in a comment) and keep the wait timeouts (issue 1839). A `findBy` answers on the DOM mutation, before React's passive effects run, so a focus that an effect moves is not there yet: wait for `document.activeElement` itself (issue 3122). A probe written during render can show a location the page has not committed: wait for the DOM that location implies too, such as a dialog that closes (issue 3127).
 - **Can it become a gate?** No: whether a step depends on a pending transition is a property of the flow, not of a code pattern.
 - **Source:** Issue #2136, PR #2142; the product side of the race is filed as its own bug. The test budget: issue #1839, PR #2260.
 
@@ -378,7 +378,7 @@ IDs are never renumbered.
 
 - **Symptom:** The ticket lead reports to the orchestrator while its implementer still runs; the implementer's later commits go unreviewed, the PR stays a draft, or the work is lost when the session ends.
 - **Cause:** `ticket-lead.md` said to start the implementer "in the background". A background subagent's result arrives as a later notification, and the lead's turn ended (and handed back) before it came.
-- **Fix:** A ticket lead starts its implementer and every specialist with `run_in_background: false` and never hands back while a subagent of its own runs (`.claude/agents/ticket-lead.md`, step 1).
+- **Fix:** A ticket lead waits for the report of its implementer and of every specialist and never hands back while a subagent of its own runs (`.claude/agents/ticket-lead.md`, step 1).
 - **Can it become a gate?** No: whether a subagent still runs is not visible to a check after the hand-back; the agent definition carries the rule.
 - **Source:** Three incidents on 2026-11-20 (issues #2322, #2318), issue #2363.
 
@@ -397,3 +397,19 @@ IDs are never renumbered.
 - **Fix:** A row of a flex list that clips its content carries `shrink-0` (`ScrollEntries` sets it on every row and placeholder since PR #2367). When the room is shorter than one whole row, the frame scrolls or the layout gives the room back; never let the row shrink.
 - **Can it become a gate?** Partly: a measurement that every row of a list is at least its `scrollHeight` could join the one-screen gate; until R1 a new gate needs a finding that asks for it (E-30).
 - **Source:** Issues #2315 and #2316 (US-QS-32), PR #2367; earlier local fixes #2272 and #2293.
+
+## PF-049 A web module that acts on import is silently left out of the build
+
+- **Symptom:** A new module under `app/packages/web/src` that registers, patches or listens when it is imported works in the dev server and in vitest, but does nothing in the built app.
+- **Cause:** `app/packages/web/package.json` declares `"sideEffects": ["**/*.css"]` (issue #2470, ADR 0019), so the bundler drops a module whose exports nothing uses, also one imported bare (`import "./x"`). Vitest does not read the field.
+- **Fix:** Export a function and call it from an entry (`app/main.tsx`, `sw.ts`), as `restoreMotion()` is; do not rely on an import for an effect. A file that must act on import is added to `sideEffects`.
+- **Can it become a gate?** Yes: a check that refuses bare non-CSS imports and top-level calls outside the entries; until R1 a new gate needs a finding (E-30).
+- **Source:** Issue #2470, PR #3113.
+
+## PF-050 A write during the first read keeps the old answer on screen
+
+- **Symptom:** A value read from the server stays as it was before a write, when the write was answered while the first read of that value was still loading.
+- **Cause:** `invalidateQueries` of TanStack Query cancels a running fetch only when the query already has data; without data it hands out the running request, whose answer may be from before the write.
+- **Fix:** Cancel the query before the invalidation (`cancelQueries`, then invalidate), as `useWaterWrite` does; test it by holding the first read open across the write.
+- **Can it become a gate?** No: whether a read can overlap a write depends on the view.
+- **Source:** Issue #3124, PR #3126 (found in review).

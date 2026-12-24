@@ -19,7 +19,7 @@ try {
   if (seeds === null) console.log("Catalog seeds: off (CATALOG_SEED=off).");
   for (const s of seeds ?? []) {
     console.log(
-      `Catalog seed ${s.name}: ${s.state}, created ${s.created}, skipped ${s.skipped.length}, folded ${s.folded.length}, held trade names ${s.heldTradeNames.length}`,
+      `Catalog seed ${s.name}: ${s.state}, created ${s.created}, skipped ${s.skipped.length}, folded ${s.folded.length}, held trade names ${s.heldTradeNames.length}, values set ${s.set}, kept ${s.kept.length}, ambiguous ${s.ambiguous.length}, duplicate ${s.duplicate.length}`,
     );
   }
 } finally {

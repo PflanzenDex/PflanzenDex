@@ -1,3 +1,22 @@
 {
-  "loading": "Funktion wird geladen …"
+  "loading": "Funktion wird geladen …",
+  "retry": "Erneut versuchen",
+  "notFoundTitle": "Seite nicht gefunden",
+  "labelsTitle": "Etiketten drucken",
+  "unknownHeading": "Diese Funktion gibt es hier nicht",
+  "unknownText": "Unter dieser Adresse findest du keine Funktion.",
+  "toToday": "Zu Heute",
+  "allFunctions": "Alle Funktionen ansehen",
+  "selfUnlockHint": "Du kannst die Funktion jederzeit selbst freischalten, auch wenn das noch nicht erfüllt ist.",
+  "unlockNow": "Jetzt freischalten",
+  "addPlant": "Pflanze anlegen",
+  "isOpen": "{name} ist offen.",
+  "open": "{name} öffnen",
+  "unlocked": "{name} ist jetzt freigeschaltet. {rest}",
+  "ways": "{name}: {ways}.",
+  "back.today": "Zurück zu Heute",
+  "back.collection": "Zurück zur Sammlung",
+  "back.discover": "Zurück zu Entdecken",
+  "back.friends": "Zurück zu Freunde",
+  "back.account": "Zurück zu Konto"
 }

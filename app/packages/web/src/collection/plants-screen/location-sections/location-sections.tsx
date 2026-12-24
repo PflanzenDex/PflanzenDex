@@ -13,7 +13,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { useCardPages } from "../../specimens/cards/use-card-pages";
 import { PlantTile } from "../rows/plant-tile/plant-tile";
 import {
-  groupTitle,
+  groupFacts,
   locationChoices,
   UNPLACED_KEY,
 } from "../rows/location-groups/group-by-location";
@@ -37,10 +37,10 @@ function SetLocation() {
 }
 
 /**
- * One location as a section (US-QS-14): its plants load with the location filter, part by part (FR-BES-23). The heading names
- * the place, its zone and the number of plants of the server's summary; the zone is the one of the location itself, so it
- * stands at once and is the same for every plant of the section (US-QS-32, issue 1913). The plants without a place carry
- * the one action that sets it, and no zone.
+ * One location as a section (US-QS-14): its plants load with the location filter, part by part (FR-BES-23). The heading is
+ * the name of the place; the line under it gives its zone and the number of plants of the server's summary. The zone is the
+ * one of the location itself, so it stands at once and is the same for every plant of the section (US-QS-32, issue 1913,
+ * F-0123). The plants without a place carry the one action that sets it, and no zone.
  */
 function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end: number | false }) {
   const { choice: c, photoAccess } = props;
@@ -52,7 +52,8 @@ function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end:
     label: c.label,
     count: c.count,
     items: list.cards,
-    heading: groupTitle(c.label, c.zone, c.count),
+    heading: c.label,
+    secondary: groupFacts(c.zone, c.count),
     paging: pagingOf(list, c.count),
     ...(c.key === UNPLACED_KEY ? { action: <SetLocation /> } : {}),
   };

@@ -64,6 +64,9 @@
   "wish.title": "Wunsch",
   "wish.zone": "Ziel-Lichtzone",
   "wish.zoneUnknown": "unbekannt",
+  "wish.zoneOutside": "Außerhalb der Zonen 2 bis 4",
+  "wish.zonePlants.one": "1 Pflanze",
+  "wish.zonePlants.other": "{n} Pflanzen",
   "wish.rank": "Rang {rank} von {total}",
   "wish.difficulty": "Schwierigkeit",
   "wish.reasoning": "Begründung",
@@ -101,5 +104,8 @@
   "form.imageSource": "Bildquelle",
   "form.imageHint": "Das Bild wird erst auf dein Tippen geöffnet.",
   "form.plants.one": "1 Pflanze",
-  "form.plants.other": "{n} Pflanzen"
+  "form.plants.other": "{n} Pflanzen",
+  "create.label": "Pflanze anlegen: {title}",
+  "create.button": "Pflanze anlegen",
+  "path.retry": "Erneut verknüpfen"
 }

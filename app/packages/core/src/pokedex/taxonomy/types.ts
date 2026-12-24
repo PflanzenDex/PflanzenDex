@@ -116,9 +116,17 @@ export interface TaxonomyStore {
   replace(build: TaxonomyBuild): Promise<void>;
 }
 
+/** Synonyms per catalog Latin name: the other names the catalog holds for the same species (US-POK-03). */
+export type SynonymMap = ReadonlyMap<string, readonly string[]>;
+
 /** Latin species names of the approved catalog (cultivars and species without epithet excluded). */
 export interface CatalogNames {
   latinNames(): Promise<readonly string[]>;
+  /**
+   * The synonyms of the catalog names (US-POK-03): the build looks a name up under them when OpenTree does not know the
+   * catalog name. Optional: a source without it gives no fallback, and the names alone decide the fingerprint.
+   */
+  synonymsOf?(): Promise<SynonymMap>;
 }
 
 /** Reads a path out of unknown JSON; `undefined` when any step is missing. */

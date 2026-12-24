@@ -1,14 +1,14 @@
 import { type Control } from "react-hook-form";
 import { MEASUREMENT_LIMITS } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Form, FormRoot } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { DateField } from "@/shared/ui/input.date-field";
 import { Select } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
-import { isKeyConflict, type ApiError } from "../../../shared/data";
 import { Field } from "@/shared/ui/field";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
-import { RefusalAlert } from "../../shared/notices/notices";
+import { SaveRefusal } from "./save-refusal/save-refusal";
 import { EtiolationSigns, MeasureBar } from "./form-parts/form-parts";
 import { useMeasureForm, type FormProps } from "./measure-form.state";
 import { type MeasurementFields } from "../../shared/schemas";
@@ -79,11 +79,6 @@ function Fields(props: {
   );
 }
 
-/** A refusal of the save; a key conflict carries its one control, "Hinweis schließen" (US-QS-03). */
-function SaveRefusal({ error, onClose }: { error: ApiError; onClose: () => void }) {
-  return <RefusalAlert error={error} {...(isKeyConflict(error) ? { onDismiss: onClose } : {})} />;
-}
-
 /**
  * Input of a measurement (US-WAC-01): number in steps of 0.5 cm, quality (preset healthy, US-WAC-02) with the
  * etiolation signs of the species behind "Wie erkennen?", optional note. The date is today in the profile's time zone
@@ -92,17 +87,13 @@ function SaveRefusal({ error, onClose }: { error: ApiError; onClose: () => void 
  * first invalid field; a refusal of the server stays visible with the text of its code and keeps the input (P-10).
  */
 export function MeasureForm(props: FormProps) {
-  const { form, today, submit, refusal, close, photoField, photoOpen } = useMeasureForm(props);
+  const { form, today, submit, refusal, close, offer, keep, photoField, photoOpen } =
+    useMeasureForm(props);
   return (
     <Form {...form}>
-      <FormRoot
-        id={FORM_ID}
-        aria-label={t("form")}
-        onSubmit={submit}
-        className="flex max-w-xl flex-col gap-3"
-      >
+      <FormRoot id={FORM_ID} aria-label={t("form")} onSubmit={submit} className="max-w-xl">
         {/* The bar is the top bar of the sheet that holds the form (US-QS-32, SG-SHEET-04). */}
-        <>
+        <Stack>
           <Fields
             control={form.control}
             unit={props.unit}
@@ -113,7 +104,7 @@ export function MeasureForm(props: FormProps) {
             photoOpen={photoOpen}
             startWithPhoto={props.startWithPhoto === true}
           />
-          {refusal && <SaveRefusal error={refusal} onClose={close} />}
+          {refusal && <SaveRefusal error={refusal} offer={offer} onKeep={keep} onClose={close} />}
           {props.photoFailure && (
             <p role="alert" className="text-sm text-destructive">
               {props.photoFailure}
@@ -124,7 +115,7 @@ export function MeasureForm(props: FormProps) {
             saving={form.formState.isSubmitting}
             photoStatus={props.photoStatus ?? null}
           />
-        </>
+        </Stack>
       </FormRoot>
     </Form>
   );

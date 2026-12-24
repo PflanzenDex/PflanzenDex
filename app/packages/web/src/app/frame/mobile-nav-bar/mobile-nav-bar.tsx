@@ -39,7 +39,7 @@ function BarWords({ label, note }: { label: string; note: string | undefined }) 
 
 /** The glyph and the name of the mark by its note: "Bald" is a clock, "Aus" a crossed circle, any other note a lock. */
 const MARKS = {
-  soon: { Icon: Clock, note: "Bald" },
+  soon: { Icon: Clock, note: t("soon") },
   off: { Icon: Ban, note: OFF_NOTE },
   locked: { Icon: Lock, note: undefined },
 } as const;

@@ -4,7 +4,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { Box } from "@/shared/testing/story-frame/table-measure";
 import table from "../../../../swap.de.json";
 import { OWNER } from "./deck-fit.frame";
-import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
+import { judgeDeckFit, judgeNoSidewaysOverflow, judgeShortWindow } from "./deck-fit.play";
 
 // US-QS-15, US-TAU-01 (issue 2637): the measures of the card play, run against the boxes this test sets. jsdom has no layout, so
 // the story test returns before the first measure (deck-fit.stories.test.tsx). Here `getBoundingClientRect` and
@@ -42,7 +42,9 @@ type Deck = {
   card: HTMLElement;
   name: HTMLElement;
   byline: HTMLElement;
-  /** The buttons "Ablehnen", "Später" and "Anfragen" in the order of the row. */
+  /** The pinned decision row of 113 px (issue 3072). */
+  row: HTMLElement;
+  /** The buttons "Ablehnen", "Später" and "Anfragen" as the play names them. */
   buttons: HTMLButtonElement[];
   no: HTMLButtonElement;
   later: HTMLButtonElement;
@@ -56,10 +58,10 @@ function button(label: string): HTMLButtonElement {
 }
 
 /**
- * The deck as the play reads it, in a frame 640 px high: the card from 68 to 344 px with its name and its byline, the three
- * decision buttons from 377 to 425 px below it. The default boxes and sizes pass the play at the normal text size: the frame
- * does not scroll and 33 px lie between the card and the buttons. `scrolls` makes the frame the one of 200 % text: its content
- * is higher than its box, and the buttons stand where 200 % text puts them.
+ * The deck as the play reads it, in a frame 640 px high: the card from 68 to 344 px with its name and its byline, the decision row
+ * of 113 px from 368 to 481 px, 24 px below it, with "Anfragen" on its own line and "Ablehnen" and "Später" below. The default boxes
+ * and sizes pass the play at the normal text size: the frame does not scroll. `scrolls` makes the frame the one of 200 % text: its
+ * content is higher than its box, and the buttons stand where 200 % text puts them.
  */
 function deck(scrolls = false): Deck {
   const canvas = document.createElement("div");
@@ -67,6 +69,7 @@ function deck(scrolls = false): Deck {
   const card = document.createElement("article");
   const name = document.createElement("h2");
   const byline = document.createElement("p");
+  const row = document.createElement("div");
   const [no, later, yes] = [t("stamp.no"), t("stamp.later"), t("stamp.yes")].map(button) as [
     HTMLButtonElement,
     HTMLButtonElement,
@@ -76,20 +79,24 @@ function deck(scrolls = false): Deck {
   card.setAttribute("aria-labelledby", "match-title");
   name.id = "match-title";
   byline.textContent = t("card.byline", { name: OWNER });
+  row.setAttribute("data-decision-row", "");
   card.append(name, byline);
-  frame.append(card, ...buttons);
+  row.append(yes, no, later);
+  frame.append(card, row);
   canvas.append(frame);
   document.body.append(canvas);
   boxes.set(frame, at(0, 640));
   boxes.set(card, at(68, 344));
   boxes.set(name, at(183, 210));
   boxes.set(byline, at(238, 258));
-  for (const element of buttons) boxes.set(element, at(377, 425));
+  boxes.set(row, at(368, 481));
+  boxes.set(yes, at(377, 421));
+  for (const element of [no, later]) boxes.set(element, at(429, 473));
   sizeOf(card, 276, 276);
   if (scrolls) sizeOf(frame, 1177, 496);
   else sizeOf(frame, 568, 568);
   fonts.set(card, scrolls ? "32px" : "16px");
-  return { canvas, frame, card, name, byline, buttons, no, later, yes };
+  return { canvas, frame, card, name, byline, row, buttons, no, later, yes };
 }
 
 /**
@@ -97,13 +104,14 @@ function deck(scrolls = false): Deck {
  * (92 to 647.5 px), the buttons stand one under the other below it, out of the frame until the frame scrolls to them (the stub
  * of `scrollIntoView` moves a button into the frame).
  */
-function atLargeText({ card, name, byline, buttons }: Deck): void {
+function atLargeText({ card, name, byline, row, buttons }: Deck): void {
   fonts.set(card, "32px");
   boxes.set(card, at(92, 647.5));
   boxes.set(name, at(180, 220));
   boxes.set(byline, at(250, 290));
   sizeOf(card, 555, 555);
-  buttons.forEach((button, row) => boxes.set(button, at(696.5 + row * 64, 744.5 + row * 64)));
+  boxes.set(row, at(663, 870));
+  buttons.forEach((button, row) => boxes.set(button, at(705 + row * 64, 753 + row * 64)));
   vi.mocked(Element.prototype.scrollIntoView).mockImplementation(function (this: Element) {
     boxes.set(this, at(100, 148));
   });
@@ -156,7 +164,7 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("US-QS-15 normal text passes: the card is as high as its content, the buttons stand right below it (issue 2777)", async () => {
+  it("US-QS-15 normal text passes: the card is as high as its content, the 113 px row stands 24 px below it (issue 2777, 3072)", async () => {
     const { canvas } = deck();
     await expect(judgeDeckFit(canvas, "normal")).resolves.toBeUndefined();
   });
@@ -248,7 +256,8 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
   });
 
   it("US-QS-15 US-TAU-01 at 200 % text the pinned row may cover the lower card: the play checks only that the row can be reached", async () => {
-    const { canvas, no } = deck(true);
+    const { canvas, no, row } = deck(true);
+    boxes.set(row, at(93, 300));
     boxes.set(no, at(141, 189));
     await expect(judgeDeckFit(canvas, "large")).resolves.toBeUndefined();
   });
@@ -292,16 +301,33 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     );
   });
 
-  it("US-QS-15 normal text: buttons that stand 60 px below the card are not right below it", async () => {
-    const { canvas, card } = deck();
-    boxes.set(card, at(68, 317));
+  it("US-QS-15 normal text: a row that stands 80 px below the card fails and names the room", async () => {
+    const { canvas, row } = deck();
+    boxes.set(row, at(424, 537));
     await expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
-      "the buttons stand right below the card: 60 px lie between the card and the buttons (at most 40)",
+      "play: 24 px lie between the card and the decision row (text normal): 80 px do",
+    );
+  });
+
+  it("US-TAU-02 SG-FEED-05 a row that is 161 px high (a result line inside it) fails: the line takes room", async () => {
+    const { canvas, row } = deck();
+    boxes.set(row, at(368, 529));
+    await expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
+      "play: the decision row is 113 px high (text normal): it is 161 px",
+    );
+  });
+
+  it("US-QS-15 a button that stands above the card's end fails", async () => {
+    const { canvas, no } = deck();
+    boxes.set(no, at(300, 348));
+    await expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
+      "the button Ablehnen is below the card: it starts at 300 px, the card spans 68 to 344 px (text normal)",
     );
   });
 
   it.each([
     ["the card of the deck", (d: Deck) => d.card.remove()],
+    ["the row of decision buttons", (d: Deck) => d.row.replaceWith(...d.row.children)],
     ["the button Ablehnen", (d: Deck) => d.no.remove()],
     ["the name of the card", (d: Deck) => d.name.remove()],
     ["the byline of the card", (d: Deck) => d.byline.remove()],
@@ -399,6 +425,30 @@ describe("US-QS-15 · US-QS-32 · F-0283 · a name of one long word stays in the
     d.card.remove();
     await expect(judgeNoSidewaysOverflow(d.canvas)).rejects.toThrow(
       "play: the card of the deck is missing",
+    );
+  });
+});
+
+describe("US-QS-15 · US-TAU-01 · a short phone window: the play of the match card (issue 3072)", () => {
+  it("US-QS-15 without layout (jsdom) the play returns before its first measure", async () => {
+    laidOut = false;
+    const { canvas } = deck();
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+  });
+
+  it("US-QS-15 the names above the decision row and a 4:3 picture pass; a byline under the row fails", async () => {
+    const { canvas, card, name, byline } = deck();
+    const figure = document.createElement("figure");
+    const picture = document.createElement("div");
+    figure.setAttribute("data-card-picture", "");
+    figure.append(picture);
+    card.prepend(figure);
+    boxes.set(picture, { top: 70, bottom: 166, left: 116, right: 244 });
+    boxes.set(name, at(183, 210));
+    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+    boxes.set(byline, at(360, 390));
+    await expect(judgeShortWindow(canvas)).rejects.toThrow(
+      "ends at 390 px, the row starts at 368 px",
     );
   });
 });

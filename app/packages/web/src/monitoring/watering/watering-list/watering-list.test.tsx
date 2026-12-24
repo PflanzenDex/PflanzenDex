@@ -153,8 +153,8 @@ describe("US-MON-05 WL-2 the groups of the page Gießen", () => {
     await screen.findByText("Ficus");
     const headings = screen.getAllByRole("heading", { level: 2 }).map(plain);
     expect(headings).toEqual(["Überfällig · 1 Pflanze", "Heute · 1 Pflanze", "Später · 1 Pflanze"]);
-    const lists = screen.getAllByRole("list", { name: "Pflanzen mit Gießintervall" });
-    expect(lists.map((l) => within(l).getAllByRole("listitem").length)).toEqual([1, 1, 1]);
+    const lists = screen.getAllByRole("grid", { name: "Pflanzen mit Gießintervall" });
+    expect(lists.map((l) => within(l).getAllByRole("row").length)).toEqual([1, 1, 1]);
     expect(within(lists[0] as HTMLElement).getByText("Ficus")).toBeTruthy();
     expect(within(lists[1] as HTMLElement).getByText("Aloe")).toBeTruthy();
     expect(within(lists[2] as HTMLElement).getByText("Zamie")).toBeTruthy();
@@ -254,7 +254,7 @@ describe("US-MON-05 WL-4 one plant", () => {
     show();
     await user.click(await button("Gießen bei Ficus"));
     await button("Rückgängig: Gießen bei Ficus");
-    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    const items = screen.getAllByRole("row").map((li) => li.textContent);
     expect(items[0]).toContain("Ficus");
     expect(items[1]).toContain("Aloe");
   });

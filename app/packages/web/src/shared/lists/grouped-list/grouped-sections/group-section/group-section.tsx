@@ -8,8 +8,13 @@ export type SectionGroup<T> = {
   key: string;
   /** The name of the group: the start of its heading. */
   label: string;
-  /** The heading when it is not "<label> · <count>", for example with a zone or a total that is not loaded yet. */
+  /** The heading when it is not "<label> · <count>", for example the name alone with its facts in `secondary`. */
   heading?: ReactNode;
+  /**
+   * A line of facts under the heading, 14 px muted and outside the heading (F-0123): a location is named by its heading, and the
+   * line says "Zone 3 · 5 Pflanzen". The section is described by it.
+   */
+  secondary?: ReactNode;
   items: readonly T[];
   /** All entries of the group on the server, when they are not all loaded (FR-BES-23); the heading shows it. */
   count?: number;
@@ -70,6 +75,7 @@ export function GroupSection<T>(props: { group: SectionGroup<T>; end?: number | 
       level={shared.level}
       sticky={shared.sticky}
       label={group.heading ?? `${group.label} · ${group.countText ?? countOf(group)}`}
+      {...(group.secondary === undefined ? {} : { secondary: group.secondary })}
       {...(group.action === undefined ? {} : { action: group.action })}
     >
       {group.intro}

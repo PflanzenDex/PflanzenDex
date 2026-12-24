@@ -13,17 +13,17 @@ import { createWikimediaDownload } from "./wishlist";
 import { createJobWorker, JOB_HANDLERS } from "./jobs";
 import { catalogFillEnabled, catalogFillJobHandlers, checkCatalogFill } from "./catalog";
 import {
-  checkTaxonImages,
   checkTaxonomy,
   pokedexJobHandlers,
   scheduleChecks,
+  scheduleTaxonImageChecks,
   taxonImageJobHandlers,
   taxonImagesEnabled,
   taxonomyBuildEnabled,
 } from "./pokedex";
 import { reminderChannelFromEnv, remindersRuntime } from "./monitoring";
 import { reminderOccasionsFor } from "./today";
-import { measurementSourceFor } from "./care";
+import { measurementPurgeHandlers, measurementSourceFor } from "./care";
 import { zoneStockFor } from "./zone-stock";
 import {
   REDEEM_LIMIT,
@@ -130,8 +130,10 @@ serve({ fetch: app.fetch, port }, (info) => {
 
 // The schedules of the checks below in milliseconds (starting values, assumption).
 const HOUR_MS = 60 * 60 * MS_PER_SECOND;
-const DAY_MS = 24 * HOUR_MS;
 const REMINDER_CHECK_MS = 5 * 60 * MS_PER_SECOND;
+// The swap notices (US-SOZ-12) are ordered once a request has become visible: every 30 seconds (starting value,
+// assumption), so the giver hears of it within about half a minute of the undo window's end.
+const SWAP_NOTICE_CHECK_MS = 30 * MS_PER_SECOND;
 
 // Background jobs (TE-06) run in the same process; the queue hands out each job once, also with several processes.
 // Reminders (US-MON-01): the occasions come from the central status function; delivery is Web Push once the operator
@@ -154,6 +156,7 @@ const worker = createJobWorker({
     ...(attributeFill ? attributeFillJobHandlers({ pool }) : {}),
     ...reminders.handlers,
     ...deleteAccountHandlers(pool, media?.store ?? NO_STORE, identityRemovalFor(identityConfig)),
+    ...measurementPurgeHandlers(pool, media?.store ?? NO_STORE),
   },
 });
 worker.start();
@@ -172,14 +175,8 @@ if (catalogFill)
     HOUR_MS,
     (error) => console.error("catalog fill check failed", error),
   );
-// The picture backfill is checked daily (starting value, assumption): a species without a usable picture is asked again, and
-// the source client keeps "no hit" for a day. Without `TAXON_IMAGES=on` nothing is ordered and no request leaves.
-if (taxonImages)
-  scheduleChecks(
-    () => checkTaxonImages(pool, () => new Date()),
-    DAY_MS,
-    (error) => console.error("taxon image check failed", error),
-  );
+// The picture backfill is checked daily; `TAXON_IMAGES=on` starts it, otherwise nothing is ordered (US-POK-03).
+scheduleTaxonImageChecks(pool, taxonImages);
 // The attribute fill is checked hourly (starting value, assumption) for species whose source answers arrived since.
 if (attributeFill)
   scheduleChecks(
@@ -193,5 +190,10 @@ scheduleChecks(
   () => reminders.tick(new Date()),
   REMINDER_CHECK_MS,
   (error) => console.error("reminder scheduling failed", error),
+);
+scheduleChecks(
+  () => reminders.swapTick(new Date()),
+  SWAP_NOTICE_CHECK_MS,
+  (error) => console.error("swap notice scheduling failed", error),
 );
 process.on("SIGTERM", () => void worker.stop().then(() => process.exit(0)));

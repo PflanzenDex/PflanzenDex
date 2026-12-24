@@ -1,5 +1,6 @@
 import type { Control } from "react-hook-form";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { AreaField, ChoiceField, TextField } from "../field-controls/field-controls";
 import type { ProposalFields } from "../../shared/schemas";
 import { FIELD_LABELS } from "../../shared/proposal-fields";
@@ -8,36 +9,38 @@ import table from "./required-fields.de.json";
 
 const t = texts(table);
 
-const LEVELS = [2, 3, 4].map((s): [string, string] => [String(s), `Zone ${s}`]);
+const LEVELS = [2, 3, 4].map((s): [string, string] => [String(s), t("zone", { level: s })]);
 
 function LightFields({ control }: { control: Control<ProposalFields> }) {
   return (
     <>
-      <div className="grid grid-cols-2 items-start gap-3 md:col-span-2">
-        <ChoiceField
-          control={control}
-          name="difficulty"
-          label={FIELD_LABELS.difficulty}
-          optional
-          emptyLabel="Unbekannt"
-          options={Object.entries(DIFFICULTY)}
-        />
-        <ChoiceField
-          control={control}
-          name="standardLevel"
-          label={FIELD_LABELS.standardLevel}
-          optional
-          emptyLabel="Unbekannt"
-          options={LEVELS}
-        />
+      <div className="@md:col-span-2">
+        <Columns kind="pair">
+          <ChoiceField
+            control={control}
+            name="difficulty"
+            label={FIELD_LABELS.difficulty}
+            optional
+            emptyLabel={t("unknown")}
+            options={Object.entries(DIFFICULTY)}
+          />
+          <ChoiceField
+            control={control}
+            name="standardLevel"
+            label={FIELD_LABELS.standardLevel}
+            optional
+            emptyLabel={t("unknown")}
+            options={LEVELS}
+          />
+        </Columns>
       </div>
       <TextField
         control={control}
         name="lightDemandLux"
         label={FIELD_LABELS.lightDemandLux}
         optional
-        suffix="lx"
-        help="Nur mit Beleg in „Quelle“; leer bleibt der Wert unbekannt."
+        suffix={t("lux")}
+        help={t("lightDemandLux.hint")}
         type="number"
         inputMode="numeric"
         min={1}
@@ -49,12 +52,12 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         name="softLeaf"
         label={FIELD_LABELS.softLeaf}
         optional
-        emptyLabel="Unbekannt"
+        emptyLabel={t("unknown")}
         options={[
-          ["no", "Nein"],
-          ["yes", "Ja"],
+          ["no", t("no")],
+          ["yes", t("yes")],
         ]}
-        help="Bei „Ja“ steigt die Art nie automatisch in die stärkere Zone auf; leer bleibt der Wert unbekannt."
+        help={t("softLeaf.hint")}
       />
     </>
   );
@@ -72,8 +75,8 @@ export function NameStepFields({ control }: { control: Control<ProposalFields> }
         wide
         maxLength={120}
         autoComplete="off"
-        placeholder="z. B. Dracaena trifasciata"
-        help="Gattung, Epitheton, Sorte nur in Anführungszeichen."
+        placeholder={t("latinName.placeholder")}
+        help={t("latinName.hint")}
       />
       <ChoiceField
         control={control}

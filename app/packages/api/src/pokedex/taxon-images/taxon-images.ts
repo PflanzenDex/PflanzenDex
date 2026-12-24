@@ -1,5 +1,6 @@
 import {
   IMAGE_BACKFILL_JOB_TYPE,
+  MS_PER_SECOND,
   orderImageBackfill,
   orderOrThrow,
   runImageBackfill,
@@ -13,6 +14,7 @@ import type {
 } from "@pflanzendex/core";
 import { JobsPostgres, SpeciesPostgres, TaxonImagesPostgres } from "@pflanzendex/db";
 import type { Pool } from "pg";
+import { scheduleChecks } from "../taxonomy-job";
 
 /**
  * Whether the picture backfill runs in the api (US-POK-03, FR-POK-07, P-08). It asks foreign servers (Wikipedia, Wikidata,
@@ -73,4 +75,21 @@ export function checkTaxonImages(pool: Pool, now: () => Date) {
     ...taxonImageDependencies(pool),
     order: orderOrThrow({ queue: new JobsPostgres(pool), now }),
   });
+}
+
+/** The check of the picture backfill runs daily (starting value, assumption). */
+const DAY_MS = 24 * 60 * 60 * MS_PER_SECOND;
+
+/**
+ * Starts the daily check of `main.ts` when `enabled` (`TAXON_IMAGES=on`), otherwise nothing is ordered and no request leaves.
+ * A species without a usable picture is asked again, and the source client keeps "no hit" for a day. A failed check is
+ * reported and the next one tries again.
+ */
+export function scheduleTaxonImageChecks(pool: Pool, enabled: boolean): void {
+  if (!enabled) return;
+  scheduleChecks(
+    () => checkTaxonImages(pool, () => new Date()),
+    DAY_MS,
+    (error) => console.error("taxon image check failed", error),
+  );
 }

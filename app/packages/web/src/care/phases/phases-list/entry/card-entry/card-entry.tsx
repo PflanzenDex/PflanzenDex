@@ -1,6 +1,7 @@
 import { phaseStatus, type LightLocation, type PhasesRow } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { CARD_CLASSES, WARNING_CLASSES } from "../../../../shared/notices/notices";
 import { PHASE_TEXT, locationText, nextChangeText } from "../../../../shared/text";
@@ -19,19 +20,18 @@ function SwitchAction(props: {
 }) {
   const { row: z } = props;
   return (
-    <>
+    <Stack>
       <p className="font-semibold">{ui("switchHint")}</p>
       <Button
         type="button"
         size="touch"
-        className="mt-2"
         disabled={props.busy}
         aria-label={ui("switchLabel", { name: z.name })}
         onClick={() => props.onConfirm([z.specimenId], switchedText([z], props.locations))}
       >
         {ui("switch")}
       </Button>
-    </>
+    </Stack>
   );
 }
 
@@ -50,43 +50,45 @@ export function CardEntry(props: {
   const status = phaseStatus(z);
   const canSwitch = props.onConfirm !== undefined && needsSwitch(z);
   return (
-    <li className={cn(CARD_CLASSES, "flex flex-col gap-1")}>
-      <h3 className="font-semibold">{z.name}</h3>
-      <p>{ui("phaseLine", { phase: PHASE_TEXT[z.phase] })}</p>
-      <p>{nextChangeText(z.nextChange)}</p>
-      {z.nextChange === null && <p className="font-semibold">{ui("hintReview")}</p>}
-      {status === "location_missing" ? (
-        <p className="font-semibold">{ui("locationMissing")}</p>
-      ) : (
+    <li className={CARD_CLASSES}>
+      <TextPair>
+        <h3 className="font-semibold">{z.name}</h3>
+        <p>{ui("phaseLine", { phase: PHASE_TEXT[z.phase] })}</p>
+        <p>{nextChangeText(z.nextChange)}</p>
+        {z.nextChange === null && <p className="font-semibold">{ui("hintReview")}</p>}
+        {status === "location_missing" ? (
+          <p className="font-semibold">{ui("locationMissing")}</p>
+        ) : (
+          <p className="text-muted-foreground">
+            {ui("place", { place: locationText(locations, z.locationId) })}
+          </p>
+        )}
         <p className="text-muted-foreground">
-          {ui("place", { place: locationText(locations, z.locationId) })}
+          {ui("targetPlace", { place: locationText(locations, z.targetLocationId) })}
         </p>
-      )}
-      <p className="text-muted-foreground">
-        {ui("targetPlace", { place: locationText(locations, z.targetLocationId) })}
-      </p>
-      {status === "deviation" && (
-        <p className={WARNING_CLASSES}>
-          {ui("deviationFull", {
-            here: locationText(locations, z.locationId),
-            target: locationText(locations, z.targetLocationId),
-          })}
-        </p>
-      )}
-      {status === "location_missing" && !canSwitch && (
-        <p className="font-semibold">{ui("hintLocation")}</p>
-      )}
-      {status === "in_place" && z.targetLocationId === null && (
-        <p className="font-semibold">{ui("hintTarget", { phase: PHASE_TEXT[z.phase] })}</p>
-      )}
-      {canSwitch && (
-        <SwitchAction
-          row={z}
-          locations={locations}
-          busy={props.busy}
-          onConfirm={props.onConfirm as Confirm}
-        />
-      )}
+        {status === "deviation" && (
+          <p className={WARNING_CLASSES}>
+            {ui("deviationFull", {
+              here: locationText(locations, z.locationId),
+              target: locationText(locations, z.targetLocationId),
+            })}
+          </p>
+        )}
+        {status === "location_missing" && !canSwitch && (
+          <p className="font-semibold">{ui("hintLocation")}</p>
+        )}
+        {status === "in_place" && z.targetLocationId === null && (
+          <p className="font-semibold">{ui("hintTarget", { phase: PHASE_TEXT[z.phase] })}</p>
+        )}
+        {canSwitch && (
+          <SwitchAction
+            row={z}
+            locations={locations}
+            busy={props.busy}
+            onConfirm={props.onConfirm as Confirm}
+          />
+        )}
+      </TextPair>
     </li>
   );
 }

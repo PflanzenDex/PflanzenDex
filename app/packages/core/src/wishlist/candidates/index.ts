@@ -6,8 +6,11 @@ export type {
   CandidateList,
   CandidatesDependencies,
   DuplicateWish,
+  OutsideZone,
   PriorityKind,
   ReplenishZone,
   Replenishment,
   UnfitWish,
+  ZoneStock,
+  ZoneStockSource,
 } from "./types";

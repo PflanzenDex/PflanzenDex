@@ -2,10 +2,14 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { localToday } from "@pflanzendex/core";
 import { useFieldForm } from "@/shared/ui/form";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { currentTimeZone, type ApiError } from "../../../shared/data";
+import type { MeasurementRow } from "@pflanzendex/core";
+import { refusalText } from "@/shared/lib/error-text";
 import { photoProblem } from "../measurement-header/measurement-photo";
 import { PhotoInput } from "./form-parts/form-parts";
 import type { MeasurementInput } from "../../shared/api/measurements-api";
+import { keepOffer } from "./save-refusal/keep-measurement";
 import {
   measurementDefaults,
   measurementSchema,
@@ -39,6 +43,12 @@ export type FormProps = {
   photoFailure?: string | null;
   /** Frees the key of the save when the keeper dismisses a key conflict (US-QS-03). */
   onDismissRefusal?: () => void;
+  /** "Änderung sichern" of a key conflict (US-QS-03): corrects the saved measurement with the keeper's input. */
+  onKeep?: (
+    saved: MeasurementRow,
+    input: MeasurementInput,
+    photo?: File,
+  ) => Promise<ApiError | null>;
   /** The keeper chose "Foto" in the plant layer (US-QS-15, issue 2424): the photo field opens and its picker starts once. */
   startWithPhoto?: boolean;
   /** The picker was started: the caller drops the request, so a later render does not start it again. */
@@ -54,19 +64,39 @@ export function useMeasureForm(props: FormProps) {
   });
   const { refusal, setRefusal, close } = useSaveRefusal(props.onDismissRefusal);
   const [photo, setPhoto] = useState<File | null>(null);
+  // A field or a picked photo differs from the start: the form tells its address, which arms the guard against Back (SG-FORM-06).
+  useUnsavedInput(form.formState.isDirty || photo !== null);
   const [problem, setProblem] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
+  // The input of the last send: "Änderung sichern" of a key conflict takes it to the saved measurement (US-QS-03).
+  const [sent, setSent] = useState<{ input: MeasurementInput; photo: File | undefined } | null>(
+    null,
+  );
+  const done = () => {
+    form.reset();
+    setPhoto(null);
+    setInputKey((k) => k + 1);
+  };
   const submit = form.handleSubmit(async (values) => {
     const found = photo ? photoProblem(photo) : null;
     setProblem(found);
     if (found) return;
-    const r = await props.onSend(toMeasurementInput(values), photo ?? undefined);
+    const input = toMeasurementInput(values);
+    setSent({ input, photo: photo ?? undefined });
+    const r = await props.onSend(input, photo ?? undefined);
     setRefusal(r);
-    if (r) return;
-    form.reset();
-    setPhoto(null);
-    setInputKey((k) => k + 1);
+    if (!r) done();
   });
+  const offer = refusal && sent ? keepOffer(refusal, sent.input) : null;
+  /** Corrects the saved measurement; on success the banner closes and the form resets like after a save. */
+  const keep = async (): Promise<string | null> => {
+    if (offer?.kind !== "keep" || !sent || !props.onKeep) return null;
+    const r = await props.onKeep(offer.saved, sent.input, sent.photo);
+    if (r) return refusalText(r);
+    setRefusal(null);
+    done();
+    return null;
+  };
   const photoField = (
     <PhotoInput
       onPick={setPhoto}
@@ -77,5 +107,5 @@ export function useMeasureForm(props: FormProps) {
     />
   );
   const photoOpen = photo !== null || problem !== null;
-  return { form, today, submit, refusal, close, photoField, photoOpen };
+  return { form, today, submit, refusal, close, offer, keep, photoField, photoOpen };
 }

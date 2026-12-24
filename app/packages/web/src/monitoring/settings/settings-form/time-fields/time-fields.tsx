@@ -1,6 +1,10 @@
 import { Input } from "@/shared/ui/input";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import { Label } from "@/shared/ui/label";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../../monitoring.de.json";
+
+const ui = texts(table);
 
 type TimeFieldsProps = {
   sendTime: string;
@@ -18,7 +22,7 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Label htmlFor="reminder-time">Uhrzeit der täglichen Prüfung</Label>
+        <Label htmlFor="reminder-time">{ui("fields.time")}</Label>
         <Input
           id="reminder-time"
           type="time"
@@ -28,17 +32,16 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
           aria-describedby="reminder-time-hint"
         />
         <p id="reminder-time-hint" className="m-0 text-sm text-muted-foreground">
-          In deiner Zeitzone. Es kommt höchstens eine Erinnerung am Tag, und nur, wenn etwas zu tun
-          ist.
+          {ui("fields.timeHint")}
         </p>
       </div>
       <FieldSet className="gap-2">
         <FieldLegend variant="label" className="mb-1">
-          Ruhezeit
+          {ui("fields.quiet")}
         </FieldLegend>
         <div className="flex flex-wrap gap-3">
           <div className="flex flex-col gap-1">
-            <Label htmlFor="quiet-from">Von</Label>
+            <Label htmlFor="quiet-from">{ui("fields.from")}</Label>
             <Input
               id="quiet-from"
               type="time"
@@ -47,7 +50,7 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="quiet-to">Bis</Label>
+            <Label htmlFor="quiet-to">{ui("fields.to")}</Label>
             <Input
               id="quiet-to"
               type="time"
@@ -56,13 +59,10 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
             />
           </div>
         </div>
-        <p className="m-0 text-sm text-muted-foreground">
-          In dieser Zeit kommt nichts an; die Erinnerung wartet bis zum Ende. Beide Zeiten leer:
-          keine Ruhezeit.
-        </p>
+        <p className="m-0 text-sm text-muted-foreground">{ui("fields.quietHint")}</p>
       </FieldSet>
       <div className="flex flex-col gap-1">
-        <Label htmlFor="measurement-days">Messung überfällig nach (Tagen)</Label>
+        <Label htmlFor="measurement-days">{ui("fields.days")}</Label>
         <Input
           id="measurement-days"
           inputMode="numeric"

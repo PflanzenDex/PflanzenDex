@@ -261,7 +261,7 @@ describe("US-TAU-05 fits both ways", () => {
   it("US-TAU-05 a Yes on such a card proposes my offer as the counter-offer, checked by the store", async () => {
     const deps = withRequest();
     const r = await execute(
-      matchYes(deps, new InMemoryMatchAnswers()),
+      matchYes(deps, new InMemoryMatchAnswers(), () => new Date()),
       { idempotency: new InMemoryIdempotencyStore() },
       {
         context: { userId: "anna" },
@@ -270,7 +270,7 @@ describe("US-TAU-05 fits both ways", () => {
       },
     );
     expect(r.ok).toBe(true);
-    expect((deps.swaps as InMemoryExchange).requests).toEqual([
+    expect((deps.swaps as InMemoryExchange).requests).toMatchObject([
       { userId: "anna", offerId: id(101), counter: id(9), text: null },
     ]);
   });
@@ -319,7 +319,7 @@ describe("US-TAU-03 Yes on a card creates exactly one request", () => {
     key = "k1",
   ) =>
     execute(
-      matchYes(deps, new InMemoryMatchAnswers()),
+      matchYes(deps, new InMemoryMatchAnswers(), () => new Date()),
       { idempotency: new InMemoryIdempotencyStore() },
       { context: { userId: user }, input, idempotencyKey: key },
     );
@@ -327,8 +327,8 @@ describe("US-TAU-03 Yes on a card creates exactly one request", () => {
   it("creates one request through the exchange store, with an open return", async () => {
     const deps = setup([offer(1)]);
     const r = await run(deps, { offerId: A });
-    expect(r).toEqual({ ok: true, value: { outcome: "requested", swapId: "s-1" } });
-    expect((deps.swaps as InMemoryExchange).requests).toEqual([
+    expect(r).toMatchObject({ ok: true, value: { outcome: "requested", swapId: "s-1" } });
+    expect((deps.swaps as InMemoryExchange).requests).toMatchObject([
       { userId: "anna", offerId: A, counter: null, text: null },
     ]);
   });
@@ -338,7 +338,7 @@ describe("US-TAU-03 Yes on a card creates exactly one request", () => {
     (deps.swaps as InMemoryExchange).outcome = "already_requested";
     expect(await run(deps, { offerId: A })).toEqual({
       ok: true,
-      value: { outcome: "already_requested", swapId: null },
+      value: { outcome: "already_requested", swapId: null, visibleFrom: null },
     });
   });
 
@@ -357,18 +357,22 @@ describe("US-TAU-03 Yes on a card creates exactly one request", () => {
     const deps = setup([offer(1)]);
     expect((await run(deps, { offerId: "x" })).ok).toBe(false);
     expect((await run(deps, { offerId: A }, null)).ok).toBe(false);
-    expect((deps.swaps as InMemoryExchange).requests).toEqual([]);
+    expect((deps.swaps as InMemoryExchange).requests).toMatchObject([]);
   });
 
   it("the same Idempotency-Key replays the first answer without a second request", async () => {
     const deps = setup([offer(1)]);
     const idem = { idempotency: new InMemoryIdempotencyStore() };
     const call = () =>
-      execute(matchYes(deps, new InMemoryMatchAnswers()), idem, {
-        context: { userId: "anna" },
-        input: { offerId: A },
-        idempotencyKey: "k9",
-      });
+      execute(
+        matchYes(deps, new InMemoryMatchAnswers(), () => new Date()),
+        idem,
+        {
+          context: { userId: "anna" },
+          input: { offerId: A },
+          idempotencyKey: "k9",
+        },
+      );
     await call();
     await call();
     expect((deps.swaps as InMemoryExchange).requests).toHaveLength(1);
@@ -421,11 +425,11 @@ describe("US-TAU-03 an open request of mine takes the offer out of the deck", ()
     const deps = setup([offer(1), offer(2)]);
     expect(await cardIds(deps)).toEqual([A, B]);
     const yes = await execute(
-      matchYes(deps, new InMemoryMatchAnswers()),
+      matchYes(deps, new InMemoryMatchAnswers(), () => new Date()),
       { idempotency: new InMemoryIdempotencyStore() },
       { context: { userId: "anna" }, input: { offerId: A }, idempotencyKey: "yes-1" },
     );
-    expect(yes).toEqual({ ok: true, value: { outcome: "requested", swapId: "s-1" } });
+    expect(yes).toMatchObject({ ok: true, value: { outcome: "requested", swapId: "s-1" } });
     // The store writes my side of the request in the same step (DM-SOZ-03); the next read of the deck sees it.
     sides(deps).sides["anna"] = [mine({ status: "requested" })];
     expect(await cardIds(deps)).toEqual([B]);

@@ -8,5 +8,225 @@
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
+  },
+  "packages/web/src/ai/ai-section/ai-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/clients-section/clients-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/clients-section/clients-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/ai/clients-section/how-to/how-to.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/ai/drafts-section/drafts-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/drafts-section/drafts-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/ai/log-section/log-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/log-section/log-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/ai/tasks-section/new-task/new-task.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/ai/tasks-section/tasks-section.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/ai/tasks-section/tasks-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 5
+    }
+  },
+  "packages/web/src/app/frame/app-shell/top-banner/top-banner.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/care/measure/measurement-header/growth-chart/growth-chart.parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/care/measure/measurement-header/growth-chart/growth-chart.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/collection-page/collection-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/collection/other-pages/print-labels-page/label-sheet/label-sheet.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/collection/specimens/cards/parts/parts.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/discover/suggestion-card/suggestion-details/suggestion-details.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/light-page/light-page.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/shared/ui/form/form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/shared/ui/message/message.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-overview-view/light-overview-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-view/light-layers/light-layers.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/light/views/light-view/light-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-view/list-column/list-column.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/light/views/light-view/manage-lists/manage-lists.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/light/views/rules-view/rules-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 4
+    }
+  },
+  "packages/web/src/light/zones/derivation-view/derivation-view.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/zones/location-layer/location-layer.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/zones/zone-layer/zone-layer.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/light/zones/zone-layer/zone-used-by/zone-used-by.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/inbox/inbox.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/inbox/inbox.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/monitoring/reminders-section/reminders-section.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/settings/pause-rows/pause-rows.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/monitoring/settings/settings-form/settings-form.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/monitoring/settings/settings-form/settings-form.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/monitoring/settings/settings-form/time-fields/time-fields.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 7
+    }
+  },
+  "packages/web/src/monitoring/settings/subscriptions/subscriptions.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/settings/subscriptions/subscriptions.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/monitoring/watering/water-action/water-action.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 1
+    }
+  },
+  "packages/web/src/monitoring/watering/watering-list/watering-list.skeleton.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 3
+    }
+  },
+  "packages/web/src/monitoring/watering/watering-list/watering-list.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
+  },
+  "packages/web/src/today/today-page/today-page.tsx": {
+    "layout/no-hand-set-distance": {
+      "count": 2
+    }
   }
 }

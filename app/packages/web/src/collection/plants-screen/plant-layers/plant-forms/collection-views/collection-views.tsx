@@ -9,6 +9,7 @@ import { PlantsScreen } from "../../../plants-screen";
 import { useListActions, type ListActions } from "../../../../specimens/hooks/use-list-actions";
 import type { CardPages } from "../../../../specimens/cards/use-card-pages";
 import type { FormAddress } from "../address/form-address";
+import { FormGuard } from "../form-guard/form-guard";
 import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { ZonePlantsPage } from "../../../../insights/zone-plants-page/zone-plants-page";
 import { useZoneList } from "../../../../insights/zone-plants-page/use-zone-list";
@@ -101,7 +102,11 @@ export function Views(p: {
         props={props}
         formOpen={form.kind !== null || hasOpenForm(p.actions)}
       />
-      {hasOpenForm(p.actions) ? <OpenForm actions={p.actions} form={form} /> : null}
+      {hasOpenForm(p.actions) ? (
+        <FormGuard form={form}>
+          <OpenForm actions={p.actions} form={form} />
+        </FormGuard>
+      ) : null}
     </>
   );
 }

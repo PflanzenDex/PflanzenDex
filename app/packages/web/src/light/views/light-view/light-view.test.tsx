@@ -30,7 +30,14 @@ const actions: LightActions = {
   zoneUsers: async () => ({ ok: true, value: [] }),
   zoneDerive: async () => ({ ok: true, value: { kind: "unknown", reason: "no_need" } }),
 };
-const zone = { id: "z1", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+const zone = {
+  id: "z1",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 2,
+  daylight: false,
+};
 const empty: LightData = { zones: [], locations: [], hints: [] };
 const overview = { ok: true as const, value: { rows: [] } };
 /** The page in the DOM: the layers are portals, which server rendering does not support. */
@@ -82,6 +89,7 @@ describe("US-LIC-05 view locations and light zones", () => {
       luxCeiling: 1500,
       ppfd: 36,
       sortOrder: 1,
+      daylight: false,
     };
     const h = html({
       ...empty,
@@ -244,7 +252,14 @@ describe("US-LIC-01 view: derive the zone of a species", () => {
   });
 
   it("US-LIC-01 result texts: zone with reason, unknown with next action (P-08, P-09)", () => {
-    const z = { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+    const z = {
+      id: "z2",
+      name: "Zone 2",
+      luxCeiling: 15000,
+      ppfd: 300,
+      sortOrder: 2,
+      daylight: false,
+    };
     expect(derivationText({ kind: "zone", zone: z, level: 2, reason: "soft_leaf" })).toEqual({
       title: "Lichtzone: Zone 2",
       reason: expect.stringContaining("nicht automatisch"),

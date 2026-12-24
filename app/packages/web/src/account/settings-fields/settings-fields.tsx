@@ -19,17 +19,18 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { OCCASIONS, type Occasion } from "../api/account-api";
 import { formatLux, parseLux, type ProfileFields as Fields } from "../schemas";
 import table from "./settings-fields.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const ui = texts(table);
 
 export const OCCASION_TEXT: Record<Occasion, string> = {
-  phase: "Pflegephasen",
-  treatment: "Behandlungen",
-  measurement: "Messungen",
-  watering: "Gießen",
-  swap: "Tausch",
-  friends: "Freunde",
-  equipment: "Geräte-Prüfung",
+  phase: ui("occasion.phase"),
+  treatment: ui("occasion.treatment"),
+  measurement: ui("occasion.measurement"),
+  watering: ui("occasion.watering"),
+  swap: ui("occasion.swap"),
+  friends: ui("occasion.friends"),
+  equipment: ui("occasion.equipment"),
 };
 
 const zones = (): string[] => {
@@ -70,10 +71,10 @@ export function BufferField({ control }: FieldProps) {
 
 /** The labels of the four thresholds, from the highest to the lowest (US-LIC-03, FR-LIC-05). */
 const POSITION_LABELS = [
-  "Direkt unter der Lampe ab",
-  "Sehr nah ab",
-  "Nah ab",
-  "Mittlerer Abstand ab",
+  ui("thresholds.direct"),
+  ui("thresholds.veryNear"),
+  ui("thresholds.near"),
+  ui("thresholds.middle"),
 ] as const;
 
 /** The four thresholds of the position recommendation: one labelled field each, German grouping, the unit Lux. */
@@ -81,10 +82,10 @@ export function ThresholdsField({ control }: FieldProps) {
   return (
     <FieldSet>
       <FieldLegend variant="label" className="mb-0">
-        Schwellen der Positionsempfehlung
+        {ui("thresholds.legend")}
       </FieldLegend>
-      <MoreHelp more={`Vorgabe: ${DEFAULTS.map(formatLux).join(", ")} Lux (eine Annahme).`}>
-        Vier Lux-Werte von hoch nach niedrig.
+      <MoreHelp more={ui("thresholds.default", { values: DEFAULTS.map(formatLux).join(", ") })}>
+        {ui("thresholds.help")}
       </MoreHelp>
       {POSITION_LABELS.map((label, i) => (
         <FormField
@@ -94,7 +95,7 @@ export function ThresholdsField({ control }: FieldProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>{label}</FormLabel>
-              <div className="flex items-center gap-2">
+              <ControlRow nowrap>
                 <FormControl>
                   <Input
                     {...field}
@@ -108,8 +109,8 @@ export function ThresholdsField({ control }: FieldProps) {
                     }}
                   />
                 </FormControl>
-                <span className="whitespace-nowrap">Lux</span>
-              </div>
+                <span className="whitespace-nowrap">{ui("thresholds.unit")}</span>
+              </ControlRow>
               <FormMessage />
             </FormItem>
           )}
@@ -127,13 +128,11 @@ export function NameFields({ control, fromDevice }: FieldProps & { fromDevice: b
         name="displayName"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Anzeigename</FormLabel>
+            <FormLabel>{ui("name.label")}</FormLabel>
             <FormControl>
               <Input {...field} autoComplete="nickname" maxLength={80} />
             </FormControl>
-            <MoreHelp more="Freunde finden dich über eine Einladung, nicht über den Namen.">
-              Jeder Name geht, er darf aber nicht leer sein.
-            </MoreHelp>
+            <MoreHelp more={ui("name.more")}>{ui("name.help")}</MoreHelp>
             <FormMessage />
           </FormItem>
         )}
@@ -143,7 +142,7 @@ export function NameFields({ control, fromDevice }: FieldProps & { fromDevice: b
         name="timeZone"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Zeitzone</FormLabel>
+            <FormLabel>{ui("zone.label")}</FormLabel>
             <FormControl>
               <Input {...field} list="time-zones" autoComplete="off" />
             </FormControl>
@@ -153,9 +152,7 @@ export function NameFields({ control, fromDevice }: FieldProps & { fromDevice: b
               ))}
             </datalist>
             <FormDescription>
-              {fromDevice
-                ? "Vom Gerät übernommen. Sichere, um sie festzulegen."
-                : "Pflegephasen, Termine und „heute“ richten sich nach dieser Zeitzone."}
+              {fromDevice ? ui("zone.fromDevice") : ui("zone.hint")}
             </FormDescription>
             <FormMessage />
           </FormItem>

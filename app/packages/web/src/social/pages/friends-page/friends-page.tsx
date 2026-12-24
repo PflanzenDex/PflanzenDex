@@ -13,9 +13,10 @@ import {
 import { FriendsPageSkeleton } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { FriendsPageContent, type Options } from "./friends-page-content/friends-page-content";
 import { FRIENDS_KEY, type Token } from "../friends-subpage/friends-subpage";
-import { FRIENDS_PAGE } from "./friends-rows/friends-rows";
+import { FRIENDS_PAGE, type ExchangeLock } from "./friends-rows/friends-rows";
 import { useRequestUndo } from "./use-request-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { keptFriendCode } from "@/shared/platform/browser/friend-link";
 import table from "../../social.de.json";
 
@@ -56,11 +57,11 @@ export function FriendsPage(props: {
   api: string;
   token: Token;
   calm?: boolean;
-  /** The text mark of the locked exchange (US-ONB-05). */
-  swapMark?: string;
+  /** What the rows of the locked exchange say (US-ONB-05); none: the exchange is open. */
+  swapLock?: ExchangeLock;
 }) {
   const { api, token } = props;
-  const options: Options = { calm: props.calm ?? false, swapMark: props.swapMark };
+  const options: Options = { calm: props.calm ?? false, swapLock: props.swapLock };
   const reload = useInvalidate(FRIENDS_KEY);
   const requestUndo = useRequestUndo(api, token, reload);
   const legacy = legacyPage(useLocation().search);
@@ -70,44 +71,45 @@ export function FriendsPage(props: {
     () => (hasFriends ? [<AddFriendAction key="add" />] : undefined),
     [hasFriends],
   );
+  // A flag, not the object: the lock is a new object on each render of the routes.
+  const swapLocked = options.swapLock !== undefined;
   const scope = useMemo(
-    () => ({ news: !options.calm, exchange: !options.calm && !options.swapMark }),
-    [options.calm, options.swapMark],
+    () => ({ news: !options.calm, exchange: !options.calm && !swapLocked }),
+    [options.calm, swapLocked],
   );
   const load = useFriendsLoad(api, scope);
   if (legacy !== undefined) return <Navigate to={legacy} replace />;
   return (
     <LayerHost className="min-h-0">
-      <section
-        aria-labelledby="friends-title"
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
-      >
-        {/* The title is the page's header: in the top bar below md (US-QS-32, SG-HEAD-01). */}
-        <PageHeader
-          large
-          headingId="friends-title"
-          title={tx("friendsPage.title")}
-          {...(actions ? { actions } : {})}
-        />
-        <LoadFrame
-          queryKey={[...FRIENDS_KEY, "page", scope.news, scope.exchange]}
-          token={token}
-          load={load}
-          loadingText={tx("page.loading")}
-          loadingFallback={<FriendsPageSkeleton label={tx("page.loading")} />}
-        >
-          {(data: FriendsPageData) => (
-            <FriendsPageContent
-              data={data}
-              api={api}
-              token={token}
-              onWritten={reload}
-              onFriends={setHasFriends}
-              options={options}
-              requestUndo={requestUndo}
-            />
-          )}
-        </LoadFrame>
+      <section aria-labelledby="friends-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Stack fill>
+          {/* The title is the page's header: in the top bar below lg (US-QS-32, SG-HEAD-01). */}
+          <PageHeader
+            large
+            headingId="friends-title"
+            title={tx("friendsPage.title")}
+            {...(actions ? { actions } : {})}
+          />
+          <LoadFrame
+            queryKey={[...FRIENDS_KEY, "page", scope.news, scope.exchange]}
+            token={token}
+            load={load}
+            loadingText={tx("page.loading")}
+            loadingFallback={<FriendsPageSkeleton label={tx("page.loading")} />}
+          >
+            {(data: FriendsPageData) => (
+              <FriendsPageContent
+                data={data}
+                api={api}
+                token={token}
+                onWritten={reload}
+                onFriends={setHasFriends}
+                options={options}
+                requestUndo={requestUndo}
+              />
+            )}
+          </LoadFrame>
+        </Stack>
       </section>
     </LayerHost>
   );

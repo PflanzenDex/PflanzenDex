@@ -96,6 +96,7 @@ const specimen = async (sub: string, marker: string, speciesId: string, location
   ).body["id"] as string;
 
 let zoneA: Record<string, string> = {};
+let zoneB: Record<string, string> = {};
 const specimenIds: string[] = [];
 
 beforeAll(async () => {
@@ -114,7 +115,7 @@ beforeAll(async () => {
     ["a3", shelf],
   ] as const)
     specimenIds.push(await specimen(subA, marker, species, place));
-  await defaults(subB);
+  zoneB = await defaults(subB);
 });
 afterAll(async () => {
   const accounts = "select id from account where subject = any($1)";
@@ -616,6 +617,25 @@ describe("US-WUN-03 'Wieder offen' through the API", () => {
     expect(await reopen(subA, id)).toMatchObject({ status: 200, body: { changed: false } });
   });
 
+  it("FR-WUN-06 US-WUN-03 a discarded wish whose name an open wish holds again: 409 wish.reopen_name_taken, nothing changes", async () => {
+    const id = await made(subA, `Name frei ${run}`, "discard");
+    await made(subA, `Name frei ${run}`);
+    expect(await reopen(subA, id)).toMatchObject({
+      status: 409,
+      body: { error: { code: "wish.reopen_name_taken" } },
+    });
+    expect(
+      (await call(subA, "GET", "/wishes/discarded")).body["discarded"].map(
+        (w: { id: string }) => w.id,
+      ),
+    ).toContain(id);
+  });
+
+  it("FR-WUN-06 US-WUN-01 a name that a discarded wish holds is free: a new wish is 201 (FR-WUN-06)", async () => {
+    await made(subA, `Wieder frei ${run}`, "discard");
+    expect(await wish(subA, { name: `Wieder frei ${run}` })).toMatchObject({ status: 201 });
+  });
+
   it("US-WUN-03 a wish of another account or an unknown id: 404 wish.not_found, a bad id 400 (P-04)", async () => {
     const theirs = await made(subB, `Bens verworfen ${run}`, "discard");
     expect(await reopen(subA, theirs)).toMatchObject({
@@ -626,6 +646,130 @@ describe("US-WUN-03 'Wieder offen' through the API", () => {
     expect((await reopen(subA, "kein-id")).status).toBe(400);
     expect(await names(subB)).not.toContain(`Bens verworfen ${run}`);
     expect(await names(subA)).not.toContain(`Bens verworfen ${run}`);
+  });
+});
+
+describe("US-WUN-01 the target zone of a wish changes through the API (US-QS-32)", () => {
+  const setZone = (
+    sub: string | null,
+    id: string,
+    body: unknown = { targetZoneId: null },
+    key?: string | null,
+  ) => call(sub, "POST", `/wishes/${id}/zone`, body, key);
+  const made = async (sub: string, name: string, targetZoneId: string | null) =>
+    (await wish(sub, { name, targetZoneId })).body["wish"].id as string;
+  const entry = async (sub: string, name: string) =>
+    ((await candidates(sub)).body["candidates"] as (Candidate & { id: string })[]).find(
+      (c) => c.name === name,
+    );
+
+  it("US-WUN-01 a new zone is saved: 200, the candidate list shows the new zone and its stock at once", async () => {
+    const name = `Zonenwechsel ${run}`;
+    const id = await made(subA, name, zoneA["Zone 2"] ?? null);
+    const stock = async (zone: string) =>
+      ((await candidates(subA)).body["zones"] as { name: string; count: number }[]).find(
+        (z) => z.name === zone,
+      )?.count;
+    expect(await entry(subA, name)).toMatchObject({
+      stock: await stock("Zone 2"),
+      zone: { name: "Zone 2" },
+    });
+    const r = await setZone(subA, id, { targetZoneId: zoneA["Zone 4"] });
+    expect(r).toMatchObject({
+      status: 200,
+      body: { changed: true, wish: { id, targetZoneId: zoneA["Zone 4"], status: "wishlist" } },
+    });
+    expect(r.body["hint"].text).toContain("neue Ziel-Lichtzone");
+    expect(await stock("Zone 4")).toBe(0);
+    expect(await entry(subA, name)).toMatchObject({ stock: 0, zone: { name: "Zone 4" } });
+  });
+
+  it("US-WUN-01 null clears the zone: the wish is 'zone unknown' in the candidate list again (P-08)", async () => {
+    const name = `Zone löschen ${run}`;
+    const id = await made(subA, name, zoneA["Zone 3"] ?? null);
+    expect(await setZone(subA, id, { targetZoneId: null })).toMatchObject({
+      status: 200,
+      body: { changed: true, wish: { id, targetZoneId: null } },
+    });
+    expect(await entry(subA, name)).toMatchObject({
+      stock: null,
+      zone: null,
+      priority: { kind: "zone_unknown" },
+    });
+  });
+
+  it("US-WUN-01 the zone it has already: 200 with changed false, no error", async () => {
+    const id = await made(subA, `Zone gleich ${run}`, zoneA["Zone 3"] ?? null);
+    const r = await setZone(subA, id, { targetZoneId: zoneA["Zone 3"] });
+    expect(r).toMatchObject({ status: 200, body: { changed: false, wish: { id } } });
+    expect(r.body["hint"].text).toContain("nichts geändert");
+  });
+
+  it("US-WUN-01 a missing targetZoneId is 400 input.invalid and the zone stays (P-03)", async () => {
+    const name = `Zone fehlt ${run}`;
+    const id = await made(subA, name, zoneA["Zone 3"] ?? null);
+    for (const body of [{}, { targetZoneId: "kein-id" }, { targetZoneId: "" }, { targetZoneId: 3 }])
+      expect(await setZone(subA, id, body)).toMatchObject({
+        status: 400,
+        body: { error: { code: "input.invalid" } },
+      });
+    expect((await entry(subA, name))?.zone?.name).toBe("Zone 3");
+  });
+
+  it("US-WUN-01 an unknown zone, or a zone of another account: 404 light_zone.not_found, the zone stays (P-04)", async () => {
+    const name = `Zone fremd ${run}`;
+    const id = await made(subA, name, zoneA["Zone 3"] ?? null);
+    for (const targetZoneId of [randomUUID(), zoneB["Zone 2"]])
+      expect(await setZone(subA, id, { targetZoneId })).toMatchObject({
+        status: 404,
+        body: { error: { code: "light_zone.not_found" } },
+      });
+    expect((await entry(subA, name))?.zone?.name).toBe("Zone 3");
+  });
+
+  it("US-WUN-01 a bought or a discarded wish: 409 wish.not_open_for_zone, it keeps its zone", async () => {
+    const bought = await made(subA, `Zone gekauft ${run}`, zoneA["Zone 3"] ?? null);
+    await call(subA, "POST", `/wishes/${bought}/buy`);
+    const discarded = await made(subA, `Zone verworfen ${run}`, zoneA["Zone 3"] ?? null);
+    await call(subA, "POST", `/wishes/${discarded}/discard`);
+    for (const id of [bought, discarded])
+      expect(await setZone(subA, id, { targetZoneId: null })).toMatchObject({
+        status: 409,
+        body: { error: { code: "wish.not_open_for_zone" } },
+      });
+    const stored = await admin.query("select id, target_zone_id from wish where id = any($1)", [
+      [bought, discarded],
+    ]);
+    expect(stored.rows.map((w) => w.target_zone_id)).toEqual([zoneA["Zone 3"], zoneA["Zone 3"]]);
+  });
+
+  it("US-WUN-01 needs sign-in and an Idempotency-Key; the same key replays the first answer", async () => {
+    const id = await made(subA, `Zone Schlüssel ${run}`, zoneA["Zone 3"] ?? null);
+    const body = { targetZoneId: zoneA["Zone 2"] };
+    expect((await setZone(null, id, body)).status).toBe(401);
+    expect(await setZone(subA, id, body, null)).toMatchObject({
+      status: 400,
+      body: { error: { code: "idempotency.key_missing" } },
+    });
+    const key = randomUUID();
+    const first = await setZone(subA, id, body, key);
+    expect(first).toMatchObject({ status: 200, body: { changed: true } });
+    expect(await setZone(subA, id, body, key)).toEqual(first);
+    expect(await setZone(subA, id, body)).toMatchObject({ status: 200, body: { changed: false } });
+  });
+
+  it("US-WUN-01 a wish of another account or an unknown id: 404 wish.not_found, a bad id 400; the foreign zone stays (P-04)", async () => {
+    const name = `Bens Zone ${run}`;
+    const theirs = await made(subB, name, zoneB["Zone 2"] ?? null);
+    for (const targetZoneId of [null, zoneA["Zone 2"], zoneB["Zone 3"]])
+      expect(await setZone(subA, theirs, { targetZoneId })).toMatchObject({
+        status: 404,
+        body: { error: { code: "wish.not_found" } },
+      });
+    expect((await setZone(subA, randomUUID())).status).toBe(404);
+    expect((await setZone(subA, "kein-id")).status).toBe(400);
+    expect((await entry(subB, name))?.zone?.id).toBe(zoneB["Zone 2"]);
+    expect(await names(subA)).not.toContain(name);
   });
 });
 

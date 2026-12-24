@@ -63,6 +63,55 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(onTreat).toHaveBeenCalledOnce();
   });
 
+  it("US-QS-32 · US-QS-23 the chips open the overview, then the calm note, then the photo: the page puts nothing between the row and the tabs (owner decision 2026-12-22)", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={CARD}
+          access={ACCESS}
+          note={<p role="note">Miss sie.</p>}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const chips = screen.getByRole("list", { name: "Auf einen Blick" });
+    expect(chips.parentElement?.firstElementChild).toBe(chips);
+    expect(chips.nextElementSibling).toBe(screen.getByRole("note"));
+    expect(within(chips).getByText("Zone 3")).toBeTruthy();
+    expect(within(chips).getByText("Regal Süd")).toBeTruthy();
+  });
+
+  it("US-QS-23 · P-08 an unknown zone and location read unbekannt in the chips, and an open treatment has its own chip", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{
+            ...CARD,
+            lightZone: null,
+            lightZoneSource: null,
+            location: null,
+            treatment: { reason: "Neem", dueDate: { kind: "soon", days: 2, text: "in 2 Tg." } },
+          }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const chips = screen.getByRole("list", { name: "Auf einen Blick" });
+    expect(within(chips).getByText("Zone unbekannt")).toBeTruthy();
+    expect(within(chips).getByText("Standort unbekannt")).toBeTruthy();
+    expect(within(chips).getByText("Behandeln")).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-SHAPE-07 the blocks of the overview stand 12 px apart and the chips 8 px: no gap off the scale (J0-10)", () => {
+    overview();
+    const chips = screen.getByRole("list", { name: "Auf einen Blick" });
+    expect(chips.className.split(" ")).toContain("gap-2");
+    const column = chips.parentElement as HTMLElement;
+    expect(column.className.split(" ")).toContain("gap-3");
+    expect(column.innerHTML).not.toMatch(/gap-1\.5/);
+  });
+
   it("US-QS-23 · issue 2424 the overview holds no quick action: Messen, Gießen and Foto stand under the title of the layer", () => {
     overview();
     for (const name of [/^Messen/, /^Gießen/, /^Foto/])
@@ -73,8 +122,9 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     overview();
     const notes = screen.getByRole("link", { name: "Notizen" });
     const column = notes.closest("ul")?.parentElement?.parentElement as HTMLElement;
-    expect(column.className.split(" ")).toContain("grid-cols-[minmax(0,1fr)]");
-    const measurement = screen.getByText("noch keine Messung").parentElement as HTMLElement;
+    expect(column.className.split(" ")).toEqual(expect.arrayContaining(["flex-col", "min-w-0"]));
+    const measurement = screen.getByText("noch keine Messung").parentElement
+      ?.parentElement as HTMLElement;
     expect(measurement.className.split(" ")).toEqual(
       expect.arrayContaining(["min-w-min", "flex-1"]),
     );
@@ -205,5 +255,39 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("Wachstum: unbekannt")).toBeTruthy();
+  });
+});
+
+describe("US-QS-23 · SG-PHOTO-01 the photo at the top of the plant page is a small 4:3 box", () => {
+  const overview = (card: SpecimenCard) =>
+    render(
+      <MemoryRouter>
+        <PlantOverview card={card} access={ACCESS} onTreat={vi.fn()} />
+      </MemoryRouter>,
+    );
+  const shape = (element: Element | null | undefined) => {
+    expect(element?.className).toContain("aspect-[4/3]");
+    expect(element?.className).toContain("w-20");
+    expect(element?.className).not.toContain("size-20");
+  };
+
+  it("US-QS-23 · SG-PHOTO-01 the placeholder of a plant without a photo is 80 px wide and 4:3", () => {
+    overview(CARD);
+    shape(screen.getByText("Noch kein Foto").parentElement);
+  });
+
+  it("US-QS-23 · SG-PHOTO-01 the photo has the same box as its placeholder", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:plant");
+    URL.revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => new Response(new Uint8Array([1]), { status: 200 })),
+    );
+    overview({
+      ...CARD,
+      photo: { url: "/specimens/e1/measurements/m1/photo", date: "2026-09-28" },
+    });
+    shape(await screen.findByRole("button", { name: "Foto von Birkenfeige groß öffnen" }));
+    vi.unstubAllGlobals();
   });
 });

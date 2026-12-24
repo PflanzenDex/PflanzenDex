@@ -391,6 +391,7 @@ describe("NFR-13 the action bar of the profile at a larger text size (issue 1217
     render(page({ openId: "a1", profileSection: () => null }));
     const opener = await screen.findByRole("button", { name: "Mein Pflegeprofil" });
     expect(opener.className).toContain("min-h-12");
+    expect(opener.className).toContain("min-w-min");
     expect(opener.className).not.toMatch(/(^| )h-12( |$)/);
     expect(opener.className).toContain("px-[20px]");
   });
@@ -621,14 +622,14 @@ describe("US-QS-15 · US-QS-21 the quick filters are an option of the page (issu
     expect(screen.queryByRole("button", { name: "Noch nicht gefangen" })).toBeNull();
   });
 
-  it("US-QS-15 · US-QS-21 with quickFilters the chips show and Noch nicht gefangen hides the caught species", async () => {
+  it("US-QS-15 · US-QS-21 with quickFilters the chips show; Noch nicht gefangen is a filter of the server, so the browser hides no hit itself (FR-BES-24)", async () => {
     fakeServer({ species: [hit, { ...hit, id: "b2", latinName: "Ficus lyrata" }] });
-    render(page({ quickFilters: { caught: new Set(["a1"]) } }));
+    render(page({ quickFilters: true }));
     expect(await screen.findByText("Dracaena trifasciata")).toBeTruthy();
     expect(screen.getByRole("group", { name: "Schnellfilter" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Noch nicht gefangen" }));
-    expect(screen.queryByText("Dracaena trifasciata")).toBeNull();
-    expect(screen.getByText("Ficus lyrata")).toBeTruthy();
+    expect(await screen.findByText("Ficus lyrata")).toBeTruthy();
+    expect(screen.getByText("Dracaena trifasciata")).toBeTruthy();
   });
 });
 
@@ -834,7 +835,7 @@ describe("US-QS-32 · SG-HEAD-04 · DS-59 the species page in the side pane has 
       }),
     );
     const note = await screen.findByText(/Vorschlag gesichert/);
-    expect(body()?.firstElementChild).toBe(note);
+    expect(body()?.firstElementChild?.firstElementChild).toBe(note);
     expect(bar()?.contains(note)).toBe(false);
   });
 

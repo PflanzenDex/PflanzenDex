@@ -96,7 +96,7 @@ describe("US-KI-08 tasks to the AI client", () => {
   it("US-KI-08 shows type, reference, status and the text of an open task before copying", async () => {
     fakeServer([row(), row({ id: "t2", status: "in_progress", clientName: "Claude" })]);
     show();
-    const list = await screen.findByRole("list", { name: "KI-Aufträge" });
+    const list = await screen.findByRole("grid", { name: "KI-Aufträge" });
     expect(list.textContent).toContain("Artprofil recherchieren: Aloe vera");
     expect(list.textContent).toContain("Offen");
     expect(list.textContent).toContain("In Arbeit");

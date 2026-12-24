@@ -20,9 +20,20 @@ export interface RunMeta {
 
 const label = (r: CellRecord): string => (r.cell.kind === "flow" ? `flow ${r.cell.id}` : r.cell.id);
 
+/**
+ * A device as the summary names it (issue 3009): its label, its model (the real phone) and its size in CSS px, `<width>x<height>`:
+ * the window the page measured, else the size the device was asked for. No size is named when neither is known (a phone not attached).
+ */
+export function whereOf(device: CellRecord["device"]): string {
+  const width = device.measuredWidth || device.width;
+  const height = device.measuredHeight || device.height;
+  const size = width && height ? `, ${width}x${height}` : "";
+  return `${device.label}${device.model ? ` (${device.model})` : ""}${size}`;
+}
+
 /** One table row of a cell: what it is, where, its status, and the failing checks by name. */
 export function rowOf(r: CellRecord): string {
-  const where = `${r.device.label}${r.device.model ? ` (${r.device.model})` : ""}`;
+  const where = whereOf(r.device);
   const failed = failing(r.checks).map((c) => c.name);
   const reason = r.reason ? ` ${r.reason}` : "";
   const because = failed.length ? ` ${failed.join("; ")}` : "";
@@ -56,7 +67,7 @@ export function summaryMarkdown(records: readonly CellRecord[], meta: RunMeta): 
     "| screen or flow | device | theme | text | status | failing checks |",
     "| --- | --- | --- | --- | --- | --- |",
     ...records.map((r) => {
-      const where = `${r.device.label}${r.device.model ? ` (${r.device.model})` : ""}, ${r.device.measuredWidth}x${r.device.measuredHeight}`;
+      const where = whereOf(r.device);
       const failed = failing(r.checks).map((c) => `${c.name}: ${c.detail ?? c.measured}`);
       const cause = [...failed, ...(r.reason ? [r.reason] : [])].join("; ");
       return `| ${label(r)} | ${where} | ${r.cell.theme} | ${r.cell.text} % | ${r.status} | ${cause.replace(/\|/g, "/")} |`;

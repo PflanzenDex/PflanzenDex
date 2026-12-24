@@ -8,6 +8,7 @@ import {
   registerProblems,
   sizesOf,
 } from "../../../support/display/one-screen/register.check";
+import { storageTests } from "./one-screen.storage";
 
 // Self-test of the register's kinds, states and families of the one-screen gate (US-QS-15, QG-U8; issue 2431): pure, no browser.
 // A family of an enforced kind has its required states (list: empty, one, many, error; deck: card, empty; sheet: fitting, half); the
@@ -103,6 +104,35 @@ function problemTests(): void {
     expect(problems.some((p) => p.includes("neither a text nor a css"))).toBe(true);
   });
 
+  // #2409 (#2710): Heute with unseen news is a state of its own, with the seen list of the device set empty before the page loads.
+  test("US-QS-27 Heute with unseen news is registered at six sizes, with the seen list of the device empty", () => {
+    const screen = SCREENS.find((s) => s.id === "today-news-banner") as Screen;
+    expect(screen.path).toBe("/today");
+    expect(screen.family).toBe("today");
+    expect(screen.storage).toEqual({ "pflanzendex.news-seen-lines": "[]" });
+    expect(screen.expect?.text).toBe("Neu in PflanzenDéx");
+    expect(sizesOf(screen, "all").map((s) => s.name)).toEqual([
+      "360x640",
+      "390x844",
+      "768x1024",
+      "1024x768",
+      "1920x1080",
+      "360x640@200%",
+    ]);
+  });
+
+  test("US-QS-27 a storage entry that is not a key with a text value is named", () => {
+    const problems = registerProblems([
+      entry({ id: "ok", storage: { key: "[]" } }),
+      entry({ id: "number", storage: { key: 1 } as unknown as Record<string, string> }),
+      entry({ id: "empty-key", storage: { "": "[]" } }),
+    ]);
+    expect(problems.filter((p) => p.includes("storage"))).toEqual([
+      expect.stringContaining("number: storage"),
+      expect.stringContaining("empty-key: storage"),
+    ]);
+  });
+
   test("US-QS-15 the new states run at three sizes (360x640, 390x844, 360x640 at 200 %); the old screens keep every size", () => {
     // The size set of the environment is not this test's subject: every size of the register is named here ("all").
     const named = (id: string) =>
@@ -145,5 +175,8 @@ export function registerSelfTests(): void {
   });
   test.describe("QG-U8 US-QS-15 self-test: the preconditions of a state", () => {
     expectTests();
+  });
+  test.describe("US-QS-27 self-test: the storage a screen presets before it loads (#2710)", () => {
+    storageTests();
   });
 }

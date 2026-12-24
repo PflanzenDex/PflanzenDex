@@ -94,7 +94,7 @@ export const AREA_READS = {
     list: "zones",
     data: ["name", "lamps[].name", "unassigned[].name"],
   },
-  list_equipment_needs: { needs: "nothing", list: "needs", data: ["reason", "source"] },
+  list_equipment_needs: { needs: "nothing", list: "needs", data: ["title", "reason", "source"] },
   list_equipment_checks_due: { needs: "timeZone", list: "due", data: ["name"] },
   list_equipment_wishes: { needs: "nothing", list: "open", data: ["name", "productId"] },
   list_bought_equipment_wishes: { needs: "nothing", list: "bought", data: ["name", "productId"] },

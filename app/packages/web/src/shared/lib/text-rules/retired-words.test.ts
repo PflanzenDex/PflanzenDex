@@ -54,6 +54,8 @@ describe("US-QS-24 one word per concept", () => {
     expect(RETIRED_WORDS.some((w) => w.pattern.test("Sichern"))).toBe(false);
     expect(RETIRED_WORDS.some((w) => w.pattern.test("Später speichert nichts"))).toBe(false);
     expect(RETIRED_WORDS.some((w) => w.pattern.test("Es wurde nichts gespeichert"))).toBe(false);
+    expect(RETIRED_WORDS.some((w) => w.pattern.test("Bei dir liegt eine Gegengabe"))).toBe(true);
+    expect(RETIRED_WORDS.some((w) => w.pattern.test("Dein Gegenangebot ist geändert"))).toBe(false);
   });
 
   it("US-QS-24 a text with an omission uses the ellipsis character, not three dots", () => {

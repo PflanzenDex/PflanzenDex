@@ -7,7 +7,7 @@ const MAX_SHARE = 3;
 function roomOf(region: HTMLElement | null): number {
   if (region) return region.clientHeight;
   // The clearances the shell writes on the document (AppShell, `--header-clearance`, `--bar-clearance`) and the sticky title row
-  // of a destination from `md` (`--title-clearance`, SammlungHeader, issue 2797).
+  // of a destination from `lg` (`--title-clearance`, SammlungHeader, issue 2797).
   const style = getComputedStyle(document.documentElement);
   const px = (name: string) => parseFloat(style.getPropertyValue(name)) || 0;
   return (

@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { plain } from "@/shared/testing/plain-text";
 import { OBJECT_GROUP, ROW_GROUP } from "./group-classes";
 import { GroupedList, GroupedRow } from "./grouped-list";
@@ -333,6 +334,39 @@ describe("US-QS-32 the groups of a list carry the card look on their rows (FX-06
   });
 });
 
+// The list hands the group to `cn`, so what counts is the class attribute in the DOM, not the constant (issue 3146).
+describe("US-QS-15 the rows of a rendered list keep the group look through the class merge (issue 3146)", () => {
+  it.each([
+    ["ROW_GROUP", ROW_GROUP],
+    ["OBJECT_GROUP", OBJECT_GROUP],
+  ])("US-QS-15 %s: the list carries the side border and the forced-colors edge", (_, group) => {
+    render(
+      wrap(
+        <ScrollEntries
+          items={["Profil"]}
+          pageSize={4}
+          label="Konto"
+          listClassName={group}
+          getKey={(item) => item}
+          renderItem={(item) => <GroupedRow bare title={item} />}
+        />,
+      ),
+    );
+    const classes = screen.getByRole("grid").className.split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "[&>li]:border-x",
+        "[&>li]:border-transparent",
+        "[&>li]:forced-colors:border-x-[CanvasText]",
+        "[&>li:first-child]:border-t",
+        "[&>li:last-child]:border-b",
+      ]),
+    );
+    // The merge drops no class of the group.
+    expect(classes).toEqual(expect.arrayContaining(group.split(" ")));
+  });
+});
+
 describe("US-QS-15 · SG-LIST-06 a section of a long grouped list: sticky label, one action, its own list", () => {
   it("US-QS-15 a plain label has no wrapper and does not stick", () => {
     render(wrap(<GroupedList label="Konto">{null}</GroupedList>));
@@ -435,6 +469,63 @@ describe("US-QS-15 · SG-LIST-06 a section of a long grouped list: sticky label,
     const heading = screen.getByRole("heading", { name: /^Flur/ });
     expect(heading.parentElement?.hasAttribute("data-group-heading")).toBe(false);
     expect(heading.className).not.toContain("basis-");
+  });
+
+  it("US-QS-32 · issue 1913 a secondary line stands under the heading, outside it: the heading stays the name, the line describes the section", () => {
+    render(
+      wrap(
+        <GroupedList label="Wohnzimmer" secondary="Zone 2 (Stecklingslicht) · 5 Pflanzen" level={3}>
+          {null}
+        </GroupedList>,
+      ),
+    );
+    const section = screen.getByRole("region", { name: "Wohnzimmer" });
+    const heading = screen.getByRole("heading", { name: "Wohnzimmer", level: 3 });
+    const line = screen.getByText("Zone 2 (Stecklingslicht) · 5 Pflanzen");
+    expect(heading.contains(line)).toBe(false);
+    expect(heading.textContent).toBe("Wohnzimmer");
+    // The line comes straight after the heading, is 14 px muted (SG-TYPE-02) and describes the section.
+    expect(heading.nextElementSibling).toBe(line);
+    expect(line.className).toContain("text-sm");
+    expect(line.className).toContain("text-muted-foreground");
+    expect(section.getAttribute("aria-describedby")).toBe(line.id);
+    expect(heading.className).toContain("text-base");
+    expect(heading.className).toContain("font-semibold");
+  });
+
+  it("US-QS-32 · issue 1913 a heading without a secondary line has no description", () => {
+    render(wrap(<GroupedList label="Konto">{null}</GroupedList>));
+    expect(screen.getByRole("region", { name: "Konto" }).hasAttribute("aria-describedby")).toBe(
+      false,
+    );
+  });
+
+  it("US-QS-32 · issue 1913 the secondary line goes with the heading into the sticky row and beside the action, which stays outside both", () => {
+    render(
+      wrap(
+        <GroupedList
+          label="Standort unbekannt"
+          secondary="3 Pflanzen"
+          sticky="page"
+          action={<button type="button">Standort setzen</button>}
+        >
+          {null}
+        </GroupedList>,
+      ),
+    );
+    const row = document.querySelector("[data-group-heading]");
+    const heading = screen.getByRole("heading", { name: "Standort unbekannt" });
+    const line = screen.getByText("3 Pflanzen");
+    const action = screen.getByRole("button", { name: "Standort setzen" });
+    expect(row?.className.split(/\s+/)).toEqual(expect.arrayContaining(["sticky", "flex-wrap"]));
+    // The heading and the line share one text box; the action is its sibling and keeps the trailing edge.
+    expect(heading.parentElement).toBe(line.parentElement);
+    expect(heading.parentElement?.parentElement).toBe(row);
+    expect(row?.contains(action)).toBe(true);
+    expect(heading.parentElement?.contains(action)).toBe(false);
+    expect(heading.parentElement?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["min-w-0", "grow", "basis-32"]),
+    );
   });
 
   it("US-QS-15 a free section brings its own list: the children are not wrapped in a group", () => {

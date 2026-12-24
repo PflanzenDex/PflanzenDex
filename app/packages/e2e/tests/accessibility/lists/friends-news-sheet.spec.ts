@@ -76,6 +76,16 @@ async function fixtureBanner(page: Page): Promise<void> {
   );
 }
 
+/**
+ * A fresh account has "Freunde" locked until it has five plants (US-ONB-05), and while it is locked the news page shows the
+ * lock line only (US-QS-32, F-0103). Unlock it as the keeper does, with "Jetzt freischalten" on the lock page.
+ */
+async function unlockFriends(page: Page): Promise<void> {
+  await openView(page, "/unlock/friends");
+  await page.getByRole("button", { name: "Jetzt freischalten" }).click();
+  await expect(page).toHaveURL(/\/friends/);
+}
+
 type Box = { top: number; bottom: number; height: number };
 
 async function boxOf(locator: Locator): Promise<Box> {
@@ -93,7 +103,7 @@ async function boxOf(locator: Locator): Promise<Box> {
  */
 async function expectRowsApart(page: Page, size: string): Promise<number> {
   // The rows are the entries; the end marker "Das waren alle n" is the last item of the last list but no row.
-  const rows = page.getByRole("list", { name: LIST }).locator("li:not([data-list-end])");
+  const rows = page.getByRole("grid", { name: LIST }).locator("li:not([data-list-end])");
   const count = await rows.count();
   expect(count, `${size}: the layer shows every row, ${ROWS} of them`).toBe(ROWS);
   let previousBottom = Number.NEGATIVE_INFINITY;
@@ -112,7 +122,12 @@ async function expectRowsApart(page: Page, size: string): Promise<number> {
     ).toBeGreaterThanOrEqual(previousBottom - 0.5);
     previousBottom = box.bottom;
   }
-  const sections = page.getByRole("region").filter({ has: page.getByRole("list", { name: LIST }) });
+  // The sections of the friends: the list of the page is a named region around them, and it holds regions itself.
+  const sections = page
+    .getByRole("region")
+    .filter({ has: page.getByRole("grid", { name: LIST }) })
+    .filter({ hasNot: page.getByRole("region") });
+  await expect(sections, `${size}: every friend is a section`).toHaveCount(2);
   for (let i = 0; i < (await sections.count()); i++) {
     const section = sections.nth(i);
     const heading = await boxOf(section.getByRole("heading", { level: 2 }));
@@ -149,6 +164,7 @@ test.describe("US-QS-15 · US-QS-32 the layer Neu bei Freunden on Heute: every f
       await fixtureBanner(page);
       await page.setViewportSize({ width: size.width, height: size.height });
       await signInToApp(page, account);
+      await unlockFriends(page);
       if (size.text200) await textAt200(page);
       await openView(page, LAYER);
       await expectRowsApart(page, size.label);
@@ -166,6 +182,7 @@ test.describe("US-QS-15 · US-QS-32 the layer Neu bei Freunden on Heute: every f
     await fixtureBanner(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await signInToApp(page, account);
+    await unlockFriends(page);
     await textAt200(page);
     await openView(page, LAYER);
     await expectRowsApart(page, "1280x800 dialog at 200 %");

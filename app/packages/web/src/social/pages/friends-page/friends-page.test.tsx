@@ -6,7 +6,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { EXCHANGE_PATH, accountAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { EQUIPMENT_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/device-address";
 import { WISHLIST_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/wish-address";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
@@ -22,7 +22,13 @@ import { FriendRequestsPage } from "../friend-requests-page/friend-requests-page
 import { FriendsHelpPage } from "../friends-help-page/friends-help-page";
 import { FriendsNewsListPage } from "../friends-news-page/friends-news-page";
 import { SharingPage } from "../sharing-page/sharing-page";
-import { neverSharedNames, sharedFieldNames } from "../../parts/shared-fields/shared-fields";
+import {
+  neverSharedNames,
+  sharedFieldNames,
+  sharedLine,
+  SHARED_OTHER,
+  type SharedKind,
+} from "../../parts/shared-fields/shared-fields";
 import { FriendsPage } from "./friends-page";
 
 beforeAll(() => {
@@ -256,7 +262,11 @@ function fakeServer(initial: Initial = {}) {
   return { fetchFn, calls };
 }
 
-type Options = { calm?: boolean; swapMark?: string; token?: () => Promise<string | undefined> };
+type Options = {
+  calm?: boolean;
+  swapLock?: { purpose: string; condition: string };
+  token?: () => Promise<string | undefined>;
+};
 
 /** The pages below "Freunde" (US-QS-32, HIG: a list is a pushed page), by the name in their address. */
 const SUBPAGES = ["requests", "news", "sharing", "help"];
@@ -365,7 +375,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
   it("US-SOZ-02 a request I sent that was declined shows only 'Nicht angenommen'", async () => {
     fakeServer({ outgoing: [req({ direction: "sent", otherName: "Anna", status: "declined" })] });
     show("requests");
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     expect(within(list).getByText("Nicht angenommen")).toBeTruthy();
     expect(within(list).getByText("Anfrage an Anna")).toBeTruthy();
   });
@@ -397,7 +407,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls[0]).toEqual({ path: "/friends/requests", body: { code: "ABCD-EFGH" } });
     await userEvent.click(screen.getByRole("link", { name: /^Anfragen/ }));
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     expect(within(list).getByText("Anfrage an Anna")).toBeTruthy();
   });
 
@@ -518,7 +528,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: null }],
     });
     show("friends");
-    const list = await screen.findByRole("list", { name: "Freunde" });
+    const list = await screen.findByRole("grid", { name: "Freunde" });
     expect(plain(list.textContent)).toBe("BBen seit 06.10.2026 · gemeinsame Arten unbekannt");
   });
 
@@ -555,7 +565,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: null }],
     });
     show("friends");
-    const list = await screen.findByRole("list", { name: "Freunde" });
+    const list = await screen.findByRole("grid", { name: "Freunde" });
     expect(within(list).queryByRole("img")).toBeNull();
     expect(within(list).getByText("B").getAttribute("aria-hidden")).toBe("true");
     expect(within(list).getByText("Ben")).toBeTruthy();
@@ -736,8 +746,8 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       friends: [{ id: "f1", name: "Ben", since: "2026-10-06T12:00:00.000Z", sharedSpecies: null }],
     });
     show("friends");
-    const list = await screen.findByRole("list", { name: "Freunde" });
-    const item = within(list).getByRole("listitem");
+    const list = await screen.findByRole("grid", { name: "Freunde" });
+    const item = within(list).getByRole("row");
     const link = within(item).getByRole("link", { name: /Ben/ });
     expect(link.className).toContain("min-h-11");
     expect(plain(link.querySelector("span.text-muted-foreground")?.textContent)).toBe(
@@ -892,14 +902,16 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/feed/banner"))).toBe(false);
   });
 
-  it("US-QS-20 · US-ONB-05 locked exchange rows show the text mark, no count, and still lead to the lock page", async () => {
+  it("US-QS-20 · US-ONB-05 locked exchange rows say what they do and what is missing, show no count, and still lead to the lock page", async () => {
     const { fetchFn } = fakeServer({ friends: [friend(1)], offers: 4, matching: 2 });
-    show(undefined, { swapMark: "Noch gesperrt" });
+    show(undefined, {
+      swapLock: { purpose: "Tausche Pflanzen.", condition: "Braucht noch 3 Pflanzen." },
+    });
     const exchange = await screen.findByRole("link", { name: /^Tauschbörse/ });
-    expect(read(exchange)).toBe("Tauschbörse , Noch gesperrt");
+    expect(read(exchange)).toBe("Tauschbörse Tausche Pflanzen. Braucht noch 3 Pflanzen.");
     expect(exchange.getAttribute("href")).toBe("/friends/exchange");
-    expect(read(screen.getByRole("link", { name: /^Passende Angebote/ }))).toBe(
-      "Passende Angebote , Noch gesperrt",
+    expect(read(screen.getByRole("link", { name: /^Passende Angebote/ }))).toContain(
+      "Braucht noch 3 Pflanzen.",
     );
     expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/exchange/"))).toBe(false);
   });
@@ -1027,15 +1039,15 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Freunde findest du nur über einen Link oder Code, den du außerhalb der App weitergibst. Wer ihn nutzt, schickt dir eine Anfrage. Erst wenn du sie annimmst, seid ihr befreundet.",
+        "Freunde findest du nur über einen Link oder Code, den du außerhalb der App weitergibst. Wer ihn nutzt, schickt dir eine Anfrage. Erst wenn du sie annimmst, seid ihr befreundet. Dabei seht ihr den Anzeigenamen voneinander.",
       ),
     ).toBeTruthy();
-    const sees = screen.getByRole("region", { name: "Freunde sehen" });
+    const sees = screen.getByRole("region", { name: "Freunde sehen von geteilten Pflanzen" });
     expect(
       within(sees)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(sharedFieldNames());
+    ).toEqual([...sharedFieldNames(), "Foto, wenn du es freigibst"]);
     const never = screen.getByRole("region", { name: "Freunde sehen nie" });
     expect(
       within(never)
@@ -1047,18 +1059,36 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
       screen.getByText("Ein Zurückziehen gilt, sobald dein Freund die Seite neu lädt."),
     ).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Abruf|;/);
-    // "Alles privat" is a link to the setting, not a word to find (F-0254).
+    // "Alles privat" is a link to the setting, not a word to find (F-0254), and lands on its switch (F-0373).
     expect(screen.getByRole("link", { name: "Alles privat" }).getAttribute("href")).toBe(
-      "/account/settings",
+      "/account/settings?sheet=privacy",
     );
+  });
+
+  it("US-SOZ-04 the help page lists every kind of data a friend can see: a row for each kind of share with what friends see of it (P-05, issue 2960)", async () => {
+    fakeServer();
+    show("help");
+    const list = await screen.findByRole("region", { name: "Freunde sehen, wenn du es teilst" });
+    const rows = within(list).getAllByRole("listitem");
+    // One row for each kind of `SHARED_OTHER`: a new kind without a row of its own fails here.
+    const kinds = Object.keys(SHARED_OTHER) as SharedKind[];
+    expect(rows).toHaveLength(kinds.length);
+    kinds.forEach((kind, i) => expect(rows[i]?.textContent).toContain(sharedLine(kind)));
+    expect(rows.map((li) => li.textContent?.replace(/Freunde sehen: .*$/, "").trim())).toEqual([
+      "Geräte",
+      "Gesuchte Wünsche",
+      "Angebote",
+    ]);
+    // A read page: the rows lead nowhere.
+    expect(within(list).queryAllByRole("link")).toEqual([]);
   });
 
   it("US-QS-20 · US-QS-15 the friends are one scrolling list: every friend, a counted heading, no pages at a tablet width either", async () => {
     setViewportWidth(1024);
     fakeServer({ friends: [1, 2, 3, 4, 5].map(friend) });
     show();
-    const list = await screen.findByRole("list", { name: "Freunde" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    const list = await screen.findByRole("grid", { name: "Freunde" });
+    expect(within(list).getAllByRole("row")).toHaveLength(5);
     expect(screen.getByRole("heading", { name: "Meine Freunde · 5" })).toBeTruthy();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
@@ -1258,13 +1288,13 @@ describe("US-QS-32 the page 'Was Freunde sehen' lists the plants, the other shar
     }
   });
 
-  it("US-QS-32 F-0373 while 'Alles privat' is on the page says so with the way to the setting, and the plants stay switchable but dimmed", async () => {
+  it("US-SOZ-04 US-QS-32 F-0373 while 'Alles privat' is on the page says so with the way to its switch, and the plants stay switchable but dimmed", async () => {
     fakeServer({ everythingPrivate: true });
     show("sharing");
     const note = await screen.findAllByText(/Alles privat/);
     expect(note.length).toBeGreaterThan(0);
     const link = screen.getAllByRole("link", { name: /Zu den Einstellungen/ })[0] as HTMLElement;
-    expect(link.getAttribute("href")).toBe(accountAddress("settings"));
+    expect(link.getAttribute("href")).toBe("/account/settings?sheet=privacy");
     const box = await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" });
     expect(box.getAttribute("aria-disabled")).not.toBe("true");
     expect(box.closest("li")?.querySelector(".opacity-50")).not.toBeNull();
@@ -1405,7 +1435,7 @@ describe("US-SOZ-02 withdraw of a sent request on the page", () => {
       outgoing: [sent(), sent({ id: "o2", otherName: "Clara", status: "declined" })],
     });
     show("requests");
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     const text = read(list);
     expect(text.indexOf("Anfrage an Anna")).toBeLessThan(text.indexOf("Anfrage an Clara"));
     expect(text.indexOf("Anfrage an Clara")).toBeLessThan(text.indexOf("Ben möchte"));
@@ -1442,7 +1472,7 @@ describe("US-SOZ-02 withdraw of a sent request on the page", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Zurückziehen: Anfrage an Anna" }),
     );
-    const list = await screen.findByRole("list", { name: "Anfragen" });
+    const list = await screen.findByRole("grid", { name: "Anfragen" });
     await waitFor(() =>
       expect(within(list).getByText("Anfrage an Anna zurückgezogen.")).toBeTruthy(),
     );

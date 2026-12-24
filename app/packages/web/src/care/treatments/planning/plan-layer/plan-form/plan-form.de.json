@@ -1,5 +1,9 @@
 {
   "missing.one": "{count} Angabe fehlt",
   "missing.other": "{count} Angaben fehlen",
-  "save": "Behandlung sichern"
+  "save": "Behandlung sichern",
+  "formLabel": "Behandlung planen",
+  "partsLabel": "Teile der Behandlung",
+  "parts.pick": "Pflanzen ({count})",
+  "parts.terms": "Termin"
 }

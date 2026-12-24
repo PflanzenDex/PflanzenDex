@@ -5,6 +5,7 @@ import { Input } from "@/shared/ui/input";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
 import { wholeNumber } from "../parse";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -24,38 +25,40 @@ export function LimitForm(props: {
     event.preventDefault();
     const percent = wholeNumber(text);
     if (percent !== null && (Number.isNaN(percent) || percent < 1 || percent > 100))
-      return setProblem("Die Grenze ist eine ganze Zahl von 1 bis 100.");
+      return setProblem(t("limit.problem"));
     setProblem(null);
     props.onSend(percent);
   };
   return (
-    <FormRoot onSubmit={submit} aria-label="Abweichungsgrenze" className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground">
-        {props.limit === null
-          ? "Noch keine Grenze festgelegt: Die App prüft nichts. Lege fest, ab welcher Abweichung von der Zone du gewarnt werden willst."
-          : `Du wirst gewarnt, wenn die letzte Messung um mehr als ${props.limit} % von der Obergrenze der Zone abweicht.`}
-      </p>
-      <label className="flex min-w-0 flex-col gap-1 text-sm">
-        Abweichungsgrenze (optional)
-        <Input
-          inputMode="numeric"
-          value={text}
-          suffix="%"
-          aria-describedby={hintId}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </label>
-      <p id={hintId} className="text-sm text-muted-foreground">
-        {t("limit.emptyHint")}
-      </p>
-      {problem ? (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
+    <FormRoot onSubmit={submit} aria-label={t("check.limit")}>
+      <Stack>
+        <p className="text-sm text-muted-foreground">
+          {props.limit === null ? t("limit.notSet") : t("limit.set", { limit: props.limit })}
         </p>
-      ) : null}
-      <Button type="submit" size="touch" variant="secondary" disabled={props.busy}>
-        Grenze sichern
-      </Button>
+        <label className="min-w-0 text-sm">
+          <Stack dense as="span">
+            {t("limit.label")}
+            <Input
+              inputMode="numeric"
+              value={text}
+              suffix="%"
+              aria-describedby={hintId}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </Stack>
+        </label>
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {t("limit.emptyHint")}
+        </p>
+        {problem ? (
+          <p role="alert" className="text-sm text-destructive">
+            {problem}
+          </p>
+        ) : null}
+        <Button type="submit" size="touch" variant="secondary" disabled={props.busy}>
+          {t("limit.save")}
+        </Button>
+      </Stack>
     </FormRoot>
   );
 }

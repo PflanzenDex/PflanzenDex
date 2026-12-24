@@ -12,6 +12,8 @@ import { redeemInvitation } from "../api/access-api";
 import { useServerRefusal } from "@/shared/ui/form.server-refusal";
 import { TextField } from "@/shared/ui/input";
 import { invitationCodeSchema, type InvitationCodeFields } from "../schemas";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 type Token = () => Promise<string | undefined>;
 
@@ -62,37 +64,36 @@ export function InvitationPage(props: {
   return (
     <section
       aria-labelledby="invitation-title"
-      className="flex w-full max-w-md min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5"
+      className="w-full max-w-md min-w-0 rounded-2xl border border-border bg-card p-5"
     >
-      <h1 id="invitation-title" className="text-xl font-semibold">
-        Einladungscode
-      </h1>
-      <p className="text-muted-foreground">
-        Die Registrierung ist im Moment nur mit Einladung möglich. Gib den Code ein, den du bekommen
-        hast.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Du hast keinen Code? Bitte die Person, die PflanzenDéx betreibt, um eine Einladung.
-      </p>
-      {linkKept && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {t("invitation.friendLink")}
-        </p>
-      )}
-      <Form {...form}>
-        <FormRoot onSubmit={submit} className="flex flex-col gap-4">
-          <TextField
-            control={form.control}
-            name="code"
-            label="Einladungscode"
-            autoComplete="one-time-code"
-            autoCapitalize="characters"
-            spellCheck={false}
-          />
-          <InvitationButtons pending={pending} onSignOut={props.onSignOut} />
-          {props.error && <Banner variant="error">{props.error}</Banner>}
-        </FormRoot>
-      </Form>
+      <Stack>
+        <h1 id="invitation-title" className="text-xl font-semibold">
+          {t("invitation.heading")}
+        </h1>
+        <p className="text-muted-foreground">{t("invitation.intro")}</p>
+        <p className="text-sm text-muted-foreground">{t("invitation.noCode")}</p>
+        {linkKept && (
+          <p role="status" className="rounded-lg border border-border p-3">
+            {t("invitation.friendLink")}
+          </p>
+        )}
+        <Form {...form}>
+          <FormRoot onSubmit={submit}>
+            <Stack>
+              <TextField
+                control={form.control}
+                name="code"
+                label={t("invitation.codeLabel")}
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+              <InvitationButtons pending={pending} onSignOut={props.onSignOut} />
+              {props.error && <Banner variant="error">{props.error}</Banner>}
+            </Stack>
+          </FormRoot>
+        </Form>
+      </Stack>
     </section>
   );
 }
@@ -104,7 +105,7 @@ export function InvitationPage(props: {
 function InvitationButtons(props: { pending: boolean; onSignOut: () => void }) {
   return (
     <NetworkSlot>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <ControlRow stack>
         <Button
           type="submit"
           size="touch"
@@ -112,7 +113,7 @@ function InvitationButtons(props: { pending: boolean; onSignOut: () => void }) {
           className="sm:flex-1"
           needsNetwork
         >
-          Registrieren
+          {t("invitation.register")}
         </Button>
         <Button
           type="button"
@@ -121,9 +122,9 @@ function InvitationButtons(props: { pending: boolean; onSignOut: () => void }) {
           onClick={props.onSignOut}
           className="sm:flex-1"
         >
-          Abmelden
+          {t("invitation.signOut")}
         </Button>
-      </div>
+      </ControlRow>
     </NetworkSlot>
   );
 }

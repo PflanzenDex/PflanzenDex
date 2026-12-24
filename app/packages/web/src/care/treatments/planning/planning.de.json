@@ -1,4 +1,5 @@
 {
   "empty.line": "Du hast noch keine Pflanze.",
-  "empty.action": "Pflanze anlegen"
+  "empty.action": "Pflanze anlegen",
+  "loading": "Pflanzen werden geladen …"
 }

@@ -1,7 +1,6 @@
 // The page a scanned pot label opens (US-BES-17, FR-BES-25): the plant of the signed-in keeper with the quick actions
 // "Gegossen" and "Messen". The address carries only the specimen id, which is opaque (FR-BES-25); nothing of the plant
 // is read before the keeper is signed in (the app shows the sign-in first), and a foreign id looks like an unknown one.
-import { useState } from "react";
 import { RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Tag } from "lucide-react";
@@ -27,10 +26,15 @@ import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { UnsavedInputDialog } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { Button } from "@/shared/ui/button";
 import table from "./pot-label-page.de.json";
+import { useFormAddress } from "../../plants-screen/plant-layers/plant-forms/address/use-form-address";
+import { FormGuard } from "../../plants-screen/plant-layers/plant-forms/form-guard/form-guard";
 import { Archived } from "./pot-label-page.archived";
 import { LastFertilized } from "./last-fertilized/last-fertilized";
 import { PotLabelSkeleton } from "./pot-label-page.skeleton";
@@ -57,12 +61,14 @@ export function PotLabelPage(props: { api: string; token: Token }) {
 
 function LabelPlant(props: { api: string; token: Token; id: string }) {
   const { api, token, id } = props;
-  const navigate = useNavigate();
   // Every state of the page leads back to the plants of the Sammlung (SG-HEAD-04): a scanned label is a direct link, so the
   // chevron replaces the page by the plants when no entry of the app lies below it.
   const parent = useParentBack("collection", "plant");
   const back = { label: parent.label, onBack: parent.onBack };
-  const [measuring, setMeasuring] = useState(false);
+  // "Messen" is a form with its own history entry above the label (`?form=measure&plant=<id>`, issue 1979): Back, "Abbrechen",
+  // Escape and the swipe return to the label, and typed input asks first (SG-NAV-05, SG-FORM-06).
+  const form = useFormAddress(true);
+  const measuring = form.kind === "measure" && form.plantId === id;
   const plant = useRequest<Specimen>({
     queryKey: ["label", "specimen", id],
     token,
@@ -83,21 +89,26 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
       back={back}
     >
       {specimen && measuring ? (
-        <MeasurePage
-          api={api}
-          token={token}
-          specimen={{ id: specimen.id, name: specimen.name }}
-          onBack={() => navigate(plantAddress(id))}
-        />
+        <FormGuard form={form}>
+          <MeasurePage
+            api={api}
+            token={token}
+            specimen={{ id: specimen.id, name: specimen.name }}
+            onBack={form.requestLeave}
+            asking={form.asking}
+            onSaved={form.settle}
+          />
+        </FormGuard>
       ) : specimen ? (
         <Quick
           api={api}
           token={token}
           specimen={specimen}
           back={back}
-          onMeasure={() => setMeasuring(true)}
+          onMeasure={() => form.open("measure", id)}
         />
       ) : null}
+      <UnsavedInputDialog open={form.asking} onKeep={form.keepEditing} onDiscard={form.discard} />
     </RequestState>
   );
 }
@@ -117,49 +128,51 @@ function Quick(props: {
   const write = useWriteAction(token, useInvalidate(["monitoring"]));
   const daily = dailyRun(write, "specimen", specimen.id);
   return (
-    <section aria-labelledby="pot-label-title" className="flex min-w-0 flex-col gap-4">
-      <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Button
-          type="button"
-          size="touch"
-          disabled={write.running}
-          onClick={() =>
-            daily((t, o) => markWatered(api, t, [specimen.id], o), ui("watered"), "water")
-          }
-        >
-          {ui("water")}
+    <section aria-labelledby="pot-label-title" className="min-w-0">
+      <Stack>
+        <PageHeader headingId="pot-label-title" title={specimen.name} back={back} />
+        <ControlRow stack>
+          <Button
+            type="button"
+            size="touch"
+            disabled={write.running}
+            onClick={() =>
+              daily((t, o) => markWatered(api, t, [specimen.id], o), ui("watered"), "water")
+            }
+          >
+            {ui("water")}
+          </Button>
+          <Button
+            type="button"
+            size="touch"
+            variant="tinted"
+            disabled={write.running}
+            onClick={() =>
+              daily((t, o) => markFertilized(api, t, specimen.id, o), ui("fertilized"), "fertilize")
+            }
+          >
+            {ui("fertilize")}
+          </Button>
+          <Button type="button" size="touch" variant="plain" onClick={onMeasure}>
+            {ui("measure")}
+          </Button>
+        </ControlRow>
+        <LastFertilized api={api} token={token} specimenId={specimen.id} />
+        {write.message ? (
+          <p role="status" className="text-sm">
+            {write.message}
+          </p>
+        ) : null}
+        {write.error ? (
+          <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
+            {errorText(write.error.code)}
+            <RefusalClose error={write.error} />
+          </p>
+        ) : null}
+        <Button asChild variant="link">
+          <Link to={plantAddress(specimen.id)}>{ui("toPlant")}</Link>
         </Button>
-        <Button
-          type="button"
-          size="touch"
-          variant="tinted"
-          disabled={write.running}
-          onClick={() =>
-            daily((t, o) => markFertilized(api, t, specimen.id, o), ui("fertilized"), "fertilize")
-          }
-        >
-          {ui("fertilize")}
-        </Button>
-        <Button type="button" size="touch" variant="plain" onClick={onMeasure}>
-          {ui("measure")}
-        </Button>
-      </div>
-      <LastFertilized api={api} token={token} specimenId={specimen.id} />
-      {write.message ? (
-        <p role="status" className="text-sm">
-          {write.message}
-        </p>
-      ) : null}
-      {write.error ? (
-        <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
-          {errorText(write.error.code)}
-          <RefusalClose error={write.error} />
-        </p>
-      ) : null}
-      <Button asChild variant="link">
-        <Link to={plantAddress(specimen.id)}>{ui("toPlant")}</Link>
-      </Button>
+      </Stack>
     </section>
   );
 }

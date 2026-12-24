@@ -37,7 +37,7 @@ import {
   wateringOperations,
   type TodayOptions,
 } from "./today";
-import { discoverSourceFor } from "./discover";
+import { discoverRoutes, discoverSourceFor } from "./discover";
 import { collectionReadSourceFor, collectionWriteSourceFor, writeRunnerOf } from "./collection";
 import { appAreaReadsFor } from "./ai-collection-reads";
 
@@ -82,6 +82,11 @@ export function bindWishlist(app: Hono, pool: Pool, auth: MiddlewareHandler, opt
   for (const path of WISH_PATHS) app.use(`${path}/*`, auth);
   const image = opt.wishImage && opt.media ? { ...opt.wishImage, media: opt.media } : undefined;
   app.route("/", wishRoutes(pool, opt.zoneStock ?? zoneStockFor(pool), image));
+}
+
+/** The module `discover` (US-ENT-01): the routes behind the sign-in guard; the stock per zone unless tests replace it. */
+export function bindDiscover(app: Hono, pool: Pool, auth: MiddlewareHandler, opt: AppOptions) {
+  app.route("/", discoverRoutes(pool, auth, opt.zoneStock ?? zoneStockFor(pool)));
 }
 
 /** The module `equipment`: sign-in guard in front of the paths, then the routes (US-EQU-01). */
@@ -135,7 +140,7 @@ export function aiPorts(
   return {
     status: todayStatusSource(pool, today),
     photo: measurementPhotoSourceFor(pool, opt.media),
-    discover: discoverSourceFor(pool, opt.zoneStock),
+    discover: discoverSourceFor(pool, opt.zoneStock ?? zoneStockFor(pool)),
     collection: collectionReadSourceFor(pool, specimens),
     writes: collectionWriteSourceFor(pool, specimens, {
       record_measurement: writeRunnerOf(measurementRecordFor(pool, clock), pool),

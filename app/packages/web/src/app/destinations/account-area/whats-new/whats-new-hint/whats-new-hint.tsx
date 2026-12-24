@@ -5,6 +5,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import table from "../whats-new.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { NewsEntry } from "../news-lines.mjs";
 import { appVersion, bannerBatch, endBanner, markAllNewsSeen } from "../whats-new";
 
@@ -35,18 +36,19 @@ function BatchBanner(props: {
       dismissLabel={t("hint.dismiss")}
       onDismiss={props.onDismiss}
     >
-      <p className="m-0">{summary}</p>
-      <Button
-        ref={props.opener}
-        type="button"
-        variant="tinted"
-        size="sm"
-        className="mt-2"
-        aria-haspopup="dialog"
-        onClick={props.onOpen}
-      >
-        {t("hint.open")}
-      </Button>
+      <Stack dense align="start">
+        <p className="m-0">{summary}</p>
+        <Button
+          ref={props.opener}
+          type="button"
+          variant="tinted"
+          size="sm"
+          aria-haspopup="dialog"
+          onClick={props.onOpen}
+        >
+          {t("hint.open")}
+        </Button>
+      </Stack>
     </Banner>
   );
 }

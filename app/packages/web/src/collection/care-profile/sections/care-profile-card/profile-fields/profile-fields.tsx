@@ -1,6 +1,8 @@
 import type { Control } from "react-hook-form";
 import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { CareProfileFields } from "../../../../specimens/model/schemas";
 import {
   Days,
@@ -9,6 +11,9 @@ import {
   Places,
   type Lists,
 } from "../../care-profile-sections/care-profile-sections";
+import table from "./profile-fields.de.json";
+
+const ui = texts(table);
 
 /** What every field of the profile gets: the entry, the form, the reset of a field to the catalog and the busy state. */
 export type ProfileShared = {
@@ -40,8 +45,8 @@ export function ProfileFields(props: { shared: ProfileShared; lists: Lists; name
     <ScrollEntries
       items={PAGES}
       pageSize={1}
-      label={`Felder des Pflegeprofils für „${name}“`}
-      renderItem={(page) => <div className="grid gap-1">{pageFields(page, shared, lists)}</div>}
+      label={ui("label", { name })}
+      renderItem={(page) => <Stack dense>{pageFields(page, shared, lists)}</Stack>}
     />
   );
 }

@@ -114,6 +114,16 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
     expect(asked().some((u) => u.includes("zone="))).toBe(false);
   });
 
+  it("US-ENT-07 · F-0239 the address with zone=1 (a typed one) shows the plain deck, without a zone line and without the zone in the request", async () => {
+    renderAt("/discover?view=suggestions&zone=1");
+    await suggestionsShown();
+    const asked = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(asked.filter((u) => u.includes("/discover/suggestions"))).toHaveLength(1);
+    expect(asked.some((u) => u.includes("zone="))).toBe(false);
+    expect(screen.queryByText(/^Vorschläge für /)).toBeNull();
+    expect(screen.queryByText(/^Keine Vorschläge für /)).toBeNull();
+  });
+
   it("US-ENT-01 the account of the area reaches the deck, which keeps the card in front on this device under it; without one it keeps nothing", async () => {
     const card = {
       species: "Ficus lyrata",
@@ -377,32 +387,41 @@ const catalogHit = (id: string, difficulty: 1 | 2 | 3) => ({
   hit: null,
 });
 
-/** The catalog with two species, easy s1 and medium s2, and an ownership that holds the species s1 as caught. */
-function stubCatalog(ownership: () => Promise<Response>) {
+/**
+ * The catalog with two species, easy s1 and medium s2, and a server that applies the filters itself (FR-BES-24): s1 is caught,
+ * so `uncaught=1` leaves s2 only, and `difficulty=1` leaves s1 only. `asked` holds every request of the species search.
+ */
+function stubCatalog(failFiltered = false) {
+  const asked: URL[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
-      const path = new URL(String(url)).pathname;
-      if (path === "/species")
-        return response(200, { species: [catalogHit("s1", 1), catalogHit("s2", 2)], more: false });
-      if (path === "/pokedex/ownership") return ownership();
+      const u = new URL(String(url));
+      if (u.pathname === "/species") {
+        asked.push(u);
+        if (failFiltered && u.searchParams.has("uncaught"))
+          return response(500, { error: { code: "system.unexpected" } });
+        const all = [catalogHit("s1", 1), catalogHit("s2", 2)];
+        const kept = all
+          .filter((s) => !u.searchParams.has("difficulty") || String(s.difficulty) === "1")
+          .filter((s) => !u.searchParams.has("uncaught") || s.id !== "s1");
+        return response(200, { species: kept, more: false, next: null });
+      }
       return response(200, empty);
     }),
   );
+  return asked;
 }
-const ownsS1 = () =>
-  response(200, {
-    ownership: { caught: [{ species: "Species s1", speciesId: "s1" }], unidentified: [] },
-  });
 const listed = () =>
   screen
     .queryAllByRole("button", { name: /^Species / })
     .map((b) => /Species (s\d)/.exec(b.textContent ?? "")?.[1]);
 const uncaughtChip = () => screen.getByRole("button", { name: "Noch nicht gefangen" });
+const pathsAsked = () => vi.mocked(fetch).mock.calls.map(([u]) => new URL(String(u)).pathname);
 
 describe("US-QS-15 · US-QS-21 Entdecken: the chips Leicht and Noch nicht gefangen in the mode Katalog (issue 2587)", () => {
-  it("US-QS-15 · US-QS-21 the mode Katalog shows both chips as one row under the search field, and Vorschläge shows none and asks for no ownership", async () => {
-    stubCatalog(ownsS1);
+  it("US-QS-15 · US-QS-21 the mode Katalog shows both chips as one row under the search field, and Vorschläge shows none", async () => {
+    stubCatalog();
     renderAt("/discover?view=catalog");
     await catalogShown();
     const group = screen.getByRole("group", { name: "Schnellfilter" });
@@ -412,53 +431,147 @@ describe("US-QS-15 · US-QS-21 Entdecken: the chips Leicht and Noch nicht gefang
       "Noch nicht gefangen",
     ]);
     cleanup();
-    vi.mocked(fetch).mockClear();
     renderAt("/discover?view=suggestions");
     await suggestionsShown();
     expect(screen.queryByRole("group", { name: "Schnellfilter" })).toBeNull();
-    const asked = vi.mocked(fetch).mock.calls.map(([u]) => new URL(String(u)).pathname);
-    expect(asked).not.toContain("/pokedex/ownership");
   });
 
-  it("US-QS-15 · US-QS-21 the caught species come from the ownership: Noch nicht gefangen hides s1, Leicht keeps the easy s1", async () => {
-    stubCatalog(ownsS1);
+  it("US-QS-15 · US-QS-21 · FR-BES-24 the chips go to the server: Noch nicht gefangen sends uncaught=1 and shows the answer (s2), Leicht sends difficulty=1 (s1)", async () => {
+    const asked = stubCatalog();
     renderAt("/discover?view=catalog");
     await waitFor(() => expect(listed()).toEqual(["s1", "s2"]));
-    await waitFor(() => expect((uncaughtChip() as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(uncaughtChip());
     expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog&uncaught=1");
-    expect(listed()).toEqual(["s2"]);
+    await waitFor(() => expect(listed()).toEqual(["s2"]));
+    expect(asked.at(-1)?.searchParams.get("uncaught")).toBe("1");
     await userEvent.click(uncaughtChip());
     await userEvent.click(screen.getByRole("button", { name: "Leicht" }));
-    expect(listed()).toEqual(["s1"]);
+    await waitFor(() => expect(listed()).toEqual(["s1"]));
+    expect(asked.at(-1)?.searchParams.get("difficulty")).toBe("1");
+    expect(asked.at(-1)?.searchParams.has("uncaught")).toBe(false);
   });
 
-  it("US-QS-15 · US-QS-21 while the ownership loads the chip is disabled and nothing is filtered on a guess, then it works (P-08, P-10)", async () => {
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((done) => {
-      release = done;
-    });
-    stubCatalog(async () => {
-      await gate;
-      return ownsS1();
-    });
+  it("US-QS-15 · US-QS-21 · FR-BES-24 an address with uncaught=1 asks the server for it at once: the chip works from the start, no ownership is read and no unfiltered list shows first (P-08, P-10)", async () => {
+    const asked = stubCatalog();
     renderAt("/discover?view=catalog&uncaught=1");
-    await waitFor(() => expect(listed()).toEqual(["s1", "s2"]));
-    expect((uncaughtChip() as HTMLButtonElement).disabled).toBe(true);
-    expect(uncaughtChip().getAttribute("aria-pressed")).toBe("false");
-    release();
     await waitFor(() => expect(listed()).toEqual(["s2"]));
     expect((uncaughtChip() as HTMLButtonElement).disabled).toBe(false);
     expect(uncaughtChip().getAttribute("aria-pressed")).toBe("true");
+    expect(asked.every((u) => u.searchParams.get("uncaught") === "1")).toBe(true);
+    expect(pathsAsked()).not.toContain("/pokedex/ownership");
   });
 
-  it("US-QS-15 · US-QS-21 an ownership that fails leaves the chip disabled and the list whole, and Leicht keeps working (P-10)", async () => {
-    stubCatalog(() => response(500, { error: { code: "system.unexpected" } }));
-    renderAt("/discover?view=catalog");
-    await waitFor(() => expect(listed()).toEqual(["s1", "s2"]));
-    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(1));
-    expect((uncaughtChip() as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Leicht" }));
-    expect(listed()).toEqual(["s1"]);
+  it("US-QS-15 · US-QS-21 · FR-BES-24 a server that fails on the filter shows no list of s1 and s2 as if it had filtered (P-10)", async () => {
+    stubCatalog(true);
+    renderAt("/discover?view=catalog&uncaught=1");
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(listed()).toEqual([]);
+    expect((uncaughtChip() as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+/** The server of a deck for one zone (US-ENT-07): zone 2 has one card, then nothing; the plain deck has two cards. */
+const card = (species: string) => ({
+  species,
+  germanName: null,
+  summary: "Ein Text.",
+  summaryLanguage: "de",
+  family: null,
+  lightZone: 2,
+  difficulty: 2,
+  imageUrl: null,
+  sourceUrl: null,
+  attributes: { humidity: null, minTemperature: null, toxicToPets: null, growthSize: null },
+  reasons: ["Diese Art hast du noch nicht gefangen."],
+  exploration: false,
+});
+const zoneEmpty = (reason: "zone_catalog_empty" | "deck_exhausted", deck = 1) => ({
+  deck,
+  suggestions: [],
+  empty: {
+    reason,
+    text:
+      reason === "zone_catalog_empty"
+        ? "Im Katalog passt noch keine Art zu Lampe 2."
+        : "Keine weiteren Vorschläge: Dieser Stapel ist der letzte.",
+    nextAction: "Du kannst eine Art vorschlagen.",
+  },
+  zoneFilter: {
+    zone: 2,
+    name: "Lampe 2",
+    available: 0,
+    shortfall: { text: "Für Lampe 2 ist keine passende Art mehr offen.", nextAction: "x" },
+  },
+});
+
+function stubZoneServer(zoneDeck: (deck: number) => unknown) {
+  const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
+    const u = new URL(String(url));
+    if (u.pathname === "/discover/decisions" && init?.method === "POST")
+      return response(200, { decision: "yes", saved: true });
+    if (u.pathname === "/discover/suggestions") {
+      const deck = Number(u.searchParams.get("deck"));
+      if (u.searchParams.has("zone")) return response(200, zoneDeck(deck));
+      return response(200, {
+        deck,
+        suggestions: deck === 1 ? [card("Aloe vera")] : [],
+        empty: null,
+        zoneFilter: null,
+      });
+    }
+    return response(200, u.pathname === "/species" ? { species: [] } : {});
+  });
+  vi.stubGlobal("fetch", fetchFn);
+  return fetchFn;
+}
+
+describe("US-ENT-07 · F-0239 · F-0240 the empty deck of a zone leads on", () => {
+  const address = () => screen.getByTestId("address").textContent;
+
+  it("US-ENT-07 · F-0239 'Alle Vorschläge zeigen' drops the zone from the address and the request, and starts at the first deck", async () => {
+    const fetchFn = stubZoneServer((deck) =>
+      deck === 1
+        ? { ...zoneEmpty("deck_exhausted"), suggestions: [card("Ficus lyrata")], empty: null }
+        : zoneEmpty("deck_exhausted", deck),
+    );
+    renderAt("/discover?view=suggestions&zone=2");
+    await userEvent.click(await screen.findByRole("button", { name: "Wünschen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Neuer Stapel" }));
+    expect(await screen.findByText(/Keine weiteren Vorschläge/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Alle Vorschläge zeigen" }));
+    expect(await screen.findByRole("heading", { name: "Aloe vera" })).toBeTruthy();
+    expect(address()).toBe("/discover?view=suggestions");
+    const last = new URL(String(fetchFn.mock.calls.at(-1)?.[0]));
+    expect(last.pathname).toBe("/discover/suggestions");
+    expect(last.searchParams.has("zone")).toBe(false);
+    expect(last.searchParams.get("deck")).toBe("1");
+  });
+
+  it("US-ENT-07 · F-0240 'Art vorschlagen' lands on the proposal form at once, with the zone as its light zone", async () => {
+    stubZoneServer(() => zoneEmpty("zone_catalog_empty"));
+    renderAt("/discover?view=suggestions&zone=2");
+    expect(
+      await screen.findByRole("heading", { name: "Keine Vorschläge für Lampe 2" }),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Art vorschlagen" }));
+    expect(address()).toBe("/discover?view=catalog&sheet=propose&zone=2");
+    await userEvent.type(await screen.findByLabelText(/Lateinischer Name/), "Dracaena trifasciata");
+    await userEvent.selectOptions(screen.getByLabelText(/Wachstumsmaß/), "height");
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await screen.findByText(/Schritt 2 von 2/);
+    const level = screen.getByLabelText(/Standard-Lichtzone/) as HTMLSelectElement;
+    expect(level.value).toBe("2");
+  });
+
+  it("US-ENT-01 · F-0240 'Art vorschlagen' of an empty deck without a zone opens the form with no light zone", async () => {
+    renderAt("/discover?view=suggestions");
+    await suggestionsShown();
+    await userEvent.click(screen.getByRole("link", { name: "Art vorschlagen" }));
+    expect(address()).toBe("/discover?view=catalog&sheet=propose");
+    await userEvent.type(await screen.findByLabelText(/Lateinischer Name/), "Dracaena trifasciata");
+    await userEvent.selectOptions(screen.getByLabelText(/Wachstumsmaß/), "height");
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await screen.findByText(/Schritt 2 von 2/);
+    expect((screen.getByLabelText(/Standard-Lichtzone/) as HTMLSelectElement).value).toBe("");
   });
 });

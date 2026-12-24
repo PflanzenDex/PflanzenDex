@@ -30,17 +30,17 @@ export function RemindersSection(props: { api: string; token: Token }) {
           {ui("reminders.inboxOnly")}
         </p>
       )}
-      <LayerPart id="inbox" title="Posteingang" value="Was dich erinnert hat">
+      <LayerPart id="inbox" title={ui("parts.inbox.title")} value={ui("parts.inbox.value")}>
         <Inbox {...props} />
       </LayerPart>
-      <LayerPart id="times" title="Wann erinnern?" value="Uhrzeit, Ruhezeit und Messung">
+      <LayerPart id="times" title={ui("parts.times.title")} value={ui("parts.times.value")}>
         <ReminderTimesForm {...props} />
       </LayerPart>
-      <LayerPart id="pauses" title="Erinnerungen aussetzen" value="Je Anlass bis zu einem Datum">
+      <LayerPart id="pauses" title={ui("parts.pauses.title")} value={ui("parts.pauses.value")}>
         <ReminderPausesForm {...props} />
       </LayerPart>
       {PUSH_SET_UP && (
-        <LayerPart id="devices" title="Push-Geräte" value="Browser für Push abmelden">
+        <LayerPart id="devices" title={ui("parts.devices.title")} value={ui("parts.devices.value")}>
           <Subscriptions {...props} />
         </LayerPart>
       )}

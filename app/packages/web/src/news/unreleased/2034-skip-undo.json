@@ -1,3 +1,6 @@
 {
-  "line": "Einführung: „Überspringen“ lässt sich acht Sekunden lang mit „Rückgängig“ zurücknehmen; die Einführung kommt dann an der Stelle zurück, an der du sie verlassen hast."
+  "title": "Überspringen mit Rückgängig",
+  "line": "Einführung: „Überspringen“ lässt sich acht Sekunden lang mit „Rückgängig“ zurücknehmen; die Einführung kommt dann an der Stelle zurück, an der du sie verlassen hast.",
+  "area": "Überall",
+  "kind": "fix"
 }

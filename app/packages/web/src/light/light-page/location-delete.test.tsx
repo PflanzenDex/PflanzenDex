@@ -30,8 +30,22 @@ const said = () =>
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-const zone1 = { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: 100, sortOrder: 1 };
-const zone2 = { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 };
+const zone1 = {
+  id: "z1",
+  name: "Zone 1",
+  luxCeiling: 5000,
+  ppfd: 100,
+  sortOrder: 1,
+  daylight: false,
+};
+const zone2 = {
+  id: "z2",
+  name: "Zone 2",
+  luxCeiling: 15000,
+  ppfd: 300,
+  sortOrder: 2,
+  daylight: false,
+};
 const bad = { id: "s1", name: "Bad", lightZoneId: "z1", kind: "indoor" as const };
 const plant = (n: number) => ({ kind: "specimen", id: `p${n}`, name: `Pflanze ${n}` });
 const plants = (count: number) => Array.from({ length: count }, (_, i) => plant(i + 1));

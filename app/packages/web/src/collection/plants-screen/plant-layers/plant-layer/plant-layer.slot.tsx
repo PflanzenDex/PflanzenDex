@@ -1,5 +1,7 @@
 import { createContext, Suspense, useContext, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { SpecimenCard } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { SlotFallback, SlotRender } from "../layer-ids";
@@ -11,12 +13,17 @@ const t = texts(table);
 /**
  * "Gießen" while its part loads (SG-STATE-02, F-0082, issue 1889): the same tinted button in its place, disabled and
  * busy, from the first frame, so the action row has all its buttons at once and nothing moves when the part arrives.
+ * In the same way the label "Zuletzt gegossen:" stands in "Überblick" (`lastHost`), where the part then writes its line
+ * (US-MON-05, US-QS-32, issue 3124).
  */
-function WaterPlaceholder() {
+function WaterPlaceholder({ lastHost }: { lastHost: HTMLElement | null }) {
   return (
-    <Button type="button" variant="tinted" disabled aria-busy="true">
-      {t("slot.water")}
-    </Button>
+    <>
+      <Button type="button" variant="tinted" disabled aria-busy="true">
+        {t("slot.water")}
+      </Button>
+      {lastHost ? createPortal(<p>{t("slot.lastWatered")}</p>, lastHost) : null}
+    </>
   );
 }
 
@@ -25,20 +32,19 @@ function WaterPlaceholder() {
  * growth line in the height of its loaded line, US-QS-32); otherwise the part's shape (US-QS-14).
  */
 function slotFallback(
-  part: SlotPart,
-  label: string,
-  fallback: SlotFallback | undefined,
-  card: SpecimenCard,
+  props: { part: SlotPart; fallback?: SlotFallback | undefined; card: SpecimenCard },
+  lastHost: HTMLElement | null,
 ): ReactNode {
-  if (part === "water") return <WaterPlaceholder />;
-  if (fallback) return fallback(label, card);
-  return <PlantSlotSkeleton part={part} label={label} />;
+  const label = t("slot.loading");
+  if (props.part === "water") return <WaterPlaceholder lastHost={lastHost} />;
+  if (props.fallback) return props.fallback(label, props.card);
+  return <PlantSlotSkeleton part={props.part} label={label} />;
 }
 
 /**
- * The line directly below the quick actions that holds a result of "Gießen" (`SlotContext.resultHost`, SG-FEED-05, issues
- * 2462, 2536, 2734): the quick actions provide it around the part, the slot hands it on; `null` outside them and until it has
- * mounted. It keeps the height of one text line while it is empty, so the result moves nothing.
+ * The place directly below the quick actions for what the button "Gießen" cannot say (`SlotContext.resultHost`, SG-FEED-05,
+ * issues 2462, 2536, 2734, 3069): the quick actions provide it around the part, the slot hands it on; `null` outside them and
+ * until it has mounted. It takes no height while it is empty (SG-SHAPE-09).
  */
 export const ResultHost = createContext<HTMLElement | null>(null);
 
@@ -53,12 +59,15 @@ export function Slot(props: {
   fallback?: SlotFallback | undefined;
   card: SpecimenCard;
   measure: () => void;
+  /** The place in "Überblick" for "Zuletzt gegossen" (`SlotContext.lastHost`), for the slot "Gießen". */
+  lastHost?: HTMLElement | null;
 }) {
   const resultHost = useContext(ResultHost);
+  const { measure, lastHost = null } = props;
   if (!props.render) return null;
   return (
-    <Suspense fallback={slotFallback(props.part, t("slot.loading"), props.fallback, props.card)}>
-      {props.render(props.card, { measure: props.measure, resultHost })}
+    <Suspense fallback={slotFallback(props, lastHost)}>
+      {props.render(props.card, { measure, resultHost, lastHost })}
     </Suspense>
   );
 }
@@ -70,10 +79,10 @@ export function Slot(props: {
  */
 export function HistoryTab(props: { note: ReactNode; link?: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+    <Stack>
       {props.note}
       {props.link}
       {props.children}
-    </div>
+    </Stack>
   );
 }

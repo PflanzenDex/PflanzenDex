@@ -48,7 +48,7 @@ describe("US-KI-10 log of AI actions", () => {
         createdAt: "2026-10-10T08:00:00.000Z",
       },
     ]);
-    const list = await screen.findByRole("list", { name: "KI-Protokoll" });
+    const list = await screen.findByRole("grid", { name: "KI-Protokoll" });
     expect(list.textContent).toContain("propose_draft");
     expect(list.textContent).toContain("draft: wish");
     expect(list.textContent).toContain("Claude");

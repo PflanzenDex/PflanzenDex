@@ -45,26 +45,28 @@ describe("US-QS-32 · SG-PHOTO-01 the 4:3 box keeps its ratio when the card is s
   });
 });
 
-describe("US-QS-32 · SG-PHOTO-01 a card in a deck takes the picture width the free height allows (issue 2421)", () => {
+describe("US-QS-15 · SG-PHOTO-01 on a short phone window the picture of a deck card gets lower (issue 3072)", () => {
   const boxOf = (container: HTMLElement) =>
     container.querySelector("figure")?.firstElementChild as HTMLElement;
+  const SHORT = "[@media(max-height:779px)_and_(max-width:639px)]:";
 
-  it("US-QS-32 · SG-PHOTO-01 with a reserve the box is 4:3, centred and at most as wide as the height of its card leaves, never below 7.5 rem", () => {
-    const { container } = render(<CardPicture src={null} alt="Bild" reserve="8rem" />);
+  it("US-QS-15 · SG-PHOTO-01 with a short reserve the box stays 4:3, is centred and never narrower than 7.5 rem, on a phone window lower than 780 px only", () => {
+    const { container } = render(<CardPicture src={null} alt="Bild" shortReserve="34rem" />);
     const box = boxOf(container);
-    expect(box.className).toContain("aspect-[4/3]");
-    expect(box.className).toContain("mx-auto");
-    expect(box.className).toContain("100cqh");
-    expect(box.className).toContain("var(--card-rest)");
-    expect(box.className).toContain("7.5rem");
-    expect(box.getAttribute("style")).toContain("--card-rest: 8rem");
-    // The cap reads the height of the card (a size container), never a constant of the window.
-    expect(box.className).not.toMatch(/dvh|vh\b/);
+    const classes = box.className.split(" ");
+    expect(classes).toContain("aspect-[4/3]");
+    expect(classes).toContain("w-full");
+    const capped = classes.filter((c) => /mx-auto|max-w-/.test(c));
+    expect(capped).toEqual([
+      `${SHORT}mx-auto`,
+      `${SHORT}max-w-[max(7.5rem,calc((100svh_-_var(--short-rest))*4/3))]`,
+    ]);
+    expect(box.getAttribute("style")).toContain("--short-rest: 34rem");
   });
 
-  it("US-QS-32 · SG-PHOTO-01 without a reserve (large text, a row of cards) the box is the full width of its card", () => {
+  it("US-QS-15 · SG-PHOTO-01 without a short reserve the box is the full width of its card at every window", () => {
     const { container } = render(<CardPicture src={null} alt="Bild" />);
-    expect(boxOf(container).className).not.toMatch(/cqh|max-w-/);
+    expect(boxOf(container).className).not.toMatch(/svh|max-w-|mx-auto/);
     expect(boxOf(container).hasAttribute("style")).toBe(false);
   });
 });
@@ -141,5 +143,27 @@ describe("US-QS-32 · SG-PHOTO-03 the credit sits directly under the picture, in
   it("US-QS-32 · SG-PHOTO-03 without a credit there is no caption at all", () => {
     const { container } = render(<CardPicture src={null} alt="Bild" />);
     expect(container.querySelector("figcaption")).toBeNull();
+  });
+});
+
+describe("US-POK-01 · SG-PHOTO-02 a card can say what stands in for a missing or failed picture", () => {
+  const stand = <span data-testid="stand">Silhouette</span>;
+  const boxOf = (container: HTMLElement) =>
+    container.querySelector("figure")?.firstElementChild as HTMLElement;
+
+  it("US-POK-01 without an address the stand-in of the caller takes the place of the sprout", () => {
+    const { container } = render(<CardPicture src={null} alt="Bild" placeholder={stand} />);
+    expect(boxOf(container).contains(screen.getByTestId("stand"))).toBe(true);
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("US-POK-01 a picture that fails to load shows the same stand-in", () => {
+    const { container } = render(
+      <CardPicture src="https://example.org/broken.jpg" alt="Bild" placeholder={stand} />,
+    );
+    expect(screen.queryByTestId("stand")).toBeNull();
+    fireEvent.error(screen.getByRole("img", { name: "Bild" }));
+    expect(boxOf(container).contains(screen.getByTestId("stand"))).toBe(true);
+    expect(container.querySelector("img")).toBeNull();
   });
 });

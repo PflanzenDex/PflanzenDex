@@ -11,7 +11,7 @@ Coverage that falls unnoticed means new code ships untested. A ratchet keeps the
 
 ## How it is measured
 
-Line, branch, function and statement coverage of each package (`coverage-summary.json`) against the values in `app/config/gates/coverage-thresholds.json`. Target: every value at or above its threshold. Today the thresholds are core 98 / 90 / 96 / 96, api 97 / 86 / 94 / 96, web 97 / 86 / 94 / 95 and db 95 / 90 / 99 / 95 (lines / branches / functions / statements). If a value is at least 2 points above its threshold the check prints a hint to raise it; raising is a manual edit of the file.
+Line, branch, function and statement coverage of each package (`coverage-summary.json`) against the values in `app/config/gates/coverage-thresholds.json`. Target: every value at or above its threshold. Today the thresholds are core 98 / 90 / 96 / 96, api 97 / 86 / 94 / 96, web 98 / 86 / 94 / 95 and db 95 / 90 / 99 / 95 (lines / branches / functions / statements). Tests and the Storybook example pages (`*.stories.tsx`, which run in `make sb-test`) do not count (owner decision 2026-12-23, issue 3183). If a value is at least 2 points above its threshold the check prints a hint to raise it; raising is a manual edit of the file.
 
 ## Checked by
 
@@ -23,4 +23,4 @@ Line, branch, function and statement coverage of each package (`coverage-summary
 
 ## Evidence
 
-Tests in `app/tools/check/quality/coverage/check-coverage-ratchet.test.mjs`: a value below its threshold fails, values at or above pass, a gap of 2 points only hints, a missing summary fails. Limits: the script compares with the file and never edits it; lowering a threshold is a change to a gate file that agents cannot merge and that needs a reason in the PR. Per-module coverage is a report only.
+Tests in `app/tools/check/quality/coverage/check-coverage-ratchet.test.mjs`: a value below its threshold fails, values at or above pass, a gap of 2 points only hints, a missing summary fails, and example pages do not count. Limits: the script compares with the file and never edits it; lowering a threshold is a change to a gate file that agents cannot merge and that needs a reason in the PR. Per-module coverage is a report only.

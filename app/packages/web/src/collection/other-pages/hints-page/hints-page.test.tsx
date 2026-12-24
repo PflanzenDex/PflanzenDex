@@ -84,6 +84,15 @@ describe("US-BES-08 page of the hints about incomplete specimens", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
+  it("US-QS-18 · issue 3080 with hints the number of plants is not asked", async () => {
+    const fetchFn = fakeServer(() => response(200, { hints: [noLocation] }));
+    render(<HintsPage api="http://api" token={token} onOpen={noop} />);
+    await screen.findByText(noLocation.text);
+    expect(fetchFn.mock.calls.map(([url]) => new URL(String(url)).pathname)).not.toContain(
+      "/specimens/count",
+    );
+  });
+
   it("US-BES-08 without sign-in the request to sign in comes and nothing is queried", async () => {
     const fetchFn = fakeServer(() => response(200, { hints: [] }));
     render(<HintsPage api="http://api" token={async () => undefined} onOpen={noop} />);
@@ -127,7 +136,7 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
     );
     expect(await screen.findByText(noZone.text)).toBeTruthy();
     expect(screen.queryByRole("heading")).toBeNull();
-    expect(screen.getByText(noZone.text).closest("div")?.className).toContain("bg-warning");
+    expect(screen.getByText(noZone.text).closest(".bg-warning")).not.toBeNull();
   });
 
   it("US-QS-18 · US-QS-15 on the page of Heute the hints are one scrolling list, with no pages and no position in the address (issue 2418)", async () => {
@@ -141,9 +150,9 @@ describe("US-QS-14 · US-BES-08 the hints as a section of Heute (host)", () => {
         </LayerScope.Provider>
       </MemoryRouter>,
     );
-    const list = await screen.findByRole("list", { name: "Fehlende Angaben" });
+    const list = await screen.findByRole("grid", { name: "Fehlende Angaben" });
     expect(list.hasAttribute("data-page-fit")).toBe(false);
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).getAllByRole("row")).toHaveLength(4);
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
   });

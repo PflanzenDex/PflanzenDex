@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, type ComponentProps } from "react";
 import type { MeasurementView } from "@pflanzendex/core";
 import { useGrowthMoments } from "@/achievements";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { useInvalidate } from "../../../shared/data";
@@ -20,7 +21,7 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 
 /** The loading text of the measure page (also its skeleton label). */
-const LOADING = "Messungen werden geladen …";
+const LOADING = ui("loading");
 
 /**
  * Measure (US-WAC-01): a modal sheet at full height (US-QS-32, SG-SHEET-02) with the plant's name as its first line, the one
@@ -51,6 +52,7 @@ type MeasuredProps = {
   growthSince: string | null;
   specimen: { id: string; name: string };
   send: ReturnType<typeof useMeasureSend>["send"];
+  keep: ReturnType<typeof useMeasureSend>["keep"];
   photoStatus: string | null;
   photoFailure: string | null;
   dismissRefusal: () => void;
@@ -65,7 +67,7 @@ type MeasuredProps = {
  * (SG-FEED-05, issue 1877).
  */
 function MeasuredView(props: MeasuredProps) {
-  const { view, specimen, send, valueRef, photoStatus, photoFailure } = props;
+  const { view, specimen, send, keep, valueRef, photoStatus, photoFailure } = props;
   return (
     <>
       <MeasurementHeader
@@ -78,6 +80,7 @@ function MeasuredView(props: MeasuredProps) {
         unit="cm"
         signs={view.etiolationSigns}
         onSend={send}
+        onKeep={keep}
         focusRef={valueRef}
         photoStatus={photoStatus}
         photoFailure={photoFailure}
@@ -100,18 +103,19 @@ function MeasureBody(props: MeasurePageProps) {
     [api, specimen.id],
   );
   const say = useSay();
-  const { send, saves, confirmed, photoStatus, photoFailure, dismissRefusal } = useMeasureSend({
-    api,
-    token,
-    specimenId: specimen.id,
-    invalidate,
-    ...(props.onSaved ? { onSaved: props.onSaved } : {}),
-  });
+  const { send, keep, saves, confirmed, photoStatus, photoFailure, dismissRefusal } =
+    useMeasureSend({
+      api,
+      token,
+      specimenId: specimen.id,
+      invalidate,
+      ...(props.onSaved ? { onSaved: props.onSaved } : {}),
+    });
   const moments = useGrowthMoments(api, token, specimen.id);
   // One announcement per save: the confirmation with its growth note (US-QS-08, issue 2323).
   const { growthSince } = useSaveAnnouncement({ saves, confirmed, moments, say });
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <Stack>
       {/* The object's name is the first line of the task (SG-HEAD-01). */}
       <p className="m-0 break-words font-semibold">{specimen.name}</p>
       <LoadFrame
@@ -127,6 +131,7 @@ function MeasureBody(props: MeasurePageProps) {
             growthSince={growthSince}
             specimen={specimen}
             send={send}
+            keep={keep}
             photoStatus={photoStatus}
             photoFailure={photoFailure}
             dismissRefusal={dismissRefusal}
@@ -136,7 +141,7 @@ function MeasureBody(props: MeasurePageProps) {
           />
         )}
       </LoadFrame>
-    </div>
+    </Stack>
   );
 }
 

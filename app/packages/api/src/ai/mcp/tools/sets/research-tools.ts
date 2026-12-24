@@ -33,21 +33,35 @@ export const RESEARCH_TOOLS: readonly McpTool[] = [
           maximum: 4,
           description: "Only this light zone (2 to 4).",
         },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 10,
+          description:
+            "With limit or hold: one page of the continuous stack (1 to 10 cards, default 3) instead of a deck.",
+        },
+        hold: {
+          type: "array",
+          maxItems: 30,
+          items: { type: "string", minLength: 1, maxLength: 200 },
+          description:
+            "With limit or hold: the Latin names of the cards you still hold, in stack order (at most 30). A held card is not handed out again.",
+        },
       },
       ["timeZone"],
     ),
     readOnly: true,
     request: (a) => ({
       method: "GET",
-      path: query("/mcp/discover/suggestions", a, ["timeZone", "deck", "zone"]),
+      path: query("/mcp/discover/suggestions", a, ["timeZone", "deck", "zone", "limit", "hold"]),
     }),
   },
   {
     name: "decide_discover_suggestion",
     title: "Yes, no or later on a suggestion",
     description:
-      "The keeper's answer to a Discover suggestion. With the right 'write' it is saved at once, with 'drafts' it " +
-      "becomes a draft the keeper confirms in the app.",
+      "The keeper's answer to a Discover suggestion. With the right 'write' it is saved at once, later included. " +
+      "With only 'drafts', a yes or no becomes a draft the keeper confirms in the app; a later is then saved nowhere.",
     operation: "discover_draft",
     inputSchema: object(
       {

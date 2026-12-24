@@ -6,6 +6,7 @@ import type {
   LightZone,
 } from "@pflanzendex/core";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Quiet } from "../../../specimens/cards/parts/parts";
 import {
   Choice,
@@ -16,16 +17,19 @@ import {
 } from "../care-profile-fields/care-profile-fields";
 import { MonthDay } from "../care-profile-fields/month-day/month-day";
 import type { CareProfileFields as Fields } from "../../../specimens/model/schemas";
+import table from "./care-profile-sections.de.json";
 import { ZoneField } from "./zone-field/zone-field";
 
+const ui = texts(table);
+
 export const NAME = {
-  growth: "Soll-Standort Wachstumsphase",
-  dormancy: "Soll-Standort Ruhephase",
-  zone: "Lichtzone",
-  period: "Ruhephase",
-  wateringGrowth: "Gießintervall Wachstumsphase",
-  wateringDormancy: "Gießintervall Ruhephase",
-  hints: "Eigene Hinweise",
+  growth: ui("name.growth"),
+  dormancy: ui("name.dormancy"),
+  zone: ui("name.zone"),
+  period: ui("name.period"),
+  wateringGrowth: ui("name.wateringGrowth"),
+  wateringDormancy: ui("name.wateringDormancy"),
+  hints: ui("name.hints"),
 } as const;
 
 type PlaceField = "growth" | "dormancy" | "zone";
@@ -55,7 +59,7 @@ export function Days(props: Shared) {
     <Row
       label={label}
       species={name}
-      catalog="unbekannt"
+      catalog={ui("unknown")}
       hasOwn={own}
       busy={busy}
       onReset={() => props.reset({ [key]: null }, label)}
@@ -67,7 +71,7 @@ export function Days(props: Shared) {
     <>
       {days(NAME.wateringGrowth, "wateringGrowthDays", p.wateringGrowthDays.own !== null)}
       {days(NAME.wateringDormancy, "wateringDormancyDays", p.wateringDormancyDays.own !== null)}
-      {entry.wateringHint && <Quiet>{`Hinweis der Art: ${entry.wateringHint}`}</Quiet>}
+      {entry.wateringHint && <Quiet>{ui("hint", { hint: entry.wateringHint })}</Quiet>}
     </>
   );
 }
@@ -80,15 +84,17 @@ export function Dormancy(props: Shared) {
     <Row
       label={NAME.period}
       species={name}
-      catalog={catalog ? `${dayText(catalog.from)} bis ${dayText(catalog.until)}` : "unbekannt"}
+      catalog={
+        catalog
+          ? ui("dormancy", { from: dayText(catalog.from), until: dayText(catalog.until) })
+          : ui("unknown")
+      }
       hasOwn={entry.profile.dormancy.own !== null}
       busy={props.busy}
       onReset={() => props.reset({ dormancyFrom: null, dormancyUntil: null }, NAME.period)}
     >
-      <FieldSet className="gap-3">
-        <FieldLegend variant="label" className="mb-1">
-          {NAME.period}
-        </FieldLegend>
+      <FieldSet>
+        <FieldLegend variant="label">{NAME.period}</FieldLegend>
         <MonthDay control={control} when="from" species={name} month="fromMonth" day="fromDay" />
         <MonthDay control={control} when="until" species={name} month="untilMonth" day="untilDay" />
       </FieldSet>
@@ -117,7 +123,7 @@ export function Places(props: Shared & { lists: Lists; fields?: readonly PlaceFi
               key={key}
               label={label}
               species={name}
-              catalog="unbekannt"
+              catalog={ui("unknown")}
               hasOwn={own !== null}
               busy={busy}
               onReset={() => props.reset({ [key]: null }, label)}
@@ -152,7 +158,7 @@ export function Hints(props: Shared) {
     <Row
       label={NAME.hints}
       species={name}
-      catalog="unbekannt"
+      catalog={ui("unknown")}
       hasOwn={props.entry.profile.ownHints.own !== null}
       busy={props.busy}
       onReset={() => props.reset({ ownHints: null }, NAME.hints)}

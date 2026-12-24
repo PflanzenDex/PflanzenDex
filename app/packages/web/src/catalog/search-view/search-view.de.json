@@ -1,9 +1,7 @@
 {
-  "more": "Mehr als 50 Treffer. Suche genauer.",
   "search.placeholder": "Name",
   "quick.label": "Schnellfilter",
   "quick.uncaught": "Noch nicht gefangen",
-  "quick.uncaughtUnknown": "Gefangene Arten sind unbekannt.",
   "empty.noHit": "Keine Art zu „{text}“ gefunden",
   "empty.noCatalog": "Der gemeinsame Katalog ist noch leer",
   "empty.noHitDescription": "Prüfe die Schreibweise oder schlage die Art vor. Findest du ohne Suchtext auch nichts, ist der Katalog noch leer.",
@@ -18,6 +16,8 @@
   "filter.active": "Filter ({count})",
   "running": "Suche läuft …",
   "hits.label": "Treffer",
+  "hits.loading": "Weitere Treffer werden geladen …",
+  "hits.retry": "Erneut versuchen",
   "found.latin": "lateinischen Namen",
   "found.german": "deutschen Namen",
   "found.english": "englischen Namen",

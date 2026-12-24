@@ -147,6 +147,24 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
     expect(() => toolRight({ ...tool("get_session"), operation: "manage_connections" })).toThrow();
   });
 
+  it("US-ENT-08 get_discover_suggestions takes the optional limit and hold; timeZone stays the only required argument", () => {
+    const t = tool("get_discover_suggestions");
+    const s = t.inputSchema as { properties: Record<string, unknown>; required?: string[] };
+    expect(Object.keys(s.properties)).toEqual(
+      expect.arrayContaining(["timeZone", "deck", "zone", "limit", "hold"]),
+    );
+    expect(s.required).toEqual(["timeZone"]);
+    expect(
+      checkArguments(t, { timeZone: "Europe/Berlin", limit: 3, hold: ["Stackus art1"] }),
+    ).toEqual([]);
+    expect(checkArguments(t, { timeZone: "Europe/Berlin", limit: "3" })).toEqual([
+      { field: "limit", problem: "must be integer" },
+    ]);
+    expect(checkArguments(t, { timeZone: "Europe/Berlin", hold: "Stackus art1" })).toEqual([
+      { field: "hold", problem: "must be array" },
+    ]);
+  });
+
   it("FR-BES-24 FR-KI-03 search_species tells the model what 'more' means and what to do then", () => {
     const description = tool("search_species").description;
     expect(description).toContain("When more is true, more species match than are listed");
@@ -176,6 +194,15 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
     expect(req("get_status", {})).toEqual({ method: "GET", path: "/mcp/status" });
     expect(req("get_discover_suggestions", { timeZone: "Europe/Berlin", zone: 3 }).path).toBe(
       "/mcp/discover/suggestions?timeZone=Europe%2FBerlin&zone=3",
+    );
+    expect(
+      req("get_discover_suggestions", {
+        timeZone: "Europe/Berlin",
+        limit: 3,
+        hold: ["Stackus art1", "Stackus art2"],
+      }).path,
+    ).toBe(
+      "/mcp/discover/suggestions?timeZone=Europe%2FBerlin&limit=3&hold=Stackus+art1&hold=Stackus+art2",
     );
     expect(req("claim_task", { taskId: "../x" }).path).toBe("/mcp/tasks/..%2Fx/claim");
     expect(
