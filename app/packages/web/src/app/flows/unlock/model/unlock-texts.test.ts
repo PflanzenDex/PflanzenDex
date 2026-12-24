@@ -62,9 +62,14 @@ describe("US-ONB-05 lock texts", () => {
 });
 
 describe("US-QS-32 · F-0099 only a function the app really holds back counts as locked", () => {
-  it.each(["friends", "swapping", "ai_access", "care_rhythm", "anniversaries", "year_in_review"])(
+  it.each(["friends", "swapping", "pot_labels"])(
     "US-QS-32 · F-0099 %s is withheld while locked, so it shows as locked",
     (id) => expect(isShownLocked(locked({ id: id as UnlockEntry["id"] }))).toBe(true),
+  );
+
+  it.each(["ai_access", "care_rhythm", "anniversaries", "year_in_review"])(
+    "US-ONB-05 · FR-ONB-04 %s is usable while the registry stages it: no lock mark, no row, no 'Jetzt freischalten'",
+    (id) => expect(isShownLocked(locked({ id: id as UnlockEntry["id"] }))).toBe(false),
   );
 
   it.each(["wishlist", "discover", "equipment", "treatments", "measuring", "pokedex"])(

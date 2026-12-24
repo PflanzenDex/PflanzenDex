@@ -22,19 +22,13 @@ const t = texts(table);
  * the function's name, what it does, and the condition as one sentence ("Braucht noch 4 Pflanzen oder 28 Tage."), with the
  * chevron, because a row opens the lock page (SG-TOUCH-02, SG-STATE-04). The full page `/today/locked` says in the headings
  * how its rows open (Q-53): first those that plants can open, then those that only wait; a group without rows does not show.
- * With `only` the rows of a destination show the locked parts inside it (AI access, the achievement sections) under the one
- * heading "Noch gesperrt". Renders nothing while nothing is locked, so an account in style "many" sees exactly what it saw
- * before (FR-ONB-06). Switched-off functions and, in calm mode, the achievement functions never appear (FR-ONB-03,
- * US-ACH-08), and a function that works never does (FR-ONB-04).
+ * Renders nothing while nothing is locked, so an account in style "many" sees exactly what it saw before (FR-ONB-06).
+ * Switched-off functions and, in calm mode, the achievement functions never appear (FR-ONB-03, US-ACH-08), and a function
+ * that works never does (FR-ONB-04).
  */
-export function LockedRows(props: { only?: readonly string[] }) {
-  const { only } = props;
-  const locked = useUnlocks()
-    .entries.filter(isShownLocked)
-    .filter((e) => !only || only.includes(e.id));
+export function LockedRows() {
+  const locked = useUnlocks().entries.filter(isShownLocked);
   if (locked.length === 0) return null;
-  // Inside a destination (`only`) the rows sit below the heading of their part: one level down, one heading.
-  if (only) return <LockedGroup label={t("locked.title")} level={3} entries={locked} />;
   // A function that only time opens is marked "Bald" (`lockMark`) and listed under time.
   const groups = [
     { label: t("locked.group.plants"), entries: locked.filter((e) => !waitsOnlyForTime(e)) },
@@ -43,15 +37,15 @@ export function LockedRows(props: { only?: readonly string[] }) {
   return (
     <PageSections>
       {groups.map((g) => (
-        <LockedGroup key={g.label} label={g.label} level={2} entries={g.entries} />
+        <LockedGroup key={g.label} label={g.label} entries={g.entries} />
       ))}
     </PageSections>
   );
 }
 
-function LockedGroup(props: { label: string; level: 2 | 3; entries: readonly UnlockEntry[] }) {
+function LockedGroup(props: { label: string; entries: readonly UnlockEntry[] }) {
   return (
-    <GroupedList label={props.label} level={props.level}>
+    <GroupedList label={props.label} level={2}>
       {props.entries.map((e) => (
         <LockedRow key={e.id} entry={e} />
       ))}

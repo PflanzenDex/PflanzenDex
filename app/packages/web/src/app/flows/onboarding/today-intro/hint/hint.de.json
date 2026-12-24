@@ -1,6 +1,8 @@
 {
   "firstPlantSaved": "Miss sie, um ihr Wachstum zu sehen.",
   "firstMeasurement": "Foto und Größe zeigen ihr Wachstum.",
+  "achievementsFirstPlant": "Lege deine erste Pflanze an.",
+  "achievementsFirstPlant.action": "Pflanze anlegen",
   "deckGestures": "Wischen: rechts Wünschen, links Kein Interesse, hoch Später. Hoch ist kein stärkeres Ja.",
   "deckGesturesShort": "Rechts Wünschen, links Kein Interesse, hoch Später.",
   "matchGestures": "Wischen: rechts Anfragen, links Ablehnen, hoch Später. Hoch ist kein stärkeres Ja.",

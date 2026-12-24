@@ -131,6 +131,14 @@ describe("US-ONB-07 calm hints through the API", () => {
     expect((await call(subB, "GET", ask)).body["hint"]).toBe("deck_gestures");
   });
 
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge is accepted and closed per account (F-0290, P-04)", async () => {
+    const ask = `/onboarding/hints?${TZ}&applicable=achievements_first_plant`;
+    expect((await call(subA, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+    expect((await put(subA, "achievements_first_plant", "dismissed")).status).toBe(200);
+    expect((await call(subA, "GET", ask)).body["hint"]).toBeNull();
+    expect((await call(subB, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+  });
+
   it("US-ONB-07 an unknown occasion: 404 onboarding.unknown_occasion", async () => {
     const r = await put(subA, "tour_step_3", "shown");
     expect(r.status).toBe(404);

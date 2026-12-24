@@ -9,6 +9,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { UnlockEntry } from "../../../unlock/model/unlock-api";
 import {
   functionAddress,
+  isShownLocked,
   functionName,
   lockAddress,
   waysText,
@@ -27,21 +28,18 @@ type Write = Pick<ReturnType<typeof useWriteAction>, "message" | "error" | "runn
 /**
  * The state as a word, never by colour alone (NFR-13): open, locked, locked but openable by one tap (US-ONB-06), or switched
  * off by the keeper (US-ONB-09): "Ausgeschaltet" is neither locked nor "bald". `betreiberAus` is a function the operator
- * switched off for everyone: the same word, and its layer says who and that the keeper cannot switch it on.
+ * switched off for everyone: the same word, and its layer says who and that the keeper cannot switch it on. Locked is only
+ * what the app really holds back (`isShownLocked`, US-ONB-05): a function that the registry only stages works, so it is open.
  */
 export type OverviewState =
   "aktiv" | "freischaltbar" | "gesperrt" | "ausgeschaltet" | "betreiberAus";
 
-export const overviewState = (e: UnlockEntry): OverviewState =>
-  e.state === "switched_off"
-    ? "betreiberAus"
-    : e.state === "keeper_off"
-      ? "ausgeschaltet"
-      : e.state === "open"
-        ? "aktiv"
-        : e.mayUnlockNow
-          ? "freischaltbar"
-          : "gesperrt";
+export const overviewState = (e: UnlockEntry): OverviewState => {
+  if (e.state === "switched_off") return "betreiberAus";
+  if (e.state === "keeper_off") return "ausgeschaltet";
+  if (!isShownLocked(e)) return "aktiv";
+  return e.mayUnlockNow ? "freischaltbar" : "gesperrt";
+};
 
 export const STATE_WORD: Record<OverviewState, string> = {
   aktiv: t("state.open"),

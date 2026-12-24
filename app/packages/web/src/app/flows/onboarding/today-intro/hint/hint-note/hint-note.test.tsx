@@ -96,6 +96,17 @@ describe("US-ONB-07 · SG-COPY-05 each hint is one short sentence, exact", () =>
     expect(link.getAttribute("href")).toBe("/account/functions");
   });
 
+  it("US-ONB-07 · US-ACH-02 the note of Erfolge reads exactly 'Lege deine erste Pflanze an.', with 'Pflanze anlegen' and the close icon (F-0290)", async () => {
+    server();
+    render(note("achievements_first_plant"));
+    const status = await screen.findByRole("status", { name: "Hinweis" });
+    expect(status.querySelector("p")?.textContent).toBe("Lege deine erste Pflanze an.");
+    expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
+      "/collection?view=plants&sheet=new-plant",
+    );
+    expect(screen.getByRole("button", { name: "Hinweis schließen" })).toBeTruthy();
+  });
+
   it("US-ONB-07 · no note carries the old wording or a 'Mehr erfahren' link", async () => {
     server();
     render(note("first_measurement"));

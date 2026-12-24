@@ -19,8 +19,11 @@ const swapping = {
 const entry = (id: string, ways: UnlockEntry["ways"]) => ({ ...swapping, id, ways }) as UnlockEntry;
 const plantWay = { kind: "add_specimens", missing: 4 } as const;
 const waitWay = { kind: "wait", days: 28, unlockDate: "2027-01-19" } as const;
-/** Only time opens it: listed first on purpose, so the order of the groups is not the order of the data. */
-const yearInReview = entry("year_in_review", [waitWay]);
+/**
+ * Only time opens it: listed first on purpose, so the order of the groups is not the order of the data. No function the app
+ * holds back waits for time only today; the groups stay driven by the data the registry sends.
+ */
+const timeOnly = entry("pot_labels", [waitWay]);
 /** Plants or time open it: any way needs plants, so it is in the group of the plants. */
 const friends = entry("friends", [plantWay, waitWay]);
 
@@ -29,8 +32,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The rows of the locked functions for these lock states, on the full page or inside a destination (`only`). */
-async function show(functions: UnlockEntry[], only?: readonly string[]) {
+/** The rows of the locked functions for these lock states. */
+async function show(functions: UnlockEntry[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ functions }))),
@@ -38,7 +41,7 @@ async function show(functions: UnlockEntry[], only?: readonly string[]) {
   render(
     <MemoryRouter>
       <UnlocksProvider api="http://api" token={token}>
-        <LockedRows {...(only ? { only } : {})} />
+        <LockedRows />
       </UnlocksProvider>
     </MemoryRouter>,
   );
@@ -93,24 +96,18 @@ describe("US-ONB-05 · US-QS-32 the page of the locked functions says how each g
   const TIME = "Öffnet sich mit der Zeit";
 
   it("US-ONB-05 two groups, plants first: any way that needs plants against every way that only waits", async () => {
-    await show([yearInReview, swapping, friends]);
+    await show([timeOnly, swapping, friends]);
     expect(headings()).toEqual([PLANTS, TIME]);
     expect(names(PLANTS)).toEqual(["Tauschbörse", "Freunde"]);
-    expect(names(TIME)).toEqual(["Jahresrückblick"]);
+    expect(names(TIME)).toEqual(["QR-Etiketten"]);
     expect(screen.queryByText("Noch gesperrt")).toBeNull();
   });
 
   it("US-ONB-05 only a group with entries shows", async () => {
-    await show([yearInReview]);
+    await show([timeOnly]);
     expect(headings()).toEqual([TIME]);
     cleanup();
     await show([swapping]);
     expect(headings()).toEqual([PLANTS]);
-  });
-
-  it("US-ONB-05 inside a destination the rows keep the one heading Noch gesperrt", async () => {
-    await show([yearInReview, swapping], ["year_in_review", "swapping"]);
-    expect(headings()).toEqual(["Noch gesperrt"]);
-    expect(names("Noch gesperrt")).toEqual(["Jahresrückblick", "Tauschbörse"]);
   });
 });

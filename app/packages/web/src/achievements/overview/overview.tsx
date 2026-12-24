@@ -81,13 +81,18 @@ function sectionGroups(overview: Shown): SectionGroup<AchievementSection>[] {
 const noPlant = (overview: Shown) =>
   overview.groups.some((g) => g.open.some((i) => i.missing === "no_specimen"));
 
-/** What stands above the rows: the mark of the new achievements (US-ACH-03) and the first step (SG-ONB-02, P-09). */
-function Notices({ overview, api, token }: { overview: Shown; api: string; token: Token }) {
+/**
+ * What stands above the rows: the mark of the new achievements (US-ACH-03) and the first step (SG-ONB-02, P-09). Without a
+ * plant the first step is the note of the first plant, which the app fills and the keeper can close (US-ONB-07).
+ */
+function Notices(props: { overview: Shown; api: string; token: Token; firstPlantNote: ReactNode }) {
+  const { overview, api, token } = props;
   const newIds = overview.groups.flatMap((g) => g.earned.filter((i) => i.isNew).map((i) => i.id));
   return (
     <>
       {newIds.length > 0 && <NewNotice api={api} token={token} ids={newIds} />}
-      {overview.firstStep && <FirstStep step={overview.firstStep} noPlant={noPlant(overview)} />}
+      {overview.firstStep &&
+        (noPlant(overview) ? props.firstPlantNote : <FirstStep step={overview.firstStep} />)}
     </>
   );
 }
@@ -147,12 +152,14 @@ function PendingRow() {
  * (FR-ACH-04). The list is one layer "Erfolge" in pages by group (US-QS-15, SG-LIST-06); every group is a section of one list, with its earned and its open
  * achievements as the sections "Erreicht" and "Noch offen", a state without achievements is not shown. In calm mode
  * nothing is shown (US-ACH-08). The row "Erfolge" and the rows of `children` (rhythm, year in review) are one inset
- * grouped list (SG-SHAPE-03); a failed read says so above it, and the other rows stay.
+ * grouped list (SG-SHAPE-03); a failed read says so above it, and the other rows stay. `firstPlantNote` is what an account
+ * without a plant sees above the rows; it is mounted only then, so its request is sent only then.
  */
 export function AchievementsOverviewSection(props: {
   api: string;
   token: Token;
   children?: ReactNode;
+  firstPlantNote?: ReactNode;
 }) {
   const load = useCallback((t: string) => loadAchievements(props.api, t), [props.api]);
   const r = useRequest({ queryKey: ["achievements", "overview"], token: props.token, load });
@@ -160,7 +167,14 @@ export function AchievementsOverviewSection(props: {
   const shown = r.status === "ready" && r.value && !r.value.calmMode ? r.value : null;
   return (
     <Stack>
-      {shown && <Notices overview={shown} api={props.api} token={props.token} />}
+      {shown && (
+        <Notices
+          overview={shown}
+          api={props.api}
+          token={props.token}
+          firstPlantNote={props.firstPlantNote}
+        />
+      )}
       {r.status === "error" && (
         <RequestState
           status="error"

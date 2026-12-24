@@ -73,14 +73,14 @@ export function useWithheldTasks(): (item: Pick<TodayItem, "target">) => boolean
 
 /**
  * The layers whose id differs from the id of the function they belong to (US-QS-32, F-0103): "Neu bei Freunden"
- * (`?sheet=news`) is a part of "Freunde". Every other layer is named like its function (`?sheet=anniversaries`).
+ * (`?sheet=news`) is a part of "Freunde". Every other layer is named like its function (`?sheet=swapping`).
  */
 const LAYER_FUNCTION: Readonly<Record<string, string>> = { news: "friends" };
 
 /**
  * The layer address of a locked function shows its lock line, not the notice of an unknown address (US-QS-32, SG-NAV-09,
  * SG-STATE-04, F-0103, issue 1902): what the function does, the condition that opens it, and the way to the lock page.
- * A layer is named like its function (`?sheet=anniversaries`) or has its function in `LAYER_FUNCTION` (`?sheet=news`
+ * A layer is named like its function (`?sheet=swapping`) or has its function in `LAYER_FUNCTION` (`?sheet=news`
  * belongs to "Freunde"); the frame asks this lookup before it says "unknown".
  */
 export function LockNotices({ children }: { children: ReactNode }) {

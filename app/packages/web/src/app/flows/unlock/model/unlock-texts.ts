@@ -142,20 +142,12 @@ export const lockMark = (entry: UnlockEntry): LockMark =>
 
 /**
  * The functions that the app really holds back while the registry has them locked (US-ONB-05, FR-ONB-04, F-0099): each has a
- * lock page, a lock row in its destination or a lock mark in the bar. A function outside the list is only staged by the
- * registry; it works, so no page marks it as locked, lists it or offers "Jetzt freischalten" for it ("Wunschliste",
- * "Vorschläge entdecken", "Geräte", the functions that wait only for the first plant). One list for the bar, the lock
- * pages, the rows and the tile, so no page contradicts another.
+ * lock page, a lock row or a lock mark in the bar. A function outside the list is only staged by the registry; it works, so
+ * no page marks it as locked, lists it or offers "Jetzt freischalten" for it ("Wunschliste", "Vorschläge entdecken",
+ * "Geräte", "KI-Zugang", "Pflegerhythmus", "Jubiläen", "Jahresrückblick", the functions that wait only for the first plant).
+ * One list for the bar, the lock pages, the rows, the tile and the overview, so no page contradicts another.
  */
-const HELD_BACK: ReadonlySet<string> = new Set([
-  "friends",
-  "swapping",
-  "ai_access",
-  "care_rhythm",
-  "anniversaries",
-  "year_in_review",
-  "pot_labels",
-]);
+const HELD_BACK: ReadonlySet<string> = new Set(["friends", "swapping", "pot_labels"]);
 
 /** Announced, locked and really held back: the only entries the navigation, the start page and the overview mark (calm mode hides ACH). */
 export const isShownLocked = (e: UnlockEntry): boolean =>

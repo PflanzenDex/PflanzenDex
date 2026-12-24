@@ -24,6 +24,8 @@ export const HINT_OCCASIONS = [
   // plain text ids of `account_hint`, so they need no migration.
   "deck_gestures",
   "match_gestures",
+  // "Erfolge" of an account without a plant names the first plant (US-ACH-02): a note with its action, closed for the account.
+  "achievements_first_plant",
 ] as const;
 export type HintOccasion = (typeof HINT_OCCASIONS)[number];
 

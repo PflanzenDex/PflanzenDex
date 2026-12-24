@@ -50,7 +50,7 @@ const allIds = UNLOCK_FUNCTIONS.map((f) => f.id as string);
 const nameOf = (id: string): string =>
   FUNCTION_NAMES[id as keyof typeof FUNCTION_NAMES] ?? `?${id}`;
 const many = allIds.map((id) => entry(id, "open"));
-const LOCKED_IN_FEW = ["friends", "swapping", "ai_access"];
+const LOCKED_IN_FEW = ["friends", "swapping"];
 const few = allIds.map((id) => entry(id, LOCKED_IN_FEW.includes(id) ? "locked" : "open"));
 
 function show(functions: unknown[], status = 200, beside?: React.ReactNode) {
@@ -640,5 +640,37 @@ describe("US-QS-32 the way from a function to its lock page (issue 1949, Q-161)"
     const state = entryState as { pagePushed?: boolean; lockOrigin?: string };
     expect(state.pagePushed).toBe(true);
     expect(state.lockOrigin).toMatch(/^\/\?.*swapping/);
+  });
+});
+
+describe("US-ONB-06 · FR-ONB-04 the overview calls no usable part locked (F-0099)", () => {
+  // The registry stages these, the app holds none of them back: they open and work.
+  const usable = ["care_rhythm", "anniversaries", "year_in_review", "ai_access", "wishlist"];
+  const staged = allIds.map((id) =>
+    entry(id, [...usable, "friends"].includes(id) ? "locked" : "open"),
+  );
+
+  it.each(usable)(
+    "US-ONB-06 · FR-ONB-04 %s reads Aktiv while the registry stages it: its layer opens it, with no Freischalten",
+    async (id) => {
+      show(staged);
+      expect((await rows()).find((r) => r.name === nameOf(id))?.state).toBe("Aktiv");
+      await openFunction(nameOf(id));
+      const layer = await screen.findByRole("dialog");
+      expect(within(layer).queryByRole("button", { name: /freischalten/i })).toBeNull();
+      expect(within(layer).getByRole("link", { name: `${nameOf(id)} öffnen` })).toBeTruthy();
+    },
+  );
+
+  it("US-ONB-05 a function the app holds back still reads as locked", async () => {
+    show(staged);
+    expect((await rows()).find((r) => r.name === nameOf("friends"))?.state).toBe(
+      "Jetzt freischaltbar",
+    );
+  });
+
+  it("US-ONB-06 says Alles ist offen when the registry stages only usable functions", async () => {
+    show(allIds.map((id) => entry(id, usable.includes(id) ? "locked" : "open")));
+    expect(await screen.findByText(/Alles ist offen/)).toBeTruthy();
   });
 });

@@ -54,7 +54,7 @@ describe("US-ONB-07 which hint shows", () => {
     expect(pickHint({ ...base, applicable: [] })).toBeNull();
   });
 
-  it("US-ONB-07 · US-ENT-01 · US-TAU-02 the deck occasions come after function_unlocked in the fixed order", () => {
+  it("US-ONB-07 · US-ENT-01 · US-TAU-02 · US-ACH-02 the deck occasions come after function_unlocked, the note of Erfolge last", () => {
     expect(HINT_OCCASIONS).toEqual([
       "first_plant_saved",
       "plant_without_place",
@@ -62,6 +62,7 @@ describe("US-ONB-07 which hint shows", () => {
       "function_unlocked",
       "deck_gestures",
       "match_gestures",
+      "achievements_first_plant",
     ]);
   });
 
@@ -156,6 +157,15 @@ describe("US-ONB-07 hint operations", () => {
       dismissedOn: "2026-10-19",
     });
     expect(hints.rows.get("match_gestures")?.dismissedOn).toBeNull();
+  });
+
+  it("US-ONB-07 · US-ACH-02 · DM-ONB-03 the first plant note of Erfolge is dismissed per account (F-0290)", async () => {
+    const hints = new Hints();
+    const occasion = "achievements_first_plant";
+    const gone = await run(hints, "dismiss", { occasion, on: "2026-10-19" });
+    expect(gone.ok).toBe(true);
+    const records = [...hints.rows.values()];
+    expect(pickHint({ ...base, records, applicable: [occasion] })).toBeNull();
   });
 
   it("DM-ONB-03 the guide can be ended through the same operation", async () => {

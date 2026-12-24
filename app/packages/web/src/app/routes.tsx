@@ -12,7 +12,7 @@ import { ImportPage, PotLabelPage, PrintLabelsPage, labelFormatProps } from "@/c
 import { MilestonesPage } from "@/pokedex";
 import { AchievementNewsBanner } from "@/app/destinations/area-parts/lazy-news-banner/lazy-news-banner";
 import { anniversaryTile } from "@/app/destinations/area-parts/lazy-anniversaries/lazy-anniversaries";
-import { LockedPage, LockedRows, LockedTile } from "./flows/unlock/locked-rows";
+import { LockedPage, LockedTile } from "./flows/unlock/locked-rows";
 import { FunctionOverview, TodayIntro, UnlockPage } from "./flows";
 // The lock states come from the unlock module itself: the flows barrel does not re-export them, so the entry skips them (NFR-12).
 import {
@@ -172,7 +172,6 @@ export function AppRoutes(props: {
                 onSignOut={s.signOut}
                 onEverywhereSignOut={() => void s.everywhereSignOut()}
                 overview={<FunctionOverview api={api} token={s.token} />}
-                locks={(ids) => <LockedRows only={ids} />}
                 {...(props.error ? { error: props.error } : {})}
                 {...(props.everywhereBusy ? { everywhereBusy: true } : {})}
                 {...(props.everywhereError ? { everywhereError: props.everywhereError } : {})}

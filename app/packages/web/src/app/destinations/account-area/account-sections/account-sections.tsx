@@ -1,7 +1,8 @@
-import { Suspense, useCallback, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { RemindersSection } from "@/monitoring";
 import { AiSection } from "@/ai";
 import { PrivacySection } from "@/privacy";
+import { ACHIEVEMENTS_FIRST_PLANT, ContextHint } from "@/app/flows";
 import {
   CareRhythmSection,
   AchievementsOverviewSection,
@@ -20,7 +21,6 @@ import {
 // would move shared modules into the first load (+1.5 kB gzip measured), so it stays in this chunk.
 import { WhatsNewPage } from "../whats-new/whats-new-page/whats-new-page";
 import table from "./account-sections.de.json";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { AccountSectionSkeleton } from "../account-area.skeleton";
 import { SECTIONS } from "../account-model/account-model";
@@ -30,12 +30,6 @@ const t = texts(table);
 const ACHIEVEMENTS_LOADING = SECTIONS.find((s) => s.key === "achievements")?.loading ?? "";
 
 type Token = () => Promise<string | undefined>;
-/** Renders the locked rows of some functions inside a section (US-ONB-05); wired by the app. */
-export type Locks = (ids: readonly string[]) => ReactNode;
-
-function LocksHere(props: { locks: Locks | undefined; ids: readonly string[] }) {
-  return props.locks ? <Suspense fallback={null}>{props.locks(props.ids)}</Suspense> : null;
-}
 
 /**
  * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers, one inset grouped list
@@ -62,10 +56,19 @@ function AchievementsParts(props: { api: string; token: Token }) {
     >
       {({ calmMode }) =>
         calmMode ? null : (
-          <AchievementsOverviewSection api={props.api} token={props.token}>
-            <CareRhythmSection api={props.api} token={props.token} />
-            <YearInReviewSection api={props.api} token={props.token} />
-          </AchievementsOverviewSection>
+          // Asked for beside the overview, so the note of an account without a plant is there with the rows.
+          <ContextHint api={api} token={props.token} applicable={[ACHIEVEMENTS_FIRST_PLANT]}>
+            {(note) => (
+              <AchievementsOverviewSection
+                api={api}
+                token={props.token}
+                firstPlantNote={note(ACHIEVEMENTS_FIRST_PLANT)}
+              >
+                <CareRhythmSection api={api} token={props.token} />
+                <YearInReviewSection api={api} token={props.token} />
+              </AchievementsOverviewSection>
+            )}
+          </ContextHint>
         )
       }
     </LoadFrame>
@@ -79,7 +82,6 @@ export type SectionProps = {
   error?: string | undefined;
   /** The overview "Was die App kann" (US-ONB-06) from the shell, which no area imports. */
   overview?: ReactNode;
-  locks?: Locks | undefined;
 };
 
 /**
@@ -120,21 +122,11 @@ export function SectionContent({ section, ...p }: SectionProps & { section: Acco
     case "settings":
       return <SettingsContent api={p.api} token={p.token} />;
     case "achievements":
-      return (
-        <Stack>
-          <LocksHere locks={p.locks} ids={["care_rhythm", "anniversaries", "year_in_review"]} />
-          <AchievementsParts api={p.api} token={p.token} />
-        </Stack>
-      );
+      return <AchievementsParts api={p.api} token={p.token} />;
     case "reminders":
       return <RemindersSection api={p.api} token={p.token} />;
     case "aiClients":
-      return (
-        <>
-          <LocksHere locks={p.locks} ids={["ai_access"]} />
-          <AiSection api={p.api} token={p.token} />
-        </>
-      );
+      return <AiSection api={p.api} token={p.token} />;
     case "functions":
       return <>{p.overview}</>;
     case "news":
