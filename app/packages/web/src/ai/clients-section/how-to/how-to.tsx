@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextList } from "@/shared/patterns/layout/text-list/text-list";
 import { Button } from "@/shared/ui/button";
 import { copyText } from "@/shared/platform/browser/clipboard";
 import { useAnnounce } from "@/shared/platform/announcer/context";
@@ -34,13 +35,13 @@ export function HowTo({ address }: { address: string }) {
     <div className="rounded-lg border border-border p-3">
       <Stack dense>
         <strong>{ui("howTo.title")}</strong>
-        <ol className="m-0 flex list-decimal flex-col gap-1 pl-5">
+        <TextList kind="numbered">
           <li>
             {ui("howTo.add")} <code className="break-all">{address}</code>
           </li>
           <li>{ui("howTo.signIn")}</li>
           <li>{ui("howTo.rights")}</li>
-        </ol>
+        </TextList>
         <p className="m-0 text-sm text-muted-foreground">{ui("howTo.important")}</p>
         <Button variant="secondary" size="sm" className="self-start" onClick={() => void tryCopy()}>
           {copy?.ok ? ui("howTo.copied") : ui("howTo.copy")}

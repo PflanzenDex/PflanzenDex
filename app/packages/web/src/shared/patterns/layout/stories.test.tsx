@@ -10,6 +10,7 @@ import * as controlRow from "./control-row/control-row.stories";
 import * as metaLine from "./meta-line/meta-line.stories";
 import * as pageSections from "./page-sections/page-sections.stories";
 import * as stack from "./stack/stack.stories";
+import * as textList from "./text-list/text-list.stories";
 import * as textPair from "./text-pair/text-pair.stories";
 import * as titledSections from "./titled-sections/titled-sections.stories";
 
@@ -23,6 +24,7 @@ const catalog = {
   Stack: composeStories(stack),
   ControlRow: composeStories(controlRow),
   TextPair: composeStories(textPair),
+  TextList: composeStories(textList),
   MetaLine: composeStories(metaLine),
   Columns: composeStories(columns),
   TitledSections: composeStories(titledSections),

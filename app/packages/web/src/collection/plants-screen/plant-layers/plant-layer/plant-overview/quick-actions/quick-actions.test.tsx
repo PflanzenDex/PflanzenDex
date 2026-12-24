@@ -103,17 +103,26 @@ describe("US-QS-23 · SG-BTN-01 · SG-BTN-02 the quick actions of a plant: Messe
       const host = row().nextElementSibling as HTMLElement;
       expect(host.tagName).toBe("DIV");
       expect(host.childNodes).toHaveLength(0);
-      // No height, no margin and no padding of its own: nothing stands between the row and what follows.
-      expect(host.getAttribute("class")).toBeNull();
+      // The empty box is not drawn, so it takes no height and no distance: nothing stands between the row and what follows.
+      expect(host.getAttribute("class")).toBe("empty:hidden");
       expect(container.firstElementChild?.children).toHaveLength(2);
       unmount();
     }
   });
 
-  it("US-QS-32 · SG-SHAPE-09 · US-QS-15 the block sets no distance of its own: the 24 px to what follows are the page's", () => {
+  it("US-QS-32 · SG-SHAPE-09 · US-QS-15 the block sets no distance around itself: the 24 px to what follows are the page's", () => {
     const { container } = render(<QuickActions card={CARD} onMeasure={vi.fn()} />);
     const block = container.firstElementChild as HTMLElement;
-    expect(block.getAttribute("class")).toBeNull();
+    expect(classes(block).filter((name) => /^-?[mp][trblxy]?-/.test(name))).toEqual([]);
+  });
+
+  it("US-QS-15 · SG-SHAPE-07 a refusal stands 8 px under the row, from the column of the block", () => {
+    const { container } = render(
+      <QuickActions card={CARD} onMeasure={vi.fn()} water={<Water />} />,
+    );
+    expect(classes(container.firstElementChild as HTMLElement)).toEqual(
+      expect.arrayContaining(["flex", "flex-col", "gap-2"]),
+    );
   });
 
   it("US-QS-32 · SG-TOUCH-01 'Gießen' keeps the same width while its label changes: the buttons keep 8 px of side padding, so three equal shares hold the longer word", () => {

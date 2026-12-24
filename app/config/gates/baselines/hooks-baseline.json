@@ -8,20 +8,5 @@
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
-  },
-  "packages/web/src/ai/clients-section/how-to/how-to.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/discover/suggestion-card/suggestion-details/suggestion-details.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/monitoring/watering/water-action/water-action.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
   }
 }
