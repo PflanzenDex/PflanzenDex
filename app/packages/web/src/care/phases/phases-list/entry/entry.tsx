@@ -5,7 +5,6 @@ import {
   type PhasesRow,
 } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
@@ -118,9 +117,10 @@ function CompactEntry(props: {
       {ui("switch")}
     </Button>
   ) : undefined;
-  const hints = <HintChip hints={rowHints(z, status, canSwitch)} />;
+  const hintTexts = rowHints(z, status, canSwitch);
+  const hints = <HintChip hints={hintTexts} />;
   return (
-    <Stack dense>
+    <>
       <ObjectRow
         rootRef={ref}
         src={src}
@@ -130,16 +130,21 @@ function CompactEntry(props: {
         action={action}
         to={props.opens ? plantAddress(z.specimenId) : undefined}
       />
-      {locate ? (
-        // The chip and the action share one line; the line wraps at large text, so the row keeps its full width (issue 2150).
-        <ControlRow>
-          {hints}
-          <LocateAction row={z} opens={props.opens} />
-        </ControlRow>
-      ) : (
-        hints
+      {(locate || hintTexts.length > 0) && (
+        // The line under the row stands 8 px inside the group, as the thumbnail does (SG-SHAPE-08).
+        <div className="px-2 pb-2">
+          {locate ? (
+            // The chip and the action share one line; the line wraps at large text, so the row keeps its full width (issue 2150).
+            <ControlRow>
+              {hints}
+              <LocateAction row={z} opens={props.opens} />
+            </ControlRow>
+          ) : (
+            hints
+          )}
+        </div>
       )}
-    </Stack>
+    </>
   );
 }
 
