@@ -38,7 +38,7 @@ export const ProfilePage = lazyPage(() =>
 export { apiUrl } from "./api/account-api";
 export { likelySignedIn } from "./api/sign-in-client";
 export { useDemoOffered } from "./api/demo-api";
-export type { Account } from "./api/account-api";
+export type { Account, AccountProfile } from "./api/account-api";
 /** The question after the first plant (US-ONB-03): its code loads only when the first plant was saved (DS-08). */
 export const KeeperStyleQuestion = lazyPage(() =>
   import("./settings-page/keeper-style/keeper-style").then((m) => ({
