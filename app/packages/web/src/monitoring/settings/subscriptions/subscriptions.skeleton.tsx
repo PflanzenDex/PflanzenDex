@@ -1,3 +1,4 @@
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
@@ -5,9 +6,11 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export function SubscriptionsSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-2">
-        <Skeleton className="h-16 w-full rounded-control" />
-        <Skeleton className="h-16 w-full rounded-control" />
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack dense>
+          <Skeleton className="h-16 w-full rounded-control" />
+          <Skeleton className="h-16 w-full rounded-control" />
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

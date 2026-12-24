@@ -48,11 +48,14 @@ function DecisionButton(props: {
  *
  * `notice` is an error banner: it stands above the row, inside the pinned element, over the card, so it is read at once and
  * never covered, and it does not change the row's height (P-10, US-TAU-02, issue 3002).
+ *
+ * A card that decides nothing, the summary card of "Entdecken" (US-ENT-12), has one button: `no` and `later` are left out
+ * and the row keeps its height.
  */
 export function DecisionRow(props: {
   yes: Decide;
-  no: Decide;
-  later: Decide;
+  no?: Decide | undefined;
+  later?: Decide | undefined;
   /** The deck is writing: every button is inactive. */
   disabled?: boolean | undefined;
   notice?: ReactNode;
@@ -69,19 +72,23 @@ export function DecisionRow(props: {
       <div className="mx-auto flex w-full max-w-md flex-col gap-2">
         <NetworkSlot visible={false}>
           <DecisionButton decide={props.yes} disabled={disabled} className="whitespace-nowrap" />
-          <div className="flex flex-wrap gap-2">
-            <DecisionButton
-              decide={props.no}
-              variant="plain"
-              className="flex-1 whitespace-nowrap"
-              disabled={disabled}
-            />
-            <DecisionButton
-              decide={props.later}
-              variant="tinted"
-              className="flex-1 whitespace-nowrap"
-              disabled={disabled}
-            />
+          <div className="flex min-h-11 flex-wrap gap-2">
+            {props.no && (
+              <DecisionButton
+                decide={props.no}
+                variant="plain"
+                className="flex-1 whitespace-nowrap"
+                disabled={disabled}
+              />
+            )}
+            {props.later && (
+              <DecisionButton
+                decide={props.later}
+                variant="tinted"
+                className="flex-1 whitespace-nowrap"
+                disabled={disabled}
+              />
+            )}
           </div>
         </NetworkSlot>
       </div>

@@ -1,6 +1,8 @@
 import type { Occasion, ReminderOccasion, ReminderRow, ReminderStatus } from "@pflanzendex/core";
 import { useCallback } from "react";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import {
@@ -71,26 +73,28 @@ const stepsOf = (group: readonly Occasion[]) => [...new Set(group.map((item) => 
  */
 function Reminder({ row }: { row: ReminderRow }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="m-0 text-base font-semibold">{dayText(row.localDate)}</h4>
-        <span className="text-sm text-muted-foreground">{ui(STATUS_TEXT[row.status])}</span>
-      </div>
-      {byOccasion(row.items).map((group) => (
-        <GroupedList
-          key={group[0]?.occasion}
-          footer={stepsOf(group).map((step) => (
-            <span key={step} className="block">
-              {step}
-            </span>
-          ))}
-        >
-          {group.map((item) => (
-            <GroupedRow key={item.id} to={OPENS[item.occasion]} title={item.text} />
-          ))}
-        </GroupedList>
-      ))}
-      {row.status === "failed" && <p className="m-0 text-sm">{ui("inbox.failed")}</p>}
+    <section className="min-w-0">
+      <Stack dense>
+        <MetaLine align="baseline" justify="split">
+          <h4 className="m-0 text-base font-semibold">{dayText(row.localDate)}</h4>
+          <span className="text-sm text-muted-foreground">{ui(STATUS_TEXT[row.status])}</span>
+        </MetaLine>
+        {byOccasion(row.items).map((group) => (
+          <GroupedList
+            key={group[0]?.occasion}
+            footer={stepsOf(group).map((step) => (
+              <span key={step} className="block">
+                {step}
+              </span>
+            ))}
+          >
+            {group.map((item) => (
+              <GroupedRow key={item.id} to={OPENS[item.occasion]} title={item.text} />
+            ))}
+          </GroupedList>
+        ))}
+        {row.status === "failed" && <p className="m-0 text-sm">{ui("inbox.failed")}</p>}
+      </Stack>
     </section>
   );
 }

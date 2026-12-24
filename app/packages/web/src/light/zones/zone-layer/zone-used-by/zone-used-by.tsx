@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError, LightZone, Response, ZoneUser } from "../../../shared/light-api/light-api";
 import { ErrorMessage } from "../../../shared/ui/message/message";
@@ -58,20 +59,22 @@ export function UsedBy(props: {
 }) {
   const { users, zone } = props;
   return (
-    <div id={props.id} className="flex flex-col gap-4">
-      <Banner variant={props.variant} className="break-words">
-        <p>
-          {t(users.length === 1 ? "zoneLayer.inUse.one" : "zoneLayer.inUse.other", {
-            what: usersPhrase(users),
-            name: zone.name,
-          })}
-        </p>
-      </Banner>
-      <GroupedList label={t("zoneLayer.users")} level={3}>
-        {users.map((u) => (
-          <UserRow key={`${u.kind}-${u.id}`} user={u} />
-        ))}
-      </GroupedList>
+    <div id={props.id}>
+      <Stack>
+        <Banner variant={props.variant} className="break-words">
+          <p>
+            {t(users.length === 1 ? "zoneLayer.inUse.one" : "zoneLayer.inUse.other", {
+              what: usersPhrase(users),
+              name: zone.name,
+            })}
+          </p>
+        </Banner>
+        <GroupedList label={t("zoneLayer.users")} level={3}>
+          {users.map((u) => (
+            <UserRow key={`${u.kind}-${u.id}`} user={u} />
+          ))}
+        </GroupedList>
+      </Stack>
     </div>
   );
 }

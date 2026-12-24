@@ -20,8 +20,8 @@ const SENTENCE = {
 
 /**
  * The result of the last decision, with its "Rückgängig" while the undo window is open (F-0231, SG-FEED-03, US-ENT-04):
- * "{Name} auf der Wunschliste · Rückgängig", "{Name} verworfen · Rückgängig" or "{Name} übersprungen" (a "Später" writes
- * nothing, so it has nothing to take back). While a card is shown the line lies over the top of the stack, where the decided
+ * "{Name} auf der Wunschliste · Rückgängig", "{Name} verworfen · Rückgängig" or "{Name} übersprungen" (a "Später" moves the
+ * species back and has no "Rückgängig", US-ENT-12). While a card is shown the line lies over the top of the stack, where the decided
  * card stood (`over`, `OverCard`): it reserves no room and moves nothing (SG-FEED-05, SG-SHAPE-09), its text wraps at any
  * length, and it covers the picture and no control. After the last card it stands in the flow under the end card. It never
  * takes the focus (the next card's heading has it, SC 2.4.3): the button is the next stop of the keyboard after the card, and

@@ -20,8 +20,8 @@ describe("US-QS-32 · SG-HEAD-01 the suggestions on their own put their title in
         async () =>
           new Response(
             JSON.stringify({
-              deck: 1,
               suggestions: [],
+              more: false,
               zoneFilter: null,
               empty: {
                 reason: "all_decided",

@@ -8,6 +8,7 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextList } from "@/shared/patterns/layout/text-list/text-list";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { focusIt } from "@/shared/platform/routing/route-focus/view-start";
@@ -135,12 +136,12 @@ export function PreviewStep(props: { view: ImportFlow; moved: boolean }) {
         </h2>
         <Counts counts={preview.counts} />
         {preview.newLocations.length > 0 ? (
-          <div className="pl-5 text-sm [&_li]:list-disc">
-            <TextPair as="ul">
+          <div className="text-sm">
+            <TextList kind="bulleted">
               {preview.newLocations.map((name) => (
                 <li key={name}>{ui("newLocation", { name })}</li>
               ))}
-            </TextPair>
+            </TextList>
           </div>
         ) : null}
         {flow.notice ? (

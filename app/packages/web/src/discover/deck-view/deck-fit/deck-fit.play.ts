@@ -46,11 +46,16 @@ async function waitForTextSize(canvas: HTMLElement, size: TextSize): Promise<voi
   );
 }
 
+/** Waits for the first card: the stack is read from the server. */
+const waitForCard = (canvas: HTMLElement) =>
+  waitUntil(() => canvas.querySelector("article") !== null, "the card in front", 4000);
+
 /**
  * A short phone window (US-QS-15, issue 3072): the picture of the card is lower, so its names and facts stand above the pinned
  * decision row at the top of the page.
  */
 export async function judgeShortWindow(canvas: HTMLElement): Promise<void> {
+  await waitForCard(canvas);
   const card = frontCard(canvas);
   if (!hasLayout(card)) return;
   await waitForTextSize(canvas, "normal");
@@ -73,6 +78,7 @@ export async function judgeResultLine(
   size: TextSize,
   options: { width?: number } = {},
 ): Promise<void> {
+  await waitForCard(canvas);
   const first = frontCard(canvas);
   if (!hasLayout(first)) return;
   if (options.width !== undefined) judgeFrameWidth(canvas, options.width);

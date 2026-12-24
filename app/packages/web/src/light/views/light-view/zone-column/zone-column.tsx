@@ -11,6 +11,7 @@ import type { LightActions } from "../light-view";
 import { ColumnHeader, column } from "../list-column/list-column";
 import { LIGHT_ROW_LIST, LightRow } from "../light-row/light-row";
 import type { ZoneResults } from "../zone-results/use-zone-results";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
 
@@ -55,29 +56,31 @@ export function ZoneColumn(props: {
   const rows = placeHeld(props.data.zones, results.deleted, (z) => z.id);
   return (
     <section aria-label={t("lists.zones")} className={column(props.active)}>
-      <ColumnHeader title={t("lists.zones")} kind="zones" />
-      {rows.length === 0 ? (
-        <ZoneEmpty actions={props.actions} />
-      ) : (
-        <ScrollEntries
-          items={rows}
-          pageSize={props.size}
-          label={t("lists.zones")}
-          listClassName={LIGHT_ROW_LIST}
-          getKey={(z) => z.id}
-          renderItem={(z) =>
-            results.deleted.some((h) => h.key === z.id) ? (
-              <DeletedRow z={z} results={results} />
-            ) : (
-              <LightRow
-                name={zoneLabel(z.name)}
-                meta={t("lists.upTo", { lux: lux(z.luxCeiling) })}
-                layer={zoneLayerId(z.id)}
-              />
-            )
-          }
-        />
-      )}
+      <Stack fill>
+        <ColumnHeader title={t("lists.zones")} kind="zones" />
+        {rows.length === 0 ? (
+          <ZoneEmpty actions={props.actions} />
+        ) : (
+          <ScrollEntries
+            items={rows}
+            pageSize={props.size}
+            label={t("lists.zones")}
+            listClassName={LIGHT_ROW_LIST}
+            getKey={(z) => z.id}
+            renderItem={(z) =>
+              results.deleted.some((h) => h.key === z.id) ? (
+                <DeletedRow z={z} results={results} />
+              ) : (
+                <LightRow
+                  name={zoneLabel(z.name)}
+                  meta={t("lists.upTo", { lux: lux(z.luxCeiling) })}
+                  layer={zoneLayerId(z.id)}
+                />
+              )
+            }
+          />
+        )}
+      </Stack>
     </section>
   );
 }

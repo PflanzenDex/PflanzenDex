@@ -1,4 +1,3 @@
-import type { SuggestionDeck } from "@pflanzendex/core";
 import type { ReactNode, RefObject } from "react";
 import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
@@ -6,6 +5,8 @@ import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../discover.de.json";
 import { SuggestionCard } from "../../suggestion-card/suggestion-card";
+import { SummaryCard } from "../summary-card/summary-card";
+import type { Front } from "./front";
 
 const t = texts(table);
 
@@ -18,53 +19,51 @@ const STAMPS: Record<SwipeDirection, string> = {
 };
 
 /**
- * The card stack (US-ENT-10): "Karte n von m" in text, the top card and up to two below it; the next card waits
- * underneath with its content (aria-hidden, inert). A card taken back comes in from the side it left.
+ * The card stack (US-ENT-10, US-ENT-12): the top card and up to two below it; the next card waits underneath with its content
+ * (aria-hidden, inert). The summary card stands in the same place and carries no stamp. A card that comes back comes in from
+ * the side it left by.
  */
 export function Stack(props: {
-  deck: SuggestionDeck;
-  position: number;
-  exit: SwipeDirection | null;
-  returned: SwipeDirection | null;
-  frontTitle: RefObject<HTMLHeadingElement | null>;
+  front: Front;
+  /** The decisions since the last summary card, for that card. */
+  seen: number;
+  saved: number;
+  enterFrom: SwipeDirection | null;
+  titleRef: RefObject<HTMLHeadingElement | null>;
   onSwipe: (d: SwipeDirection) => void;
   onExited: (d: SwipeDirection) => void;
-  /** "Mehr" of the card in front is pressed (US-QS-32). */
-  onMore: (() => void) | undefined;
-  /** Large text: the card takes its own height and the deck scrolls as a whole (US-QS-32). */
+  /** Large text: the card takes its own height and the stack scrolls as a whole (US-QS-32). */
   large: boolean;
   /** The result of the last decision, which lies over the top of the stack and takes no room (US-ENT-04). */
   line: ReactNode;
 }) {
-  const { suggestions } = props.deck;
-  const current = suggestions[props.position];
-  const next = suggestions[props.position + 1];
-  if (current === undefined) return null;
+  const { front, large } = props;
+  const next = front.rest[0];
   return (
-    <>
-      <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
-        {t("deck.position", { position: props.position + 1, total: suggestions.length })}
-      </p>
-      <OverCard className="mx-auto max-w-md flex-none" line={props.line}>
-        <SwipeCard
-          key={current.species}
-          exit={props.exit}
-          stamps={STAMPS}
-          depth={suggestions.length - props.position - 1}
-          enterFrom={props.returned}
-          under={next && <SuggestionCard suggestion={next} fill={!props.large} preview />}
-          onSwipe={props.onSwipe}
-          onExited={props.onExited}
-          className="flex-none"
-        >
-          <SuggestionCard
-            suggestion={current}
-            titleRef={props.frontTitle}
-            fill={!props.large}
-            {...(props.onMore ? { onMore: props.onMore } : {})}
+    <OverCard className="mx-auto max-w-md flex-none" line={props.line}>
+      <SwipeCard
+        key={front.key}
+        exit={front.flying?.side ?? null}
+        stamps={front.card === undefined ? null : STAMPS}
+        depth={front.rest.length}
+        enterFrom={props.enterFrom}
+        under={next && <SuggestionCard suggestion={next} fill={!large} preview />}
+        onSwipe={props.onSwipe}
+        onExited={props.onExited}
+        className="flex-none"
+      >
+        {front.card === undefined ? (
+          <SummaryCard
+            seen={props.seen}
+            saved={props.saved}
+            next={next}
+            fill={!large}
+            titleRef={props.titleRef}
           />
-        </SwipeCard>
-      </OverCard>
-    </>
+        ) : (
+          <SuggestionCard suggestion={front.card} titleRef={props.titleRef} fill={!large} />
+        )}
+      </SwipeCard>
+    </OverCard>
   );
 }

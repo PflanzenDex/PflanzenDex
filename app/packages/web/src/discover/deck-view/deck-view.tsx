@@ -1,164 +1,146 @@
-import type { SuggestionDeck } from "@pflanzendex/core";
-import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
-import { proposeAddress } from "@/shared/patterns/navigation/navigation/navigation";
-import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
-import table from "../discover.de.json";
+import {
+  RequestState,
+  type RequestStatus,
+} from "@/shared/patterns/states/request-state/request-state";
+import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-import { useDecisions, type Decision, type OnDecide, type OnUndo } from "./use-decisions";
-import { firstCard, useDeckPosition } from "./use-deck-position";
-import { useFrontCard } from "./deck-memory";
-import { useDeckKeys } from "./use-deck-keys";
-import { Actions, DeckEmpty, DeckEnd, zoneName } from "./deck-states/deck-states";
+import table from "../discover.de.json";
+import { DiscoverPageSkeleton } from "../discover-page/discover-page.skeleton";
+import type { StackState } from "../stack/stack-types";
+import { useStack, type StackSource } from "../stack/use-stack";
 import { DecisionLine } from "./decision-line/decision-line";
+import { Actions, DeckEmpty, PassAction, ZoneNotice } from "./deck-states/deck-states";
 import { Stack as CardStack } from "./deck-stack/deck-stack";
-import { useLargeText } from "@/shared/patterns/display/card/card-picture/use-large-text";
+import type { Front } from "./deck-stack/front";
+import { useDeck } from "./use-deck";
+import { useDeckKeys } from "./use-deck-keys";
 
 const t = texts(table);
 
-/** A button flies the card the way its swipe would, so a button and a gesture give the same result (US-ENT-01). */
-const FLIGHT: Record<Decision, SwipeDirection> = { no: "left", yes: "right", later: "up" };
-/** A flight decides: a vertical drag is Later in either direction. */
-const DECISION: Record<SwipeDirection, Decision> = {
-  left: "no",
-  right: "yes",
-  up: "later",
-  down: "later",
-};
-
 /**
- * The zone a deck with cards is filtered to and, if the catalog has fewer species of it than the buffer, one plain line that
- * says how many are left and the link to propose a species with the zone prefilled (US-ENT-07, P-09). Not amber: nothing is
- * wrong, and the link is the one action (SG-COLOR-04, SG-COPY-05). A deck without a card has its own empty state instead.
+ * The column of the stack: at the normal size it keeps the height of one card and the card fills the free height, so the
+ * stack fits one screen; at large text it takes its own height and the page scrolls (US-QS-32, SG-TYPE-04).
  */
-function ZoneNotice(props: { filter: NonNullable<SuggestionDeck["zoneFilter"]> }) {
-  const { filter } = props;
-  const { shortfall } = filter;
-  return (
-    <Stack dense align="start">
-      <TextPair>
-        <p className="m-0 font-semibold">{t("deck.zone.title", { name: zoneName(filter) })}</p>
-        {shortfall !== null && (
-          <p className="m-0 text-sm text-muted-foreground">{shortfall.text}</p>
-        )}
-      </TextPair>
-      {shortfall !== null && (
-        <Button asChild variant="tinted" size="touch">
-          <Link to={proposeAddress(filter.zone)}>{t("deck.propose")}</Link>
-        </Button>
-      )}
-    </Stack>
-  );
-}
-
-/**
- * The column of the deck: at the normal size it keeps the height of one card and the card fills the free height, so the
- * deck fits one screen; at large text it takes its own height and the page scrolls (US-QS-32, SG-TYPE-04).
- */
-const deckColumn = (large: boolean) =>
+const stackColumn = (large: boolean) =>
   cn("flex min-w-0 flex-col", !large && "min-h-[21rem] flex-1");
 
-/** What the deck of cards needs from its page. */
-interface DeckProps {
-  deck: SuggestionDeck;
-  /** Writes "Wünschen" or "Kein Interesse" (US-ENT-04); the card moves on only after it is saved, so nothing is lost silently (P-10). */
-  onDecide: OnDecide;
-  /** Takes the last Yes or No back (US-ENT-04); the card returns to the deck once it is taken back. */
-  onUndo: OnUndo;
-  onNewDeck: () => void;
-  /** True for a deck the keeper asked for ("Neuer Stapel"): the button that had the focus is gone, so the focus moves here (SC 2.4.3). */
-  takeFocus?: boolean;
-  /** The calm gesture note above the stack while it is due (US-ENT-01, US-ONB-07); `null` or absent: no note. */
-  note?: ReactNode;
-  /** A card was decided by swipe, button or key: the note counts as dismissed (US-ENT-01). */
-  onDecided?: () => void;
-  /** The deck starts at the card of this species: the card a keeper returns to from the page of its details (US-QS-32). */
-  startAt?: string;
-  /** "Mehr" of the card in front is pressed, with its species: the page of the card replaces the deck below 1024 px (US-QS-32). */
-  onLeave?: (species: string) => void;
-  /** The signed-in account: the card in front is kept on this device under it (US-ENT-01). Absent: nothing is kept. */
-  account?: string;
+/**
+ * With no card on top: the skeleton while a read or a write is on its way, the empty state where the account has no card at
+ * all, else the failed read with "Erneut versuchen" (US-ENT-12, P-10). The empty state stays while it is read again.
+ */
+function statusOf(state: StackState, front: Front | null): RequestStatus {
+  if (front !== null) return "ready";
+  if (state.pending.length > 0) return "pending";
+  if (state.empty !== null) return "ready";
+  if (state.reading) return "pending";
+  return state.loadError !== null || state.answered ? "error" : "pending";
+}
+
+/** A confirmed decision counts as the dismissal of the gesture note (US-ENT-01); what was confirmed before the view opened does not. */
+function useOnDecided(confirmed: number, onDecided: (() => void) | undefined) {
+  const seen = useRef(confirmed);
+  useEffect(() => {
+    if (confirmed <= seen.current) return;
+    seen.current = confirmed;
+    onDecided?.();
+  }, [confirmed, onDecided]);
+}
+
+/** The top card with the cards below it and the buttons; the summary card has its one button (US-ENT-12). */
+function Cards(props: {
+  deck: ReturnType<typeof useDeck>;
+  front: Front;
+  state: StackState;
+  large: boolean;
+  notice: ReactNode;
+}) {
+  const { deck, front, large, notice } = props;
+  return (
+    <div className={stackColumn(large)}>
+      <Stack dense fill>
+        <CardStack
+          front={front}
+          seen={props.state.seen}
+          saved={props.state.saved}
+          enterFrom={deck.enterFrom}
+          titleRef={deck.title}
+          onSwipe={deck.fly}
+          onExited={deck.exited}
+          large={large}
+          line={<DecisionLine result={deck.result} onUndo={deck.takeBack} over />}
+        />
+        {front.card === undefined ? (
+          <PassAction onPass={deck.pass} notice={notice} />
+        ) : (
+          <>
+            <p className="sr-only">{t("deck.hint")}</p>
+            <Actions onDecide={deck.decide} notice={notice} />
+          </>
+        )}
+      </Stack>
+    </div>
+  );
 }
 
 /**
- * One deck as a card stack, one card at a time, with the arrow keys and Backspace while the deck has the focus
- * (US-ENT-10); after the last card "Für heute durch" and "Neuer Stapel" (US-ENT-01). A Yes or No can be taken back with
+ * The stack of suggestions (US-ENT-01, US-ENT-12): one card on top, the arrow keys and Backspace while the stack has the focus
+ * (US-ENT-10). A decision moves on at once and is written behind it; a "Wünschen" or "Kein Interesse" can be taken back with
  * "Rückgängig" (US-ENT-04).
  */
-function Cards(props: DeckProps) {
-  const { deck, takeFocus, onDecided, startAt, onLeave } = props;
-  // Only the first render counts: the card to come back to, or the first card when it is gone from the deck.
-  const [start] = useState(() => firstCard(deck.suggestions, startAt));
-  const { position, moves, endTitle, frontTitle } = useDeckPosition(
-    takeFocus === true,
-    onDecided,
-    start,
-  );
-  const { saved, error, result, canUndo, decide, exit, returned, fly, takeBack } = useDecisions(
-    props.onDecide,
-    props.onUndo,
-    moves,
-    deck.deck,
-  );
-  // Kept current, as the decision row is: a text size set while the deck is open lays the deck out again (issue 2622, US-QS-32).
+export function DeckView(
+  props: StackSource & {
+    /** The calm gesture note above the stack while it is due (US-ENT-01, US-ONB-07); `null` or absent: no note. */
+    note?: ReactNode;
+    /** A decision of this view was saved: the note counts as dismissed (US-ENT-01). */
+    onDecided?: () => void;
+  },
+) {
+  const { store, state } = useStack(props);
+  const deck = useDeck(store, state);
+  const { front, result, takeBack } = deck;
+  useOnDecided(state.confirmed, props.onDecided);
+  // Kept current, as the decision row is: a text size set while the stack is open lays it out again (issue 2622, US-QS-32).
   const large = useLargeText();
-  const current = useFrontCard(deck, position, props.account);
   const onKeyDown = useDeckKeys({
-    onFly: current === undefined ? undefined : fly,
-    onUndo: canUndo ? takeBack : undefined,
+    onFly: front === null ? undefined : deck.fly,
+    onUndo: result?.undoable ? takeBack : undefined,
   });
-  if (deck.empty !== null)
-    return <DeckEmpty empty={deck.empty} filter={deck.zoneFilter} titleRef={endTitle} />;
-  if (current === undefined)
-    return (
-      // The keys of the deck act where the deck has the focus: here Backspace for "Rückgängig" (US-ENT-10). The result of
-      // the last card stands under the end card, in the line that keeps its "Rückgängig" (F-0231); no card is there to lie on.
-      <div className="contents" onKeyDown={onKeyDown}>
-        <DeckEnd saved={saved} error={error} titleRef={endTitle} onNewDeck={props.onNewDeck} />
-        <DecisionLine result={result} onUndo={takeBack} />
-      </div>
-    );
-  return (
-    <>
-      {/* The note stands above the column, not in it: the keys of the deck act on the card and its buttons, never on the note's close icon. */}
-      {props.note}
-      {/* The card and its buttons share the keys of the deck (US-ENT-10). */}
-      <div className={deckColumn(large)} onKeyDown={onKeyDown}>
-        <Stack dense fill>
-          <CardStack
-            deck={deck}
-            position={position}
-            exit={exit}
-            returned={returned}
-            frontTitle={frontTitle}
-            onSwipe={fly}
-            onExited={(d) => void decide(current, DECISION[d])}
-            onMore={onLeave && (() => onLeave(current.species))}
-            large={large}
-            line={<DecisionLine result={result} onUndo={takeBack} over />}
-          />
-          <p className="sr-only">{t("deck.hint")}</p>
-          <Actions
-            onDecide={(d) => fly(FLIGHT[d])}
-            notice={error !== null ? <Banner variant="error">{error}</Banner> : null}
-          />
-        </Stack>
-      </div>
-    </>
-  );
-}
-
-export function DeckView(props: DeckProps) {
-  const filter = props.deck.zoneFilter;
+  const error = state.error === null ? null : <Banner variant="error">{state.error}</Banner>;
   return (
     <Stack dense fill>
-      {filter !== null && props.deck.empty === null && <ZoneNotice filter={filter} />}
-      <Cards {...props} />
+      {state.zoneFilter !== null && (front !== null || state.empty === null) && (
+        <ZoneNotice filter={state.zoneFilter} />
+      )}
+      {/* The note stands above the stack, not in it: the keys act on the card and its buttons, never on the note's close icon. */}
+      {front !== null && props.note}
+      <div className="contents" onKeyDown={onKeyDown}>
+        <RequestState
+          status={statusOf(state, front)}
+          onRetry={store.refill}
+          skeleton={<DiscoverPageSkeleton label={t("page.loading")} />}
+          {...(state.loadError === null ? {} : { errorText: refusalText(state.loadError) })}
+        >
+          {front === null ? (
+            state.empty && (
+              <DeckEmpty empty={state.empty} filter={state.zoneFilter} titleRef={deck.title} />
+            )
+          ) : (
+            <Cards deck={deck} front={front} state={state} large={large} notice={error} />
+          )}
+        </RequestState>
+        {/* With no card to lie on, the result of the last decision and its error stand under what is shown (F-0231). */}
+        {front === null && (
+          <>
+            {result && <DecisionLine result={result} onUndo={takeBack} />}
+            {error}
+          </>
+        )}
+      </div>
     </Stack>
   );
 }

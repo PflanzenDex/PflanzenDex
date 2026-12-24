@@ -1,0 +1,37 @@
+// @vitest-environment jsdom
+import { composeStories, setProjectAnnotations } from "@storybook/react-vite";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import preview from "../../../../../.storybook/preview";
+import { GROUP } from "../group-classes";
+import { unmountStoryRuns } from "@/shared/testing/story-teardown/story-teardown";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { GroupedRowSkeleton } from "./grouped-row-skeleton";
+import * as stories from "./grouped-row-skeleton.stories";
+
+setProjectAnnotations([preview]);
+const catalog = composeStories(stories);
+
+beforeAll(() => setViewportWidth(360));
+
+afterEach(async () => {
+  await unmountStoryRuns();
+  cleanup();
+});
+
+describe("US-QS-15 · SG-STATE-02 the loading row of a group", () => {
+  it("US-QS-15 · is one group with one row of two lines and the box of the chevron, hidden from assistive technology", () => {
+    const { container } = render(<GroupedRowSkeleton />);
+    const group = container.querySelector("ul") as HTMLElement;
+    expect(group.getAttribute("aria-hidden")).toBe("true");
+    expect(group.className).toBe(GROUP);
+    expect(group.querySelectorAll("li")).toHaveLength(1);
+    expect(group.querySelectorAll("[data-skeleton-line]")).toHaveLength(2);
+    expect(group.querySelector(".rounded-full")?.className).toContain("size-[16px]");
+  });
+
+  for (const [name, Story] of Object.entries(catalog))
+    it(`US-QS-15 · story ${name} renders and its play passes`, async () => {
+      await Story.run();
+    });
+});

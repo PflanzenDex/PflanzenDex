@@ -3,6 +3,7 @@ import { classificationRules, zoneLabel } from "@pflanzendex/core";
 import { withUnit } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import type { LightZone } from "../../shared/light-api/light-api";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -19,7 +20,17 @@ const pagesOf = <T,>(entries: readonly T[], size: number): T[][] =>
 
 const H2 = "text-base font-semibold";
 const H3 = "text-base font-semibold";
-const LIST = "m-0 flex flex-col gap-2 pl-5";
+
+/** A list of the rules: its entries 8px apart, set in under its heading; the list itself has no markers. */
+function Indented({ children }: { children: ReactNode }) {
+  return (
+    <div className="pl-5">
+      <Stack as="ul" dense>
+        {children}
+      </Stack>
+    </div>
+  );
+}
 
 /**
  * The reach of a zone as its meta line: "bis 1.500 Lux · PPFD 36 µmol/m²/s" (US-QS-32, SG-FMT-02). The thousands are
@@ -59,30 +70,30 @@ function rulePartsFor(zones: readonly LightZone[], size: number): ReactNode[] {
   const warningPages = pagesOf(rules.warnings, size);
   return [
     ...zonePages,
-    <div key="indicators" className="flex min-w-0 flex-col gap-3">
+    <Stack key="indicators">
       <MoreHelp
         more={t("indicators.more", { promote: promoteFromPercent, gap: stayBelowGapPercent })}
       >
         {t("indicators.lowest")}
       </MoreHelp>
       <h3 className={H3}>{t("indicators.heading")}</h3>
-      <ul className={LIST}>
+      <Indented>
         {rules.indicators.map((i) => (
           <li key={i.key}>{i.text}</li>
         ))}
-      </ul>
-    </div>,
+      </Indented>
+    </Stack>,
     ...warningPages.map((page, i) => (
-      <div key={`warnings-${i}`} className="flex min-w-0 flex-col gap-3">
+      <Stack key={`warnings-${i}`}>
         <h3 className={H3}>{t("warnings.heading")}</h3>
-        <ul className={LIST}>
+        <Indented>
           {page.map((w) => (
             <li key={w.key}>
               {w.sign}. {w.action}
             </li>
           ))}
-        </ul>
-      </div>
+        </Indented>
+      </Stack>
     )),
   ];
 }
@@ -92,17 +103,19 @@ export function RulesView({ zones }: { zones: readonly LightZone[] }) {
   // Phones: two zones and two warning signs a page, so each page fits a layer at 360 x 640 (US-QS-19).
   const parts = rulePartsFor(zones, md ? 6 : 2);
   return (
-    <section aria-labelledby="rules" className="flex min-w-0 flex-col gap-3">
-      <h2 id="rules" className={H2}>
-        {t("heading")}
-      </h2>
-      <ScrollEntries
-        items={parts}
-        pageSize={1}
-        label={t("parts.label")}
-        getKey={(_, i) => i}
-        renderItem={(part) => part}
-      />
+    <section aria-labelledby="rules" className="min-w-0">
+      <Stack>
+        <h2 id="rules" className={H2}>
+          {t("heading")}
+        </h2>
+        <ScrollEntries
+          items={parts}
+          pageSize={1}
+          label={t("parts.label")}
+          getKey={(_, i) => i}
+          renderItem={(part) => part}
+        />
+      </Stack>
     </section>
   );
 }
