@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { tabRefusal, type ApiError } from "../../data/api";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./browser.de.json";
 
 /** Where to and as whom a private photo is fetched (P-05). */
 export interface PhotoAccess {
@@ -19,7 +21,10 @@ export interface PhotoOptions {
 /** An object URL once loaded, an error with its code if not, `null` while loading. */
 type Loaded = string | ApiError | null;
 
-const FAILED: ApiError = { code: "network.not_reachable", text: "Nicht erreichbar." };
+const FAILED: ApiError = {
+  code: "network.not_reachable",
+  text: texts(table)("storedPhoto.unreachable"),
+};
 
 /** Bounds of the blob cache (NFR-12, starting values, assumption): entries, and the bytes they hold. */
 const MAX_ENTRIES = 200;

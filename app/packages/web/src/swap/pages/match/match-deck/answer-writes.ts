@@ -56,13 +56,13 @@ export function storeAnswer(c: Card, a: "no" | "later", onAnswer: OnAnswer): Pro
           type: "no",
           card: c,
           answeredOn,
-          notice: `Abgelehnt: ${title(c)}. Der Freund erfährt davon nichts.`,
+          notice: t("match.notice.no", { title: title(c) }),
         }
       : {
           type: "later",
           card: c,
           answeredOn,
-          notice: `Später: ${title(c)}. Du findest die Karte unter „Später ansehen“.`,
+          notice: t("match.notice.later", { title: title(c) }),
         };
   });
 }

@@ -1,0 +1,5 @@
+{
+  "outbox.refused": "Nicht gesendet: {error}",
+  "outbox.many": "{n} Änderungen nachträglich gesendet.",
+  "outbox.one": "Nachträglich gesendet: {text}"
+}
