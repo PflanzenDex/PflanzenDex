@@ -108,5 +108,10 @@
   "form.plants.other": "{n} Pflanzen",
   "create.label": "Pflanze anlegen: {title}",
   "create.button": "Pflanze anlegen",
-  "path.retry": "Erneut verknüpfen"
+  "path.retry": "Erneut verknüpfen",
+  "schema.name": "Gib einen Namen ein.",
+  "schema.imageUrl": "Die Bild-Adresse muss mit https:// beginnen und darf keine Zugangsdaten enthalten.",
+  "schema.imageSource": "Ein Bild gehört mit seiner Quelle zusammen: Gib die Quelle an.",
+  "schema.sourceWithoutImage": "Eine Quelle gehört zu einem Bild: Gib die Bild-Adresse an oder lösche die Quelle.",
+  "wish.saved": "Wunsch „{name}“ gesichert."
 }

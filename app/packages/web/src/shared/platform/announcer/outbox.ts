@@ -55,15 +55,14 @@ export function bufferWrite(to: Api["announce"], write: Write): Promise<Response
   // A write of a tab that loaded another account is refused and not buffered (US-QS-07, P-04); the keeper is told (P-10).
   const refused = accountRefusal();
   if (refused) {
-    say(`Nicht gesendet: ${errorText(refused.code)}`, false);
+    say(ui("outbox.refused", { error: errorText(refused.code) }), false);
     return Promise.resolve({ ok: false, error: refused });
   }
   return new Promise<Response<unknown>>((done) => {
     // The account is read now, when the write is made, not when it is delivered (US-QS-07).
     entries.push({ ...write, done, account: signedInSub() });
     // A silent write (a seen mark) has no success text: nothing is said, an empty text would end in ": " (US-QS-03, P-10).
-    if (write.success)
-      say(`Du bist offline. Wird gesendet, sobald du wieder online bist: ${write.success}`, true);
+    if (write.success) say(ui("outbox.offline", { text: write.success }), true);
   });
 }
 
