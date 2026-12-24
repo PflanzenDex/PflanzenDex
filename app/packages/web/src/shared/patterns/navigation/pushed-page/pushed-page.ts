@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/tab-places";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
@@ -21,8 +22,10 @@ import {
   WISHLIST_MODE_ADDRESS,
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
+import { BELOW, PAGE_PUSHED, pushedState } from "./pushed-page.state";
 
 export * from "./pushed-page.ids";
+export * from "./pushed-page.state";
 
 const t = texts(table);
 
@@ -85,25 +88,6 @@ export function pushedPageKindOf(pathname: string): PageKind | null {
   return null;
 }
 
-/**
- * History state of an entry the app pushed for a page: the chevron then goes back. Browsers also record the position of an
- * entry (`history.state.idx`), which stays after a reload and which a layer of the page cannot drop; `inAppBelow` reads that first.
- */
-export const PAGE_PUSHED = "pagePushed";
-export const pushedState = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
-  [PAGE_PUSHED]: true,
-  ...extra,
-});
-
-/** What the history state of a page pushed from another page names about it: the pathname of the page that lies below. */
-const BELOW = "below";
-/**
- * History state of a page that a page of its own pushes (a sub-page of a plant): it names the page it was opened from, so its
- * chevron goes one entry back only when that entry is the page it leads to (`belowIs`, SG-NAV-05).
- */
-export const pushedFrom = (pathname: string): Record<string, unknown> =>
-  pushedState({ [BELOW]: pathname });
-
 /** The props of a `Link` that pushes a page of a tab (`search` is the part after the address, e.g. `?sheet=care`). */
 export const pushedPageLink = (tab: PageTab, kind: PageKind, id: string, search = "") => ({
   to: `${pushedPageAddress(tab, kind, id)}${search}`,
@@ -115,11 +99,18 @@ export const pushedPageLink = (tab: PageTab, kind: PageKind, id: string, search 
  * (`idx` above 0 means the app pushed entries before this one, also after a reload); without a browser history (a test
  * router) the state flag of `pushedState` says it. Never true for a direct link or a reload of the first entry, so the
  * chevron never leaves the app.
+ *
+ * `to` is the place a step leads to. A page a tab brought back lies on the tab's start page (`below`), which need not be
+ * that place (a device under "Geräte"): then this is `false`, and the step replaces the page by the place it names.
  */
-export function inAppBelow(state: unknown): boolean {
+export function inAppBelow(state: unknown, to?: string): boolean {
+  const flags = state as Record<string, unknown> | null;
+  const below = flags?.[BELOW];
+  if (to !== undefined && flags?.[RESUME_PLACE] === true && typeof below === "string")
+    if (to.split(/[?#]/, 1)[0] !== below) return false;
   const idx = (window.history.state as { idx?: unknown } | null)?.idx;
   if (typeof idx === "number") return idx > 0;
-  return (state as Record<string, unknown> | null)?.[PAGE_PUSHED] === true;
+  return flags?.[PAGE_PUSHED] === true;
 }
 
 /**
@@ -186,7 +177,7 @@ export function usePlaceBack(label: string, address: string) {
   return {
     label,
     onBack: () => {
-      if (inAppBelow(state)) void navigate(-1);
+      if (inAppBelow(state, address)) void navigate(-1);
       else void navigate(address, { replace: true });
     },
   };

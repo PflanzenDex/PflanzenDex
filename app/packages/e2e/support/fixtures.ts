@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { createTestAccount, type TestAccount } from "./account";
+import { openTabStart } from "./tabs";
 
 export { expect };
 
@@ -83,7 +84,7 @@ export async function expectUndoInPlace(page: Page, result: string, undo: RegExp
 
 /** From any signed-in view: the Sammlung, the menu "Ansicht", then its entry "Standorte und Lichtzonen verwalten" (US-QS-19, US-QS-32). */
 export async function openLocations(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
+  await openTabStart(page, "Sammlung");
   await page.getByRole("button", { name: "Ansicht" }).click();
   await page.getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }).click();
 }
@@ -106,7 +107,7 @@ export async function createLocation(page: Page, name: string): Promise<void> {
 
 /** The plant whose name contains `name` (a species, or a species with its marker) as its page with tabs (US-QS-23, FX-41.2). */
 export async function openPlant(page: Page, name: string): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
+  await openTabStart(page, "Sammlung");
   await page.getByRole("grid", { name: "Pflanzen" }).getByRole("link", { name }).click();
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
 }
@@ -130,7 +131,7 @@ export async function proposeSpecies(
   dormancy?: { from: string; until: string },
 ): Promise<void> {
   // The catalog is the mode "Katalog" of Entdecken (US-QS-14).
-  await page.getByRole("link", { name: "Entdecken", exact: true }).click();
+  await openTabStart(page, "Entdecken");
   await page.getByRole("button", { name: "Katalog" }).click();
   await page.getByRole("button", { name: "Art vorschlagen" }).first().click();
   // The fields and the bar of the form are in the layer; on a phone the bar is outside the form element (US-QS-32).
@@ -151,7 +152,7 @@ export async function proposeSpecies(
 
 /** Chooses a species the catalog already holds, found by its Latin name in the search (the species profile). */
 export async function chooseSpecies(page: Page, latinName: string): Promise<void> {
-  await page.getByRole("link", { name: "Entdecken", exact: true }).click();
+  await openTabStart(page, "Entdecken");
   await page.getByRole("button", { name: "Katalog" }).click();
   await page.getByLabel("Lateinischer oder deutscher Name").fill(latinName);
   // The list of hits is replaced when the search comes back: a click on the old row is lost, so it is repeated.

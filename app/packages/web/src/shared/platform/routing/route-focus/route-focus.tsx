@@ -3,7 +3,7 @@ import { useLocation, useNavigationType } from "react-router";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { OLD_PARTS, LIST_PARTS } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
-import { RESUME_PLACE } from "../scroll-memory/scroll-memory";
+import { RESUME_PLACE } from "../scroll-memory/tab-places";
 import { saidAlready, takeQuiet } from "./quiet-steps";
 import { claimedTitle, focusIt, mainHeading, mainRegion } from "./view-start";
 import type { createFocusMover } from "./focus-moves";
