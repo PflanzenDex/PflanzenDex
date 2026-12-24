@@ -177,6 +177,9 @@ function Address() {
   return null;
 }
 const back = () => act(() => route.navigate?.(-1));
+// Leaves the typed field before a Back, as a tap elsewhere does: the blur runs the form's validation inside act, where
+// React expects the update it makes. The guard asks about the typed value, not about the focus.
+const leaveField = () => act(() => (document.activeElement as HTMLElement | null)?.blur());
 const forward = () => act(() => route.navigate?.(1));
 
 /** Renders the area under the gated router, for the tests that hold a guard entry (issue 2154). */
@@ -257,6 +260,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     // The first input pushes the guard entry; a Back before that commit is the race of the bug
     // "Verwerfen can leave a plant form open when the guard entry commits late".
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
@@ -275,6 +279,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     // The first input pushes the guard entry; a Back before that commit is the race of the bug
     // "Verwerfen can leave a plant form open when the guard entry commits late".
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The question shows before the router commits the guard entry it pushed again. A Verwerfen before that commit runs
@@ -302,6 +307,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     // The first input pushes the guard entry; a Back before that commit is the race of the bug
     // "Verwerfen can leave a plant form open when the guard entry commits late".
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The question shows before the router commits the guard entry it pushed again. A Verwerfen before that commit runs
@@ -400,6 +406,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await waitFor(() => expect(route.guarded).toBe(true));
     // The guard entry that Back pushes again stays pending while the question shows (a slow device, issue 2154).
     hold.on = true;
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(route.guarded).toBe(false);
@@ -421,6 +428,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     // The first input pushes the guard entry, and that entry stays pending: Back then lands on the form entry shown.
     hold.on = true;
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
@@ -487,6 +495,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await screen.findByRole("heading", { name: "Messen" });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await waitFor(() => expect(route.guarded).toBe(true));
@@ -506,6 +515,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     await screen.findByRole("heading", { name: "Messen" }, { timeout: 5_000 });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     back();
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     await waitFor(() => expect(route.guarded).toBe(true));
@@ -597,6 +607,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     // No wait for the settle's push of the form: the guard arms from the form's own changed state in any window (issue 3064).
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "7");
     await waitFor(() => expect(route.guarded).toBe(true));
+    leaveField();
     back();
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     // The question is modal, so the form is hidden from the accessibility tree: the form is found by its title element.
@@ -623,6 +634,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     // The entry of the form commits, and the guard arms from the typed value on its own.
     await waitFor(() => expect(route.guarded).toBe(true));
     expect(route.search).toContain("form=measure");
+    leaveField();
     back();
     await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(screen.getByRole("heading", { name: "Messen", hidden: true })).toBeTruthy();
@@ -639,6 +651,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
     await waitFor(() => expect(route.guarded).toBe(true));
     // The field equals its start value again: nothing is unsaved, so Back leaves the form in one step.
     await userEvent.clear(value);
+    leaveField();
     back();
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull(), {
       timeout: 5_000,
