@@ -1,4 +1,11 @@
+import { functionName } from "@/app/flows/unlock";
 import { texts } from "@/shared/lib/text-rules/texts";
+import {
+  accountPageOf,
+  accountTopicTitle,
+  type AccountPage,
+  type AccountTopic,
+} from "@/shared/patterns/navigation/navigation/account-address";
 import { PATHS, type AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../whats-new/whats-new.de.json";
 import sectionTable from "./account-model.de.json";
@@ -55,10 +62,12 @@ export const SECTIONS: readonly { key: AccountSection; title: string; loading: s
 ];
 
 /**
- * The state of the address: `undefined` is the index, a key a section, `"unknown"` a segment that is no section.
- * `/account/settings` and `/account/settings/` are the same.
+ * The state of the address: `undefined` is the index, a key a section (also for the page of one of its topics),
+ * `"unknown"` a segment that is no section. `/account/settings` and `/account/settings/` are the same.
  */
 export function sectionOf(pathname: string): AccountSection | "unknown" | undefined {
+  const page = accountPageOf(pathname);
+  if (page) return page.section;
   const rest = pathname.slice(PATHS.account.length).replace(/^\/+|\/+$/g, "");
   if (rest === "") return undefined;
   const found = (Object.keys(ACCOUNT_SECTIONS) as AccountSection[]).find(
@@ -66,6 +75,12 @@ export function sectionOf(pathname: string): AccountSection | "unknown" | undefi
   );
   return found ?? "unknown";
 }
+
+/** The name of the page of a topic: the topic's title, or in "Was die App kann" the name of the function (US-QS-17). */
+export const topicName = (page: AccountPage): string =>
+  page.section === "functions"
+    ? functionName(page.topic)
+    : accountTopicTitle(page.topic as AccountTopic);
 
 /**
  * The section a former address leads to (US-QS-17, Q-151), else `undefined`: a renamed path (`/account/measured` is "Daten und
