@@ -100,7 +100,7 @@ export async function createLocation(page: Page, name: string): Promise<void> {
   await addLocation(page);
   const form = page.getByRole("form", { name: "Standort anlegen" });
   await form.getByLabel("Name").fill(name);
-  await page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }).click();
+  await page.locator("button[data-form-bar]", { hasText: "Anlegen" }).click();
   await expect(listRow(page, name)).toBeVisible();
 }
 

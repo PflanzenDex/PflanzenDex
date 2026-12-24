@@ -163,7 +163,8 @@ export function LocationForm(props: {
           />
           <SaveBar
             formId={formId}
-            label={s ? ui("location.save") : ui("location.createLabel")}
+            label={s ? ui("location.save") : ui("location.create")}
+            name={s ? undefined : ui("location.createLabel")}
             running={sent.running}
             onCancel={props.onCancel}
           />

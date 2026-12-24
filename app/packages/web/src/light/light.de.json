@@ -48,6 +48,7 @@
   "location.outdoor": "Außen",
   "location.editLabel": "{name} ändern",
   "location.createLabel": "Standort anlegen",
+  "location.create": "Anlegen",
   "location.save": "Sichern",
   "location.appliesTo.one": "Gilt für {count} Pflanze in „{name}“.",
   "location.appliesTo.other": "Gilt für {count} Pflanzen in „{name}“.",
