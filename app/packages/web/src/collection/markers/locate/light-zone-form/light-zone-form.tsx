@@ -157,7 +157,7 @@ export function LightZoneForm(props: {
         </ErrorNotice>
       )}
       <Form {...form}>
-        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")} className="max-w-xl">
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")}>
           <Stack>
             <ZoneSelect control={form.control} zones={zones.items} />
             {error && (

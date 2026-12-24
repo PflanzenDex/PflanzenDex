@@ -1,6 +1,7 @@
 import { Navigate, useParams } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { usePlaceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PATHS } from "@/shared/patterns/navigation/navigation/paths";
 import { DeletionSection } from "../deletion-section/deletion-section";
@@ -51,8 +52,11 @@ export function OperatorSectionPage(props: { api: string; token: Token }) {
   const back = usePlaceBack(t("back"), PATHS.operator);
   if (section === null) return <Navigate to={PATHS.operator} replace />;
   return (
-    <FullView headingId="operator-section-title" title={t(`title.${section}`)} back={back}>
-      <SectionBody section={section} api={props.api} token={props.token} />
-    </FullView>
+    // One frame around the whole page: its title and content end at the same edge, and it holds the layers of the section.
+    <LayerHost className="min-h-0 flex-1">
+      <FullView headingId="operator-section-title" title={t(`title.${section}`)} back={back}>
+        <SectionBody section={section} api={props.api} token={props.token} />
+      </FullView>
+    </LayerHost>
   );
 }

@@ -6,8 +6,8 @@ import { PARAM } from "../use-layer.history";
 /**
  * Whether no request of the data layer is running (US-QS-32, SG-STATE-02). A layer that needs its data mounts only once the
  * data is there, so an address that names a layer is not "unknown" while the page still loads: the notice of the frame waits
- * for the page to be idle, and a layer that is only slow never flashes it. Without a data layer around (a test, a story) the
- * page counts as idle.
+ * for the page to be idle, and a layer that is only slow never flashes it. Without a data layer around the page counts as
+ * idle.
  */
 export function useRequestsIdle(): boolean {
   const client = React.useContext(QueryClientContext);
@@ -23,11 +23,17 @@ export function useRequestsIdle(): boolean {
  * (`held`). The hold is over once the address has stood unknown, that is, no layer of the frame has that id, for `ms` while no
  * request ran, or, at the latest, after `capMs`, so a page that keeps fetching still says so. Once it is over it stays over
  * until the address changes or a layer of that id mounts: a request of another part of the page that starts later does not
- * withdraw the notice. The notice shows then.
+ * withdraw the notice. The notice shows then. While the page shows a failure (`failed`) the address is not judged: the hold
+ * is never over, also for a notice already held (issue 3188).
  */
-export function useSheetHold(known: ReadonlySet<string>, ms: number, capMs: number) {
+export function useSheetHold(
+  known: ReadonlySet<string>,
+  ms: number,
+  capMs: number,
+  failed: boolean,
+) {
   const sheet = useSearchParams()[0].get(PARAM);
-  const unknown = sheet !== null && !known.has(sheet);
+  const unknown = sheet !== null && !known.has(sheet) && !failed;
   const idle = useRequestsIdle();
   const [over, setOver] = React.useState<string | null>(null);
   React.useEffect(() => {

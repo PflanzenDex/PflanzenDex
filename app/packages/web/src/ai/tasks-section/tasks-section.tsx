@@ -113,7 +113,7 @@ function List(props: {
   const copy = async (text: string) =>
     setCopied((await copyText(text)) ? ui("tasks.copied") : ui("tasks.copyFailed"));
   return (
-    <div className="min-w-0 max-w-xl">
+    <div className="min-w-0">
       <Stack>
         <MoreHelp more={ui("tasks.more")}>{ui("tasks.intro")}</MoreHelp>
         {props.rows.length === 0 ? (

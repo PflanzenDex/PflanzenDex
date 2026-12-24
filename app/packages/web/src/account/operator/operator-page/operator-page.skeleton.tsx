@@ -9,7 +9,7 @@ const t = texts(table);
 /** Placeholder with the layout of the operator page on a phone: five topic rows, one per layer (DS-52, DS-53). */
 export function OperatorPageSkeleton({ label }: { label: string }) {
   return (
-    <SkeletonGroup label={label} className="min-w-0 max-w-xl">
+    <SkeletonGroup label={label} className="min-w-0">
       <Stack dense>
         {Array.from({ length: 5 }, (_, i) => (
           <Skeleton key={i} className="h-14 w-full" />
