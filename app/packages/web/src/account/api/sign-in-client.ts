@@ -67,10 +67,15 @@ export const hereState = (): string =>
 // `replaceState`; a `popstate` makes it read the address again, so the layer or form of the query opens and a later
 // navigation does not write the sign-in's parameters back (issue 1823). The history entry keeps the router's own state.
 // That popstate is no page change of the keeper, so the app start goes on (issue 2244).
-function restoreAddress(state: unknown): void {
+function cleanAddress(state: unknown): unknown {
   const address = addressFromState(window.location.origin, state) ?? new URL(here()).pathname;
   const entry: unknown = window.history.state;
   window.history.replaceState(entry, "", address);
+  return entry;
+}
+
+function restoreAddress(state: unknown): void {
+  const entry = cleanAddress(state);
   runWithoutEndingStart(() =>
     window.dispatchEvent(new PopStateEvent("popstate", { state: entry })),
   );
@@ -126,13 +131,17 @@ function keptSignIn(mgr: UserManager, refused: unknown): Promise<User> {
 
 // After a successful return of a sign-in the history goes back to the app's entry (sign-in-history.ts, issue 3215). The page
 // that holds the return waits there: the jump replaces it with the app's own entry, which loads again with the kept sign-in,
-// so the page never shows the return. Without a usable count the return goes on as before.
+// so the page never shows the return. Without a usable count the return goes on as before. The return's own entry stays as the
+// forward entry, so its address loses the sign-in's code and state before the jump: no code or state stays in the history.
 function backToApp(
   entry: number | undefined,
   user: User | undefined,
 ): User | undefined | Promise<never> {
   const steps = stepsBack(entry, window.history.length);
   if (!user || steps === undefined) return user;
+  // No popstate on this path: the page leaves with the jump, and a popstate lets its router act (push an entry) before
+  // the jump, which moves the jump off the app's entry (e2e "ends first" on mobil, three runs).
+  cleanAddress(user.state);
   window.history.go(-steps);
   return new Promise<never>(() => undefined);
 }

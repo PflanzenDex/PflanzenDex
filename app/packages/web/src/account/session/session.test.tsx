@@ -291,7 +291,6 @@ describe("US-ACC-01 session", () => {
         prompt: "login",
         redirect_uri: `${window.location.origin}/`,
         state: "/",
-        redirectMethod: "replace",
       }),
     );
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -1011,7 +1010,6 @@ describe("US-ACC-01 Abmelden and Konto wechseln on a failure", () => {
       prompt: "login",
       redirect_uri: `${window.location.origin}/`,
       state: "/",
-      redirectMethod: "replace",
     });
     expect(window.sessionStorage.getItem("pflanzendex.register")).toBeNull();
     expect(window.sessionStorage.getItem("pflanzendex.signed_out")).toBeNull();
@@ -1036,7 +1034,6 @@ describe("US-ACC-01 Abmelden and Konto wechseln on a failure", () => {
         prompt: "login",
         redirect_uri: `${window.location.origin}/`,
         state: "/",
-        redirectMethod: "replace",
       }),
     );
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -1775,6 +1772,26 @@ describe("US-ACC-01 a page restored from the back/forward cache (issue 3215)", (
     restore(true);
     await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
     expect(mgr.signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it("US-ACC-01 the loading picture of a return loads again when a kept sign-in is stored and the page comes back from the cache", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockReturnValueOnce(new Promise(() => undefined)).mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(mgr.getUser).toHaveBeenCalled());
+    expect(result.current.state).toEqual({ kind: "loading" });
+    restore(true);
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+  });
+
+  it("US-ACC-01 the loading picture stays when a page comes back from the cache and no sign-in is kept", async () => {
+    mgr.getUser.mockReturnValueOnce(new Promise(() => undefined));
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(mgr.getUser).toHaveBeenCalled());
+    const calls = mgr.getUser.mock.calls.length;
+    restore(true);
+    expect(mgr.getUser.mock.calls.length).toBe(calls);
+    expect(result.current.state).toEqual({ kind: "loading" });
   });
 
   it("US-ACC-01 a restored page forgets the count that a sign-in left, and a page that is not restored keeps it", async () => {

@@ -111,12 +111,14 @@ async function loadState(mgr: UserManager, retrying: boolean): Promise<State> {
 }
 
 // A page that comes back from the back/forward cache shows what it showed when it left (issue 3215). A count that a sign-in
-// left is stale then and goes. The welcome page while a sign-in is kept on this device loads again; other states stay.
+// left is stale then and goes. The welcome page, or the loading picture of a return, loads again while a sign-in is kept on
+// this device; other states stay. A restored return would otherwise keep the loading picture (Forward reaches it from the cache).
 function restoredPage(shown: () => State, load: () => void) {
   return (event: PageTransitionEvent) => {
     if (!event.persisted) return;
     forgetSignInEntry();
-    if (shown().kind === "signedOut" && likelySignedIn()) load();
+    const picture = shown().kind;
+    if ((picture === "signedOut" || picture === "loading") && likelySignedIn()) load();
   };
 }
 

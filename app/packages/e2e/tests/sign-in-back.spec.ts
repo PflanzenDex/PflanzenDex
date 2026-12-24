@@ -43,6 +43,5 @@ test.describe("US-ACC-01 Back after the sign-in", () => {
     await expect(page).toHaveURL("about:blank");
   });
 
-  // Not covered yet (issue 3215, open gap): after "Konto wechseln" one Back still lands on Keycloak's logout page, because the
-  // switch's logout leaves that page in the history below the app. The design of US-ACC-01 covers the sign-in only.
+  // "Konto wechseln" has no case here: its return is outside this change.
 });

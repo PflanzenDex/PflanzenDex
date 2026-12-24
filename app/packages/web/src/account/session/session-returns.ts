@@ -2,7 +2,6 @@
 // "Konto wechseln". Kept apart from the session hook so each module stays within its size.
 import type { UserManager, User } from "oidc-client-ts";
 import { here, hereState } from "../api/sign-in-client";
-import { startSignIn } from "../api/sign-in-history";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
 import { LIVE, MARKER, REGISTER, endSession } from "./session-actions";
@@ -55,7 +54,7 @@ export async function switchReturn(
 ): Promise<State | null> {
   if (intent !== "after_switch" || user) return null;
   try {
-    await startSignIn(mgr, { prompt: "login", redirect_uri: here(), state: hereState() });
+    await mgr.signinRedirect({ prompt: "login", redirect_uri: here(), state: hereState() });
     return { kind: "loading" };
   } catch {
     return signedOutState(t("signIn.failed"));

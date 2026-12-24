@@ -158,6 +158,29 @@ describe("US-ACC-01 the return of a sign-in goes back to the app's entry (issue 
     expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
   });
 
+  it("US-ACC-01 the return's address loses the sign-in's code and state before the jump, so the forward entry holds none", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    let addressAtJump = "";
+    let popstatesAtJump = -1;
+    const popstates = vi.fn();
+    window.addEventListener("popstate", popstates);
+    vi.spyOn(window.history, "go").mockImplementation(() => {
+      addressAtJump = window.location.pathname + window.location.search;
+      popstatesAtJump = popstates.mock.calls.length;
+    });
+    try {
+      const read = await freshReturn();
+      const { mgr } = returning({ state: "/collection?form=measure" });
+      await expect(pending(read(mgr))).resolves.toBe("pending");
+    } finally {
+      window.removeEventListener("popstate", popstates);
+    }
+    expect(addressAtJump).toBe("/collection?form=measure");
+    // The page leaves with the jump: no popstate reaches its router before the jump (the router would push an entry).
+    expect(popstatesAtJump).toBe(0);
+  });
+
   it("US-ACC-01 React Strict Mode's second call shares the return: one exchange and one jump", async () => {
     window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
     setLength(5);
