@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-import type { Suggestion, SuggestionDeck } from "@pflanzendex/core";
+import type { Suggestion, SuggestionPage } from "@pflanzendex/core";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useQueryClient } from "@/shared/data";
+import { AccountIdProvider, todayLocal, useQueryClient } from "@/shared/data";
+import { saveDeckCards } from "@/shared/platform/browser/deck-position";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import table from "../../discover.de.json";
+import { stackKey } from "../../stack/stack-cache";
+import { createStackStore, type StackIo } from "../../stack/stack-store";
 import { SuggestionCardPage } from "./suggestion-card-page";
 
 const suggestion = (species: string, extra: Partial<Suggestion> = {}): Suggestion => ({
@@ -31,11 +34,11 @@ const suggestion = (species: string, extra: Partial<Suggestion> = {}): Suggestio
   exploration: false,
   ...extra,
 });
-const deck = (...species: string[]): SuggestionDeck => ({
-  deck: 1,
+const answer = (...species: string[]): SuggestionPage => ({
   suggestions: species.map((s) => suggestion(s)),
   empty: null,
   zoneFilter: null,
+  more: false,
 });
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -47,22 +50,29 @@ function Where() {
   return <output data-testid="where">{pathname + search}</output>;
 }
 
-/** Puts a deck into the data layer before the page renders, as the deck of "Entdecken" does when the keeper opened the card from it. */
-function Cached(props: { key2: readonly unknown[]; value: SuggestionDeck; children: ReactNode }) {
+/** Puts a stack into the data layer before the page renders, as "Entdecken" does when the keeper opened the card from it. */
+function Held(props: { species: string; children: ReactNode }) {
   const client = useQueryClient();
-  useState(() => client.setQueryData(props.key2, props.value));
+  useState(() =>
+    client.setQueryData(
+      stackKey(undefined, 3),
+      createStackStore([suggestion(props.species)], {} as StackIo),
+    ),
+  );
   return props.children;
 }
+
+const cardRoute = (embedded: boolean) => (
+  <Route
+    path="/discover/card/:pageId"
+    element={<SuggestionCardPage api="http://api" token={token} embedded={embedded} />}
+  />
+);
 
 function show(species: string, options: { embedded?: boolean; cached?: ReactNode } = {}) {
   const page = (
     <Routes>
-      <Route
-        path="/discover/card/:pageId"
-        element={
-          <SuggestionCardPage api="http://api" token={token} embedded={options.embedded ?? false} />
-        }
-      />
+      {cardRoute(options.embedded ?? false)}
       <Route path="*" element={<p>Vorschläge</p>} />
     </Routes>
   );
@@ -81,22 +91,24 @@ let fetchFn: ReturnType<typeof vi.fn<typeof fetch>>;
 
 beforeEach(() => {
   setViewportWidth(360);
-  fetchFn = vi.fn<typeof fetch>(async () => response(200, deck("Ficus lyrata", "Aloe vera")));
+  fetchFn = vi.fn<typeof fetch>(async () => response(200, answer("Ficus lyrata", "Aloe vera")));
   vi.stubGlobal("fetch", fetchFn);
 });
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 
 describe("US-QS-32 · US-ENT-01 the page of a suggestion card ('Mehr')", () => {
-  it("US-QS-32 a page opened by its address loads the first deck, and shows the card as a page: the species is the one h1, nothing is a dialog", async () => {
+  it("US-QS-32 · US-ENT-12 a page opened by its address reads the suggestions, and shows the card as a page: the species is the one h1, nothing is a dialog", async () => {
     show("Aloe%20vera");
     expect(await screen.findByRole("heading", { level: 1, name: "Aloe vera" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(String(fetchFn.mock.calls[0]?.[0])).toContain("/discover/suggestions");
-    expect(String(fetchFn.mock.calls[0]?.[0])).toContain("deck=1");
+    expect(String(fetchFn.mock.calls[0]?.[0])).toContain("limit=10");
+    expect(String(fetchFn.mock.calls[0]?.[0])).not.toContain("deck=");
     const sections = (await screen.findAllByRole("heading", { level: 2 })).map(
       (h) => h.textContent,
     );
@@ -104,18 +116,13 @@ describe("US-QS-32 · US-ENT-01 the page of a suggestion card ('Mehr')", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-32 a card of the deck the keeper came from shows at once from the data layer, with no new load", async () => {
-    // A deck of another number and with a zone filter counts, whichever deck holds the card.
+  it("US-QS-32 · US-ENT-12 a card of the stack the keeper came from shows at once, with no new read", async () => {
+    // A stack with a zone filter counts too.
     show("Hoya%20carnosa", {
       cached: (
-        <Cached key2={["discover", 2, 3]} value={deck("Hoya carnosa")}>
-          <Routes>
-            <Route
-              path="/discover/card/:pageId"
-              element={<SuggestionCardPage api="http://api" token={token} embedded={false} />}
-            />
-          </Routes>
-        </Cached>
+        <Held species="Hoya carnosa">
+          <Routes>{cardRoute(false)}</Routes>
+        </Held>
       ),
     });
     expect(await screen.findByRole("heading", { level: 1, name: "Hoya carnosa" })).toBeTruthy();
@@ -123,7 +130,20 @@ describe("US-QS-32 · US-ENT-01 the page of a suggestion card ('Mehr')", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it("US-QS-32 · SG-HEAD-03 beside the deck from 1024 px the species is a level-2 heading and the sections are level 3", async () => {
+  it("US-QS-32 · US-ENT-12 after a reload the card kept on this device shows with no read", async () => {
+    saveDeckCards("acc-1", todayLocal(), [suggestion("Hoya carnosa")]);
+    show("Hoya%20carnosa", {
+      cached: (
+        <AccountIdProvider account="acc-1">
+          <Routes>{cardRoute(false)}</Routes>
+        </AccountIdProvider>
+      ),
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "Hoya carnosa" })).toBeTruthy();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-32 · SG-HEAD-03 beside the stack from 1024 px the species is a level-2 heading and the sections are level 3", async () => {
     show("Aloe%20vera", { embedded: true });
     expect(await screen.findByRole("heading", { level: 2, name: "Aloe vera" })).toBeTruthy();
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
@@ -141,7 +161,7 @@ describe("US-QS-32 · US-ENT-01 the page of a suggestion card ('Mehr')", () => {
     expect(screen.getByTestId("where").textContent).toBe("/discover?view=suggestions");
   });
 
-  it("US-QS-32 · SG-NAV-09 · P-10 a species in no deck says so, keeps the address and leads back to Entdecken with a replace", async () => {
+  it("US-QS-32 · SG-NAV-09 · P-10 a species in no stack says so, keeps the address and leads back to Entdecken with a replace", async () => {
     show("Nicht%20da");
     expect(await screen.findByText(table["cardPage.gone.title"])).toBeTruthy();
     expect(screen.getByText(table["cardPage.gone.description"])).toBeTruthy();
@@ -156,7 +176,7 @@ describe("US-QS-32 · US-ENT-01 the page of a suggestion card ('Mehr')", () => {
       .mockImplementationOnce(async () =>
         response(500, { error: { code: "server.error", text: "Der Server antwortet nicht." } }),
       )
-      .mockImplementation(async () => response(200, deck("Aloe vera")));
+      .mockImplementation(async () => response(200, answer("Aloe vera")));
     show("Aloe%20vera");
     expect((await screen.findByRole("alert")).textContent).toContain("Der Server antwortet nicht.");
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));

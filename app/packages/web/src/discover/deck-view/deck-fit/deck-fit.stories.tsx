@@ -1,14 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FramedDeck, NAMES_33, NAMES_47 } from "./deck-fit.frame";
+import { FramedDeck, NAMES_33, NAMES_47, serveDeck } from "./deck-fit.frame";
 import { judgeResultLine, judgeShortWindow } from "./deck-fit.play";
 
-// The result line of the Entdecken deck in the frame of the phone, 360 x 640 px (US-ENT-04, US-QS-15, F-0231, issue 3072): after
+// The result line of the Entdecken stack in the frame of the phone, 360 x 640 px (US-ENT-04, US-QS-15, F-0231, issue 3072): after
 // "Wünschen" the line lies over the top of the card, with a "Rückgängig" of 44 px that nothing covers, the decision row stays 113 px
 // high and 24 px under the card, and the frame does not scroll at the normal text size. The play measures the real boxes, so the
 // browser run (`make sb-test`, the conformance) judges it; jsdom has no layout and the play returns before its first measure.
 const meta = {
   title: "discover/DeckView/DeckFit",
   component: FramedDeck,
+  beforeEach: ({ args }) => serveDeck(args.names, args.longest),
 } satisfies Meta<typeof FramedDeck>;
 
 export default meta;
