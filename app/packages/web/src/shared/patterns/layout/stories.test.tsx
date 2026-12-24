@@ -11,6 +11,7 @@ import * as metaLine from "./meta-line/meta-line.stories";
 import * as pageSections from "./page-sections/page-sections.stories";
 import * as stack from "./stack/stack.stories";
 import * as textPair from "./text-pair/text-pair.stories";
+import * as titledSections from "./titled-sections/titled-sections.stories";
 
 // US-QS-15: every story of the layout parts runs with its play in jsdom (no layout: a check of a distance passes without a
 // box, and `make sb-test` and the conformance run judge the boxes; P-B, issue 2432).
@@ -24,6 +25,7 @@ const catalog = {
   TextPair: composeStories(textPair),
   MetaLine: composeStories(metaLine),
   Columns: composeStories(columns),
+  TitledSections: composeStories(titledSections),
 };
 
 beforeAll(() => setViewportWidth(360));

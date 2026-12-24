@@ -14,36 +14,6 @@
       "count": 1
     }
   },
-  "packages/web/src/app/frame/app-shell/top-banner/top-banner.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/care/measure/measurement-header/growth-chart/growth-chart.parts.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 3
-    }
-  },
-  "packages/web/src/care/measure/measurement-header/growth-chart/growth-chart.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/collection-page/collection-page.skeleton.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
-    }
-  },
-  "packages/web/src/collection/other-pages/print-labels-page/label-sheet/label-sheet.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
-  "packages/web/src/collection/specimens/cards/parts/parts.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 1
-    }
-  },
   "packages/web/src/discover/suggestion-card/suggestion-details/suggestion-details.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1
@@ -52,11 +22,6 @@
   "packages/web/src/monitoring/watering/water-action/water-action.tsx": {
     "layout/no-hand-set-distance": {
       "count": 1
-    }
-  },
-  "packages/web/src/today/today-page/today-page.tsx": {
-    "layout/no-hand-set-distance": {
-      "count": 2
     }
   }
 }
