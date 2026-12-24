@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { vi } from "vitest";
 import type { RepotSign, SpecimenCard } from "@pflanzendex/core";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { CollectionPage } from "../../../../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../../../../insights/distribution-test-helpers";
 import { answerCardRead } from "../../../../specimens/tests/cards-fake";
@@ -155,14 +156,20 @@ export function fakeRepotServer(
   return posts;
 }
 
-/** The collection page with the plant of the fake server, opened at `at` (a tab or a part in the address, US-BES-19). */
+/**
+ * The collection page with the plant of the fake server, opened at `at` (a tab or a part in the address, US-BES-19). `host`
+ * puts the frame of the app around it, which tells an address that names no sheet (US-QS-32).
+ */
 export function renderCollection(
   at = "/collection?view=plants",
-  options: { where?: boolean } = {},
+  options: { where?: boolean; host?: boolean } = {},
 ) {
+  const page = (
+    <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+  );
   return render(
     <MemoryRouter initialEntries={[at]}>
-      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+      {options.host ? <LayerHost>{page}</LayerHost> : page}
       {options.where ? <Where /> : null}
     </MemoryRouter>,
   );
