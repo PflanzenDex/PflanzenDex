@@ -214,12 +214,10 @@ describe("US-QS-32 · SG-FORM-03 an empty send is said at 'Art suchen'", () => {
 });
 
 describe("US-QS-32 · F-0171 the picked species is the value of its field", () => {
-  it("US-QS-32 a pick shows 'Ficus lyrata (Geigenfeige)' with 'Art ändern' and the search field is gone", async () => {
+  it("US-QS-32 · Q-76 a pick shows 'Geigenfeige' over 'Ficus lyrata' with 'Art ändern' and the search field is gone", async () => {
     renderForm();
     await pickHit();
-    expect(screen.getByText("Ficus lyrata").closest("p")?.textContent).toBe(
-      "Ficus lyrata (Geigenfeige)",
-    );
+    expect(screen.getByText("Geigenfeige").nextElementSibling?.textContent).toBe("Ficus lyrata");
     expect(screen.getByRole("button", { name: "Art ändern" })).toBeTruthy();
     expect(screen.queryByLabelText("Art suchen")).toBeNull();
     expect(screen.queryByLabelText(/Name/)?.closest("details")).not.toBeNull();

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import {
   EmptyState,
   type EmptyStateAction,
@@ -60,8 +60,8 @@ export function LoadFrame<T>(props: {
   empty?: EmptyText & { isEmpty: (value: T) => boolean };
   /** Page level only: the main heading shown when the load fails (US-QS-09). */
   heading?: string;
-  /** Called once the load has an outcome (rows, nothing or a failure): see `RequestState` (US-QS-32, issue 1910). */
-  onSettled?: () => void;
+  /** Says before the paint whether the load failed, to a page that draws actions outside the frame (SG-HEAD-05). */
+  onFailed?: (failed: boolean) => void;
   children: (value: T) => ReactNode;
 }) {
   const { queryKey, token, load, empty, fresh, staleTime } = props;
@@ -73,6 +73,9 @@ export function LoadFrame<T>(props: {
     ...(staleTime === undefined ? {} : { staleTime }),
   });
   const isEmpty = r.status === "ready" && r.value !== undefined && empty?.isEmpty(r.value);
+  const failed = r.status === "error";
+  const { onFailed } = props;
+  useLayoutEffect(() => onFailed?.(failed), [failed, onFailed]);
   return (
     <RequestState
       status={isEmpty ? "empty" : r.status}
@@ -87,7 +90,6 @@ export function LoadFrame<T>(props: {
       }
       empty={empty ? <EmptyPlace place={empty} /> : null}
       {...(props.heading ? { heading: props.heading } : {})}
-      {...(props.onSettled ? { onSettled: props.onSettled } : {})}
     >
       {r.value !== undefined ? props.children(r.value) : null}
     </RequestState>

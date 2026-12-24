@@ -11,6 +11,8 @@ import { Fallbacks, HitList } from "./pick-results/pick-results";
 import { statusText, useSearch } from "./use-species-search";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { SpeciesName } from "@/shared/species-name/species-name";
 
 const ui = texts(table);
 
@@ -29,7 +31,10 @@ function FieldError({ id, text }: { id: string; text: string | null }) {
 /** A species of the catalog the keeper picked: its two names, as the pick shows them. */
 export type PickedSpecies = { latin: string; german: string | null };
 
-/** The pick as the value of its field (F-0171): the names at 16 px, and "Art ändern" to search again. */
+/**
+ * The pick as the value of its field (F-0171), named as a species is everywhere (F-0174, Q-76): the German name at 16 px
+ * with the scientific one in italics below, or the scientific one alone; "Art ändern" beside it starts the search again.
+ */
 function Chosen(props: {
   chosen: PickedSpecies;
   error: string | null;
@@ -41,15 +46,19 @@ function Chosen(props: {
   return (
     <Stack dense>
       <Label>{ui("pick.chosenLabel")}</Label>
-      <ControlRow justify="split">
-        <p className="m-0 min-w-0 text-base [overflow-wrap:anywhere]">
-          <i>{chosen.latin}</i>
-          {chosen.german ? ` (${chosen.german})` : ""}
-        </p>
+      <ControlRow justify="split" nowrap>
+        <TextPair>
+          <SpeciesName
+            scientific={chosen.latin}
+            german={chosen.german}
+            titleClassName="text-base"
+          />
+        </TextPair>
         <Button
           ref={props.changeRef}
           type="button"
           variant="plain"
+          className="shrink-0"
           aria-describedby={props.error ? errorId : undefined}
           onClick={props.onChange}
         >

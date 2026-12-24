@@ -1,9 +1,13 @@
-import { useEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { Plus } from "lucide-react";
-import { Button } from "@/shared/ui/button";
 import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import {
+  AddAction,
+  listStatusOf,
+  useReportActions,
+  type ReportActions,
+} from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../wishlist.de.json";
@@ -20,21 +24,19 @@ const t = texts(table);
 function NewWishAction({ ready }: { ready: boolean }) {
   const { openLayer } = useLayer(NEW_WISH_LAYER);
   return (
-    <Button
-      type="button"
-      size="icon"
-      aria-label={t("controls.create")}
-      aria-haspopup="dialog"
-      disabled={!ready}
-      onClick={(event) => openLayer(event.currentTarget)}
-    >
-      <Plus aria-hidden="true" className="size-5" />
-    </Button>
+    <AddAction
+      label={t("controls.create")}
+      opensDialog
+      onAdd={ready ? (from) => openLayer(from) : undefined}
+    />
   );
 }
 
-/** The counts the menu "Mehr" names (Q-109): how many wishes are bought and how many are discarded. */
-export type HistoryCounts = { bought: number; discarded: number };
+/**
+ * The counts of the loaded lists: how many wishes are bought and how many are discarded, which the menu "Mehr" names
+ * (Q-109), and how many rows the list of open wishes has, a wish that waits for its undo included.
+ */
+export type HistoryCounts = { bought: number; discarded: number; open: number };
 
 /**
  * The menu "Mehr" of the bar (SG-HEAD-05, Q-109): "Gekauft (n)" and "Verworfen (n)", which lead to their own pages. Both entries
@@ -64,15 +66,15 @@ function MoreAction({ counts }: { counts: HistoryCounts | null }) {
 }
 
 /**
- * The two trailing actions of the wishlist's bar (SG-HEAD-05, US-WUN-03): "+" ("Wunsch erfassen") and "Mehr" with
- * "Gekauft (n)" and "Verworfen (n)". They wait inactive while the list loads, because the form and the counts are part of
- * the loaded page (SG-BTN-05); the loading text beside them says why.
+ * The trailing actions of the wishlist's bar (SG-HEAD-05, US-WUN-03): "Mehr" with "Gekauft (n)" and "Verworfen (n)" and,
+ * last as in every view of the Sammlung, "+" ("Wunsch erfassen"). They wait inactive while the list loads, because the
+ * form and the counts are part of the loaded page (SG-BTN-05); the loading text beside them says why. Without an open wish
+ * the empty state has the one action, so no "+" stands in the bar (US-QS-32).
  */
 function wishlistBarActions(counts: HistoryCounts | null): PageActions {
-  return [
-    <NewWishAction key="new" ready={counts !== null} />,
-    <MoreAction key="more" counts={counts} />,
-  ];
+  const more = <MoreAction key="more" counts={counts} />;
+  if (counts?.open === 0) return [more];
+  return [more, <NewWishAction key="add" ready={counts !== null} />];
 }
 
 /** Tells the page the counts of the loaded lists (the menu names them) and takes them back when the page goes away. */
@@ -83,11 +85,11 @@ export function ReportCounts({
   counts: HistoryCounts;
   onChange: (counts: HistoryCounts | null) => void;
 }) {
-  const { bought, discarded } = counts;
-  useEffect(() => {
-    onChange({ bought, discarded });
+  const { bought, discarded, open } = counts;
+  useLayoutEffect(() => {
+    onChange({ bought, discarded, open });
     return () => onChange(null);
-  }, [onChange, bought, discarded]);
+  }, [onChange, bought, discarded, open]);
   return null;
 }
 
@@ -97,16 +99,13 @@ export function ReportCounts({
  * must show, none while a host is there.
  */
 export function useBarActions(
-  host: { onActions?: (actions: PageActions | null) => void } | undefined,
+  host: { onActions?: ReportActions } | undefined,
   counts: HistoryCounts | null,
+  failed: boolean,
 ): PageActions | undefined {
   // `counts` changes only with its numbers (`ReportCounts`), so the actions are built once per change.
   const actions = useMemo(() => wishlistBarActions(counts), [counts]);
-  const report = host?.onActions;
-  useEffect(() => {
-    if (!report) return;
-    report(actions);
-    return () => report(null);
-  }, [report, actions]);
-  return host ? undefined : actions;
+  const status = listStatusOf(counts ? counts.open : null, failed);
+  const own = useReportActions(host?.onActions, actions, status);
+  return host ? undefined : own;
 }
