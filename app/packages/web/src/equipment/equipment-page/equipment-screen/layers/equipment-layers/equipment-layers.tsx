@@ -1,29 +1,22 @@
 import type { ReactNode } from "react";
-import { useSearchParams } from "react-router";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { useExitValue } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import type { EquipmentData } from "../../../../equipment-api";
 import { NeedsView } from "../../../../overviews/needs-view/needs-view";
 import { RecommendationsView } from "../../../../overviews/needs-view/recommendations-view/recommendations-view";
 import { NEW_WISH_LAYER, WishesView } from "../../../../overviews/wishes-view/wishes-view";
 import { WishForm } from "../../../../overviews/wishes-view/wish-form/wish-form";
 import type { useWishActions } from "../../../../overviews/wishes-view/use-wish-actions";
-import { UNPRICED_FILTER } from "../../../../overviews/costs-view/costs-view";
 import { NewForm } from "../new-form/new-form";
 import type { useRecord } from "../../use-record/use-record";
 import {
   CostsPart,
-  Items,
   LampsPart,
   SensorsPart,
-  UnpricedPart,
-  type Delete,
   type Fill,
   type Lamps,
 } from "../equipment-parts/equipment-parts";
 import {
   COSTS_LAYER,
-  ITEMS_LAYER,
   LAMPS_LAYER,
   NEEDS_LAYER,
   NEW_LAYER,
@@ -80,30 +73,6 @@ function WishLayers(props: {
   );
 }
 
-/**
- * The list of what I own, with the refusal of a deletion on the page of one of its records (P-10). Opened from the costs it
- * shows the records without a price only, under their own title (`UNPRICED_FILTER`, US-EQU-09).
- */
-function ItemsLayer(props: { data: EquipmentData; del: Delete; fill: Fill; outcome: ReactNode }) {
-  const [params] = useSearchParams();
-  const { open } = useLayer(ITEMS_LAYER);
-  // Kept while the layer leaves, so its title and rows do not change under the keeper's eyes (US-QS-15).
-  const filter = useExitValue(open ? (params.get("tab") ?? "") : null);
-  const unpriced = filter === UNPRICED_FILTER.tab;
-  return (
-    <LayerSheet id={ITEMS_LAYER} title={t(unpriced ? "layers.unpriced" : "layers.items")}>
-      <Stack>
-        {props.outcome}
-        {unpriced ? (
-          <UnpricedPart data={props.data} del={props.del} />
-        ) : (
-          <Items data={props.data} del={props.del} fill={props.fill} />
-        )}
-      </Stack>
-    </LayerSheet>
-  );
-}
-
 /** The layers of the costs, the needs, the lamps and the sensors: each as high as its content, so the layer scrolls (issue 1940). */
 function PartLayers(props: { data: EquipmentData; lamps: Lamps; fill: Fill; outcome: ReactNode }) {
   const { data, lamps, fill } = props;
@@ -115,7 +84,7 @@ function PartLayers(props: { data: EquipmentData; lamps: Lamps; fill: Fill; outc
       <LayerSheet id={NEEDS_LAYER} title={t("layers.needs")}>
         {/* The needs and, below them, the recommendations, each as high as its content: the layer scrolls (issue 1940). */}
         <PageSections>
-          <NeedsView needs={data.needs} unknown={data.items.length === 0} fill={fill} />
+          <NeedsView needs={data.needs} unknown={data.needsBasis} fill={fill} />
           <RecommendationsView data={data} />
         </PageSections>
       </LayerSheet>
@@ -136,11 +105,19 @@ function PartLayers(props: { data: EquipmentData; lamps: Lamps; fill: Fill; outc
   );
 }
 
+/** The blank form "Neues Gerät" (`?sheet=new`, US-EQU-01), over the equipment and over the page of the list. */
+export function NewLayer(props: { data: EquipmentData; record: ReturnType<typeof useRecord> }) {
+  return (
+    <LayerSheet id={NEW_LAYER} title={t("layers.new")}>
+      <NewForm zones={props.data.zones.zones} record={props.record} />
+    </LayerSheet>
+  );
+}
+
 /**
- * The layers of the equipment (US-QS-22): the list of what I own (paged), the costs, the needs, the lamps with their zones
- * and light, the sensors, the wishes and the blank form "Neues Gerät" (`?sheet=new`, US-EQU-01). Each mounts its content only
- * while it is open. A device opens as a page of its own (`DevicePage`), not as a layer; its form "Bearbeiten" is the layer of
- * that page.
+ * The layers of the equipment (US-QS-22): the costs, the needs, the lamps with their zones and light, the sensors, the wishes
+ * and the blank form "Neues Gerät". Each mounts its content only while it is open. The list of what I own and a device are
+ * pages of their own (`DevicesPage`, `DevicePage`), not layers; the form "Bearbeiten" is the layer of the device's page.
  */
 export function EquipmentLayers(props: {
   data: EquipmentData;
@@ -152,17 +129,13 @@ export function EquipmentLayers(props: {
   fill: Fill;
   /** The refusal of a write inside a layer; the screen behind it is covered (P-10). */
   outcome: ReactNode;
-  del: Delete;
 }) {
   const { data, lamps, fill } = props;
   return (
     <>
-      <ItemsLayer data={data} del={props.del} fill={fill} outcome={props.outcome} />
       <PartLayers data={data} lamps={lamps} fill={fill} outcome={props.outcome} />
       <WishLayers data={data} actions={props.wishes.actions} outcome={props.outcome} />
-      <LayerSheet id={NEW_LAYER} title={t("layers.new")}>
-        <NewForm zones={data.zones.zones} record={props.record} />
-      </LayerSheet>
+      <NewLayer data={data} record={props.record} />
     </>
   );
 }

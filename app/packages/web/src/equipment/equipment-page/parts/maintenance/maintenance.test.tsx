@@ -48,6 +48,13 @@ const clockAt = (iso: string) => {
   vi.setSystemTime(new Date(iso));
 };
 
+/** The text a screen reader adds to the field: the elements its `aria-describedby` names. */
+const describedBy = (field: HTMLElement) =>
+  (field.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ");
+
 /** The value (dd) that follows a label (dt) in the operation list. */
 const valueOf = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
 
@@ -106,11 +113,56 @@ describe("US-EQU-04 operation and maintenance of a device", () => {
     await user.type(screen.getByLabelText("Lebensdauer laut Hersteller (optional)"), "10 Jahre");
     await user.click(screen.getByRole("button", { name: "Betriebsdaten sichern" }));
     expect(await screen.findByText(/braucht ihre Quelle/)).toBeTruthy();
-    await user.type(screen.getByLabelText("Quelle der Lebensdauer"), "Datenblatt");
+    const source = screen.getByRole("textbox", { name: "Quelle der Lebensdauer" });
+    expect(source.getAttribute("aria-invalid")).toBe("true");
+    expect(describedBy(source)).toContain("braucht ihre Quelle");
+    expect(document.activeElement).toBe(source);
+    await user.type(source, "Datenblatt");
     await user.type(screen.getByRole("textbox", { name: "Prüfintervall (optional)" }), "0");
     await user.click(screen.getByRole("button", { name: "Betriebsdaten sichern" }));
     expect(await screen.findByText(/von 1 bis 3650 Tagen/)).toBeTruthy();
+    const interval = screen.getByRole("textbox", { name: "Prüfintervall (optional)" });
+    expect(interval.getAttribute("aria-invalid")).toBe("true");
+    expect(describedBy(interval)).toContain("von 1 bis 3650 Tagen");
+    expect(document.activeElement).toBe(interval);
     expect(a.onSave).not.toHaveBeenCalled();
+  });
+
+  it("US-EQU-04 · US-QS-32 · issue 1961 the source field shows once a lifetime is typed, without 'optional'", async () => {
+    render(<Maintenance item={device()} actions={actions()} />);
+    const user = userEvent.setup();
+    expect(screen.queryByRole("textbox", { name: /Quelle der Lebensdauer/ })).toBeNull();
+    await user.type(screen.getByLabelText("Lebensdauer laut Hersteller (optional)"), "10 Jahre");
+    expect(screen.getByRole("textbox", { name: "Quelle der Lebensdauer" })).toBeTruthy();
+  });
+
+  it("US-EQU-04 · issue 1961 a typed source stays visible when its lifetime is emptied (P-10)", async () => {
+    const item = device({ lifetimeValue: "10 Jahre", lifetimeSource: "Datenblatt" });
+    render(<Maintenance item={item} actions={actions()} />);
+    await userEvent.setup().clear(screen.getByLabelText("Lebensdauer laut Hersteller (optional)"));
+    expect(screen.getByDisplayValue("Datenblatt")).toBeTruthy();
+  });
+
+  it.each(["Lamp", "Timer", "Sensor", "Ventilation", "Pump"] as const)(
+    "US-EQU-04 · US-QS-32 · issue 1961 the part shows for the running kind %s (Q-104)",
+    (type) => {
+      render(<Maintenance item={device({ type })} actions={actions()} />);
+      expect(screen.getByText("Betrieb und Wartung")).toBeTruthy();
+    },
+  );
+
+  it.each(["Pot", "Other"] as const)(
+    "US-EQU-04 · US-QS-32 · issue 1961 the part does not show for %s (Q-104)",
+    (type) => {
+      const { container } = render(<Maintenance item={device({ type })} actions={actions()} />);
+      expect(container.textContent).toBe("");
+    },
+  );
+
+  it("US-EQU-04 · issue 1961 a pot that already holds an entry keeps the part, so nothing disappears (P-10)", () => {
+    const item = device({ type: "Pot", checkIntervalDays: 90 });
+    render(<Maintenance item={item} actions={actions()} />);
+    expect(screen.getByRole("button", { name: "Jetzt geprüft: Timer A" })).toBeTruthy();
   });
 });
 
@@ -158,7 +210,7 @@ describe("US-QS-32 dates of a device in its operation list", () => {
 describe("US-QS-15 SG-SHAPE-07 the maintenance disclosure (issue 3073)", () => {
   const classesOf = (el: Element | null | undefined) => el?.className.split(" ") ?? [];
 
-  it("US-QS-15 its row takes no margin and the fields inside are 12 px apart", () => {
+  it("US-QS-15 · US-QS-32 its row takes no margin; the fields are 12 px apart, one column at phone width (issue 1961)", () => {
     render(<Maintenance item={device()} actions={actions()} />);
     const details = screen.getByText("Betrieb und Wartung").closest("details");
     expect(classesOf(details).filter((c) => /m[tby]-/.test(c))).toEqual([]);
@@ -169,7 +221,8 @@ describe("US-QS-15 SG-SHAPE-07 the maintenance disclosure (issue 3073)", () => {
     expect(classesOf(form).filter((c) => /^-?m[ty]-/.test(c))).toEqual([]);
     const column = form?.firstElementChild;
     expect(classesOf(column)).toContain("gap-3");
-    const pair = column?.firstElementChild?.firstElementChild;
-    expect(classesOf(pair)).toEqual(expect.arrayContaining(["grid-cols-2", "gap-3"]));
+    const fields = column?.firstElementChild?.firstElementChild;
+    expect(classesOf(fields)).toEqual(expect.arrayContaining(["grid-cols-1", "gap-3"]));
+    expect(classesOf(fields)).not.toContain("grid-cols-2");
   });
 });

@@ -1,5 +1,4 @@
-import type { LightZone, ZoneStore } from "../../../light";
-import type { WishStore, ZoneStockSource } from "../../../wishlist";
+import type { LightZone } from "../../../light";
 import { zoneEquipment } from "../../lamps/zones";
 import {
   EQUIPMENT_STATUS_ACTIVE,
@@ -9,45 +8,9 @@ import {
   SUPPLY_LEVEL_EMPTY,
   SUPPLY_LEVEL_LOW,
   type EquipmentRow,
-  type EquipmentStore,
 } from "../../store/types";
 import { zoneLabel, zoneNameAfterZone } from "../../../light";
-
-export type NeedKind = "supply_low" | "zone_without_lamp" | "wish_without_lamp" | "no_replacement";
-
-/**
- * Where the step of a need is done in the app (US-QS-32, F-0153): a device's record (a consumable to buy again, a device to
- * replace), or the form of a new lamp for a light zone. Every need opens one of them: the whole row of the list is its target.
- */
-export type NeedTarget =
-  | { readonly kind: "device"; readonly id: string }
-  | { readonly kind: "zone"; readonly zoneId: string };
-
-/** One thing that is missing: why (reason and source in the keeper's own data) and what to do next (P-09). */
-export interface Need {
-  /** Stable per cause (`supply:<id>`, `zone:<id>`, `replace:<id>`), so lists can be compared. */
-  readonly id: string;
-  readonly kind: NeedKind;
-  /** The step in a few words, the row title of the list: "Aroid-Mix nachkaufen" (F-0153, US-QS-32). */
-  readonly title: string;
-  /** Why, in one short line, the meta line of the row: "wird knapp", "14 Pflanzen und 6 Wünsche ohne aktive Lampe". */
-  readonly cause: string;
-  /** The reason as a full sentence (for the AI client and for a recommendation). */
-  readonly reason: string;
-  /** Where the reason comes from, in the keeper's words. */
-  readonly source: string;
-  /** The step as a full sentence (for the AI client and for a recommendation). */
-  readonly nextAction: string;
-  /** The place where the next action is done; the title and the target always agree (US-QS-32). */
-  readonly target: NeedTarget;
-}
-
-export interface NeedsDependencies {
-  readonly equipment: Pick<EquipmentStore, "list">;
-  readonly zones: Pick<ZoneStore, "list">;
-  readonly stock: Pick<ZoneStockSource, "stock">;
-  readonly wishes: Pick<WishStore, "open">;
-}
+import type { Need, NeedBasis, NeedsDependencies, NeedView } from "./types";
 
 const SUPPLY_WORD = { low: "wird knapp", empty: "ist leer" } as const;
 
@@ -142,13 +105,30 @@ function zoneNeed(zone: LightZone, plants: number, wishes: number): Need {
 }
 
 /**
+ * What is not recorded yet for an empty result to mean "nothing is missing": any device, a light zone, and a lamp as
+ * long as one zone needs one (a daylight zone does not, US-LIC-06).
+ */
+function missingBasis(
+  items: readonly EquipmentRow[],
+  zones: readonly LightZone[],
+): NeedBasis | null {
+  if (items.length === 0) return "device";
+  if (zones.length === 0) return "zone";
+  const lampNeeded = zones.some((z) => !z.daylight);
+  return lampNeeded && !items.some((e) => e.type === EQUIPMENT_TYPE_LAMP) ? "lamp" : null;
+}
+
+/**
  * "Missing / Rebuy" (US-EQU-07), purely derived on every request from the keeper's own data (P-01, NFR-04): a consumable
  * that is low or empty, a zone 2 to 4 with specimens but no active lamp, a wish whose target zone has no active lamp and
  * a broken device without replacement. A zone marked as daylight (US-LIC-06) raises none of the zone and wish items. Every
  * item names reason, source and next action (P-09) and says nothing about urgency or price (P-08). No recommendation
  * arises here (stage 2).
  */
-export async function equipmentNeeds(deps: NeedsDependencies, userId: string): Promise<Need[]> {
+export async function equipmentNeedView(
+  deps: NeedsDependencies,
+  userId: string,
+): Promise<NeedView> {
   const [items, zoneView, zones, wishes] = await Promise.all([
     deps.equipment.list(userId),
     zoneEquipment(deps, userId),
@@ -181,5 +161,11 @@ export async function equipmentNeeds(deps: NeedsDependencies, userId: string): P
     const wishCount = wished.get(z.id) ?? 0;
     return plants > 0 || wishCount > 0 ? [zoneNeed(z, plants, wishCount)] : [];
   });
-  return [...supplyNeeds(items), ...zoneNeeds, ...replacementNeeds(items)];
+  const needs = [...supplyNeeds(items), ...zoneNeeds, ...replacementNeeds(items)];
+  return { needs, missingBasis: needs.length > 0 ? null : missingBasis(items, zones) };
+}
+
+/** The needs alone, for what only reads the list (US-EQU-10). */
+export async function equipmentNeeds(deps: NeedsDependencies, userId: string): Promise<Need[]> {
+  return (await equipmentNeedView(deps, userId)).needs;
 }

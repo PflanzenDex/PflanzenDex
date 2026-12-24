@@ -1,20 +1,32 @@
 // Public interface of the module `equipment` (ADR 0003): equipment records (US-EQU-01), lamps in light zones (US-EQU-02).
 export { equipmentRecord } from "./record";
 export type { RecordEquipmentDependencies } from "./record";
-export { equipmentChecksDue, equipmentMarkChecked, equipmentSetMaintenance } from "./maintenance";
+export {
+  equipmentChecksDue,
+  equipmentMarkChecked,
+  equipmentSetMaintenance,
+  RUNNING_TYPES,
+} from "./maintenance";
 export type { CheckDue, ChecksDueDependencies } from "./maintenance";
 export { equipmentLinkAgent, equipmentSetSupply, plantAgents } from "./supply";
 export type { PlantAgent, PlantAgentsDependencies } from "./supply";
 export { equipmentAssignSensor, sensorAssignments } from "./sensors";
 export type { SensorAssignment, SensorAssignmentsDependencies, SensorView } from "./sensors";
-export { equipmentNeeds, equipmentCosts, equipmentRecommendations } from "./derived";
+export {
+  equipmentNeeds,
+  equipmentNeedView,
+  equipmentCosts,
+  equipmentRecommendations,
+} from "./derived";
 export type {
   CostLine,
   CostView,
   Need,
+  NeedBasis,
   NeedKind,
   NeedTarget,
   NeedsDependencies,
+  NeedView,
   ProductEntry,
   ProductPrice,
   Recommendation,

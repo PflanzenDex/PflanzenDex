@@ -1331,14 +1331,13 @@
     "title": "Noch nicht gezählt"
   },
   {
-    "id": "collection-view-equipment-sheet-items",
+    "id": "collection-devices",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
-    "kind": "sheet",
+    "path": "/collection/devices",
+    "kind": "list",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Geräte"
   },
   {
@@ -1353,15 +1352,14 @@
     "title": "Kosten"
   },
   {
-    "id": "collection-view-equipment-sheet-items-unpriced",
+    "id": "collection-devices-unpriced",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&tab=unpriced",
-    "kind": "sheet",
+    "path": "/collection/devices?tab=unpriced",
+    "kind": "list",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-    "title": "Ohne Preis"
+    "title": "Geräte"
   },
   {
     "id": "collection-view-equipment-sheet-needs",
@@ -2006,14 +2004,14 @@
   {
     "id": "collection-equipment-item",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a"
+        "css": "main ul a"
       }
     ],
     "title": "Gerät",
@@ -2022,14 +2020,14 @@
   {
     "id": "collection-equipment-item-substrate-aroid-mix",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 0
       }
     ],
@@ -2039,14 +2037,14 @@
   {
     "id": "collection-equipment-item-edit",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "sheet",
     "state": "many",
     "tab": "collection",
     "parent": "/collection/device/*",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 0
       },
       {
@@ -2060,14 +2058,14 @@
   {
     "id": "collection-equipment-item-sensor-bodenfeuchte",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 1
       }
     ],
@@ -2077,14 +2075,14 @@
   {
     "id": "collection-equipment-item-fertilizer-fluessigduenger",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 2
       }
     ],
@@ -2094,14 +2092,14 @@
   {
     "id": "collection-equipment-item-lamp-growbox",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 3
       }
     ],
@@ -2111,14 +2109,14 @@
   {
     "id": "collection-equipment-item-substrate-kakteenerde",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 4
       }
     ],
@@ -2128,14 +2126,14 @@
   {
     "id": "collection-equipment-item-plant-agent-neemoel",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 5
       }
     ],
@@ -2145,14 +2143,14 @@
   {
     "id": "collection-equipment-item-lamp-pflanzenlampe-led",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 6
       }
     ],
@@ -2162,14 +2160,14 @@
   {
     "id": "collection-equipment-item-lamp-regallampe",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 7
       }
     ],
@@ -2179,14 +2177,14 @@
   {
     "id": "collection-equipment-item-lamp-stecklingslampe",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 8
       }
     ],
@@ -2196,14 +2194,14 @@
   {
     "id": "collection-equipment-item-timer-zeitschaltuhr",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 9
       }
     ],

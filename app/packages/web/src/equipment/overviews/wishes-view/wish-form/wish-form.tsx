@@ -35,14 +35,14 @@ const TEXTS: {
   max?: number;
   decimal?: boolean;
 }[] = [
-  { name: "name", label: ui("wishes.field.name"), max: EQUIPMENT_LIMITS.name.max },
+  { name: "name", label: ui("field.name"), max: EQUIPMENT_LIMITS.name.max },
   {
     name: "productId",
-    label: ui("wishes.field.productId"),
+    label: ui("field.productId"),
     optional: true,
     max: EQUIPMENT_LIMITS.productId.max,
   },
-  { name: "priceEur", label: ui("wishes.field.price"), optional: true, suffix: "€", decimal: true },
+  { name: "priceEur", label: ui("field.price"), optional: true, suffix: "€", decimal: true },
 ];
 
 function TypeField({ control }: { control: Control<WishFields> }) {
@@ -52,7 +52,7 @@ function TypeField({ control }: { control: Control<WishFields> }) {
       name="type"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{ui("wishes.field.type")}</FormLabel>
+          <FormLabel>{ui("field.type")}</FormLabel>
           <FormControl>
             <Select {...field}>
               <option value="">{ui("field.choose")}</option>

@@ -1,4 +1,4 @@
-import type { Need } from "@pflanzendex/core";
+import type { Need, NeedBasis } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
@@ -12,6 +12,9 @@ import table from "../../equipment.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
+
+/** Where the keeper adds a light zone (US-LIC-05): the management view of the Sammlung. */
+const ZONES_ADDRESS = "/collection?view=plants&manage=locations";
 
 /** `ScrollEntries` asks for a part size; the needs are all loaded and have no `paging`, so every need is on the list at once (US-QS-15). */
 const NEEDS_PER_PART = 2;
@@ -49,17 +52,44 @@ function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLE
 }
 
 /**
+ * The need cannot be derived yet (P-08, issue 1911): one line that says what is not recorded and the step that records it
+ * (P-09). The first device has no kind, only the keeper knows what it is.
+ */
+function UnknownNeed(props: {
+  basis: NeedBasis;
+  fill: (prefill: EquipmentFill, from: HTMLElement) => void;
+}) {
+  if (props.basis === "zone")
+    return (
+      <EmptySection
+        text={t("needs.unknown.zone")}
+        action={{ label: t("needs.unknown.zone.action"), to: ZONES_ADDRESS }}
+      />
+    );
+  const lamp = props.basis === "lamp";
+  return (
+    <EmptySection
+      text={lamp ? t("needs.unknown.lamp") : t("needs.unknown")}
+      action={{
+        label: lamp ? t("lamps.none.action") : t("needs.unknown.action"),
+        onClick: (event) => props.fill(kindFill(lamp ? "Lamp" : ""), event.currentTarget),
+      }}
+    />
+  );
+}
+
+/**
  * What is missing (US-EQU-07): one flat row per item, titled by the step and opening the place where the step is done
  * (US-QS-32, F-0153). The sheet's own title says what the list is, so the list has no visible heading of its own; the section
  * and the list carry the name for assistive technology. Derived, no urgency and no prices (P-08), and no advertising:
- * recommendations are a section of their own below, only when there is one. When nothing is missing the block says so; with
- * no device recorded it says that the need is unknown, never "nothing is missing", and offers "Gerät erfassen" (US-QS-32,
- * issue 1911, P-08, P-09).
+ * recommendations are a section of their own below, only when there is one. When nothing is missing the block says so; while
+ * the derivation lacks a device, a light zone or a lamp it says that the need is unknown, never "nothing is missing", and
+ * offers the step that records it (US-QS-32, issue 1911, P-08, P-09).
  */
 export function NeedsView(props: {
   needs: readonly Need[];
-  /** No device is recorded: the derivation has nothing to start from (Q-74). */
-  unknown?: boolean;
+  /** What the derivation still lacks; `null` or left out while its answer is reliable. */
+  unknown?: NeedBasis | null;
   fill: (prefill: EquipmentFill, from: HTMLElement) => void;
 }) {
   const { needs } = props;
@@ -69,13 +99,7 @@ export function NeedsView(props: {
     <section aria-label={t("needs.title")} className="min-w-0">
       <Stack>
         {needs.length === 0 && props.unknown ? (
-          <EmptySection
-            text={t("needs.unknown")}
-            action={{
-              label: t("needs.unknown.action"),
-              onClick: (event) => props.fill(kindFill(""), event.currentTarget),
-            }}
-          />
+          <UnknownNeed basis={props.unknown} fill={props.fill} />
         ) : needs.length === 0 ? (
           <p className="m-0 text-muted-foreground">{t("needs.none")}</p>
         ) : (

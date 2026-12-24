@@ -21,6 +21,7 @@ import {
 import table from "./pushed-page.de.json";
 
 export { useCardPageId, useDevicePageId, usePlantPageId, useWishPageId } from "./pushed-page.ids";
+export { useDevicesPage } from "./pushed-page.ids";
 
 const t = texts(table);
 
@@ -189,6 +190,9 @@ export function usePlaceBack(label: string, address: string) {
     },
   };
 }
+
+/** The chevron of the list "Geräte" (US-QS-32): one step back, or to the equipment for a direct link. */
+export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
 
 /** The chevrons of the lists of "Heute" and of the Prüfliste and Betreiber pages of "Konto" (US-QS-18, US-BES-10, US-ACC-05). */
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);

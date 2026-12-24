@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { WISH_STATUS_BOUGHT, localToday } from "@pflanzendex/core";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { LayerOpener, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { Button } from "@/shared/ui/button";
@@ -90,6 +92,32 @@ function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undef
 }
 
 /**
+ * A group without a wish says so in one line. "Offen" also offers the form there (SG-STATE-01, US-QS-32, issue 1942); the
+ * button carries the id of the form's opener, so the focus finds the way back to it.
+ */
+function NoWishes(props: { group: Group }) {
+  const { openLayer } = useLayer(NEW_WISH_LAYER);
+  if (props.group !== "open")
+    return (
+      <EmptySection
+        text={t(
+          props.group === WISH_STATUS_BOUGHT ? "wishes.empty.bought" : "wishes.empty.discarded",
+        )}
+      />
+    );
+  return (
+    <EmptySection
+      text={t("wishes.none")}
+      action={{
+        id: layerOpenerId(NEW_WISH_LAYER),
+        label: t("wishes.create"),
+        onClick: (event) => openLayer(event.currentTarget),
+      }}
+    />
+  );
+}
+
+/**
  * The equipment wishes (US-EQU-08): wishes of type equipment next to the plant wishes, counted apart from them, so the
  * buffer and the zone hints of the plants stay as they are. "Gekauft" opens the equipment form with name, product id,
  * type and price filled in; a missing price stays unknown (P-08). A segment shows one group, in pages; the section is as
@@ -99,8 +127,9 @@ function WishCard(props: { wish: EquipmentWishRow; actions?: WishActions | undef
 export function WishesView(props: { wishes: EquipmentWishList; actions: WishActions }) {
   const { wishes, actions } = props;
   const [group, setGroup] = useState<Group>("open");
-  const count = wishes.open.length;
   const items = wishes[group];
+  // The empty group of the open wishes offers the form itself, so no second button follows it.
+  const offered = group === "open" && items.length === 0;
   return (
     <section aria-labelledby="equipment-wishes-title" className="min-w-0">
       <Stack>
@@ -108,13 +137,6 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
         <h2 id="equipment-wishes-title" className="sr-only">
           {t("wishes.title")}
         </h2>
-        <p className="m-0 text-muted-foreground">
-          {count === 0
-            ? t("wishes.none")
-            : count === 1
-              ? t("wishes.count.one")
-              : t("wishes.count.other", { count })}
-        </p>
         <SegmentedControl
           label={t("wishes.groups")}
           options={GROUPS.map((g) => ({
@@ -126,12 +148,7 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
           onChange={setGroup}
         />
         {items.length === 0 ? (
-          // No open wish is said by the line above already; the other groups say they are empty.
-          group === "open" ? null : (
-            <p className="m-0 text-muted-foreground">
-              {t(group === WISH_STATUS_BOUGHT ? "wishes.empty.bought" : "wishes.empty.discarded")}
-            </p>
-          )
+          <NoWishes group={group} />
         ) : (
           <ScrollEntries
             items={items}
@@ -144,9 +161,11 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
             )}
           />
         )}
-        <LayerOpener id={NEW_WISH_LAYER} className="self-start">
-          {t("wishes.create")}
-        </LayerOpener>
+        {offered ? null : (
+          <LayerOpener id={NEW_WISH_LAYER} className="self-start">
+            {t("wishes.create")}
+          </LayerOpener>
+        )}
       </Stack>
     </section>
   );

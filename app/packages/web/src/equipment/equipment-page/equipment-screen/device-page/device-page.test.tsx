@@ -28,7 +28,8 @@ const badges = (el: HTMLElement) =>
 
 /** The count of a part is in its row twice, one copy for each width of the row (the tiles). */
 const tile = (text: string) => screen.queryAllByText(text).length > 0;
-const openItems = () => screen.getAllByRole("button", { name: /^Geräte/ })[0] as HTMLElement;
+const openItems = () => screen.getByRole("link", { name: /^Geräte/ });
+const itemsPage = () => screen.findByRole("region", { name: "Geräte" });
 
 /** The page of a device: its region is named by the name of the device (US-QS-32, HIG object details). */
 const pageOf = (name: string) => screen.findByRole("region", { name });
@@ -195,7 +196,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     showEquipment(timerPage);
     await deleteTimer(user);
     await user.click(openItems());
-    const list = await screen.findByRole("dialog", { name: "Geräte" });
+    const list = await itemsPage();
     expect(within(list).getByText("Gelöscht")).toBeTruthy();
     expect(within(list).queryByRole("link", { name: /^Zeitschaltuhr/ })).toBeNull();
     await advance(8_500);
@@ -254,7 +255,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     await deleteTimer(user);
     // The reload that follows a saved change of another device must not flush the held window.
     await user.click(openItems());
-    const list = await screen.findByRole("dialog", { name: "Geräte" });
+    const list = await itemsPage();
     await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));
     await pageOf("Feuchtesensor");
     await user.click(edit());
@@ -291,8 +292,8 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
     expect(badges(card)).toHaveLength(1);
     expect(plain(card.textContent)).not.toContain("Aktiv");
     cleanup();
-    showEquipment("/?sheet=items");
-    const items = await screen.findByRole("dialog", { name: "Geräte" });
+    showEquipment("/collection/devices");
+    const items = await itemsPage();
     await within(items).findByText("Stecklingslampe");
     const rows = Array.from(items.querySelectorAll("li"));
     const defective = rows.find((r) => r.textContent?.includes("Stecklingslampe"));
@@ -318,8 +319,8 @@ describe("US-QS-32 · issue 1988 numbers stay whole and a defect is an amber bad
       row({ id: "e1", name: "Alte Lampe", status: "retired" }),
       row({ id: "e2", name: "Neue Lampe", status: "active" }),
     ]);
-    showEquipment("/?sheet=items");
-    const items = await screen.findByRole("dialog", { name: "Geräte" });
+    showEquipment("/collection/devices");
+    const items = await itemsPage();
     await within(items).findByText("Alte Lampe");
     const old = Array.from(items.querySelectorAll("li")).find((r) =>
       r.textContent?.includes("Alte Lampe"),
@@ -343,16 +344,19 @@ describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit la
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("US-QS-32 a row of the list opens the page of the device and replaces the layer, so Back leaves the list", async () => {
+  it("US-QS-32 a row of the list opens the page of the device above the list, so Back returns to the list (SG-NAV-05)", async () => {
     changeServer(EVERY_KIND);
     const user = userEvent.setup();
     showEquipment(DEVICE_LIST);
-    await user.click((await screen.findAllByRole("button", { name: /^Geräte/ }))[0] as HTMLElement);
-    const list = await screen.findByRole("dialog", { name: "Geräte" });
+    await user.click(await screen.findByRole("link", { name: /^Geräte/ }));
+    expect(where()).toBe("/collection/devices");
+    const list = await itemsPage();
     await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));
     await pageOf("Feuchtesensor");
     expect(where()).toBe("/collection/device/k-sensor");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+    await itemsPage();
+    expect(where()).toBe("/collection/devices");
   });
 
   it("US-QS-32 Back from the edit form returns to the page of the device, not to a sheet under a sheet", async () => {

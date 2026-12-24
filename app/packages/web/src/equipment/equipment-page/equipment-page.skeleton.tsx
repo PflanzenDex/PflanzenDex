@@ -2,6 +2,7 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 /** The six parts of the overview, each one line of one grouped list (US-QS-32, FX-35 step 5): name and value, no thumbnail. */
@@ -13,10 +14,24 @@ const PARTS = [0, 1, 2, 3, 4, 5];
  * the grouped list of the six one-line parts. A row is built as the loaded row is: 12 px above and below a line of text, which
  * the line of the skeleton takes at every text size, and the 2 px under the name that the loaded row keeps for the hidden copy of
  * its value. The first row says "Lädt …" after 1 s (`SkeletonLine`). The line of help above it is not drawn: the page shows it
- * while it loads. For the page of a device (`page`) it is a title line and a short group of facts (US-EQU-01).
+ * while it loads. For the page of a device (`page="device"`) it is a title line and a short group of facts (US-EQU-01), for
+ * the page of the list (`page="list"`) a title line and object rows.
  */
-export function EquipmentPageSkeleton({ label, page }: { label: string; page?: boolean }) {
-  if (page)
+export function EquipmentPageSkeleton(props: {
+  label: string;
+  page?: "device" | "list" | undefined;
+}) {
+  const { label, page } = props;
+  if (page === "list")
+    return (
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack>
+          <Skeleton className="h-7 w-2/3" />
+          <ObjectRowsSkeleton rows={5} />
+        </Stack>
+      </SkeletonGroup>
+    );
+  if (page === "device")
     return (
       <SkeletonGroup label={label} className="min-w-0">
         <Stack>

@@ -12,6 +12,8 @@ export type EmptyStateAction = { label: string } & (
   | {
       /** Runs with the click: a caller that opens a layer from the button hands the button on as the layer's opener. */
       onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+      /** The id of the button: a layer opener carries `layerOpenerId`, so the focus finds it again (US-QS-15). */
+      id?: string;
       href?: undefined;
       to?: undefined;
       replace?: undefined;
@@ -82,7 +84,7 @@ function ActionControl({ action, variant }: { action: EmptyStateAction; variant:
       <a href={action.href}>{action.label}</a>
     </Button>
   ) : (
-    <Button variant={variant} onClick={action.onClick}>
+    <Button id={action.id} variant={variant} onClick={action.onClick}>
       {action.label}
     </Button>
   );
