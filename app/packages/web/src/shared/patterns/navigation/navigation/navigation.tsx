@@ -28,6 +28,7 @@ export {
   COLLECTION_PROFILE_BASE,
   PROFILE_BASE,
   legacyComparisonAddress,
+  legacySpeciesSheet,
   profileAddress,
 } from "./species-address";
 export {

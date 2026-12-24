@@ -1,5 +1,5 @@
 {
-  "maxEntries": 33,
+  "maxEntries": 32,
   "entries": [
     {
       "kind": "layer",
@@ -162,12 +162,6 @@
       "id": "inbox",
       "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
       "step": "account"
-    },
-    {
-      "kind": "layer",
-      "id": "species-*",
-      "file": "packages/web/src/pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
-      "step": "collection"
     },
     {
       "kind": "layer",

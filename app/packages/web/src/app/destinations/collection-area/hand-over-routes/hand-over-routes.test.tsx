@@ -66,14 +66,7 @@ function Where() {
 
 const app = (at: string, h: HandOver = handOver) => (
   <MemoryRouter initialEntries={[at]}>
-    <Routes>
-      {handOverRoutes(
-        "http://api",
-        async () => "tok",
-        h,
-        () => undefined,
-      )}
-    </Routes>
+    <Routes>{handOverRoutes("http://api", async () => "tok", h)}</Routes>
     <Where />
   </MemoryRouter>
 );

@@ -31,21 +31,19 @@ type Host = { onActions?: ReportActions };
 /**
  * The species the account has caught (US-POK-06) on one screen (US-QS-22): derived from the active specimens, never
  * stored (P-01). The screen holds the progress row, the search with "Filter" and a page of compact entries; the
- * progress, the filters, the details of a species, the collector cards and the specimens that do not count yet are
- * layers; the milestones are a page of their own. Species caught since the last visit are announced above the progress until the keeper confirms
+ * progress, the filters, the collector cards and the specimens that do not count yet are layers; a species and the milestones
+ * have pages of their own. Species caught since the last visit are announced above the progress until the keeper confirms
  * (US-POK-12).
  */
 export function PokedexPage(props: {
   api: string;
   token: () => Promise<string | undefined>;
-  /** Link from the details to the species profile; the app wires it to the catalog (US-POK-09). */
-  onOpenSpecies?: (id: string) => void;
   /** The destination "Sammlung" shows the page below its title: the heading is then a section name (US-QS-14). */
   host?: Host;
   /** Adds a plant, which catches its species: the "+" of the bar (SG-HEAD-05). */
   onAdd?: () => void;
 }) {
-  const { api, token, onOpenSpecies, host } = props;
+  const { api, token, host } = props;
   const load = useCallback((t: string) => loadOwnership(api, t), [api]);
   const add = useCountedAdd({ report: host?.onActions, label: ui("add"), onAdd: props.onAdd });
   return (
@@ -81,12 +79,7 @@ export function PokedexPage(props: {
                 caught={ownership.caught}
                 uncounted={ownership.unidentified.length}
               />
-              <Browse
-                caught={ownership.caught}
-                level={host ? 3 : 2}
-                plants={{ api, token }}
-                {...(onOpenSpecies ? { onOpenSpecies } : {})}
-              />
+              <Browse caught={ownership.caught} level={host ? 3 : 2} />
               <Layers api={api} token={token} ownership={ownership} />
             </Stack>
           </section>

@@ -144,7 +144,6 @@ export function AppRoutes(props: {
   /** Its failure, with the retry that repeats it (US-QS-32). */
   everywhereError?: string;
   onOpen: (v: LinkTarget) => void;
-  onOpenProfile: (id: string) => void;
   handOver: HandOver;
 }) {
   const { api, session: s, account, handOver: h } = props;
@@ -191,7 +190,7 @@ export function AppRoutes(props: {
           {todaySectionRoutes(today)}
           {legacyRoutes()}
           {simpleRoutes(api, s.token, roles)}
-          {handOverRoutes(api, s.token, { ...h, account: account.id }, props.onOpenProfile)}
+          {handOverRoutes(api, s.token, { ...h, account: account.id })}
           <Route path="*" element={<NotFoundView />} />
         </Routes>
       </LockNotices>

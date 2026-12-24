@@ -21,3 +21,22 @@ export function legacyComparisonAddress(pathname: string, search: string): strin
   const list = params.toString();
   return `${COLLECTION_PROFILE_BASE}/${encodeURIComponent(id)}${list ? `?${list}` : ""}`;
 }
+
+const SPECIES_LAYER = /^species-(.+)$/;
+
+/**
+ * The former address of the species layer, `/collection?sheet=species-<latin>` (US-POK-09): the scientific name it names and
+ * the parts of the list that stay beside the page of that species; `null` for every other address.
+ */
+export function legacySpeciesSheet(
+  pathname: string,
+  search: string,
+): { latin: string; list: string } | null {
+  if (pathname !== PATHS.collection) return null;
+  const params = new URLSearchParams(search);
+  const latin = SPECIES_LAYER.exec(params.get("sheet") ?? "")?.[1];
+  if (!latin) return null;
+  params.delete("sheet");
+  const list = params.toString();
+  return { latin, list: list ? `?${list}` : "" };
+}

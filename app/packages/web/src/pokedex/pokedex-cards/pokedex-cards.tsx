@@ -1,7 +1,7 @@
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import type { CaughtSpecies } from "@pflanzendex/core";
@@ -32,16 +32,14 @@ export function Chips(props: { chips: readonly string[] }) {
 
 export { catchDateText };
 
-/** The layer of one caught species is named after the species: `?sheet=species-<name>` (US-QS-22). */
-export const speciesLayerId = (species: string): string => `species-${species}`;
-
 /**
  * One caught species as an object row (US-QS-22, US-QS-32, SG-LIST-03, FX-35 step 5): the drawn placeholder (CaughtSpecies
  * has no photo, P-08), the name and one meta line. The meta line is the scientific name, then the family (`speciesLines`,
- * SG-TYPE-08); the catch date is on the species layer, not on the row (owner decision 2026-12-15, issue 1912). Under the
+ * SG-TYPE-08); the catch date is on the species page, not on the row (owner decision 2026-12-15, issue 1912). Under the
  * heading of a family (`showFamily` false) the family is not repeated. In the order "Schwierigkeit" (`showDifficulty`) the
  * meta line ends with the difficulty (US-BES-05); an unknown one is not named on the row, its section says it (P-08).
- * Choosing the row opens the species in its layer. The wrapper keeps the `data-species` hook of the lists and their tests.
+ * Choosing the row opens the page of the species in the stack of the Sammlung (US-POK-09). The wrapper keeps the `data-species`
+ * hook of the lists and their tests.
  */
 export function SpeciesRow(props: {
   c: CaughtSpecies;
@@ -49,7 +47,7 @@ export function SpeciesRow(props: {
   showDifficulty?: boolean;
 }) {
   const { c, showFamily = true } = props;
-  const { openLayer, open } = useLayer(speciesLayerId(c.species));
+  const openPage = useOpenPage();
   const level = props.showDifficulty ? DIFFICULTY[c.difficulty ?? 0] : undefined;
   const { title, meta } = speciesLines(
     c.species,
@@ -62,17 +60,15 @@ export function SpeciesRow(props: {
       <ObjectRow
         title={title}
         meta={meta}
-        haspopup="dialog"
-        expanded={open}
-        onClick={(event) => openLayer(event.currentTarget)}
+        onClick={() => openPage("collection", "species", c.speciesId)}
       />
     </div>
   );
 }
 
 /**
- * The caught species as one scrolling list of object rows in one group (US-POK-06, US-QS-22, US-QS-32); a tap opens the details as a
- * layer (US-POK-09); the German name is shown where it is known, never invented (P-08).
+ * The caught species as one scrolling list of object rows in one group (US-POK-06, US-QS-22, US-QS-32); a tap opens the page of the
+ * species (US-POK-09); the German name is shown where it is known, never invented (P-08).
  */
 export function SpeciesList(props: {
   label: string;

@@ -728,8 +728,8 @@ describe("US-ACC-01 App", () => {
     window.localStorage.removeItem(recentSearchesKey("2"));
   });
 
-  /** The species mode of the Sammlung: its row opens the layer of the species, and "Zum Artprofil" opens the page (US-POK-09). */
-  async function openSpeciesFromSammlung() {
+  /** The species mode of the Sammlung: its row opens the page of the species (US-POK-09). */
+  async function openSpeciesFromSammlung(show: () => unknown = () => renderApp()) {
     const species = {
       id: "a1",
       latinName: "Dracaena trifasciata",
@@ -779,14 +779,13 @@ describe("US-ACC-01 App", () => {
       }),
     );
     mgr.getUser.mockResolvedValue(KEEPER);
-    renderApp();
+    show();
     await userEvent.click(await findTab("Sammlung"));
     await userEvent.click(screen.getByRole("button", { name: "Arten" }));
     await userEvent.click(await screen.findByRole("button", { name: /^Dracaena trifasciata/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Zum Artprofil" }));
   }
 
-  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species profile, Pflanze anlegen, Abbrechen closes the sheet and the list of the plants shows, not the old profile", async () => {
+  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species page, Pflanze anlegen, Abbrechen closes the sheet and the list of the plants shows, not the old species page", async () => {
     await openSpeciesFromSammlung();
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     expect(await screen.findByRole("dialog", { name: "Pflanze anlegen" })).toBeTruthy();
@@ -796,19 +795,35 @@ describe("US-ACC-01 App", () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Dracaena trifasciata" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-NAV-08 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to the list, the layer it left stays closed", async () => {
+  it("US-QS-32 · SG-NAV-08 · F-0219 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to 'Arten'", async () => {
     await openSpeciesFromSammlung();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" }),
     ).toBeTruthy();
-    // The sheet of the species leaves the screen first; the bar is reachable again when its exit is over.
     expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
     expect(tab("Entdecken").getAttribute("aria-current")).toBeNull();
-    // The page replaced the entry of the layer (SG-NAV-05): Back lands on the list of the species, not on the layer.
+    // The chevron lands on the list of the species the page came from, in the same destination.
     await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Dracaena trifasciata" })).toBeNull();
+    expect(await screen.findByRole("button", { name: /^Dracaena trifasciata/ })).toBeTruthy();
+    expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
     expect(screen.queryByRole("heading", { name: "Dracaena trifasciata" })).toBeNull();
+  });
+
+  it("US-QS-32 · F-0219 Back from the species page of a caught species lands on 'Arten' in the Sammlung", async () => {
+    window.localStorage.clear();
+    await openSpeciesFromSammlung(() =>
+      render(
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>,
+      ),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    act(() => window.history.back());
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Dracaena trifasciata/ })).toBeTruthy();
+    expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
   });
 
   it("US-QS-17 no page shows a version footer", async () => {

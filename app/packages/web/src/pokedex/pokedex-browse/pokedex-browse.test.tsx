@@ -478,7 +478,7 @@ describe("US-QS-32 the species list names a species the SG-TYPE-08 way (F-0119)"
     const latin = within(entry).getByText("Ficus lyrata");
     expect(latin.tagName).toBe("I");
     // The name is the first part of the meta line (issue 2606): the line is its closest meta element. The catch date is
-    // on the species layer, not on the row (SG-LIST-03, issue 1912).
+    // on the species page, not on the row (SG-LIST-03, issue 1912).
     expect(plain(latin.closest("[data-row-meta]")?.textContent)).toBe(
       "Ficus lyrata · Maulbeergewächse",
     );
@@ -512,20 +512,17 @@ describe("US-QS-32 the species list names a species the SG-TYPE-08 way (F-0119)"
   });
 });
 
-describe("US-QS-32 the species sheet's title follows the rule of its body (F-0119)", () => {
-  it("US-QS-32 an empty German name titles the sheet with the scientific name, never an empty title", async () => {
+describe("US-QS-32 a row titles its species by the rule of the species page (F-0119)", () => {
+  it("US-QS-32 an empty German name titles the row with the scientific name, never an empty title", async () => {
     await open([species("Opuntia ficus", { germanName: "" })]);
-    await userEvent.click(screen.getByRole("button", { name: /Opuntia ficus/ }));
-    expect(await screen.findByRole("dialog", { name: "Opuntia ficus" })).toBeTruthy();
+    const entry = document.querySelector('[data-species="Opuntia ficus"]') as HTMLElement;
+    expect(within(entry).getAllByText("Opuntia ficus")).toHaveLength(1);
   });
 
-  it("US-QS-32 a German name equal to the scientific one titles the sheet once, with the scientific name", async () => {
+  it("US-QS-32 a German name equal to the scientific one titles the row once, with the scientific name", async () => {
     await open([species("Ficus carica", { germanName: "Ficus carica" })]);
-    await userEvent.click(screen.getByRole("button", { name: /Ficus carica/ }));
-    await screen.findByRole("dialog", { name: "Ficus carica" });
-    // The title is the dialog's heading; the details below it do not repeat the name.
-    const details = screen.getByRole("region", { name: /Details/ });
-    expect(within(details).queryByText("Ficus carica")).toBeNull();
+    const entry = document.querySelector('[data-species="Ficus carica"]') as HTMLElement;
+    expect(within(entry).getAllByText("Ficus carica")).toHaveLength(1);
   });
 });
 

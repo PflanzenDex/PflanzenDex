@@ -71,7 +71,6 @@ const renderAt = (path: string, answer: unknown = { candidates: [], zones: [], h
         session={{ token: async () => "tok" } as never}
         account={{ id: "1" } as never}
         onOpen={() => undefined}
-        onOpenProfile={() => undefined}
         handOver={{
           newSpecies: null,
           setNewSpecies: () => undefined,

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { plain } from "@/shared/testing/plain-text";
 import { deviceTimeZone, setProfileTimeZone } from "../../shared/data";
+import { SpeciesKeeper } from "../pokedex-detail/pokedex-detail";
 import { PokedexPage } from "./pokedex-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 
@@ -24,6 +25,7 @@ const serverError = { error: { code: "server.error", text: "Der Server antwortet
 const exact = { date: "2026-03-05", source: "caught_at" };
 const lemon = {
   species: "Citrus limon",
+  speciesId: "id-lemon",
   genus: "Citrus",
   chips: [],
   specimenCount: 1,
@@ -34,6 +36,7 @@ const caught = [
   lemon,
   {
     species: "Opuntia microdasys",
+    speciesId: "id-opuntia",
     genus: "Opuntia",
     chips: ["'Albispina'"],
     specimenCount: 2,
@@ -86,16 +89,6 @@ describe("US-POK-06 page of the caught species", () => {
     expect(within(entries[0] as HTMLElement).getByText("Citrus limon")).toBeTruthy();
     expect(within(entries[1] as HTMLElement).getByText("Opuntia microdasys")).toBeTruthy();
     expect(screen.queryByText(/Noch nicht gezählt/)).toBeNull();
-  });
-
-  it("US-POK-06 · US-QS-22 genus, chip and number of specimens are in the details layer of the species", async () => {
-    fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />, "/?sheet=species-Opuntia microdasys");
-    const layer = await screen.findByRole("dialog", { name: "Opuntia microdasys" });
-    expect(within(layer).getByText("Gattung").closest("li")?.textContent).toContain("Opuntia");
-    expect(within(layer).getByText("'Albispina'")).toBeTruthy();
-    const plants = within(layer).getByText("Deine Pflanzen").closest("li");
-    expect(within(plants as HTMLElement).getByText("2")).toBeTruthy();
   });
 
   it("US-POK-06 · US-QS-22 · US-QS-32 the progress row names the rank only; the count is in the heading of the list and the layer", async () => {
@@ -362,31 +355,31 @@ describe("US-POK-10 · US-POK-11 the progress with the tree of the server", () =
   });
 });
 
-describe("US-POK-07 catch date in the details of the species", () => {
-  /** The value of the row "Gefangen am" in the layer of one species (US-QS-32, F-0218). */
-  const caughtOn = async (species: string) => {
-    view(<PokedexPage api="http://api" token={token} />, `/?sheet=species-${species}`);
-    const layer = await screen.findByRole("dialog", { name: species });
-    return plain(within(layer).getByText("Gefangen am").closest("li")?.textContent);
+describe("US-POK-07 catch date on the species page", () => {
+  /** The row "Gefangen am" of the keeper group on the species page (US-QS-32, F-0218). */
+  const caughtOn = async (speciesId: string) => {
+    view(<SpeciesKeeper api="http://api" token={token} speciesId={speciesId} />);
+    const row = (await screen.findByText("Gefangen am")).closest("li");
+    return plain(row?.textContent);
   };
 
   it("US-POK-07 an exact date reads 'TT.MM.JJJJ', a creation date reads '≈ TT.MM.JJJJ'", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    expect(await caughtOn("Citrus limon")).toBe("Gefangen am 05.03.2026");
+    expect(await caughtOn("id-lemon")).toBe("Gefangen am 05.03.2026");
     cleanup();
-    expect(await caughtOn("Opuntia microdasys")).toBe("Gefangen am ≈ 01.09.2026");
+    expect(await caughtOn("id-opuntia")).toBe("Gefangen am ≈ 01.09.2026");
   });
 
   it("US-POK-07 a back-dated catch date (FR-BES-04) reads '03.02.2022', not '≈'", async () => {
     const backDated = { ...lemon, caughtDate: { date: "2022-02-03", source: "caught_at" } };
     fakeServer(() => response(200, { ownership: { caught: [backDated], unidentified: [] } }));
-    expect(await caughtOn("Citrus limon")).toBe("Gefangen am 03.02.2022");
+    expect(await caughtOn("id-lemon")).toBe("Gefangen am 03.02.2022");
   });
 
-  it("US-POK-07 without a date the details say 'unbekannt', never a made-up date (P-08)", async () => {
+  it("US-POK-07 without a date the page says 'unbekannt', never a made-up date (P-08)", async () => {
     const unknown = { ...lemon, caughtDate: { date: null, source: "unknown" } };
     fakeServer(() => response(200, { ownership: { caught: [unknown], unidentified: [] } }));
-    expect(await caughtOn("Citrus limon")).toBe("Gefangen am unbekannt");
+    expect(await caughtOn("id-lemon")).toBe("Gefangen am unbekannt");
   });
 
   it("US-QS-32 SG-LIST-03 the row of the list shows no catch date: the meta line is the species, one line (issue 1912)", async () => {

@@ -28,5 +28,17 @@ export const SpeciesPicture = lazyPage(() =>
 export { SpeciesPictureSkeleton } from "./pokedex-detail/species-picture/species-picture.skeleton";
 // The skeleton of the species mode, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
 export { PokedexPageSkeleton } from "./pokedex-page/pokedex-page.skeleton";
-// The ids of the caught species for the catalog's quick filter on "Entdecken" (US-QS-15, US-QS-21, issue 2587): the hook and the
-// ownership call only, so the page itself stays out of the chunk of "Entdecken".
+// What the species page shows of the account's own catch, and the link of its source lines (US-POK-09): the catalog does
+// not import the pokedex, the app hands them over (ADR 0003). Lazy, they belong to the species page.
+export const SpeciesKeeper = lazyPage(() =>
+  import("./pokedex-detail/pokedex-detail").then((m) => ({ default: m.SpeciesKeeper })),
+);
+export const SpeciesSourceLink = lazyPage(() =>
+  import("./pokedex-detail/pokedex-detail").then((m) => ({ default: m.SpeciesSourceLink })),
+);
+// The former address of a species, `?sheet=species-<latin>`: it leads to the page of that species (US-POK-09).
+export const OldSpeciesSheet = lazyPage(() =>
+  import("./caught/old-species-sheet/old-species-sheet").then((m) => ({
+    default: m.OldSpeciesSheet,
+  })),
+);

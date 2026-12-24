@@ -56,7 +56,6 @@ function renderAt(path: string, answer: (url: string) => unknown = () => undefin
           session={{ token: async () => "tok" } as never}
           account={{ id: "1", displayName: "Lena", email: "l@example.test", ...everyone } as never}
           onOpen={() => undefined}
-          onOpenProfile={() => undefined}
           handOver={{
             newSpecies: null,
             setNewSpecies: () => undefined,

@@ -51,7 +51,6 @@ export type AreaProps = {
     /** The bought wish whose plant the long form creates, and the way to drop its link (US-WUN-05); the sheet names it. */
     wish?: { title: string; onDrop: () => void };
   };
-  onOpenSpecies?: (id: string) => void;
   /** Starts the way from a bought wish to its specimen (US-WUN-05); the app wires it. */
   onCreateSpecimen?: (wish: WishToPlant) => void;
 };
@@ -98,15 +97,7 @@ export function ModeBody(p: ModeProps) {
       />
     );
   if (p.view === MODE.species)
-    return (
-      <PokedexPage
-        api={api}
-        token={token}
-        host={host}
-        onAdd={addOf(p)}
-        {...(p.onOpenSpecies ? { onOpenSpecies: p.onOpenSpecies } : {})}
-      />
-    );
+    return <PokedexPage api={api} token={token} host={host} onAdd={addOf(p)} />;
   if (p.managing)
     return (
       <FullView

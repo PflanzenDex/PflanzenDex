@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { Navigate, Route, useLocation } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies } from "@/catalog";
+import { OldSpeciesSheet } from "@/pokedex";
 import type { WishToPlant } from "@/wishlist";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
@@ -13,6 +14,7 @@ import {
   legacyDeviceAddress,
   legacyMilestonesAddress,
   legacyPlantAddress,
+  legacySpeciesSheet,
   legacyWishAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
@@ -47,7 +49,7 @@ export type HandOver = {
   account?: string;
 };
 
-type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => void };
+type Wiring = { api: string; token: Token; h: HandOver };
 
 /**
  * The route of "Sammlung", of its species page (`page`) and of the page of a plant (its address decides, `usePlantPageId`): from 1024 px the species page is
@@ -56,10 +58,10 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * own and the list is not shown (SG-NAV-04). The plant, the wish and the device are pages of their own at every width (US-QS-32,
  * F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old address of their layers redirects
  * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`,
- * `legacyMilestonesAddress`, `legacyArchiveAddress`, `legacyComparisonAddress`).
+ * `legacyMilestonesAddress`, `legacyArchiveAddress`, `legacyComparisonAddress`, `legacySpeciesSheet`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
-  const { api, token, h, open } = props;
+  const { api, token, h } = props;
   const split = useIsLg();
   const { pathname, search } = useLocation();
   const legacy =
@@ -70,6 +72,9 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
     legacyArchiveAddress(pathname, search) ??
     legacyComparisonAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
+  // The old address of the species layer names the scientific name: the page needs the id, read from the account (US-POK-09).
+  const species = legacySpeciesSheet(pathname, search);
+  if (species !== null) return <OldSpeciesSheet api={api} token={token} {...species} />;
   if (props.page && !split)
     return (
       <FullPage api={api} token={token} tab="collection" kind={props.page} onChoose={h.choose} />
@@ -97,7 +102,6 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
         onDismiss: () => h.setNewSpecies(null),
         ...(h.wish && h.dropWish ? { wish: { title: h.wish.title, onDrop: h.dropWish } } : {}),
       }}
-      onOpenSpecies={open}
       onCreateSpecimen={h.startFromWish}
       {...(page ? { page } : {})}
     />
@@ -143,8 +147,8 @@ const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: ShownPage | null }) =>
 };
 
 /** The catalog and the collection hand the chosen species over to each other (US-BES-02); the wishlist starts the way to the plant (US-WUN-05). */
-export function handOverRoutes(api: string, token: Token, h: HandOver, open: (id: string) => void) {
-  const wiring = { api, token, h, open };
+export function handOverRoutes(api: string, token: Token, h: HandOver) {
+  const wiring = { api, token, h };
   return [
     <Route
       key="collection"
