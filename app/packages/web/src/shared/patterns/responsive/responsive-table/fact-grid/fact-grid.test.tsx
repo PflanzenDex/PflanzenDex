@@ -252,3 +252,27 @@ describe("US-QS-15 FactGrid at a large text size (DS-61, NFR-13, issue 1180)", (
     expect(summary.querySelector(".sr-only")?.textContent).toBe(" (Namen anzeigen)");
   });
 });
+
+describe("US-QS-32 FactGrid with unknown facts as rows (species page, issue 1985)", () => {
+  it("US-QS-32 an unknown fact keeps its place as a row with 'unbekannt' and there is no fold line", () => {
+    const { container } = render(<FactGrid facts={facts} unknownRows />);
+    const dl = container.querySelector("dl") as HTMLElement;
+    const pairs = [...dl.querySelectorAll("dt")].map((dt) => [
+      dt.textContent,
+      dt.nextElementSibling?.textContent,
+    ]);
+    expect(pairs).toEqual([
+      ["Lichtzone", "Zone 2"],
+      ["Substrat", "unbekannt"],
+      ["Schwierigkeit", "Leicht"],
+      ["Schnitt", "unbekannt"],
+    ]);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.textContent).not.toContain("Angaben fehlen");
+  });
+
+  it("US-QS-32 only unknown facts are still rows, never an empty grid", () => {
+    render(<FactGrid facts={[{ label: "Schnitt", value: "" }]} unknownRows />);
+    expect(screen.getByText("unbekannt").tagName).toBe("DD");
+  });
+});

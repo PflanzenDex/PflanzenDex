@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { Link, MemoryRouter, useLocation, useNavigate } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -42,6 +42,7 @@ Element.prototype.releasePointerCapture ??= () => undefined;
 
 const species = (name: string, extra: Record<string, unknown> = {}) => ({
   species: name,
+  speciesId: name.toLowerCase().replace(" ", "-"),
   genus: name.split(" ")[0],
   chips: [],
   specimenCount: 1,
@@ -50,6 +51,7 @@ const species = (name: string, extra: Record<string, unknown> = {}) => ({
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
   source: null,
   ...extra,
 });
@@ -382,14 +384,11 @@ describe("US-QS-32 · F-0143 sort, filter and search of the species are in the a
     expect(shown()).toHaveLength(3);
   });
 
-  it("US-QS-32 · F-0143 a species layer opened from the list leaves the choices in the address below it: Back shows the list as it was", async () => {
+  it("US-QS-32 · F-0143 a species page opened from the list is a step of its own: Back shows the list with the choices as they were", async () => {
     await open(caught, "/?sort=family&q=ficus");
     await userEvent.click(screen.getByRole("button", { name: /Geigenfeige/ }));
-    expect(address()).toContain("sheet=");
-    expect(address()).toContain("sort=family");
-    expect(address()).toContain("q=ficus");
-    // The open layer blocks the pointer on the page: the button of the test sits behind it, so the click is sent directly.
-    fireEvent.click(screen.getByText("Browser zurück"));
+    expect(address()).toBe("/collection/species/ficus-lyrata");
+    await userEvent.click(screen.getByRole("button", { name: "Browser zurück" }));
     expect(address()).toBe("/?sort=family&q=ficus");
     expect(shown()).toEqual(["Ficus lyrata", "Ficus elastica"]);
   });
@@ -437,7 +436,7 @@ describe("US-QS-15 · SG-LIST-06 the letter index of the Pokédex: over 100 spec
   });
 });
 
-describe("US-POK-09 · US-QS-22 the details of a species are a layer", () => {
+describe("US-POK-09 · US-QS-32 the details of a species are a page", () => {
   it("US-POK-08 · F-0142 the group without a known family reads 'Familie unbekannt · 1 Art' and says 'unbekannt' once", async () => {
     await open([species("Citrus limon")]);
     await sortBy("Familie");
@@ -451,21 +450,19 @@ describe("US-POK-09 · US-QS-22 the details of a species are a layer", () => {
     const entry = screen.getByRole("button", { name: /Aloe vera/ });
     expect(entry.hasAttribute("aria-label")).toBe(false);
     expect(entry.textContent).not.toContain("›");
-    // The placeholder is an icon too; the chevron is the icon that marks the row as opening its layer.
+    // The placeholder is an icon too; the chevron is the icon that marks the row as opening its page.
     expect(entry.querySelector("svg.lucide-chevron-right")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
   });
 
-  it("US-POK-09 · US-QS-22 a species opens its details in a layer and Escape returns the focus to its entry", async () => {
+  it("US-POK-09 · US-QS-32 a tap on a species row opens the page of the species, not a dialog", async () => {
     await open();
-    const entry = screen.getByRole("button", { name: /Aloe vera/ });
-    await userEvent.click(entry);
-    const layer = await screen.findByRole("dialog", { name: "Echte Aloe" });
-    expect(within(layer).getByText("Gattung").closest("li")?.textContent).toContain("Aloe");
-    await userEvent.keyboard("{Escape}");
+    const row = screen.getByRole("button", { name: /Aloe vera/ });
+    expect(row.getAttribute("aria-haspopup")).toBeNull();
+    await userEvent.click(row);
+    expect(address()).toBe("/collection/species/aloe-vera");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(entry);
   });
 });
 
@@ -477,7 +474,7 @@ describe("US-QS-32 the species list names a species the SG-TYPE-08 way (F-0119)"
     const latin = within(entry).getByText("Ficus lyrata");
     expect(latin.tagName).toBe("I");
     // The name is the first part of the meta line (issue 2606): the line is its closest meta element. The catch date is
-    // on the species layer, not on the row (SG-LIST-03, issue 1912).
+    // on the species page, not on the row (SG-LIST-03, issue 1912).
     expect(plain(latin.closest("[data-row-meta]")?.textContent)).toBe(
       "Ficus lyrata · Maulbeergewächse",
     );
@@ -511,20 +508,17 @@ describe("US-QS-32 the species list names a species the SG-TYPE-08 way (F-0119)"
   });
 });
 
-describe("US-QS-32 the species sheet's title follows the rule of its body (F-0119)", () => {
-  it("US-QS-32 an empty German name titles the sheet with the scientific name, never an empty title", async () => {
+describe("US-QS-32 a row titles its species by the rule of the species page (F-0119)", () => {
+  it("US-QS-32 an empty German name titles the row with the scientific name, never an empty title", async () => {
     await open([species("Opuntia ficus", { germanName: "" })]);
-    await userEvent.click(screen.getByRole("button", { name: /Opuntia ficus/ }));
-    expect(await screen.findByRole("dialog", { name: "Opuntia ficus" })).toBeTruthy();
+    const entry = document.querySelector('[data-species="Opuntia ficus"]') as HTMLElement;
+    expect(within(entry).getAllByText("Opuntia ficus")).toHaveLength(1);
   });
 
-  it("US-QS-32 a German name equal to the scientific one titles the sheet once, with the scientific name", async () => {
+  it("US-QS-32 a German name equal to the scientific one titles the row once, with the scientific name", async () => {
     await open([species("Ficus carica", { germanName: "Ficus carica" })]);
-    await userEvent.click(screen.getByRole("button", { name: /Ficus carica/ }));
-    await screen.findByRole("dialog", { name: "Ficus carica" });
-    // The title is the dialog's heading; the details below it do not repeat the name.
-    const details = screen.getByRole("region", { name: /Details/ });
-    expect(within(details).queryByText("Ficus carica")).toBeNull();
+    const entry = document.querySelector('[data-species="Ficus carica"]') as HTMLElement;
+    expect(within(entry).getAllByText("Ficus carica")).toHaveLength(1);
   });
 });
 
@@ -540,16 +534,6 @@ describe("US-QS-32 each caught species is one object row in one group (FX-35, SG
     const entry = document.querySelector('[data-species="Ficus lyrata"]') as HTMLElement;
     expect(entry.querySelector('[class~="size-[56px]"] svg')).not.toBeNull();
     expect(entry.querySelector("img")).toBeNull();
-  });
-
-  it("US-QS-32 a species row says it opens a dialog and a tap opens the species layer", async () => {
-    await open();
-    const row = screen.getByRole("button", { name: /Aloe vera/ });
-    expect(row.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(row.getAttribute("aria-expanded")).toBe("false");
-    await userEvent.click(row);
-    expect(await screen.findByRole("dialog", { name: "Echte Aloe" })).toBeTruthy();
-    expect(row.getAttribute("aria-expanded")).toBe("true");
   });
 });
 
@@ -581,5 +565,44 @@ describe("US-QS-32 · SG-BTN-01 the filter chips: plain until chosen, the chosen
     expect(classes).not.toContain("font-bold");
     expect(classes).toContain("border-2");
     expect(classes).toContain("border-primary");
+  });
+});
+
+describe("US-BES-05 the order 'Schwierigkeit' of the one species list", () => {
+  const ordered = [
+    species("Aloe vera", { germanName: "Echte Aloe" }),
+    species("Ficus lyrata", { ...moraceae, germanName: "Geigenfeige", difficulty: 2 }),
+    species("Ficus elastica", { ...moraceae, germanName: "Gummibaum", difficulty: 1 }),
+  ];
+  const rowOf = (name: string) =>
+    plain(document.querySelector(`[data-species="${name}"]`)?.textContent ?? "");
+
+  it("US-BES-05 easiest first, each row names its difficulty on the meta line beside the family", async () => {
+    await open(ordered, "/?sort=difficulty");
+    expect(shown()).toEqual(["Ficus elastica", "Ficus lyrata", "Aloe vera"]);
+    expect(rowOf("Ficus elastica")).toContain("Maulbeergewächse · Schwierigkeit: leicht");
+    expect(rowOf("Ficus lyrata")).toContain("Schwierigkeit: mittel");
+  });
+
+  it("US-BES-05 an unknown difficulty stands last under its own heading with the count, not as a row value (P-08)", async () => {
+    await open(ordered, "/?sort=difficulty");
+    const section = screen.getByRole("region", { name: "Schwierigkeit unbekannt · 1 Art" });
+    expect(section.querySelector('[data-species="Aloe vera"]')).not.toBeNull();
+    expect(section.querySelectorAll("[data-species]")).toHaveLength(1);
+    expect(rowOf("Aloe vera")).not.toContain("Schwierigkeit");
+  });
+
+  it("US-BES-05 no heading for the unknown while every difficulty is known, and no hint above the list", async () => {
+    await open(ordered.slice(1), "/?sort=difficulty");
+    expect(screen.queryByRole("heading", { name: /Schwierigkeit unbekannt/ })).toBeNull();
+    expect(screen.queryByText(/Vergleich|Schwierigkeit ist/)).toBeNull();
+  });
+
+  it("US-BES-05 the layer 'Filter' offers the order beside the other sortings", async () => {
+    await open(ordered);
+    expect(rowOf("Ficus elastica")).not.toContain("Schwierigkeit");
+    await sortBy("Schwierigkeit");
+    await vi.waitFor(() => expect(address()).toBe("/?sort=difficulty"));
+    expect(shown()).toEqual(["Ficus elastica", "Ficus lyrata", "Aloe vera"]);
   });
 });

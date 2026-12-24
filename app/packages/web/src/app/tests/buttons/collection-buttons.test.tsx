@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import type { ArchivedEntry, SpecimenCard, SpecimenHint } from "@pflanzendex/core";
@@ -17,14 +17,13 @@ import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-te
 import { LocateControl } from "../../../collection/markers/locate/locate-control/locate-control";
 import { RepotPlanSection } from "../../../collection/markers/repot/repot-plan/repot-plan";
 import { PLAN } from "../../../collection/markers/repot/repot-plan/repot-test-helpers/repot-test-helpers";
-import { DifficultyPage } from "../../../collection/other-pages/difficulty-page/difficulty-page";
 import { HintCard } from "../../../collection/other-pages/hints-page/hint-card/hint-card";
 import { PlantLocation } from "../../../collection/plants-screen/plant-layers/plant-layer/plant-location/plant-location";
 import { PlantOverview } from "../../../collection/plants-screen/plant-layers/plant-layer/plant-overview/plant-overview";
 import { QuickActions } from "../../../collection/plants-screen/plant-layers/plant-layer/plant-overview/quick-actions/quick-actions";
 import { PlantsScreen } from "../../../collection/plants-screen/plants-screen";
 import { pagesOf, summaryOf } from "../../../collection/specimens/tests/plants-test-helpers";
-import { filledIn, hasOwnBorder, isFilled, isNeutral, isPlain, isTinted } from "./button-roles";
+import { filledIn, isFilled, isNeutral, isPlain, isTinted } from "./button-roles";
 
 // US-QS-32 (SG-BTN-01, SG-BTN-02, SG-COLOR-02), FX-39 sweep 1: the buttons of "Sammlung" are filled, tinted or plain, a row
 // that opens a view or a layer is neutral, and a view has at most one filled button. The outline look is the tinted look, so
@@ -344,80 +343,5 @@ describe("US-QS-32 · SG-COLOR-02 'Sammlung': the list holds no archive opener, 
     expect(isNeutral(manage)).toBe(true);
     expect(manage.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(filledIn(dialog)).toHaveLength(0);
-  });
-});
-
-describe("US-QS-32 · SG-COLOR-02 the species comparison: every entry is a neutral row with a chevron", () => {
-  const zone = {
-    id: "z2",
-    name: "Zone 2",
-    luxCeiling: 15000,
-    ppfd: 300,
-    sortOrder: 1,
-    daylight: false,
-  };
-  const row = (id: string, name: string) => ({
-    speciesId: id,
-    speciesName: name,
-    botanicalName: `${name} botanica`,
-    zone,
-    wateringHint: "alle 10 Tage",
-    substrate: "Humus",
-    pruning: "selten",
-    successCriteria: "Neue Blätter wachsen aufrecht.",
-    difficulty: 1,
-  });
-
-  it("US-QS-32 the entries carry no green fill and no border, show the chevron icon, and the page has no filled button", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () =>
-        Promise.resolve(
-          new Response(
-            JSON.stringify({ rows: [row("sp1", "Bogenhanf"), row("sp2", "Gummibaum")] }),
-            {
-              status: 200,
-            },
-          ),
-        ),
-      ),
-    );
-    inRouter(<DifficultyPage api="http://api" token={async () => "tok"} />);
-    const entries = await screen.findAllByRole("button", { name: /^Vergleichswerte: / });
-    expect(entries).toHaveLength(2);
-    for (const entry of entries) {
-      expect(isNeutral(entry)).toBe(true);
-      expect(hasOwnBorder(entry)).toBe(false);
-      // The row is an object row (issue 2298): its first icon is the drawn placeholder, so the chevron is found by its own mark.
-      expect(entry.querySelector("svg.lucide-chevron-right")?.getAttribute("aria-hidden")).toBe(
-        "true",
-      );
-    }
-    await waitFor(() => expect(filledIn(document.body)).toHaveLength(0));
-  });
-
-  it("US-QS-32 in the layer of a species the way to the profile is tinted", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () =>
-        Promise.resolve(
-          new Response(
-            JSON.stringify({
-              // A value that is missing folds into a line with the next step: here the way to the profile (P-09).
-              rows: [
-                { ...row("sp1", "Bogenhanf"), zone: null, wateringHint: null, substrate: null },
-              ],
-            }),
-            { status: 200 },
-          ),
-        ),
-      ),
-    );
-    inRouter(<DifficultyPage api="http://api" token={async () => "tok"} />, "/?sheet=compare-sp1");
-    const dialog = await screen.findByRole("dialog", { name: "Bogenhanf" });
-    expect(isTinted(within(dialog).getByRole("link", { name: "Artprofil öffnen" }))).toBe(true);
-    expect(filledIn(dialog)).toHaveLength(0);
-    expect(isFilled(within(dialog).getByRole("link", { name: "Artprofil öffnen" }))).toBe(false);
-    await userEvent.keyboard("{Escape}");
   });
 });

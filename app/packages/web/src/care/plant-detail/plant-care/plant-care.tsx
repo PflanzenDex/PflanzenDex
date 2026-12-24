@@ -53,7 +53,7 @@ function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Spe
       >
         {(all: readonly TreatmentListRow[]) => {
           const rows = all.filter((r) => r.specimenId === specimen.id);
-          if (rows.length === 0) return <p className="text-sm">{NO_OPEN_TREATMENT}</p>;
+          if (rows.length === 0) return <p className="text-base">{NO_OPEN_TREATMENT}</p>;
           return (
             <ScrollEntries
               items={rows}

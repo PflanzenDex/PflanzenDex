@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, useWriteAction } from "../../../../shared/data";
 import { useCandidateWrite } from "../../../actions/actions";
 import { useRepair } from "../../../hints/duplicate-wishes/duplicate-wishes";
 import { createWish, type WishInput } from "../../../wishlist-api";
+import table from "../../../wishlist.de.json";
 
 type Last = "write" | "repair";
+
+const ui = texts(table);
 
 /**
  * The writes of the wishlist screen (US-QS-22): recording a wish, buying, discarding and repairing duplicates. The outcome
@@ -31,7 +35,7 @@ export function useWishWrites(
         saved = r.ok;
         return r;
       },
-      `Wunsch „${input.name}“ gesichert.`,
+      ui("wish.saved", { name: input.name }),
       // A create: the operation only, the wish's fields are the body (US-QS-03).
       createKey("wish", "create"),
     );

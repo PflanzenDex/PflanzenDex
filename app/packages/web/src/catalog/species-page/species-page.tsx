@@ -31,12 +31,6 @@ const PROPOSE_LAYER = "propose";
 const CARE_LAYER = "care";
 /** History state of the page that a saved proposal opened: it says so in one line, until the keeper leaves the page (US-QS-32). */
 const PROPOSAL_SAVED = "proposalSaved";
-/**
- * The opener of the care profile in the action bar: 44 px at normal text (SG-BTN-07), more when its label grows with the
- * text size. The side padding is 20 px at any text size (`px-5` at normal text), so "Pflegeprofil" fits the button at 200 %
- * (issue 1217).
- */
-const CARE_OPENER = "h-auto min-h-11 min-w-fit flex-1 px-[20px] py-0";
 
 function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
   return (
@@ -128,13 +122,10 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             back={{ label, onBack }}
             embedded={props.embedded}
             picture={props.profilePicture}
+            parts={props.parts}
             {...(pane ? { notice: notes } : {})}
-            extra={
-              props.profileSection && (
-                <LayerOpener id={CARE_LAYER} className={CARE_OPENER}>
-                  {t("care.opener")}
-                </LayerOpener>
-              )
+            edit={
+              props.profileSection && <LayerOpener id={CARE_LAYER}>{t("care.opener")}</LayerOpener>
             }
           />
           <ReproposeLayer

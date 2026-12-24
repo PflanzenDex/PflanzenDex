@@ -264,7 +264,8 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
   });
 
   it("US-QS-07 · US-SOZ-08 a created offer closes the layer and is confirmed in the live region, without the open-offer line (issue 1696, US-QS-32)", async () => {
-    server({ offers: [offer()] });
+    // The server answers the create with "o1", so the offer listed before has another id.
+    server({ offers: [offer({ id: "o0" })] });
     view();
     await screen.findByRole("grid", { name: "Meine Angebote" });
     const opener = barPlus();

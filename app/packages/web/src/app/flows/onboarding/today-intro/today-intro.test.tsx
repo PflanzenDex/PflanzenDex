@@ -422,6 +422,17 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(screen.queryByLabelText("Art")).toBeNull();
   });
 
+  it("US-QS-32 · SG-SHAPE-08 · I-09 the notice of an unstored end puts its content 12 px from the edge, as the hint card does", async () => {
+    fakeServer(world({ failedDismissals: 1 }));
+    view();
+    await skipGuide();
+    const box = (await screen.findByRole("alert")).closest("div.rounded-xl");
+    const classes = box?.className.split(" ") ?? [];
+    expect(classes).toContain("border");
+    expect(classes).toContain("p-[calc(--spacing(3)-1px)]");
+    expect(classes.filter((c) => /^p[xy]-/.test(c))).toEqual([]);
+  });
+
   it("US-ONB-01 a returning keeper (all plants archived) gets Heute, not the flow (#291)", async () => {
     fakeServer(world({ archived: 2 }));
     view();

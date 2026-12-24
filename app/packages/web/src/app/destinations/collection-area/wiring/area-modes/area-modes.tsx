@@ -1,7 +1,6 @@
 import type { Species, Specimen } from "@pflanzendex/core";
 import {
   CollectionPage,
-  DifficultyPage,
   FormGuard,
   type FormAddress,
   type FormPlant,
@@ -29,7 +28,6 @@ const MODE = {
   wishlist: "wishlist",
   species: "species",
 } as const;
-const SORT = { difficulty: "difficulty" } as const;
 const GROUP = { phase: "phase" } as const;
 
 type Token = () => Promise<string | undefined>;
@@ -53,7 +51,6 @@ export type AreaProps = {
     /** The bought wish whose plant the long form creates, and the way to drop its link (US-WUN-05); the sheet names it. */
     wish?: { title: string; onDrop: () => void };
   };
-  onOpenSpecies?: (id: string) => void;
   /** Starts the way from a bought wish to its specimen (US-WUN-05); the app wires it. */
   onCreateSpecimen?: (wish: WishToPlant) => void;
 };
@@ -61,7 +58,6 @@ export type AreaProps = {
 /** What the area passes to the mode it shows: the mode, the arrangement, the plant of the measure view and its forms. */
 export type ModeProps = AreaProps & {
   view: "plants" | "species" | "wishlist" | "equipment";
-  sort: "pokedex" | "difficulty";
   group: PlantGroup;
   managing: boolean;
   onCloseManage: () => void;
@@ -87,22 +83,6 @@ export type ModeProps = AreaProps & {
 /** A species is caught by creating a plant, so "+" of every view of plants and species starts the same flow (US-QS-32). */
 const addOf = (p: ModeProps) => p.onAdd ?? p.onSpeciesChoose;
 
-/** The species of the account: the caught ones, or their comparison by difficulty (US-QS-14). */
-function SpeciesMode(p: ModeProps) {
-  const { api, token, host } = p;
-  return p.sort === SORT.difficulty ? (
-    <DifficultyPage api={api} token={token} host={host} onAdd={addOf(p)} />
-  ) : (
-    <PokedexPage
-      api={api}
-      token={token}
-      host={host}
-      onAdd={addOf(p)}
-      {...(p.onOpenSpecies ? { onOpenSpecies: p.onOpenSpecies } : {})}
-    />
-  );
-}
-
 /** The shown mode of the area: its view, or the list of the plants with its forms (US-QS-14, US-QS-15). */
 export function ModeBody(p: ModeProps) {
   const { api, token, host } = p;
@@ -116,7 +96,8 @@ export function ModeBody(p: ModeProps) {
         {...(p.onCreateSpecimen ? { onCreateSpecimen: p.onCreateSpecimen } : {})}
       />
     );
-  if (p.view === MODE.species) return <SpeciesMode {...p} />;
+  if (p.view === MODE.species)
+    return <PokedexPage api={api} token={token} host={host} onAdd={addOf(p)} />;
   if (p.managing)
     return (
       <FullView

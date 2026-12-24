@@ -1,28 +1,20 @@
 import { browsePokedex, type CaughtSpecies } from "@pflanzendex/core";
 import { useRef } from "react";
-import { useSearchParams } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { useExitValue } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { IndexedList } from "@/shared/lists/indexed-list/indexed-list";
-import { plurals, texts } from "@/shared/lib/text-rules/texts";
-import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
-import { SpeciesList, SpeciesRow, speciesLayerId } from "../pokedex-cards/pokedex-cards";
-import { germanNameOf } from "@/shared/species-name/species-name";
+import { SpeciesRow } from "../pokedex-cards/pokedex-cards";
 import { Controls } from "../pokedex-controls/pokedex-controls";
 import { familyCaption } from "./family-caption";
 import { BrowseLayers } from "./browse-layers/browse-layers";
-import type { PlantsSource } from "../pokedex-detail/pokedex-detail";
+import { FlatSpecies } from "./flat-species/flat-species";
 import { useBrowseAddress } from "./use-browse-address";
 import table from "../pokedex-page/pokedex-page.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
-
-/** The name a species is sorted and filed by: the one its row shows, the German name where there is one (P-08). */
-const shownName = (c: CaughtSpecies): string => germanNameOf(c.species, c.germanName) ?? c.species;
 
 const plural = (n: number) => ui(n === 1 ? "species.one" : "species.other", { count: n });
 
@@ -30,28 +22,20 @@ const plural = (n: number) => ui(n === 1 ? "species.one" : "species.other", { co
  * Search, filter and sort of the caught species (US-POK-08) on one screen (US-QS-22): the row of search and "Filter",
  * and the species as pages of compact entries. The three choices live in the address (`q`, `filter`, `sort`; US-QS-32,
  * F-0143), so a reload or a link shows the same list. "Fehlend" needs the catalog tree and "Artenarm" the species count of
- * the genus (both US-POK-03): while they do not exist the layer "Filter" does not offer them (P-08). A species opens its
- * details in a layer.
+ * the genus (both US-POK-03): while they do not exist the layer "Filter" does not offer them (P-08). A species opens its page.
  */
 export function Browse(props: {
   caught: readonly CaughtSpecies[];
-  onOpenSpecies?: (id: string) => void;
-  /** Where the species layer reads the plant of "Deine Pflanzen" from (US-QS-32, F-0218). */
-  plants?: PlantsSource;
   /** The heading level of the families: one below the heading of the page or its section (SG-HEAD-03). */
   level?: 2 | 3;
 }) {
-  const { caught, onOpenSpecies, plants } = props;
+  const { caught } = props;
   const address = useBrowseAddress();
   const { query, sort } = address;
   const poorKnown = caught.some((c) => c.genusSpeciesCount !== null);
   // A link to "Artenarm" shows all while no species count is known: the filter is not offered then (P-08).
   const filter = address.filter === "species_poor" && !poorKnown ? "all" : address.filter;
   const search = useRef<HTMLInputElement>(null);
-  const [params] = useSearchParams();
-  const chosen = caught.find((c) => speciesLayerId(c.species) === params.get("sheet"));
-  // The species layer keeps its species while it slides out: the address has lost it at once (US-QS-15, F12).
-  const shownChosen = useExitValue(chosen);
   if (caught.length === 0) return <NothingCaught />;
   const result = browsePokedex(caught, { query, filter, sort });
   const shown =
@@ -75,7 +59,7 @@ export function Browse(props: {
         <FlatSpecies
           species={result.flat}
           total={caught.length}
-          byName={sort === "alphabetical"}
+          sort={sort}
           resetKey={`${query}|${filter}|${sort}`}
           level={props.level ?? 2}
         />
@@ -86,44 +70,8 @@ export function Browse(props: {
         poorKnown={poorKnown}
         onFilter={address.onFilter}
         onSort={address.onSort}
-        chosen={shownChosen}
-        onOpenSpecies={onOpenSpecies}
-        plants={plants}
       />
     </Stack>
-  );
-}
-
-/**
- * The species of a sort without groups (US-QS-32): the heading of the list counts them, "Alle · n Arten", and "n von m
- * Arten" while a search or filter hides some. Over 100 species sorted by name have the letter strip at the trailing edge
- * (SG-LIST-11, issue 2419).
- */
-function FlatSpecies(props: {
-  species: readonly CaughtSpecies[];
-  total: number;
-  byName: boolean;
-  resetKey: string;
-  level: 2 | 3;
-}) {
-  const { species } = props;
-  // The number never breaks from its word in the heading (SG-TYPE-07).
-  const total = plurals(table).counted("species", props.total);
-  const heading =
-    species.length === props.total
-      ? ui("browse.all", { total })
-      : ui("browse.shown", { shown: species.length, total });
-  return (
-    <GroupedList free sticky="page" level={props.level} label={heading}>
-      <IndexedList
-        items={species}
-        nameOf={shownName}
-        byName={props.byName}
-        label={ui("letterIndex")}
-      >
-        <SpeciesList label={ui("browse.label")} species={species} resetKey={props.resetKey} />
-      </IndexedList>
-    </GroupedList>
   );
 }
 

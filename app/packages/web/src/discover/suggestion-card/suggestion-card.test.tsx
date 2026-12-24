@@ -77,6 +77,26 @@ async function openMore(name = "Aglaonema commutatum") {
   return screen.findByRole("region", { name: "Details" });
 }
 
+describe("US-QS-32 · SG-TYPE-02 the description on the page 'Mehr' is body text (#1868)", () => {
+  it("US-QS-32 · SG-TYPE-02 the Wikipedia summary reads at the body size, the language hint stays secondary", async () => {
+    show(suggestion());
+    const details = await openMore();
+    const summary = within(details).getByText(
+      "Aglaonema commutatum is a species of flowering plant.",
+    );
+    expect(summary.className.split(" ")).toContain("text-base");
+    expect(summary.className.split(" ")).not.toContain("text-sm");
+    expect(summary.previousElementSibling?.className).toContain("text-muted-foreground");
+  });
+
+  it("US-QS-32 · SG-TYPE-02 the sentence that stands for a missing summary is body text too", async () => {
+    show(suggestion({ summary: null }));
+    const details = await openMore();
+    const sentence = within(details).getByText("Keine Beschreibung vorhanden.");
+    expect(sentence.className.split(" ")).toContain("text-base");
+  });
+});
+
 describe("US-QS-21 the German name scales with the text size (issue 1019)", () => {
   it("US-QS-21 the German name is set in a rem size, not inherited, so 200 % text scales it with the title", () => {
     show(suggestion({ germanName: "Zebra-Haworthie" }));

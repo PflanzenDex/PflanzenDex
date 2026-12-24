@@ -18,7 +18,6 @@ const renderAt = (path: string, features?: { social: boolean }) =>
         session={{ token: async () => "tok" } as never}
         account={{ id: "1", ...(features ? { features } : {}) } as never}
         onOpen={() => undefined}
-        onOpenProfile={() => undefined}
         handOver={{} as never}
       />
     </MemoryRouter>,

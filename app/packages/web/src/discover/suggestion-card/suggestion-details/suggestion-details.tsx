@@ -17,7 +17,7 @@ const t = texts(table);
  * credit of the text stands beside it (the credit of the picture stands under the picture, SG-PHOTO-03).
  */
 function Description({ s }: { s: Suggestion }) {
-  if (s.summary === null) return <p className="m-0 text-sm">{t("card.noSummary")}</p>;
+  if (s.summary === null) return <p className="m-0 text-base">{t("card.noSummary")}</p>;
   return (
     <>
       {s.summaryLanguage === "en" && (
@@ -25,7 +25,7 @@ function Description({ s }: { s: Suggestion }) {
       )}
       <p
         {...(s.summaryLanguage === null ? {} : { lang: s.summaryLanguage })}
-        className="m-0 text-sm"
+        className="m-0 text-base"
       >
         {s.summary}
       </p>

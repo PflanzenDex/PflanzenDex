@@ -134,8 +134,8 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     await signInByKeyboard(page, account);
     await specimenByKeyboard(page, "Aloe polyphylla");
     await openByKeyboard(page, "Heute");
-    // The treatments are a page pushed in the stack of "Heute" (US-QS-18, DS-58): the one "Behandlungen" entry (tile or row action), a link named by its count and topic, opens it.
-    await press(page, page.getByRole("link", { name: /^(\d+ Behandlungen|Behandlungen \d+.*)$/ }));
+    // The treatments are a page pushed in the stack of "Heute" (US-QS-18, DS-58): the tile "Behandlungen", a link named by its count and topic, opens it.
+    await press(page, page.getByRole("link", { name: /^\d+ Behandlung(en)?$/ }));
     await press(page, page.getByRole("button", { name: "Behandlung planen" }).first());
     const plan = page.getByRole("form", { name: /Behandlung planen/ });
     // The only plant is chosen already (F-0101): Space unchecks it, a second Space checks it again.

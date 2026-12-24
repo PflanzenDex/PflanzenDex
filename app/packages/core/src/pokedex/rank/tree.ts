@@ -5,8 +5,12 @@ import { shortGermanName, type SpeciesFacts, type TaxonCardRow } from "../cards"
 import type { MilestoneTree, TreeGroup, TreeSpecies } from "../milestones";
 import type { TreeTotals } from "./rank";
 
-/** One species of the tree; `null` = unknown (P-08). `german` is the short German name (US-POK-09). */
+/**
+ * One species of the tree; `null` = unknown (P-08). `german` is the short German name (US-POK-09). `speciesId` is the id of
+ * the approved species in the catalog, `null` for a species of the tree that has none, so it has no species page.
+ */
 export interface TreeRow {
+  readonly speciesId: string | null;
   readonly latin: string;
   readonly german: string | null;
   readonly family: string | null;
@@ -23,23 +27,24 @@ const byLatin = (a: { readonly latin: string }, b: { readonly latin: string }) =
   a.latin.localeCompare(b.latin, "de");
 
 /**
- * The tree rows of the account's progress: the built tree with the German name of each species (the first approved
- * fact wins, as for the collector cards). Sorted by Latin name, so every read answers alike (US-POK-11).
+ * The tree rows of the account's progress: the built tree with the German name and the catalog id of each species (the first
+ * approved fact wins, as for the collector cards). Sorted by Latin name, so every read answers alike (US-POK-11).
  */
 export function pokedexTreeOf(
   species: readonly TaxonCardRow[] | null,
   facts: readonly SpeciesFacts[],
 ): PokedexTree | null {
   if (species === null) return null;
-  const german = new Map<string, string | null>();
+  const known = new Map<string, SpeciesFacts>();
   for (const f of facts) {
-    if (!german.has(f.latinName)) german.set(f.latinName, shortGermanName(f.germanName));
+    if (!known.has(f.latinName)) known.set(f.latinName, f);
   }
   return {
     species: species
       .map((t) => ({
+        speciesId: known.get(t.latinName)?.speciesId ?? null,
         latin: t.latinName,
-        german: german.get(t.latinName) ?? null,
+        german: shortGermanName(known.get(t.latinName)?.germanName ?? null),
         family: t.family,
         genus: t.genus,
         order: t.order,
@@ -93,7 +98,7 @@ function groupsOf(rows: readonly TreeRow[], key: (r: TreeRow) => string | null):
     const name = key(r);
     if (name === null) continue;
     const members = groups.get(name) ?? [];
-    members.push({ latin: r.latin, german: r.german });
+    members.push({ latin: r.latin, german: r.german, speciesId: r.speciesId });
     groups.set(name, members);
   }
   return [...groups]

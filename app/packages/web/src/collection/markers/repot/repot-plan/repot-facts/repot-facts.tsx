@@ -47,7 +47,7 @@ export function RepotFacts(props: { card: SpecimenCard; access: PhotoAccess }) {
   const plan = useRepotPlan(card, plant ? props.access : undefined);
   if (!plant) return null;
   return (
-    <div className="text-sm">
+    <div className="text-base">
       <TextPair>
         {plan.value === undefined ? (
           <Pending failed={plan.status === "error"} />

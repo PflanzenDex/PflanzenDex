@@ -98,7 +98,7 @@ export function ArchivedList(props: {
   const rows = placeHeld(props.entries, held, (e) => e.id);
   if (rows.length === 0) return null;
   return (
-    <GroupedList label={t("title")} footer={t("intro")}>
+    <GroupedList footer={t("intro")}>
       {rows.map((e) => {
         const hold = held.find((h) => h.key === e.id);
         const refusal = props.refusals?.[e.id];

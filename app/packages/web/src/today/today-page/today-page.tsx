@@ -30,13 +30,11 @@ export function TodayPage(props: {
   onOpen: (d: TodayDestination) => void;
   /**
    * The summary of the open items per category, below the title (US-QS-18); the area knows the other modules. It gets
-   * whether the most urgent item is a treatment: then the treatments are named by the entry on its row instead.
+   * whether the most urgent item is a treatment: then the amber row below is the warning and the line carries no tint.
    */
   summary?: (treatmentFirst: boolean) => ReactNode;
-  /** The tiles of the categories, below "Jetzt dran"; without the treatments tile when the entry stands on the row. */
-  tiles?: (treatmentFirst: boolean) => ReactNode;
-  /** The one "Behandlungen" entry, shown as the action of a most urgent treatment (US-QS-18). */
-  treatmentsEntry?: ReactNode;
+  /** The tiles of the categories, below "Jetzt dran"; the treatments always have theirs (owner decision Q-39). */
+  tiles?: ReactNode;
   /**
    * The counts of the overview are on their way (US-QS-18): the page waits for them with its list and shows its one
    * skeleton until both are there, then its content once (US-QS-14, issue 1697).
@@ -61,7 +59,7 @@ export function TodayPage(props: {
   const today = useWithheld(request, props.withheld);
   if (props.countsPending || today.status === "pending") return <TodaySkeleton />;
   const first = today.value?.items[0];
-  const treatmentFirst = first !== undefined && isTreatment(first) && !!props.treatmentsEntry;
+  const treatmentFirst = first !== undefined && isTreatment(first);
   return (
     // The column never shrinks below its content (issue 1662): with min-h-0 the content past the free height lay under
     // whatever followed it (the anniversary card then, a tile now).
@@ -70,13 +68,8 @@ export function TodayPage(props: {
         header={<PageHeader large headingId="today-title" title={t("page.title")} />}
         line={props.summary?.(treatmentFirst)}
       >
-        <NowSection
-          today={today}
-          loading={loading}
-          onOpen={props.onOpen}
-          {...(props.treatmentsEntry ? { treatmentsEntry: props.treatmentsEntry } : {})}
-        />
-        {props.tiles?.(treatmentFirst)}
+        <NowSection today={today} loading={loading} onOpen={props.onOpen} />
+        {props.tiles}
         {today.value && (
           <Below list={today.value} {...(props.lead !== undefined ? { lead: props.lead } : {})} />
         )}

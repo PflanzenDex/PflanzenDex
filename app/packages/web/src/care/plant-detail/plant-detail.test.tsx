@@ -296,6 +296,13 @@ describe("US-QS-23 Pflege", () => {
     );
   });
 
+  it("US-QS-23 · US-QS-32 SG-TYPE-02 (#1868) a plant without an open treatment says so in body text", async () => {
+    server({ ...base, "GET /treatments": () => json(200, { treatments: [] }) });
+    show();
+    const sentence = await screen.findByText("Keine offene Behandlung.");
+    expect(sentence.className.split(" ")).toContain("text-base");
+  });
+
   it("US-QS-15 SG-TYPE-05 at 360 px an open treatment and a done one break only between their parts (issue 2675)", async () => {
     setViewportWidth(360);
     server(base);

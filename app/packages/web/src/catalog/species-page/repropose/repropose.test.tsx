@@ -134,16 +134,25 @@ async function toStepTwo() {
 }
 
 describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
-  it("US-BES-10 · Q-166 its one filled action is 'Erneut vorschlagen'; 'Diese Art wählen' is not offered (SG-BTN-02, P-09)", async () => {
+  it("US-BES-10 · Q-166 its one filled action is 'Erneut vorschlagen'; 'Pflanze anlegen' is not offered (SG-BTN-02, P-09)", async () => {
     server();
     show();
     const again = await opener();
-    expect(screen.queryByRole("button", { name: "Diese Art wählen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pflanze anlegen" })).toBeNull();
     const article = again.closest("article") as HTMLElement;
     expect(filledIn(article).map((b) => b.textContent)).toEqual(["Erneut vorschlagen"]);
     expect(again.getAttribute("aria-haspopup")).toBe("dialog");
     expect(again.getAttribute("aria-expanded")).toBe("false");
-    expect(again.className).toContain("min-w-fit"); // SG-BTN-08: never narrower than its label on one line
+  });
+
+  it("US-QS-32 · SG-SHAPE-02 · NFR-13 'Erneut vorschlagen' is as wide as its whole label, so its pill holds one line (issue 1875)", async () => {
+    server();
+    show();
+    const classes = (await opener()).className.split(" ");
+    expect(classes).toContain("min-w-fit");
+    expect(classes).toContain("flex-1");
+    expect(classes).not.toContain("whitespace-nowrap");
+    expect(classes).toContain("min-h-[44px]"); // SG-BTN-07: 44 px
   });
 
   it("US-BES-10 · Q-166 the chip 'Zurückgewiesen' stays and the reason is a neutral block under the title, not an amber hint (SG-COLOR-04)", async () => {
@@ -180,7 +189,7 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     expect(screen.getByText("Grund der Zurückweisung")).toBeTruthy();
   });
 
-  it("US-BES-10 · Q-166 a species that is not my rejected proposal keeps 'Diese Art wählen' and shows no 'Erneut vorschlagen'", async () => {
+  it("US-BES-10 · Q-166 a species that is not my rejected proposal keeps 'Pflanze anlegen' and shows no 'Erneut vorschlagen'", async () => {
     const reviewed = { ...rejected, reviewStatus: "reviewed", reviewReason: null, own: false };
     delete (reviewed as { reproposeAvailable?: boolean }).reproposeAvailable;
     vi.stubGlobal(
@@ -189,7 +198,7 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     );
     const onChoose = vi.fn();
     show(onChoose);
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     expect(onChoose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Erneut vorschlagen" })).toBeNull();
     expect(screen.queryByText("Grund der Zurückweisung")).toBeNull();
@@ -203,7 +212,7 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     show();
     await screen.findByText("Zurückgewiesen");
     expect(screen.queryByRole("button", { name: "Erneut vorschlagen" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Diese Art wählen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pflanze anlegen" })).toBeNull();
   });
 });
 

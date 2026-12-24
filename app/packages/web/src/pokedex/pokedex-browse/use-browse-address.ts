@@ -5,15 +5,12 @@ import { SEARCH_TEXT_PARAM } from "@/shared/platform/routing/place-memory/place-
 
 /** The address parts of the browse: `?q=ficus&filter=caught&sort=family` (US-QS-32, F-0143, SG-NAV-02). */
 const FILTER_PARAM = "filter";
-/**
- * The same part as the arrangement of the species of the Sammlung (`sort=difficulty` shows the comparison by difficulty, not
- * this list), so the values here never include `difficulty`.
- */
+/** The same part as the arrangement of the species in the menu "Ansicht" of the Sammlung (`sort=difficulty`, US-BES-05). */
 const SORT_PARAM = "sort";
 
 /** The filters and sortings the address names; "Alle" and "Alphabetisch" are the defaults and need no address part. */
 const NAMED_FILTERS: readonly PokedexFilter[] = ["caught", "species_poor"];
-const NAMED_SORTS: readonly PokedexSort[] = ["family", "catch_date", "species_count"];
+const NAMED_SORTS: readonly PokedexSort[] = ["family", "catch_date", "species_count", "difficulty"];
 
 /** The pause after the last letter before the text is written to the address, so typing does not write per letter (SG-NAV-05). */
 const TYPING_PAUSE_MS = 250;

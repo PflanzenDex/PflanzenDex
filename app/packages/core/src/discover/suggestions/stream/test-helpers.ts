@@ -74,6 +74,7 @@ const treeOf = (rows: readonly TaxonCardRow[], zones: Record<string, number>) =>
   tree: async () => rows,
   facts: async () =>
     rows.map((r) => ({
+      speciesId: `id-${r.latinName}`,
       latinName: r.latinName,
       germanName: null,
       difficulty: 2,
