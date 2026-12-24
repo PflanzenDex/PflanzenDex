@@ -8,7 +8,7 @@ import {
 import { z } from "zod";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OCCASIONS, type AccountProfile } from "./api/account-api";
-import table from "./account.de.json";
+import table from "./views/views.de.json";
 
 const ui = texts(table);
 

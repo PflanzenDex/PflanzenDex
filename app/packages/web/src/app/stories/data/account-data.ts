@@ -1,5 +1,4 @@
-import type { Account } from "@/account";
-import type { AccountProfile } from "@/account/api/account-api";
+import type { Account, AccountProfile } from "@/account";
 
 // Fixture data of the account screens (US-QS-14). Texts the user sees are German.
 export const account: Account = {
