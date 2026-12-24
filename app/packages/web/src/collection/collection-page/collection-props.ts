@@ -13,7 +13,7 @@ export type Props = {
   onSpeciesChoose: () => void;
   onAdd?: () => void; // the sheet "Pflanze anlegen" for a further plant instead of the catalog (US-ONB-01, US-QS-32)
   onMeasure?: (e: { id: string; name: string }, start?: MeasureStart) => void;
-  /** Set when the destination "Sammlung" shows the page below its title: demoted heading, count line (US-QS-14). */
+  /** Set when the destination "Sammlung" shows the page below its title: demoted heading, bar actions there (US-QS-14). */
   host?: Host;
   /** Opens the management of locations and light zones from the layers of the plants (US-QS-19). */
   onManage?: () => void;

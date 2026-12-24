@@ -4,7 +4,8 @@ import { useSearchParams } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useExitValue } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { IndexedList } from "@/shared/lists/indexed-list/indexed-list";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
@@ -62,25 +63,22 @@ export function Browse(props: {
   return (
     <Stack dense fill>
       <Controls query={query} searchRef={search} onQuery={address.onQuery} />
-      {shown !== caught.length && <ShownCount shown={shown} total={caught.length} />}
+      {/* A flat list says "n von m" in its own heading, so no number stands twice (US-QS-32). */}
+      {shown !== caught.length && (shown === 0 || sort === "family") && (
+        <ShownCount shown={shown} total={caught.length} />
+      )}
       {shown === 0 ? (
         <NoHit onReset={reset} />
       ) : sort === "family" ? (
         <Families result={result} level={props.level ?? 2} />
       ) : (
-        // Over 100 species sorted by name: the letter strip at the trailing edge (SG-LIST-11, issue 2419).
-        <IndexedList
-          items={result.flat}
-          nameOf={shownName}
+        <FlatSpecies
+          species={result.flat}
+          total={caught.length}
           byName={sort === "alphabetical"}
-          label={ui("letterIndex")}
-        >
-          <SpeciesList
-            label={ui("browse.label")}
-            species={result.flat}
-            resetKey={`${query}|${filter}|${sort}`}
-          />
-        </IndexedList>
+          resetKey={`${query}|${filter}|${sort}`}
+          level={props.level ?? 2}
+        />
       )}
       <BrowseLayers
         filter={filter}
@@ -96,7 +94,40 @@ export function Browse(props: {
   );
 }
 
-/** "n von m Arten" while a search or filter hides some of the caught species. */
+/**
+ * The species of a sort without groups (US-QS-32): the heading of the list counts them, "Alle · n Arten", and "n von m
+ * Arten" while a search or filter hides some. Over 100 species sorted by name have the letter strip at the trailing edge
+ * (SG-LIST-11, issue 2419).
+ */
+function FlatSpecies(props: {
+  species: readonly CaughtSpecies[];
+  total: number;
+  byName: boolean;
+  resetKey: string;
+  level: 2 | 3;
+}) {
+  const { species } = props;
+  // The number never breaks from its word in the heading (SG-TYPE-07).
+  const total = plurals(table).counted("species", props.total);
+  const heading =
+    species.length === props.total
+      ? ui("browse.all", { total })
+      : ui("browse.shown", { shown: species.length, total });
+  return (
+    <GroupedList free sticky="page" level={props.level} label={heading}>
+      <IndexedList
+        items={species}
+        nameOf={shownName}
+        byName={props.byName}
+        label={ui("letterIndex")}
+      >
+        <SpeciesList label={ui("browse.label")} species={species} resetKey={props.resetKey} />
+      </IndexedList>
+    </GroupedList>
+  );
+}
+
+/** "n von m Arten" while a search or filter hides caught species and no heading of a list says it. */
 function ShownCount(props: { shown: number; total: number }) {
   return (
     <p className="m-0 text-sm text-muted-foreground">
