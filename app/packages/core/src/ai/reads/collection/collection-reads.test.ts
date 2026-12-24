@@ -138,6 +138,11 @@ describe("US-KI-11 read the catalog by name", () => {
     expect(r.ok ? null : r.error.data).toMatchObject({ nearest: ["Ficus carica (Feige)"] });
   });
 
+  it("US-KI-11 issue 1985 a species profile names the German family name as data (FR-KI-07)", async () => {
+    const profile = value(await aiGetSpecies(setup(), call({ species: aloe.id })));
+    expect(profile.dataFields).toContain("species.familyGerman");
+  });
+
   it("US-KI-11 reads need the right 'read' and every call is logged with a count, never content (FR-KI-19)", async () => {
     const s = setup();
     await aiSearchSpecies(s, call({ query: "aloe" }));
