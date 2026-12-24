@@ -15,6 +15,7 @@ import {
 } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { FeaturesProvider } from "@/shared/data";
 import { filledIn, isTinted } from "@/shared/ui/button.roles";
 import { pushedFrom, pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -88,7 +89,12 @@ const LIST = "/collection?view=plants";
 const PLANT = "/collection/plant/e1";
 
 /** The screen as the area renders it: the list at `/collection`, the page of a plant at `/collection/plant/:pageId`. */
-function show(cards: SpecimenCard[], extra: Extra = {}, at: string | InitialEntry[] = PLANT) {
+function show(
+  cards: SpecimenCard[],
+  extra: Extra = {},
+  at: string | InitialEntry[] = PLANT,
+  features: Record<string, boolean> = {},
+) {
   const screenOf = (plantId?: string) => (
     <LayerHost>
       <PlantsScreen
@@ -117,10 +123,13 @@ function show(cards: SpecimenCard[], extra: Extra = {}, at: string | InitialEntr
       initialEntries={typeof at === "string" ? [LIST, at] : at}
       initialIndex={typeof at === "string" ? 1 : at.length - 1}
     >
-      <Routes>
-        <Route path="/collection" element={screenOf()} />
-        <Route path="/collection/plant/:pageId" element={<PlantRoute />} />
-      </Routes>
+      <FeaturesProvider features={features}>
+        <Routes>
+          <Route path="/collection" element={screenOf()} />
+          <Route path="/collection/plant/:pageId" element={<PlantRoute />} />
+          <Route path="/collection/labels" element={null} />
+        </Routes>
+      </FeaturesProvider>
       <Where />
     </MemoryRouter>,
   );
@@ -599,6 +608,7 @@ describe("US-QS-23 Mehr", () => {
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
       "Kennzeichen ändern",
       "Fangdatum ändern",
+      "Etikett drucken",
       "Pflanze archivieren",
     ]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Kennzeichen ändern" }));
@@ -651,14 +661,24 @@ describe("US-QS-23 Mehr", () => {
     expect(screen.getByRole("menuitem", { name: "Eintopfen eintragen" })).toBeTruthy();
   });
 
-  it("US-QS-23 without any rarer action there is no menu", async () => {
+  it("US-BES-17 · Q-133 'Etikett drucken' opens 'Etiketten drucken' with this plant picked", async () => {
     setViewportWidth(360);
     show([card()]);
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Etikett drucken" }));
+    expect(address()).toBe("/collection/labels?plant=e1");
+    expect(step()).toBe("PUSH");
+  });
+
+  it("US-QS-23 without any rarer action there is no menu", async () => {
+    setViewportWidth(360);
+    // The pot labels switched off (P-12): no "Etikett drucken" either.
+    show([card()], {}, PLANT, { pot_labels: false });
     await screen.findByRole("heading", { level: 1, name: "Aloe" });
     expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
   });
 
-  it("US-QS-32 the Mehr menu keeps all four entries inside a 360 x 640 window", async () => {
+  it("US-QS-32 the Mehr menu keeps all five entries inside a 360 x 640 window", async () => {
     setViewportWidth(360);
     setWindowHeight(640);
     const panel = { left: 152, top: 400, width: 192, height: 206 };
@@ -672,7 +692,7 @@ describe("US-QS-23 Mehr", () => {
       onArchive: vi.fn(async () => null),
     });
     await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
-    expect(screen.getAllByRole("menuitem")).toHaveLength(4);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(5);
   });
 });
 

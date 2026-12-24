@@ -99,6 +99,10 @@ export const ADD_PLANT_ADDRESS = `${PATHS.collection}?view=plants&sheet=${NEW_PL
 export const ADD_PLANT_PATH = `${PATHS.collection}/new`;
 /** The print of the QR pot labels of the plants (US-BES-17); a sub-page of the Sammlung, shown only while "pot_labels" is on. */
 export const LABELS_PATH = `${PATHS.collection}/labels`;
+/** `plant=<id>`: the plant that is already picked on the print page (owner answer Q-133). */
+export const LABELS_PLANT_PARAM = "plant";
+export const labelsAddress = (plantId: string): string =>
+  `${LABELS_PATH}?${LABELS_PLANT_PARAM}=${encodeURIComponent(plantId)}`;
 export const IMPORT_PATH = `${PATHS.collection}/import`;
 /** The page of the milestones, below the species of the Sammlung (US-POK-11, Q-96). */
 export const MILESTONES_PATH = `${PATHS.collection}/milestones`;

@@ -1,6 +1,7 @@
 {
   "heading": "Etiketten drucken",
   "back": "Zurück zur Sammlung",
+  "backToPlant": "Zurück zur Pflanze",
   "intro": "Wähle Pflanzen und ein Format. Ein Scan des Etiketts öffnet die Pflanze, dort trägst du das Gießen mit einem Tipp ein.",
   "format": "Format",
   "formatSheet": "A4-Bogen",
@@ -13,6 +14,7 @@
   "emptyTitle": "Du hast noch keine Pflanze",
   "emptyText": "Lege zuerst eine Pflanze an, dann kannst du ihr Etikett drucken.",
   "addPlant": "Pflanze anlegen",
+  "presetFailed": "Die Pflanze konnte nicht vorausgewählt werden. Wähle sie unten aus.",
   "noPlant": "Wähle mindestens eine Pflanze aus.",
   "preparing": "Etiketten werden vorbereitet …",
   "ready": "Das Drucken öffnet das Druckfenster.",
