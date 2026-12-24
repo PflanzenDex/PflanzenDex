@@ -1,7 +1,7 @@
 import type { Ownership } from "@pflanzendex/core";
+import type React from "react";
 import { useCallback } from "react";
 import { Navigate } from "react-router";
-import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedPageAddress } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -12,15 +12,17 @@ const ui = texts(table);
 
 /**
  * The former address of a species (`?sheet=species-<latin>`, US-POK-09): it leads to the page of that species and replaces the
- * entry. A name the account has not caught leads to the list it named (`list`, the other parts of the address).
+ * entry. For a name the account has not caught the address stays and `children`, the page it names, says that there is no such
+ * view (US-QS-32, P-10).
  */
 export function OldSpeciesSheet(props: {
   api: string;
   token: () => Promise<string | undefined>;
   latin: string;
   list: string;
+  children: React.ReactNode;
 }) {
-  const { api, token, latin, list } = props;
+  const { api, token, latin, list, children } = props;
   const load = useCallback((t: string) => loadOwnership(api, t), [api]);
   return (
     <LoadFrame
@@ -31,8 +33,8 @@ export function OldSpeciesSheet(props: {
     >
       {(ownership: Ownership) => {
         const id = ownership.caught.find((c) => c.species === latin)?.speciesId;
-        const page = id ? pushedPageAddress("collection", "species", id) : PATHS.collection;
-        return <Navigate to={`${page}${list}`} replace />;
+        if (!id) return children;
+        return <Navigate to={`${pushedPageAddress("collection", "species", id)}${list}`} replace />;
       }}
     </LoadFrame>
   );

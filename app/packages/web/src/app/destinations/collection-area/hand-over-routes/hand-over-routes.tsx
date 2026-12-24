@@ -74,7 +74,6 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   if (legacy !== null) return <Navigate to={legacy} replace />;
   // The old address of the species layer names the scientific name: the page needs the id, read from the account (US-POK-09).
   const species = legacySpeciesSheet(pathname, search);
-  if (species !== null) return <OldSpeciesSheet api={api} token={token} {...species} />;
   if (props.page && !split)
     return (
       <FullPage api={api} token={token} tab="collection" kind={props.page} onChoose={h.choose} />
@@ -89,7 +88,7 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
       embedded
     />
   ) : undefined;
-  return (
+  const area = (
     <CollectionArea
       api={api}
       token={token}
@@ -105,6 +104,12 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
       onCreateSpecimen={h.startFromWish}
       {...(page ? { page } : {})}
     />
+  );
+  if (species === null) return area;
+  return (
+    <OldSpeciesSheet api={api} token={token} {...species}>
+      {area}
+    </OldSpeciesSheet>
   );
 }
 
@@ -172,28 +177,15 @@ export function handOverRoutes(api: string, token: Token, h: HandOver) {
         />
       ));
     }),
-    // The page of a plant is a page of the Sammlung at every width (FX-41.2); it renders the area's own element like the list.
-    <Route
-      key="plant"
-      path={pushedPagePattern("collection", "plant")}
-      element={<CollectionRoute {...wiring} page={null} />}
-    />,
-    // The archive is a page of the Sammlung at every width (US-BES-07, issue 1855); it renders the area's own element too.
-    <Route
-      key="archive"
-      path={ARCHIVE_PATH}
-      element={<CollectionRoute {...wiring} page={null} />}
-    />,
-    // The page of a wish is a page of the Sammlung at every width (F-0163); it renders the area's own element like the plant.
-    <Route
-      key="wish"
-      path={pushedPagePattern("collection", "wish")}
-      element={<CollectionRoute {...wiring} page={null} />}
-    />,
-    <Route
-      key="device"
-      path={pushedPagePattern("collection", "device")}
-      element={<CollectionRoute {...wiring} page={null} />}
-    />,
+    // Pages of the Sammlung at every width, shown by the area's own element like the list: the plant (FX-41.2), the archive
+    // (US-BES-07, issue 1855), the wish (F-0163) and the device (US-EQU-01).
+    ...[
+      pushedPagePattern("collection", "plant"),
+      ARCHIVE_PATH,
+      pushedPagePattern("collection", "wish"),
+      pushedPagePattern("collection", "device"),
+    ].map((path) => (
+      <Route key={path} path={path} element={<CollectionRoute {...wiring} page={null} />} />
+    )),
   ];
 }

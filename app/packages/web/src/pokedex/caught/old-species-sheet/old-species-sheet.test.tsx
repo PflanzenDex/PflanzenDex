@@ -39,7 +39,11 @@ const open = (latin: string, list: string) => {
       <Routes>
         <Route
           path="/old"
-          element={<OldSpeciesSheet api="http://api" token={token} latin={latin} list={list} />}
+          element={
+            <OldSpeciesSheet api="http://api" token={token} latin={latin} list={list}>
+              <p>the list</p>
+            </OldSpeciesSheet>
+          }
         />
         <Route path="*" element={null} />
       </Routes>
@@ -60,8 +64,9 @@ describe("US-POK-09 an old link to the species layer", () => {
     await waitFor(() => expect(where()).toBe("/collection/species/id-aloe?view=species"));
   });
 
-  it("US-POK-09 a name the keeper has not caught lands on the list, never on an empty page (P-10)", async () => {
+  it("US-POK-09 · US-QS-32 a name the keeper has not caught keeps the address and shows the page of the list (P-10)", async () => {
     open("Ficus lyrata", "?view=species");
-    await waitFor(() => expect(where()).toBe("/collection?view=species"));
+    expect(await screen.findByText("the list")).toBeTruthy();
+    expect(where()).toBe("/old");
   });
 });
