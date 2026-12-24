@@ -14,6 +14,10 @@ export const HintsPage = lazyPage(() =>
 export const CareProfileSection = lazyPage(() =>
   import("./care-profile-page/care-profile-page").then((m) => ({ default: m.CareProfileSection })),
 );
+/** The care values of a species page (US-BES-09, issue 1985): those of the keeper's care profile where there is one. */
+export const SpeciesCare = lazyPage(() =>
+  import("./care-profile-page/species-care/species-care").then((m) => ({ default: m.SpeciesCare })),
+);
 /** The page a scanned pot label opens (US-BES-17): the plant with "Gegossen" and "Messen", its own address `/label/:id`. */
 export const PotLabelPage = lazyPage(() =>
   import("./other-pages/pot-label-page/pot-label-page").then((m) => ({
