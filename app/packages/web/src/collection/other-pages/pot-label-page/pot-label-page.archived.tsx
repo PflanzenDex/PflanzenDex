@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { Specimen } from "@pflanzendex/core";
 import { Banner, RefusalClose } from "@/shared/patterns/states/banner/banner";
 import { entityRun, useInvalidate, useWriteAction, type ApiError } from "@/shared/data";
 import { errorText, refusalText } from "@/shared/lib/error-text";
 import { useSay } from "@/shared/platform/announcer/use-say";
+import { useFocusNear } from "@/shared/feedback/undo-row/use-focus-near";
 import { UNKNOWN, dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
@@ -21,6 +22,25 @@ type Token = () => Promise<string | undefined>;
 const ui = texts(table);
 
 const dateOf = (iso: string | null) => (iso ? dateText(iso) : UNKNOWN);
+
+/** The restored plant takes the whole view: the focus goes to what stands there now, not to the body (US-QS-15). */
+function RestoreButton(props: { busy: boolean; onRestore: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusNear(button, true);
+  return (
+    <Button
+      ref={button}
+      type="button"
+      size="touch"
+      variant="tinted"
+      blocked={props.busy}
+      onClick={props.onRestore}
+    >
+      {ui("restore")}
+    </Button>
+  );
+}
+
 /**
  * An archived plant (owner answers Q-85 and Q-137, US-QS-32): "Archiviert am …" on top, the reason ("Grund unbekannt" while
  * none is set, P-08) with the select "Grund angeben" (US-BES-07, issue 1977), and the one action "Pflanze wiederherstellen".
@@ -72,15 +92,10 @@ export function Archived(props: {
             <RefusalClose error={write.error} />
           </p>
         ) : null}
-        <Button
-          type="button"
-          size="touch"
-          variant="tinted"
-          disabled={write.running}
-          onClick={() => run((t, o) => restoreSpecimen(api, t, id, o), ui("restored"), "restore")}
-        >
-          {ui("restore")}
-        </Button>
+        <RestoreButton
+          busy={write.running}
+          onRestore={() => run((t, o) => restoreSpecimen(api, t, id, o), ui("restored"), "restore")}
+        />
       </Stack>
     </section>
   );

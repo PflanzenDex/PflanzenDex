@@ -84,6 +84,7 @@ export function StepActions(props: {
         formId={props.formId}
         pending={props.pending}
         pendingText={t("sending")}
+        confirmName={t("sendName")}
         needsNetwork
         className="@md:col-span-2"
       >

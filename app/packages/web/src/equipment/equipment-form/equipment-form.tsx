@@ -10,6 +10,7 @@ import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import { OPTIONAL_FIELDS, OptionalFields, RequiredFields, ZoneField } from "./fields/fields";
 import { PotFields } from "./pot-fields/pot-fields";
 import { StatusField } from "./status-field/status-field";
@@ -42,7 +43,8 @@ function usePrefill(
       type: prefill.type as EquipmentFields["type"],
       name: prefill.name,
       productId: prefill.productId ?? "",
-      priceEur: prefill.priceEur === null ? "" : String(prefill.priceEur).replace(".", ","),
+      priceEur:
+        prefill.priceEur === null ? "" : groupNumber(String(prefill.priceEur).replace(".", ",")),
       lightZoneId: prefill.lightZoneId ?? "",
     });
   }, [prefill, form]);
@@ -103,7 +105,12 @@ export function EquipmentForm(props: {
                 <OptionalFields control={form.control} />
               </FormMoreFields>
               {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04, issue 1941). */}
-              <FormBar formId={formId} pending={pending} pendingText={t("form.saving")}>
+              <FormBar
+                formId={formId}
+                confirmName={t("form.saveName")}
+                pending={pending}
+                pendingText={t("form.saving")}
+              >
                 {t("form.save")}
               </FormBar>
             </Stack>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { parseWhole } from "@/shared/lib/text-rules/typed-number";
 import table from "../light.de.json";
 
 const ui = texts(table);
@@ -10,8 +11,8 @@ export const PPFD_LIMITS = [1, 3000] as const;
 export const NAME_MAX = 60;
 
 const whole = (text: string, [min, max]: readonly [number, number]) => {
-  const n = Number(text);
-  return text.trim() !== "" && Number.isInteger(n) && n >= min && n <= max;
+  const n = parseWhole(text);
+  return n >= min && n <= max;
 };
 /** The limits read as German numbers, thousands grouped: "200.000" (Q-124, SG-FMT). */
 const grouped = (n: number) => new Intl.NumberFormat("de-DE").format(n);
@@ -48,11 +49,11 @@ export const derivationSchema = z.object({
 });
 export type DerivationFields = z.infer<typeof derivationSchema>;
 
-const numberOrNull = (s: string): number | null => (s.trim() === "" ? null : Number(s));
+const numberOrNull = (s: string): number | null => (s.trim() === "" ? null : parseWhole(s));
 
 export const toZoneInput = (f: ZoneFields) => ({
   name: f.name,
-  luxCeiling: Number(f.luxCeiling),
+  luxCeiling: parseWhole(f.luxCeiling),
   ppfd: numberOrNull(f.ppfd),
   daylight: f.daylight,
   // The form never sets the place: the operation puts the zone by its lux ceiling (Q-123).
@@ -66,7 +67,7 @@ export const toLocationInput = (f: LocationFields) => ({
 });
 
 export const toDerivationRequest = (f: DerivationFields) => ({
-  lightDemandLux: Number(f.lightDemandLux),
+  lightDemandLux: parseWhole(f.lightDemandLux),
   standardLevel: Number(f.standardLevel),
   softLeaf: f.softLeaf,
 });

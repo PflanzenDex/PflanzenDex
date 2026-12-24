@@ -64,7 +64,7 @@ function useLoadRequest(props: LoadMoreProps, refs: Refs) {
     }
     if (loadedCount > req.count) {
       setAnnouncement(resultText(loadedCount - req.count, loadedCount, totalCount));
-      // A disabled button drops focus to the body; put it back unless the user moved on to another control.
+      // The last page takes the button away: put the focus on what stands there, unless the user moved on to another control.
       const active = document.activeElement;
       const lost = !active || active === document.body || active === button.current;
       if (req.focused && lost) (hasMore ? button.current : done.current)?.focus();
@@ -87,11 +87,11 @@ function useLoadRequest(props: LoadMoreProps, refs: Refs) {
 
 /**
  * "Mehr laden" (US-QS-07, DS-34): a button on the shared Button that appends the next page. Controlled and independent
- * of react-query (map `hasNextPage`, `isFetchingNextPage`, `fetchNextPage`). While fetching it is disabled, busy and
- * shows the PlantLoader in a slot that is always reserved, so nothing shifts. A polite live region announces the added
- * count and "n von m" once per finished load the user asked for (not on first render). Focus stays on the button: a disabled button drops
- * focus in browsers, so it is put back when the fetch ends. When the last page arrived the button is replaced by the
- * focusable "Alles geladen" note and focus moves there, so it never falls back to the page start.
+ * of react-query (map `hasNextPage`, `isFetchingNextPage`, `fetchNextPage`). While fetching it is held (`aria-disabled`,
+ * the focus stays, US-QS-15), busy and shows the PlantLoader in a slot that is always reserved, so nothing shifts. A
+ * polite live region announces the added count and "n von m" once per finished load the user asked for (not on first
+ * render). When the last page arrived the button is replaced by the focusable "Alles geladen" note and focus moves
+ * there, so it never falls back to the page start.
  */
 export function LoadMore(props: LoadMoreProps) {
   const { loadedCount, totalCount, hasMore, pending } = props;
@@ -107,7 +107,7 @@ export function LoadMore(props: LoadMoreProps) {
           ref={buttonRef}
           type="button"
           variant="plain"
-          disabled={pending}
+          blocked={pending}
           aria-busy={pending || undefined}
           onClick={onClick}
           className="min-w-[200px]"

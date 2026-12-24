@@ -12,15 +12,14 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Input, TextField } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import {
-  LUX_LIMITS,
   NAME_MAX,
-  PPFD_LIMITS,
   ZONE_REFUSABLE,
   toZoneInput,
   zoneSchema,
   type ZoneFields,
 } from "../../shared/schemas";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import table from "../../light.de.json";
 
 const ui = texts(table);
@@ -41,15 +40,15 @@ export interface ZoneInput {
 /** `clearNote` removes the form's refusal: a key conflict of a new zone carries a dismiss that calls it (US-QS-03). */
 type Save = (e: ZoneInput, clearNote: () => void) => Promise<ApiError | null>;
 
-const numeric = (limits: readonly [number, number]) =>
-  ({ type: "number", inputMode: "numeric", min: limits[0], max: limits[1], step: 1 }) as const;
+/** A whole number that reaches the thousands, typed on the digit keys and shown grouped (SG-FMT-02). */
+const NUMERIC = { inputMode: "numeric", grouped: true, autoComplete: "off" } as const;
 
 /** The first values of the zone form: the zone's own values, or empty fields for a new zone. */
 function zoneDefaults(z: LightZone | undefined): ZoneFields {
   return {
     name: z?.name ?? "",
-    luxCeiling: z ? String(z.luxCeiling) : "",
-    ppfd: z?.ppfd == null ? "" : String(z.ppfd),
+    luxCeiling: z ? groupNumber(String(z.luxCeiling)) : "",
+    ppfd: z?.ppfd == null ? "" : groupNumber(String(z.ppfd)),
     daylight: z?.daylight ?? false,
   };
 }
@@ -95,7 +94,7 @@ function NameAndLux({ control }: { control: Control<ZoneFields> }) {
         name="luxCeiling"
         label={ui("zone.lux")}
         suffix={ui("zone.luxUnit")}
-        {...numeric(LUX_LIMITS)}
+        {...NUMERIC}
       />
     </Columns>
   );
@@ -136,7 +135,7 @@ export function ZoneForm(props: { start?: LightZone; onSave: Save; onCancel?: ()
               suffix={ui("zone.ppfdUnit")}
               description={ui("zone.ppfdHelp")}
             >
-              {(field) => <Input {...field} {...numeric(PPFD_LIMITS)} />}
+              {(field) => <Input {...field} {...NUMERIC} />}
             </Field>
           </FormMoreFields>
           <FormNotices
@@ -147,7 +146,8 @@ export function ZoneForm(props: { start?: LightZone; onSave: Save; onCancel?: ()
           />
           <SaveBar
             formId={formId}
-            label={z ? ui("zone.save") : ui("zone.createLabel")}
+            label={z ? ui("zone.save") : ui("zone.create")}
+            name={z ? undefined : ui("zone.createLabel")}
             running={sent.running}
             onCancel={props.onCancel}
           />

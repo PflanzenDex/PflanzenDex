@@ -664,8 +664,8 @@ describe("US-WAC-05 photo in the form", () => {
     await vi.waitFor(() =>
       expect(screen.getByText("Letzte Messung").nextElementSibling?.textContent).toContain("12,5"),
     );
-    expect(screen.getByRole("button", { name: "Messung sichern" }).hasAttribute("disabled")).toBe(
-      true,
+    expect(screen.getByRole("button", { name: "Sichert …" }).getAttribute("aria-disabled")).toBe(
+      "true",
     );
     held.release(response(201, { photo: "p.webp" }));
   });

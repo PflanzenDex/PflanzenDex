@@ -117,7 +117,7 @@ describe("US-QS-32 · SG-SHEET-04 the form bar: Abbrechen leading, the confirmin
     }
   });
 
-  it("US-QS-32 · SG-SHEET-04 a pending action shows its pending text, is disabled and cannot be pressed twice", async () => {
+  it("US-QS-32 · SG-SHEET-04 · US-QS-15 a pending action shows its pending text, keeps the focus and cannot be pressed twice", async () => {
     const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     render(
       <>
@@ -127,11 +127,25 @@ describe("US-QS-32 · SG-SHEET-04 the form bar: Abbrechen leading, the confirmin
         </FormBar>
       </>,
     );
-    const busy = screen.getByRole("button", { name: "Speichert …" });
-    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    const busy = screen.getByRole("button", { name: "Speichert …" }) as HTMLButtonElement;
+    expect(busy.disabled).toBe(false);
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
     expect(busy.getAttribute("aria-busy")).toBe("true");
     await userEvent.click(busy);
+    expect(document.activeElement).toBe(busy);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-32 · SG-SHEET-10 the full name of a one-word action gives way to the visible pending text", () => {
+    const bar = (pending: boolean) => (
+      <FormBar formId="f" confirmName="Kennzeichen sichern" pending={pending}>
+        Sichern
+      </FormBar>
+    );
+    const { rerender } = render(bar(false));
+    expect(screen.getByRole("button", { name: "Kennzeichen sichern" }).textContent).toBe("Sichern");
+    rerender(bar(true));
+    expect(screen.getByRole("button", { name: "Sichert …" }).textContent).toBe("Sichert …");
   });
 
   it("US-QS-32 · SG-SHEET-04 a disabled action is disabled, an inactive one keeps its focus (aria-disabled)", () => {

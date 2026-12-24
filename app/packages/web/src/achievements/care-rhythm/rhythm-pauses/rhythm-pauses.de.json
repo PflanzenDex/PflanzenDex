@@ -3,7 +3,7 @@
   "list.label": "Eingetragener Urlaub",
   "list.range": "{from} bis {until}",
   "list.remove": "Urlaub vom {from} entfernen",
-  "until.label": "Bis (einschließlich)",
+  "until.label": "Bis einschließlich",
   "intro": "Urlaub oder Krankheit, höchstens 4 Wochen: fällige Termine zählen dann nicht gegen deinen Pflegerhythmus. Auch Tage, an denen alle deine Pflanzen ruhen, zählen nicht.",
   "from.label": "Von",
   "add": "Urlaub eintragen",

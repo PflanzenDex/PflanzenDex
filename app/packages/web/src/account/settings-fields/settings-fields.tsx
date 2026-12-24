@@ -17,7 +17,7 @@ import {
 } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { OCCASIONS, type Occasion } from "../api/account-api";
-import { formatLux, parseLux, type ProfileFields as Fields } from "../schemas";
+import { formatLux, type ProfileFields as Fields } from "../schemas";
 import table from "./settings-fields.de.json";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
@@ -102,11 +102,7 @@ export function ThresholdsField({ control }: FieldProps) {
                     inputMode="numeric"
                     autoComplete="off"
                     className="tabular-nums"
-                    onBlur={() => {
-                      const n = parseLux(field.value);
-                      if (n !== null) field.onChange(formatLux(n));
-                      field.onBlur();
-                    }}
+                    grouped
                   />
                 </FormControl>
                 <span className="whitespace-nowrap">{ui("thresholds.unit")}</span>

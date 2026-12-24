@@ -1,4 +1,5 @@
 import type { Species, SpeciesValues } from "@pflanzendex/core";
+import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import type { ApiError } from "../../shared/data";
 import type { ProposalFields } from "../shared/schemas";
 
@@ -21,7 +22,7 @@ export function proposalFieldsOf(species: SpeciesValues): ProposalFields {
     latinName: species.latinName,
     difficulty: text(species.difficulty),
     standardLevel: text(species.standardLevel),
-    lightDemandLux: text(species.lightDemandLux),
+    lightDemandLux: groupNumber(text(species.lightDemandLux)),
     softLeaf: species.softLeaf === null ? "" : species.softLeaf ? "yes" : "no",
     growthMeasure: text(species.growthMeasure),
     etiolationSigns: text(species.etiolationSigns),

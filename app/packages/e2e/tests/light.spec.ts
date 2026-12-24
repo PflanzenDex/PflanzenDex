@@ -43,7 +43,7 @@ test.describe("US-LIC-05 locations and light zones", () => {
       .getByRole("group", { name: "Innen oder außen" })
       .getByRole("button", { name: "Außen" })
       .click();
-    await page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }).click();
+    await page.locator("button[data-form-bar]", { hasText: "Anlegen" }).click();
 
     await expect(listRow(page, "Balkon")).toBeVisible();
     await expect(page.getByText("Zone 3 · außen")).toBeVisible();
@@ -64,7 +64,7 @@ test.describe("US-LIC-05 locations and light zones", () => {
     await addLocation(page);
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await form.getByLabel("Name").fill("Regal");
-    await page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }).click();
+    await page.locator("button[data-form-bar]", { hasText: "Anlegen" }).click();
     // The result is only announced, no toast lies over "Hinweise (1)" (SG-FEED-01, issue 1836).
     await expectAnnounced(page, "Standort angelegt");
     await page.getByRole("button", { name: "Hinweise (1)" }).click();

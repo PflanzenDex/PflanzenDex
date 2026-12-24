@@ -159,6 +159,21 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect(writes[0]?.body).toHaveProperty("timeZone");
   });
 
+  it("US-QS-15 · issue 1650 Gegossen keeps the focus while and after the watering is written", async () => {
+    const calls = server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "POST /watering": () => json(200, { date: "2026-11-06", specimens: ["e1"], created: 1 }),
+    });
+    const user = userEvent.setup();
+    show();
+    const water = await screen.findByRole("button", { name: "Gegossen" });
+    await user.click(water);
+    expect(water).not.toHaveProperty("disabled", true);
+    await screen.findByRole("status");
+    expect(document.activeElement).toBe(water);
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+  });
+
   it("US-BES-17 a refused watering shows the German text of its code, never the raw server text (P-10)", async () => {
     server({
       "GET /specimens/e1": () => json(200, specimen()),
@@ -385,6 +400,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     await user.click(await screen.findByRole("button", { name: "Pflanze wiederherstellen" }));
     expect(await screen.findByRole("button", { name: "Gegossen" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pflanze wiederherstellen" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
     expect(
       calls.filter((c) => c.method === "POST" && c.path === "/specimens/e1/restore"),
     ).toHaveLength(1);

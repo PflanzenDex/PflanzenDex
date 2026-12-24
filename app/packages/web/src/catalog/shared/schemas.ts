@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { parseWhole } from "@/shared/lib/text-rules/typed-number";
 import type { ApiError } from "../../shared/data";
 import table from "./shared.de.json";
 
@@ -20,7 +21,7 @@ export const proposalSchema = z
     difficulty: optional,
     standardLevel: optional,
     lightDemandLux: optional.refine(
-      (v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= LUX_MAX),
+      (v) => v === "" || (parseWhole(v) >= 1 && parseWhole(v) <= LUX_MAX),
       ui("schema.lightDemand"),
     ),
     softLeaf: z.enum(["", "yes", "no"]),
@@ -95,7 +96,7 @@ export function toProposalInput(f: ProposalFields): Record<string, unknown> {
         .split(/\n/)
         .map((z) => z.trim())
         .filter(Boolean);
-    else input[name] = NUMBERS.includes(name) ? Number(text) : text;
+    else input[name] = NUMBERS.includes(name) ? parseWhole(text) : text;
   }
   return input;
 }
