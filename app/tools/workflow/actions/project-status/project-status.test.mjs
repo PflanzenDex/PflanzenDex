@@ -12,7 +12,7 @@ import {
   releasedOpenIssues,
   transitions,
 } from "./project-status-lib.mjs";
-import { closeIssues, main, missingPriority } from "./project-status.mjs";
+import { BATCH, closeIssues, main, missingPriority, setStatuses } from "./project-status.mjs";
 
 const items = [
   { issue: 1, status: "In Progress" },
@@ -63,6 +63,9 @@ test("US-DEV-05 (issue 2696): a merged PR into main closes the released issues t
   const open = new Set([1, 3, 4]);
   assert.deepEqual(releasedOpenIssues(release, items, open), [3]);
   assert.deepEqual(releasedOpenIssues(release, items, new Set()), []);
+  // A repeated run finds its issues Done already (issue 1929).
+  const moved = items.map((i) => (i.issue === 3 ? { ...i, status: "Done" } : i));
+  assert.deepEqual(releasedOpenIssues(release, moved, open), [3]);
   const hotfix = {
     number: 21,
     body: "Closes #4\nCloses #99",
@@ -132,6 +135,110 @@ test("US-DEV-05 (issue 2696): the event of a release PR writes the issues to clo
     console.log = log;
   }
   assert.equal(code, 0);
+  assert.equal(
+    readFileSync(output, "utf8"),
+    "close=3 5\n",
+    "5 is Done and open: a run before stopped",
+  );
+});
+
+/** A board with `count` items On dev (issues 1 to count) and a gh that refuses the mutation of a request naming `refuse`. */
+function boardOf(count, refuse) {
+  const requests = [];
+  const meta = {
+    data: {
+      organization: {
+        projectV2: {
+          id: "P",
+          fields: { nodes: [{ id: "F", name: "Status", options: [{ id: "o", name: "Done" }] }] },
+        },
+      },
+    },
+  };
+  const client = {
+    async run(cmd, args) {
+      if (!args.some((a) => a.includes("updateProjectV2ItemFieldValue")))
+        return JSON.stringify(meta);
+      const ids = args.filter((a) => /^i\d+=/.test(a)).map((a) => a.replace(/^i\d+=/, ""));
+      requests.push(ids);
+      return ids.includes(refuse)
+        ? JSON.stringify({ data: {}, errors: [{ message: "Something went wrong" }] })
+        : JSON.stringify({ data: {} });
+    },
+  };
+  const numbers = Array.from({ length: count }, (_, i) => i + 1);
+  return {
+    client,
+    requests,
+    items: numbers.map((n) => ({ id: `item-${n}`, issue: n, status: "On dev" })),
+    changes: numbers.map((n) => ({ issue: n, status: "Done" })),
+  };
+}
+
+/** Runs `fn` with console.log and console.error captured; returns the log lines and the error it threw, if any. */
+async function captured(fn) {
+  const { log, error } = console;
+  const lines = [];
+  console.log = (...args) => lines.push(args.join(" "));
+  console.error = () => {};
+  try {
+    await fn();
+    return { lines };
+  } catch (thrown) {
+    return { lines, thrown };
+  } finally {
+    Object.assign(console, { log, error });
+  }
+}
+
+test("US-DEV-05 (issue 1929): a release moves its 105 items in requests of 25, each item once, and logs each move", async () => {
+  const { client, requests, items: board, changes } = boardOf(105);
+  const { lines, thrown } = await captured(() => setStatuses(client, board, changes));
+  assert.equal(thrown, undefined);
+  assert.equal(BATCH, 25);
+  assert.deepEqual(
+    requests.map((r) => r.length),
+    [25, 25, 25, 25, 5],
+  );
+  assert.deepEqual(
+    requests.flat(),
+    board.map((i) => i.id),
+  );
+  assert.equal(lines.length, 105);
+  assert.equal(lines[104], "#105: On dev -> Done");
+});
+
+test("US-DEV-05 (issue 1929): a refused request fails the run and names its issues, the other requests still run (P-10)", async () => {
+  const { client, requests, items: board, changes } = boardOf(52, "item-30");
+  const { lines, thrown } = await captured(() => setStatuses(client, board, changes));
+  assert.equal(requests.length, 3);
+  assert.match(thrown.message, /^25 of 52 board moves are not confirmed: #26 #27 .* #50\. Rerun/);
+  assert.equal(lines.length, 27, "only confirmed moves are logged as done");
+  assert.ok(!lines.some((l) => l.startsWith("#30:")));
+});
+
+test("US-DEV-05 (issue 1929): the issues to close are written even when the board moves fail", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "project-status-"));
+  const event = join(dir, "event.json");
+  const output = join(dir, "output");
+  writeFileSync(output, "");
+  const pr = { number: 20, body: "", base: { ref: "main" }, head: { ref: "dev" }, merged: true };
+  writeFileSync(event, JSON.stringify({ pull_request: pr }));
+  const board = boardOf(1, "a");
+  const client = {
+    async run(cmd, args) {
+      const line = args.join(" ");
+      if (line.includes("items(first"))
+        return graphqlBoard([{ id: "a", content: { type: "Issue", number: 3 }, status: "On dev" }]);
+      if (line.startsWith("pr list")) return "[]";
+      if (line.startsWith("issue list")) return JSON.stringify([{ number: 3 }]);
+      return board.client.run(cmd, args);
+    },
+  };
+  const { thrown } = await captured(() =>
+    main(["event", event], client, { GITHUB_OUTPUT: output }),
+  );
+  assert.match(thrown.message, /1 of 1 board moves are not confirmed: #3\./);
   assert.equal(readFileSync(output, "utf8"), "close=3\n");
 });
 

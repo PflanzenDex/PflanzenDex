@@ -80,12 +80,15 @@ export function applyChanges(items, changes) {
 
 /**
  * Issues a merged PR into main releases and that are still open, so they are closed: the items `transitions` moves to Done
- * plus, for a hotfix, the issues it names that are not on the board or are Done already. `open`: numbers of open issues.
+ * plus, for a hotfix, the issues it names that are not on the board or are Done already, and, for the release PR, the items
+ * that are Done already: a run that stopped after its moves is repeated and finds its issues only there (issue 1929).
+ * `open`: numbers of open issues.
  */
 export function releasedOpenIssues(pr, items, open) {
   if (!pr.merged || pr.base !== "main") return [];
   const moved = transitions(pr, items).map((c) => c.issue);
-  const named = pr.head === "dev" ? [] : closedIssues(pr);
+  const done = items.filter((i) => i.issue && i.status === STATUS.done).map((i) => i.issue);
+  const named = pr.head === "dev" ? done : closedIssues(pr);
   return [...new Set([...moved, ...named])].filter((n) => open.has(n)).sort((a, b) => a - b);
 }
 
