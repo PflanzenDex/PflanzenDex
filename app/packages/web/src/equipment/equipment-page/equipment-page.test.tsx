@@ -32,6 +32,9 @@ async function readyAdd() {
   return button();
 }
 
+/** Back from the page of a topic by the chevron of its bar (SG-HEAD-04). */
+const back = () => userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+
 /** What the shared live region says (DS-69). */
 const said = () => document.querySelector(".sr-only[aria-live=polite]")?.textContent?.trim() ?? "";
 
@@ -244,7 +247,7 @@ describe("US-EQU-01 equipment page", () => {
       ],
       unassigned: [lampOf({ id: "l2", name: "Alte Lampe" })],
     });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("keine aktive Lampe");
     expect(alert.textContent).toContain("Ordne dieser Zone eine aktive Lampe zu.");
@@ -273,7 +276,7 @@ describe("US-EQU-01 equipment page", () => {
       if (path === "/equipment/sharing") return response(200, { shared: [] });
       return response(200, { equipment: [] });
     });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     await user.selectOptions(await screen.findByLabelText("Zustand"), "defective");
     const post = await vi.waitFor(() => {
@@ -284,7 +287,7 @@ describe("US-EQU-01 equipment page", () => {
     expect(JSON.parse(String(post[1]?.body))).toEqual({ status: "defective" });
     // The new state shows in the row of the lamp with its undo, and the live region says it once (SG-FEED-02, SG-FEED-03,
     // F-0160, US-QS-32): no toast, no box in the layer.
-    const layer = screen.getByRole("dialog", { name: "Lampen und Zonen" });
+    const layer = screen.getByRole("region", { name: "Lampen und Zonen" });
     expect(await within(layer).findByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
     await vi.waitFor(() => expect(said()).toBe("Zustand von „Lampe Regal“ ist jetzt „Defekt“."));
     expect(screen.queryByRole("button", { name: "Meldung schließen" })).toBeNull();
@@ -338,7 +341,7 @@ describe("US-EQU-01 equipment page", () => {
 
   it("US-EQU-03 a lamp without a measurement says not measured and shows the zone value", async () => {
     fakeServer([], undefined, NO_ZONES, { limit: null, lamps: [lightOf()] });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const card = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
     // Each fact once, the zone value named as what it is (Q-105, issue 1939).
     expect(card.textContent).toContain("Gemessenunbekannt");
@@ -376,7 +379,7 @@ describe("US-EQU-01 equipment page", () => {
     // A date of up to 7 days back reads relative (SG-FMT-01), so the day of the run is fixed.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Zone prüfen.");
     expect(alert.textContent).toContain("Prüfe die Zone.");
@@ -401,7 +404,7 @@ describe("US-EQU-01 equipment page", () => {
       if (path === "/equipment/zones") return response(200, NO_ZONES);
       return response(200, { equipment: [] });
     });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     const form = await screen.findByRole("form", { name: "Messung für Lampe Regal" });
     await user.click(within(form).getByRole("button", { name: "Messung sichern" }));
@@ -421,7 +424,7 @@ describe("US-EQU-01 equipment page", () => {
 
   it("US-EQU-03 saves the limit and refuses a value outside 1 to 100", async () => {
     const fetchFn = fakeServer([], undefined, NO_ZONES, { limit: null, lamps: [lightOf()] });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     const form = await screen.findByRole("form", { name: "Abweichungsgrenze" });
     await user.type(within(form).getByLabelText(/^Abweichungsgrenze \(optional\)/), "150");
@@ -455,7 +458,7 @@ describe("US-EQU-01 equipment page", () => {
     const light = { limit: null, lamps: [lightOf()] };
     const fetchFn = fakeServer([], undefined, NO_ZONES, light);
     answerAll(fetchFn, NO_ZONES, light);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     await user.click(await screen.findByText("Herstellerangabe ändern"));
     const form = screen.getByRole("form", { name: "Herstellerangabe für Lampe Regal" });
@@ -476,7 +479,7 @@ describe("US-EQU-01 equipment page", () => {
     const light = { limit: 25, lamps: [lightOf()] };
     const fetchFn = fakeServer([], undefined, NO_ZONES, light);
     answerAll(fetchFn, NO_ZONES, light);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     const form = await screen.findByRole("form", { name: "Abweichungsgrenze" });
     expect(form.textContent).toContain("mehr als 25 %");
@@ -508,7 +511,7 @@ describe("US-EQU-01 equipment page", () => {
       ],
     };
     fakeServer([], undefined, NO_ZONES, light);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     await user.click(await screen.findByText("Alle Messungen (2)"));
     expect(screen.getByText("01.10.2026: 12.000 lx")).toBeTruthy();
@@ -529,7 +532,7 @@ describe("US-EQU-01 equipment page", () => {
     };
     const fetchFn = fakeServer([], undefined, zones);
     answerAll(fetchFn, zones, NO_LIGHT);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     const section = await screen.findByRole("region", { name: /^Zone 2/ });
     await user.selectOptions(within(section).getByLabelText("Lichtzone"), "z3");
@@ -555,7 +558,7 @@ describe("US-EQU-10 recommendations on the equipment page", () => {
         nextAction: "Vergleiche Kakteenerde.",
       },
     ]);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=needs");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/needs");
     expect(
       await screen.findByRole("heading", { name: "Empfehlungen zu deinem Bedarf" }),
     ).toBeTruthy();
@@ -563,8 +566,8 @@ describe("US-EQU-10 recommendations on the equipment page", () => {
 
   it("US-EQU-10 · F-0154 shows no section while the switch is on and there is no recommendation", async () => {
     fakeServer([]);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=needs");
-    await screen.findByRole("dialog", { name: "Bedarf" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/needs");
+    await screen.findByRole("region", { name: "Bedarf" });
     await screen.findByText(/Der Bedarf ist unbekannt/);
     expect(screen.queryByRole("heading", { name: "Empfehlungen zu deinem Bedarf" })).toBeNull();
     expect(screen.queryByText(/Noch keine Empfehlung/)).toBeNull();
@@ -576,9 +579,9 @@ describe("US-EQU-10 recommendations on the equipment page", () => {
       <FeaturesProvider features={{ recommendations: false }}>
         <EquipmentPage api="http://api" token={token} />
       </FeaturesProvider>,
-      "/?sheet=needs",
+      "/collection/needs",
     );
-    await screen.findByRole("dialog", { name: "Bedarf" });
+    await screen.findByRole("region", { name: "Bedarf" });
     expect(screen.queryByRole("heading", { name: "Empfehlungen zu deinem Bedarf" })).toBeNull();
     expect(fetchFn.mock.calls.some(([u]) => String(u).includes("/equipment/recommendations"))).toBe(
       false,
@@ -587,19 +590,16 @@ describe("US-EQU-10 recommendations on the equipment page", () => {
 });
 
 describe("US-QS-22 the equipment fits one screen", () => {
-  it("US-QS-22 the parts are tiles with their counts, the costs read unbekannt without a price (P-08)", async () => {
+  it("US-QS-22 the parts are rows with their counts, the costs read unbekannt without a price (P-08)", async () => {
     fakeServer([item(), item({ id: "e2", name: "Timer A", type: "Timer" })]);
     view(<EquipmentPage api="http://api" token={token} />);
     const tile = async (name: string) =>
       (
-        await screen.findByRole("button", {
-          name: (accessible) =>
-            accessible.startsWith(name) &&
-            !accessible.startsWith(`${name}-`) &&
-            !accessible.endsWith("erfassen"),
+        await screen.findByRole("link", {
+          name: (accessible) => accessible.startsWith(name) && !accessible.startsWith(`${name}-`),
         })
       ).textContent;
-    // "Geräte" pushes the page of the list, so its row is a link (SG-NAV-04); the others open a sheet.
+    // Every row pushes a page, so every row is a link (SG-NAV-04).
     expect((await screen.findByRole("link", { name: /^Geräte 2/ })).textContent).toContain(
       "2\u00a0Geräte",
     );
@@ -645,7 +645,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
   it("US-QS-22 · SG-NAV-04 the row 'Geräte' opens the page of the list; nothing of it mounts before", async () => {
     fakeServer([item()]);
     view(<EquipmentPage api="http://api" token={token} />);
-    await screen.findByRole("button", { name: /^Kosten/ });
+    await screen.findByRole("link", { name: /^Kosten/ });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("Zone 3")).toBeNull();
     await userEvent.click(screen.getByRole("link", { name: /^Geräte 1\u00a0Gerät/ }));
@@ -720,13 +720,13 @@ describe("US-QS-22 the equipment fits one screen", () => {
 
   it("US-QS-22 · P-09 a part without records says so and names the next step", async () => {
     fakeServer([]);
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=sensors");
-    const layer = await screen.findByRole("dialog", { name: "Sensoren" });
-    expect(within(layer).getByText(/Noch kein Sensor erfasst/)).toBeTruthy();
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
+    const layer = await screen.findByRole("region", { name: "Sensoren" });
+    expect(await within(layer).findByText(/Noch kein Sensor erfasst/)).toBeTruthy();
     expect(within(layer).getByRole("button", { name: "Sensor erfassen" })).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0160 · SG-FEED-02 a write is announced once and boxed nowhere: not in its layer, not on the page behind", async () => {
+  it("US-QS-32 · F-0160 · SG-FEED-02 a write is announced once and boxed nowhere: not on its page, not on the overview behind", async () => {
     const fetchFn = fakeServer([], undefined, {
       zones: [zone({ lamps: [lampOf()] }), zone({ zoneId: "z3", name: "Zone 3", lamps: [] })],
       unassigned: [],
@@ -737,13 +737,12 @@ describe("US-QS-22 the equipment fits one screen", () => {
         ? response(200, item({ id: "l1" }))
         : (base?.(url, init) ?? response(404, {})),
     );
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
-    const layer = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
+    const layer = await screen.findByRole("region", { name: "Lampen und Zonen" });
     await userEvent.selectOptions(await within(layer).findByLabelText("Lichtzone"), "z3");
     await vi.waitFor(() => expect(said()).toBe("Lampe „Lampe Regal“ umgezogen."));
     expect(within(layer).queryByRole("status")).toBeNull();
-    fireEvent.keyDown(layer, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await back();
     // The text stands in the live region only: no element of the page repeats it.
     expect(screen.queryAllByText(/umgezogen/).filter((e) => !e.hasAttribute("aria-live"))).toEqual(
       [],
@@ -751,7 +750,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(document.querySelector("[role=status]")).toBeNull();
   });
 
-  it("US-QS-32 · F-0160 · P-10 a refusal shows in the layer where it happened, and is gone when that layer closes and another opens", async () => {
+  it("US-QS-32 · F-0160 · P-10 a refusal shows on the page where it happened, and is gone when that page is left and another opens", async () => {
     const fetchFn = fakeServer([SEED], undefined, {
       zones: [zone({ lamps: [lampOf()] }), zone({ zoneId: "z3", name: "Zone 3", lamps: [] })],
       unassigned: [],
@@ -762,19 +761,18 @@ describe("US-QS-22 the equipment fits one screen", () => {
         ? response(404, { error: { code: "equipment.not_found", text: "raw" } })
         : (base?.(url, init) ?? response(404, {})),
     );
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
-    const lamps = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
+    const lamps = await screen.findByRole("region", { name: "Lampen und Zonen" });
     await userEvent.selectOptions(await within(lamps).findByLabelText("Lichtzone"), "z3");
     expect(await within(lamps).findByRole("alert")).toBeTruthy();
-    fireEvent.keyDown(lamps, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await back();
     expect(screen.queryByRole("alert")).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: /^(Wünsche|Geräte-Wünsche)/ }));
-    const wishes = await screen.findByRole("dialog", { name: "Geräte-Wünsche" });
+    await userEvent.click(await screen.findByRole("link", { name: /^(Wünsche|Geräte-Wünsche)/ }));
+    const wishes = await screen.findByRole("region", { name: "Geräte-Wünsche" });
     expect(within(wishes).queryByRole("alert")).toBeNull();
   });
 
-  it("US-QS-32 · F-0160 an assigned sensor offers its undo at its row, the live region says the assignment once, and no later sheet repeats it", async () => {
+  it("US-QS-32 · F-0160 an assigned sensor offers its undo at its row, the live region says the assignment once, and no later page repeats it", async () => {
     const sensors = {
       sensors: [{ id: "s1", name: "Bodenfeuchte-Sensor", status: "active", target: null }],
       specimens: [{ id: "p1", name: "Gummibaum – Wohnzimmer Fenster" }],
@@ -788,8 +786,8 @@ describe("US-QS-22 the equipment fits one screen", () => {
       if (path === "/equipment/s1/sensor-target") return response(200, item({ id: "s1" }));
       return base?.(url, init) ?? response(404, {});
     });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=sensors");
-    const layer = await screen.findByRole("dialog", { name: "Sensoren" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
+    const layer = await screen.findByRole("region", { name: "Sensoren" });
     await userEvent.click(
       await within(layer).findByRole("button", {
         name: "Zugeordnet zu Nicht zugeordnet Bodenfeuchte-Sensor",
@@ -801,14 +799,13 @@ describe("US-QS-22 the equipment fits one screen", () => {
     // The card offers its undo; the live region says the result once (SG-FEED-02, SG-FEED-03).
     expect(await within(layer).findByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
     await vi.waitFor(() => expect(said()).toBe("Zuordnung von „Bodenfeuchte-Sensor“ gesichert."));
-    fireEvent.keyDown(layer, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(await screen.findByRole("button", { name: /^Geräte-Wünsche/ }));
-    const wishes = await screen.findByRole("dialog", { name: "Geräte-Wünsche" });
+    await back();
+    await userEvent.click(await screen.findByRole("link", { name: /^Geräte-Wünsche/ }));
+    const wishes = await screen.findByRole("region", { name: "Geräte-Wünsche" });
     expect(within(wishes).queryByText(/Zuordnung|Zugeordnet/)).toBeNull();
   });
 
-  it("US-QS-32 · F-0160 · P-10 a refusal is gone for good when its layer closes: opening the same layer again does not bring it back", async () => {
+  it("US-QS-32 · F-0160 · P-10 a refusal is gone for good when its page is left: opening the same page again does not bring it back", async () => {
     const fetchFn = fakeServer([SEED], undefined, {
       zones: [zone({ lamps: [lampOf()] }), zone({ zoneId: "z3", name: "Zone 3", lamps: [] })],
       unassigned: [],
@@ -819,18 +816,17 @@ describe("US-QS-22 the equipment fits one screen", () => {
         ? response(404, { error: { code: "equipment.not_found", text: "raw" } })
         : (base?.(url, init) ?? response(404, {})),
     );
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
-    const lamps = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
+    const lamps = await screen.findByRole("region", { name: "Lampen und Zonen" });
     await userEvent.selectOptions(await within(lamps).findByLabelText("Lichtzone"), "z3");
     expect(await within(lamps).findByRole("alert")).toBeTruthy();
-    fireEvent.keyDown(lamps, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(await screen.findByRole("button", { name: /^Lampen/ }));
-    const again = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+    await back();
+    await userEvent.click(await screen.findByRole("link", { name: /^Lampen/ }));
+    const again = await screen.findByRole("region", { name: "Lampen und Zonen" });
     expect(within(again).queryByRole("alert")).toBeNull();
   });
 
-  it("US-QS-32 · F-0160 · P-10 the same refusal object twice (the network is down) shows again in the next layer: a new refusal is told by its count, not by its object", async () => {
+  it("US-QS-32 · F-0160 · P-10 the same refusal object twice (the network is down) shows again on the next page: a new refusal is told by its count, not by its object", async () => {
     const sensors = {
       sensors: [{ id: "s1", name: "Bodenfeuchte-Sensor", status: "active", target: null }],
       specimens: [{ id: "p1", name: "Aloe" }],
@@ -850,15 +846,14 @@ describe("US-QS-22 the equipment fits one screen", () => {
         ? response(200, sensors)
         : (base?.(url, init) ?? response(404, {}));
     });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
-    const lamps = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
+    const lamps = await screen.findByRole("region", { name: "Lampen und Zonen" });
     await userEvent.selectOptions(await within(lamps).findByLabelText("Lichtzone"), "z3");
     expect(await within(lamps).findByRole("alert")).toBeTruthy();
-    fireEvent.keyDown(lamps, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await back();
     expect(screen.queryByRole("alert")).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: /^Sensoren/ }));
-    const layer = await screen.findByRole("dialog", { name: "Sensoren" });
+    await userEvent.click(await screen.findByRole("link", { name: /^Sensoren/ }));
+    const layer = await screen.findByRole("region", { name: "Sensoren" });
     await userEvent.click(
       await within(layer).findByRole("button", {
         name: "Zugeordnet zu Nicht zugeordnet Bodenfeuchte-Sensor",
@@ -883,7 +878,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
         });
       return base?.(url, init) ?? response(404, {});
     });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const user = userEvent.setup();
     await user.selectOptions(await screen.findByLabelText("Zustand"), "defective");
     // jsdom has no CSS: the layer's body has pointer-events none; a plain click is the same here.
@@ -995,7 +990,7 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
 
   it("US-QS-32 a lamp's watts group the thousands the German way: 1.500 W, with no break before the unit", async () => {
     fakeServer([], undefined, NO_ZONES, { limit: null, lamps: [lightOf({ powerW: 1500 })] });
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const card = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
     expect(card.textContent).toContain("1.500\u00a0W");
     expect(card.textContent).not.toContain("1500");
@@ -1022,9 +1017,9 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
       },
     );
 
-  it("US-QS-32 · issue 1939 the lamp sheet reads '15 W' under 'Zone 1 · Stecklingslicht' with no break in the power, and a lamp without a zone under 'Ohne Lichtzone'", async () => {
+  it("US-QS-32 · issue 1939 the lamp page reads '15 W' under 'Zone 1 · Stecklingslicht' with no break in the power, and a lamp without a zone under 'Ohne Lichtzone'", async () => {
     SHEET();
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const card = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
     expect(card.textContent).toContain(`15${NBSP}W`);
     expect(plain(card.querySelector("summary")?.textContent)).toBe("Lampe Regal15 W");
@@ -1040,7 +1035,7 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
   it("US-QS-15 SG-TYPE-05 at 360 px the count of a zone is two whole parts in its heading, the power of a lamp one text with a no-break space (issue 2675)", async () => {
     setViewportWidth(360);
     SHEET();
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const regal = (await screen.findByText("Lampe Regal")).closest("details") as HTMLElement;
     const heading = screen.getByRole("heading", { level: 2, name: /^Zone 1 · Stecklingslicht/ });
     expectWholeParts(heading, ["1 Lampe ·", "0 Pflanzen"]);
@@ -1051,16 +1046,15 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
     expect(keller.querySelector("summary")?.textContent).toContain(`20${NBSP}W`);
   });
 
-  it("US-QS-32 · SG-SHEET-07 · Q-106 the lamp sheet opens with its title focused and no lamp row framed, on a touch screen", async () => {
+  it("US-QS-32 · Q-106 the lamp page frames no lamp row when it opens, on a touch screen", async () => {
     setCoarsePointer(true);
     setViewportWidth(390);
     try {
       SHEET();
-      view(<EquipmentPage api="http://api" token={token} />, "/?sheet=lamps");
-      const dialog = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
+      view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
+      await screen.findByRole("region", { name: "Lampen und Zonen" });
       await screen.findByText("Lampe Regal");
-      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
-      expect(document.activeElement?.textContent).toBe("Lampen und Zonen");
+      // A page takes no focus into its content; the app moves it to the title when the address changes (US-QS-32).
       expect(document.activeElement?.closest("summary")).toBeNull();
     } finally {
       setCoarsePointer(false);
@@ -1073,7 +1067,7 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
 const reads = (row: HTMLElement) => plain(row.textContent).replace(/\s+/g, " ").trim();
 
 describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, SG-SHAPE-03)", () => {
-  it("US-QS-32 the six parts are rows of one grouped list in their order, each with its name and info; 'Geräte' opens its page, the others their layer", async () => {
+  it("US-QS-32 · SG-NAV-04 the six parts are rows of one grouped list in their order, each with its name and info; every row opens its page", async () => {
     fakeServer([item(), item({ id: "e2", name: "Timer A", type: "Timer" })]);
     view(<EquipmentPage api="http://api" token={token} />);
     const first = await screen.findByRole("link", { name: /^Geräte 2/ });
@@ -1090,14 +1084,18 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
       "Geräte-Wünsche 0 offen",
     ];
     expect(rows.map(reads)).toEqual(names);
-    expect(first.getAttribute("href")).toBe("/collection/devices");
-    expect(first.getAttribute("aria-haspopup")).toBeNull();
-    expect(rows.slice(1).every((row) => row.getAttribute("aria-haspopup") === "dialog")).toBe(true);
-    // The layer is modal: the list behind it is hidden from assistive technology, so the row is read before the tap.
-    const costs = rows[1] as HTMLElement;
-    await userEvent.click(costs);
-    expect(await screen.findByRole("dialog", { name: "Kosten" })).toBeTruthy();
-    expect(costs.getAttribute("aria-expanded")).toBe("true");
+    expect(rows.map((row) => row.getAttribute("href"))).toEqual([
+      "/collection/devices",
+      "/collection/costs",
+      "/collection/needs",
+      "/collection/lamps",
+      "/collection/sensors",
+      "/collection/equipment-wishes",
+    ]);
+    expect(rows.every((row) => row.getAttribute("aria-haspopup") === null)).toBe(true);
+    await userEvent.click(rows[1] as HTMLElement);
+    expect(await screen.findByRole("region", { name: "Kosten" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-QS-32 each overview value is in its row once, in one element that the row's width places: beside the name from 18 rem, under it below", async () => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { WISH_STATUS_BOUGHT, localToday } from "@pflanzendex/core";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { LayerOpener, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
@@ -120,23 +120,18 @@ function NoWishes(props: { group: Group }) {
 /**
  * The equipment wishes (US-EQU-08): wishes of type equipment next to the plant wishes, counted apart from them, so the
  * buffer and the zone hints of the plants stay as they are. "Gekauft" opens the equipment form with name, product id,
- * type and price filled in; a missing price stays unknown (P-08). A segment shows one group, in pages; the section is as
- * high as its content, so the layer around it scrolls and the cards below the first stay reachable (US-QS-32, issue 1940). The
- * form is a layer of its own (issue 1154).
+ * type and price filled in; a missing price stays unknown (P-08). A segment shows one group, in pages; the view is as
+ * high as its content, so the page scrolls and the cards below the first stay reachable (US-QS-32, issue 1940). The form is
+ * a layer of its own (issue 1154); the page offers it with the "+" of its bar, an empty group of open wishes in its place
+ * (SG-LIST-02). The page title names the view, so it has no heading of its own (SG-BASE-01).
  */
 export function WishesView(props: { wishes: EquipmentWishList; actions: WishActions }) {
   const { wishes, actions } = props;
   const [group, setGroup] = useState<Group>("open");
   const items = wishes[group];
-  // The empty group of the open wishes offers the form itself, so no second button follows it.
-  const offered = group === "open" && items.length === 0;
   return (
-    <section aria-labelledby="equipment-wishes-title" className="min-w-0">
+    <div className="min-w-0">
       <Stack>
-        {/* The layer title names the part, so the heading is only for screen readers (US-QS-18, A-05). */}
-        <h2 id="equipment-wishes-title" className="sr-only">
-          {t("wishes.title")}
-        </h2>
         <SegmentedControl
           label={t("wishes.groups")}
           options={GROUPS.map((g) => ({
@@ -161,12 +156,7 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
             )}
           />
         )}
-        {offered ? null : (
-          <LayerOpener id={NEW_WISH_LAYER} className="self-start">
-            {t("wishes.create")}
-          </LayerOpener>
-        )}
       </Stack>
-    </section>
+    </div>
   );
 }

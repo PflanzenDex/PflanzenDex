@@ -7,8 +7,13 @@ import { ownsHeader, useAreaView } from "./area-view";
 afterEach(cleanup);
 
 function Probe() {
-  const { view, onPlant, onWish, onDevice } = useAreaView();
-  return <output>{`${view}|${onPlant}|${onWish}|${onDevice}`}</output>;
+  const { view, onPlant, onWish, onDevice, onReference } = useAreaView();
+  return (
+    <>
+      <output>{`${view}|${onPlant}|${onWish}|${onDevice}`}</output>
+      <span data-testid="reference">{String(onReference)}</span>
+    </>
+  );
 }
 
 const at = (path: string) =>
@@ -24,6 +29,22 @@ describe("US-QS-32 · US-EQU-01 the mode of the Sammlung follows the page that i
     window.localStorage.clear();
     at("/collection/device/d1");
     expect(read()).toBe("equipment|false|false|true");
+  });
+
+  it.each(["costs", "needs", "lamps", "sensors", "equipment-wishes"])(
+    "US-QS-32 · US-EQU-09 the page /collection/%s is a page of the devices, whatever mode the device remembers",
+    (page) => {
+      window.localStorage.clear();
+      at(`/collection/${page}`);
+      expect(read()).toBe("equipment|false|false|true");
+    },
+  );
+
+  it("US-QS-32 · US-LIC-06 the page of the light requirement is one of the plants and no page of the devices", () => {
+    window.localStorage.clear();
+    at("/collection/light-reference");
+    expect(read()).toBe("plants|false|false|false");
+    expect(screen.getByTestId("reference").textContent).toBe("true");
   });
 
   it("US-QS-32 the page of a plant is one of the plants and the page of a wish one of the wishes", () => {
@@ -42,12 +63,17 @@ describe("US-QS-32 · US-EQU-01 who owns the header of the area", () => {
     onWish: false,
     onDevice: false,
     onArchive: false,
+    onReference: false,
     fullView: false,
     managing: false,
   } as const;
 
   it("US-BES-07 the archive page brings its own header (issue 1855)", () => {
     expect(ownsHeader({ ...base, view: "plants", onArchive: true })).toBe(true);
+  });
+
+  it("US-QS-32 · US-LIC-06 the page of the light requirement brings its own header", () => {
+    expect(ownsHeader({ ...base, view: "plants", onReference: true })).toBe(true);
   });
 
   it("US-QS-32 the page of a device brings its own header, the list of the devices keeps the one of the area", () => {

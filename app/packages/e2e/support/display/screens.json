@@ -889,25 +889,13 @@
     "title": "Lichtzone ändern"
   },
   {
-    "id": "collection-view-plants-manage-locations-sheet-hints",
+    "id": "collection-light-reference",
     "account": "test2",
-    "path": "/collection?view=plants&manage=locations&sheet=hints",
-    "kind": "sheet",
+    "path": "/collection/light-reference",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants&manage=locations",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Hinweise"
-  },
-  {
-    "id": "collection-view-plants-manage-locations-sheet-reference",
-    "account": "test2",
-    "path": "/collection?view=plants&manage=locations&sheet=reference",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=plants&manage=locations",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Lichtbedarf und Einstufung"
   },
   {
@@ -1134,28 +1122,6 @@
     "title": "Standort ändern"
   },
   {
-    "id": "collection-view-plants-manage-locations-list-locations-sheet-hints",
-    "account": "test2",
-    "path": "/collection?view=plants&manage=locations&list=locations&sheet=hints",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=plants&manage=locations&list=locations",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Hinweise"
-  },
-  {
-    "id": "collection-view-plants-manage-locations-list-locations-sheet-reference",
-    "account": "test2",
-    "path": "/collection?view=plants&manage=locations&list=locations&sheet=reference",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=plants&manage=locations&list=locations",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Lichtbedarf und Einstufung"
-  },
-  {
     "id": "today-hints",
     "account": "test3",
     "path": "/today/hints",
@@ -1310,14 +1276,13 @@
     "title": "Geräte"
   },
   {
-    "id": "collection-view-equipment-sheet-costs",
+    "id": "collection-costs",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=costs",
-    "kind": "sheet",
+    "path": "/collection/costs",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Kosten"
   },
   {
@@ -1331,47 +1296,43 @@
     "title": "Geräte"
   },
   {
-    "id": "collection-view-equipment-sheet-needs",
+    "id": "collection-needs",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=needs",
-    "kind": "sheet",
+    "path": "/collection/needs",
+    "kind": "list",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Bedarf"
   },
   {
-    "id": "collection-view-equipment-sheet-lamps",
+    "id": "collection-lamps",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=lamps",
-    "kind": "sheet",
+    "path": "/collection/lamps",
+    "kind": "list",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Lampen und Zonen"
   },
   {
-    "id": "collection-view-equipment-sheet-sensors",
+    "id": "collection-sensors",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=sensors",
-    "kind": "sheet",
+    "path": "/collection/sensors",
+    "kind": "list",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Sensoren"
   },
   {
-    "id": "collection-view-equipment-sheet-wishes",
+    "id": "collection-equipment-wishes",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=wishes",
-    "kind": "sheet",
+    "path": "/collection/equipment-wishes",
+    "kind": "list",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=equipment",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Geräte-Wünsche"
   },
   {
@@ -1792,17 +1753,6 @@
     "parent": "/account/achievements",
     "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Urlaub eintragen"
-  },
-  {
-    "id": "today-tasks",
-    "account": "test2",
-    "path": "/today?sheet=tasks",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "today",
-    "parent": "/today",
-    "layerFile": "today/today-page/today-page.tsx",
-    "title": "Weitere Aufgaben"
   },
   {
     "id": "account-functions-fn-today",

@@ -1,6 +1,5 @@
 import type {
   Derivation,
-  Hint,
   LightLocation,
   LightOverview,
   LightOverviewRow,
@@ -17,15 +16,7 @@ import {
   type Write as KernelWrite,
 } from "../../../shared/data";
 
-export type {
-  Derivation,
-  Hint,
-  LightLocation,
-  LightOverview,
-  LightOverviewRow,
-  LightZone,
-  ZoneUser,
-};
+export type { Derivation, LightLocation, LightOverview, LightOverviewRow, LightZone, ZoneUser };
 
 type FetchFn = typeof fetch;
 
@@ -37,17 +28,6 @@ export type Write = KernelWrite<ZoneUser>;
 export interface LightData {
   zones: readonly LightZone[];
   locations: readonly LightLocation[];
-  hints: readonly Hint[];
-}
-
-/** The hints of the account for the light page; only that page reads them, so they have no shared copy. */
-export async function loadHints(
-  api: string,
-  token: string,
-  fetchFn: FetchFn = fetch,
-): Promise<Response<readonly Hint[]>> {
-  const r = await call<{ hints: Hint[] }, ZoneUser>(fetchFn, `${api}/hints`, token);
-  return r.ok ? { ok: true, value: r.value.hints } : r;
 }
 
 /**

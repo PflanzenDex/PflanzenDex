@@ -1,5 +1,5 @@
 {
-  "maxEntries": 31,
+  "maxEntries": 23,
   "entries": [
     {
       "kind": "layer",
@@ -105,48 +105,6 @@
     },
     {
       "kind": "layer",
-      "id": "costs",
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-      "step": "wishes and devices"
-    },
-    {
-      "kind": "layer",
-      "id": "lamps",
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-      "step": "wishes and devices"
-    },
-    {
-      "kind": "layer",
-      "id": "needs",
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-      "step": "wishes and devices"
-    },
-    {
-      "kind": "layer",
-      "id": "sensors",
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-      "step": "wishes and devices"
-    },
-    {
-      "kind": "layer",
-      "id": "wishes",
-      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
-      "step": "wishes and devices"
-    },
-    {
-      "kind": "layer",
-      "id": "hints",
-      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "reference",
-      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
       "id": "devices",
       "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
       "step": "account"
@@ -174,12 +132,6 @@
       "id": "uncounted",
       "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
       "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "tasks",
-      "file": "packages/web/src/today/today-page/today-page.tsx",
-      "step": "today lists"
     },
     {
       "kind": "nested-layer",

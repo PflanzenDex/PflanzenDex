@@ -116,10 +116,10 @@ describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", 
     });
   });
 
-  it("US-EQU-06 the Sensoren sheet with a sensor in it shows its heading once (SG-BASE-01, issue 2168)", async () => {
+  it("US-EQU-06 the page Sensoren with a sensor on it shows its heading once (SG-BASE-01, issue 2168)", async () => {
     fakeServer();
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=sensors");
-    const layer = await screen.findByRole("dialog", { name: "Sensoren" });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
+    const layer = await screen.findByRole("region", { name: "Sensoren" });
     // The list is loaded once its assignment row is there; only then can its headings be counted.
     await within(layer).findByRole("button", {
       name: "Zugeordnet zu Nicht zugeordnet Feuchtesensor",
@@ -129,7 +129,7 @@ describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", 
 
   it("US-EQU-06 · US-QS-32 choosing a specimen for a sensor in its pick list sends the assignment", async () => {
     const fetchFn = fakeServer();
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=sensors");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: "Zugeordnet zu Nicht zugeordnet Feuchtesensor" }),
@@ -145,7 +145,7 @@ describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", 
     const announce = vi.fn();
     render(
       <Context.Provider value={{ announce, buffer: vi.fn(), note: null }}>
-        <MemoryRouter initialEntries={["/?sheet=sensors"]}>
+        <MemoryRouter initialEntries={["/collection/sensors"]}>
           <EquipmentPage api="http://api" token={token} />
         </MemoryRouter>
       </Context.Provider>,

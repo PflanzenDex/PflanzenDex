@@ -475,6 +475,14 @@ describe("US-QS-18 Heute fits one screen", () => {
     },
   );
 
+  it("US-QS-18 the former address /today?sheet=tasks leads to Heute, which lists the further tasks itself", async () => {
+    fakeServer({ items: [todayItem, ...FURTHER_TASKS] });
+    show("/today?sheet=tasks");
+    expect(await screen.findByRole("grid", { name: "Weitere Aufgaben" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(address()).toBe("/today");
+  });
+
   it("US-QS-18 an unknown anchor changes nothing", async () => {
     fakeServer();
     show("/today#gibt-es-nicht");

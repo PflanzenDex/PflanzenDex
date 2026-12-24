@@ -29,8 +29,8 @@ const WISHES = {
   bought: [],
   discarded: [],
 };
-/** The text of a tile that opens a layer. */
-const tileText = (name: RegExp) => plain(screen.getAllByRole("button", { name })[0]?.textContent);
+/** The text of a row that opens a page. */
+const tileText = (name: RegExp) => plain(screen.getAllByRole("link", { name })[0]?.textContent);
 
 describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", () => {
   it("US-QS-32 the page is its empty state: what the part holds, one action, and no tiles", async () => {
@@ -38,24 +38,24 @@ describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", 
     showEquipment("/");
     expect(await screen.findByText("Noch kein Gerät erfasst")).toBeTruthy();
     expect(screen.getByText("Lampen, Töpfe, Substrat und mehr.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Kosten/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Bedarf/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Kosten/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Bedarf/ })).toBeNull();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Gerät erfassen" }));
     const form = await screen.findByRole("dialog", { name: "Neues Gerät" });
     expect((within(form).getByLabelText("Art") as HTMLSelectElement).value).toBe("");
   });
 
-  it("US-QS-32 · P-08 the need reads 'unbekannt' in its tile and its layer, not 'nichts fehlt', and the layer offers the first device", async () => {
+  it("US-QS-32 · P-08 the need reads 'unbekannt' in its row and on its page, not 'nichts fehlt', and the page offers the first device", async () => {
     changeServer([], { wishes: WISHES });
     const user = userEvent.setup();
     showEquipment("/");
-    await screen.findByRole("button", { name: /^Bedarf/ });
+    await screen.findByRole("link", { name: /^Bedarf/ });
     expect(tileText(/^Bedarf/)).toContain("unbekannt");
     expect(tileText(/^Bedarf/)).not.toContain("nichts fehlt");
     expect(tileText(/^Geräte-Wünsche/)).toContain("1 offen");
-    await user.click(screen.getAllByRole("button", { name: /^Bedarf/ })[0] as HTMLElement);
-    const layer = await screen.findByRole("dialog", { name: "Bedarf" });
+    await user.click(screen.getAllByRole("link", { name: /^Bedarf/ })[0] as HTMLElement);
+    const layer = await screen.findByRole("region", { name: "Bedarf" });
     expect(
       within(layer).getByText("Der Bedarf ist unbekannt, solange keine Geräte erfasst sind."),
     ).toBeTruthy();
@@ -67,22 +67,24 @@ describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", 
   it("US-QS-32 from the first device on the need reads 'nichts fehlt' when nothing is missing and the tiles show", async () => {
     changeServer(OWNED);
     showEquipment("/");
-    await screen.findByRole("button", { name: /^Bedarf/ });
+    await screen.findByRole("link", { name: /^Bedarf/ });
     expect(tileText(/^Bedarf/)).toContain("nichts fehlt");
     // "Geräte" is a list of its own page, so its row is a link (SG-NAV-04, issue 3104).
-    expect(plain(screen.getByRole("link", { name: /^Geräte/ }).textContent)).toContain("1 Gerät");
+    expect(plain(screen.getByRole("link", { name: /^Geräte \d/ }).textContent)).toContain(
+      "1 Gerät",
+    );
   });
 });
 
 describe("US-QS-32 · P-08 · issue 1911 devices alone do not make the need known", () => {
-  it("US-QS-32 without a lamp the tile reads 'unbekannt' and the layer offers the form of a lamp", async () => {
+  it("US-QS-32 without a lamp the row reads 'unbekannt' and the page offers the form of a lamp", async () => {
     changeServer(OWNED, { missingBasis: "lamp" });
     const user = userEvent.setup();
     showEquipment("/");
-    await screen.findByRole("button", { name: /^Bedarf/ });
+    await screen.findByRole("link", { name: /^Bedarf/ });
     expect(tileText(/^Bedarf/)).toContain("unbekannt");
-    await user.click(screen.getByRole("button", { name: "Bedarf unbekannt" }));
-    const layer = await screen.findByRole("dialog", { name: "Bedarf" });
+    await user.click(screen.getByRole("link", { name: "Bedarf unbekannt" }));
+    const layer = await screen.findByRole("region", { name: "Bedarf" });
     expect(within(layer).queryByText(/fehlt nichts/)).toBeNull();
     await user.click(within(layer).getByRole("button", { name: "Lampe erfassen" }));
     const form = await screen.findByRole("dialog", { name: "Neues Gerät" });
@@ -95,8 +97,8 @@ describe("US-QS-32 · issue 2302 each tile holds its value once, in one element"
     changeServer(OWNED, { wishes: WISHES });
     showEquipment("/");
     expect(await screen.findByRole("link", { name: "Geräte 1\u00a0Gerät" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Bedarf nichts fehlt" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Geräte-Wünsche 1 offen" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Bedarf nichts fehlt" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Geräte-Wünsche 1 offen" })).toBeTruthy();
   });
 
   it("US-QS-32 the value is one element: there is no copy of it that a width hides", async () => {
@@ -113,9 +115,9 @@ describe("US-QS-32 · issues 1942, 1939 an empty part offers its one next step w
   it("US-QS-32 the empty sensors say so in one line, and 'Sensor erfassen' opens 'Neues Gerät' with the kind Sensor", async () => {
     changeServer(OWNED);
     const user = userEvent.setup();
-    showEquipment("/?sheet=sensors");
-    const layer = await screen.findByRole("dialog", { name: "Sensoren" });
-    expect(within(layer).getByText("Noch kein Sensor erfasst.")).toBeTruthy();
+    showEquipment("/collection/sensors");
+    const layer = await screen.findByRole("region", { name: "Sensoren" });
+    expect(await within(layer).findByText("Noch kein Sensor erfasst.")).toBeTruthy();
     await user.click(within(layer).getByRole("button", { name: "Sensor erfassen" }));
     const form = await screen.findByRole("dialog", { name: "Neues Gerät" });
     expect((within(form).getByLabelText("Art") as HTMLSelectElement).value).toBe("Sensor");
@@ -125,9 +127,9 @@ describe("US-QS-32 · issues 1942, 1939 an empty part offers its one next step w
   it("US-QS-32 an empty zone opens 'Neues Gerät' with the kind Lampe and that zone set", async () => {
     changeServer(OWNED);
     const user = userEvent.setup();
-    showEquipment("/?sheet=lamps");
-    const layer = await screen.findByRole("dialog", { name: "Lampen und Zonen" });
-    expect(within(layer).getByText("Noch keine Lampe in dieser Zone.")).toBeTruthy();
+    showEquipment("/collection/lamps");
+    const layer = await screen.findByRole("region", { name: "Lampen und Zonen" });
+    expect(await within(layer).findByText("Noch keine Lampe in dieser Zone.")).toBeTruthy();
     await user.click(within(layer).getByRole("button", { name: "Lampe erfassen" }));
     const form = await screen.findByRole("dialog", { name: "Neues Gerät" });
     expect((within(form).getByLabelText("Art") as HTMLSelectElement).value).toBe("Lamp");
@@ -139,15 +141,14 @@ describe("US-QS-32 · issues 1942, 1939 an empty part offers its one next step w
   it("US-QS-32 a form that a preset opened and the keeper closed does not leak its kind into the next blank form", async () => {
     changeServer(OWNED);
     const user = userEvent.setup();
-    showEquipment("/?sheet=sensors");
-    const layer = await screen.findByRole("dialog", { name: "Sensoren" });
-    await user.click(within(layer).getByRole("button", { name: "Sensor erfassen" }));
+    showEquipment("/collection/sensors");
+    const layer = await screen.findByRole("region", { name: "Sensoren" });
+    await user.click(await within(layer).findByRole("button", { name: "Sensor erfassen" }));
     await screen.findByRole("dialog", { name: "Neues Gerät" });
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Neues Gerät" })).toBeNull());
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Sensoren" })).toBeNull());
-    await user.click(screen.getByRole("button", { name: "Gerät erfassen" }));
+    await user.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+    await user.click(await screen.findByRole("button", { name: "Gerät erfassen" }));
     const form = await screen.findByRole("dialog", { name: "Neues Gerät" });
     expect((within(form).getByLabelText("Art") as HTMLSelectElement).value).toBe("");
   });
@@ -155,9 +156,9 @@ describe("US-QS-32 · issues 1942, 1939 an empty part offers its one next step w
   it("US-QS-32 the costs of an account without a device say what is missing and offer 'Gerät erfassen'", async () => {
     changeServer([]);
     const user = userEvent.setup();
-    showEquipment("/?sheet=costs");
-    const layer = await screen.findByRole("dialog", { name: "Kosten" });
-    await user.click(within(layer).getByRole("button", { name: "Gerät erfassen" }));
+    showEquipment("/collection/costs");
+    const layer = await screen.findByRole("region", { name: "Kosten" });
+    await user.click(await within(layer).findByRole("button", { name: "Gerät erfassen" }));
     expect(await screen.findByRole("dialog", { name: "Neues Gerät" })).toBeTruthy();
   });
 });

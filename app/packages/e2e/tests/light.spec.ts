@@ -56,7 +56,7 @@ test.describe("US-LIC-05 locations and light zones", () => {
     await expect(listRow(page, "Balkon")).toBeVisible();
   });
 
-  test("US-LIC-05 location without light zone appears in the hints with the next action", async ({
+  test("US-LIC-05 · US-BES-08 a location without light zone says so in its row, with no hint button", async ({
     page,
     account,
   }) => {
@@ -65,12 +65,11 @@ test.describe("US-LIC-05 locations and light zones", () => {
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await form.getByLabel("Name").fill("Regal");
     await page.locator("button[data-form-bar]", { hasText: "Standort anlegen" }).click();
-    // The result is only announced, no toast lies over "Hinweise (1)" (SG-FEED-01, issue 1836).
+    // The result is only announced, no toast lies over the list (SG-FEED-01, issue 1836).
     await expectAnnounced(page, "Standort angelegt");
-    await page.getByRole("button", { name: "Hinweise (1)" }).click();
-    await expect(page.getByRole("heading", { level: 2, name: "Hinweise" })).toBeVisible();
-    // The hint is a row that names the location and opens it, where the zone is set (US-LIC-05, issue 1954).
-    await expect(page.getByRole("button", { name: /^Regal: Lichtzone fehlt/ })).toBeVisible();
+    // The row says what is missing and opens the location, where the zone is set (US-LIC-05, owner answer Q-110).
+    await expect(listRow(page, "Regal")).toContainText("Lichtzone fehlt");
+    await expect(page.getByRole("button", { name: /^Hinweise/ })).toHaveCount(0);
   });
 });
 
@@ -96,10 +95,10 @@ test.describe("US-LIC-01 determine the zone of a species", () => {
     await page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" }).click();
     await expect(listRow(page, "Zone 2")).toBeVisible();
 
-    // The confirmation is only announced (SG-FEED-01, US-QS-32); no toast covers the reference button.
+    // The confirmation is only announced (SG-FEED-01, US-QS-32); no toast covers the row of the reference.
     await expectAnnounced(page, "Standard-Lichtzonen übernommen.");
-    await page.getByRole("button", { name: "Lichtbedarf und Einstufung" }).click();
-    // The layer opens on the overview "Übersicht"; the zone of a species is its segment "Lichtbedarf" (US-LIC-01, Q-125).
+    await page.getByRole("link", { name: "Lichtbedarf und Einstufung" }).click();
+    // The page opens on the overview "Übersicht"; the zone of a species is its segment "Lichtbedarf" (US-LIC-01, Q-125).
     await page
       .getByRole("group", { name: "Teil der Lichtangaben" })
       .getByRole("button", { name: "Lichtbedarf", exact: true })

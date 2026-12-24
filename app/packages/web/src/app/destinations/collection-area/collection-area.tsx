@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { UnsavedInputDialog, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -37,7 +37,8 @@ function useHostState(view: SammlungView) {
  */
 export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { page, ...area } = props;
-  const { view, choose, onPlant, onWish, onDevice, onArchive } = useAreaView();
+  const areaView = useAreaView();
+  const { view, choose, onPlant, onReference } = areaView;
   const { sort } = useSpeciesSort();
   const { group } = usePlantGroup();
   const manage = useManage();
@@ -46,7 +47,9 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const { form, measureOpen } = plantForm;
   const managing = !onPlant && view === "plants" && manage.open;
   const { fullView, bar, host } = useHostState(view);
-  const own = ownsHeader({ view, onPlant, onWish, onDevice, onArchive, fullView, managing });
+  const own = ownsHeader({ ...areaView, fullView, managing });
+  // The page of the light requirement is a page of the locations: until it is there, their skeleton stands for it.
+  const shape = { view, sort, group, managing: managing || onReference };
   return (
     <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -57,19 +60,13 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
           bare={own}
           body={
             <FormFrame form={form}>
-              <Suspense
-                fallback={
-                  <>
-                    <WaitingBar report={host.onActions} />
-                    <CollectionModeSkeleton shape={{ view, sort, group, managing }} />
-                  </>
-                }
-              >
+              <Suspense fallback={<Waiting report={host.onActions} shape={shape} />}>
                 <ModeBody
                   {...area}
                   view={view}
                   group={group}
                   managing={managing}
+                  onReference={onReference}
                   onCloseManage={() => manage.setOpen(false)}
                   onOpenManage={() => manage.setOpen(true)}
                   host={host}
@@ -92,6 +89,19 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
       ) : null}
       <UnsavedInputDialog open={form.asking} onKeep={form.keepEditing} onDiscard={form.discard} />
     </LayerHost>
+  );
+}
+
+/** What stands for a mode until its code is there: the waiting bar and the skeleton of its shape. */
+function Waiting(props: {
+  report: ComponentProps<typeof WaitingBar>["report"];
+  shape: ComponentProps<typeof CollectionModeSkeleton>["shape"];
+}) {
+  return (
+    <>
+      <WaitingBar report={props.report} />
+      <CollectionModeSkeleton shape={props.shape} />
+    </>
   );
 }
 

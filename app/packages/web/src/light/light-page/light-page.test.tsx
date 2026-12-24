@@ -27,8 +27,14 @@ import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 installResizeObserver();
 
 /** The navigator and the address of the page, so a test can press Back (US-QS-32); the guard flag is the committed one. */
-const route: { navigate: NavigateFunction | null; search: string; guarded: boolean } = {
+const route: {
+  navigate: NavigateFunction | null;
+  pathname: string;
+  search: string;
+  guarded: boolean;
+} = {
   navigate: null,
+  pathname: "",
   search: "",
   guarded: false,
 };
@@ -36,6 +42,7 @@ function Address() {
   const navigate = useNavigate();
   const location = useLocation();
   route.navigate = navigate;
+  route.pathname = location.pathname;
   route.search = location.search;
   useLayoutEffect(() => {
     route.guarded = stateFlag(location.state, LAYER_GUARD);
@@ -114,21 +121,6 @@ const ROUTES: Record<string, Route> = {
   },
   "GET /light-zones": (d) => response(200, { zones: d.zones }),
   "GET /locations": (d) => response(200, { locations: d.locations }),
-  // The hints are the locations without light zone, as the API derives them (US-BES-08).
-  "GET /hints": (d) =>
-    response(200, {
-      hints: d.locations
-        .filter((l) => (l as { lightZoneId: string | null }).lightZoneId === null)
-        .map((l) => ({
-          kind: "location_without_zone",
-          locationId: (l as { id: string }).id,
-          text: `Der Standort „${(l as { name: string }).name}“ hat noch keine Lichtzone.`,
-          nextAction: "Weise dem Standort eine Lichtzone zu.",
-        })),
-    }),
-  "GET /specimens/light-overview": () => response(200, { rows: [] }),
-  "GET /light-zones/derivation": () =>
-    response(200, { kind: "zone", zone, level: 2, reason: "standard" }),
 };
 
 /**
@@ -170,21 +162,7 @@ const pressFirst = (name: string) =>
 const REFERENCE = "Lichtbedarf und Einstufung";
 
 describe("US-LIC-05 page locations and light zones", () => {
-  it("US-LIC-04 the page shows the classification rules with the zone table of the account", async () => {
-    fakeServer({ zones: [zone], locations: [] });
-    render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: REFERENCE }));
-    await userEvent.click(await screen.findByRole("button", { name: "Regeln" }));
-    expect(await screen.findByRole("heading", { name: "Einstufungsregeln" })).toBeTruthy();
-    // US-QS-32: the zones are one grouped list, a labelled region with one row per zone.
-    expect(screen.getByRole("region", { name: "Deine Lichtzonen" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Deine Lichtzonen", level: 3 })).toBeTruthy();
-    // US-QS-15: the parts of the layer are one scroll list, so the last one is there without a page turn.
-    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Warnzeichen" })).toBeTruthy();
-  });
-
-  it("US-QS-19 the page heading comes first; the reference is a layer, not a column below the lists", async () => {
+  it("US-QS-19 · US-QS-32 the page heading comes first; the reference is a page of its own, not a column below the lists", async () => {
     fakeServer({ zones: [zone], locations: [location] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
@@ -193,6 +171,8 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "Einstufungsregeln" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Lichtbedarf" })).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: REFERENCE }));
+    expect(route.pathname).toBe("/collection/light-reference");
   });
 
   it("shows a status while loading and then zone and location from the API", async () => {
@@ -229,25 +209,15 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect(alert.textContent).not.toContain("raw server text");
   });
 
-  it("US-LIC-03 a failing overview request keeps zones and locations usable and offers a retry", async () => {
-    const { fetchFn } = fakeServer({ zones: [zone], locations: [location] });
-    const normal = fetchFn.getMockImplementation() as typeof fetch;
-    fetchFn.mockImplementation(async (url, init) =>
-      new URL(String(url)).pathname === "/specimens/light-overview"
-        ? response(500, { error: { code: "server.error", text: "raw server text" } })
-        : normal(url, init),
-    );
+  it("US-LIC-03 · US-QS-32 the lists ask for no overview, so a failing overview never touches zones and locations", async () => {
+    const { calls } = fakeServer({ zones: [zone], locations: [location] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: REFERENCE }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Es ist ein Fehler aufgetreten",
-    );
-    // The lists stay on the page; the open layer is a dialog from 1024 px, so they are behind it and out of the tree (SG-SHEET-02).
-    expect(screen.getByRole("button", { name: /^Zone 2\b/, hidden: true })).toBeTruthy();
-    fetchFn.mockImplementation(normal);
-    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
-    expect(await screen.findByText(/Noch keine Art: lege zuerst eine Pflanze an\./)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Zone 2\b/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Balkon\b/ })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+    // The overview belongs to the page "Lichtbedarf und Einstufung"; the hints have no layer any more (Q-110).
+    expect(calls.map((c) => c.url)).not.toContain("/specimens/light-overview");
+    expect(calls.map((c) => c.url)).not.toContain("/hints");
   });
 
   it("creates a zone: sends with Idempotency-Key and reloads afterwards", async () => {
@@ -255,8 +225,11 @@ describe("US-LIC-05 page locations and light zones", () => {
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByText("Noch keine Lichtzonen", { exact: false });
     await pressFirst("Neue Lichtzone");
+    // The first layer of a run loads its sheet, so the field is awaited.
     await userEvent.type(
-      screen.getByLabelText("Name", { selector: "form[aria-label='Lichtzone anlegen'] input" }),
+      await screen.findByLabelText("Name", {
+        selector: "form[aria-label='Lichtzone anlegen'] input",
+      }),
       "Fensterbank",
     );
     await userEvent.type(screen.getByLabelText("Lux-Obergrenze"), "8000");
@@ -546,43 +519,15 @@ describe("US-QS-14 feedback on the light page", () => {
     expect(screen.queryByText("Standard-Lichtzonen übernommen.")).toBeNull();
   });
 
-  it("US-LIC-05 · F-0187 a location without light zone is a row in the hints layer that opens the location", async () => {
+  it("US-LIC-05 · F-0187 · US-QS-32 a location without light zone says so in its row, which opens the location, and no 'Hinweise' button (Q-110)", async () => {
     fakeServer({ zones: [zone], locations: [location] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Hinweise (1)" }));
-    const row = await screen.findByRole("button", { name: /^Balkon: Lichtzone fehlt/ });
+    const row = await screen.findByRole("button", { name: /^Balkon\b/ });
+    expect(metaLine("Lichtzone fehlt · außen")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Hinweise/ })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     await userEvent.click(row);
     expect(route.search).toContain("sheet=location-s1");
-  });
-});
-
-describe("US-LIC-01 determine the zone of a species on the page", () => {
-  it("queries the derivation of the API and shows zone and reason", async () => {
-    const { calls } = fakeServer({ zones: [zone] });
-    render(<LightPage api="http://api" token={async () => "tok"} />);
-    await screen.findByRole("button", { name: /^Zone 2\b/ });
-    await userEvent.click(screen.getByRole("button", { name: REFERENCE }));
-    await userEvent.click(screen.getByRole("button", { name: "Lichtbedarf" }));
-    await userEvent.type(screen.getByLabelText("Lichtbedarf der Art"), "15000");
-    await userEvent.click(screen.getByRole("button", { name: "Zone ermitteln" }));
-    expect(await screen.findByText("Lichtzone: Zone 2")).toBeTruthy();
-    const get = calls.find((a) => a.url === "/light-zones/derivation");
-    expect(get?.method).toBe("GET");
-  });
-
-  it("without sign-in while determining: error text instead of a call to the API", async () => {
-    fakeServer({ zones: [zone] });
-    let signedIn = true;
-    const token = async () => (signedIn ? "tok" : undefined);
-    render(<LightPage api="http://api" token={token} />);
-    await screen.findByRole("button", { name: /^Zone 2\b/ });
-    await userEvent.click(screen.getByRole("button", { name: REFERENCE }));
-    await userEvent.click(screen.getByRole("button", { name: "Lichtbedarf" }));
-    signedIn = false;
-    await userEvent.type(screen.getByLabelText("Lichtbedarf der Art"), "15000");
-    await userEvent.click(screen.getByRole("button", { name: "Zone ermitteln" }));
-    expect((await screen.findAllByText(SIGNED_OUT)).length).toBeGreaterThan(0);
   });
 });
 
@@ -701,38 +646,6 @@ describe("US-QS-19 management on one screen", () => {
       screen.getByLabelText("Name", { selector: "form[aria-label='Balkon ändern'] input" }),
     ).toBeTruthy();
   });
-
-  it("US-QS-15 · US-QS-19 the reference layer shows one part at a time; its lists are scroll content, never pages (issue 1155)", async () => {
-    setViewportWidth(360);
-    const { fetchFn } = fakeServer({ zones: [zone], locations: [] });
-    const normal = fetchFn.getMockImplementation() as typeof fetch;
-    const row = (id: string) => ({
-      speciesId: id,
-      speciesName: `Art ${id}`,
-      lightDemandLux: 15000,
-      position: null,
-      zone,
-    });
-    fetchFn.mockImplementation(async (url, init) =>
-      new URL(String(url)).pathname === "/specimens/light-overview"
-        ? response(200, { rows: [row("a"), row("b"), row("c")] })
-        : normal(url, init),
-    );
-    render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: REFERENCE }));
-    expect(
-      (await screen.findByRole("button", { name: "Übersicht" })).getAttribute("aria-pressed"),
-    ).toBe("true");
-    // The species are the scroll content of the layer (US-QS-15): no page of its own, no marker of a paging list.
-    const list = screen.getByRole("grid", { name: "Lichtbedarf der Arten" });
-    expect(list.hasAttribute("data-page-fit")).toBe(false);
-    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
-    for (const name of ["Art a", "Art b", "Art c"])
-      expect(within(list).getByText(name)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Regeln" }));
-    expect(screen.queryByText("Art c")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Einstufungsregeln" })).toBeTruthy();
-  });
 });
 
 const QUESTION = { name: "Eingabe verwerfen?" };
@@ -842,6 +755,18 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByText("Noch keine Lichtzonen", { exact: false });
     await pressFirst("Neue Lichtzone");
+    console.log(
+      "DBG",
+      screen
+        .queryAllByRole("button", { name: "Neue Lichtzone" })
+        .map((b) => b.outerHTML.slice(0, 200))
+        .join("|"),
+      "PATH",
+      route.pathname,
+      route.search,
+      document.body.innerHTML.length,
+      [...document.querySelectorAll("form")].map((f) => f.getAttribute("aria-label")),
+    );
     await userEvent.type(
       screen.getByLabelText("Name", { selector: "form[aria-label='Lichtzone anlegen'] input" }),
       "Fensterbank",

@@ -138,7 +138,7 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
     expect(soil.querySelector("svg.lucide-chevron-right")).not.toBeNull();
   });
 
-  it("US-QS-32 · SG-NAV-05 the link to the device replaces the needs layer: Back from the device lands on the equipment, not on the layer", async () => {
+  it("US-QS-32 · SG-NAV-05 the link to the device is pushed above the page 'Bedarf', so Back from the device returns to it", async () => {
     function Where() {
       return <output data-testid="where">{useLocation().pathname}</output>;
     }
@@ -148,7 +148,7 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
     }
     const user = userEvent.setup();
     plainRender(
-      <MemoryRouter initialEntries={["/collection", "/layer"]} initialIndex={1}>
+      <MemoryRouter initialEntries={["/collection", "/collection/needs"]} initialIndex={1}>
         <NeedsView
           needs={[
             need({
@@ -168,7 +168,7 @@ describe("US-QS-32 F-0153 needs are flat rows titled by the step, opening where 
     await user.click(screen.getByRole("link", { name: /Stecklingslampe 15 W ersetzen/ }));
     expect(screen.getByTestId("where").textContent).toBe("/collection/device/lamp-7");
     await user.click(screen.getByRole("button", { name: "Zurück" }));
-    expect(screen.getByTestId("where").textContent).toBe("/collection");
+    expect(screen.getByTestId("where").textContent).toBe("/collection/needs");
   });
 
   it("US-QS-32 F-0153 a zone without a lamp is one row whose whole target opens the form Neues Gerät with Lampe and the zone filled in", async () => {

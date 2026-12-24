@@ -49,6 +49,7 @@ describe("US-QS-18 · F-0103 the former addresses of the lists lead to their pag
     ["?sheet=news", "", "/today/news"],
     ["?sheet=anniversaries", "", "/today/anniversaries"],
     ["?sheet=locked", "", "/today/locked"],
+    ["?sheet=tasks", "", "/today"],
     ["", "#behandlungen", "/today/treatments"],
     ["", "#giessen", "/today/watering"],
     ["", "#fehlt-noch", "/today/hints"],
@@ -60,6 +61,9 @@ describe("US-QS-18 · F-0103 the former addresses of the lists lead to their pag
     expect(formerTodayAddress("/today", "?sheet=plan", "")).toBe("/today/treatments?sheet=plan");
     expect(formerTodayAddress("/today", "?tasks=watering&sheet=hints", "")).toBe(
       "/today/hints?tasks=watering",
+    );
+    expect(formerTodayAddress("/today", "?tasks=watering&sheet=tasks", "")).toBe(
+      "/today?tasks=watering",
     );
   });
 

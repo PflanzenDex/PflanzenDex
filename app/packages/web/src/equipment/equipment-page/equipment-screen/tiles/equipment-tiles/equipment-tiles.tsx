@@ -1,9 +1,11 @@
 import { equipmentCosts } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
-import { COLLECTION_DEVICES_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  COLLECTION_DEVICES_PATH,
+  READ_PAGE_PATHS,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import type { EquipmentData } from "../../../../equipment-api";
 import table from "../../../../equipment.de.json";
@@ -26,19 +28,24 @@ const count = (n: number, kind: "device" | "lamp" | "sensor") =>
   ui(`tiles.${kind}.${n === 1 ? "one" : "other"}`, { count: n });
 
 /**
- * One part of the equipment as one row of the flat grouped list (US-QS-22, US-QS-32, FX-35 step 5, issue 2302): its name, its
- * count or value, and a chevron. Choosing it opens its layer. A view, not an object, so it has no thumbnail. The value is the
- * `value` of the row: one element that sits at the trailing edge on the line of the name when the row is wide enough and under
- * the name when it is narrow (200 % text), so no copy of it is hidden and the accessible name holds it once.
+ * One topic of the equipment as one row of the flat grouped list (US-QS-22, US-QS-32, FX-35 step 5, issue 2302): its name, its
+ * count or value, and a chevron. It opens the page of the topic, which is only read (SG-NAV-04). A view, not an object, so it
+ * has no thumbnail. The value is the `value` of the row: one element that sits at the trailing edge on the line of the name
+ * when the row is wide enough and under the name when it is narrow (200 % text), so no copy of it is hidden and the
+ * accessible name holds it once.
  */
-function Part(props: { id: string; name: string; info: string; note?: string | undefined }) {
-  const { openLayer, open } = useLayer(props.id);
+function Part(props: {
+  id: string;
+  to: string;
+  name: string;
+  info: string;
+  note?: string | undefined;
+}) {
   return (
     <GroupedRow
       id={layerOpenerId(props.id)}
-      onClick={(event) => openLayer(event.currentTarget)}
-      haspopup="dialog"
-      expanded={open}
+      to={props.to}
+      linkState={pushedState()}
       title={props.name}
       value={props.info}
       meta={props.note}
@@ -57,8 +64,8 @@ function needsInfo(data: EquipmentData): string {
 
 /**
  * The parts of the equipment as one grouped list with their counts (US-QS-22, US-QS-32): what I own, the costs, what is
- * missing, the lamps with their zones and light, the sensors and the equipment wishes. What I own is a list, so its row opens
- * a page (SG-NAV-04); every other row opens its layer. The costs
+ * missing, the lamps with their zones and light, the sensors and the equipment wishes. Each is a page that is pushed from its
+ * row (SG-NAV-04). The costs
  * read "unbekannt" where no price is known, never 0 (P-08), and a sum says how many records it does not hold (US-EQU-09).
  */
 export function EquipmentTiles({ data }: { data: EquipmentData }) {
@@ -75,19 +82,32 @@ export function EquipmentTiles({ data }: { data: EquipmentData }) {
       />
       <Part
         id={COSTS_LAYER}
+        to={READ_PAGE_PATHS.costs}
         name={ui("tiles.costs")}
         info={sum === null ? ui("tiles.unknown") : `${sum.toFixed(2).replace(".", ",")} €`}
         note={sum !== null && missing > 0 ? ui("tiles.unpriced", { count: missing }) : undefined}
       />
-      <Part id={NEEDS_LAYER} name={ui("tiles.needs")} info={needsInfo(data)} />
-      <Part id={LAMPS_LAYER} name={ui("tiles.lamps")} info={count(lamps, "lamp")} />
+      <Part
+        id={NEEDS_LAYER}
+        to={READ_PAGE_PATHS.needs}
+        name={ui("tiles.needs")}
+        info={needsInfo(data)}
+      />
+      <Part
+        id={LAMPS_LAYER}
+        to={READ_PAGE_PATHS.lamps}
+        name={ui("tiles.lamps")}
+        info={count(lamps, "lamp")}
+      />
       <Part
         id={SENSORS_LAYER}
+        to={READ_PAGE_PATHS.sensors}
         name={ui("tiles.sensors")}
         info={count(data.sensors.sensors.length, "sensor")}
       />
       <Part
         id={WISHES_LAYER}
+        to={READ_PAGE_PATHS.equipmentWishes}
         name={ui("tiles.wishes")}
         info={ui("tiles.open", { count: data.wishes.open.length })}
       />

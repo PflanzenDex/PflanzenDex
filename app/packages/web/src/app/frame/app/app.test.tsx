@@ -668,10 +668,8 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/light");
-    // The overview is a layer of the management (US-QS-19): it opens from its button first.
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Lichtbedarf und Einstufung" }),
-    );
+    // The overview is a page of its own (US-QS-32): the management links to it.
+    await userEvent.click(await screen.findByRole("link", { name: "Lichtbedarf und Einstufung" }));
     const add = await screen.findByRole("link", { name: "Pflanze anlegen" });
     expect(add.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
   });
@@ -938,7 +936,6 @@ const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
   ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
   ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],
-  ["Sammlung: Kosten", "/collection?view=equipment&sheet=costs", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
   ["Einstellungen: Wunschliste", "/account/settings?sheet=wishlist", "Einstellungen"],
@@ -995,6 +992,17 @@ describe("US-QS-32 from 1024 px a page opens beside the content and a layer open
     },
     20000,
   );
+
+  it("US-QS-32 · SG-NAV-04 the former address of the layer 'Kosten' leads to its page, with no dialog and no pane beside it", async () => {
+    fakeServer(200, 1);
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/collection?view=equipment&sheet=costs");
+    await screen.findByRole("heading", { level: 1, name: "Kosten" }, { timeout: 15000 });
+    expect(document.querySelector("[role='dialog']")).toBeNull();
+    const frame = document.querySelector("[data-layer-host]") as HTMLElement;
+    expect(frame.querySelector(PANE)).toBeNull();
+    expectOwnContent(frame.firstElementChild as HTMLElement, "Kosten");
+  }, 20000);
 
   it.each(LAYER_ADDRESSES)(
     "US-QS-32 %s: the layer is a centred dialog over its destination's frame, the content stays the first column and the pane column holds no layer",

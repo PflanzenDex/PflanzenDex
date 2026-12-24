@@ -10,11 +10,13 @@ import {
   ARCHIVE_PATH,
   COLLECTION_DEVICES_PATH,
   PATHS,
+  READ_PAGE_PATHS,
   legacyArchiveAddress,
   legacyComparisonAddress,
   legacyDeviceAddress,
   legacyMilestonesAddress,
   legacyPlantAddress,
+  legacyReadAddress,
   legacySpeciesSheet,
   legacyWishAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -55,11 +57,11 @@ type Wiring = { api: string; token: Token; h: HandOver };
  * The route of "Sammlung", of its species page (`page`) and of the page of a plant (its address decides, `usePlantPageId`): from 1024 px the species page is
  * in the pane of the area, beside the list it was chosen in (split view, DS-59), and all routes render the same element, so the
  * list keeps its state (scroll, loaded rows, search) while the pane changes. Below 1024 px the species page is a page of its
- * own and the list is not shown (SG-NAV-04). The plant, the wish, the device and the list of the devices are pages of their
- * own at every width (US-QS-32, F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old
- * address of their layers redirects to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`,
- * `legacyDeviceAddress`, `legacyMilestonesAddress`, `legacyArchiveAddress`, `legacyComparisonAddress`,
- * `legacySpeciesSheet`).
+ * own and the list is not shown (SG-NAV-04). The plant, the wish, the device, the list of the devices and the topics that
+ * are only read (`READ_PAGE_PATHS`) are pages of their own at every width (US-QS-32, F-0163, US-EQU-01): the area shows
+ * them in place of the list, the loaded rows stay. An old address of their layers redirects to the page and replaces the
+ * entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`, `legacyMilestonesAddress`,
+ * `legacyArchiveAddress`, `legacyComparisonAddress`, `legacyReadAddress`, `legacySpeciesSheet`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   const { api, token, h } = props;
@@ -71,7 +73,8 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
     legacyDeviceAddress(pathname, search) ??
     legacyMilestonesAddress(pathname, search) ??
     legacyArchiveAddress(pathname, search) ??
-    legacyComparisonAddress(pathname, search);
+    legacyComparisonAddress(pathname, search) ??
+    legacyReadAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
   // The old address of the species layer names the scientific name: the page needs the id, read from the account (US-POK-09).
   const species = legacySpeciesSheet(pathname, search);
@@ -175,5 +178,9 @@ export function handOverRoutes(api: string, token: Token, h: HandOver) {
       path={COLLECTION_DEVICES_PATH}
       element={<CollectionRoute {...wiring} page={null} />}
     />,
+    // The topics that are only read are pages of the Sammlung too (issue 1855), with the area's own element.
+    ...Object.values(READ_PAGE_PATHS).map((readPage) => (
+      <Route key={readPage} path={readPage} element={<CollectionRoute {...wiring} page={null} />} />
+    )),
   ];
 }

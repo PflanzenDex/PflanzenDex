@@ -37,11 +37,13 @@ const FORMER_ANCHORS: Readonly<Record<string, TodaySection>> = {
 };
 /** The sheet that plans a treatment: above the page "Behandlungen" (US-QS-18). */
 const PLAN_SHEET = "plan";
+/** The former layer of the further tasks, now only the rows of "Heute" itself (US-QS-18, US-QS-32). */
+const TASKS_SHEET = "tasks";
 
 /**
  * Where a former address of "Heute" leads: `/today?sheet=<list>` (the layers of the lists, before they were pages) and the
  * anchors `/today#behandlungen`, `#giessen` and `#fehlt-noch`; the old `?sheet=plan` opens the plan above the page
- * "Behandlungen". The other query parts stay (`?tasks=watering` is no list). `null` for every other address, also for the
+ * "Behandlungen"; the old `?sheet=tasks` leads to "Heute", which lists those tasks itself. The other query parts stay (`?tasks=watering` is no list). `null` for every other address, also for the
  * address of a page of its own (US-QS-18, F-0103: no address is dead).
  */
 export function formerTodayAddress(pathname: string, search: string, hash: string): string | null {
@@ -50,13 +52,18 @@ export function formerTodayAddress(pathname: string, search: string, hash: strin
   const sheet = params.get("sheet");
   const anchor = hash.slice(1);
   const named = TODAY_SECTIONS.find((section) => section === sheet);
-  // The layer of a list is the page now; the plan keeps its sheet, above the page of the treatments.
-  if (named !== undefined) params.delete("sheet");
+  // The layer of a list is the page now, the layer of the further tasks is "Heute" itself; the plan keeps its sheet, above the
+  // page of the treatments.
+  if (named !== undefined || sheet === TASKS_SHEET) params.delete("sheet");
+  if (sheet === TASKS_SHEET) return withQuery(PATHS.today, params);
   const section =
     named ??
     (sheet === PLAN_SHEET ? TODAY_SECTION.treatments : undefined) ??
     (Object.hasOwn(FORMER_ANCHORS, anchor) ? FORMER_ANCHORS[anchor] : undefined);
-  if (section === undefined) return null;
-  const rest = params.toString();
-  return `${todayAddress(section)}${rest ? `?${rest}` : ""}`;
+  return section === undefined ? null : withQuery(todayAddress(section), params);
+}
+
+function withQuery(path: string, params: URLSearchParams): string {
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
 }

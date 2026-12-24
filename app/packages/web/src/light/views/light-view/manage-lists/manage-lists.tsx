@@ -1,9 +1,10 @@
 import { useSearchParams } from "react-router";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { READ_PAGE_PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import type { LightData } from "../../../shared/light-api/light-api";
-import { HINTS, REFERENCE } from "../light-layers/light-layers";
 import type { LightActions } from "../light-view";
 import { AddButton, type ListKind } from "../list-column/list-column";
 import { LocationColumn } from "../location-column/location-column";
@@ -12,7 +13,6 @@ import { ZoneColumn } from "../zone-column/zone-column";
 import type { ZoneResults } from "../zone-results/use-zone-results";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
 
@@ -78,18 +78,16 @@ export function ManageLists(props: {
   );
 }
 
-/** The notices of the page: the hints as a layer and the reference of the light as a layer (US-QS-19). */
-export function Notices({ data }: { data: LightData }) {
+/** The way to "Lichtbedarf und Einstufung", which is only read and therefore a page of its own (US-QS-32, SG-NAV-04). */
+export function ReferenceRow() {
   return (
-    <Stack dense>
-      {data.hints.length > 0 && (
-        <LayerOpener id={HINTS} className="w-full">
-          {t("notices.hints", { count: data.hints.length })}
-        </LayerOpener>
-      )}
-      <LayerOpener id={REFERENCE} className="w-full">
-        {t("notices.reference")}
-      </LayerOpener>
-    </Stack>
+    <GroupedList>
+      <GroupedRow
+        id="row-light-reference"
+        to={READ_PAGE_PATHS.lightReference}
+        linkState={pushedState()}
+        title={t("notices.reference")}
+      />
+    </GroupedList>
   );
 }

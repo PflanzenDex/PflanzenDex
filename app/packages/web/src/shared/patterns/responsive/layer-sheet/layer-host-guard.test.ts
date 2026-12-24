@@ -55,7 +55,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   "social/pages/friends-page/friend-layers/layer/layer.tsx": [
     "social/pages/friends-page/friends-page.tsx",
   ],
-  "today/today-page/today-page.tsx": [TODAY],
   "swap/pages/exchange/exchange.tsx": ["swap/pages/exchange/exchange.tsx"],
   "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx": [COLLECTION],
 };

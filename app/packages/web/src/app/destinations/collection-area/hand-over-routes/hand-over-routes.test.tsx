@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, MemoryRouter, Routes, useLocation } from "react-router";
+import { Link, MemoryRouter, Routes, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -61,7 +61,8 @@ const handOver: HandOver = {
 /** Shows the address the render stands at, so a test sees where a redirect led. */
 function Where() {
   const { pathname, search } = useLocation();
-  return <output data-testid="where">{`${pathname}${search}`}</output>;
+  const type = useNavigationType();
+  return <output data-testid="where" data-type={type}>{`${pathname}${search}`}</output>;
 }
 
 const app = (at: string, h: HandOver = handOver) => (
@@ -286,10 +287,59 @@ describe("US-QS-32 · US-EQU-01 the page of a device has its own address, and th
     }
   });
 
-  it("US-QS-32 the other layers of the equipment keep their address", async () => {
+  it("US-QS-32 the sheets of a task of the equipment keep their address", async () => {
     setViewportWidth(360);
-    render(app("/collection?view=equipment&sheet=costs"));
+    for (const sheet of ["new", "edit"]) {
+      const address = `/collection?view=equipment&sheet=${sheet}`;
+      const view = render(app(address));
+      await screen.findByTestId("area");
+      expect(screen.getByTestId("where").textContent).toBe(address);
+      view.unmount();
+    }
+  });
+});
+
+const PARTS = "/collection?view=equipment&sheet=";
+const PLACES = "/collection?view=plants&manage=locations";
+
+describe("US-QS-32 · US-EQU-09 · US-LIC-06 a topic of the Sammlung that is only read has its own address", () => {
+  it("US-QS-32 each read page renders the one area of the Sammlung, at every width, with no species page", async () => {
+    for (const width of [360, 1280]) {
+      setViewportWidth(width);
+      for (const path of [
+        "costs",
+        "needs",
+        "lamps",
+        "sensors",
+        "equipment-wishes",
+        "light-reference",
+      ]) {
+        const view = render(app(`/collection/${path}`));
+        expect((await screen.findByTestId("area")).textContent).toBe("collection");
+        expect(screen.queryByTestId("page")).toBeNull();
+        expect(screen.getByTestId("where").textContent).toBe(`/collection/${path}`);
+        view.unmount();
+      }
+    }
+  });
+
+  it.each([
+    [`${PARTS}costs`, "/collection/costs"],
+    [`${PARTS}needs`, "/collection/needs"],
+    [`${PARTS}lamps`, "/collection/lamps"],
+    [`${PARTS}sensors`, "/collection/sensors"],
+    [`${PARTS}wishes`, "/collection/equipment-wishes"],
+    ["/collection?sheet=costs", "/collection/costs"],
+    [`${PARTS}new-equipment-wish`, "/collection/equipment-wishes?sheet=new-equipment-wish"],
+    [`${PLACES}&sheet=reference`, "/collection/light-reference"],
+    ["/collection?manage=locations&sheet=reference", "/collection/light-reference"],
+    [`${PLACES}&sheet=hints`, `${PLACES}&list=locations`],
+  ])("US-QS-32 the old address %s leads to %s, and the entry is replaced", async (old, page) => {
+    setViewportWidth(360);
+    render(app(old));
     await screen.findByTestId("area");
-    expect(screen.getByTestId("where").textContent).toBe("/collection?view=equipment&sheet=costs");
+    const where = screen.getByTestId("where");
+    expect(where.textContent).toBe(page);
+    expect(where.getAttribute("data-type")).toBe("REPLACE");
   });
 });

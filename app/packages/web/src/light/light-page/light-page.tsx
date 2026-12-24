@@ -7,20 +7,11 @@ import { buildActions } from "./light-actions";
 import { LightPageSkeleton } from "./light-page.skeleton";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
-import {
-  loadHints,
-  loadLightOverview,
-  type ApiError,
-  type LightData,
-  type LightOverview,
-  type Response,
-} from "../shared/light-api/light-api";
+import type { ApiError, LightData, Response } from "../shared/light-api/light-api";
 import { LIGHT_KEY, sharedLocations, sharedZones } from "../shared/light-api/light-shared";
 import table from "../light.de.json";
 
 const ui = texts(table);
-
-type Loaded = { data: LightData; overview: Response<LightOverview> };
 
 /** Loads the data and connects the view to the API; after every write it reloads (never guesses). */
 export function LightPage(props: {
@@ -35,20 +26,15 @@ export function LightPage(props: {
 
   const client = useQueryClient();
   const loadAll = useCallback(
-    async (t: string): Promise<Response<Loaded>> => {
-      // Zones and locations come from their shared copies (issue 1244); hints and overview are this page's own.
-      const [z, s, h, o] = await Promise.all([
+    async (t: string): Promise<Response<LightData>> => {
+      // Zones and locations come from their shared copies (issue 1244).
+      const [z, s] = await Promise.all([
         sharedZones(client, api, t),
         sharedLocations(client, api, t),
-        loadHints(api, t),
-        loadLightOverview(api, t),
       ]);
       if (!z.ok) return z;
       if (!s.ok) return s;
-      if (!h.ok) return h;
-      // The overview is an addition: if only it fails, the zones and locations stay usable.
-      const data = { zones: z.value, locations: s.value, hints: h.value };
-      return { ok: true, value: { data, overview: o } };
+      return { ok: true, value: { zones: z.value, locations: s.value } };
     },
     [api, client],
   );
@@ -74,10 +60,8 @@ export function LightPage(props: {
     >
       {z && (
         <LightView
-          data={z.data}
+          data={z}
           actions={actions}
-          overview={z.overview}
-          onRetry={() => void load()}
           {...(props.hosted ? { hosted: true } : {})}
           {...(lastError ? { error: lastError } : {})}
         />

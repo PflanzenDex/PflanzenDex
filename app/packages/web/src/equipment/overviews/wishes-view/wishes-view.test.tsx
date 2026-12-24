@@ -15,10 +15,10 @@ Element.prototype.setPointerCapture ??= () => undefined;
 Element.prototype.releasePointerCapture ??= () => undefined;
 
 /**
- * The wishes are a layer of the equipment (US-QS-22), so the page renders in a router that opens it. A result is said to
- * the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
+ * The wishes are a page of the equipment (US-QS-22, SG-NAV-04), so the equipment renders in a router on its address. A
+ * result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
  */
-const view = (url = "/?sheet=wishes") =>
+const view = (url = "/collection/equipment-wishes") =>
   render(
     <AnnouncerProvider>
       <MemoryRouter initialEntries={[url]}>
@@ -241,7 +241,11 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     await user.click(await screen.findByRole("button", { name: /Gekauft \(0\)/ }));
     expect(screen.getByText("Noch kein Geräte-Wunsch gekauft.")).toBeTruthy();
     expect(screen.queryByText("Kein offener Geräte-Wunsch.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" })).toBeTruthy();
+    // Without an open wish the bar has no "+" and the other groups no button of their own: the empty state of "Offen" is the
+    // one way there (SG-LIST-02).
+    expect(screen.queryByRole("button", { name: "Geräte-Wunsch erfassen" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Offen \(0\)/ }));
+    expect(screen.getAllByRole("button", { name: "Geräte-Wunsch erfassen" })).toHaveLength(1);
   });
 
   it("US-QS-32 · US-EQU-08 · issue 1942 the count of the wishes stands in the segments only", async () => {
@@ -261,8 +265,9 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     const fetchFn = fakeServer({ open: [], bought: [], discarded: [] });
     view();
     const user = userEvent.setup();
-    // The form is a layer of its own (issue 1154): the button in the wishes opens it.
-    await user.click(await screen.findByRole("button", { name: "Geräte-Wunsch erfassen" }));
+    // The form is a layer of its own (issue 1154): the button in the wishes opens it. The page loads first.
+    await screen.findByText("Kein offener Geräte-Wunsch.");
+    await user.click(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" }));
     const form = await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" });
     await user.selectOptions(within(form).getByLabelText("Art"), "Timer");
     await user.click(within(form).getByRole("button", { name: "Wunsch sichern" }));
@@ -286,7 +291,8 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     fakeServer({ open: [], bought: [], discarded: [] });
     view();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Geräte-Wunsch erfassen" }));
+    await screen.findByText("Kein offener Geräte-Wunsch.");
+    await user.click(screen.getByRole("button", { name: "Geräte-Wunsch erfassen" }));
     const form = await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" });
     for (const label of ["Art", "Name", "Produkt-ID (optional)", "Preis (optional)"])
       expect(within(form).getByLabelText(label)).toBeTruthy();
@@ -342,13 +348,12 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
     vi.restoreAllMocks();
   });
 
-  it("US-EQU-08 · issue 1154 the layer does not repeat its title as a visible heading", async () => {
+  it("US-EQU-08 · issue 1154 · SG-BASE-01 the page names itself once, as its one main heading", async () => {
     fakeServer({ open: [wish()], bought: [], discarded: [] });
     view();
     await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
-    // The layer's own title is the visible one; the section heading is for screen readers only.
-    const heading = document.getElementById("equipment-wishes-title") as HTMLElement;
-    expect(heading.className).toContain("sr-only");
+    expect(screen.getAllByRole("heading", { name: "Geräte-Wünsche" })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Geräte-Wünsche" })).toBeTruthy();
   });
 
   it("US-EQU-08 the buy write sends the local date of the keeper as `on`, not the UTC date", async () => {
@@ -448,5 +453,33 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
       "Preis 49,90 € ·",
       "gekauft am 03.10.2026",
     ]);
+  });
+});
+
+describe("US-QS-32 · SG-HEAD-05 · SG-LIST-02 the add action of the page 'Geräte-Wünsche'", () => {
+  const added = () => screen.queryAllByRole("button", { name: "Geräte-Wunsch erfassen" });
+
+  it("US-QS-32 · SG-HEAD-05 with an open wish the '+' of the bar is the one add action, and it opens the form above the page", async () => {
+    fakeServer({ open: [wish()], bought: [], discarded: [] });
+    view();
+    const user = userEvent.setup();
+    await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    expect(added()).toHaveLength(1);
+    // The "+" is an icon button with the name of what it creates, never a labelled button in the content.
+    expect(added()[0]?.textContent).toBe("");
+    expect(added()[0]?.getAttribute("aria-haspopup")).toBe("dialog");
+    await user.click(added()[0] as HTMLElement);
+    expect(await screen.findByRole("form", { name: "Geräte-Wunsch erfassen" })).toBeTruthy();
+    // The page stays below the sheet, which hides it from the accessibility tree while it is open.
+    const heading = screen.getByRole("heading", { level: 1, name: "Geräte-Wünsche", hidden: true });
+    expect(heading).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-LIST-02 without an open wish the empty state holds the one add action, no '+'", async () => {
+    fakeServer({ open: [], bought: [wish({ status: "bought" })], discarded: [] });
+    view();
+    await screen.findByText("Kein offener Geräte-Wunsch.");
+    expect(added()).toHaveLength(1);
+    expect(added()[0]?.textContent).toBe("Geräte-Wunsch erfassen");
   });
 });
