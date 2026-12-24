@@ -22,7 +22,9 @@ const view = (url = "/collection/equipment-wishes") =>
   render(
     <AnnouncerProvider>
       <MemoryRouter initialEntries={[url]}>
-        <EquipmentPage api="http://api" token={token} />
+        <main id="inhalt">
+          <EquipmentPage api="http://api" token={token} />
+        </main>
       </MemoryRouter>
     </AnnouncerProvider>,
   );
@@ -387,6 +389,38 @@ describe("US-EQU-08 equipment wishes in the equipment page", () => {
       String(url).endsWith("/equipment/wishes/w1/buy"),
     );
     expect(JSON.parse(String(buy?.[1]?.body))).toEqual({ on: "2026-12-21" });
+  });
+
+  it("US-EQU-08 · US-QS-15 after the save of a bought wish the focus is not on the body", async () => {
+    const open = wish({ equipmentType: "Timer", name: "Zeitschaltuhr", productId: null });
+    const wishes = { open: [open] as unknown[], bought: [] as unknown[], discarded: [] };
+    // In the browser the buy answer takes a network round trip, so the closed form has given the focus back to "Gekauft"
+    // before the row leaves; the answer is held back until the form is gone.
+    const answer = new AbortController();
+    const formGone = new Promise((done) => answer.signal.addEventListener("abort", done));
+    fakeServer(wishes, async () => {
+      await formGone;
+      wishes.open = [];
+      wishes.bought = [{ ...open, status: "bought", boughtAt: "2026-12-21" }];
+      return response(200, { changed: true, wish: wishes.bought[0], prefill: {}, hint: {} });
+    });
+    view();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Gekauft: Zeitschaltuhr" }));
+    await screen.findByRole("region", { name: "Gerät erfassen" });
+    await user.click(screen.getByRole("button", { name: "Gerät sichern" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Gerät erfassen" })).toBeNull(),
+    );
+    answer.abort();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Gekauft: Zeitschaltuhr" })).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { level: 1, name: "Geräte-Wünsche" }),
+      ),
+    );
   });
 
   it("US-EQU-08 a bought wish shows 'gekauft <Datum>' in its meta line, relative within 7 days (SG-FMT-01)", async () => {

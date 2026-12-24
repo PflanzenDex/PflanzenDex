@@ -69,7 +69,7 @@ function WishSheet(props: { wish: EquipmentWishRow; busy: boolean; onDiscard: ()
  * The state of a discard that the keeper chose in the sheet: the sheet closes first, so it gives the focus back before the
  * row turns into "Verworfen · Rückgängig" (SG-FEED-03); after an undo the row gets the focus again.
  */
-function useDiscard(wish: EquipmentWishRow, actions: WishActions) {
+function useDiscard(wish: EquipmentWishRow, actions: WishActions, left: () => void) {
   const layer = useLayer(wishLayerId(wish.id));
   const chosen = useRef(false);
   const held = actions.held.has(wish.id);
@@ -86,15 +86,35 @@ function useDiscard(wish: EquipmentWishRow, actions: WishActions) {
   }, [held, wish.id]);
   const discard = () => {
     chosen.current = true;
+    left();
     layer.closeLayer();
   };
   return { layer, held, discard };
 }
 
+/**
+ * A wish that is bought or discarded leaves the open list, and its row goes with it, so the focus would fall to the body.
+ * When the row leaves after the keeper chose one of both, the focus goes to the start of the view, as after a delete
+ * (`useDeleteWithFocus`), and only when nothing else holds it (US-QS-15, SG-BASE-01). The result is to be called with the choice.
+ */
+function useFocusAfterLeave() {
+  const chosen = useRef(false);
+  useEffect(
+    () => () => {
+      if (chosen.current) returnFocus(null);
+    },
+    [],
+  );
+  return () => {
+    chosen.current = true;
+  };
+}
+
 /** An open wish: the row opens its sheet, "Gekauft" is its one tinted action (SG-BTN-02, SG-LIST-03). */
 function OpenWish(props: { wish: EquipmentWishRow; actions: WishActions }) {
   const { wish: w, actions } = props;
-  const { layer, held, discard } = useDiscard(w, actions);
+  const leaving = useFocusAfterLeave();
+  const { layer, held, discard } = useDiscard(w, actions, leaving);
   return (
     <>
       {held ? (
@@ -119,7 +139,10 @@ function OpenWish(props: { wish: EquipmentWishRow; actions: WishActions }) {
               variant="tinted"
               blocked={actions.busy}
               aria-label={t("wishes.buy", { name: w.name })}
-              onClick={() => actions.onBuy(w)}
+              onClick={() => {
+                leaving();
+                actions.onBuy(w);
+              }}
             >
               {t("wishes.buy.short")}
             </Button>
