@@ -75,7 +75,12 @@ export function ReadingForm(props: {
     <Form {...form}>
       <FormRoot ref={root} id={FORM_ID} aria-label={t("form.title")} onSubmit={submit}>
         <Stack>
-          <Field control={form.control} name="value" label={t("form.value")}>
+          <Field
+            control={form.control}
+            name="value"
+            label={t("form.value")}
+            suffix={t("form.unit")}
+          >
             {(field) => (
               <Input
                 {...field}

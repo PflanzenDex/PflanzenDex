@@ -80,9 +80,8 @@ export function DaysInput(props: {
   label: string;
   species: string;
 }) {
-  const visible = t("daysLabel", { label: props.label });
   return (
-    <Field control={props.control} name={props.name} label={visible}>
+    <Field control={props.control} name={props.name} label={props.label} suffix={t("daysUnit")}>
       {(field) => (
         <Input
           {...field}
@@ -90,7 +89,7 @@ export function DaysInput(props: {
           inputMode="numeric"
           min={1}
           max={365}
-          aria-label={t("forSpecies", { label: visible, species: props.species })}
+          aria-label={t("forSpecies", { label: props.label, species: props.species })}
         />
       )}
     </Field>

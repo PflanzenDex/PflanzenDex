@@ -410,7 +410,10 @@ describe("US-ACC-05 invitation codes", () => {
     await open();
     await topic(/^Einladungscodes/);
     const user = userEvent.setup();
-    expect((screen.getByLabelText("Gültig für (Tage)") as HTMLInputElement).value).toBe("7");
+    const validity = screen.getByLabelText("Gültig für") as HTMLInputElement;
+    expect(validity.value).toBe("7");
+    // SG-FORM-01: the unit stands as a suffix inside the field, not in the label.
+    expect(validity.parentElement?.textContent).toBe("Tage");
     await user.click(screen.getByRole("button", { name: "Code erstellen" }));
     const box = await screen.findByRole("region", { name: "Neuer Einladungscode" });
     expect(within(box).getByText(created.code)).toBeTruthy();
@@ -424,7 +427,7 @@ describe("US-ACC-05 invitation codes", () => {
     await open();
     await topic(/^Einladungscodes/);
     const user = userEvent.setup();
-    const days = screen.getByLabelText("Gültig für (Tage)") as HTMLInputElement;
+    const days = screen.getByLabelText("Gültig für") as HTMLInputElement;
     expect(days.min).toBe("1");
     expect(days.max).toBe("30");
     await user.clear(days);
@@ -1118,7 +1121,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
   it("US-ACC-05 US-QS-32 the validity field of the codes layer asks on Escape after a changed value", async () => {
     await open();
     const layer = await topic(/^Einladungscodes/);
-    const days = within(layer).getByLabelText("Gültig für (Tage)");
+    const days = within(layer).getByLabelText("Gültig für");
     await userEvent.clear(days);
     await userEvent.type(days, "3");
     await userEvent.keyboard("{Escape}");
@@ -1136,7 +1139,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
     );
     await open();
     const layer = await topic(/^Einladungscodes/);
-    const days = within(layer).getByLabelText("Gültig für (Tage)");
+    const days = within(layer).getByLabelText("Gültig für");
     await userEvent.clear(days);
     await userEvent.type(days, "3");
     await userEvent.keyboard("{Escape}");

@@ -23,7 +23,6 @@
     "GET /equipment/checks-due",
     "GET /equipment/friends/:id",
     "GET /equipment/lamps",
-    "GET /equipment/needs",
     "GET /equipment/recommendations",
     "GET /equipment/sensors",
     "GET /equipment/sharing",

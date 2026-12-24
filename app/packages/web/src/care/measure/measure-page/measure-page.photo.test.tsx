@@ -86,7 +86,7 @@ describe("US-QS-15 · issue 2424 the measure form opens with the photo picker st
     const click = vi.spyOn(HTMLInputElement.prototype, "click");
     const onPhotoStarted = vi.fn();
     show({ onPhotoStarted });
-    await screen.findByLabelText("Messwert (cm, in Schritten von 0,5)");
+    await screen.findByLabelText("Messwert");
     const more = screen.getByText("Mehr Angaben").closest("details") as HTMLDetailsElement;
     expect(more.open).toBe(false);
     expect(click).not.toHaveBeenCalled();

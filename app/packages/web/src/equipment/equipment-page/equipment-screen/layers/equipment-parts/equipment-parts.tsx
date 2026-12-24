@@ -1,6 +1,4 @@
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { kindFill } from "../../../../equipment-form/kind-fill";
 import type { EquipmentFill } from "../../../../equipment-form/equipment-form";
@@ -9,15 +7,11 @@ import { CostsView } from "../../../../overviews/costs-view/costs-view";
 import { SensorsView } from "../../../../overviews/sensors-view/sensors-view";
 import { ZonesView } from "../../../../overviews/zones-view/zones-view";
 import type { useLampActions } from "../../../lamp-actions/lamp-actions";
-import { DeviceList } from "../device-list/device-list";
-import { ITEMS_LAYER } from "../../tiles/equipment-tiles/equipment-tiles";
-import type { useDelete } from "../../use-change/use-delete";
 import table from "../../../../equipment.de.json";
 
 const t = texts(table);
 
 export type Lamps = ReturnType<typeof useLampActions>;
-export type Delete = ReturnType<typeof useDelete>;
 export type Fill = (prefill: EquipmentFill, from: HTMLElement) => void;
 
 /**
@@ -32,50 +26,6 @@ function Nothing(props: { text: string; action: string; fill: Fill; type: Equipm
         label: props.action,
         onClick: (event) => props.fill(kindFill(props.type), event.currentTarget),
       }}
-    />
-  );
-}
-
-export function Items(props: { data: EquipmentData; del: Delete; fill: Fill }) {
-  const { data, del } = props;
-  const rows = placeHeld(data.items, del.held, (item) => item.id);
-  if (rows.length === 0)
-    return (
-      <Nothing
-        text={t("items.none.line")}
-        action={t("items.none.action")}
-        fill={props.fill}
-        type=""
-      />
-    );
-  return <DeviceList rows={rows} zones={data.zones.zones} del={del} label={t("items.label")} />;
-}
-
-/**
- * The records without a price (US-EQU-09, P-09), as rows like the list of what I own. A row keeps the list in the history,
- * so Back from the page of a device lands here again and the next price follows. Once the last one has its price the list
- * says so in one line and offers to leave it (SG-STATE-01).
- */
-export function UnpricedPart(props: { data: EquipmentData; del: Delete }) {
-  const { data, del } = props;
-  const { closeLayer } = useLayer(ITEMS_LAYER);
-  const rows = placeHeld(data.items, del.held, (item) => item.id).filter(
-    (item) => item.priceEur === null,
-  );
-  if (rows.length === 0)
-    return (
-      <EmptySection
-        text={t("unpriced.none")}
-        action={{ label: t("unpriced.done"), onClick: closeLayer }}
-      />
-    );
-  return (
-    <DeviceList
-      rows={rows}
-      zones={data.zones.zones}
-      del={del}
-      label={t("unpriced.label")}
-      replace={false}
     />
   );
 }

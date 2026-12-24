@@ -5,7 +5,7 @@
   "day": "Tag",
   "restPart": "Ruhephase {when} ({part}) für „{species}“",
   "forSpecies": "{label} für „{species}“",
-  "daysLabel": "{label} (Tage)",
+  "daysUnit": "Tage",
   "catalogWord": "Katalog gilt",
   "months.january": "Januar",
   "months.february": "Februar",

@@ -1,5 +1,5 @@
 {
-  "value": "Messwert ({unit}, in Schritten von 0,5)",
+  "value": "Messwert",
   "placeholder": "zum Beispiel 12,5",
   "date": "Datum",
   "quality": "Qualität",

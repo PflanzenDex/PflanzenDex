@@ -5,7 +5,7 @@ import { equipmentSetSupply } from "../../supply";
 import { equipmentSetStatus } from "../../record";
 import { equipmentRecord } from "../../record";
 import { InMemoryEquipment } from "../../store/test-helpers";
-import { equipmentNeeds } from "./index";
+import { equipmentNeedView, equipmentNeeds } from "./index";
 
 const Z2 = "00000000-0000-4000-8000-0000000000a2";
 const Z3 = "00000000-0000-4000-8000-0000000000a3";
@@ -17,6 +17,8 @@ function setUp(
     wishZones?: (string | null)[];
     /** The zones the keeper marked as daylight (US-LIC-06). */
     daylight?: string[];
+    /** The keeper deleted every light zone. */
+    noZones?: boolean;
   } = {},
 ) {
   const equipment = new InMemoryEquipment({ anna: [Z2, Z3] });
@@ -32,7 +34,7 @@ function setUp(
     equipment,
     zones: {
       list: async (u: string) =>
-        u === "anna"
+        u === "anna" && !opts.noZones
           ? [
               {
                 id: Z2,
@@ -68,7 +70,13 @@ function setUp(
         u === "anna" ? (opts.wishZones ?? []).map((targetZoneId) => ({ targetZoneId })) : [],
     },
   } as never;
-  return { equipment, run, add, needs: (u = "anna") => equipmentNeeds(deps, u) };
+  return {
+    equipment,
+    run,
+    add,
+    needs: (u = "anna") => equipmentNeeds(deps, u),
+    view: (u = "anna") => equipmentNeedView(deps, u),
+  };
 }
 
 describe("US-EQU-07 what is missing, derived from own data", () => {
@@ -251,5 +259,43 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
   it("US-EQU-07 another account sees none of it (P-04)", async () => {
     const s = setUp({ stock: { [Z2]: 4 }, wishZones: [Z3] });
     expect(await s.needs("bert")).toEqual([]);
+  });
+});
+
+describe("US-QS-32 · US-EQU-07 · issue 1911 an empty need is unknown while it cannot be derived (P-08)", () => {
+  it("US-QS-32 · issue 1911 without a device the need is unknown", async () => {
+    expect(await setUp().view()).toEqual({ needs: [], missingBasis: "device" });
+  });
+
+  it("US-QS-32 · issue 1911 with a device but no lamp the need is unknown", async () => {
+    const s = setUp();
+    await s.add("Other", "Gießkanne");
+    expect(await s.view()).toEqual({ needs: [], missingBasis: "lamp" });
+  });
+
+  it("US-QS-32 · issue 1911 with a device but no light zone the need is unknown", async () => {
+    const s = setUp({ noZones: true });
+    await s.add("Other", "Gießkanne");
+    expect(await s.view()).toEqual({ needs: [], missingBasis: "zone" });
+  });
+
+  it("US-QS-32 · issue 1911 with a lamp and no gap found nothing is missing", async () => {
+    const s = setUp();
+    await s.add("Lamp", "Lampe A", { lightZoneId: Z2 });
+    expect(await s.view()).toEqual({ needs: [], missingBasis: null });
+  });
+
+  it("US-QS-32 · US-LIC-06 · issue 1911 daylight zones only need no lamp, so nothing is missing", async () => {
+    const s = setUp({ daylight: [Z2, Z3] });
+    await s.add("Other", "Gießkanne");
+    expect(await s.view()).toEqual({ needs: [], missingBasis: null });
+  });
+
+  it("US-QS-32 · issue 1911 a need that was found is listed, whatever else is not recorded", async () => {
+    const s = setUp({ stock: { [Z2]: 3 } });
+    await s.add("Other", "Gießkanne");
+    const view = await s.view();
+    expect(view.needs.map((n) => n.id)).toEqual([`zone:${Z2}`]);
+    expect(view.missingBasis).toBeNull();
   });
 });
