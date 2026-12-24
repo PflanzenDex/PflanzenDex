@@ -100,9 +100,8 @@ async function expectPhases(
   names: { ruhe: string; profil: string; wachs: string },
 ): Promise<void> {
   const { ruhe, profil, wachs } = names;
-  // The "Umstellen: <name>" button of a plant carries the same name: the row is the button without that label.
-  const row = (name: string) =>
-    page.getByRole("button", { name }).and(page.locator(":not([aria-label^='Umstellen'])"));
+  // The row of the grid: the link that opens the plant and, where one is due, the button "Umstellen: <name>".
+  const row = (name: string) => page.getByRole("row", { name });
   const [DORMANCY, GROWTH] = ["Ruhephase · 2 Pflanzen", "Wachstumsphase · 1 Pflanze"] as const;
   const dormancy = page.getByRole("region", { name: DORMANCY, exact: true });
   const growth = page.getByRole("region", { name: GROWTH, exact: true });
