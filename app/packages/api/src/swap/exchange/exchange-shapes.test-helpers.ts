@@ -33,6 +33,8 @@ export const MATCH_CARD: KeyShape = {
   reasons: true,
   imageUrl: true,
   imageSourceUrl: true,
+  // US-POK-03: source, license and author of the picture; public catalog data, `null` where the picture has no known license.
+  imageCredit: { fileUrl: true, license: true, author: true },
 };
 
 /** The reasons of a card by kind: the own wish, and "fits both ways" (US-TAU-05). */

@@ -122,6 +122,7 @@ describe("US-POK-03 taxonomy tree in the database", () => {
         summary: "Eine Art.",
         summaryLanguage: "de",
         imageUrl: null,
+        imageCredit: null,
         pageUrl: "https://de.wikipedia.org/wiki/Ficus_benjamina",
         genusSpeciesCount: null,
         natureRarity: { iucn: null, occurrences: null, gbifKey: null },
@@ -349,6 +350,8 @@ describe("US-QS-32 catalog pictures of the match cards in the database", () => {
     expect(pictures.get("Ficus benjamina")).toEqual({
       imageUrl: pictureUrl,
       imageSourceUrl: "https://de.wikipedia.org/wiki/Ficus_benjamina",
+      // The picture of the build has no license: the article link is its only credit.
+      imageCredit: null,
     });
   });
 

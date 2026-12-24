@@ -6,6 +6,7 @@ import {
   pokedexTreeOf,
   readAppRarityBasis,
   readCollectorCards,
+  speciesLoad,
 } from "@pflanzendex/core";
 import {
   ActiveSpeciesPostgres,
@@ -73,6 +74,15 @@ export function pokedexRoutes(pool: Pool): Hono<AuthEnv> {
     const { built, tree } = await kept();
     const facts = await deps.species.approvedFacts(c.get("account").id);
     return c.json({ tree: pokedexTreeOf(built ? tree : null, facts) });
+  });
+  // The catalog picture of one species for its profile (US-POK-03, SG-PHOTO-03), `null` where the catalog has none. Only a
+  // species the account can see is answered (P-04); the picture itself is shared catalog data.
+  const taxa = new TaxonomyPostgres(pool);
+  routes.get("/pokedex/species/:speciesId/picture", async (c) => {
+    const found = await speciesLoad(deps.species, c.get("account").id, c.req.param("speciesId"));
+    if (!found) return c.json(errorBody(appError("species.not_found")), 404);
+    const stored = (await taxa.picturesOf([found.latinName])).get(found.latinName);
+    return c.json({ picture: stored?.imageUrl ? stored : null });
   });
   return routes;
 }
