@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../plant-layers.de.json";
@@ -42,8 +43,8 @@ export function QuickActions(props: {
   // The host is a state, not a ref, so the slot gets it as soon as it has mounted (a portal needs the element itself).
   const [resultHost, setResultHost] = useState<HTMLElement | null>(null);
   return (
-    // The page puts the tabs 24 px under this block (`PageSections`, SG-SHAPE-09); the block sets no distance of its own.
-    <div>
+    // The page puts the tabs 24 px under this block (`PageSections`, SG-SHAPE-09); inside it a refusal stands 8 px under the row.
+    <Stack dense>
       {/* The classes reach the buttons of the row, "Gießen" of the slot among them: each takes an equal share. */}
       <div
         role="group"
@@ -65,7 +66,7 @@ export function QuickActions(props: {
           ) : null}
         </ControlRow>
       </div>
-      <div ref={setResultHost} />
-    </div>
+      <div ref={setResultHost} className="empty:hidden" />
+    </Stack>
   );
 }

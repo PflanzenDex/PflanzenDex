@@ -64,7 +64,6 @@ export function WateringGroups(props: {
     <GroupSections
       label={ui("list")}
       level={2}
-      in="page"
       endMarker={false}
       groups={groupsOf(rows, held)}
       list={{

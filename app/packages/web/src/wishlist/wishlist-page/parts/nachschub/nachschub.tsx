@@ -47,7 +47,8 @@ function lineOf(open: number, zones: readonly ReplenishZone[]): string {
  * One line per count ("Für Zone 4 ist nur 1 Wunsch da."), "Wunsch erfassen" with the emptiest zone prefilled, and "Entdecken"
  * for the first warned zone that has an undecided catalog species (`discoverZone`, US-ENT-07), which is not always the
  * emptiest zone. "Entdecken" goes while the function "discover" is switched off (US-ONB-09, P-12). Without a shortage the
- * row does not exist (P-09).
+ * row does not exist (P-09). The actions share one row where their labels fit (SG-BTN-08) and grow into it, so the card is as
+ * tall with one action as with two, as its loading picture draws it (issue 3139).
  */
 export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
   const heading = useId();
@@ -76,13 +77,14 @@ export function Nachschub({ replenishment }: { replenishment: Replenishment }) {
             type="button"
             variant="tinted"
             size="touch"
+            className="w-auto grow sm:grow-0"
             aria-haspopup="dialog"
             onClick={(event) => openLayer(event.currentTarget, { [ZONE_PARAM]: first.zoneId })}
           >
             {t("nachschub.add")}
           </Button>
           {discoverZone !== null ? (
-            <Button asChild variant="plain" size="touch">
+            <Button asChild variant="plain" size="touch" className="w-auto grow sm:grow-0">
               <Link
                 to={`/discover?view=suggestions&zone=${discoverZone}`}
                 aria-label={t("nachschub.discoverLabel", { zones: zonesText([discoverZone]) })}

@@ -11,7 +11,6 @@ import { FormBar } from "@/shared/ui/form-bar";
 import { Field } from "@/shared/ui/field";
 import { Select } from "@/shared/ui/select";
 import type { ApiError } from "../../light-api/light-api";
-import { Banner } from "@/shared/patterns/states/banner/banner";
 import { useServerRefusal } from "@/shared/ui/form.server-refusal";
 import { useFieldForm } from "@/shared/ui/form";
 
@@ -53,24 +52,6 @@ export function useSaveForm<F extends FieldValues>(opts: {
   };
 }
 
-type Sent<F extends FieldValues> = ReturnType<typeof useSaveForm<F>>;
-
-/** Alert of a refusal that names no field; takes the focus. The one error tone: red border and error mark (SG-COLOR-04). */
-export function RefusalAlert<F extends FieldValues>({ sent }: { sent: Sent<F> }) {
-  if (sent.alertText === null) return null;
-  return (
-    <Banner
-      variant="error"
-      tabIndex={-1}
-      ref={sent.alertRef}
-      className="md:col-span-2"
-      {...(sent.dismiss ? { onDismiss: sent.dismiss } : {})}
-    >
-      {sent.alertText}
-    </Banner>
-  );
-}
-
 /**
  * "Abbrechen" and the confirming action of a zone or location form (SG-SHEET-04): in the bar of the sheet on a phone, a row after
  * the last field from `md`, never at the end of the scrolling content. The write needs the network (US-QS-30). `onCancel` is the
@@ -87,19 +68,12 @@ export function SaveBar(props: {
       formId={props.formId}
       pending={props.running}
       needsNetwork
-      className="md:col-span-2"
       {...(props.onCancel ? { onCancel: props.onCancel } : {})}
     >
       {props.label}
     </FormBar>
   );
 }
-
-/**
- * Two columns from `md`, one on a phone. A 12 px gap: with 16 px the zone form was 2 px taller than its sheet at
- * 360 x 640 (issue 1182).
- */
-export const FORM_GRID = "grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2";
 
 /**
  * One labelled select of a form; the options are passed as children. An optional `description` sits under the field and

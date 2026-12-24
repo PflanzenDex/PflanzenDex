@@ -1,3 +1,6 @@
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
@@ -8,18 +11,24 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 export function WateringListSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={label} className="flex min-w-0 flex-col gap-2">
-        <Skeleton className="h-5 w-32" />
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex items-center gap-2 rounded-card bg-card p-2">
-            <Skeleton className="size-14 shrink-0 rounded-lg" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Skeleton className="h-5 w-1/2" />
-              <Skeleton className="h-4 w-3/4" />
+      <SkeletonGroup label={label} className="min-w-0">
+        <Stack dense>
+          <Skeleton className="h-5 w-32" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-card bg-card p-2">
+              <ControlRow nowrap>
+                <Skeleton className="size-14 shrink-0 rounded-lg" />
+                <div className="min-w-0 flex-1">
+                  <TextPair>
+                    <Skeleton className="h-5 w-1/2" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </TextPair>
+                </div>
+                <Skeleton className="h-11 w-20" />
+              </ControlRow>
             </div>
-            <Skeleton className="h-11 w-20" />
-          </div>
-        ))}
+          ))}
+        </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

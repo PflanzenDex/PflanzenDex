@@ -10,6 +10,9 @@ import { LocationColumn } from "../location-column/location-column";
 import type { LocationResults } from "../location-results/use-location-results";
 import { ZoneColumn } from "../zone-column/zone-column";
 import type { ZoneResults } from "../zone-results/use-zone-results";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
 
@@ -40,32 +43,36 @@ export function ManageLists(props: {
   };
   return (
     <>
-      <div className="flex items-center justify-between gap-2 md:hidden">
-        <SegmentedControl
-          label={t("lists.both")}
-          options={[
-            { value: "zones", label: t("lists.zonesCount", { count: data.zones.length }) },
-            {
-              value: "locations",
-              label: t("lists.locationsCount", { count: data.locations.length }),
-            },
-          ]}
-          value={list}
-          onChange={choose}
-        />
-        <AddButton kind={list} />
+      <div className="md:hidden">
+        <ControlRow nowrap justify="split">
+          <SegmentedControl
+            label={t("lists.both")}
+            options={[
+              { value: "zones", label: t("lists.zonesCount", { count: data.zones.length }) },
+              {
+                value: "locations",
+                label: t("lists.locationsCount", { count: data.locations.length }),
+              },
+            ]}
+            value={list}
+            onChange={choose}
+          />
+          <AddButton kind={list} />
+        </ControlRow>
       </div>
-      {/* The lists take the free height of the view, page by page (US-QS-19, issue 1155). The grid keeps the `min-h-24` of its
+      {/* The lists take the free height of the view, page by page (US-QS-19, issue 1155). The box keeps the `min-h-24` of its
           lists: at 200 % text it does not collapse under them, the frame scrolls and the notices below stay below (US-QS-15). */}
-      <div className="grid min-h-24 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 md:grid-cols-2">
-        <ZoneColumn
-          data={data}
-          active={list === "zones"}
-          size={size}
-          actions={actions}
-          results={zoneResults}
-        />
-        <LocationColumn data={data} active={list === "locations"} size={size} results={results} />
+      <div className="flex min-h-24 min-w-0 flex-1">
+        <PageSections side fill>
+          <ZoneColumn
+            data={data}
+            active={list === "zones"}
+            size={size}
+            actions={actions}
+            results={zoneResults}
+          />
+          <LocationColumn data={data} active={list === "locations"} size={size} results={results} />
+        </PageSections>
       </div>
     </>
   );
@@ -74,7 +81,7 @@ export function ManageLists(props: {
 /** The notices of the page: the hints as a layer and the reference of the light as a layer (US-QS-19). */
 export function Notices({ data }: { data: LightData }) {
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       {data.hints.length > 0 && (
         <LayerOpener id={HINTS} className="w-full">
           {t("notices.hints", { count: data.hints.length })}
@@ -83,6 +90,6 @@ export function Notices({ data }: { data: LightData }) {
       <LayerOpener id={REFERENCE} className="w-full">
         {t("notices.reference")}
       </LayerOpener>
-    </div>
+    </Stack>
   );
 }
