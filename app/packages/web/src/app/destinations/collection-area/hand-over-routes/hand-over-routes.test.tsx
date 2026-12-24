@@ -250,6 +250,15 @@ describe("US-QS-32 · FX-41.2 the page of a plant has its own address, and the o
     await screen.findByTestId("area");
     expect(screen.getByTestId("where").textContent).toBe("/collection/archive");
   });
+
+  it("US-BES-05 the old address of a species of the comparison leads to its species page, with the order kept (issue 1934)", async () => {
+    setViewportWidth(1280);
+    render(app("/collection?view=species&sort=difficulty&sheet=compare-s1"));
+    await screen.findByTestId("area");
+    expect(screen.getByTestId("where").textContent).toBe(
+      "/collection/species/s1?view=species&sort=difficulty",
+    );
+  });
 });
 
 describe("US-QS-32 · US-EQU-01 the page of a device has its own address, and the old address of its layer leads to it", () => {

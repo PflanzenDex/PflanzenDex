@@ -13,16 +13,14 @@ import { CollectionModeSkeleton } from "./collection-area.skeleton";
 import type { FormAddress } from "@/collection";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
-/** The arrangements that pick a part of a mode with its own count, as values (FR-QG-12), the same names as the skeleton uses. */
-const SORT = { difficulty: "difficulty" } as const;
+/** The arrangement that picks a part of a mode with its own count, as a value (FR-QG-12), the same name as the skeleton uses. */
 const GROUP = { phase: "phase" } as const;
 
-/** The identity of the shown mode: the view with the arrangement that picks one of its parts (the plants by group, the species by sort). */
-function modeKey(p: { view: SammlungView; sort: string; group: string; managing: boolean }) {
+/** The identity of the shown mode: the view with the grouping that picks one of its parts (the plants by care phase). */
+function modeKey(p: { view: SammlungView; group: string; managing: boolean }) {
   if (p.managing) return "light";
-  // The plants by location and all plants are one part (one count); the care phases and the comparison are parts of their own.
+  // The plants by location and all plants are one part (one count); the care phases are a part of their own.
   if (p.view === "plants") return p.group === GROUP.phase ? "plants-phase" : "plants";
-  if (p.view === "species") return p.sort === SORT.difficulty ? "species-difficulty" : "species";
   return p.view;
 }
 
@@ -69,7 +67,7 @@ function useHostState(view: SammlungView, key: string) {
 
 /**
  * The destination "Sammlung" (US-QS-14): a switch between the plants (`collection`, with measuring from `care`), the
- * species (`pokedex`, or the comparison by difficulty from `collection`) and the wishlist (`wishlist`). The plants can be
+ * species (`pokedex`, one list ordered by name or by difficulty) and the wishlist (`wishlist`). The plants can be
  * grouped by care phase (`care`) or by location, and "Standorte verwalten" opens the locations and light zones (`light`)
  * as a view of its own with a way back. The app wires the modules (they do not know each other); every mode is a lazy
  * part that loads only when it is chosen. The measure view and the forms of a plant are full views with an address
@@ -89,7 +87,7 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
   const managing = !onPlant && view === "plants" && manage.open;
   const { caption, settled, fullView, actions, host } = useHostState(
     view,
-    modeKey({ view, sort, group, managing }),
+    modeKey({ view, group, managing }),
   );
   const own = ownsHeader({ view, onPlant, onWish, onDevice, onArchive, fullView, managing });
   return (
@@ -110,7 +108,6 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
                 <ModeBody
                   {...area}
                   view={view}
-                  sort={sort}
                   group={group}
                   managing={managing}
                   onCloseManage={() => manage.setOpen(false)}

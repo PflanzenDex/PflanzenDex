@@ -5,6 +5,7 @@ import { PATHS, type View } from "./paths";
 import { MATCH_HELP_PATH, isExchangePath, isMatchCardPath } from "./friends-address";
 import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE } from "./device-address";
+import { COLLECTION_PROFILE_BASE, PROFILE_BASE } from "./species-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE } from "./plant-address";
 import { todaySectionOf } from "./today-sections";
@@ -23,6 +24,12 @@ export {
   cardIdOfPath,
   isCardPath,
 } from "./card-address";
+export {
+  COLLECTION_PROFILE_BASE,
+  PROFILE_BASE,
+  legacyComparisonAddress,
+  profileAddress,
+} from "./species-address";
 export {
   COLLECTION_DEVICE_BASE,
   EQUIPMENT_MODE_ADDRESS,
@@ -110,9 +117,6 @@ export const PROPOSE_ADDRESS = `${CATALOG_ADDRESS}&sheet=propose`;
 /** The proposal form that starts with a light zone 2 to 4 (`&zone=<n>`): "Art vorschlagen" of a deck for one zone (US-ENT-07). */
 export const proposeAddress = (zone?: number): string =>
   zone === undefined ? PROPOSE_ADDRESS : `${PROPOSE_ADDRESS}&zone=${zone}`;
-export const PROFILE_BASE = `${PATHS.discover}/species`;
-export const COLLECTION_PROFILE_BASE = `${PATHS.collection}/species`;
-export const profileAddress = (id: string) => `${PROFILE_BASE}/${encodeURIComponent(id)}`;
 /** The former addresses of "Wunschliste" and "Artenvergleich": the third mode and an arrangement of the species of the Sammlung (US-QS-14). */
 export const LEGACY_WISHLIST_PATH = "/wishlist";
 export const LEGACY_DIFFICULTY_PATH = "/difficulty";

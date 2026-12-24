@@ -1,7 +1,6 @@
 import type { Species, Specimen } from "@pflanzendex/core";
 import {
   CollectionPage,
-  DifficultyPage,
   FormGuard,
   type FormAddress,
   type FormPlant,
@@ -29,7 +28,6 @@ const MODE = {
   wishlist: "wishlist",
   species: "species",
 } as const;
-const SORT = { difficulty: "difficulty" } as const;
 const GROUP = { phase: "phase" } as const;
 
 type Token = () => Promise<string | undefined>;
@@ -61,7 +59,6 @@ export type AreaProps = {
 /** What the area passes to the mode it shows: the mode, the arrangement, the plant of the measure view and its forms. */
 export type ModeProps = AreaProps & {
   view: "plants" | "species" | "wishlist" | "equipment";
-  sort: "pokedex" | "difficulty";
   group: PlantGroup;
   managing: boolean;
   onCloseManage: () => void;
@@ -101,9 +98,7 @@ export function ModeBody(p: ModeProps) {
       />
     );
   if (p.view === MODE.species)
-    return p.sort === SORT.difficulty ? (
-      <DifficultyPage api={api} token={token} host={host} />
-    ) : (
+    return (
       <PokedexPage
         api={api}
         token={token}

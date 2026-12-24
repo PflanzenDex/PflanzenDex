@@ -7,7 +7,6 @@ import { findCardButton } from "../../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CareProfileSection } from "../../care-profile-page/care-profile-page";
 import { CollectionPage } from "../../collection-page/collection-page";
-import { DifficultyPage } from "../../other-pages/difficulty-page/difficulty-page";
 import { HintsPage } from "../../other-pages/hints-page/hints-page";
 import { EMPTY_DISTRIBUTION } from "../../insights/distribution-test-helpers";
 import { answerCardRead } from "../tests/cards-fake";
@@ -117,7 +116,6 @@ describe("US-BES-02 DS-52 skeletons mirror the pages while they load", () => {
   const views: [string, () => React.ReactElement][] = [
     ["collection", () => page()],
     ["hints", () => <HintsPage api="http://api" token={token} onOpen={vi.fn()} />],
-    ["difficulty", () => <DifficultyPage api="http://api" token={token} />],
     [
       "care profile section",
       () => <CareProfileSection api="http://api" token={token} speciesId="s1" />,

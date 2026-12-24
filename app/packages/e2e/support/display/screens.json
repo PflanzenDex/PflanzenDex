@@ -932,23 +932,6 @@
     "title": "Sammlung"
   },
   {
-    "id": "species-compare",
-    "account": "test2",
-    "path": "/collection?view=species&sort=difficulty",
-    "kind": "table",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=species&sort=difficulty",
-    "steps": [
-      {
-        "css": "button[aria-label^=\"Vergleichswerte\"]",
-        "nth": 0
-      }
-    ],
-    "layerFile": "collection/other-pages/difficulty-page/difficulty-page.tsx",
-    "title": "Frauenhaarfarn"
-  },
-  {
     "id": "collection-plant-overview",
     "account": "test2",
     "path": "/collection?view=plants",

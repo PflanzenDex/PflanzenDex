@@ -224,7 +224,6 @@ const ANSWERS: Record<string, unknown> = {
   "/equipment/sharing": { shared: [] },
   "/equipment/recommendations": { recommendations: [] },
   "/specimens/light-overview": { rows: [] },
-  "/specimens/difficulty": { rows: [] },
 };
 
 function fakeServer(accountStatus = 200, plants = 0, who: object = account) {
@@ -618,15 +617,13 @@ describe("US-ACC-01 App", () => {
     expect(screen.getByRole("button", { name: "Ansicht" })).toBeTruthy();
   });
 
-  it("US-QS-14 · US-BES-05 the old address /difficulty opens the comparison in the species mode of the Sammlung and says what to do without a species", async () => {
+  it("US-QS-14 · US-BES-05 the old address /difficulty opens the species ordered by difficulty in the Sammlung and says what to do without a species", async () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/difficulty");
-    expect(await screen.findByRole("heading", { name: "Artenvergleich" })).toBeTruthy();
-    expect(screen.getByText(/Noch keine Art/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Art gefangen" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
-    expect(header().queryByRole("link", { name: "Artenvergleich" })).toBeNull();
   });
 
   it("US-QS-14 · US-WUN-01 the old address /wishlist opens the Wunschliste mode and says what to do without a wish", async () => {

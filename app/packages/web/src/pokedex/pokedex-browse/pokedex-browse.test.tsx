@@ -50,6 +50,7 @@ const species = (name: string, extra: Record<string, unknown> = {}) => ({
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
   source: null,
   ...extra,
 });
@@ -581,5 +582,44 @@ describe("US-QS-32 · SG-BTN-01 the filter chips: plain until chosen, the chosen
     expect(classes).not.toContain("font-bold");
     expect(classes).toContain("border-2");
     expect(classes).toContain("border-primary");
+  });
+});
+
+describe("US-BES-05 the order 'Schwierigkeit' of the one species list", () => {
+  const ordered = [
+    species("Aloe vera", { germanName: "Echte Aloe" }),
+    species("Ficus lyrata", { ...moraceae, germanName: "Geigenfeige", difficulty: 2 }),
+    species("Ficus elastica", { ...moraceae, germanName: "Gummibaum", difficulty: 1 }),
+  ];
+  const rowOf = (name: string) =>
+    plain(document.querySelector(`[data-species="${name}"]`)?.textContent ?? "");
+
+  it("US-BES-05 easiest first, each row names its difficulty on the meta line beside the family", async () => {
+    await open(ordered, "/?sort=difficulty");
+    expect(shown()).toEqual(["Ficus elastica", "Ficus lyrata", "Aloe vera"]);
+    expect(rowOf("Ficus elastica")).toContain("Maulbeergewächse · Schwierigkeit: leicht");
+    expect(rowOf("Ficus lyrata")).toContain("Schwierigkeit: mittel");
+  });
+
+  it("US-BES-05 an unknown difficulty stands last under its own heading with the count, not as a row value (P-08)", async () => {
+    await open(ordered, "/?sort=difficulty");
+    const section = screen.getByRole("region", { name: "Schwierigkeit unbekannt · 1 Art" });
+    expect(section.querySelector('[data-species="Aloe vera"]')).not.toBeNull();
+    expect(section.querySelectorAll("[data-species]")).toHaveLength(1);
+    expect(rowOf("Aloe vera")).not.toContain("Schwierigkeit");
+  });
+
+  it("US-BES-05 no heading for the unknown while every difficulty is known, and no hint above the list", async () => {
+    await open(ordered.slice(1), "/?sort=difficulty");
+    expect(screen.queryByRole("heading", { name: /Schwierigkeit unbekannt/ })).toBeNull();
+    expect(screen.queryByText(/Vergleich|Schwierigkeit ist/)).toBeNull();
+  });
+
+  it("US-BES-05 the layer 'Filter' offers the order beside the other sortings", async () => {
+    await open(ordered);
+    expect(rowOf("Ficus elastica")).not.toContain("Schwierigkeit");
+    await sortBy("Schwierigkeit");
+    await vi.waitFor(() => expect(address()).toBe("/?sort=difficulty"));
+    expect(shown()).toEqual(["Ficus elastica", "Ficus lyrata", "Aloe vera"]);
   });
 });

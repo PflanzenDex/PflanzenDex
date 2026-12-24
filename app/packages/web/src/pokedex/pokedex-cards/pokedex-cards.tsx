@@ -5,6 +5,7 @@ import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import type { CaughtSpecies } from "@pflanzendex/core";
+import { DIFFICULTY } from "@/catalog";
 import { catchDateText } from "./collector-card/catch-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card/collector-card.de.json";
@@ -38,15 +39,23 @@ export const speciesLayerId = (species: string): string => `species-${species}`;
  * One caught species as an object row (US-QS-22, US-QS-32, SG-LIST-03, FX-35 step 5): the drawn placeholder (CaughtSpecies
  * has no photo, P-08), the name and one meta line. The meta line is the scientific name, then the family (`speciesLines`,
  * SG-TYPE-08); the catch date is on the species layer, not on the row (owner decision 2026-12-15, issue 1912). Under the
- * heading of a family (`showFamily` false) the family is not repeated. Choosing the row opens the species in its layer. The
- * wrapper keeps the `data-species` hook of the lists and their tests.
+ * heading of a family (`showFamily` false) the family is not repeated. In the order "Schwierigkeit" (`showDifficulty`) the
+ * meta line ends with the difficulty (US-BES-05); an unknown one is not named on the row, its section says it (P-08).
+ * Choosing the row opens the species in its layer. The wrapper keeps the `data-species` hook of the lists and their tests.
  */
-export function SpeciesRow({ c, showFamily = true }: { c: CaughtSpecies; showFamily?: boolean }) {
+export function SpeciesRow(props: {
+  c: CaughtSpecies;
+  showFamily?: boolean;
+  showDifficulty?: boolean;
+}) {
+  const { c, showFamily = true } = props;
   const { openLayer, open } = useLayer(speciesLayerId(c.species));
+  const level = props.showDifficulty ? DIFFICULTY[c.difficulty ?? 0] : undefined;
   const { title, meta } = speciesLines(
     c.species,
     c.germanName,
     showFamily ? familyOf(c.familyGerman, c.familyLatin) : null,
+    level ? ui("row.difficulty", { level: level.toLocaleLowerCase("de") }) : null,
   );
   return (
     <div data-species={c.species}>
@@ -69,6 +78,9 @@ export function SpeciesList(props: {
   label: string;
   species: readonly CaughtSpecies[];
   resetKey: string;
+  showDifficulty?: boolean;
+  /** The count of the end marker of a list that has a second part; `false` shows none (SG-LIST-01). */
+  end?: number | false;
 }) {
   const size = useRowPageSize();
   return (
@@ -79,7 +91,8 @@ export function SpeciesList(props: {
       resetKey={props.resetKey}
       getKey={(c) => c.species}
       listClassName={OBJECT_GROUP}
-      renderItem={(c) => <SpeciesRow c={c} />}
+      {...(props.end === undefined ? {} : { end: props.end })}
+      renderItem={(c) => <SpeciesRow c={c} showDifficulty={props.showDifficulty ?? false} />}
     />
   );
 }

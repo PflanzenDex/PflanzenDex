@@ -38,12 +38,13 @@ async function readSpecies(
   return new Map(ids.map((id, i) => [id, read[i] ?? null] as const));
 }
 
-/** German name, family and source shown on the card and in the details. */
+/** German name, family, difficulty and source shown in the list, on the card and in the details. */
 interface Details {
   source: string | null;
   germanName: string | null;
   familyLatin: string | null;
   familyGerman: string | null;
+  difficulty: number | null;
 }
 /** Known values win over unknown ones; the plain species (no cultivar chip) wins over a cultivar, so the order of the specimens does not matter. */
 const merged = (have: Details, s: Species, plain: boolean): Details => {
@@ -53,10 +54,17 @@ const merged = (have: Details, s: Species, plain: boolean): Details => {
     germanName: first.germanName ?? second.germanName,
     familyLatin: first.familyLatin ?? second.familyLatin,
     familyGerman: first.familyGerman ?? second.familyGerman,
+    difficulty: first.difficulty ?? second.difficulty,
   };
 };
 
-const NONE: Details = { source: null, germanName: null, familyLatin: null, familyGerman: null };
+const NONE: Details = {
+  source: null,
+  germanName: null,
+  familyLatin: null,
+  familyGerman: null,
+  difficulty: null,
+};
 
 /** Catch date per species key across ALL specimens, archived too (US-POK-07). */
 function catchDates(
@@ -162,6 +170,7 @@ export async function pokedexOwnership(
       familyLatin: e.familyLatin,
       familyGerman: e.familyGerman,
       genusSpeciesCount: null,
+      difficulty: e.difficulty,
     }))
     .sort((a, b) => byName(a.species, b.species));
   return {

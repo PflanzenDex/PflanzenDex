@@ -40,6 +40,7 @@ const caught = (species: string, extra: Partial<CaughtSpecies> = {}): CaughtSpec
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
   ...extra,
 });
 

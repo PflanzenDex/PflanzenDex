@@ -34,11 +34,6 @@ export const ImportPage = lazyPage(() =>
 );
 /** The entry "Aus Datei importieren" where plants are added (US-BES-18); hidden while "csv_import" is off. */
 export { ImportEntry } from "./other-pages/import-page/views/import-entry/import-entry";
-export const DifficultyPage = lazyPage(() =>
-  import("./other-pages/difficulty-page/difficulty-page").then((m) => ({
-    default: m.DifficultyPage,
-  })),
-);
 export { loadCardPage, loadCardSummary, loadSpecimenCount } from "./specimens/cards/cards-api";
 export { createSpecimen, setSpecimenLocation } from "./specimens/model/specimens-api";
 export { careProfileLayerId } from "./plants-screen/plant-layers/plant-layer/plant-care-tab/care-profile-layer-id";
@@ -83,8 +78,7 @@ export { UnsavedInputDialog } from "@/shared/patterns/responsive/unsaved-input-d
 export { HintsPageSkeleton } from "./other-pages/hints-page/hints-page.skeleton";
 // The skeleton of the care profile in the shape of its card, the section's skeleton on a species profile (US-QS-14, issue 1697).
 export { CareProfileSectionSkeleton } from "./care-profile-page/care-profile-page.skeleton";
-// The skeletons of the plants and of the species comparison, the mode's skeletons on "Sammlung" (US-QS-14, issue 1727).
+// The skeleton of the plants, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
 export { CollectionPageSkeleton } from "./collection-page/collection-page.skeleton";
-export { DifficultyPageSkeleton } from "./other-pages/difficulty-page/difficulty-page.skeleton";
 // The hints about incomplete specimens as a count, the same request and key as the layer: the app icon's number (US-QS-29).
 export { useHintCount } from "./insights/api/hint-count/hint-count";

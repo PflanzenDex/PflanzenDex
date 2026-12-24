@@ -9,6 +9,7 @@ import {
   ARCHIVE_PATH,
   PATHS,
   legacyArchiveAddress,
+  legacyComparisonAddress,
   legacyDeviceAddress,
   legacyMilestonesAddress,
   legacyPlantAddress,
@@ -54,7 +55,7 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * own and the list is not shown (SG-NAV-04). The plant, the wish and the device are pages of their own at every width (US-QS-32,
  * F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old address of their layers redirects
  * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`,
- * `legacyMilestonesAddress`, `legacyArchiveAddress`).
+ * `legacyMilestonesAddress`, `legacyArchiveAddress`, `legacyComparisonAddress`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   const { api, token, h, open } = props;
@@ -65,7 +66,8 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
     legacyWishAddress(pathname, search) ??
     legacyDeviceAddress(pathname, search) ??
     legacyMilestonesAddress(pathname, search) ??
-    legacyArchiveAddress(pathname, search);
+    legacyArchiveAddress(pathname, search) ??
+    legacyComparisonAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
   if (props.page && !split)
     return (

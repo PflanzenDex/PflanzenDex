@@ -12,6 +12,7 @@
   "genus.species.one": "Art",
   "genus.species.other": "Arten",
   "difficulty.label": "Schwierigkeit",
+  "row.difficulty": "Schwierigkeit: {level}",
   "lightZone.label": "Lichtzone",
   "poor": "Artenarm",
   "specimens.label": "Pflanzen",

@@ -43,7 +43,6 @@ function stubEmptyServer() {
       if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
       if (path.startsWith("/specimens/cards"))
         return answerCardRead(new URL(String(url)), []) ?? response(404, {});
-      if (path === "/specimens/difficulty") return response(200, { rows: [] });
       const pokedex = pokedexReadAnswer(path, []);
       if (pokedex !== undefined) return response(200, pokedex);
       if (path === "/wishes/candidates") return response(200, emptyWishlist);
@@ -83,7 +82,6 @@ beforeAll(async () => {
     import("../../../collection/collection-page/collection-page"),
     import("../../../pokedex/pokedex-page/pokedex-page"),
     import("../../../wishlist/wishlist-page/wishlist-page"),
-    import("../../../collection/other-pages/difficulty-page/difficulty-page"),
     import("../../../care/phases/care-phases-page/care-phases-page"),
     import("../../../equipment/equipment-page/equipment-page"),
   ]);

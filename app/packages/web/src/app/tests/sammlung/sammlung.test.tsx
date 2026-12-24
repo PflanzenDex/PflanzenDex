@@ -24,6 +24,7 @@ const caught = {
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
   source: null,
 };
 
@@ -39,7 +40,6 @@ function stubServer() {
       if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
       if (path.startsWith("/specimens/cards"))
         return answerCardRead(new URL(String(url)), []) ?? response(404, {});
-      if (path === "/specimens/difficulty") return response(200, { rows: [] });
       // The reads of the Pokédex (a species mode shows them) and the lock states, nothing announced (issue 1625).
       const pokedex = pokedexReadAnswer(path, [caught]);
       if (pokedex !== undefined) return response(200, pokedex);
@@ -103,7 +103,6 @@ beforeAll(async () => {
     import("../../../collection/collection-page/collection-page"),
     import("../../../pokedex/pokedex-page/pokedex-page"),
     import("../../../wishlist/wishlist-page/wishlist-page"),
-    import("../../../collection/other-pages/difficulty-page/difficulty-page"),
   ]);
 }, 30_000);
 
@@ -261,15 +260,29 @@ describe("US-QS-14 the third mode Wunschliste", () => {
   });
 });
 
-describe("US-QS-14 · US-BES-05 the comparison by difficulty in the Arten mode", () => {
-  it("US-QS-14 · US-BES-05 sort=difficulty in the address shows the comparison with its count line under one heading", async () => {
+describe("US-QS-14 · US-BES-05 the species ordered by difficulty in the Arten mode", () => {
+  it("US-QS-14 · US-BES-05 sort=difficulty in the address shows the one species list with its count line under one heading", async () => {
     renderAt("/collection?view=species&sort=difficulty");
-    expect(await screen.findByRole("heading", { level: 2, name: "Artenvergleich" })).toBeTruthy();
-    expect(await screen.findByText("0 Arten im Vergleich")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Arten" })).toBeTruthy();
+    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
     expect(checked("Arten")).toBe(true);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByText(/Lege in der Sammlung eine Pflanze an/)).toBeTruthy();
     expect(await arrangement()).toEqual(["Name", "Schwierigkeit *"]);
+  });
+
+  it("US-BES-05 changing the order keeps the search and the filter of the list", async () => {
+    renderAt("/collection?view=species&filter=caught&q=ficus");
+    await screen.findByText("1 Art gefangen");
+    await openView();
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Schwierigkeit" }));
+    expect(screen.getByTestId("address").textContent).toBe(
+      "/collection?view=species&filter=caught&q=ficus&sort=difficulty",
+    );
+    await openView();
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Name" }));
+    expect(screen.getByTestId("address").textContent).toBe(
+      "/collection?view=species&filter=caught&q=ficus",
+    );
   });
 
   it("US-QS-32 · SG-ICON-01 the chosen arrangement in the menu Ansicht is marked by a check icon, not a glyph", async () => {
@@ -300,7 +313,7 @@ describe("US-QS-14 · US-BES-05 the comparison by difficulty in the Arten mode",
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=species&sort=difficulty",
     );
-    expect(await screen.findByText("0 Arten im Vergleich")).toBeTruthy();
+    expect(await screen.findByText("1 Art gefangen")).toBeTruthy();
     expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Schwierigkeit");
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ansicht" })),
@@ -351,7 +364,7 @@ describe("US-QS-14 · US-BES-05 the comparison by difficulty in the Arten mode",
 
   it("US-QS-14 leaving the species mode drops the arrangement from the address", async () => {
     renderAt("/collection?view=species&sort=difficulty");
-    await screen.findByText("0 Arten im Vergleich");
+    await screen.findByText("1 Art gefangen");
     await userEvent.click(screen.getByText("Wünsche"));
     expect(screen.getByTestId("address").textContent).toBe("/collection?view=wishlist");
   });

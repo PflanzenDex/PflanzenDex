@@ -1,5 +1,5 @@
 {
-  "maxEntries": 34,
+  "maxEntries": 33,
   "entries": [
     {
       "kind": "layer",
@@ -90,12 +90,6 @@
       "id": "care",
       "file": "packages/web/src/catalog/species-page/species-page.tsx",
       "step": "unassigned"
-    },
-    {
-      "kind": "layer",
-      "id": "compare-*",
-      "file": "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.tsx",
-      "step": "collection"
     },
     {
       "kind": "layer",
