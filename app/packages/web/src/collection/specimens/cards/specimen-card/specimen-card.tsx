@@ -55,7 +55,7 @@ export function Measurement({ card }: { card: SpecimenCard }) {
   const when = summaryDate(m.date, localToday(new Date(), currentTimeZone()));
   return (
     <>
-      {/* Two lines and no " · " between facts (#2200): the value, then the quality word with its date. */}
+      {/* Two lines and no " · " between facts (issue 2200): the value, then the quality word with its date. */}
       <TextPair>
         <p>{ui("last", { value: valueText(m.value) })}</p>
         <p>
@@ -89,7 +89,7 @@ export function Treatment({ card }: { card: SpecimenCard }) {
   const b = card.treatment;
   if (!b) return <>{ui("treatmentNone")}</>;
   return (
-    // The three parts wrap between each other; they stand apart by the gap of a meta line, with no " · " (#2200).
+    // The three parts wrap between each other; they stand apart by the gap of a meta line, with no " · " (issue 2200).
     <MetaLine as="span">
       <span>{b.reason}</span>{" "}
       <span data-due={b.dueDate.kind} className={dueMark({ kind: b.dueDate.kind })}>

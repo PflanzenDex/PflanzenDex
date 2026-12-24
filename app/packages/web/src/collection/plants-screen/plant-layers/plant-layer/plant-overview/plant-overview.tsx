@@ -69,7 +69,7 @@ function speciesRows(card: SpecimenCard): Fact[] {
 }
 
 /**
- * The facts of the plant as one group of label and value rows (#2200, SG-LIST-12): the open treatment, the recorded facts of
+ * The facts of the plant as one group of label and value rows (issue 2200, SG-LIST-12): the open treatment, the recorded facts of
  * other areas (the repot facts), the species, the state and, for a received plant, from whom and when. The state of the plant
  * has no row of its own beside these: its quality is in the last measurement, its open treatment in the row "Behandlung", and
  * "Qualität: Behandeln" told the one as the other (issue 1889, F-0083, Q14).

@@ -31,7 +31,7 @@ const answered = (view: RepotPlanView): Fact[] =>
 
 /**
  * The recorded repot facts of a plant in its "Überblick": "Zuletzt umgetopft" and "Topf", read only, as two rows of its group of
- * facts (`children` draws it, #2200). They stand whether the keeper switch "repot_planner" is on or off, because they are facts
+ * facts (`children` draws it, issue 2200). They stand whether the keeper switch "repot_planner" is on or off, because they are facts
  * the keeper recorded, not advice (P-12, US-ONB-09, F-0386). Both rows stand from the first paint and only the values fill in,
  * so no row of the tab moves (issue 3109, owner decision 2026-12-22). A failed read says "nicht geladen", not "unbekannt"; the
  * section "Umtopfen" of "Pflege" shows the error with its retry (P-10). A cutting has no repot facts.

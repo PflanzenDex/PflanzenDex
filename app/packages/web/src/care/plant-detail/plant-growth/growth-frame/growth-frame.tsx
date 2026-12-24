@@ -10,7 +10,7 @@ const t = texts(table);
 /**
  * Wachstum and trend against the own history only, never a species average (P-08, US-WAC-03); etiolated growth is no success.
  * The reason of an unknown growth takes a line of its own (Q-34). A known growth has "Trend: …" on a line of its own (no " · "
- * joins two facts, #2200); an unknown one has no trend line, only the etiolation text, which then stands alone.
+ * joins two facts, issue 2200); an unknown one has no trend line, only the etiolation text, which then stands alone.
  */
 export function GrowthLines({ growth }: { growth: GrowthTrend }) {
   const lines = growthLines(growth);
