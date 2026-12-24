@@ -16,27 +16,33 @@ import {
   type WishSubPage,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { NEW_WISH_LAYER } from "../../layers/wishlist-layers/wishlist-layers";
+import { NEW_WISH_LAYER, ZONE_PARAM } from "../../layers/wishlist-layers/wishlist-layers";
 
 const t = texts(table);
 
 /** The "+" of the bar (SG-HEAD-05): it names what it creates and opens the form as a layer (`?sheet=new-wish`). */
-function NewWishAction({ ready }: { ready: boolean }) {
+function NewWishAction({ ready, restockZone }: { ready: boolean; restockZone: string | null }) {
   const { openLayer } = useLayer(NEW_WISH_LAYER);
   return (
     <AddAction
       label={t("controls.create")}
       opensDialog
-      onAdd={ready ? (from) => openLayer(from) : undefined}
+      onAdd={ready ? (from) => openLayer(from, { [ZONE_PARAM]: restockZone }) : undefined}
     />
   );
 }
 
 /**
- * The counts of the loaded lists: how many wishes are bought and how many are discarded, which the menu "Mehr" names
- * (Q-109), and how many rows the list of open wishes has, a wish that waits for its undo included.
+ * What the bar takes from the loaded lists: how many wishes are bought and how many are discarded, which the menu "Mehr"
+ * names (Q-109), how many rows the list of open wishes has (a wish that waits for its undo included), and the zone of the
+ * restock row, with which the "+" starts the form (Q-110).
  */
-export type HistoryCounts = { bought: number; discarded: number; open: number };
+export type HistoryCounts = {
+  bought: number;
+  discarded: number;
+  open: number;
+  restockZone: string | null;
+};
 
 /**
  * The menu "Mehr" of the bar (SG-HEAD-05, Q-109): "Gekauft (n)" and "Verworfen (n)", which lead to their own pages. Both entries
@@ -74,7 +80,8 @@ function MoreAction({ counts }: { counts: HistoryCounts | null }) {
 function wishlistBarActions(counts: HistoryCounts | null): PageActions {
   const more = <MoreAction key="more" counts={counts} />;
   if (counts?.open === 0) return [more];
-  return [more, <NewWishAction key="add" ready={counts !== null} />];
+  const restockZone = counts?.restockZone ?? null;
+  return [more, <NewWishAction key="add" ready={counts !== null} restockZone={restockZone} />];
 }
 
 /** Tells the page the counts of the loaded lists (the menu names them) and takes them back when the page goes away. */
@@ -85,11 +92,11 @@ export function ReportCounts({
   counts: HistoryCounts;
   onChange: (counts: HistoryCounts | null) => void;
 }) {
-  const { bought, discarded, open } = counts;
+  const { bought, discarded, open, restockZone } = counts;
   useLayoutEffect(() => {
-    onChange({ bought, discarded, open });
+    onChange({ bought, discarded, open, restockZone });
     return () => onChange(null);
-  }, [onChange, bought, discarded, open]);
+  }, [onChange, bought, discarded, open, restockZone]);
   return null;
 }
 

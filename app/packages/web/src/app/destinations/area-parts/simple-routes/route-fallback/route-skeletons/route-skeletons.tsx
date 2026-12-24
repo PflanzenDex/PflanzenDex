@@ -8,7 +8,7 @@ import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { FriendCollectionSkeleton } from "@/social";
-import { PANE_CARD, PROFILE_CARD, ProfileSkeleton } from "@/catalog";
+import { PANE_CARD, PROFILE_PAGE, ProfileSkeleton } from "@/catalog";
 import table from "./route-skeletons.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
@@ -65,16 +65,16 @@ export function FriendCollectionRouteSkeleton() {
 
 /**
  * The route's fallback of the species profile (`/discover/species/:id`) until its chunk is there (issue 1727): the frame
- * and the card the profile is shown in, with the profile's own skeleton inside, so the card does not change size when the
- * page arrives. The card waits for the delay like every skeleton (DS-57), so a fast load draws no empty card. The profile
- * has no heading before its name is known, so the fallback has none either (moved here from the module, issue 2243). From
- * 1024 px the card stands in the pane of the frame, where the page will be beside its list (US-QS-32, DS-59), and the
- * column of the list stays free, so nothing of the page moves when the area arrives.
+ * and the column the profile is shown in, with the profile's own skeleton inside, so nothing changes size when the page
+ * arrives. The skeleton waits for the delay like every skeleton (DS-57), so a fast load draws nothing. The profile has no
+ * heading before its name is known, so the fallback has none either (moved here from the module, issue 2243). From 1024 px
+ * the card stands in the pane of the frame, where the page will be beside its list (US-QS-32, DS-59), and the column of the
+ * list stays free, so nothing of the page moves when the area arrives.
  */
 export function ProfileRouteSkeleton() {
   const split = useIsLg();
   // In the pane the card has no padding and the skeleton has the two parts of the profile there: the title bar and the
-  // region under it (US-QS-32, DS-59); on a page of its own it is the padded card of the page.
+  // region under it (US-QS-32, DS-59); on a page of its own there is no card (US-QS-15, issue 3071).
   const card = (
     <DelayedSkeleton>
       {split ? (
@@ -82,10 +82,8 @@ export function ProfileRouteSkeleton() {
           <ProfileSkeleton pane />
         </div>
       ) : (
-        <div className={PROFILE_CARD}>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <ProfileSkeleton />
-          </div>
+        <div className={PROFILE_PAGE}>
+          <ProfileSkeleton />
         </div>
       )}
     </DelayedSkeleton>

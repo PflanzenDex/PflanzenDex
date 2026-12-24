@@ -178,6 +178,16 @@ describe("US-QS-32 #2004 · F-0054 the kind of an offer is named 'Angebotsform' 
   });
 });
 
+describe("US-QS-32 the box 'Nur was dir fehlt' stands on the line of the select of the kind", () => {
+  it("US-QS-32 the row of the filters levels the bottoms of the select and the box", async () => {
+    server();
+    show();
+    await screen.findByRole("grid", { name: "Angebote von Freunden" });
+    const row = screen.getByLabelText("Angebotsform").closest("label")?.parentElement;
+    expect(row?.className.split(" ")).toContain("items-end");
+  });
+});
+
 describe("US-QS-14 issue 1697 · the offers of friends show their shaped skeleton once", () => {
   it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
     expectOneLoadingStatus(

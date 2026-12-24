@@ -130,7 +130,7 @@ export function CaseDecide(props: { entry: ReviewEntry; actions: CaseActions }) 
   const readiness = useId();
   return (
     <GroupedList label={t("section")} free>
-      <div className="min-w-0 rounded-card bg-card p-4">
+      <div className="min-w-0 rounded-card bg-card p-3">
         <Stack>
           <Hints entry={entry} />
           <Readiness entry={entry} id={readiness} />

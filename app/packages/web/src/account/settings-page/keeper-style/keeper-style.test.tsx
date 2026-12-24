@@ -73,6 +73,13 @@ describe("US-ONB-03 keeper style in the profile", () => {
     expect(screen.getByText(/bleibt offen/)).toBeTruthy();
   });
 
+  it("US-QS-32 · US-QS-15 SG-SHAPE-03 the style field has no frame of its own in the sheet", async () => {
+    fakeServer({ style: "few", chosen: true });
+    show();
+    const field = (await screen.findByRole("combobox")).closest("fieldset");
+    expect(field?.className).not.toMatch(/\bborder|\brounded|\bp[xytb]?-\d/);
+  });
+
   it("US-QS-32 SG-COPY-05 one line of hint under the style; the rest sits behind Mehr erfahren and does not repeat it", async () => {
     fakeServer({ style: "few", chosen: true });
     show();

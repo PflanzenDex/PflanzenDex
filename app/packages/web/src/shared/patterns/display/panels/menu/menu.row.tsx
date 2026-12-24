@@ -21,7 +21,7 @@ export const ITEM = '[role^="menuitem"]:not(:disabled)';
 
 /** The line before an entry that starts a new group (SG-HEAD-05); no stop of the keyboard. */
 export function MenuSeparator() {
-  return <hr className="my-0.5 border-border" />;
+  return <hr className="my-1 border-border" />;
 }
 
 /**

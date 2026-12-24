@@ -1,20 +1,16 @@
-import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./operator-page.de.json";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
 
 const t = texts(table);
 
-/** Placeholder with the layout of the operator page on a phone: five topic rows, one per layer (DS-52, DS-53). */
+/** Placeholder with the layout of the operator page on a phone: the group of five topic rows (DS-52, DS-53, SG-SHAPE-03). */
 export function OperatorPageSkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="min-w-0">
-      <Stack dense>
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </Stack>
+      <GroupedRowSkeleton rows={5} loadingLine />
     </SkeletonGroup>
   );
 }

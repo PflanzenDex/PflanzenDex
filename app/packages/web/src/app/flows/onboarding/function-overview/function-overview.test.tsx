@@ -209,6 +209,17 @@ describe("US-QS-15 issue 2691 · the overview keeps its boxes whole at 200 % tex
 });
 
 describe("US-ONB-06 function overview", () => {
+  it("US-QS-32 · US-QS-15 SG-SHAPE-03 the functions are the rows of one inset grouped list, no pill of its own", async () => {
+    show(few);
+    const list = await screen.findByRole("grid", { name: "Funktionen" });
+    expect(list.className).toContain("[&>li]:bg-card");
+    expect(list.className).toContain("[&>li+li]:before:bg-border");
+    for (const row of within(list).getAllByRole("button")) {
+      expect(row.className).toContain("rounded-none");
+      expect(row.className).not.toContain("border-border");
+    }
+  });
+
   it("US-ONB-06 lists every function in registry order with its state; its layer has purpose, way and link", async () => {
     show(few);
     const list = await rows();

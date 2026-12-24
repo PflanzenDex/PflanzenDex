@@ -26,8 +26,8 @@ function ActionsAndFactsSkeleton() {
   return (
     <>
       <ControlRow>
-        <Skeleton className="h-12 w-full sm:w-52" />
-        <Skeleton className="h-12 w-full sm:w-52" />
+        <Skeleton className="h-11 w-full sm:w-52" />
+        <Skeleton className="h-11 w-full sm:w-52" />
       </ControlRow>
       <Stack>
         <Skeleton className="h-[52px] w-full rounded-2xl" />
@@ -47,7 +47,7 @@ function ActionsAndFactsSkeleton() {
 /**
  * Placeholder with the layout of the species profile (DS-52, DS-53), as `SpeciesProfile` lays it out: the way back beside
  * the name, the photo and the badge, the action bar with its buttons, then the facts in a tab strip with their rows. The
- * boxes keep the heights of the loaded parts (44 px way back, 32 px title, 48 px photo, 48 px buttons, 52 px tab strip).
+ * boxes keep the heights of the loaded parts (44 px way back, 32 px title, 48 px photo, 44 px buttons, 52 px tab strip).
  * In the side pane (`pane`, US-QS-32) the profile has two parts, and so has the skeleton: the title bar (44 px way back and
  * a 24 px title in the bar's own row) and the region under it, with the classes of the real parts, so nothing moves when
  * the profile arrives. It shows after the delay of DS-57 (issue 1726): a profile that arrives sooner shows no skeleton

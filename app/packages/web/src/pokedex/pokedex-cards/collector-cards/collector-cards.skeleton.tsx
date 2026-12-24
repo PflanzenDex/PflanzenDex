@@ -16,7 +16,7 @@ export function CollectorCardsSkeleton({ label }: { label: string }) {
       <div
         aria-hidden="true"
         data-skeleton="card"
-        className="grid w-[min(calc(100%-3rem),24rem)] min-w-0 grid-cols-1 content-start rounded-card bg-card p-3 shadow-elevation-1"
+        className="grid w-[min(calc(100%-3rem),24rem)] min-w-0 grid-cols-1 content-start rounded-card bg-card p-3"
       >
         <Stack dense>
           <Skeleton data-skeleton="photo" className="aspect-[4/3] w-full rounded-tile" />

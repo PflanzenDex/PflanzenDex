@@ -26,6 +26,15 @@ describe("US-QS-15 · SG-SHAPE-07 · SG-FORM-01 the parts of a group and the fie
     expect(column().className).toBe("flex min-w-0 flex-col gap-2");
   });
 
+  it("US-QS-15 · stand 16 px apart in a state that fills a page", () => {
+    render(
+      <Stack state>
+        <p>Feld</p>
+      </Stack>,
+    );
+    expect(column().className).toBe("flex min-w-0 flex-col gap-4");
+  });
+
   it("US-QS-15 · takes no class that could set a distance", () => {
     const passed = (
       // @ts-expect-error the part takes no className

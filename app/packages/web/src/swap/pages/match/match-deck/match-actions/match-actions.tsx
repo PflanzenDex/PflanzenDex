@@ -102,9 +102,8 @@ export function Empty(props: { reason?: EmptyReason | null }) {
   const text = EMPTY_TEXT[reason];
   const invite = reason === "no_friends";
   return (
-    <Stack>
+    <Stack state>
       <EmptyState
-        className="py-6"
         title={text.title}
         description={text.description}
         action={{ label: text.action, href: text.href }}

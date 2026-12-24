@@ -119,6 +119,21 @@ function renderSection(shown: FriendsData = data) {
   return { onWritten };
 }
 
+describe("US-QS-32 · SG-BTN-07 the two bulk actions share one row of 44 px", () => {
+  it("US-QS-32 · SG-BTN-07 neither of them takes the full width of a phone", () => {
+    server();
+    renderSection({
+      ...data,
+      shared: [{ specimenId: "p1", photos: false }],
+    } as unknown as FriendsData);
+    for (const name of ["Alle teilen", "Alle zurückziehen"]) {
+      const cls = screen.getByRole("button", { name }).className.split(" ");
+      expect(cls).toContain("min-h-[44px]");
+      expect(cls).not.toContain("w-full");
+    }
+  });
+});
+
 describe("US-SOZ-04 · US-QS-03 a bulk share of three species", () => {
   it("US-QS-03 · US-SOZ-04 offline, each species is its own buffered write with a key of its own; delivered once the network is back", async () => {
     online(false);

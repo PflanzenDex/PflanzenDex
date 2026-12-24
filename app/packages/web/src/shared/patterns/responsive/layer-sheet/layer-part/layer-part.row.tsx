@@ -2,6 +2,8 @@ import * as React from "react";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { useInLayerPartGroup } from "./layer-part.group";
 
 /** The button attributes a row passes on: its name, its state and the layer it opens (WCAG 2.5.3, 4.1.2). */
 type RowButton = Pick<
@@ -41,6 +43,7 @@ export function OpenRow({
   className,
   ...button
 }: OpenRowProps) {
+  const grouped = useInLayerPartGroup();
   return (
     <Button
       type="button"
@@ -48,7 +51,11 @@ export function OpenRow({
       {...button}
       className={cn(
         // The ring lies inside the row: a list that scrolls clips a ring outside its rows (DS-37, US-QS-15, issue 2650).
-        "h-auto min-h-12 w-full justify-start gap-3 whitespace-normal rounded-xl border border-border px-3 py-2 text-left text-base font-normal focus-visible:ring-inset focus-visible:ring-offset-0",
+        "h-auto min-h-12 w-full justify-start gap-3 whitespace-normal text-left text-base font-normal focus-visible:ring-inset focus-visible:ring-offset-0",
+        // In a group the row has no surface of its own: the group is it (SG-SHAPE-03).
+        grouped
+          ? cn("rounded-none px-4 py-3", HAIRLINE)
+          : "rounded-xl border border-border px-3 py-2",
         className,
       )}
     >

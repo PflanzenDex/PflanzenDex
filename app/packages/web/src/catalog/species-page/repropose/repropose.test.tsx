@@ -152,6 +152,7 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     expect(classes).toContain("min-w-fit");
     expect(classes).toContain("flex-1");
     expect(classes).not.toContain("whitespace-nowrap");
+    expect(classes).toContain("min-h-[44px]"); // SG-BTN-07: 44 px
   });
 
   it("US-BES-10 · Q-166 the chip 'Zurückgewiesen' stays and the reason is a neutral block under the title, not an amber hint (SG-COLOR-04)", async () => {
