@@ -9,8 +9,9 @@ const NAMING: readonly string[] = [
   "specimen.markers_missing",
 ];
 
-/** The giver gets the next step and the code only (P-09); the recipient gets what the form needs. */
-export const forCaller = <T>(role: HandoverContext["role"], result: Result<T>): Result<T> =>
-  role === "giver" && !result.ok && NAMING.includes(result.error.code)
-    ? failed(appError("swap.recipient_marker_needed"))
-    : result;
+/** A refusal to the giver is the code only; for the naming rule it is the giver's next step (P-09). */
+export const forCaller = <T>(role: HandoverContext["role"], result: Result<T>): Result<T> => {
+  if (role !== "giver" || result.ok) return result;
+  const { code } = result.error;
+  return failed(appError(NAMING.includes(code) ? "swap.recipient_marker_needed" : code));
+};

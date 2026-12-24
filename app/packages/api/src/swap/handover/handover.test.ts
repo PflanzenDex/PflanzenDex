@@ -256,8 +256,10 @@ describe("US-SOZ-11 the handover through the API", () => {
     const done = await confirm(subA, a.swapId);
     expect(done).toMatchObject({
       status: 200,
-      body: { status: "handed_over", receivedSpecimenId: expect.any(String) },
+      body: { status: "handed_over", receivedSpecimenId: null },
     });
+    // QG-D2 (US-QG-05): the giver completes and gets the whitelisted fields, without the new specimen's id.
+    expectExactKeys(done.body, { status: true, receivedSpecimenId: true }, "giver completes");
     // A cutting leaves the mother plant in the collection (Q-149); only a plant is archived (see the plant test below).
     const archived = (await call(subA, "GET", "/specimens/archived")).body.archived as {
       id: string;
@@ -440,14 +442,14 @@ describe("US-SOZ-11 the handover through the API", () => {
   });
 
   it.each([
-    ["specimen.marker_required", () => subI, [] as string[], {}, [undefined]],
-    ["specimen.markers_missing", () => subJ, [undefined], { marker: "neu" }, ["blau"]],
+    ["specimen.marker_required", () => subI, "I1", [] as string[], {}, [undefined]],
+    ["specimen.markers_missing", () => subJ, "J1", [undefined], { marker: "neu" }, ["blau"]],
   ])(
     "US-QG-05 QG-D2 the giver's refusal of a handover carries the code only; the recipient gets %s with its data",
-    async (code, who, before, body, later) => {
+    async (code, who, offered, before, body, later) => {
       const sub = who();
       for (const marker of before) await specimen(sub, marker);
-      const a = await accepted(`R${code.length}`, "swap", sub);
+      const a = await accepted(offered, "swap", sub);
       expect((await confirm(sub, a.swapId, body)).body.status).toBe("waiting");
       for (const marker of later) await specimen(sub, marker);
       const refused = await confirm(subA, a.swapId);

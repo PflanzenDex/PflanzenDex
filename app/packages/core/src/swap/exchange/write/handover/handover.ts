@@ -66,6 +66,12 @@ interface Completion {
   };
 }
 
+/** The new specimen belongs to the recipient: its id is not part of the giver's answer. */
+const received = (role: HandoverContext["role"], id: string): HandoverResult => ({
+  status: "handed_over",
+  receivedSpecimenId: role === "giver" ? null : id,
+});
+
 /** The two sides of the swap, from the caller's point of view. */
 const sides = (ctx: HandoverContext, userId: string) => ({
   giver: ctx.role === "giver" ? userId : (ctx.otherId as string),
@@ -103,7 +109,7 @@ async function complete(c: Completion): Promise<Verdict> {
     prepared.assignments,
   );
   await steps.finish(swapId, ctx.specimenId as string, made.id);
-  return { commit: true, value: ok({ status: "handed_over", receivedSpecimenId: made.id }) };
+  return { commit: true, value: ok(received(ctx.role, made.id)) };
 }
 
 const schema = shape({

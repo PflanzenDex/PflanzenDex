@@ -92,7 +92,7 @@ describe("US-SOZ-11 only a plant leaves the giver's collection; a cutting or off
       store = new InMemoryHandover({ giver: GIVER, recipient: RECIPIENT, mode: "swap", type });
       await run({}, RECIPIENT);
       const r = await run({}, GIVER);
-      expect(r.ok && r.value).toEqual({ status: "handed_over", receivedSpecimenId: "r1" });
+      expect(r.ok && r.value).toEqual({ status: "handed_over", receivedSpecimenId: null });
       expect(store.archived).toEqual([]);
       // The swap row records the given specimen: the history entry of the giver's specimen (US-SOZ-13).
       expect(store.finished).toEqual({ given: "g1", received: "r1" });
@@ -131,7 +131,8 @@ describe("US-SOZ-11 the handover counts only when both sides confirmed", () => {
     });
     await run({}, RECIPIENT);
     const r = await run({}, GIVER);
-    expect(r.ok && r.value).toEqual({ status: "handed_over", receivedSpecimenId: "r1" });
+    // QG-D2: the new specimen belongs to the recipient, the giver gets no id of it.
+    expect(r.ok && r.value).toEqual({ status: "handed_over", receivedSpecimenId: null });
     expect(store.archived).toEqual([
       { giver: GIVER, id: "g1", reason: "Getauscht mit Ben", date: "2026-10-10" },
     ]);
@@ -250,7 +251,8 @@ describe("US-BES-07 US-SOZ-11 the archive reason names the recipient, whoever co
       const userOf = { giver: GIVER, recipient: RECIPIENT } as const;
       await run({}, userOf[first]);
       const r = await run({}, userOf[last]);
-      expect(r.ok && r.value).toEqual({ status: "handed_over", receivedSpecimenId: "r1" });
+      const receivedSpecimenId = last === "giver" ? null : "r1";
+      expect(r.ok && r.value).toEqual({ status: "handed_over", receivedSpecimenId });
       // The exact reason names the recipient; the giver's own name never appears in it.
       expect(store.archived).toEqual([{ giver: GIVER, id: "g1", reason, date: "2026-10-10" }]);
       expect(store.created[0]?.recipient).toBe(RECIPIENT);
