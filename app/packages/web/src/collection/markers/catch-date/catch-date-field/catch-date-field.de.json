@@ -6,5 +6,6 @@
   "correctHint": "Heute oder ein früheres Datum; die Zukunft geht nicht.",
   "quiet": "Bisher: {date}. Nur das Fangdatum ändert sich; die Ansicht „Arten“ rechnet mit dem neuen Datum.",
   "form": "Fangdatum korrigieren",
-  "submit": "Fangdatum sichern"
+  "submit": "Sichern",
+  "submitName": "Fangdatum sichern"
 }

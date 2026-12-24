@@ -57,7 +57,7 @@ export function ConfirmAlert(props: {
   confirmLabel: string;
   /** The step ends something (a friendship): the verb is red and plain, "Abbrechen" is the filled button. */
   destructive?: boolean;
-  /** The step is running: the verb waits, so a second tap does not send it twice. */
+  /** The step is running: the verb waits (`aria-disabled`, keeps the focus), so a second tap does not send it twice. */
   busy?: boolean;
   /** A refusal of the step stays beside the question (P-10); the alert does not close on it. */
   error?: React.ReactNode;
@@ -88,7 +88,7 @@ export function ConfirmAlert(props: {
             type="button"
             size="touch"
             variant={props.destructive ? "destructive-plain" : "default"}
-            disabled={props.busy === true}
+            blocked={props.busy === true}
             onClick={props.onConfirm}
           >
             {props.confirmLabel}

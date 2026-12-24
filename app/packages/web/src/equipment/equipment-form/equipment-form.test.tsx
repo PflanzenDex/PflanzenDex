@@ -166,6 +166,36 @@ const stored = (extra: Partial<EquipmentRow> = {}): EquipmentRow =>
     ...extra,
   }) as EquipmentRow;
 
+describe("US-EQU-01 · issue 1961 the price reads and shows grouped numbers (Q-124, SG-FMT-02)", () => {
+  it.each([
+    ["1.500", 1500],
+    ["1,5", 1.5],
+    ["1.5", 1.5],
+    ["1.234,50", 1234.5],
+  ])("US-EQU-01 · issue 1961 a price typed as %j is sent as %j", async (typed, price) => {
+    const onSend = renderForm();
+    await userEvent.selectOptions(screen.getByLabelText("Art"), "Sensor");
+    await userEvent.type(screen.getByLabelText("Name"), "Messgerät");
+    await userEvent.type(screen.getByLabelText("Preis (optional)"), typed);
+    await save();
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0]?.[0]).toMatchObject({ priceEur: price });
+  });
+
+  it("US-EQU-01 · issue 1961 the price field shows thousands grouped once it is left", async () => {
+    renderForm();
+    await userEvent.selectOptions(screen.getByLabelText("Art"), "Sensor");
+    const price = screen.getByLabelText<HTMLInputElement>("Preis (optional)");
+    await userEvent.type(price, "1500");
+    await userEvent.tab();
+    expect(price.value).toBe("1.500");
+  });
+
+  it("US-EQU-01 · issue 1961 a stored price of a thousand and more fills the field grouped", () => {
+    expect(fieldsOfRow(stored({ priceEur: 1500.5 })).priceEur).toBe("1.500,5");
+  });
+});
+
 describe("US-QS-32 · issue 1988 the form of a change (Q-102)", () => {
   it("US-QS-32 the stored record becomes the fields of the form: a decimal comma, an unknown value empty, the drainage as the select reads it", () => {
     expect(fieldsOfRow(stored())).toMatchObject({

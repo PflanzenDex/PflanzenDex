@@ -6,6 +6,7 @@ import {
 } from "@pflanzendex/core";
 import { z } from "zod";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { parseNumber } from "@/shared/lib/text-rules/typed-number";
 import { requiredDate } from "@/shared/ui/input.date-schema";
 import type { MeasurementInput } from "./api/measurements-api";
 import type { TreatmentInput } from "./api/treatments-api";
@@ -19,17 +20,15 @@ const ui = texts(table);
  * date (or a typed one that is no real day, which the date field hands on as typed) is refused here (P-10): the server
  * would otherwise take a missing date for today without a word.
  */
-const NUMBER = /^\d+[.,]?\d*$/;
 const NUMBER_ERROR = ui("schema.number");
 const STEP_ERROR = ui("schema.step");
 
 export const measurementSchema = z.object({
   value: z.string().superRefine((text, ctx) => {
     const issue = (message: string) => ctx.addIssue({ code: "custom", message });
-    const t = text.trim();
-    if (!NUMBER.test(t)) return issue(NUMBER_ERROR);
-    const value = Number(t.replace(",", "."));
-    if (value > MEASUREMENT_LIMITS.value.max) return issue(NUMBER_ERROR);
+    const value = parseNumber(text);
+    const { min, max } = MEASUREMENT_LIMITS.value;
+    if (Number.isNaN(value) || value < min || value > max) return issue(NUMBER_ERROR);
     if (!Number.isInteger(value / MEASUREMENT_LIMITS.step)) issue(STEP_ERROR);
   }),
   date: requiredDate(ui("dateMissing")),
@@ -42,7 +41,7 @@ export type MeasurementFields = z.infer<typeof measurementSchema>;
 export function toMeasurementInput(f: MeasurementFields): MeasurementInput {
   const note = f.note.trim();
   return {
-    value: Number(f.value.trim().replace(",", ".")),
+    value: parseNumber(f.value),
     quality: f.quality,
     date: f.date,
     ...(note ? { note } : {}),

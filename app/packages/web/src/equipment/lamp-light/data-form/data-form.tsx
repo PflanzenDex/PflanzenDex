@@ -3,6 +3,7 @@ import { Button } from "@/shared/ui/button";
 import { FormRoot } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import table from "../../equipment.de.json";
 import { wholeNumber } from "../parse";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
@@ -20,8 +21,8 @@ export function DataForm(props: {
   busy: boolean;
   onSend: (data: { powerW: number | null; luxStatement: number | null }) => void;
 }) {
-  const [power, setPower] = useState(props.powerW?.toString() ?? "");
-  const [statement, setStatement] = useState(props.luxStatement?.toString() ?? "");
+  const [power, setPower] = useState(groupNumber(props.powerW?.toString() ?? ""));
+  const [statement, setStatement] = useState(groupNumber(props.luxStatement?.toString() ?? ""));
   const [problem, setProblem] = useState<string | null>(null);
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -40,6 +41,7 @@ export function DataForm(props: {
               {t("data.power")}
               <Input
                 inputMode="numeric"
+                grouped
                 value={power}
                 suffix="W"
                 onChange={(e) => setPower(e.target.value)}
@@ -51,6 +53,7 @@ export function DataForm(props: {
               {t("data.statement")}
               <Input
                 inputMode="numeric"
+                grouped
                 value={statement}
                 suffix={t("unit.lux")}
                 onChange={(e) => setStatement(e.target.value)}
@@ -63,7 +66,7 @@ export function DataForm(props: {
             {problem}
           </p>
         ) : null}
-        <Button type="submit" size="touch" variant="secondary" disabled={props.busy}>
+        <Button type="submit" size="touch" variant="secondary" blocked={props.busy}>
           {t("data.save")}
         </Button>
       </Stack>

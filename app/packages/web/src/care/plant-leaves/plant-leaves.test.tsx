@@ -333,6 +333,30 @@ describe("US-WAC-07 the new-leaf log of a plant", () => {
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toMatchObject({ lengthMm: 42, widthMm: 11, note: "Fenster" });
   });
+
+  it("US-WAC-07 · SG-FMT-02 · issue 1961 a length with thousands reads as whole millimetres, a decimal one is refused", async () => {
+    const posts = server({
+      "GET /specimens/e1/leaves": () => json(200, view([])),
+      "POST /specimens/e1/leaves": () => json(201, leaf(3, { lengthMm: 1500 })),
+    });
+    setViewportWidth(1024);
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: "Mit Details" }));
+    await screen.findByRole("dialog");
+    const length = screen.getByLabelText<HTMLInputElement>("Länge (optional)");
+    await user.type(length, "1,5");
+    await user.click(screen.getByRole("button", { name: "Blatt sichern" }));
+    expect(await screen.findByText(/ganze Zahl von 1 bis 5\.000 mm/)).toBeTruthy();
+    expect(posts).toHaveLength(0);
+    await user.clear(length);
+    await user.type(length, "1500");
+    await user.tab();
+    expect(length.value).toBe("1.500");
+    await user.click(screen.getByRole("button", { name: "Blatt sichern" }));
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toMatchObject({ lengthMm: 1500 });
+  });
 });
 
 const LEAF_ID = "00000000-0000-4000-8000-000000000009";

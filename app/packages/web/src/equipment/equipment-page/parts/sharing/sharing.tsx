@@ -67,7 +67,7 @@ export function Sharing(props: { item: EquipmentRow; actions: SharingActions }) 
         ) : null}
         {/* One line at 14 px (SG-COPY-05, SG-TYPE-03); the full list and the withdrawal sit behind Mehr erfahren. */}
         <MoreHelp more={t("share.more")}>{t("share.help")}</MoreHelp>
-        <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
+        <Button type="submit" size="touch" variant="secondary" blocked={actions.busy}>
           {t("share.save")}
         </Button>
       </Stack>

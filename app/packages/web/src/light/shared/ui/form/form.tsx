@@ -60,12 +60,15 @@ export function useSaveForm<F extends FieldValues>(opts: {
 export function SaveBar(props: {
   formId: string;
   label: string;
+  /** The accessible name where the visible word is shorter than the action ("Lichtzone anlegen" for "Anlegen", SG-SHEET-10). */
+  name?: string | undefined;
   running: boolean;
   onCancel?: (() => void) | undefined;
 }) {
   return (
     <FormBar
       formId={props.formId}
+      {...(props.name !== undefined ? { confirmName: props.name } : {})}
       pending={props.running}
       needsNetwork
       {...(props.onCancel ? { onCancel: props.onCancel } : {})}

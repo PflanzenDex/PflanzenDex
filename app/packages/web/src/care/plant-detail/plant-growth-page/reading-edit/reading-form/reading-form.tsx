@@ -4,6 +4,7 @@ import type { MeasurementRow } from "@pflanzendex/core";
 import type { z } from "zod";
 import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { groupNumber, parseNumber } from "@/shared/lib/text-rules/typed-number";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { Field } from "@/shared/ui/field";
@@ -24,10 +25,10 @@ const schema = measurementSchema.pick({ value: true, date: true });
 type Fields = z.infer<typeof schema>;
 
 /** The stored value as the keeper types it: a decimal comma, no trailing zero (26 or 26,5). */
-const typed = (value: number): string => String(value).replace(".", ",");
+const typed = (value: number): string => groupNumber(String(value).replace(".", ","));
 
 const toCorrection = (f: Fields): MeasurementCorrection => ({
-  value: Number(f.value.trim().replace(",", ".")),
+  value: parseNumber(f.value),
   date: f.date,
 });
 
@@ -85,6 +86,7 @@ export function ReadingForm(props: {
               <Input
                 {...field}
                 inputMode="decimal"
+                grouped
                 autoComplete="off"
                 placeholder={t("form.placeholder")}
               />

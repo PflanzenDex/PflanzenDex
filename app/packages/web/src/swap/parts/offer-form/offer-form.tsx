@@ -106,6 +106,25 @@ function useOfferForm(
   };
 }
 
+/** The result or the refusal of a write of this dialog, above the fields. */
+function WriteNotes({ write }: { write: ReturnType<typeof useOfferForm>["write"] }) {
+  return (
+    <>
+      {write.message && (
+        <p role="status" className="rounded-lg border border-border p-3">
+          {write.message}
+        </p>
+      )}
+      {write.error && (
+        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+          {errorText(write.error.code)}
+          <RefusalClose error={write.error} />
+        </p>
+      )}
+    </>
+  );
+}
+
 /**
  * The dialog "Angebot anlegen" (US-SOZ-08): choose a specimen, type and mode, a wish and a note; before anything is
  * written it shows what friends will learn (health details without agent and notes, the dormancy phase), asks for the
@@ -133,17 +152,7 @@ export function OfferForm(props: {
     // The layer "Angebot anlegen" already names the form, so the section has no heading of its own (US-QS-24, issue 1032).
     <section aria-label={t("exchange.offer")} className="min-w-0">
       <Stack>
-        {s.write.message && (
-          <p role="status" className="rounded-lg border border-border p-3">
-            {s.write.message}
-          </p>
-        )}
-        {s.write.error && (
-          <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
-            {errorText(s.write.error.code)}
-            <RefusalClose error={s.write.error} />
-          </p>
-        )}
+        <WriteNotes write={s.write} />
         <Stack>
           <OfferFields specimens={props.specimens} value={s.fields} onChange={s.setFields} />
           {s.fields.specimenId === "" && (
@@ -165,7 +174,12 @@ export function OfferForm(props: {
             />
           )}
           {/* The offer stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-          <FormBar onConfirm={() => void s.submit()} disabled={!s.ready || s.write.running}>
+          <FormBar
+            confirmName={t("offerForm.submitName")}
+            onConfirm={() => void s.submit()}
+            disabled={!s.ready}
+            pending={s.write.running}
+          >
             {t("offerForm.submit")}
           </FormBar>
         </Stack>

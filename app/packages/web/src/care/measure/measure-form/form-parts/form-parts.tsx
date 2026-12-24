@@ -99,7 +99,7 @@ export function MeasureBar(props: { formId: string; saving: boolean; photoStatus
   return (
     <FormBar
       formId={props.formId}
-      disabled={props.saving}
+      pending={props.saving}
       needsNetwork
       status={props.photoStatus}
       confirmName={t("saveName")}

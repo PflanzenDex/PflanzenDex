@@ -146,6 +146,15 @@ describe("US-WAC-01 checking the input before sending", () => {
     });
   });
 
+  it.each([
+    ["1.500", 1500],
+    ["1,5", 1.5],
+    ["1.5", 1.5],
+    ["10.000", 10000],
+  ])("SG-FMT-02 · issue 1961 %j is read as %d, never as another number", (value, number) => {
+    expect(checkInput(fields({ value }))).toMatchObject({ ok: true, input: { value: number } });
+  });
+
   it.each(["", "abc", "-1", "-0,5", "1e3", "12,3", "1,2,3", "20000"])(
     "rejects %j and names what to do",
     (value) => {

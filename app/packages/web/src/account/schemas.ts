@@ -7,6 +7,7 @@ import {
 } from "@pflanzendex/core";
 import { z } from "zod";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ungroupNumber } from "@/shared/lib/text-rules/typed-number";
 import { OCCASIONS, type AccountProfile } from "./api/account-api";
 import table from "./views/views.de.json";
 
@@ -152,12 +153,11 @@ export const invitationDaysSchema = z.object({
 export type InvitationDaysFields = z.infer<typeof invitationDaysSchema>;
 
 /**
- * `12,50`, `1.234,5` or `1234.50` in cents; `null` if it is no amount with at most two decimals. A comma is the
- * decimal separator if present (dots are then thousands separators), otherwise a dot is.
+ * `12,50`, `1.234,5`, `1.500` or `1234.50` in cents; `null` if it is no amount with at most two decimals. A comma is
+ * the decimal separator, points group thousands (SG-FMT-02); a single point before one or two digits is a decimal one.
  */
 export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(/\s/g, "");
-  const plain = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  const plain = ungroupNumber(text.replace(/\s/g, "")).replace(",", ".");
   const [whole = "", part = "", ...rest] = plain.split(".");
   if (rest.length > 0 || !/^\d+$/.test(whole) || !/^\d{0,2}$/.test(part)) return null;
   if (plain.endsWith(".")) return null;

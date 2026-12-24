@@ -13,7 +13,6 @@ import { SelectField, useSaveForm } from "../../shared/ui/form/form";
 import { TextField } from "@/shared/ui/input";
 import {
   DERIVATION_REFUSABLE,
-  LUX_LIMITS,
   derivationSchema,
   toDerivationRequest,
   type DerivationFields,
@@ -56,11 +55,9 @@ function DerivationInputs({ control }: { control: Control<DerivationFields> }) {
         name="lightDemandLux"
         label={ui("derive.lux")}
         suffix={ui("zone.luxUnit")}
-        type="number"
         inputMode="numeric"
-        min={LUX_LIMITS[0]}
-        max={LUX_LIMITS[1]}
-        step={1}
+        autoComplete="off"
+        grouped
       />
       <SelectField control={control} name="standardLevel" label={ui("derive.level")}>
         <option value="2">{ui("derive.zone", { level: 2 })}</option>
