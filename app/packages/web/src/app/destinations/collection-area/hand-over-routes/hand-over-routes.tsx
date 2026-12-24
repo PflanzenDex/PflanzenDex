@@ -5,7 +5,7 @@ import { loadSpecies, searchSpecies } from "@/catalog";
 import { OldSpeciesSheet } from "@/pokedex";
 import type { WishToPlant } from "@/wishlist";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
+import { CollectionArea } from "../../area-parts/lazy-areas";
 import {
   ARCHIVE_PATH,
   PATHS,
@@ -22,8 +22,7 @@ import {
   pushedPagePattern,
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { careProfile } from "./care-profile/care-profile";
-import { catalogPicture } from "./catalog-picture/catalog-picture";
+import { DiscoverRoute } from "./discover-route/discover-route";
 import { FullPage, PageContent, type ShownPage, type Token } from "./shown-page/shown-page";
 
 /** The start page and the further-plant flow find species through the catalog without importing it (ADR 0003). */
@@ -113,38 +112,6 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   );
 }
 
-/** The route of "Entdecken" and of its species page, wired like `CollectionRoute`. */
-function DiscoverRoute(props: Wiring & { page: ShownPage | null }) {
-  const { api, token, h } = props;
-  const split = useIsLg();
-  if (props.page && !split)
-    return (
-      <FullPage api={api} token={token} tab="discover" kind={props.page} onChoose={h.choose} />
-    );
-  const page = props.page ? (
-    <PageContent
-      api={api}
-      token={token}
-      tab="discover"
-      kind={props.page}
-      onChoose={h.choose}
-      embedded
-    />
-  ) : undefined;
-  return (
-    <DiscoverArea
-      api={api}
-      token={token}
-      onChoose={h.choose}
-      profileSection={careProfile(api, token)}
-      profilePicture={catalogPicture(api, token)}
-      {...(h.searchStart ? { searchStart: h.searchStart } : {})}
-      {...(page ? { page } : {})}
-      {...(h.account ? { account: h.account } : {})}
-    />
-  );
-}
-
 /** The route of the species page of each tab: the area of that tab, with the page beside its list. */
 const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: ShownPage | null }) => ReactElement> = {
   collection: CollectionRoute,
@@ -177,15 +144,28 @@ export function handOverRoutes(api: string, token: Token, h: HandOver) {
         />
       ));
     }),
-    // Pages of the Sammlung at every width, shown by the area's own element like the list: the plant (FX-41.2), the archive
-    // (US-BES-07, issue 1855), the wish (F-0163) and the device (US-EQU-01).
-    ...[
-      pushedPagePattern("collection", "plant"),
-      ARCHIVE_PATH,
-      pushedPagePattern("collection", "wish"),
-      pushedPagePattern("collection", "device"),
-    ].map((path) => (
-      <Route key={path} path={path} element={<CollectionRoute {...wiring} page={null} />} />
-    )),
+    // The page of a plant is a page of the Sammlung at every width (FX-41.2); it renders the area's own element like the list.
+    <Route
+      key="plant"
+      path={pushedPagePattern("collection", "plant")}
+      element={<CollectionRoute {...wiring} page={null} />}
+    />,
+    // The archive is a page of the Sammlung at every width, too (US-BES-07, issue 1855).
+    <Route
+      key="archive"
+      path={ARCHIVE_PATH}
+      element={<CollectionRoute {...wiring} page={null} />}
+    />,
+    // The page of a wish is a page of the Sammlung at every width (F-0163); it renders the area's own element like the plant.
+    <Route
+      key="wish"
+      path={pushedPagePattern("collection", "wish")}
+      element={<CollectionRoute {...wiring} page={null} />}
+    />,
+    <Route
+      key="device"
+      path={pushedPagePattern("collection", "device")}
+      element={<CollectionRoute {...wiring} page={null} />}
+    />,
   ];
 }
