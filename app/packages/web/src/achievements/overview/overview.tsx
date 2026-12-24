@@ -94,7 +94,6 @@ function Groups({ overview, api, token }: { overview: Shown; api: string; token:
         <Stack dense>
           <GroupSections
             label={text("title")}
-            in="layer"
             level={3}
             // The sections of a group are not achievements, so "Das waren alle n" would count something else than the headings.
             endMarker={false}
