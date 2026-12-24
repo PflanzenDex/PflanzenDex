@@ -264,13 +264,18 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     );
   });
 
-  it("an empty marker is not sent", async () => {
-    const posts = fakeServer([card("e1", null)]);
+  it("US-BES-03 an unmarked plant saved empty stays unmarked, with nothing to take back", async () => {
+    const posts = fakeServer([card("e1", null)], () =>
+      response(200, { id: "e1", name: "Bogenhanf", marker: null }),
+    );
     render(page());
     await open();
     await userEvent.click(await screen.findByRole("button", { name: "Kennzeichen sichern" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Kennzeichen");
-    expect(posts).toHaveLength(0);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Kennzeichen ändern" })).toBeNull(),
+    );
+    expect(posts[0]?.body).toEqual({ marker: null });
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
   });
 
   it("a duplicate marker shows the server text, nothing is reported as changed", async () => {
@@ -326,5 +331,117 @@ describe("US-QS-32 · SG-SHEET-09 the marker form is a modal sheet: the task is 
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Kennzeichen ändern" })).toBeNull(),
     );
+  });
+});
+
+/** A server that keeps the cards: a marker write renames its card, so the reload shows it. */
+function markerServer(cards: SpecimenCard[], refuse?: (write: number) => Promise<Response> | null) {
+  const posts: Post[] = fakeServer(cards, () => {
+    const refusal = refuse?.(posts.length);
+    if (refusal) return refusal;
+    const { path, body } = posts.at(-1) as Post;
+    const id = path.split("/")[2] ?? "";
+    const next = card(id, body["marker"] as string | null);
+    cards[cards.findIndex((c) => c.id === id)] = next;
+    return response(200, { id, name: next.name, marker: next.marker });
+  });
+  return posts;
+}
+
+const TAKEN = "„Bogenhanf“ gibt es schon. Gib dieser Pflanze ein Kennzeichen.";
+const nameTaken = () => apiError("specimen.name_taken", "Diesen Namen gibt es schon.");
+
+/** Opens the form of the plant `name`, empties or fills the field and saves. */
+async function saveMarker(name: string, marker: string) {
+  await userEvent.click(await findCardButton(`Kennzeichen ändern: ${name}`));
+  const field = await screen.findByLabelText("Kennzeichen");
+  await userEvent.clear(field);
+  if (marker) await userEvent.type(field, marker);
+  await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
+}
+
+/** The one undo in the title row of the plant page. */
+const undoOf = (name: string) => screen.findByRole("button", { name: `Rückgängig: ${name}` });
+
+describe("US-BES-03 emptying a marker (issue 2844)", () => {
+  it("US-BES-03 saves an emptied field as no marker: the result line follows it and the plant takes the species name", async () => {
+    const posts = markerServer([card("e2", "Klammer")]);
+    render(page());
+    await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf – Klammer"));
+    await userEvent.clear(await screen.findByLabelText("Kennzeichen"));
+    expect(screen.getByText("Wird zu: Bogenhanf")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
+    expect(posts.map((p) => p.body)).toEqual([{ marker: null }]);
+    expect(await screen.findByText(/„Bogenhanf – Klammer“ heißt jetzt „Bogenhanf“/)).toBeTruthy();
+  });
+
+  it("US-BES-03 refuses it at the field before the save where another plant of the species has the name", async () => {
+    const posts = markerServer([card("e1", null), card("e2", "Klammer")]);
+    render(page());
+    await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf – Klammer"));
+    await vi.waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("species=a1"))).toBe(
+        true,
+      ),
+    );
+    const field = await screen.findByLabelText("Kennzeichen");
+    await userEvent.clear(field);
+    await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
+    expect(await screen.findByText(TAKEN)).toBeTruthy();
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(posts).toHaveLength(0);
+  });
+
+  it("US-BES-03 shows the same text at the field when the server finds the clash (an archived plant)", async () => {
+    const posts = markerServer([card("e2", "Klammer")], nameTaken);
+    render(page());
+    await saveMarker("Bogenhanf – Klammer", "");
+    expect(await screen.findByText(TAKEN)).toBeTruthy();
+    expect(screen.getByLabelText("Kennzeichen").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.queryByText("Diesen Namen gibt es schon.")).toBeNull();
+    expect(posts).toHaveLength(1);
+  });
+});
+
+describe("US-BES-03 undo of a marker save in the title row (SG-FEED-03, issue 2844)", () => {
+  it("US-BES-03 'Rückgängig' stands before 'Mehr' and writes the old marker back", async () => {
+    const posts = markerServer([card("e2", "Klammer")]);
+    render(page());
+    await saveMarker("Bogenhanf – Klammer", "rot");
+    const undo = await undoOf("Bogenhanf – rot");
+    const menu = screen.getByRole("button", { name: "Mehr" });
+    expect(undo.closest("[data-page-header]")).toBe(menu.closest("[data-page-header]"));
+    expect(undo.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(undo);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Bogenhanf – Klammer" }),
+    ).toBeTruthy();
+    expect(posts.map((p) => p.body)).toEqual([{ marker: "rot" }, { marker: "Klammer" }]);
+    expect(posts[1]?.key).not.toBe(posts[0]?.key);
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-BES-03 the undo of a first marker writes none, and the focus it held goes to 'Mehr'", async () => {
+    const posts = markerServer([card("e1", null)]);
+    render(page());
+    await saveMarker("Bogenhanf", "rot");
+    (await undoOf("Bogenhanf – rot")).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
+    expect(posts[1]?.body).toEqual({ marker: null });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mehr" })),
+    );
+  });
+
+  it("US-BES-03 a refused undo says why on the page and keeps the offer (P-10)", async () => {
+    markerServer([card("e1", null)], (write) => (write === 2 ? nameTaken() : null));
+    render(page());
+    await saveMarker("Bogenhanf", "rot");
+    await userEvent.click(await undoOf("Bogenhanf – rot"));
+    const notice = await screen.findByRole("alert");
+    expect(notice.textContent).toContain("Das Rückgängigmachen hat nicht geklappt.");
+    expect(await undoOf("Bogenhanf – rot")).toBeTruthy();
   });
 });
