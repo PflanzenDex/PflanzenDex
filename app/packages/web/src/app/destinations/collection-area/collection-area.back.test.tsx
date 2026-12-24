@@ -610,3 +610,56 @@ describe("US-QS-32 the unsaved-input question still guards a form that leads bac
     expect(route.search).toContain("form=marker");
   }, 20_000);
 });
+
+/** The second plant of the list, opened after the reloaded one closes (US-QS-15). */
+const SECOND = { ...card, id: "e2", name: "Basilikum", speciesName: "Ocimum basilicum" };
+
+/** The API of two plants: each plant's reads answer the same empty views, and the list holds both cards (US-QS-15). */
+function stubTwoPlants() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/locations") return response(200, { locations: [] });
+      if (path === "/light-zones") return response(200, { zones: [] });
+      if (path === "/specimens/archived") return response(200, { archived: [] });
+      if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
+      if (/^\/specimens\/e[12]\/measurements$/.test(path)) return response(200, emptyView);
+      if (/^\/specimens\/e[12]\/repot-plan$/.test(path)) return response(200, repotPlan);
+      if (/^\/specimens\/e[12]\/watering$/.test(path))
+        return response(200, { lastWateredOn: null });
+      return (
+        answerCardRead(new URL(String(url)), [card as SpecimenCard, SECOND as SpecimenCard]) ??
+        response(404, {})
+      );
+    }),
+  );
+}
+
+/** The entries of the app: the list, and the page of a plant it opened at `index` (the entry below the page is the list). */
+function renderStack(entries: string[], index: number) {
+  render(
+    <MemoryRouter initialEntries={entries} initialIndex={index}>
+      <Address />
+      <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
+    </MemoryRouter>,
+  );
+}
+
+describe("US-QS-15 issue 2147 · a plant layer reloaded on a tab and a later page closes to the list; the next plant opens on its first page", () => {
+  it("US-QS-15 issue 2147 · a plant on Pflege with an old treatments page closes with Back to the list, and the next plant opens on Überblick with no part of the old address", async () => {
+    stubTwoPlants();
+    renderStack(["/collection?view=plants", "/collection/plant/e1?tab=pflege&ofrom=2"], 1);
+    await expectPlantLayer(CARE);
+    back();
+    await waitFor(() => expect(route.pathname).toBe("/collection"), { timeout: 5_000 });
+    expect(route.search).not.toContain("ofrom=");
+    expect(route.search).not.toContain("tab=");
+    await openPlant("Basilikum");
+    await waitFor(() => expect(route.pathname).toBe("/collection/plant/e2"), { timeout: 5_000 });
+    expect(route.search).toBe("");
+    expect(
+      await screen.findByRole("tab", { name: OVERVIEW.label, selected: true }, { timeout: 5_000 }),
+    ).toBeTruthy();
+  }, 20_000);
+});

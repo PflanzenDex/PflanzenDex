@@ -1,10 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
-import {
-  BELOW,
-  FROM_APP as LAYER_FROM_APP,
-} from "@/shared/patterns/responsive/layer-sheet/use-layer";
+import { layerGuard } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { FROM_APP, fallbackBelow, plantsListSearch } from "./address/form-address";
+import { stackEntries } from "@/shared/platform/routing/history-guard/history-guard";
+import { fallbackBelow, formGuard, plantsListSearch } from "./address/form-address";
 import type { Latest, Ref } from "./address/use-form-history";
 
 /**
@@ -25,8 +23,10 @@ export function useOrdering(latest: Ref<Latest>, fromApp: boolean, key: string, 
     const { pathname, hash, search } = c.location;
     const list = { pathname: PATHS.collection, search: plantsListSearch(search) };
     const below = fallbackBelow(c.location, c.current?.plantId);
-    void c.navigate({ ...list, hash }, { replace: true });
-    void c.navigate({ ...below, hash }, { state: { [LAYER_FROM_APP]: true, [BELOW]: list } });
-    void c.navigate({ pathname, search, hash }, { state: { [FROM_APP]: true, [BELOW]: below } });
+    // The page entry carries the layer's flags, not the form's: deliberate (issue 2394).
+    stackEntries(c.navigate, { ...list, hash }, [
+      { at: { ...below, hash }, state: layerGuard.entryState(list) },
+      { at: { pathname, search, hash }, state: formGuard.entryState(below) },
+    ]);
   }, [key, fromApp, hasForm, latest]);
 }

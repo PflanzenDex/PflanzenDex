@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { preloadUnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
-import { FROM_APP, LAYER_GUARD, focusLayer, stateFlag } from "./use-layer";
+import { focusLayer, layerGuard } from "./use-layer";
 import type { UnsavedGuard } from "./use-layer.unsaved";
 import { isClosing, setClosing, setGuarded } from "./use-layer.history";
 import {
@@ -34,8 +34,7 @@ function useWalk(layer: { id: string; open: boolean; key: string }, refs: Refs, 
       }
       return;
     }
-    if (c.type !== "POP" || stateFlag(c.location.state, LAYER_GUARD) || !refs.guarded.current)
-      return;
+    if (c.type !== "POP" || layerGuard.isGuard(c.location.state) || !refs.guarded.current) return;
     setGuarded(id, refs.guarded, false);
     if (c.held) {
       // Held (issue 2145): the layer comes back with its question, but only while its input is still unsaved.
@@ -99,8 +98,8 @@ export function useLayerGuard(id: string, open: boolean, closeLayer: () => void)
     refs.latest.current = { id, open, held, type, location, navigate, closeLayer };
     if (open) nameLayer(refs, location);
   });
-  const fromApp = stateFlag(location.state, FROM_APP);
-  const guardEntry = stateFlag(location.state, LAYER_GUARD);
+  const fromApp = layerGuard.isFromApp(location.state);
+  const guardEntry = layerGuard.isGuard(location.state);
   useLayerOrdering(refs, { open, fromApp, guardEntry, key: location.key });
   const q = useQuestion(refs, id);
   // The walk and the focus follow what is shown: a held layer is still open for them.

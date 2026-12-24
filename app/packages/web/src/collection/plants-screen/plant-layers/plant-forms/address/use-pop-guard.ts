@@ -1,7 +1,6 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
-import { BELOW } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { quietFrom } from "@/shared/platform/routing/route-focus/quiet-steps";
-import { FROM_APP, GUARD, guardState, stateFlag } from "./form-address";
+import { formGuard } from "./form-address";
 import { pushGuard, type Latest, type Ref, type Refs } from "./use-form-history";
 
 /**
@@ -14,8 +13,7 @@ function reopenForm(c: Latest, refs: Refs, setAsking: Dispatch<SetStateAction<bo
   if (!named || !refs.dirty.current) return;
   setAsking(true);
   refs.guarded.current = true;
-  void c.navigate(named.at, { state: { [FROM_APP]: true, [BELOW]: named.below } });
-  void c.navigate(named.at, { state: guardState(true) });
+  formGuard.reopen(c.navigate, named);
 }
 
 /**
@@ -47,11 +45,11 @@ export function usePopGuard(
         refs.pushing.current = true;
         quietFrom(c.location.key);
         const { at, below } = refs.named.current;
-        void c.navigate(at, { state: { [FROM_APP]: true, [BELOW]: below } });
+        void c.navigate(at, { state: formGuard.entryState(below) });
       }
       return;
     }
-    if (c.type !== "POP" || stateFlag(c.location.state, GUARD)) return;
+    if (c.type !== "POP" || formGuard.isGuard(c.location.state)) return;
     if (!c.current) {
       if (c.held) reopenForm(c, refs, setAsking);
       else {

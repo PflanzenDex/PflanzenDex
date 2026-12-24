@@ -1,9 +1,8 @@
 import type { NavigateFunction } from "react-router";
+import type { Below } from "../../../platform/routing/history-guard/history-guard";
 
 /** The query parameter that names the open layer: `?sheet=<id>` (US-QS-15). */
 export const PARAM = "sheet";
-/** An address of a history entry, as far as the layers compare it (path and query). */
-export type Below = { pathname: string; search: string };
 
 /** The layers that are closing over their guard entry right now (US-QS-32, issue 2158, see `closeLayer`). */
 const closing = new Set<string>();

@@ -1,5 +1,6 @@
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { historyGuard } from "@/shared/platform/routing/history-guard/history-guard";
 import {
   ARCHIVE_PATH,
   COLLECTION_PLANT_BASE,
@@ -40,6 +41,8 @@ export type FormKind = (typeof FORM_KINDS)[number];
 export const FROM_APP = "formFromApp";
 /** History state of the entry above a form that differs from its start value: Back from the form then asks first. */
 export const GUARD = "formGuard";
+/** The entries of a form with its flags: the entry it is pushed on (`FROM_APP`, its entry below) and the guard above it. */
+export const formGuard = historyGuard({ fromApp: FROM_APP, guard: GUARD });
 
 /** The form the address names, if the plant is named too. */
 export function formOf(search: string): { kind: FormKind; plantId: string } | null {
@@ -124,15 +127,7 @@ export function fallbackBelow(location: { pathname: string; search: string }, pl
   return { pathname, search: listSearch(search) };
 }
 
-export const stateFlag = (state: unknown, flag: string): boolean =>
-  (state as Record<string, unknown> | null)?.[flag] === true;
-
-/** The state of a guard entry: it belongs to the form below it, so it keeps the app flag of that form. */
-export const guardState = (fromApp: boolean) => ({
-  [GUARD]: true,
-  keepFocus: true,
-  [FROM_APP]: fromApp,
-});
+export { stateFlag } from "@/shared/platform/routing/history-guard/history-guard";
 
 export type FormAddress = {
   /** The open form of the plant, `null` when no form is addressed (or the view is not the plants). */
