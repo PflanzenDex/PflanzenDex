@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { Menu } from "@/shared/patterns/display/panels/menu/menu";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -35,6 +34,7 @@ import {
   type ArchivePageProps,
 } from "./archived-page/archived-page";
 import { MissingPlant, UnreadPlant } from "./plant-page.states";
+import { MarkUndoRefusal, plantActions } from "./plant-page.mark-undo";
 
 const t = texts(table);
 const layers = texts(plantLayers);
@@ -55,19 +55,13 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   const tab = usePlantTab();
   const archive = useArchiveAction(props);
   const [params] = useSearchParams();
-  const items = moreItems(card, props, archive.run);
+  const actions = plantActions(card, props.markUndo, moreItems(card, props, archive.run));
   const measure = props.onMeasure;
   const water = props.slots?.water;
   // "Zuletzt gegossen" is drawn into "Überblick" (issue 3110). A state, not a ref, so the slot gets the place when the tab mounts.
   const [lastHost, setLastHost] = useState<HTMLElement | null>(null);
   return (
-    <FullView
-      title={card.name}
-      back={back}
-      {...(items.length > 0
-        ? { actions: [<Menu key="more" label={layers("menu.label")} items={items} />] as const }
-        : {})}
-    >
+    <FullView title={card.name} back={back} {...(actions ? { actions } : {})}>
       <PageSections>
         <QuickActions
           card={card}
@@ -92,6 +86,7 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
               <p>{refusalText(archive.refusal)}</p>
             </ErrorNotice>
           ) : null}
+          <MarkUndoRefusal error={props.markUndo?.refusal(card.id)} />
           <Tabs
             label={layers("tabs.label")}
             wrap

@@ -12,11 +12,12 @@ const target = (id: string, name: string): MarkTarget => ({
   id,
   name,
   marker: null,
+  speciesId: "a1",
   speciesName: null,
 });
 
 beforeEach(() => {
-  marked.mockResolvedValue({ ok: true, value: { name: "Klammer" } } as Awaited<
+  marked.mockResolvedValue({ ok: true, value: { name: "Klammer", marker: "Klammer" } } as Awaited<
     ReturnType<typeof markSpecimen>
   >);
 });

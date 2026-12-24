@@ -5,6 +5,7 @@
   "label": "Kennzeichen",
   "preview": "Wird zu: {name}",
   "submit": "Kennzeichen sichern",
+  "speciesTaken": "„{species}“ gibt es schon. Gib dieser Pflanze ein Kennzeichen.",
   "hint": "Unterscheidet deine Töpfe dieser Art.",
   "placeholder": "z. B. Klammer oder rot"
 }

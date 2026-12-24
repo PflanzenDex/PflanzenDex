@@ -106,8 +106,8 @@ describe("US-BES-03 rename: give or change a marker", () => {
   });
 });
 
-describe("US-BES-03 rename: duplicate or empty is an error without change", () => {
-  it.each([["   "], [""], [undefined], [42], ["x".repeat(41)]])(
+describe("US-BES-03 rename: a duplicate or a missing marker is an error without change", () => {
+  it.each([[undefined], [42], [true], ["x".repeat(41)]])(
     "invalid marker %j: input.invalid, nothing written (P-03)",
     async (marker) => {
       const before = snapshot();
@@ -173,6 +173,88 @@ describe("US-BES-03 rename: duplicate or empty is an error without change", () =
     const before = snapshot();
     const r = await mark(typeof row === "object" ? row.id : "", "x");
     expect(!r.ok && r.error.code).toBe("species.not_found");
+    expect(specimens.rows).toEqual(before);
+  });
+});
+
+const archive = (name: string) =>
+  execute(
+    specimenArchive({ specimens, clock: () => NOW }),
+    { idempotency: idem },
+    {
+      context: anna,
+      input: { specimenId: idOf(name), timeZone: "Europe/Berlin", reason: "abgegeben" },
+      idempotencyKey: `k${++counter}`,
+    },
+  );
+
+describe("US-BES-03 rename: an emptied marker (issue 2844)", () => {
+  /** The first specimen gets a marker, so no specimen is titled with the species name any more. */
+  const freeTheSpeciesName = () => mark(idOf("Bogenhanf"), "gruen");
+
+  it.each([[null], [""], ["   "]])(
+    "%j means no marker: the name becomes the species name, everything else stays",
+    async (marker) => {
+      await freeTheSpeciesName();
+      const id = idOf("Bogenhanf – Klammer");
+      const before = specimens.rows.find((z) => z.id === id);
+      const r = await mark(id, marker);
+      expect(r.ok && r.value).toMatchObject({ id, name: "Bogenhanf", marker: null });
+      expect(specimens.rows.find((z) => z.id === id)).toEqual({
+        ...before,
+        name: "Bogenhanf",
+        marker: null,
+      });
+    },
+  );
+
+  it("another specimen titled with the species name, whatever the case: specimen.name_taken", async () => {
+    specimens.rows.forEach((z, i) => {
+      if (z.name === "Bogenhanf") specimens.rows[i] = { ...z, name: "BOGENHANF" };
+    });
+    const before = snapshot();
+    const writes = specimens.writes;
+    const r = await mark(idOf("Bogenhanf – Klammer"), null);
+    expect(!r.ok && r.error.code).toBe("specimen.name_taken");
+    expect(specimens.rows).toEqual(before);
+    expect(specimens.writes).toBe(writes);
+  });
+
+  it("an archived specimen keeps its title, so it still blocks the species name", async () => {
+    await archive("Bogenhanf");
+    const before = snapshot();
+    const r = await mark(idOf("Bogenhanf – Klammer"), null);
+    expect(!r.ok && r.error.code).toBe("specimen.name_taken");
+    expect(specimens.rows).toEqual(before);
+  });
+
+  it("is allowed from the third specimen on while no other one has the species name", async () => {
+    await freeTheSpeciesName();
+    await create({ marker: "rot" });
+    const r = await mark(idOf("Bogenhanf – Klammer"), null);
+    expect(r.ok && r.value.name).toBe("Bogenhanf");
+    expect(specimens.rows.map((z) => z.marker).sort()).toEqual(["gruen", null, "rot"].sort());
+  });
+
+  it("a specimen without a marker that is emptied again is not refused", async () => {
+    const r = await mark(idOf("Bogenhanf"), null);
+    expect(r.ok && r.value).toMatchObject({ name: "Bogenhanf", marker: null });
+  });
+
+  it("the emptied marker is free for another specimen again", async () => {
+    await freeTheSpeciesName();
+    await mark(idOf("Bogenhanf – Klammer"), null);
+    const r = await mark(idOf("Bogenhanf – gruen"), "Klammer");
+    expect(r.ok && r.value.name).toBe("Bogenhanf – Klammer");
+  });
+
+  it("a specimen of another account stays unchanged: specimen.not_found (P-04)", async () => {
+    await create({}, ben);
+    await create({ marker: "rot" }, ben);
+    const foreign = specimens.rows.find((z) => z.userId === "ben" && z.marker === "rot")?.id ?? "";
+    const before = snapshot();
+    const r = await mark(foreign, null);
+    expect(!r.ok && r.error.code).toBe("specimen.not_found");
     expect(specimens.rows).toEqual(before);
   });
 });

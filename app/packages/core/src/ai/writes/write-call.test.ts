@@ -118,6 +118,17 @@ describe("US-KI-14 specimen writes in core", () => {
     expect(calls).toEqual([{ specimenId: blue.id, marker: "rot" }]);
   });
 
+  it("US-BES-03 a removed marker (null) reaches the operation as null (issue 2844)", async () => {
+    const { deps, calls } = setup();
+    const r = await aiSpecimenWrite(
+      deps,
+      "set_specimen_marker",
+      call({ specimen: "blau", marker: null }),
+    );
+    expect(r.ok && r.value.mode).toBe("written");
+    expect(calls).toEqual([{ specimenId: blue.id, marker: null }]);
+  });
+
   it("US-KI-14 with 'create drafts' a draft of the same content arises, nothing runs, the step-up is named", async () => {
     const { deps, calls } = setup();
     const r = await aiSpecimenWrite(

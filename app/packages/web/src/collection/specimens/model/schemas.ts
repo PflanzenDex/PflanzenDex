@@ -29,11 +29,18 @@ export const createSchema = (rule: { required: boolean; missing: readonly Siblin
     });
 export type CreateFields = z.infer<ReturnType<typeof createSchema>>;
 
-/** The form to give a specimen a marker or change it (US-BES-03). */
-export const markerSchema = z.object({
-  marker: z.string().trim().min(1, MARKER_MISSING),
-});
-export type MarkerFields = z.infer<typeof markerSchema>;
+/**
+ * The form to give a specimen a marker, change it or empty it (US-BES-03). `emptied` is the refusal of an empty field, `null`
+ * where an empty field saves "no marker".
+ */
+export const markerSchema = (emptied: string | null) =>
+  z.object({
+    marker: z
+      .string()
+      .trim()
+      .refine((v) => v !== "" || emptied === null, { message: emptied ?? "" }),
+  });
+export type MarkerFields = z.infer<ReturnType<typeof markerSchema>>;
 
 export const CATCH_DATE_MISSING = "Gib ein Fangdatum an: heute oder ein früheres Datum.";
 
