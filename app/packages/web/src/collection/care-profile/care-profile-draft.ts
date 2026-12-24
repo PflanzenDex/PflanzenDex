@@ -1,5 +1,9 @@
 import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
 import type { CareProfileFields } from "../specimens/model/schemas";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./care-profile.de.json";
+
+const ui = texts(table);
 
 /** What the form fields hold (all text, as typed or chosen); an empty text means "no deviation". */
 export type Draft = CareProfileFields;
@@ -42,8 +46,7 @@ function dormancyChanges(before: Draft, now: Draft): Outcome {
   if (keys.every((k) => before[k] === now[k])) return {};
   const filled = keys.filter((k) => now[k] !== "");
   if (filled.length === 0) return { changes: { dormancyFrom: null, dormancyUntil: null } };
-  if (filled.length < 4)
-    return { problem: "Gib Beginn und Ende der Ruhephase vollständig an (Monat und Tag)." };
+  if (filled.length < 4) return { problem: ui("dormancy.incomplete") };
   return {
     changes: {
       dormancyFrom: tag(now.fromMonth, now.fromDay),
@@ -57,8 +60,8 @@ export function changesOf(before: Draft, now: Draft): Outcome {
   const dormancy = dormancyChanges(before, now);
   if (dormancy.problem) return dormancy;
   const changes: Record<string, unknown> = { ...dormancy.changes };
-  const texts = ["growthLocationId", "dormancyLocationId", "lightZoneId", "ownHints"] as const;
-  for (const k of texts) if (before[k] !== now[k]) changes[k] = textOrNull(now[k]);
+  const textKeys = ["growthLocationId", "dormancyLocationId", "lightZoneId", "ownHints"] as const;
+  for (const k of textKeys) if (before[k] !== now[k]) changes[k] = textOrNull(now[k]);
   for (const k of ["wateringGrowthDays", "wateringDormancyDays"] as const)
     if (before[k] !== now[k]) changes[k] = now[k] === "" ? null : Number(now[k]);
   return Object.keys(changes).length === 0 ? {} : { changes: changes as CareProfileChanges };
