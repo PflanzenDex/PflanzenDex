@@ -190,6 +190,14 @@ const FRAME_READS: Record<string, unknown> = {
   "/watering/plan": { rows: [] },
   "/treatments": { treatments: [] },
   "/specimens/hints": { hints: [] },
+  // The feed banner of the frame (`Banner`, core): nothing new, so the news tile stays hidden.
+  "/feed/banner": {
+    firstVisit: false,
+    count: 0,
+    items: [],
+    read: [],
+    asOf: "2026-10-03T08:00:00.000Z",
+  },
   // Not of the frame: the species page asks for the open wishes to choose its actions (US-POK-09, issue 1873).
   "/wishes/candidates": { candidates: [] },
 };

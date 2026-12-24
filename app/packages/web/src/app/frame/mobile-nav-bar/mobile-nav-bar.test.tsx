@@ -465,14 +465,21 @@ describe("US-QS-32 a tap on the selected destination (SG-NAV-03, owner answer Q0
 
   it("US-QS-32 a modified click (a new tab) is left to the link, so the tap does not intercept it", () => {
     const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    // Read at the window, after the page's handlers ran, then the default is stopped: jsdom cannot load another page and
+    // prints "navigation to another Document" for the link. The return value of fireEvent cannot tell, so the flag is read.
+    const seen: { prevented?: boolean } = {};
+    const stop = (event: MouseEvent) => {
+      seen.prevented = event.defaultPrevented;
+      event.preventDefault();
+    };
+    window.addEventListener("click", stop);
     try {
       renderBar("/collection?view=plants", navItems({}));
-      const notPrevented = fireEvent.click(bar().getByRole("link", { name: "Sammlung" }), {
-        metaKey: true,
-      });
-      expect(notPrevented).toBe(true);
+      fireEvent.click(bar().getByRole("link", { name: "Sammlung" }), { metaKey: true });
+      expect(seen.prevented).toBe(false);
       expect(scroll).not.toHaveBeenCalled();
     } finally {
+      window.removeEventListener("click", stop);
       scroll.mockRestore();
     }
   });

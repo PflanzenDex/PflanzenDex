@@ -55,14 +55,28 @@ import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/frie
 import { AddPlant } from "@/app/flows";
 import { AccountArea, TodayArea } from "@/app/destinations/area-parts/lazy-areas";
 import { captureExpectedErrors } from "@/shared/testing/test-setup/expected-errors";
+import { EMPTY_DISTRIBUTION } from "../collection/insights/distribution-test-helpers";
+import { NO_CARDS_PAGE, NO_CARDS_SUMMARY } from "../collection/specimens/tests/cards-fake";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
+// The reads of the collection view answer in their own shapes (an account without plants), the rest with `answer`; a generic
+// answer breaks the view as soon as its request resolves (issue 1629).
+const COLLECTION_READS: Record<string, unknown> = {
+  "/locations": { locations: [] },
+  "/specimens/archived": { archived: [] },
+  "/specimens/cards": NO_CARDS_PAGE,
+  "/specimens/cards/summary": NO_CARDS_SUMMARY,
+  "/specimens/distribution": EMPTY_DISTRIBUTION,
+};
+
 const renderAt = (path: string, answer: unknown = { candidates: [], zones: [], hint: null }) => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => response(200, answer)),
+    vi.fn(async (url: RequestInfo | URL) =>
+      response(200, COLLECTION_READS[new URL(String(url)).pathname] ?? answer),
+    ),
   );
   return render(
     <MemoryRouter initialEntries={[path]}>
