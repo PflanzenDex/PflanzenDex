@@ -106,6 +106,16 @@ function refused(mgr: UserManager, hasState: boolean): Promise<void> {
 const currentUser = (mgr: UserManager): Promise<User | undefined> =>
   mgr.getUser().then((u) => (u && !u.expired ? u : undefined));
 
+// A return the library refuses changes nothing: its checks of state and code stay as they are. A keeper who is signed in
+// stays so, as after a refused `error` return: Back after a sign-in reaches the sign-in service again, which answers with a
+// return the library has used up already (issue 3215). Without a live sign-in the refusal is the error it is (P-10).
+function keptSignIn(mgr: UserManager, refused: unknown): Promise<User> {
+  return currentUser(mgr).then((user) => {
+    if (user) return user;
+    throw refused;
+  });
+}
+
 export function processReturn(mgr: UserManager): Promise<User | undefined> {
   const q = new URLSearchParams(window.location.search);
   if (q.has("code") && q.has("state")) {
@@ -117,7 +127,7 @@ export function processReturn(mgr: UserManager): Promise<User | undefined> {
       },
       (e: unknown) => {
         restoreAddress(undefined);
-        throw e;
+        return keptSignIn(mgr, e);
       },
     );
   }
