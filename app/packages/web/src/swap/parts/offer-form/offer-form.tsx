@@ -144,33 +144,31 @@ export function OfferForm(props: {
             <RefusalClose error={s.write.error} />
           </p>
         )}
-        <div className="max-w-xl">
-          <Stack>
-            <OfferFields specimens={props.specimens} value={s.fields} onChange={s.setFields} />
-            {s.fields.specimenId === "" && (
-              <p className="text-muted-foreground">{t("offerForm.pick")}</p>
-            )}
-            {s.preview.status === "error" && (
-              <p role="alert" className="text-destructive">
-                {t("offerForm.previewFailed")}
-              </p>
-            )}
-            {s.fields.specimenId !== "" && <OfferFriendsLine />}
-            {s.p && (
-              <OfferNotices
-                preview={s.p}
-                confirm={s.confirm}
-                busy={s.write.running}
-                onConfirm={s.setConfirm}
-                onShare={s.share}
-              />
-            )}
-            {/* The offer stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-            <FormBar onConfirm={() => void s.submit()} disabled={!s.ready || s.write.running}>
-              {t("offerForm.submit")}
-            </FormBar>
-          </Stack>
-        </div>
+        <Stack>
+          <OfferFields specimens={props.specimens} value={s.fields} onChange={s.setFields} />
+          {s.fields.specimenId === "" && (
+            <p className="text-muted-foreground">{t("offerForm.pick")}</p>
+          )}
+          {s.preview.status === "error" && (
+            <p role="alert" className="text-destructive">
+              {t("offerForm.previewFailed")}
+            </p>
+          )}
+          {s.fields.specimenId !== "" && <OfferFriendsLine />}
+          {s.p && (
+            <OfferNotices
+              preview={s.p}
+              confirm={s.confirm}
+              busy={s.write.running}
+              onConfirm={s.setConfirm}
+              onShare={s.share}
+            />
+          )}
+          {/* The offer stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
+          <FormBar onConfirm={() => void s.submit()} disabled={!s.ready || s.write.running}>
+            {t("offerForm.submit")}
+          </FormBar>
+        </Stack>
       </Stack>
     </section>
   );

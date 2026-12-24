@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { dropLayerParts } from "../use-layer.history";
 import { PageSlot } from "./page-slot/page-slot";
 import { useSheetHold } from "./layer-host.requests";
@@ -20,9 +21,10 @@ const PANE_SLOT =
   "hidden lg:sticky lg:top-[calc(var(--header-clearance,0px)+0.75rem)] lg:flex lg:max-h-[calc(100dvh-var(--header-clearance,0px)-1.5rem)] lg:min-h-0 lg:max-w-1/2 lg:shrink-0 lg:flex-col lg:self-start lg:empty:hidden";
 
 /**
- * The content column: at most 720 px and centred, so the pane beside it takes the rest (US-QS-18, issue 1027). It takes
- * the full width of the frame: a centred box without `w-full` shrinks to its widest content, and at 200 % text that
- * content pushes the column past the right edge (issue 1019).
+ * The content column: at most 720 px and centred, so the pane beside it takes the rest (US-QS-18, issue 1027). The title and
+ * the content of a page stand in this one column, so they end at the same edge (issue 3171). It takes the full width of the
+ * frame: a centred box without `w-full` shrinks to its widest content, and at 200 % text that content pushes the column past
+ * the right edge (issue 1019).
  */
 const CONTENT_COLUMN = "mx-auto flex w-full min-h-0 min-w-0 max-w-180 flex-1 flex-col";
 
@@ -32,6 +34,8 @@ const CONTENT_COLUMN = "mx-auto flex w-full min-h-0 min-w-0 max-w-180 flex-1 fle
  * a layer that is only slow never flashes it. The hold runs while no request of the page is in flight (`useRequestsIdle`): a layer
  * whose data is still on its way is not unknown; `UNKNOWN_SHEET_CAP_MS` ends the wait of a page that never stops fetching, and a
  * notice that has shown stays (`useSheetHold`). Starting value, assumption; a layer that mounts later takes the notice away.
+ * While a load of the page has failed with no data, its layers cannot mount, so the address is not judged: the page shows
+ * its own error with the retry, and no notice, also after the cap (issue 3188).
  */
 export const UNKNOWN_SHEET_HOLD_MS = 1500;
 /** The longest an address waits for the page to be idle before the notice shows anyway (US-QS-32): a page that never stops fetching. Starting value, assumption. */
@@ -97,16 +101,19 @@ function UnknownSheet({ sheet }: { sheet: string }) {
   // A locked function says so in its own words, with the way to its lock page; any other address gets the plain notice.
   const own = noticeOf?.(sheet) ?? null;
   // Compact: the page scrolls as one view (SG-LIST-02), so the notice flows in it and its lines grow with the text size.
+  // It stands one section distance before the page's first block (SG-SHAPE-07).
   return (
-    <div role="status" data-sheet-notice="" className="shrink-0">
-      <EmptyState
-        compact
-        title={own?.title ?? t("title")}
-        description={own?.description ?? t("description")}
-        action={own ? own.action : { label: t("close"), onClick: close }}
-        {...(own ? { secondary: { label: t("close"), onClick: close } } : {})}
-      />
-    </div>
+    <PageSections lead>
+      <div role="status" data-sheet-notice="" className="shrink-0">
+        <EmptyState
+          compact
+          title={own?.title ?? t("title")}
+          description={own?.description ?? t("description")}
+          action={own ? own.action : { label: t("close"), onClick: close }}
+          {...(own ? { secondary: { label: t("close"), onClick: close } } : {})}
+        />
+      </div>
+    </PageSections>
   );
 }
 
@@ -115,11 +122,6 @@ export const LayerHostContext = React.createContext<LayerHostState>(null);
 
 export type LayerHostProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children"> & {
   children: React.ReactNode;
-  /**
-   * Classes of the content column, e.g. its gap or its height; the frame itself takes `className`. A caller whose
-   * content holds another frame may lift the cap of the content from 1024 px (`lg:max-w-none`), so the inner pane has room.
-   */
-  contentClassName?: string;
   /**
    * The frame is only the shape of a page while it loads (a route fallback): its page will mount the layers, so an address that
    * names none yet is no reason for a notice (US-QS-32).
@@ -142,14 +144,7 @@ export type LayerHostProps = Omit<React.HTMLAttributes<HTMLDivElement>, "childre
  * (US-QS-32). Render one frame at the top of each destination: the pane then starts where the content starts and reaches to
  * the bottom of the viewport.
  */
-export function LayerHost({
-  children,
-  className,
-  contentClassName,
-  placeholder,
-  page,
-  ...rest
-}: LayerHostProps) {
+export function LayerHost({ children, className, placeholder, page, ...rest }: LayerHostProps) {
   const outer = React.useContext(LayerHostContext);
   // Every `LayerSheet` inside reports itself, and a frame inside a frame reports to the one around it: an address that names
   // none of them gets the notice of the outermost frame (US-QS-32, SG-NAV-09).
@@ -161,7 +156,7 @@ export function LayerHost({
   return (
     <LayerHostContext.Provider value={value}>
       <div data-layer-host="" {...rest} className={frame}>
-        <div className={cn(CONTENT_COLUMN, contentClassName)}>
+        <div className={CONTENT_COLUMN}>
           {outer === null && placeholder !== true && held && sheet !== null ? (
             <UnknownSheet sheet={sheet} />
           ) : null}

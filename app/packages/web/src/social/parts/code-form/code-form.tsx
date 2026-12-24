@@ -118,7 +118,7 @@ export function CodeForm(props: {
       <Stack>
         <p className="text-muted-foreground">{tx("code.hint")}</p>
         <Form {...form}>
-          <FormRoot onSubmit={submit} className="max-w-xl">
+          <FormRoot onSubmit={submit}>
             <Stack>
               {refusal && conflict && (
                 <ConflictNote refusal={refusal} onDismiss={props.onDismiss} />

@@ -40,6 +40,17 @@ describe("US-QS-15 · SG-SHAPE-07 the sections of a page", () => {
     );
   });
 
+  it("US-QS-15 · with `lead` ends one section distance before the content that follows it (issue 3188)", () => {
+    render(
+      <PageSections lead>
+        <p>Hinweis</p>
+      </PageSections>,
+    );
+    expect(screen.getByText("Hinweis").parentElement?.className).toBe(
+      "flex min-w-0 flex-col gap-6 pb-6",
+    );
+  });
+
   it("US-QS-15 · with `side` sets panes side by side, 24 px apart, as tall as each other and as wide as the page", () => {
     render(
       <PageSections side>

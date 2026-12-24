@@ -69,7 +69,7 @@ export function WishForm(props: {
           onDismiss={props.error?.dismiss}
         />
         <Form {...form}>
-          <FormRoot id={formId} onSubmit={submit} className="max-w-xl">
+          <FormRoot id={formId} onSubmit={submit}>
             <Stack>
               <FieldGroups key={saved} form={form} access={props.access} zones={props.zones} />
               {/* The save stands after the last field with "Abbrechen", in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}

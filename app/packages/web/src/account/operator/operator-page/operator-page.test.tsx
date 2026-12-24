@@ -780,6 +780,28 @@ describe("US-QS-15 operator overview: one row per topic; a read view is a page, 
   });
 });
 
+describe("US-QS-15 title and content of the operator pages end at the same edge (issue 3171)", () => {
+  afterEach(() => setViewportWidth(390));
+
+  /** The content column of the frame that holds the page's title: title and content stand in it, both capped at 720 px. */
+  const columnOf = (heading: HTMLElement) =>
+    heading.closest("[data-layer-host]")?.firstElementChild as HTMLElement | undefined;
+
+  it("US-QS-15 Betreiber: the rows stand in the column of the title", async () => {
+    setViewportWidth(1440);
+    await open();
+    const column = columnOf(screen.getByRole("heading", { level: 1, name: "Betreiber" }));
+    expect(column?.contains(screen.getByRole("link", { name: /^Zahlen/ }))).toBe(true);
+  });
+
+  it("US-QS-15 Zahlen: the figures stand in the column of the title", async () => {
+    setViewportWidth(1440);
+    const region = await numbers();
+    const column = columnOf(screen.getByRole("heading", { level: 1, name: "Zahlen" }));
+    expect(column?.contains(region)).toBe(true);
+  });
+});
+
 describe("US-ACC-05 · DS-52 to DS-49 states and primitives", () => {
   it("US-ACC-05 · DS-52 while loading, a skeleton of the page stands in with one status and hidden blocks", async () => {
     vi.stubGlobal(

@@ -106,7 +106,7 @@ export function CreateForm(props: {
         <SpeciesLine species={props.species} />
       </p>
       <Form {...form}>
-        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={ui("formLabel")} className="max-w-xl">
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={ui("formLabel")}>
           <Stack>
             <NamePreview control={form.control} speciesName={speciesName} />
             <MarkerFields

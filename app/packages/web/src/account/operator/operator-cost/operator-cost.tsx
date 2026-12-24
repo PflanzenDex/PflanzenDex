@@ -117,7 +117,7 @@ export function CostForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot id={formId} onSubmit={submit} className="max-w-xl">
+      <FormRoot id={formId} onSubmit={submit}>
         <Stack>
           <TextField
             control={form.control}

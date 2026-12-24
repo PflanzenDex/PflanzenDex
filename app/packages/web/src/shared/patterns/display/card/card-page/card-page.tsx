@@ -60,12 +60,7 @@ export function CardPage(props: CardPageProps) {
   const found = props.status === "ready" && props.children !== null;
   const { description } = props.gone;
   return (
-    <FullView
-      title={props.title}
-      heading={headingOf(props.embedded)}
-      back={{ label, onBack }}
-      className="max-w-xl"
-    >
+    <FullView title={props.title} heading={headingOf(props.embedded)} back={{ label, onBack }}>
       <RequestState
         status={props.status}
         {...(props.errorText === undefined ? {} : { errorText: props.errorText })}
