@@ -4,11 +4,16 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { configure } from "@testing-library/dom";
 import type { ReactNode } from "react";
-import { afterEach, vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
+import { installConsoleGuard } from "../../../../../../tools/check/quality/console-guard/console-guard.mjs";
 import { createQueryClient } from "../../data";
 import { clearPhotoCache } from "../../platform/browser/use-stored-photo";
 import { forgetPlace } from "../../platform/routing/place-memory/place-store";
 import { setViewportWidth } from "../viewport-mock";
+
+// A test that prints an unexpected console.error or console.warn fails (US-QG-07, issue 1629). First hook of the file: Vitest
+// runs the hooks after a test in reverse order, so what the cleanup of a test prints counts too.
+installConsoleGuard({ afterEach, afterAll });
 
 // Loaded photos are cached by their request address (NFR-12): a test must not get the picture of an earlier test.
 afterEach(() => clearPhotoCache());

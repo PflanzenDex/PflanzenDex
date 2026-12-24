@@ -8,9 +8,9 @@ import { expectQuietLoadingLine } from "@/shared/testing/quiet-loading-line";
 import { CollectorCardsSkeleton } from "../pokedex-cards/collector-cards/collector-cards.skeleton";
 import { PokedexPage } from "./pokedex-page";
 import table from "./pokedex-page.de.json";
-import { MilestonesSkeleton, ProgressSkeleton } from "./pokedex-page.skeleton";
+import { ProgressSkeleton } from "./pokedex-page.skeleton";
 
-// US-QS-32, SG-STATE-02, SG-PHOTO-01, F-0139 (issue 1932): the sheets "Fortschritt", "Meilensteine" and "Sammlerkarten"
+// US-QS-32, SG-STATE-02, SG-PHOTO-01, F-0139 (issue 1932): the sheets "Fortschritt" and "Sammlerkarten"
 // open with the shape of their content, at once, and show an entry never before its sibling.
 
 const view = (ui: ReactElement, url: string) =>
@@ -123,7 +123,7 @@ describe("US-QS-32 the sheet Fortschritt opens with its skeleton (SG-STATE-02, F
     expect(within(sheet).getByRole("status").textContent).toContain(table.progressLoading);
     expect(parts(sheet, "rank-card")).toHaveLength(1);
     expect(parts(sheet, "opener")).toHaveLength(2);
-    expect(within(sheet).queryByRole("button", { name: "Meilensteine ansehen" })).toBeNull();
+    expect(within(sheet).queryByRole("link", { name: "Meilensteine ansehen" })).toBeNull();
     expect(within(sheet).queryByRole("button", { name: "Sammlerkarten ansehen" })).toBeNull();
     tree.release();
   });
@@ -145,7 +145,7 @@ describe("US-QS-32 the sheet Fortschritt opens with its skeleton (SG-STATE-02, F
     tree.release();
     expect(await within(sheet).findByText(/Arten gefangen/)).toBeTruthy();
     // Found without a wait: the entries came with the rank card.
-    expect(within(sheet).getByRole("button", { name: "Meilensteine ansehen" })).toBeTruthy();
+    expect(within(sheet).getByRole("link", { name: "Meilensteine ansehen" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: "Sammlerkarten ansehen" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: /Noch nicht gezählt/ })).toBeTruthy();
     expect(within(sheet).queryByRole("status")).toBeNull();
@@ -162,28 +162,6 @@ describe("US-QS-32 the entries of Fortschritt do not depend on the tree (P-09, P
     );
     expect(within(sheet).getByRole("button", { name: "Sammlerkarten ansehen" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: /Noch nicht gezählt/ })).toBeTruthy();
-  });
-});
-
-describe("US-QS-32 the sheet Meilensteine opens with its skeleton (SG-STATE-02, F-0139)", () => {
-  it("US-QS-32 shows at once two entries as one status", async () => {
-    const tree = held();
-    server({ tree: tree.gate });
-    page("/?sheet=milestones");
-    const sheet = await screen.findByRole("dialog", { name: "Meilensteine" });
-    expect(within(sheet).getAllByRole("status")).toHaveLength(1);
-    expect(parts(sheet, "milestone")).toHaveLength(2);
-    tree.release();
-  });
-
-  it("US-QS-15 opens at full height on a phone, so the loaded list neither moves it nor ends inside a row", async () => {
-    setViewportWidth(390);
-    server({});
-    page("/?sheet=milestones");
-    const sheet = await screen.findByRole("dialog", { name: "Meilensteine" });
-    await vi.waitFor(() =>
-      expect(sheet.style.getPropertyValue("--sheet-height")).toBe(`${window.innerHeight}px`),
-    );
   });
 });
 
@@ -204,8 +182,6 @@ describe("US-QS-32 the sheet Sammlerkarten opens with one card and the place of 
 describe("US-QS-32 after a wait of 1 s a quiet line says that the view loads (owner decision 2026-12-15)", () => {
   it("US-QS-32 the skeleton of Fortschritt keeps its shape and its one status", () =>
     expectQuietLoadingLine(<ProgressSkeleton label={table.progressLoading} openers={2} />));
-  it("US-QS-32 the skeleton of Meilensteine keeps its shape and its one status", () =>
-    expectQuietLoadingLine(<MilestonesSkeleton label={table.progressLoading} />));
   it("US-QS-32 the skeleton of Sammlerkarten keeps its shape and its one status", () =>
     expectQuietLoadingLine(<CollectorCardsSkeleton label="Sammlerkarten werden geladen …" />));
 });

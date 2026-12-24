@@ -44,6 +44,8 @@ export interface TaxonCardRow {
 
 /** What the approved catalog says about a species of the tree; `null` means "unknown" (P-08). */
 export interface SpeciesFacts {
+  /** The id of the approved species, what a link to its species page needs (US-POK-11). */
+  readonly speciesId: string;
   readonly latinName: string;
   readonly germanName: string | null;
   readonly difficulty: number | null;
@@ -125,7 +127,7 @@ const NO_FACTS = { germanName: null, difficulty: null, lightZone: null };
 
 /** What the card needs besides the tree row: catalog facts, own ownership and the rarity counts. */
 interface CardContext {
-  readonly facts: Omit<SpeciesFacts, "latinName">;
+  readonly facts: Omit<SpeciesFacts, "speciesId" | "latinName">;
   readonly mine: CaughtSpecies | undefined;
   readonly basis: AppRarityBasis;
 }

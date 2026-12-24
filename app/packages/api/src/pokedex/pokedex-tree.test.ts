@@ -116,6 +116,7 @@ async function treeText(app: Hono, sub: string | null = subA): Promise<string> {
 }
 
 interface TreeRowOut {
+  speciesId: string | null;
   latin: string;
   german: string | null;
   family: string | null;
@@ -174,11 +175,19 @@ describe("US-POK-11 the tree after a build", () => {
     await new TaxonomyPostgres(pool).replace(
       buildOf("tree-fp-1", "2026-10-06T10:00:00Z", taxa, [failure(delta)]),
     );
+    const row = (
+      speciesId: string,
+      latin: string,
+      german: string,
+      family: string | null,
+      genus: string,
+      order: string | null,
+    ) => ({ speciesId, latin, german, family, genus, order });
     expect(await speciesOf(newApp())).toEqual([
-      { latin: alpha, german: "Alphakraut", family: famA, genus: genusA, order: ordA },
-      { latin: beta, german: "Betakraut", family: famA, genus: genusA, order: ordA },
-      { latin: epsilon, german: "Epsilonkraut", family: null, genus: genusB, order: null },
-      { latin: gamma, german: "Gammakraut", family: famB, genus: genusB, order: ordA },
+      row(alphaId, alpha, "Alphakraut", famA, genusA, ordA),
+      row(betaId, beta, "Betakraut", famA, genusA, ordA),
+      row(epsilonId, epsilon, "Epsilonkraut", null, genusB, null),
+      row(gammaId, gamma, "Gammakraut", famB, genusB, ordA),
     ]);
   });
 
@@ -210,7 +219,14 @@ describe("US-POK-11 the tree after a build", () => {
       buildOf("tree-fp-2", "2026-10-07T10:00:00Z", [taxon(gamma, famB, null)]),
     );
     expect(await speciesOf(newApp())).toEqual([
-      { latin: gamma, german: "Gammakraut", family: famB, genus: genusB, order: null },
+      {
+        speciesId: gammaId,
+        latin: gamma,
+        german: "Gammakraut",
+        family: famB,
+        genus: genusB,
+        order: null,
+      },
     ]);
   });
 });

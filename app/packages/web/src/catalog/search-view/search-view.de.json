@@ -11,7 +11,7 @@
   "noMatch.description": "Nimm einen Filter heraus, dann siehst du mehr Arten.",
   "noMatch.action": "Filter zurücksetzen",
   "search.label": "Lateinischer oder deutscher Name",
-  "title": "Art wählen",
+  "title": "Katalog",
   "filter": "Filter",
   "filter.active": "Filter ({count})",
   "running": "Suche läuft …",

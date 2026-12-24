@@ -64,7 +64,7 @@ function page(at: string, hits: readonly SpeciesHit[] = HITS) {
   );
 }
 
-const heading = () => screen.getByRole("heading", { level: 1, name: "Art wählen" });
+const heading = () => screen.getByRole("heading", { level: 1, name: "Katalog" });
 const chip = (name: string) => screen.getByRole("button", { name });
 
 /** The time RouteFocus needs to move a focus it would move: the mover is preloaded, so a tick of the page is enough. */

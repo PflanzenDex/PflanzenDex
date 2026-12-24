@@ -526,3 +526,14 @@ describe("US-QS-32 a lock view keeps the destination it was opened from selected
     expect(current()).toEqual(["Heute"]);
   });
 });
+
+describe("US-BES-17 · SG-NAV-06 the page of one pot label keeps Sammlung selected (issue 2755)", () => {
+  it("US-BES-17 /label/<id>, opened by a scan, belongs to Sammlung: aria-current is on that tab", () => {
+    renderBar("/label/e1", navItems({}));
+    const current = bar()
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.textContent);
+    expect(current).toEqual(["Sammlung"]);
+  });
+});

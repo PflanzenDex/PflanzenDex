@@ -59,7 +59,6 @@ const renderAt = (path: string, functions: unknown[]) => {
           session={{ token: async () => "tok" } as never}
           account={{ id: "1" } as never}
           onOpen={() => undefined}
-          onOpenProfile={() => undefined}
           handOver={{
             newSpecies: null,
             setNewSpecies: () => undefined,
@@ -163,7 +162,6 @@ describe("US-QS-32 · US-ONB-05 the layer of the news on Heute while Freunde is 
             session={{ token: async () => "tok" } as never}
             account={{ id: "1" } as never}
             onOpen={() => undefined}
-            onOpenProfile={() => undefined}
             handOver={{
               newSpecies: null,
               setNewSpecies: () => undefined,
@@ -223,7 +221,6 @@ describe("US-QS-32 · F-0099 Heute leaves out a task that points into a function
             session={{ token: async () => "tok" } as never}
             account={{ id: "1" } as never}
             onOpen={() => undefined}
-            onOpenProfile={() => undefined}
             handOver={{
               newSpecies: null,
               setNewSpecies: () => undefined,

@@ -64,6 +64,7 @@ describe("US-POK-06 ownership derived from the specimens", () => {
         familyLatin: null,
         familyGerman: null,
         genusSpeciesCount: null,
+        difficulty: 1,
       },
     ]);
     expect(r.unidentified).toEqual([]);
@@ -104,6 +105,7 @@ describe("US-POK-06 ownership derived from the specimens", () => {
         familyLatin: null,
         familyGerman: null,
         genusSpeciesCount: null,
+        difficulty: 1,
       },
     ]);
   });
@@ -357,5 +359,23 @@ describe("US-VAR-02 catching a cultivar counts its species", () => {
     expect(r.caught[0]?.speciesId).toBe(MONSTERA);
     expect(r.caught[0]?.chips).toEqual(["'Albo'", "'Thai Constellation'"]);
     expect(r.caught[0]?.specimenCount).toBe(3);
+  });
+});
+
+describe("US-BES-05 the difficulty of a caught species", () => {
+  it("US-BES-05 it is the one of the catalog; an unknown one stays null, never a starting value (P-08)", async () => {
+    const known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const unknown = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const own = new SpeciesStub([
+      { species: testSpecies(known, { latinName: "Ficus lyrata", difficulty: 2 }) },
+      { species: testSpecies(unknown, { latinName: "Aloe vera", difficulty: null }) },
+    ]);
+    await add("anna", known);
+    await add("anna", unknown);
+    const r = await pokedexOwnership({ specimens, species: own }, "anna", TZ);
+    expect(r.caught.map((c) => [c.species, c.difficulty])).toEqual([
+      ["Aloe vera", null],
+      ["Ficus lyrata", 2],
+    ]);
   });
 });
