@@ -8,6 +8,7 @@ import { CollectionArea, DiscoverArea } from "../../area-parts/lazy-areas";
 import {
   PATHS,
   legacyDeviceAddress,
+  legacyMilestonesAddress,
   legacyPlantAddress,
   legacyWishAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -50,7 +51,8 @@ type Wiring = { api: string; token: Token; h: HandOver; open: (id: string) => vo
  * list keeps its state (scroll, loaded rows, search) while the pane changes. Below 1024 px the species page is a page of its
  * own and the list is not shown (SG-NAV-04). The plant, the wish and the device are pages of their own at every width (US-QS-32,
  * F-0163, US-EQU-01): the area shows them in place of the list, the loaded rows stay. An old address of their layers redirects
- * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`).
+ * to the page and replaces the entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`,
+ * `legacyMilestonesAddress`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   const { api, token, h, open } = props;
@@ -59,7 +61,8 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   const legacy =
     legacyPlantAddress(pathname, search) ??
     legacyWishAddress(pathname, search) ??
-    legacyDeviceAddress(pathname, search);
+    legacyDeviceAddress(pathname, search) ??
+    legacyMilestonesAddress(pathname, search);
   if (legacy !== null) return <Navigate to={legacy} replace />;
   if (props.page && !split)
     return (

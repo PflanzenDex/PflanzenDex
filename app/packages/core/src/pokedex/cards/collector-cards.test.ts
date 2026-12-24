@@ -21,6 +21,7 @@ const row = (latinName: string, extra: Partial<TaxonCardRow> = {}): TaxonCardRow
   ...extra,
 });
 const facts = (latinName: string, extra: Partial<SpeciesFacts> = {}): SpeciesFacts => ({
+  speciesId: `id-${latinName}`,
   latinName,
   germanName: "Birkenfeige (Zimmerlinde)",
   difficulty: 1,

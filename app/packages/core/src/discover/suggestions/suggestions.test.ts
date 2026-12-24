@@ -247,6 +247,7 @@ describe("US-ENT-03 reasons from own data", () => {
 
 describe("US-ENT-07 deck filtered to a light zone", () => {
   const facts = (latinName: string, lightZone: number) => ({
+    speciesId: `id-${latinName}`,
     latinName,
     germanName: null,
     difficulty: 2,

@@ -1,5 +1,5 @@
 {
-  "maxEntries": 36,
+  "maxEntries": 35,
   "entries": [
     {
       "kind": "layer",
@@ -185,12 +185,6 @@
       "kind": "layer",
       "id": "cards",
       "file": "packages/web/src/pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "milestones",
-      "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
       "step": "collection"
     },
     {

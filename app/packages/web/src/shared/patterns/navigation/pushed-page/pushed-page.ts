@@ -190,6 +190,9 @@ export function usePlaceBack(label: string, address: string) {
   };
 }
 
+/** The chevron of a page below the species of the Sammlung (US-POK-11): "Zurück zur Sammlung". */
+export const useSpeciesModeBack = () => usePlaceBack(t("back.collection"), SPECIES_MODE_ADDRESS);
+
 /** The chevrons of the lists of "Heute" and of the Prüfliste and Betreiber pages of "Konto" (US-QS-18, US-BES-10, US-ACC-05). */
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);
 export const useAccountBack = () => usePlaceBack(t("back.account"), PATHS.account);

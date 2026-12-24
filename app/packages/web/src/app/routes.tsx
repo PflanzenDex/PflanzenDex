@@ -9,6 +9,7 @@ import {
 } from "@/app/destinations/collection-area/hand-over-routes/hand-over-routes";
 import { useSession, type State } from "../account";
 import { ImportPage, PotLabelPage, PrintLabelsPage, labelFormatProps } from "@/collection";
+import { MilestonesPage } from "@/pokedex";
 import { AchievementNewsBanner } from "@/app/destinations/area-parts/lazy-news-banner/lazy-news-banner";
 import { anniversaryTile } from "@/app/destinations/area-parts/lazy-anniversaries/lazy-anniversaries";
 import { LockedPage, LockedRows, LockedTile } from "./flows/unlock/locked-rows";
@@ -41,6 +42,7 @@ import { legacyRoutes } from "@/app/legacy-routes/legacy-routes";
 import {
   IMPORT_PATH,
   LABELS_PATH,
+  MILESTONES_PATH,
   PATHS,
   type LinkTarget,
   type View,
@@ -63,6 +65,7 @@ function collectionSubRoutes(api: string, token: Token, locks: ReturnType<typeof
           )
         }
       />
+      <Route path={MILESTONES_PATH} element={<MilestonesPage api={api} token={token} />} />
       <Route
         path={IMPORT_PATH}
         element={locks.page("csv_import") ?? <ImportPage api={api} token={token} />}

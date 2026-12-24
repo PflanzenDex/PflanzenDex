@@ -89,6 +89,13 @@ export const ADD_PLANT_PATH = `${PATHS.collection}/new`;
 /** The print of the QR pot labels of the plants (US-BES-17); a sub-page of the Sammlung, shown only while "pot_labels" is on. */
 export const LABELS_PATH = `${PATHS.collection}/labels`;
 export const IMPORT_PATH = `${PATHS.collection}/import`;
+/** The page of the milestones, below the species of the Sammlung (US-POK-11, Q-96). */
+export const MILESTONES_PATH = `${PATHS.collection}/milestones`;
+/** Where the old address of the milestones layer leads (`/collection?sheet=milestones`), else `null`. */
+export function legacyMilestonesAddress(pathname: string, search: string): string | null {
+  const sheet = new URLSearchParams(search).get("sheet");
+  return pathname === PATHS.collection && sheet === "milestones" ? MILESTONES_PATH : null;
+}
 export const LEGACY_SPECIES_PATH = "/species";
 export const CATALOG_ADDRESS = `${PATHS.discover}?view=catalog`;
 /** The proposal layer of the catalog (`?sheet=propose`, US-QS-21): "Art vorschlagen" opens its form at once, not the list (F-0240). */

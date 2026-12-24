@@ -275,7 +275,7 @@ const treeCalls = (fetchFn: { mock: { calls: Parameters<typeof fetch>[] } }) =>
   fetchFn.mock.calls.filter(([url]) => new URL(String(url)).pathname === "/pokedex/tree").length;
 
 describe("US-POK-10 · US-POK-11 the progress with the tree of the server", () => {
-  it("US-POK-10 · US-POK-11 the row shows the total, the layer the percent and the orders, the milestones open as their own layer", async () => {
+  it("US-POK-10 · US-POK-11 the row shows the total, the layer the percent and the orders, the milestones open as their own page", async () => {
     // Paging starts at 768 px; the layers stay sheets (dialogs) below 1024 px.
     setViewportWidth(768);
     fakeServer(
@@ -292,21 +292,10 @@ describe("US-POK-10 · US-POK-11 the progress with the tree of the server", () =
     expect(within(layer).queryByText(/noch nicht aufgebaut/)).toBeNull();
     expect(within(layer).queryByText(/Ordnungen: unbekannt/)).toBeNull();
     expect(within(layer).queryByText(/weil sie nicht im Baum/)).toBeNull();
-    // The progress layer holds only the opener; the milestones are their own layer (DS-58, US-QS-22).
+    // The progress layer holds only the opener; the milestones are a page of their own (Q-96, US-QS-22).
     expect(within(layer).queryByText("Citrus: Vollständig")).toBeNull();
-    await userEvent.click(within(layer).getByRole("button", { name: "Meilensteine ansehen" }));
-    const milestones = await screen.findByRole("dialog", { name: "Meilensteine" });
-    expect(within(milestones).getByText("4 Meilensteine erreicht")).toBeTruthy();
-    expect(within(milestones).getByText("Entdecker der Ordnungen")).toBeTruthy();
-    // US-QS-15: the milestones are one scroll list in the layer, no page turn between them.
-    expect(within(milestones).queryByText(/Seite \d+ von \d+/)).toBeNull();
-    expect(within(milestones).getByText("Cactaceae: Vollständig")).toBeTruthy();
-    expect(await within(milestones).findByText("Citrus: Vollständig")).toBeTruthy();
-    // The German name leads, the scientific name is italic in brackets (US-QS-32, SG-TYPE-08).
-    const remaining = within(milestones)
-      .getAllByText(/^Noch 1:/)
-      .find((el) => el.textContent === "Noch 1: Bitterorange (Citrus aurantium)");
-    expect(remaining?.querySelector("i")?.textContent).toBe("Citrus aurantium");
+    const opener = within(layer).getByRole("link", { name: "Meilensteine ansehen" });
+    expect(opener.getAttribute("href")).toBe("/collection/milestones");
   });
 
   it("US-POK-10 the rank and N count the caught species of the tree; a caught species outside it is named as not counted yet (owner decision 2026-11-07)", async () => {
@@ -334,7 +323,7 @@ describe("US-POK-10 · US-POK-11 the progress with the tree of the server", () =
     view(<PokedexPage api="http://api" token={token} />, "/?sheet=progress");
     const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
     expect(await within(layer).findByText("Keine offenen Meilensteine.")).toBeTruthy();
-    expect(within(layer).queryByRole("button", { name: "Meilensteine ansehen" })).toBeNull();
+    expect(within(layer).queryByRole("link", { name: "Meilensteine ansehen" })).toBeNull();
   });
 
   it("US-POK-11 while the tree is missing the progress layer names the reason and offers no milestones (P-08)", async () => {
@@ -342,7 +331,7 @@ describe("US-POK-10 · US-POK-11 the progress with the tree of the server", () =
     view(<PokedexPage api="http://api" token={token} />, "/?sheet=progress");
     const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
     expect(await within(layer).findByText(/Meilensteine brauchen den Baum der Arten/)).toBeTruthy();
-    expect(within(layer).queryByRole("button", { name: "Meilensteine ansehen" })).toBeNull();
+    expect(within(layer).queryByRole("link", { name: "Meilensteine ansehen" })).toBeNull();
   });
 
   it("US-POK-10 · P-10 if the tree cannot be read the layer says so and offers a retry, the row keeps the caught count", async () => {

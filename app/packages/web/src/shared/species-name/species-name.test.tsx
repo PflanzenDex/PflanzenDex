@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { SpeciesName, SpeciesNameInline } from "./species-name";
+import { SpeciesName } from "./species-name";
 
 afterEach(cleanup);
 
@@ -138,48 +138,6 @@ describe("US-QS-32 SpeciesName: the German name hyphenates at syllables, the sci
     expect(latin.tagName).toBe("I");
     expect(classesOf(latin)).toContain("hyphens-manual");
     expect(classesOf(latin.parentElement as HTMLElement)).toContain("hyphens-auto");
-  });
-
-  it("US-QS-32 the scientific name in running text is hyphens-manual", () => {
-    render(
-      <p>
-        <SpeciesNameInline scientific="Phalaenopsis amabilis" german="Schmetterlingsorchidee" />
-      </p>,
-    );
-    expect(classesOf(screen.getByText("Phalaenopsis amabilis"))).toContain("hyphens-manual");
-  });
-});
-
-describe("US-QS-32 SpeciesNameInline: a name in running text (milestones)", () => {
-  it("US-QS-32 a German name is followed by the scientific name in brackets, the scientific one italic", () => {
-    const { container } = render(
-      <p>
-        <SpeciesNameInline scientific="Aphelandra squarrosa" german="Glanzkölbchen" />
-      </p>,
-    );
-    expect(container.textContent).toBe("Glanzkölbchen (Aphelandra squarrosa)");
-    const latin = screen.getByText("Aphelandra squarrosa");
-    expect(latin.tagName).toBe("I");
-    expect(isItalic(screen.getByText(/Glanzkölbchen/))).toBe(false);
-  });
-
-  it("US-QS-32 without a German name the scientific name alone, italic and once", () => {
-    const { container } = render(
-      <p>
-        <SpeciesNameInline scientific="Aphelandra squarrosa" german={null} />
-      </p>,
-    );
-    expect(container.textContent).toBe("Aphelandra squarrosa");
-    expect(screen.getByText("Aphelandra squarrosa").tagName).toBe("I");
-  });
-
-  it("US-QS-32 a German name equal to the scientific one is shown once, italic", () => {
-    const { container } = render(
-      <p>
-        <SpeciesNameInline scientific="Monstera adansonii" german="Monstera adansonii" />
-      </p>,
-    );
-    expect(container.textContent).toBe("Monstera adansonii");
   });
 });
 

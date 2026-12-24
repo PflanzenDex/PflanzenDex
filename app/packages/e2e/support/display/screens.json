@@ -230,14 +230,13 @@
     "title": "Fortschritt"
   },
   {
-    "id": "collection-view-species-sheet-milestones",
+    "id": "collection-milestones",
     "account": "test2",
-    "path": "/collection?view=species&sheet=milestones",
-    "kind": "sheet",
+    "path": "/collection/milestones",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=species",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
     "title": "Meilensteine"
   },
   {

@@ -1,4 +1,4 @@
-import { milestoneTreeOf, type Ownership, type PokedexTree } from "@pflanzendex/core";
+import { type Ownership, type PokedexTree } from "@pflanzendex/core";
 import { useCallback, useEffect } from "react";
 import { CollectorCardsLayer } from "../pokedex-cards/collector-cards-layer/collector-cards-layer";
 import { LayerOpener, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -7,10 +7,9 @@ import { SCREEN_STALE_TIME, useRequest } from "../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { Browse } from "../pokedex-browse/pokedex-browse";
 import { loadOwnership, OWNERSHIP_KEY } from "../caught/ownership-api";
-import { MilestonesSkeleton, PokedexPageSkeleton, ProgressSkeleton } from "./pokedex-page.skeleton";
+import { PokedexPageSkeleton, ProgressSkeleton } from "./pokedex-page.skeleton";
 import { PROGRESS_LAYER, ProgressDetail, ProgressLine } from "../collector-rank/collector-rank";
 import { loadTree, TREE_KEY } from "../collector-rank/tree-api";
-import { Milestones, MILESTONES_LAYER } from "../milestones/milestones";
 import { NewlyCaught } from "../caught/newly-caught/newly-caught";
 import { Unidentified } from "./unidentified/unidentified";
 import table from "./pokedex-page.de.json";
@@ -37,8 +36,8 @@ function ReportCaption({ host, caught }: { host: Host | undefined; caught: numbe
 /**
  * The species the account has caught (US-POK-06) on one screen (US-QS-22): derived from the active specimens, never
  * stored (P-01). The screen holds the progress row, the search with "Filter" and a page of compact entries; the
- * progress, the milestones, the filters, the details of a species, the collector cards and the specimens that do not
- * count yet are layers. Species caught since the last visit are announced above the progress until the keeper confirms
+ * progress, the filters, the details of a species, the collector cards and the specimens that do not count yet are
+ * layers; the milestones are a page of their own. Species caught since the last visit are announced above the progress until the keeper confirms
  * (US-POK-12).
  */
 export function PokedexPage(props: {
@@ -148,37 +147,11 @@ function ProgressSheet({ api, token, ownership }: LayerProps) {
   );
 }
 
-/** The sheet "Meilensteine" (US-QS-15, US-QS-32): it opens at full height, so the loaded list neither moves it nor ends inside a row. */
-function MilestonesSheet({ api, token, ownership }: LayerProps) {
-  const load = useCallback((t: string) => loadTree(api, t), [api]);
-  return (
-    <LayerSheet id={MILESTONES_LAYER} title={ui("milestonesTitle")} fullHeight>
-      <LoadFrame
-        queryKey={TREE_KEY}
-        token={token}
-        load={load}
-        staleTime={SCREEN_STALE_TIME}
-        loadingText={ui("progressLoading")}
-        skeletonAtOnce
-        loadingFallback={<MilestonesSkeleton label={ui("progressLoading")} />}
-      >
-        {(tree: PokedexTree | null) => (
-          <Milestones
-            caught={ownership.caught}
-            tree={tree ? milestoneTreeOf(tree.species) : null}
-          />
-        )}
-      </LoadFrame>
-    </LayerSheet>
-  );
-}
-
-/** The layers of the progress, its milestones, the collector cards and the specimens that do not count yet (US-QS-22). */
+/** The layers of the progress, the collector cards and the specimens that do not count yet (US-QS-22). */
 function Layers(props: LayerProps) {
   return (
     <>
       <ProgressSheet {...props} />
-      <MilestonesSheet {...props} />
       <CollectorCardsLayer
         id={CARDS_LAYER}
         title={ui("cardsTitle")}

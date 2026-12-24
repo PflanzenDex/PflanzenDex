@@ -133,8 +133,8 @@ Acceptance criteria:
 - Genus: _discovered_, _complete_ (≥ 2 curated species); no "connoisseur".
 - _Explorer_: orders with ≥ 1 caught species; `missing` = orders with the fewest species first.
 - Groups "Without family/genus/order" have no milestones.
-- Each milestone has `current`, `target`, `remaining` and up to 3 `missing` (German + Latin).
-- Display: up to 4 open milestones with the smallest remainder > 0 (tie: higher ratio first, then title), "N more: …" with bar; collapsed "N milestones reached" with date (catch date of the nth species), if known. They open as their own layer "Meilensteine" (`?sheet=milestones`) from the progress layer, which holds only the opener; the open milestones come two per page (starting value, assumption; DS-58). Without any milestone the progress layer says so instead of an opener (P-09); when all are reached the opener stays, so the reached ones remain reachable (P-10).
+- Each milestone has `current`, `target`, `remaining` and every `missing` species (German + Latin). All are listed, so "N of these M" stays true (lead, to confirm).
+- Display (owner decision Q-96): the page `/collection/milestones`, opened from the progress layer, which holds only the opener; the old address `?sheet=milestones` leads to it. Section "Offen": up to 4 open milestones with the smallest remainder > 0 (tie: higher ratio first, then title), each with "C of T", a bar, the task ("N more", or "N more of these M" when more species are missing than the level needs) and each missing species as a row that opens its species page (a species without an entry is a row without a link; orders have no page). Section "Erreicht": one row per family or genus with its highest reached level, the date (catch date of the nth species) as its value, newest first, an unknown date last and called unknown (P-08). No date is printed as YYYY-MM-DD. Without any milestone the progress layer says so instead of an opener (P-09); when all are reached the opener stays, so the reached ones remain reachable (P-10).
 
 ### US-POK-12 · "Newly caught" on the next visit · 🟨 (prototype ✅)
 

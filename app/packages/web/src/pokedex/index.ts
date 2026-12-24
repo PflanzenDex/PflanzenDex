@@ -4,6 +4,10 @@ import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 export const PokedexPage = lazyPage(() =>
   import("./pokedex-page/pokedex-page").then((m) => ({ default: m.PokedexPage })),
 );
+// The page of the milestones, `/collection/milestones` (US-POK-11): lazy, the app's route renders it.
+export const MilestonesPage = lazyPage(() =>
+  import("./milestones/milestones-page").then((m) => ({ default: m.MilestonesPage })),
+);
 // The page of the details of one collector card, `/collection/card/<species>` (US-QS-32): lazy, the app's route renders it.
 export const CollectorCardPage = lazyPage(() =>
   import("./pokedex-cards/collector-card-page/collector-card-page").then((m) => ({
