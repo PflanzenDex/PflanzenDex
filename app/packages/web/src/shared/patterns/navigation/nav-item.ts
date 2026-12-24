@@ -1,5 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./navigation.de.json";
 
+const ui = texts(table);
 /** One navigation destination: data only, never a module or domain object (DS-44). */
 export type NavItem = {
   href: string;
@@ -59,15 +62,14 @@ export const pageTitle = (view?: string) => (view ? `${view} – ${PRODUCT}` : P
 
 /**
  * The destinations whose page heading is the name of their entry at every width (measured 2026-11-02, issue 1097); "Konto"
- * is not one: from 1024 px it opens "Einstellungen" with its own heading. The names equal the entries' labels in
- * navigation.tsx (a test keeps them equal). Lives here, not in navigation.tsx, so the start does not load the navigation
- * chunk (DS-08).
+ * is not one: from 1024 px it opens "Einstellungen" with its own heading. The names equal the entries' labels in navigation.tsx
+ * (a test keeps them equal). Lives here, not in navigation.tsx, so the start does not load the navigation chunk (DS-08).
  */
 const HEADINGS = new Map<string, string>([
-  ["/today", "Heute"],
-  ["/collection", "Sammlung"],
-  ["/discover", "Entdecken"],
-  ["/friends", "Freunde"],
+  ["/today", ui("item.today")],
+  ["/collection", ui("item.collection")],
+  ["/discover", ui("item.discover")],
+  ["/friends", ui("item.friends")],
 ]);
 
 /** The heading of a destination while its page loads; `null` for any other address, whose page names itself. */
@@ -130,15 +132,15 @@ export const barWordsStyle = (labels: readonly string[]): CSSProperties =>
  * (`navigation/navigation.tsx`).
  */
 export const DEFAULT_BAR_SLOTS: readonly string[] = [
-  "Heute",
-  "Sammlung",
-  "Entdecken",
-  "Freunde",
-  "Konto",
+  ui("item.today"),
+  ui("item.collection"),
+  ui("item.discover"),
+  ui("item.friends"),
+  ui("item.account"),
 ];
 
 /** The Betreiber page: its name in the top bar and its address (equals `PATHS.operator`, as `BRAND_HREF` equals `PATHS.today`). */
-export const OPERATOR_HEADING = "Betreiber";
+export const OPERATOR_HEADING = ui("item.operator");
 export const OPERATOR_ADDRESS = "/operator";
 /** The addresses of "Entdecken" and "Freunde" (equal `PATHS.discover` and `PATHS.friends`): the start frame keys its body on them (issue 2243). */
 export const DISCOVER_ADDRESS = "/discover";
@@ -151,7 +153,6 @@ export const DISCOVER_VIEW_KEY = "pflanzendex.discover-view";
 
 /** The address of "Konto" (equals `PATHS.account`) and its title: below 1024 px its index is a start page (SG-HEAD-01). */
 export const ACCOUNT_ADDRESS = "/account";
-const ACCOUNT_HEADING = "Konto";
 
 /**
  * The title of the start page of a tab at an address, else `null` (US-QS-32): the four destinations ("Heute" for the root too) and
@@ -160,7 +161,7 @@ const ACCOUNT_HEADING = "Konto";
  */
 const tabStartTitle = (pathname: string, narrow: boolean): string | null =>
   narrow && pathname === ACCOUNT_ADDRESS
-    ? ACCOUNT_HEADING
+    ? ui("item.account")
     : destinationHeading(pathname === "/" ? BRAND_HREF : pathname);
 
 /** The title the start frame and the skeleton show for an address (issue 2230): a start page's title and "Betreiber", else `null`. */

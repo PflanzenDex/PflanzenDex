@@ -20,8 +20,8 @@ const ui = texts(table);
  * would otherwise take a missing date for today without a word.
  */
 const NUMBER = /^\d+[.,]?\d*$/;
-const NUMBER_ERROR = "Gib eine Zahl ab 0 an, in Schritten von 0,5, zum Beispiel 12,5.";
-const STEP_ERROR = "Miss in Schritten von 0,5 cm, zum Beispiel 12 oder 12,5.";
+const NUMBER_ERROR = ui("schema.number");
+const STEP_ERROR = ui("schema.step");
 
 export const measurementSchema = z.object({
   value: z.string().superRefine((text, ctx) => {
@@ -33,7 +33,7 @@ export const measurementSchema = z.object({
     if (!Number.isInteger(value / MEASUREMENT_LIMITS.step)) issue(STEP_ERROR);
   }),
   date: requiredDate(ui("dateMissing")),
-  quality: z.enum(QUALITIES, { error: "Wähle die Qualität: gesund oder vergeilt/dünn." }),
+  quality: z.enum(QUALITIES, { error: ui("schema.quality") }),
   note: z.string(),
 });
 export type MeasurementFields = z.infer<typeof measurementSchema>;
@@ -71,9 +71,9 @@ const INTERVAL = TREATMENT_LIMITS.courseInterval;
 export const treatmentSchema = z
   .object({
     specimenIds: z.array(z.string()).min(1, ui("plantsMissing")),
-    reason: z.string().trim().min(1, "Nenne einen Grund, zum Beispiel Wollläuse."),
+    reason: z.string().trim().min(1, ui("schema.reason")),
     agent: z.string(),
-    date: requiredDate("Wähle ein Datum für den ersten Termin."),
+    date: requiredDate(ui("schema.firstDate")),
     isCourse: z.boolean(),
     count: z.string(),
     intervalDays: z.string(),
@@ -84,13 +84,13 @@ export const treatmentSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["count"],
-        message: `Die Anzahl der Termine ist eine ganze Zahl von ${COUNT.min} bis ${COUNT.max}.`,
+        message: ui("schema.count", { min: COUNT.min, max: COUNT.max }),
       });
     if (whole(f.intervalDays, INTERVAL) === null)
       ctx.addIssue({
         code: "custom",
         path: ["intervalDays"],
-        message: `Der Abstand ist eine ganze Zahl von ${INTERVAL.min} bis ${INTERVAL.max} Tagen.`,
+        message: ui("schema.interval", { min: INTERVAL.min, max: INTERVAL.max }),
       });
   });
 export type TreatmentFields = z.infer<typeof treatmentSchema>;

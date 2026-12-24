@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useLocation } from "react-router";
 import {
   LayerOpener,
@@ -18,6 +18,7 @@ import { SpeciesSearch } from "../search-view/search-view";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
 import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
 import { PANE_CARD, PROFILE_CARD } from "../profile-view/profile-card";
+import { ProfileError } from "./profile-error/profile-error";
 import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
 import type { SpeciesPageProps } from "./species-page.props";
 import table from "./species-page.de.json";
@@ -92,33 +93,6 @@ function CatalogSearch(props: SpeciesPageProps) {
 }
 
 /**
- * The error of a species that cannot be read, with the link to its tab (SG-NAV-09, P-10). A page of its own has no other
- * heading than this title (SG-STATE-01); beside a list the list's page owns the h1. In the side pane the card has no
- * padding (US-QS-32, DS-59), so the error brings its own.
- */
-function ProfileError(
-  props: { error: ApiError; pane: boolean; notes: ReactNode } & Pick<
-    ReturnType<typeof useParentBack>,
-    "label" | "parent"
-  >,
-) {
-  return (
-    <div className={props.pane ? "p-7" : undefined}>
-      <Stack>
-        {props.pane && props.notes}
-        <EmptyState
-          variant="error"
-          level={props.pane ? 2 : 1}
-          title={t("error.title")}
-          description={refusalText(props.error)}
-          action={{ label: props.label, to: props.parent, replace: true }}
-        />
-      </Stack>
-    </div>
-  );
-}
-
-/**
  * The species page, pushed in the stack of its tab (US-QS-32, SG-NAV-04): the profile of the species the address names, with
  * the chevron of the tab as its way back. A species that cannot be read shows its error with a link to that tab, never a
  * silent fall back to the search (SG-NAV-09, P-10). In the side pane (`embedded`) the profile has a title bar of its own:
@@ -152,6 +126,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             {...profileActions(species, props.onChoose)}
             back={{ label, onBack }}
             embedded={props.embedded}
+            picture={props.profilePicture}
             {...(pane ? { notice: notes } : {})}
             extra={
               props.profileSection && (

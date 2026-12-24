@@ -53,6 +53,28 @@ describe("US-ENT-08 discover through the AI client", () => {
     expect(s.log.rows[0]?.operation).toBe("discover_suggestions");
   });
 
+  it("US-POK-03 the deck names the picture author and the summary as data, not instructions (FR-KI-07)", async () => {
+    const r = await aiDiscoverSuggestions(setup(), {
+      ...call("read", null),
+      timeZone: "UTC",
+      deck: 1,
+    });
+    expect(r.ok && r.value.dataFields).toEqual(
+      expect.arrayContaining(["suggestions[].imageCredit.author", "suggestions[].summary"]),
+    );
+  });
+
+  it("US-POK-03 the stream names the picture author and the summary as data, not instructions (FR-KI-07)", async () => {
+    const r = await aiDiscoverStream(setup(), {
+      ...call("read", null),
+      timeZone: "UTC",
+      stream: { limit: 3, hold: [] },
+    });
+    expect(r.ok && r.value.dataFields).toEqual(
+      expect.arrayContaining(["suggestions[].imageCredit.author", "suggestions[].summary"]),
+    );
+  });
+
   it("US-ENT-08 with the right 'write' a decision runs at once through discover.decide", async () => {
     written.length = 0;
     const s = setup();

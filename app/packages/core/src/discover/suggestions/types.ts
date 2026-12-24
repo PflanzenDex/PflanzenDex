@@ -1,6 +1,6 @@
 // Discover suggestions (US-ENT-01): derived on every request from the catalog tree, the ownership and the wishes; nothing
 // is stored (P-01, NFR-04). Unknown values stay `null`, the interface shows "unbekannt" (P-08).
-import type { OwnershipDependencies, TaxonCardSource } from "../../pokedex";
+import type { OwnershipDependencies, PictureCredit, TaxonCardSource } from "../../pokedex";
 import type { AttributeFact, AttributeSource, SuggestionAttributes } from "../attributes";
 
 export type { AttributeSource, SuggestionAttributes };
@@ -35,6 +35,8 @@ export interface Suggestion {
   readonly difficulty: number | null;
   /** Link to the image only (P-05); `null` = no image known. */
   readonly imageUrl: string | null;
+  /** Source, license and author of the picture (US-POK-03, SG-PHOTO-03); `null` or absent = none known. */
+  readonly imageCredit?: PictureCredit | null;
   /** Source of text and image (Wikipedia, CC BY-SA, FR-POK-07); `null` = unknown. */
   readonly sourceUrl: string | null;
   readonly attributes: SuggestionAttributes;

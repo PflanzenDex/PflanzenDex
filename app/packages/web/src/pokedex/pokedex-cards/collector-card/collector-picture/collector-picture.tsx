@@ -3,7 +3,7 @@ import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-pi
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FamilyMotif } from "../../../family-motif/family-motif";
 import table from "../collector-card.de.json";
-import { WikipediaSource } from "../wikipedia-source/wikipedia-source";
+import { PictureSource, type PictureCreditView } from "../picture-source/picture-source";
 
 const t = texts(table);
 
@@ -13,7 +13,16 @@ const t = texts(table);
  * photo, or one that fails to load, the silhouette of the plant family stands in. The caller decides which photo to show:
  * the front of an uncaught card passes none.
  */
-export function CollectorPicture({ card: c, src }: { card: Card; src: string | null }) {
+export function CollectorPicture({
+  card: c,
+  src,
+  credit,
+}: {
+  card: Card;
+  src: string | null;
+  /** The stored license and author of the photo (US-POK-03); without one the Wikipedia credit stands. */
+  credit?: PictureCreditView | null;
+}) {
   return (
     <CardPicture
       src={src}
@@ -21,8 +30,9 @@ export function CollectorPicture({ card: c, src }: { card: Card; src: string | n
       placeholder={<FamilyMotif family={c.family} className="absolute top-0 left-0" />}
       credit={
         src === null ? undefined : (
-          <WikipediaSource
+          <PictureSource
             label={t("card.pictureCredit")}
+            credit={credit}
             sourceUrl={c.sourceUrl}
             shown
             className="inline-flex min-h-11 items-center text-muted-foreground"

@@ -16,7 +16,7 @@ export function signedOutState(error?: string): State {
   const live = window.sessionStorage.getItem(LIVE) && !signedOut;
   return {
     kind: "signedOut",
-    ...(signedOut ? { hint: "Du bist abgemeldet." } : {}),
+    ...(signedOut ? { hint: t("session.out") } : {}),
     ...(error ? { error } : {}),
     ...(live ? { canSwitch: true } : {}),
   };

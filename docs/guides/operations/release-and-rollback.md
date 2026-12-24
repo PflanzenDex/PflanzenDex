@@ -146,6 +146,19 @@ DB=$(gh variable get POSTGRES_DB --env test)
 
 The taxonomy build (US-POK-03) needs no step: it checks hourly whether the approved catalog differs from the stored tree and builds it from OpenTree, Wikidata and Wikipedia, so it picks up the start catalog on its own. The GitHub variable `TAXONOMY_BUILD=off` stops the check; the default is on.
 
+5. **Catalog pictures with source and license (US-POK-03, FR-POK-07, issue 2979).** The species of a database that was filled before this change have no stored picture, or only the picture of the taxonomy build, which names no license. The backfill finds a picture per approved species (Wikipedia summary in German, else English, then the Wikidata check for rank species, then the file data of Wikimedia Commons) and stores the Commons file page, the license and the author in `taxon_image`. It keeps public domain, CC0 and every CC BY and CC BY-SA version, never NC or ND (the rule of the wish image, US-WUN-04; a picture under another license is skipped and counted); it asks for one species at a time, only for species without a stored picture, and a second run adds nothing. The cards and the species profile show a stored picture first and credit it under the picture; a species without one (no article, no picture or a refused license) keeps the picture of the build (credit: the Wikipedia article) or the family icon. A species whose request fails is logged and skipped, and the run exits 1 so you see it.
+
+   - **Test host:** set the GitHub variable `TAXON_IMAGES` to `on` (`gh variable set TAXON_IMAGES --env test --body on`) and run a deploy. The api orders the job `pokedex.backfill_images` and checks daily for species without a picture. A run takes 25 species and orders a run for the rest, so about 900 species need about 36 runs, one after the other; progress is in `docker logs -f pflanzendex-api-1`. `off` stops it. Any other value stops the api at start (P-10).
+   - **Production, an owner step (an agent never runs it).** Take the fresh backup of the release checklist first; the backfill only adds rows to `taxon_image` and never changes `taxon` or `species`, so the rollback is deleting its rows (`delete from taxon_image;`) or restoring that backup. The dry run **also sends requests** to Wikipedia, Wikidata and Wikimedia Commons (one at a time, with the user agent of the api); it only writes nothing. Look at the per-species lines and the tally of refused licenses before you write:
+
+     ```bash
+     DB=<database name from DATABASE_URL, for example pflanzendex>
+     docker exec -i pflanzendex-api-1 pnpm run taxon-images:backfill                        # dry run: one line per species, writes nothing
+     docker exec -i pflanzendex-api-1 pnpm run taxon-images:backfill --confirm "$DB" | tee "taxon-images-$(date +%F).log"
+     ```
+
+     `--confirm` must equal the database name, otherwise the command refuses before it sends a request; `--dry-run` wins over `--confirm`. Run it again after an interruption: species that have a picture are skipped. Coverage can be lower than the number of species: some species have no article or no picture on Commons, and a picture without a free license is skipped. The run prints that tally, so a gap is a reason code, not a silent miss. The change shows at the next request of a card list, without a new taxonomy build.
+
 **Check queries** (`species_status` hides nothing from the cluster user; "approved" means review status `curated` or `reviewed`):
 
 ```bash
@@ -245,6 +258,7 @@ Three function groups can be switched: `social` (friends, feed, swap, sharing, s
   - look: `select account, feature from account_feature;`
 - **What off means:** the API answers 404 like a path that does not exist, the navigation and sections of the web app do not appear, and no job of the function runs. The data stays untouched; switching on restores everything. The public metadata `/.well-known/oauth-protected-resource` stays reachable because it has no account.
 - **Catalog fill from open sources (US-BES-12):** the GitHub variable `CATALOG_FILL=on` lets the api order and run the job `catalog.fill_from_sources`, which asks GBIF, Wikipedia and Wikidata for approved species with gaps (throttled, cached, with the user agent of the api). Unset or `off` means no foreign request at all; any other value stops the start. A deploy applies a change.
+- **Catalog pictures (US-POK-03, issue 2979):** the GitHub variable `TAXON_IMAGES=on` lets the api order and run the job `pokedex.backfill_images`, which asks Wikipedia, Wikidata and Wikimedia Commons for the picture, license and author of approved species without a stored picture (throttled, cached, with the user agent of the api) and checks daily. Unset or `off` means no foreign request at all; any other value stops the start. A deploy applies a change. The run on production is the owner step in "Filling the catalog".
 - **Attribute fill (US-ENT-09):** the environment variable `ATTRIBUTE_FILL=on` lets the api order and run the job `catalog.fill_attributes`, which turns the Wikidata answers stored by the catalog fill into species attributes (growth size) with source, license and date. It sends no request itself and finds nothing without `CATALOG_FILL=on` having run first. Unset or `off` means the job does not run; any other value stops the start. Restart the api after changing it.
 - **Before a release:** check the values of the GitHub environment (the release checklist asks for it). Open the three start users first with the account switch, leave `FEATURES` empty.
 

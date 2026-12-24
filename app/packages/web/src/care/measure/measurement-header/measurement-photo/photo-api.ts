@@ -8,6 +8,12 @@ import {
 } from "../../../../shared/data";
 import { GENERIC_ERROR_TEXT } from "@/shared/lib/error-text";
 import { forgetPhotos } from "@/shared/platform/browser/use-stored-photo";
+import { texts } from "@/shared/lib/text-rules/texts";
+import requestTable from "@/shared/request/request.de.json";
+import table from "./measurement-photo.de.json";
+
+const requestText = texts(requestTable);
+const ui = texts(table);
 
 type FetchFn = typeof fetch;
 export interface UploadAccess {
@@ -18,12 +24,12 @@ export interface UploadAccess {
 
 const NETWORK: ApiError = {
   code: "network.not_reachable",
-  text: "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+  text: requestText("unreachable"),
 };
 
 async function failure(res: globalThis.Response): Promise<{ ok: false; error: ApiError }> {
   if (res.status === 401)
-    return { ok: false, error: { code: "access.not_signed_in", text: "Bitte melde dich neu an." } };
+    return { ok: false, error: { code: "access.not_signed_in", text: requestText("signIn") } };
   const body = (await res.json().catch(() => ({}))) as { error?: ApiError };
   return { ok: false, error: body.error ?? { code: "server.error", text: GENERIC_ERROR_TEXT } };
 }
@@ -70,8 +76,8 @@ export async function uploadPhoto(
 /** Quick check before sending (the server checks again, P-03): type and size. `null` means fine. */
 export function photoProblem(file: File): string | null {
   if (!(MEDIA_LIMITS.uploadTypes as readonly string[]).includes(file.type))
-    return "Wähle ein Foto als JPEG, PNG oder WebP.";
+    return ui("problem.type");
   if (file.size > MEDIA_LIMITS.uploadMaxBytes)
-    return `Das Foto ist zu groß. Erlaubt sind bis zu ${MEDIA_LIMITS.uploadMaxBytes / 1024 / 1024} MB.`;
+    return ui("problem.size", { mb: MEDIA_LIMITS.uploadMaxBytes / 1024 / 1024 });
   return null;
 }
