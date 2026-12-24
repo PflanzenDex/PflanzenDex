@@ -6,7 +6,8 @@ import { MATCH_HELP_PATH, isExchangePath, isMatchCardPath } from "./friends-addr
 import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE, COLLECTION_DEVICES_PATH } from "./device-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
-import { COLLECTION_PLANT_BASE } from "./plant-address";
+import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS } from "./plant-address";
+import { READ_PAGE_PATHS, type ReadPage } from "./read-address";
 import { todaySectionOf } from "./today-sections";
 import table from "./nav-list/nav-list.de.json";
 
@@ -33,8 +34,11 @@ export {
   deviceIdOfPath,
   legacyDeviceAddress,
 } from "./device-address";
+export { READ_PAGE_PATHS, legacyReadAddress, readPageOf, type ReadPage } from "./read-address";
 export {
   COLLECTION_PLANT_BASE,
+  MANAGE_ADDRESS,
+  MANAGE_PARAM,
   PLANTS_MODE_ADDRESS,
   PLANT_LOCATION_TAB,
   PLANT_SUBPAGE_PARAM,
@@ -122,13 +126,10 @@ export const LEGACY_SETTINGS_PATH = "/settings";
 export const LEGACY_CARE_PHASES_PATH = "/care-phases";
 export const LEGACY_CARE_PROFILE_PATH = "/care-profile";
 export const LEGACY_LIGHT_PATH = "/light";
-/** The query parameters below the plants of the Sammlung: the grouping and the open management of the locations. */
+/** The query parameter that groups the plants of the Sammlung. */
 export const GROUP_PARAM = "group";
-export const MANAGE_PARAM = "manage";
 /** The plants grouped by care phase, with "Umstellen" (US-PHA-01, US-PHA-03). */
 export const PHASES_ADDRESS = `${PATHS.collection}?view=plants&${GROUP_PARAM}=phase`;
-/** The management of locations and light zones, opened in the plants of the Sammlung (US-LIC). */
-export const MANAGE_ADDRESS = `${PATHS.collection}?view=plants&${MANAGE_PARAM}=locations`;
 /** The address a link inside the app opens for a view: the three merged views lead to their place in the Sammlung. */
 export const viewAddress = (v: LinkTarget): string =>
   v === "species"
@@ -143,6 +144,17 @@ export const viewAddress = (v: LinkTarget): string =>
             ? ADD_PLANT_ADDRESS
             : PATHS[v];
 
+/** The pages with one fixed address each and their titles. */
+const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
+  [MATCH_PATH]: "title.match",
+  [COLLECTION_DEVICES_PATH]: "title.devices",
+  [MATCH_HELP_PATH]: "title.matchHelp",
+  ...Object.fromEntries(
+    (Object.entries(READ_PAGE_PATHS) as [ReadPage, string][]).map(
+      ([page, path]) => [path, `title.${page}`] as const,
+    ),
+  ),
+};
 /**
  * The page title of the address (US-QS-09, WCAG 2.4.2): the name of the navigation entry, so title, entry and heading
  * agree; a species profile has its own address below its tab (`/discover/species`, `/collection/species`). Unknown addresses redirect, so they only get the product.
@@ -153,15 +165,14 @@ export function viewTitle(pathname: string): string {
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));
   if (isExchangePath(pathname)) return pageTitle(ui("title.exchange"));
-  if (pathname === MATCH_PATH) return pageTitle(ui("title.match"));
-  if (pathname === MATCH_HELP_PATH) return pageTitle(ui("title.matchHelp"));
+  const fixed = FIXED_TITLES[pathname];
+  if (fixed !== undefined) return pageTitle(ui(fixed));
   if (isMatchCardPath(pathname)) return pageTitle(ui("title.card"));
   if (pathname.startsWith(`${PATHS.friends}/`)) return pageTitle(ui("title.friend"));
   if (pathname.startsWith("/unlock/")) return pageTitle(ui("title.unlock"));
   if (pathname.startsWith(`${COLLECTION_PLANT_BASE}/`)) return pageTitle(ui("title.plant"));
   if (pathname.startsWith(`${COLLECTION_WISH_BASE}/`)) return pageTitle(ui("title.wish"));
   if (pathname.startsWith(`${COLLECTION_DEVICE_BASE}/`)) return pageTitle(ui("title.device"));
-  if (pathname === COLLECTION_DEVICES_PATH) return pageTitle(ui("title.devices"));
   if ([COLLECTION_CARD_BASE, DISCOVER_CARD_BASE].some((b) => pathname.startsWith(`${b}/`)))
     return pageTitle(ui("title.card"));
   const species = [PROFILE_BASE, COLLECTION_PROFILE_BASE].some((b) => pathname.startsWith(`${b}/`));

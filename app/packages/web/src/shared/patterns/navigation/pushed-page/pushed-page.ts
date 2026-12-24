@@ -12,6 +12,7 @@ import {
   COLLECTION_WISH_BASE,
   DISCOVER_CARD_BASE,
   EQUIPMENT_MODE_ADDRESS,
+  MANAGE_ADDRESS,
   PLANTS_MODE_ADDRESS,
   PATHS,
   PROFILE_BASE,
@@ -21,8 +22,7 @@ import {
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
 
-export { useCardPageId, useDevicePageId, usePlantPageId, useWishPageId } from "./pushed-page.ids";
-export { useDevicesPage } from "./pushed-page.ids";
+export * from "./pushed-page.ids";
 
 const t = texts(table);
 
@@ -192,9 +192,8 @@ export function usePlaceBack(label: string, address: string) {
   };
 }
 
-/** The chevron of the list "Geräte" (US-QS-32): one step back, or to the equipment for a direct link. */
+/** The chevrons to one fixed place: "Sammlung", "Standorte und Lichtzonen", "Heute", "Konto" (US-QS-32, US-QS-18, SG-HEAD-04). */
 export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
-
-/** The chevrons of the lists of "Heute" and of the Prüfliste and Betreiber pages of "Konto" (US-QS-18, US-BES-10, US-ACC-05). */
+export const useLightReferenceBack = () => usePlaceBack(t("back.locations"), MANAGE_ADDRESS);
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);
 export const useAccountBack = () => usePlaceBack(t("back.account"), PATHS.account);
