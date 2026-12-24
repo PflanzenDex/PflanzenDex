@@ -13,27 +13,17 @@ import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 const t = texts(table);
 
 /** The kind of content a section shows, so each section's skeleton has the shape of that content (US-QS-14, DS-52). */
-const KIND: Record<Exclude<AccountSection, "settings">, "cards" | "rows" | "group"> = {
+const KIND: Record<Exclude<AccountSection, "settings">, "rows" | "group"> = {
   profile: "rows",
   reminders: "group",
-  achievements: "cards",
+  achievements: "group",
   data: "rows",
   aiClients: "group",
   functions: "rows",
   news: "rows",
 };
 
-/** Cards of the content: the achievements (DS-52). */
-function CardBlocks() {
-  return (
-    <>
-      <Skeleton className="h-28 w-full rounded-card" />
-      <Skeleton className="h-28 w-full rounded-card" />
-    </>
-  );
-}
-
-/** Rows of a list: the AI clients, the functions, the news (DS-52). */
+/** Rows of a list: the profile, the data, the functions, the news (DS-52). */
 function RowBlocks() {
   return (
     <>
@@ -44,7 +34,7 @@ function RowBlocks() {
   );
 }
 
-/** One group of rows that open layers: the reminders and the AI clients (DS-52, SG-SHAPE-03). */
+/** One group of rows that open layers: the reminders, the achievements and the AI clients (DS-52, SG-SHAPE-03). */
 function GroupBlock() {
   return (
     <ul aria-hidden="true" className={GROUP}>
@@ -59,7 +49,7 @@ function GroupBlock() {
   );
 }
 
-const BLOCKS = { cards: CardBlocks, rows: RowBlocks, group: GroupBlock };
+const BLOCKS = { rows: RowBlocks, group: GroupBlock };
 
 /**
  * The skeleton of one section of "Konto" while its content loads (US-QS-14, DS-52, DS-53): the settings keep their seven
