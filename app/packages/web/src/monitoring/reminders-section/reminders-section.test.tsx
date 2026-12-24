@@ -44,8 +44,20 @@ describe("US-QS-32 the reminders section while push is not set up", () => {
     show();
     expect(screen.queryByText("Push-Geräte")).toBeNull();
     expect(screen.queryByText("Browser für Push abmelden")).toBeNull();
-    expect(screen.getByRole("button", { name: /^Posteingang/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Posteingang/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Wann erinnern\?/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Erinnerungen aussetzen/ })).toBeTruthy();
+  });
+});
+
+describe("US-QS-17 the inbox of reminders is a page, the settings are sheets", () => {
+  it("US-QS-17 the row Posteingang leads to /account/reminders/inbox, the settings open a sheet", () => {
+    show();
+    const row = screen.getByRole("link", { name: /^Posteingang/ });
+    expect(row.getAttribute("href")).toBe("/account/reminders/inbox");
+    expect(row.getAttribute("aria-haspopup")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /^Wann erinnern\?/ }).getAttribute("aria-haspopup"),
+    ).toBe("dialog");
   });
 });

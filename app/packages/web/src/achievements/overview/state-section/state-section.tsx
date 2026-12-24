@@ -29,12 +29,12 @@ export function StateSection({
   return (
     <section aria-labelledby={id} className="min-w-0">
       <Stack dense>
-        <h4 id={id} className="m-0 text-base font-semibold">
+        <h3 id={id} className="m-0 text-base font-semibold">
           <span className="inline-flex items-center gap-2 align-top">
             <Icon aria-hidden="true" className="size-5 shrink-0" />
             <span>{t(earned ? "earned" : "open")}</span>
           </span>
-        </h4>
+        </h3>
         <GroupedList>
           {section.items.map((item) => (
             <Card key={item.id} item={item} />

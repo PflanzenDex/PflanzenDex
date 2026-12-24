@@ -1,44 +1,50 @@
+import { Link, useLocation } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { accountTopicAddress } from "@/shared/patterns/navigation/navigation/account-address";
+import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../ai.de.json";
 
-/** The layer of how to connect a client (`?sheet=howto`, US-KI-07); the empty sheets lead to it (issue 2022). */
-export const HOWTO_LAYER = "howto";
-/** The layer of a new task (`?sheet=new-task`, US-KI-08); the empty sheets lead to it (issue 2022). */
+const ui = texts(table);
+
+/** The layer of a new task (`?sheet=new-task`, US-KI-08); the empty pages lead to it (issue 2022). */
 export const NEW_TASK_LAYER = "new-task";
 
 /**
- * A button that opens the sibling layer `layer` (issue 2022, FX-81): the next step of an empty sheet. Opening another
- * layer replaces the one the button sits in (US-QS-15); the button is the opener, so the focus can return to it.
+ * The link to the page of how to connect a client (US-KI-07): a step into the page. From a sheet it takes the place of the
+ * sheet's entry, so that Back does not open the sheet again.
  */
-export function StepButton({
-  layer,
-  label,
-  variant = "tinted",
-  className,
-}: {
-  layer: string;
-  label: string;
-  variant?: "tinted" | "secondary";
-  className?: string;
-}) {
-  const { openLayer } = useLayer(layer);
+function useConnectStep() {
+  const { pathname, search } = useLocation();
+  return {
+    to: accountTopicAddress("aiClients", "howto"),
+    state: pushedFrom(pathname),
+    replace: new URLSearchParams(search).has("sheet"),
+  };
+}
+
+/** "KI-Client verbinden" as the step under a text (issue 2022, FX-81). */
+export function ConnectButton({ className }: { className?: string }) {
+  const { to, state, replace } = useConnectStep();
   return (
-    <Button
-      type="button"
-      variant={variant}
-      size="sm"
-      aria-haspopup="dialog"
-      className={className}
-      onClick={(event) => openLayer(event.currentTarget)}
-    >
-      {label}
+    <Button asChild variant="secondary" size="sm" className={className}>
+      <Link to={to} state={state} replace={replace}>
+        {ui("step.connect")}
+      </Link>
     </Button>
   );
 }
 
+/** An empty part whose next step is to connect a client (SG-STATE-01, FX-81). */
+export function EmptyConnect({ title }: { title: string }) {
+  const step = useConnectStep();
+  return <EmptyState compact title={title} action={{ label: ui("step.connect"), ...step }} />;
+}
+
 /**
- * An empty sheet (SG-STATE-01, FX-81): one line that says what is missing and one action that opens the layer `layer`.
+ * An empty part (SG-STATE-01, FX-81): one line that says what is missing and one action that opens the layer `layer`.
  * The action gets the press from `EmptyState`, which passes the click on, so the button is the opener.
  */
 export function EmptySheet({
@@ -57,7 +63,6 @@ export function EmptySheet({
   return (
     <EmptyState
       compact
-      level={3}
       title={title}
       {...(description ? { description } : {})}
       action={{

@@ -12,7 +12,7 @@
   "text.open.one": "1 Termin ist offen. Erledige ihn unter „Heute“.",
   "text.open.other": "{count} Termine sind offen. Erledige sie unter „Heute“.",
   "text.restart": "Eine pünktliche Woche startet den Rhythmus neu.",
-  "rhythm.heading": "Pflegerhythmus",
+  "loading": "Pflegerhythmus wird geladen …",
   "rhythm.none": "Noch kein Pflegetermin fällig",
   "rhythm.current": "Aktuell {weeks} pünktlich",
   "pause.heading": "Urlaub eintragen",

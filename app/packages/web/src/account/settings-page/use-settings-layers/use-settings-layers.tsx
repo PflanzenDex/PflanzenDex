@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
+import type { ACCOUNT_TOPICS } from "@/shared/patterns/navigation/navigation/account-address";
 import { useRequest } from "../../../shared/data";
 import type { AccountProfile } from "../../api/account-api";
 import { SETTINGS_LAYER } from "../../index";
@@ -50,12 +51,9 @@ function useStyleValue(api: string, token: Token): ReactNode {
   return style.value === undefined ? undefined : styleValue(style.value.style);
 }
 
-/** One group of the list: its row and the layer the row opens (US-QS-17). */
+/** A setting that the keeper fills in and saves: its row and the layer the row opens (US-QS-17). */
 export type SettingsLayer = { id: string; title: string; value: ReactNode; body: ReactNode };
-export type Layers = Record<
-  "notifications" | "privacy" | "style" | "control" | "wishlist" | "light",
-  SettingsLayer
->;
+export type SettingsTopicName = (typeof ACCOUNT_TOPICS.settings)[number];
 
 /** The layer "Bedienung": the shortcuts only where there is a keyboard (Q16, SG-SYS-05), the motion everywhere. */
 function ControlBody(props: { saver: ProfileSaver; keyboard: boolean }) {
@@ -67,49 +65,52 @@ function ControlBody(props: { saver: ProfileSaver; keyboard: boolean }) {
   );
 }
 
-/** The six groups with their name, current value and layer (US-QS-17). */
-export function useSettingsLayers(api: string, token: Token, profile: AccountProfile): Layers {
+/** The current value of each row and the two groups that are filled in, which open as layers (US-QS-17). */
+export function useSettingsRows(api: string, token: Token, profile: AccountProfile) {
   const saver = useProfileSaver(api, token, profile);
   const style = useStyleValue(api, token);
   const keyboard = useHasKeyboard();
   const p = saver.saved;
-  const ids = SETTINGS_LAYER;
-  return {
-    notifications: {
-      id: ids.notifications,
-      title: t("layer.notifications"),
-      value: notificationsValue,
-      body: <NotificationsGroup saver={saver} />,
-    },
-    privacy: {
-      id: ids.privacy,
-      title: t("layer.privacy"),
-      value: privacyValue(p),
-      body: <PrivacyGroup saver={saver} />,
-    },
-    style: {
-      id: ids.style,
-      title: t("layer.style"),
-      value: style,
-      body: <KeeperStyleSection api={api} token={token} />,
-    },
-    control: {
-      id: ids.control,
-      title: t("control.title"),
-      value: controlValue(p, keyboard),
-      body: <ControlBody saver={saver} keyboard={keyboard} />,
-    },
+  const values: Record<SettingsTopicName, ReactNode> = {
+    notifications: notificationsValue,
+    privacy: privacyValue(p),
+    style,
+    control: controlValue(p, keyboard),
+  };
+  const layers: Record<"wishlist" | "light", SettingsLayer> = {
     wishlist: {
-      id: ids.wishlist,
+      id: SETTINGS_LAYER.wishlist,
       title: t("layer.wishlist"),
       value: wishlistValue(p),
       body: <WishlistGroup saver={saver} />,
     },
     light: {
-      id: ids.light,
+      id: SETTINGS_LAYER.light,
       title: t("layer.light"),
       value: lightValue(p),
       body: <LightGroup saver={saver} />,
     },
   };
+  return { values, layers };
+}
+
+/** The content of the page of one topic (US-QS-17): its switches and choices, each of which saves at once. */
+export function SettingsTopic(props: {
+  api: string;
+  token: Token;
+  profile: AccountProfile;
+  topic: SettingsTopicName;
+}) {
+  const saver = useProfileSaver(props.api, props.token, props.profile);
+  const keyboard = useHasKeyboard();
+  switch (props.topic) {
+    case "notifications":
+      return <NotificationsGroup saver={saver} />;
+    case "privacy":
+      return <PrivacyGroup saver={saver} />;
+    case "style":
+      return <KeeperStyleSection api={props.api} token={props.token} />;
+    case "control":
+      return <ControlBody saver={saver} keyboard={keyboard} />;
+  }
 }

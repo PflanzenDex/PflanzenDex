@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
-import { YearInReviewSection } from "./year-in-review";
+import { YearInReviewPage } from "./year-in-review";
 import { hasOwnBorder, isPlain } from "@/shared/ui/button.roles";
 
 afterEach(() => {
@@ -37,7 +37,7 @@ const answer = (over: object = {}) => ({
   ...over,
 });
 
-/** The row "Jahresrückblick" with its layer open by address (`?sheet=year`): the year loads only while it is open. */
+/** The page "Jahresrückblick" (`/account/achievements/year`): the year loads while the page is open. */
 function show(body: unknown, status = 200) {
   const fetchFn = vi.fn<typeof fetch>(async (url) => {
     expect(new URL(String(url)).pathname).toBe("/achievements/year");
@@ -46,8 +46,8 @@ function show(body: unknown, status = 200) {
   vi.stubGlobal("fetch", fetchFn);
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter initialEntries={["/?sheet=year"]}>
-        <YearInReviewSection api="http://api" token={token} />
+      <MemoryRouter initialEntries={["/account/achievements/year"]}>
+        <YearInReviewPage api="http://api" token={token} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -55,12 +55,12 @@ function show(body: unknown, status = 200) {
 }
 
 describe("US-ACH-07 year in review", () => {
-  it("US-ACH-07 shows one row per counted fact with the number, no rating; the sheet is titled with the year", async () => {
+  it("US-ACH-07 · US-QS-17 shows one row per counted fact with the number, no rating; the pager names the year", async () => {
     show(answer());
-    const sheet = await screen.findByRole("dialog", { name: `Jahresrückblick ${thisYear}` });
     // The year is there once the pager stands; the loading picture carries the same titles.
-    await within(sheet).findByRole("button", { name: "Vorjahr" });
-    const rows = within(sheet).getByText("Arten gefangen").closest("ul");
+    await screen.findByRole("button", { name: "Vorjahr" });
+    expect(screen.getByText(String(thisYear))).toBeTruthy();
+    const rows = screen.getByText("Arten gefangen").closest("ul");
     expect(
       within(rows as HTMLElement)
         .getAllByRole("listitem")
@@ -73,15 +73,15 @@ describe("US-ACH-07 year in review", () => {
     expect(screen.queryByText(/%|besser|Platz|Rang/)).toBeNull();
   });
 
-  it("US-ACH-07 · issue 2020 · no row of the year contains a bracket, and the sheet has no inner heading that repeats its title", async () => {
+  it("US-ACH-07 · issue 2020 · no row of the year contains a bracket, and the page has no inner heading under its name", async () => {
     show(answer());
-    const sheet = await screen.findByRole("dialog", { name: `Jahresrückblick ${thisYear}` });
-    await within(sheet).findByRole("button", { name: "Vorjahr" });
-    for (const row of within(sheet).getAllByRole("listitem")) {
+    await screen.findByRole("button", { name: "Vorjahr" });
+    for (const row of screen.getAllByRole("listitem")) {
       expect(row.textContent).not.toMatch(/[()[\]]/);
     }
-    // The year stands once: in the title of the sheet.
-    expect(within(sheet).getAllByText(`Jahresrückblick ${thisYear}`)).toHaveLength(1);
+    // The name is the heading of the page (the frame of "Konto"), the year stands once: in the pager.
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getAllByText(String(thisYear))).toHaveLength(1);
   });
 
   it('US-ACH-07 · issue 2020 · the counting rules stand once behind "So wird gezählt"', async () => {
@@ -148,45 +148,50 @@ describe("US-ACH-07 year in review", () => {
     );
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={["/?sheet=year"]}>
-          <YearInReviewSection api="http://api" token={token} />
+        <MemoryRouter initialEntries={["/account/achievements/year"]}>
+          <YearInReviewPage api="http://api" token={token} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
     await waitFor(() => expect(asked).toHaveLength(1));
     asked[0]?.answer(answer());
     expect(await screen.findByRole("button", { name: "Vorjahr" })).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: `Jahresrückblick ${thisYear}` })).toBeTruthy();
+    expect(screen.getByText(String(thisYear))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Vorjahr" }));
     await waitFor(() => expect(asked).toHaveLength(2));
     expect(asked[1]?.year).toBe(String(thisYear - 1));
     // The old year stays on screen, and the status says that the new one is on its way.
     expect((await screen.findByRole("status")).textContent).toBe("Wird geladen …");
-    expect(screen.getByRole("dialog", { name: `Jahresrückblick ${thisYear}` })).toBeTruthy();
+    expect(screen.getByText(String(thisYear))).toBeTruthy();
     asked[1]?.answer(answer({ year: thisYear - 1 }));
-    expect(
-      await screen.findByRole("dialog", { name: `Jahresrückblick ${thisYear - 1}` }),
-    ).toBeTruthy();
+    expect(await screen.findByText(String(thisYear - 1))).toBeTruthy();
     // The refreshing status holds for the hold after the new year arrived (US-QS-14, D5, issue 1772).
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 
-  it("US-ACH-08 calm mode or a failed read shows nothing", async () => {
+  it("US-ACH-08 · US-QS-17 · P-09 calm mode says it is on and leads to the settings, with no number", async () => {
     show({ calmMode: true });
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+    expect(await screen.findByRole("heading", { name: "Der Ruhemodus ist an" })).toBeTruthy();
+    const way = screen.getByRole("link", { name: "Zu den Einstellungen" });
+    expect(way.getAttribute("href")).toBe("/account/settings");
     expect(screen.queryByText(/Arten gefangen/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Vorjahr" })).toBeNull();
-    cleanup();
-    show({ error: { code: "x" } }, 500);
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+  });
+
+  it("US-ACH-07 · US-QS-17 · P-10 a failed read says so and offers to try again", async () => {
+    const fetchFn = show({ error: { code: "x" } }, 500);
+    const again = await screen.findByRole("button", { name: "Erneut versuchen" });
     expect(screen.queryByText(/Arten gefangen/)).toBeNull();
+    const before = fetchFn.mock.calls.length;
+    fireEvent.click(again);
+    await waitFor(() => expect(fetchFn.mock.calls.length).toBeGreaterThan(before));
   });
 });
 
 describe("US-QS-32 · SG-BTN-01 the year in review: no outline button (FX-39 sweep 4)", () => {
   it("US-QS-32 · SG-BTN-01 'Vorjahr' and 'Folgejahr' are plain navigation buttons without a border", async () => {
     show(answer({ year: thisYear - 1 }));
-    await screen.findByRole("dialog", { name: `Jahresrückblick ${thisYear - 1}` });
+    await screen.findByText(String(thisYear - 1));
     for (const name of ["Vorjahr", "Folgejahr"]) {
       const nav = screen.getByRole("button", { name });
       expect(isPlain(nav), name).toBe(true);

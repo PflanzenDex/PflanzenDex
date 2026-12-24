@@ -76,7 +76,7 @@ function Reminder({ row }: { row: ReminderRow }) {
     <section className="min-w-0">
       <Stack dense>
         <MetaLine align="baseline" justify="split">
-          <h4 className="m-0 text-base font-semibold">{dayText(row.localDate)}</h4>
+          <h2 className="m-0 text-base font-semibold">{dayText(row.localDate)}</h2>
           <span className="text-sm text-muted-foreground">{ui(STATUS_TEXT[row.status])}</span>
         </MetaLine>
         {byOccasion(row.items).map((group) => (
@@ -116,11 +116,7 @@ export function Inbox(props: { api: string; token: () => Promise<string | undefi
     >
       {(rows) =>
         rows.length === 0 ? (
-          <EmptyState
-            level={3}
-            title={ui("inbox.none.title")}
-            description={ui("inbox.none.description")}
-          />
+          <EmptyState title={ui("inbox.none.title")} description={ui("inbox.none.description")} />
         ) : (
           <ScrollEntries
             items={rows}

@@ -11,10 +11,14 @@ import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "../ai.de.json";
 import { ClientsSkeleton } from "./clients-section.skeleton";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import {
+  accountPageOf,
+  accountTopicAddress,
+} from "@/shared/patterns/navigation/navigation/account-address";
 
-/** The address of the router: the layer the last control opened (`?sheet=<id>`, US-QS-15). */
+/** The address of the router: the page the last control led to (US-QS-17). */
 function Address() {
-  return <output data-testid="address">{useLocation().search}</output>;
+  return <output data-testid="address">{useLocation().pathname}</output>;
 }
 
 const response = (status: number, body: unknown) =>
@@ -48,6 +52,20 @@ function fakeServer(rows: Record<string, unknown>[]) {
   );
   return calls;
 }
+/** The AI part of "Konto" at the address of one of its topic pages (US-QS-17). */
+function Topic() {
+  const topic = accountPageOf(useLocation().pathname)?.topic;
+  return <AiSection api="http://api" token={token} topic={topic} />;
+}
+const showTopic = (topic: string) =>
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={[accountTopicAddress("aiClients", topic)]}>
+        <Topic />
+        <Address />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
 const show = () =>
   render(
     <QueryClientProvider client={createQueryClient()}>
@@ -69,45 +87,30 @@ describe("US-KI-07 connected AI clients", () => {
     expect(screen.getByText(/Der Anbieter deines KI-Clients erhält die Daten/)).toBeTruthy();
   });
 
-  it("US-KI-07 FX-81 the empty list holds one step, 'KI-Client verbinden', that opens the how-to layer", async () => {
+  it("US-KI-07 FX-81 the empty list holds one step, 'KI-Client verbinden', that leads to the page of how to connect", async () => {
     fakeServer([]);
     const user = userEvent.setup();
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={["/?sheet=clients"]}>
-          <AiSection api="http://api" token={token} />
-          <Address />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    showTopic("clients");
     const line = await screen.findByRole("heading", {
-      level: 3,
+      level: 2,
       name: "Noch ist kein KI-Client verbunden",
     });
     const box = line.parentElement as HTMLElement;
-    expect(
-      within(box)
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["KI-Client verbinden"]);
-    await user.click(within(box).getByRole("button", { name: "KI-Client verbinden" }));
-    expect(screen.getByTestId("address").textContent).toBe("?sheet=howto");
+    expect(within(box).queryByRole("button")).toBeNull();
+    const step = within(box).getByRole("link", { name: "KI-Client verbinden" });
+    expect(step.getAttribute("href")).toBe(accountTopicAddress("aiClients", "howto"));
+    await user.click(step);
+    expect(screen.getByTestId("address").textContent).toBe(
+      accountTopicAddress("aiClients", "howto"),
+    );
     expect(await screen.findByText("http://api/mcp")).toBeTruthy();
   });
 
-  it("US-KI-07 the layer of how to connect shows the address of the interface, in its own layer", async () => {
+  it("US-KI-07 · US-QS-17 the page of how to connect shows the address of the interface, with no layer", async () => {
     fakeServer([]);
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={["/?sheet=howto"]}>
-          <AiSection api="http://api" token={token} />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    showTopic("howto");
     expect(await screen.findByText("http://api/mcp")).toBeTruthy();
-    expect(
-      screen.getByText("So verbindest du einen KI-Client", { selector: "strong" }),
-    ).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-KI-07 lists name, rights, since and last use", async () => {

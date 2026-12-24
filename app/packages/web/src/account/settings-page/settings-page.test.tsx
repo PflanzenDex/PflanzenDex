@@ -11,9 +11,13 @@ import {
   useShortcuts,
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { SettingsPage } from "./settings-page";
-import { PRIVACY_SWITCH_ADDRESS, SETTINGS_LAYER } from "../index";
+import { PRIVACY_SWITCH_ADDRESS } from "../index";
+import {
+  ACCOUNT_TOPICS,
+  accountPageOf,
+  accountTopicAddress,
+} from "@/shared/patterns/navigation/navigation/account-address";
 import { accountAddress } from "@/shared/patterns/navigation/navigation/paths";
-import { FROM_APP } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -64,17 +68,37 @@ function fakeServer(
   );
   return puts;
 }
-/** The settings; with `sheet` the address names the layer that is open (`?sheet=<group>`). */
-const at = (sheet?: string) => `/${sheet ? `?sheet=${sheet}` : ""}`;
+/** The settings as "Konto" shows them: the address names the topic that is a page of its own (US-QS-17). */
+function Settings() {
+  const topic = accountPageOf(useLocation().pathname)?.topic;
+  return <SettingsPage api="http://api" token={token} topic={topic} />;
+}
+/** The address of a group: a topic has a page of its own, Wunschliste and Licht open a layer (`?sheet=<group>`). */
+const at = (name?: string) => {
+  const list = accountAddress("settings");
+  if (name === undefined) return list;
+  return ACCOUNT_TOPICS.settings.some((topic) => topic === name)
+    ? accountTopicAddress("settings", name)
+    : `${list}?sheet=${name}`;
+};
 // The app shell mounts the announcer above the page; a switch says its save through it (US-QS-32).
-const show = (sheet?: string) =>
+const show = (name?: string) =>
   render(
     <AnnouncerProvider>
-      <MemoryRouter initialEntries={[at(sheet)]}>
-        <SettingsPage api="http://api" token={token} />
+      <MemoryRouter initialEntries={[at(name)]}>
+        <Settings />
       </MemoryRouter>
     </AnnouncerProvider>,
   );
+/** The row of a group in the list: a link when it leads to a page, a button when it opens a layer. */
+const row = (title: string) =>
+  waitFor(() => {
+    const found = [...screen.queryAllByRole("button"), ...screen.queryAllByRole("link")].find((e) =>
+      (e.textContent ?? "").startsWith(title),
+    );
+    if (!found) throw new Error(`no row "${title}"`);
+    return found;
+  });
 /** What the announcer says (its polite live region, `sr-only`). */
 const announced = () =>
   document.querySelector<HTMLElement>('.sr-only[aria-live="polite"]')?.textContent ?? "";
@@ -386,23 +410,21 @@ describe("US-ACH-08 calm mode on the settings page", () => {
     expect(screen.queryByRole("heading", { name: "Wie nutzt du die App?" })).toBeNull();
   });
 
-  it("US-ACH-08 · US-QS-32 the layer 'Wie nutzt du die App?' keeps only the usage style", async () => {
+  it("US-ACH-08 · US-QS-32 the page 'Wie nutzt du die App?' keeps only the usage style", async () => {
     fakeServer();
     show("style");
     await screen.findByRole("combobox", { name: "Wie nutzt du die App?" });
-    // The calm mode stands on the settings list, the shortcuts and the motion in the layer "Bedienung", not in this one.
-    const title = screen.getByRole("heading", { name: "Wie nutzt du die App?" });
-    const layer = document.querySelector<HTMLElement>(`[aria-labelledby="${title.id}"]`);
-    if (!layer) throw new Error("the layer of the heading is missing");
-    expect(within(layer).getAllByRole("combobox")).toHaveLength(1);
-    expect(within(layer).queryByRole("switch")).toBeNull();
-    expect(within(layer).queryByText("Tastenkürzel")).toBeNull();
-    expect(within(layer).queryByText("Bewegung")).toBeNull();
+    // The calm mode stands on the settings list, the shortcuts and the motion on the page "Bedienung", not on this one.
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText("Tastenkürzel")).toBeNull();
+    expect(screen.queryByText("Bewegung")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
 describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scroll in a region of its own (DS-58)", () => {
-  it("US-QS-15 · US-QS-32 six rows open a layer and the calm mode is the one switch row, in the list between the style and the control; no list scrolls in a region of its own", async () => {
+  it("US-QS-15 · US-QS-32 four rows lead to a page, two open a layer and the calm mode is the one switch row, in the list between the style and the control; no list scrolls in a region of its own", async () => {
     fakeServer();
     show();
     const calm = await screen.findByRole("switch", { name: "Ruhemodus" });
@@ -418,8 +440,11 @@ describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scr
         expect.stringMatching(/^Bedienung/),
       ],
     );
-    expect(document.querySelectorAll("button[aria-haspopup='dialog']")).toHaveLength(6);
-    // "Tastenkürzel" and "Bewegung" are in the layer "Bedienung", not rows of the list.
+    expect(document.querySelectorAll("button[aria-haspopup='dialog']")).toHaveLength(2);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(
+      ACCOUNT_TOPICS.settings.map((topic) => accountTopicAddress("settings", topic)),
+    );
+    // "Tastenkürzel" and "Bewegung" are on the page "Bedienung", not rows of the list.
     expect(screen.queryByRole("combobox", { name: "Tastenkürzel" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Bewegung" })).toBeNull();
   });
@@ -440,13 +465,13 @@ describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scr
     expect(classes).not.toContain("min-h-0");
   });
 
-  it("US-QS-32 the row 'Bedienung' says both choices in one line and opens the layer with them", async () => {
+  it("US-QS-32 the row 'Bedienung' says both choices in one line and leads to the page with them", async () => {
     fakeServer();
     const user = userEvent.setup();
     show();
-    const row = await screen.findByRole("button", { name: /^Bedienung/ });
-    expect(flat(row)).toContain("Einzeltasten · Bewegung wie Gerät");
-    await user.click(row);
+    const control = await screen.findByRole("link", { name: /^Bedienung/ });
+    expect(flat(control)).toContain("Einzeltasten · Bewegung wie Gerät");
+    await user.click(control);
     expect(await screen.findByRole("combobox", { name: "Tastenkürzel" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Bewegung" })).toBeTruthy();
   });
@@ -454,25 +479,25 @@ describe("US-QS-15 · US-QS-32 the settings list has seven rows and does not scr
   it("US-QS-32 the row 'Bedienung' shows the stored choices: Alt und Umschalt is 'Alt und Umschalt', Bewegung aus is 'aus'", async () => {
     fakeServer({ ...PROFILE, keyboardShortcuts: "modifier", motion: "reduced" });
     show();
-    const row = await screen.findByRole("button", { name: /^Bedienung/ });
-    expect(flat(row)).toContain("Alt und Umschalt · Bewegung aus");
+    const control = await screen.findByRole("link", { name: /^Bedienung/ });
+    expect(flat(control)).toContain("Alt und Umschalt · Bewegung aus");
   });
 });
 
-describe("US-QS-11 · Q16 the row and the layer 'Bedienung' on a phone without a keyboard", () => {
+describe("US-QS-11 · Q16 the row and the page 'Bedienung' on a phone without a keyboard", () => {
   const touchPhone = () => {
     setCoarsePointer(true);
     setViewportWidth(360);
   };
 
-  it("US-QS-11 · Q16 · F-0311 on a touch-only device the row says only 'Bewegung …' and the layer has no 'Tastenkürzel' select", async () => {
+  it("US-QS-11 · Q16 · F-0311 on a touch-only device the row says only 'Bewegung …' and the page has no 'Tastenkürzel' select", async () => {
     fakeServer();
     touchPhone();
     const user = userEvent.setup();
     show();
-    const row = await screen.findByRole("button", { name: /^Bedienung/ });
-    expect(flat(row)).toBe("Bedienung Bewegung wie Gerät");
-    await user.click(row);
+    const control = await screen.findByRole("link", { name: /^Bedienung/ });
+    expect(flat(control)).toBe("Bedienung Bewegung wie Gerät");
+    await user.click(control);
     expect(await screen.findByRole("combobox", { name: "Bewegung" })).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Tastenkürzel" })).toBeNull();
     expect(screen.queryByText("Tastenkürzel")).toBeNull();
@@ -483,7 +508,7 @@ describe("US-QS-11 · Q16 the row and the layer 'Bedienung' on a phone without a
     setViewportWidth(360);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: /^Bedienung/ }));
+    await user.click(await screen.findByRole("link", { name: /^Bedienung/ }));
     expect(await screen.findByRole("combobox", { name: "Tastenkürzel" })).toBeTruthy();
   });
 });
@@ -561,34 +586,28 @@ const showWithBack = () =>
     </MemoryRouter>,
   );
 
-/** A page with the link to the switch, and the settings at their address, as the app routes them. */
+/** A page with the link to the switch, and the settings at their addresses, as the app routes them. */
 function LinkAndSettings() {
   const navigate = useNavigate();
-  const { pathname, search, state } = useLocation();
-  // The layer has put the settings list below itself in the history (the entry it pushed says so).
-  const ordered = (state as Record<string, unknown> | null)?.[FROM_APP] === true;
+  const { pathname, search } = useLocation();
   return (
     <>
-      <output data-testid="address" data-ordered={ordered}>
-        {pathname + search}
-      </output>
+      <output data-testid="address">{pathname + search}</output>
       <button onClick={() => void navigate(-1)}>Browser zurück</button>
       <Routes>
         <Route path="/elsewhere" element={<Link to={PRIVACY_SWITCH_ADDRESS}>Alles privat</Link>} />
-        <Route path="/account/settings" element={<SettingsPage api="http://api" token={token} />} />
+        <Route path="/account/settings/:topic" element={<Settings />} />
       </Routes>
     </>
   );
 }
 
 describe("US-SOZ-04 the link to the switch 'Alles privat' (F-0373, issue 2960)", () => {
-  it("US-SOZ-04 the address is the settings page with the layer of 'Privatsphäre'", () => {
-    expect(PRIVACY_SWITCH_ADDRESS).toBe(
-      `${accountAddress("settings")}?sheet=${SETTINGS_LAYER.privacy}`,
-    );
+  it("US-SOZ-04 · US-QS-17 the address is the page of 'Datenschutz und Empfehlungen'", () => {
+    expect(PRIVACY_SWITCH_ADDRESS).toBe(accountTopicAddress("settings", "privacy"));
   });
 
-  it("US-SOZ-04 opens the layer that holds the switch; closing it leaves the settings, and Back then returns to the page before", async () => {
+  it("US-SOZ-04 · US-QS-17 leads to the page that holds the switch, and Back returns to the page before", async () => {
     fakeServer();
     const user = userEvent.setup();
     render(
@@ -600,23 +619,15 @@ describe("US-SOZ-04 the link to the switch 'Alles privat' (F-0373, issue 2960)",
     );
     const address = () => screen.getByTestId("address").textContent;
     await user.click(screen.getByRole("link", { name: "Alles privat" }));
-    const layer = await screen.findByRole("dialog");
-    expect(await within(layer).findByRole("switch", { name: "Alles privat" })).toBeTruthy();
-    expect(address()).toBe("/account/settings?sheet=privacy");
-    // The router commits in a transition: close only after the pushed entry is on screen, as a person can.
-    await waitFor(() => expect(screen.getByTestId("address").dataset.ordered).toBe("true"));
-    await user.click(within(layer).getByRole("button", { name: "Schließen" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(address()).toBe("/account/settings");
+    expect(await screen.findByRole("switch", { name: "Alles privat" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(address()).toBe("/account/settings/privacy");
     await user.click(screen.getByText("Browser zurück"));
     await waitFor(() => expect(address()).toBe("/elsewhere"));
   });
 });
 
 describe("US-QS-17 settings as a list of groups", () => {
-  const row = (title: string) =>
-    screen.findByRole("button", { name: (name) => name.startsWith(title) });
-
   it("US-QS-17 lists the six groups, each with its current value (the profile is a page of its own)", async () => {
     fakeServer();
     show();
@@ -664,7 +675,7 @@ describe("US-QS-17 settings as a list of groups", () => {
     expect(text).not.toMatch(/von \d+ an/);
   });
 
-  it("US-QS-32 · P-08 · issue 2800 a failing style load shows no value and no retry under its row; the layer behind the row shows the failure with 'Erneut versuchen'", async () => {
+  it("US-QS-32 · P-08 · issue 2800 a failing style load shows no value and no retry under its row; the page behind the row shows the failure with 'Erneut versuchen'", async () => {
     fakeServer();
     const ok = globalThis.fetch;
     let failing = true;
@@ -678,8 +689,13 @@ describe("US-QS-17 settings as a list of groups", () => {
       }),
     );
     const user = userEvent.setup();
-    show();
-    const styleRow = await screen.findByRole("button", { name: /^Wie nutzt/ });
+    render(
+      <MemoryRouter initialEntries={[at()]}>
+        <Where />
+        <Settings />
+      </MemoryRouter>,
+    );
+    const styleRow = await screen.findByRole("link", { name: /^Wie nutzt/ });
     await vi.waitFor(() => expect(asked).toBeGreaterThan(0));
     // The row carries its title and nothing else: no dash, no "Nicht geladen", no "unbekannt", no retry (q-215).
     await vi.waitFor(() => expect(flat(styleRow)).toBe("Wie nutzt du die App?"));
@@ -687,23 +703,31 @@ describe("US-QS-17 settings as a list of groups", () => {
     expect(screen.queryByRole("button", { name: /Erneut versuchen/ })).toBeNull();
     await user.click(styleRow);
     const retry = await screen.findByRole("button", { name: /Erneut versuchen/ });
-    // The failure is in the layer behind the row, with its own text.
+    // The failure is on the page behind the row, with its own text.
     expect(screen.getByRole("heading", { name: /nicht erreichbar/ })).toBeTruthy();
     failing = false;
     await user.click(retry);
     expect(await screen.findByRole("combobox", { name: "Wie nutzt du die App?" })).toBeTruthy();
-    await waitFor(() =>
-      expect(flat(screen.getByRole("button", { name: /^Wie nutzt/, hidden: true }))).toContain(
-        "ein paar Pflanzen",
-      ),
-    );
+    await user.click(screen.getByText("Browser zurück"));
+    await waitFor(async () => expect(flat(await row("Wie nutzt"))).toContain("ein paar Pflanzen"));
   });
 
   it.each([
-    ["notifications", "Benachrichtigungen", /Gießen/],
-    ["privacy", "Datenschutz und Empfehlungen", /Alles privat/],
-    ["style", "Wie nutzt du die App?", /Wie nutzt du die App\?/],
-    ["control", "Bedienung", /Tastenkürzel/],
+    ["notifications", /Gießen/],
+    ["privacy", /Alles privat/],
+    ["style", /Wie nutzt du die App\?/],
+    ["control", /Tastenkürzel/],
+  ])(
+    "US-QS-17 the page /account/settings/%s shows its content, with no layer",
+    async (name, content) => {
+      fakeServer();
+      show(name);
+      expect(await screen.findByLabelText(content)).toBeTruthy();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+
+  it.each([
     ["wishlist", "Wunschliste", /Mindestzahl offener Wünsche/],
     ["light", "Licht", /Direkt unter der Lampe ab/],
   ])("US-QS-17 the address ?sheet=%s opens the layer %s", async (sheet, title, content) => {
@@ -785,10 +809,10 @@ describe("US-QS-11 settings: keyboard shortcuts", () => {
   };
   const showWithProvider = () =>
     render(
-      <MemoryRouter initialEntries={["/?sheet=control"]}>
+      <MemoryRouter initialEntries={[at("control")]}>
         <ShortcutProvider mode="plain" targets={targets}>
           <ModeOut />
-          <SettingsPage api="http://api" token={token} />
+          <Settings />
         </ShortcutProvider>
       </MemoryRouter>,
     );
@@ -853,12 +877,12 @@ describe("US-QS-33 settings: motion", () => {
   });
   const showStyle = () =>
     render(
-      <MemoryRouter initialEntries={["/?sheet=control"]}>
-        <SettingsPage api="http://api" token={token} />
+      <MemoryRouter initialEntries={[at("control")]}>
+        <Settings />
       </MemoryRouter>,
     );
 
-  it("US-QS-33 · US-QS-32 the layer 'Bedienung' offers 'Bewegung' with 'Wie auf dem Gerät' (default) and 'Bewegung aus' and one line of help", async () => {
+  it("US-QS-33 · US-QS-32 the page 'Bedienung' offers 'Bewegung' with 'Wie auf dem Gerät' (default) and 'Bewegung aus' and one line of help", async () => {
     fakeServer();
     showStyle();
     const field = (await screen.findByRole("combobox", { name: "Bewegung" })) as HTMLSelectElement;
@@ -932,9 +956,9 @@ describe("US-QS-12 · SG-SHAPE-02 settings page: the rows in forced colors", () 
   it("US-QS-12 · issue 2692 the groups keep their edge in forced colors, and no row reaches out of its group", async () => {
     fakeServer();
     show();
-    const row = await screen.findByRole("button", { name: /^Benachrichtigungen/ });
-    const group = row.closest("ul");
+    const first = await screen.findByRole("link", { name: /^Benachrichtigungen/ });
+    const group = first.closest("ul");
     expect(group?.className).toContain("forced-colors:border-[CanvasText]");
-    expect(row.closest("li")?.className).not.toContain("-mx-");
+    expect(first.closest("li")?.className).not.toContain("-mx-");
   });
 });

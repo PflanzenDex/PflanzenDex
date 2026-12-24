@@ -1,15 +1,11 @@
 // Public interface of the `account` module (ADR 0003): sign-in, session, account view.
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 /**
- * The `?sheet=` ids of the settings layers, one per group (US-QS-17, US-QS-15). Defined here, a light public constant,
- * so the Konto area reads them without loading the settings page (the page is a lazy part). The form of the profile is no
- * settings group: it is the layer of the page "Profil" (`PROFILE_LAYER`, issue 2014).
+ * The `?sheet=` ids of the two settings layers that are filled in (US-QS-17, US-QS-15); the other topics are pages. Defined
+ * here, a light public constant, so the Konto area reads them without loading the settings page (the page is a lazy part).
+ * The form of the profile is no settings group: it is the layer of the page "Profil" (`PROFILE_LAYER`, issue 2014).
  */
 export const SETTINGS_LAYER = {
-  notifications: "notifications",
-  privacy: "privacy",
-  style: "style",
-  control: "control",
   wishlist: "wishlist",
   light: "light",
 } as const;

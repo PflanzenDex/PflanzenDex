@@ -3,5 +3,8 @@
   "help": "Blendet Erfolge aus.",
   "on": "Ruhemodus ist an.",
   "off": "Ruhemodus ist aus.",
-  "loading": "Ruhemodus wird geladen …"
+  "loading": "Ruhemodus wird geladen …",
+  "note.title": "Der Ruhemodus ist an",
+  "note.description": "Solange er an ist, zeigt die App keine Erfolge, keinen Pflegerhythmus und keinen Jahresrückblick. Deine Daten bleiben erhalten.",
+  "note.action": "Zu den Einstellungen"
 }
