@@ -122,7 +122,6 @@ describe("US-BES-10 merge re-points the creator's references (FR-BES-11, P-10)",
     expect(r.reviewCase).toMatchObject({
       status: "merged",
       mergedInto: target.speciesId,
-      reviewedBy: reviewer,
       creatorId: keeper,
     });
     expect(r.moved).toEqual([

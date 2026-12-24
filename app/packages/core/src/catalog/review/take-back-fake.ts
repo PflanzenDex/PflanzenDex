@@ -15,7 +15,7 @@ export function takeBackFake(
   if (!alt) return null;
   const use = store.usage[alt.objectId];
   if (use && use.specimens + use.careProfiles > 0) return { inUse: use };
-  const fresh: ReviewCase = { ...alt, status: "proposal", reason, reviewedBy: userId };
+  const fresh: ReviewCase = { ...alt, status: "proposal", reason };
   store.rows[i] = fresh;
   store.decisions.push({
     caseId: id,

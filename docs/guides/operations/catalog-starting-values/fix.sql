@@ -169,7 +169,7 @@ marked as (
        'Curated start catalog (operator): names and family are taxonomic facts, entered by the operator; difficulty and standard light level are starting values, not measured and not cited',
        'Curated start catalog (operator): names and family are taxonomic facts, entered by the operator; difficulty and light need unknown until a source is given')
      and v.status = 'curated'
-     and v.reviewed_by = (select id from batch_account)
+     and v.reviewer_id = (select id from batch_account)
 ),
 candidates as (
   select * from marked where not has_correction and not has_merge

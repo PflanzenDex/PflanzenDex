@@ -9,7 +9,7 @@
 --
 -- Selection, per species of the operator batch:
 --   1. created by the operator, source = the batch marker (the text of #992 or of #1004), review case `curated` and
---      reviewed by the batch account. A curated case cannot change afterwards (review_case_guard), so no later review
+--      reviewed by the batch account (`review_case.reviewer_id`, the decider column of migration 0034; `reviewed_by` is null since then). A curated case cannot change afterwards (review_case_guard), so no later review
 --      can exist; the status check covers that.
 --   2. Excluded and counted when a user correction (catalog_correction, any status) or a merged proposal
 --      (review_case.merged_into) points to the species: this fix never touches a user's proposal.
@@ -181,7 +181,7 @@ marked as (
        'Curated start catalog (operator): names and family are taxonomic facts, entered by the operator; difficulty and standard light level are starting values, not measured and not cited',
        'Curated start catalog (operator): names and family are taxonomic facts, entered by the operator; difficulty and light need unknown until a source is given')
      and v.status = 'curated'
-     and v.reviewed_by = (select id from batch_account)
+     and v.reviewer_id = (select id from batch_account)
 ),
 candidates as (
   select * from marked where not has_correction and not has_merge

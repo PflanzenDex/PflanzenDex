@@ -9,10 +9,18 @@ import type { TenantsTableName } from "./schema.ts";
 
 const q = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-/** Whether the application role may insert, update or delete rows of the table (`false` for an append-only table). */
+/**
+ * Whether the application role may insert, update or delete rows of the table (`false` for an append-only table).
+ * INSERT and UPDATE count when granted on the whole table or on its columns (a column grant lets the role write
+ * rows too, as the review list does, US-ACC-04); DELETE has no column form.
+ */
 export async function appRoleWrites(pool: Pool, table: string): Promise<boolean> {
   const r = await pool.query<{ writes: boolean }>(
-    "select bool_and(has_table_privilege('pflanzendex_app', $1, p)) as writes from unnest(array['INSERT', 'UPDATE', 'DELETE']) as p",
+    `select (
+       has_table_privilege('pflanzendex_app', $1, 'INSERT') or has_any_column_privilege('pflanzendex_app', $1, 'INSERT')
+     ) and (
+       has_table_privilege('pflanzendex_app', $1, 'UPDATE') or has_any_column_privilege('pflanzendex_app', $1, 'UPDATE')
+     ) and has_table_privilege('pflanzendex_app', $1, 'DELETE') as writes`,
     [table],
   );
   return r.rows[0]?.writes === true;
