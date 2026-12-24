@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router";
+import { withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 
 /**
  * The scroll offsets of one history entry: the page (the window, the one scroll view of a page, SG-LIST-02) and the marked
@@ -16,6 +17,22 @@ const TAKE_OVER = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
 
 /** The last offsets of each history entry, by its key; one page load long, as the browser keeps them for pages. */
 const saved = new Map<string, Offsets>();
+
+/**
+ * What a tab that is chosen again returns to (issue 3216, SG-NAV-02), by path: the search it showed last, without a layer,
+ * and the history entry that holds its offsets. One app shell long.
+ */
+const places = new Map<string, { search: string; key: string }>();
+
+/** The history state of a step that returns to the place of its page (`placeOf`): its offsets are put back, and RouteFocus leaves the focus where it is. */
+export const RESUME_PLACE = "resumePlace";
+
+/** The address and place a path showed last, `undefined` for one not shown yet; `scrolled` when its offset is below the top. */
+export function placeOf(pathname: string): { search: string; scrolled: boolean } | undefined {
+  const place = places.get(pathname);
+  if (!place) return undefined;
+  return { search: place.search, scrolled: (saved.get(place.key)?.page ?? 0) > 0 };
+}
 
 /**
  * The boxes of the view that scroll in their own box, by the name of the box (its label, and its place among equal labels).
@@ -96,12 +113,16 @@ function restore(target: Offsets): () => void {
  * position is the window's; the marked boxes that scroll inside a page (the side pane, a table) keep their own. Every scroll
  * records the offsets of the current history entry; a Back or Forward (`POP`) to an entry puts them back once the view is tall
  * enough, and a list that loads more as it scrolls has loaded its part. The address holds no position. A new visit starts at
- * the top. Render it inside the main region; it renders nothing itself.
+ * the top. A tab that is chosen again returns to the place of its page (`RESUME_PLACE`, issue 3216). Render it inside the
+ * main region; it renders nothing itself.
  */
 export function ScrollMemory() {
-  const { key } = useLocation();
+  const { key, pathname, search, state } = useLocation();
   const type = useNavigationType();
   const current = useRef(key);
+  const shownPath = useRef(pathname);
+
+  useEffect(() => () => places.clear(), []);
 
   useEffect(() => {
     // When the address first names another entry than the view on screen (a push, a replace or a POP in flight), the scroll
@@ -127,10 +148,19 @@ export function ScrollMemory() {
   // arrive, so they are recorded for the new entry and never overwrite the one that was left.
   useLayoutEffect(() => {
     current.current = key;
-    const target = type === "POP" ? saved.get(key) : undefined;
+    // A tab is chosen from another page. A later step on the same page carries the history state along and resumes nothing.
+    const arrived = shownPath.current !== pathname;
+    shownPath.current = pathname;
+    const resumed = arrived && (state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
+    const before = resumed ? saved.get(places.get(pathname)?.key ?? "") : undefined;
+    const target = type === "POP" ? saved.get(key) : before;
+    places.set(pathname, { search: withoutLayer(search), key });
+    // An entry knows its place from its arrival on, so a view that is left before it is scrolled has one too.
+    if (target) saved.set(key, target);
+    else if (!saved.has(key)) saved.set(key, read());
     if (!target) return;
     return restore(target);
-  }, [key, type]);
+  }, [key, type, pathname, search, state]);
 
   return null;
 }

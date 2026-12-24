@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { isOnline } from "@/shared/platform/browser/network";
+import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   WRITE_SUCCEEDED,
@@ -11,7 +12,7 @@ import {
   type WriteOptions,
 } from "../api";
 import { todayLocal } from "../time-zone";
-import { appendKey, entityKey, useRepeatKey, type KeyScope, type RepeatEntity } from "./repeat-key";
+import { appendKey, entityKey, useHeldKeys, type KeyScope, type RepeatEntity } from "./repeat-key";
 import { useRefusalDismiss } from "./conflict/refusal-dismiss";
 import { SIGN_IN } from "@/shared/request/response";
 import table from "./write-action.de.json";
@@ -50,6 +51,12 @@ function useRefusals() {
  * offline, the buffer that takes the write as plain data (US-QS-10). A write API call passes `options` on (see `WriteOptions`).
  */
 export type WriteSend = (token: string, options: WriteOptions) => Promise<Response<unknown>>;
+
+/** The repeat keys of writes that are kept while offline: only a layer that holds such a write says that changes wait (issue 3223). */
+function useKeptKeys() {
+  useReportNetworkNeed("kept");
+  return useHeldKeys();
+}
 
 /** Tells `say` the result of a write: a success as it is, a refusal as `kind: "error"` (its text shows in place). */
 const sayResult = (say: WriteSay, r: Response<unknown>, success: string) => {
@@ -95,7 +102,7 @@ export function useWriteAction(
   const [message, setMessage] = useState<string | null>(null);
   const [{ error, count: failures }, record] = useRefusals();
   const busy = useRef(false);
-  const keys = useRepeatKey();
+  const keys = useKeptKeys();
   const announcer = useAnnounce();
   const { start, answered, dismissRefusal } = useRefusalDismiss(record);
   const perform = useCallback(

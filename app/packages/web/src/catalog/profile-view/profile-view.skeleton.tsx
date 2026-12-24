@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -6,7 +6,10 @@ import { cn } from "@/shared/lib/utils";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { PANE_BAR, PANE_BODY } from "./profile-card";
+import {
+  PANE_BAR,
+  PANE_BODY,
+} from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import table from "./profile-view.de.json";
 
 const t = texts(table);
@@ -50,14 +53,16 @@ function ActionsAndFactsSkeleton() {
  * boxes keep the heights of the loaded parts (44 px way back, 32 px title, 48 px photo, 44 px buttons, 52 px tab strip).
  * In the side pane (`pane`, US-QS-32) the profile has two parts, and so has the skeleton: the title bar (44 px way back and
  * a 24 px title in the bar's own row) and the region under it, with the classes of the real parts, so nothing moves when
- * the profile arrives. It shows after the delay of DS-57 (issue 1726): a profile that arrives sooner shows no skeleton
- * and no status. The route's fallback of the profile (`ProfileRouteSkeleton`) is in the app's route fallbacks (issue 2243).
+ * the profile arrives. A line of the page (`notice`, a saved proposal) stands first in the region, as on the loaded page, so
+ * it is there while the profile loads (issue 2962). It shows after the delay of DS-57 (issue 1726): a profile that arrives
+ * sooner shows no skeleton and no status. The route's fallback of the profile (`ProfileRouteSkeleton`) is in the app's route
+ * fallbacks (issue 2243).
  */
-export function ProfileSkeleton(props: { pane?: boolean }) {
+export function ProfileSkeleton(props: { pane?: boolean; notice?: ReactNode }) {
   if (props.pane) {
     return (
       <DelayedSkeleton>
-        <SkeletonGroup label={t("loading")} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div data-pane-bar className={PANE_BAR}>
             <div className="flex min-h-[44px] w-full min-w-0 flex-col justify-center">
               <ControlRow nowrap>
@@ -68,11 +73,16 @@ export function ProfileSkeleton(props: { pane?: boolean }) {
           </div>
           <div data-pane-body className={cn(PANE_BODY, "overflow-hidden")}>
             <Stack>
-              <IdentitySkeleton />
-              <ActionsAndFactsSkeleton />
+              {props.notice}
+              <SkeletonGroup label={t("loading")}>
+                <Stack>
+                  <IdentitySkeleton />
+                  <ActionsAndFactsSkeleton />
+                </Stack>
+              </SkeletonGroup>
             </Stack>
           </div>
-        </SkeletonGroup>
+        </div>
       </DelayedSkeleton>
     );
   }

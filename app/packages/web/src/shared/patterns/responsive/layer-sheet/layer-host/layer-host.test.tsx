@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LayerHost, LayerSheet } from "../layer-sheet";
 import { SheetNoticeContext, UNKNOWN_SHEET_CAP_MS, UNKNOWN_SHEET_HOLD_MS } from "./layer-host";
@@ -18,6 +24,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.useRealTimers();
   cleanup();
 });
@@ -142,8 +149,76 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
   });
 
-  it("US-QS-32 a request that never ends does not hide the notice for good: it shows after the cap", async () => {
+  it("US-QS-32 · SG-NAV-09 while the page still loads its data no notice says the view does not exist, however long it takes; then the hold starts (issue 3221)", async () => {
     const client = new QueryClient();
+    let done: (value: string) => void = () => undefined;
+    void client.fetchQuery({
+      queryKey: ["first"],
+      queryFn: () => new Promise<string>((resolve) => (done = resolve)),
+    });
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_CAP_MS * 3);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await act(async () => done("fertig"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-NAV-09 while the code of the page still loads no notice says the view does not exist, and its layer then opens (issue 3221)", async () => {
+    type Module = { default: () => React.JSX.Element };
+    let arrive: (module: Module) => void = () => undefined;
+    const Late = lazyPage(() => new Promise<Module>((resolve) => (arrive = resolve)));
+    render(
+      page(
+        "/heute?sheet=spaet",
+        <Suspense fallback={<p>Lädt</p>}>
+          <Late />
+        </Suspense>,
+      ),
+    );
+    await wait(UNKNOWN_SHEET_CAP_MS * 3);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await act(async () =>
+      arrive({
+        default: () => (
+          <LayerSheet id="spaet" title="Später da">
+            <p>Inhalt</p>
+          </LayerSheet>
+        ),
+      }),
+    );
+    expect(await screen.findByRole("dialog", { name: "Später da" })).toBeTruthy();
+    expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it("US-QS-32 · SG-NAV-09 code that is only fetched ahead of time does not hold the notice back: no page waits for it", async () => {
+    const Ahead = lazyPage(() => new Promise<never>(() => undefined));
+    void Ahead.load();
+    render(page("/heute?sheet=gibt-es-nicht"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-NAV-09 a page that waits for the connection has not loaded, so it shows no notice (issue 3221)", async () => {
+    onlineManager.setOnline(false);
+    const client = new QueryClient();
+    void client.fetchQuery({ queryKey: ["offline"], queryFn: () => Promise.resolve("da") });
+    render(
+      <QueryClientProvider client={client}>
+        {page("/heute?sheet=gibt-es-nicht")}
+      </QueryClientProvider>,
+    );
+    await wait(UNKNOWN_SHEET_CAP_MS * 3);
+    expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it("US-QS-32 a page that never stops fetching the data it has does not hide the notice for good: it shows after the cap", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["endless"], "da");
     void client.fetchQuery({
       queryKey: ["endless"],
       queryFn: () => new Promise<string>(() => undefined),

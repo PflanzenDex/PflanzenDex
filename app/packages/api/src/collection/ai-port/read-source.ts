@@ -1,6 +1,7 @@
 import {
   localToday,
   measurementView,
+  speciesDisplayName,
   speciesExact,
   speciesLoad,
   speciesSearch,
@@ -111,6 +112,10 @@ export function collectionReadSourceFor(
       return itemsOf(hits, mine);
     },
     species: (userId, id) => speciesLoad(species, userId, id),
+    async speciesNames(userId, ids) {
+      const found = await species.findMany(userId, ids);
+      return found.map((s) => s && speciesDisplayName(s));
+    },
     async specimens(userId, timeZone) {
       const [active, archived] = await Promise.all([
         specimenCards(cards, userId, localToday(clock(), timeZone)),

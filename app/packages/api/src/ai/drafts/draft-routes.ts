@@ -25,8 +25,8 @@ export function draftRoutes(
     drafts: DraftStore;
     types: DraftTypes;
     log: AiLogStore;
-    /** The account's plants, for the plant name of a marker draft in the inbox (issue 3208). */
-    plants: Pick<CollectionReadSource, "specimens">;
+    /** The account's collection: a draft's plant, or the species of a new one, by name (issues 3208, 3233). */
+    plants: Pick<CollectionReadSource, "specimens" | "speciesNames">;
   },
   clock: () => Date,
 ): Hono<AuthEnv> {

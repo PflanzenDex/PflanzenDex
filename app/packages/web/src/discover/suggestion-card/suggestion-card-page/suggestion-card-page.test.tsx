@@ -185,3 +185,17 @@ describe("US-QS-32 · US-ENT-01 the page of a suggestion card ('Mehr')", () => {
     );
   });
 });
+
+describe("US-QS-32 · SG-HEAD-02 issue 2962 the suggestion card in the pane", () => {
+  it("US-QS-32 at 1024 px the card has one title and one way back, both in the bar of the pane", async () => {
+    setViewportWidth(1024);
+    show("Aloe%20vera", { embedded: true });
+    const title = await screen.findByRole("heading", { level: 2, name: "Aloe vera" });
+    const bar = document.querySelector("[data-pane-bar]") as HTMLElement;
+    expect(bar.contains(title)).toBe(true);
+    expect(screen.getAllByRole("heading", { name: "Aloe vera" })).toHaveLength(1);
+    const back = screen.getAllByRole("button", { name: "Zurück zu Entdecken" });
+    expect(back).toHaveLength(1);
+    expect(bar.contains(back[0] as HTMLElement)).toBe(true);
+  });
+});

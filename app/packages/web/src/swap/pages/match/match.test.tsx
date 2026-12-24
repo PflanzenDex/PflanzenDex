@@ -1329,3 +1329,78 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     expect(document.activeElement).toBe(no);
   });
 });
+
+describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the deck leaves behind", () => {
+  const scrolled = vi.fn();
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = scrolled;
+  });
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    scrolled.mockReset();
+  });
+  const refused = async () => response(500, { error: { code: "server.unknown", text: "x" } });
+
+  it("US-TAU-02 US-QS-14 after a refused Rückgängig in the middle of the deck the focus is on the error, not on the page", async () => {
+    server([card(1), card(2)], undefined, [], undefined, refused);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    await press("Rückgängig");
+    const alert = await screen.findByRole("alert");
+    expect(document.activeElement).toBe(alert);
+  });
+
+  it.each([
+    ["Anfragen", /^Anfragen:/],
+    ["Ablehnen", /^Ablehnen:/],
+  ])(
+    "US-TAU-02 US-QS-14 after a refused Rückgängig of %s at the end of the deck the focus is on the error, not on the page",
+    async (_label, action) => {
+      server(
+        [card(1)],
+        undefined,
+        [],
+        async (_id, method) =>
+          method === "DELETE" ? refused() : response(200, { answeredOn: "2026-10-18" }),
+        refused,
+      );
+      open();
+      await current();
+      await press(action);
+      await screen.findByRole("heading", { name: "Für jetzt durch" });
+      await press("Rückgängig");
+      const alert = await screen.findByRole("alert");
+      expect(document.activeElement).toBe(alert);
+    },
+  );
+
+  it("US-TAU-02 P-10 the same refusal again is a new alert that comes into view again", async () => {
+    server([], undefined, [entry(1, "no", "unavailable")], refused);
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: /^Aus der Liste entfernen/ }));
+    const first = await screen.findByRole("alert");
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    await press(/^Aus der Liste entfernen/);
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(scrolled).toHaveBeenCalledTimes(2);
+  });
+
+  it("US-TAU-06 P-10 the error of an earlier try goes with the next successful removal from a list", async () => {
+    let fail = true;
+    server([], undefined, [entry(1, "no", "unavailable"), entry(2, "no", "unavailable")], () =>
+      fail ? refused() : response(200, { undone: true }),
+    );
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Aus der Liste entfernen: Echte Aloe 1/ }),
+    );
+    await screen.findByRole("alert");
+    fail = false;
+    await press(/^Aus der Liste entfernen: Echte Aloe 2/);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByText(answerLine("Echte Aloe 1 von Ben1 · 12.10.2026"))).toBeTruthy();
+  });
+});

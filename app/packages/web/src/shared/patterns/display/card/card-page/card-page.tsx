@@ -1,20 +1,25 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import {
   DEFAULT_TAB,
   useParentBack,
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
+import {
+  PANE_BAR,
+  PANE_BODY,
+  PANE_CARD,
+} from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
 import {
   RequestState,
   type RequestStatus,
 } from "@/shared/patterns/states/request-state/request-state";
 import { CardSectionLevel } from "../card-more/card-more";
-
-/** The level of the card name: the one h1 of a page of its own, an h2 in the pane beside a list (DS-59). */
-const headingOf = (embedded: boolean): "h1" | "h2" => (embedded ? "h2" : "h1");
 
 /**
  * The way back of a card that stands in no tab, as the match card of "Freunde" (US-TAU-01, issue 2931): the label of the chevron, what
@@ -23,8 +28,11 @@ const headingOf = (embedded: boolean): "h1" | "h2" => (embedded ? "h2" : "h1");
  */
 export type CardBack = { label: string; onBack: () => void; parent: string };
 
+/** The level of the card name: the one h1 of a page of its own, an h2 in the pane beside a list (DS-59). */
+const headingOf = (embedded: boolean): "h1" | "h2" => (embedded ? "h2" : "h1");
+
 type CardPageProps = {
-  /** Beside its list, from 1024 px (the pane): the title is a level-2 heading. */
+  /** Beside its list, from 1024 px (the pane): the page has the pane's title bar, and the title is a level-2 heading. */
   embedded: boolean;
   /** The name of the card, or the id of the address while the card is not known. */
   title: string;
@@ -46,12 +54,44 @@ type CardPageProps = {
 );
 
 /**
+ * The card page in the side pane (US-QS-32, DS-59, SG-HEAD-02, issue 2962): the shape of every page there, the card with the
+ * title bar (the way back and the name) over the one region that scrolls (`pane-classes`).
+ */
+function CardPane(props: {
+  title: string;
+  back: { label: string; onBack: () => void };
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className={PANE_CARD}>
+      <section aria-labelledby={id} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div data-pane-bar className={PANE_BAR}>
+          <PageHeader
+            bar
+            sticky={false}
+            heading={headingOf(true)}
+            headingId={id}
+            title={props.title}
+            back={props.back}
+          />
+        </div>
+        <PaneRegion data-pane-body="" className={PANE_BODY}>
+          <Stack>{props.children}</Stack>
+        </PaneRegion>
+      </section>
+    </div>
+  );
+}
+
+/**
  * The page of the details of a card ("Mehr", US-QS-32, HIG object details): a page of its own, pushed in the stack of the tab
  * the card stands in (`/collection/card/<species>`, `/discover/card/<species>`), not a sheet. The header carries the way back,
  * named after the tab, and the name of the card as its one h1 (a level-2 heading beside a list, from 1024 px, where the list
  * owns the h1); while the card loads or fails the title is the species of the address, so the page never has no heading
  * (SG-HEAD-04). A card that cannot be found says so with the way back, never a silent fallback to the list (SG-NAV-09, P-10).
- * The sections of the details sit one level below the title (`CardSectionLevel`, SG-HEAD-03). The page has no card around it.
+ * The sections of the details sit one level below the title (`CardSectionLevel`, SG-HEAD-03). As a page of its own it has no
+ * card around it; in the pane it is a card with the title bar of every page there.
  * A card that stands in no tab (the match card, US-TAU-01) brings its own way back (`back`) instead of a tab.
  */
 export function CardPage(props: CardPageProps) {
@@ -59,25 +99,34 @@ export function CardPage(props: CardPageProps) {
   const { label, onBack, parent } = props.back ?? tabBack;
   const found = props.status === "ready" && props.children !== null;
   const { description } = props.gone;
+  const content = (
+    <RequestState
+      status={props.status}
+      {...(props.errorText === undefined ? {} : { errorText: props.errorText })}
+      onRetry={props.onRetry}
+      loader={<PlantLoader label={props.loadingText} size="lg" className="mx-auto my-8 flex" />}
+    >
+      {found ? (
+        <CardSectionLevel value={props.embedded ? 3 : 2}>{props.children}</CardSectionLevel>
+      ) : (
+        <EmptyState
+          title={props.gone.title}
+          {...(description === undefined ? {} : { description })}
+          action={{ label, to: parent, replace: true }}
+          level={props.embedded ? 3 : 2}
+        />
+      )}
+    </RequestState>
+  );
+  if (props.embedded)
+    return (
+      <CardPane title={props.title} back={{ label, onBack }}>
+        {content}
+      </CardPane>
+    );
   return (
-    <FullView title={props.title} heading={headingOf(props.embedded)} back={{ label, onBack }}>
-      <RequestState
-        status={props.status}
-        {...(props.errorText === undefined ? {} : { errorText: props.errorText })}
-        onRetry={props.onRetry}
-        loader={<PlantLoader label={props.loadingText} size="lg" className="mx-auto my-8 flex" />}
-      >
-        {found ? (
-          <CardSectionLevel value={props.embedded ? 3 : 2}>{props.children}</CardSectionLevel>
-        ) : (
-          <EmptyState
-            title={props.gone.title}
-            {...(description === undefined ? {} : { description })}
-            action={{ label, to: parent, replace: true }}
-            level={props.embedded ? 3 : 2}
-          />
-        )}
-      </RequestState>
+    <FullView title={props.title} heading={headingOf(false)} back={{ label, onBack }}>
+      {content}
     </FullView>
   );
 }

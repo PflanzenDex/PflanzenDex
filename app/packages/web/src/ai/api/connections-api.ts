@@ -47,7 +47,9 @@ export interface AiDraftRow {
   readonly source: string;
   readonly status: "open" | "adopted" | "discarded" | "expired";
   readonly createdAt: string;
-  /** Of a marker draft: the plant's current name; `null` = unknown (P-08). */
+  /** Of a drafted new plant: the name of its species; `null` = unknown (P-08). */
+  readonly speciesName?: string | null;
+  /** Of a draft that changes a plant: its current name (a watering: the first one's); `null` = unknown (P-08). */
   readonly plantName?: string | null;
 }
 
