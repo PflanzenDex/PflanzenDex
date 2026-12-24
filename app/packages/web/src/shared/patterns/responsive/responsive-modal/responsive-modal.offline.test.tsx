@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { Button } from "@/shared/ui/button";
 import { ResponsiveModal } from "./responsive-modal";
 
 // US-QS-32 · SG-STATE-05 · issue 1866: with a sheet or a dialog open, the offline note stands in its flow under the title.
@@ -135,4 +136,25 @@ describe("US-QS-32 · SG-STATE-05 · issue 1866 the offline note stands in the f
     const dialog = await open();
     expect(within(dialog).queryByRole("note")).toBeNull();
   });
+});
+
+describe("US-QS-32 · SG-BTN-05 · issue 3223 a modal's note agrees with its actions", () => {
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-32 · SG-BTN-05 %s with a control that needs a connection says only that the device is offline",
+    async (_name, width) => {
+      setViewportWidth(width);
+      setOnline(false);
+      render(
+        <ResponsiveModal trigger={<button>Öffnen</button>} title="Messen">
+          <Button needsNetwork>Löschen</Button>
+        </ResponsiveModal>,
+      );
+      const dialog = await open();
+      expect(within(dialog).getByRole("note").textContent).toBe("Du bist offline.");
+      expect(dialog.textContent).not.toContain("warten");
+    },
+  );
 });

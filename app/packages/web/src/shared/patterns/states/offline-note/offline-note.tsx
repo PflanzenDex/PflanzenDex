@@ -1,5 +1,6 @@
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { useOnline } from "@/shared/platform/browser/network";
+import { useNetworkNeeds } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { Banner } from "../banner/banner";
@@ -32,17 +33,22 @@ export type OfflineNoteProps = {
  * A note of the announcer (a buffered write, its delivery, US-QS-10) takes the place of the offline text at the top, so one
  * thing is said once and by one note (SG-FEED-02). At the top it shows also while the device is online, until its sender
  * takes it away; in a sheet only the offline state shows, and it shows the short line, never the note of the announcer.
+ *
+ * The line agrees with the actions of the sheet (US-QS-32, P-10, issue 3223). It says that changes wait only where every
+ * action is kept and sent later. A sheet with a control that needs a connection says just that the device is offline, the
+ * control giving the reason; a form that says the reason in its bar, under the title, has no note.
  */
 export function OfflineNote({ where, className }: OfflineNoteProps) {
   const online = useOnline();
   const note = useAnnounce()?.note ?? null;
+  const needs = useNetworkNeeds();
   if (where === "sheet") {
-    if (online) return null;
+    if (online || needs.bar > 0) return null;
     // A note is not a live region: the shell announces the state once (TopBanner), and a sheet adds no second reading.
     return (
       // One line: the icon and the text share their middle, not the top edge that a title and a body need.
       <Banner variant="warning" role="note" className={cn("items-center", className)}>
-        {t("offline.short")}
+        {t(needs.control > 0 ? "offline.state" : "offline.short")}
       </Banner>
     );
   }

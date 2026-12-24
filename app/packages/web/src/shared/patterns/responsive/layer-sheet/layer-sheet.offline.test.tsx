@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
+import { useState, type ReactNode } from "react";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { Button } from "@/shared/ui/button";
+import { FormBar } from "@/shared/ui/form-bar";
 import { LayerHost, LayerOpener, LayerSheet } from "./layer-sheet";
 
 // US-QS-32 · SG-STATE-05 · issue 1866: a layer open offline says so, at the top of its scrolling content (SG-FEED-05).
@@ -22,6 +25,9 @@ const setOnline = (online: boolean) =>
 
 // The note of a layer is one short line, no title and no body (owner decision, issue 1866).
 const SHORT = "Du bist offline. Änderungen warten.";
+// Issue 3223: a layer that holds a control which needs a connection says nothing about waiting.
+const STATE = "Du bist offline.";
+const REASON = "Du bist offline. Das geht erst wieder mit Verbindung.";
 
 function renderLayer() {
   return render(
@@ -91,5 +97,88 @@ describe("US-QS-32 · SG-STATE-05 · issue 1866 a layer open offline carries the
     setOnline(true);
     act(() => void window.dispatchEvent(new Event("online")));
     expect(within(dialog).queryByRole("note")).toBeNull();
+  });
+});
+
+// The texts a keeper can see: the bar keeps a second copy of its reason for assistive technology (`sr-only`).
+const seen = (dialog: HTMLElement, text: string) =>
+  within(dialog)
+    .queryAllByText(text)
+    .filter((element) => !element.classList.contains("sr-only"));
+
+async function renderOpen(body: ReactNode) {
+  render(
+    <MemoryRouter initialEntries={["/start"]}>
+      <LayerHost>
+        <LayerOpener id="licht">Licht öffnen</LayerOpener>
+        <LayerSheet id="licht" title="Licht">
+          {body}
+        </LayerSheet>
+      </LayerHost>
+    </MemoryRouter>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Licht öffnen" }));
+  return screen.findByRole("dialog", { name: "Licht" });
+}
+
+function ActionThatLeaves() {
+  const [shown, setShown] = useState(true);
+  return (
+    <>
+      {shown ? <Button needsNetwork>Löschen</Button> : null}
+      <Button onClick={() => setShown(false)}>Weiter</Button>
+    </>
+  );
+}
+
+describe("US-QS-32 · SG-BTN-05 · issue 3223 what a layer says offline agrees with what its actions do", () => {
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-32 · SG-BTN-05 %s whose form needs a connection says so once, at its bar, and nothing says that changes wait",
+    async (_name, width) => {
+      setViewportWidth(width);
+      setOnline(false);
+      const dialog = await renderOpen(
+        <form id="schwellen">
+          <input aria-label="Sehr nah ab" defaultValue="30" />
+          <FormBar formId="schwellen" needsNetwork>
+            Sichern
+          </FormBar>
+        </form>,
+      );
+      expect(seen(dialog, REASON)).toHaveLength(1);
+      expect(within(dialog).queryByRole("note")).toBeNull();
+      expect(dialog.textContent).not.toContain("warten");
+    },
+  );
+
+  it("US-QS-32 · SG-BTN-05 a layer with a control that needs a connection says only that the device is offline; the reason stands at the control", async () => {
+    setViewportWidth(360);
+    setOnline(false);
+    const dialog = await renderOpen(<Button needsNetwork>Löschen</Button>);
+    expect(within(dialog).getByRole("note").textContent).toBe(STATE);
+    expect(seen(dialog, REASON)).toHaveLength(1);
+    expect(within(dialog).getByRole("button", { name: "Löschen" }).ariaDisabled).toBe("true");
+    expect(dialog.textContent).not.toContain("warten");
+  });
+
+  it("US-QS-32 · US-QS-10 · issue 3223 a layer whose changes are kept says that they wait and blocks nothing", async () => {
+    setViewportWidth(360);
+    setOnline(false);
+    const dialog = await renderOpen(<Button>Sichern</Button>);
+    expect(within(dialog).getByRole("note").textContent).toBe(SHORT);
+    expect(within(dialog).getByRole("button", { name: "Sichern" }).ariaDisabled).toBeNull();
+    expect(seen(dialog, REASON)).toHaveLength(0);
+  });
+
+  it("US-QS-32 · issue 3223 the note follows the layer: the control that needs a connection leaves, the note says again that changes wait", async () => {
+    setViewportWidth(360);
+    setOnline(false);
+    const dialog = await renderOpen(<ActionThatLeaves />);
+    expect(within(dialog).getByRole("note").textContent).toBe(STATE);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Weiter" }));
+    expect(within(dialog).getByRole("note").textContent).toBe(SHORT);
   });
 });
