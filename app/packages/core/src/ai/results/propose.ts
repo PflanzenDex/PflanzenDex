@@ -10,7 +10,7 @@ import {
   textField,
   type Result,
 } from "../../kernel";
-import type { AiDraft, DraftDependencies, DraftType } from "../drafts";
+import type { AiDraft, DraftDependencies, DraftType, DraftTypes } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
 import { TASK_DRAFT_TYPE, type AiTask, type TaskStore } from "../tasks/model";
@@ -33,6 +33,14 @@ const envelope = shape({
 
 /** A change of the collection arises only through its write tool, which looks up the plant and checks it (US-KI-14). */
 const TOOL_ONLY: ReadonlySet<string> = new Set(SPECIMEN_WRITES);
+
+/**
+ * The type a client may propose: an own entry of the registry (every object also has `constructor` and the like) that no
+ * write tool owns. The write tools resolve the plant references (and stamp a watering's day) before they store a draft,
+ * so such a type is refused like an unknown one (US-KI-14).
+ */
+const proposable = (types: DraftTypes, type: string) =>
+  Object.hasOwn(types, type) && !TOOL_ONLY.has(type) ? types[type] : undefined;
 
 const invalid = (field: string) =>
   failed(appError("input.invalid", { details: [{ field, code: "input.invalid" }] }));
@@ -98,9 +106,7 @@ export async function aiProposeDraft(
   const input = (call.input ?? {}) as Record<string, unknown>;
   const head = envelope(input);
   if (!head.ok) return head;
-  // The write tools resolve the plant references (and stamp a watering's day) before they store a draft (US-KI-14): the
-  // client may not name such a type here, so it is refused like an unknown type and nothing is stored.
-  const type = TOOL_ONLY.has(head.value.type) ? undefined : deps.types[head.value.type];
+  const type = proposable(deps.types, head.value.type);
   if (!type) return invalid("type");
   const content = await contentOf(type, call.userId, input["content"]);
   if (!content.ok) return content;

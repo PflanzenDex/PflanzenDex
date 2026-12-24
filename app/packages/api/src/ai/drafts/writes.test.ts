@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NO_FEATURES, SPECIMEN_WRITES } from "@pflanzendex/core";
-import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
+import { DraftsPostgres, migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, type AppOptions } from "../../app";
@@ -623,6 +623,34 @@ describe("FR-KI-23 tenant isolation of every write tool", () => {
       expect([name, r.body["error"]["code"]]).toEqual([name, code]);
     }
     expect(await count(subB)).toBe(n);
+  });
+
+  it("US-KI-14 issue 3233 P-04 the inbox never names another account's private species of a stored draft", async () => {
+    // No tool and no route stores such a draft, so two rows of B are seeded.
+    const [mine] = (await admin.query("select id from account where subject = $1", [subB])).rows;
+    const [connection] = (await call(web(subB), "GET", "/ai/connections")).body["connections"];
+    const drafts = new DraftsPostgres(pool);
+    const seeded = async (speciesId: string) => {
+      const stored = await drafts.create(
+        mine.id,
+        {
+          connectionId: connection.id,
+          type: "create_specimen",
+          reference: null,
+          content: { speciesId },
+          contentKey: speciesId,
+          source: "write",
+        },
+        NOW,
+      );
+      return stored.draft.id;
+    };
+    const own = await seeded(B.species["id"]);
+    const foreign = await seeded(A.species["id"]);
+    const inbox = (await call(web(subB), "GET", "/ai/drafts")).body["drafts"] as Json[];
+    const named = (id: string) => inbox.find((d) => d["id"] === id)?.["speciesName"];
+    expect(named(own)).toBe(`Schreibprobe ${tag} bernd`);
+    expect(named(foreign)).toBeNull();
   });
 });
 

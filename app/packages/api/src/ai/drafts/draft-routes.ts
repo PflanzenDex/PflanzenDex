@@ -26,7 +26,7 @@ export function draftRoutes(
     types: DraftTypes;
     log: AiLogStore;
     /** The account's collection: a draft's plant, or the species of a new one, by name (issues 3208, 3233). */
-    plants: Pick<CollectionReadSource, "specimens" | "speciesName">;
+    plants: Pick<CollectionReadSource, "specimens" | "speciesNames">;
   },
   clock: () => Date,
 ): Hono<AuthEnv> {

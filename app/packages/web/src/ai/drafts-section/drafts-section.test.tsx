@@ -152,18 +152,25 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ["correct_catch_date", "Fangdatum korrigieren"],
     ["record_measurement", "Messung"],
   ])("US-KI-14 issue 3233 a draft of %s names the plant it changes", async (type, label) => {
-    fakeServer([
-      row({
-        type,
-        plantName: "Aloe vera – rot",
-        content: { specimenId: "s1", quality: "healthy" },
-      }),
-    ]);
+    fakeServer([row({ type, plantName: "Aloe vera – rot", content: { specimenId: "s1" } })]);
     show();
     expect(
       await screen.findByRole("button", { name: `${label}: Aloe vera – rot übernehmen` }),
     ).toBeTruthy();
   });
+
+  it.each([
+    ["etiolated", "Aloe vera – rot", "Messung: Aloe vera – rot, vergeilt"],
+    ["healthy", null, "Messung: unbekannte Pflanze, gesund"],
+  ])(
+    "US-KI-14 issue 3233 a measurement draft also names the judged quality %s, which the keeper adopts with it",
+    async (quality, plantName, title) => {
+      const content = { specimenId: "s1", value: 12, quality };
+      fakeServer([row({ type: "record_measurement", plantName, content })]);
+      show();
+      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+    },
+  );
 
   it("US-KI-14 issue 3233 P-04 P-08 a plant that is not in the account is said to be unknown", async () => {
     fakeServer([
@@ -188,12 +195,17 @@ describe("US-KI-09 inbox of AI drafts", () => {
   it.each([
     ["its species", { speciesName: "Bogenhanf" }, {}, "Neue Pflanze: Bogenhanf"],
     [
-      "the name in its content",
+      "its species, not by text in its content",
       { speciesName: "Bogenhanf" },
       { name: "Bert" },
-      "Neue Pflanze: Bert",
+      "Neue Pflanze: Bogenhanf",
     ],
-    ["an unknown species", { speciesName: null }, {}, "Neue Pflanze: unbekannte Art"],
+    [
+      "an unknown species, not by text in its content",
+      { speciesName: null },
+      { name: "Bert" },
+      "Neue Pflanze: unbekannte Art",
+    ],
   ])(
     "US-KI-14 issue 3233 a drafted new plant is titled by %s",
     async (_what, named, own, title) => {

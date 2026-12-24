@@ -1,9 +1,10 @@
 // The names the inbox shows for a drafted write of the collection (US-KI-09, US-KI-14): a draft holds ids, not names.
+import { isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
 import { CREATE_WRITE, SPECIMEN_WRITES, WATERING_WRITE } from "./specimen-write-specs";
 
-export type DraftNameSource = Pick<CollectionReadSource, "specimens" | "speciesName">;
+export type DraftNameSource = Pick<CollectionReadSource, "specimens" | "speciesNames">;
 type Drafts = readonly AiDraft[];
 
 /** The writes that change a plant the account has already; a new plant (`create_specimen`) has none yet. */
@@ -35,14 +36,13 @@ async function withPlantNames(source: DraftNameSource, userId: string, drafts: D
 const speciesIdOf = (draft: AiDraft) =>
   (draft.content as { speciesId?: unknown } | null)?.speciesId;
 
-/** The drafted new plants with the name of their species, each species read once. */
+/** The drafted new plants with the name of their species: all species in one read, each id once (NFR-12). */
 async function withSpeciesNames(source: DraftNameSource, userId: string, drafts: Drafts) {
-  const ids = new Set(drafts.filter((d) => d.type === CREATE_WRITE).map(speciesIdOf));
-  const read = [...ids].map(async (id) => {
-    const name = typeof id === "string" ? await source.speciesName(userId, id) : null;
-    return [id, name] as const;
-  });
-  const names = new Map(await Promise.all(read));
+  const held = drafts.filter((d) => d.type === CREATE_WRITE).map(speciesIdOf);
+  // Stored content is not trusted: only ids reach the database.
+  const ids = [...new Set(held.filter(isId))];
+  const read = ids.length ? await source.speciesNames(userId, ids) : [];
+  const names = new Map<unknown, string | null>(ids.map((id, i) => [id, read[i] ?? null]));
   return drafts.map((d) =>
     d.type === CREATE_WRITE ? { ...d, speciesName: names.get(speciesIdOf(d)) ?? null } : d,
   );

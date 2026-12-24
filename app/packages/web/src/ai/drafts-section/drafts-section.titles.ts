@@ -64,11 +64,16 @@ const wateringTitle = (d: AiDraftRow) => {
   return typeof date === "string" && date ? `${what}, ${dateText(date)}` : what;
 };
 
-/** A drafted new plant names what its content names, else its species, or that the species is unknown (US-KI-14). */
-const newPlantTitle = (d: AiDraftRow) => {
-  const { name } = (d.content ?? {}) as { name?: unknown };
-  const own = typeof name === "string" && name ? name : undefined;
-  return `${TYPE_TEXT[d.type]}: ${own ?? d.speciesName ?? ui("drafts.species.unknown")}`;
+/** A drafted new plant has no name of its own: the title names its species, or that it is unknown (US-KI-14). */
+const newPlantTitle = (d: AiDraftRow) =>
+  `${TYPE_TEXT[d.type]}: ${d.speciesName ?? ui("drafts.species.unknown")}`;
+
+/** A change of one plant names the plant, and a measurement the judged quality that is adopted with it (US-KI-14). */
+const changeTitle = (d: AiDraftRow) => {
+  const { quality } = (d.content ?? {}) as { quality?: unknown };
+  const what = `${TYPE_TEXT[d.type] ?? d.type}: ${plantText(d)}`;
+  const judged = QUALITY_TEXT[String(quality)];
+  return judged ? `${what}, ${judged}` : what;
 };
 
 /** Any other draft names what its content names: the entry, the decided species or the judged quality. */
@@ -94,6 +99,6 @@ export const title = (d: AiDraftRow) => {
   if (d.type === WATERING_WRITE) return wateringTitle(d);
   // Core `aiDrafts` sets `speciesName` for a drafted new plant only, and `plantName` for a change of a plant only.
   if (d.speciesName !== undefined) return newPlantTitle(d);
-  if (d.plantName !== undefined) return `${TYPE_TEXT[d.type] ?? d.type}: ${plantText(d)}`;
+  if (d.plantName !== undefined) return changeTitle(d);
   return contentTitle(d);
 };
