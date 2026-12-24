@@ -1,7 +1,7 @@
 // The taxonomy tree as the progress reads it (US-POK-10, US-POK-11): one row per species of the tree with its family,
 // genus and order and the German name of the approved catalog. `GET /pokedex/tree` answers these rows; the rank totals
 // and the milestone groups are derived from them on demand, never stored (P-01). Unknown values stay `null` (P-08).
-import { shortGermanName, type SpeciesFacts, type TaxonCardRow } from "../cards";
+import { germanFamilies, shortGermanName, type SpeciesFacts, type TaxonCardRow } from "../cards";
 import type { MilestoneTree, TreeGroup, TreeSpecies } from "../milestones";
 import type { TreeTotals } from "./rank";
 
@@ -14,6 +14,8 @@ export interface TreeRow {
   readonly latin: string;
   readonly german: string | null;
   readonly family: string | null;
+  /** German name of `family` as the catalog states it (F-0222); absent or `null` = unknown (P-08). */
+  readonly familyGerman?: string | null;
   readonly genus: string;
   readonly order: string | null;
 }
@@ -39,6 +41,7 @@ export function pokedexTreeOf(
   for (const f of facts) {
     if (!known.has(f.latinName)) known.set(f.latinName, f);
   }
+  const families = germanFamilies(facts);
   return {
     species: species
       .map((t) => ({
@@ -46,6 +49,7 @@ export function pokedexTreeOf(
         latin: t.latinName,
         german: shortGermanName(known.get(t.latinName)?.germanName ?? null),
         family: t.family,
+        familyGerman: families.get(t.family ?? "") ?? null,
         genus: t.genus,
         order: t.order,
       }))
@@ -81,27 +85,42 @@ export function treeTotalsOf(rows: readonly TreeRow[], caught: ReadonlySet<strin
 
 /**
  * The groups the milestones count (US-POK-11): the families, genera and orders of the tree, each with its species. A
- * group has no German name of its own (the tree holds none), so its title is the Latin name. A species without family
- * or order is in no such group, so it has no milestone of that kind.
+ * family carries its German name where the catalog states one (F-0222); a genus or an order has none, so its title is
+ * the Latin name. A species without family or order is in no such group, so it has no milestone of that kind.
  */
 export function milestoneTreeOf(rows: readonly TreeRow[]): MilestoneTree {
   return {
-    families: groupsOf(rows, (r) => r.family),
+    families: groupsOf(
+      rows,
+      (r) => r.family,
+      (r) => r.familyGerman,
+    ),
     genera: groupsOf(rows, (r) => r.genus),
     orders: groupsOf(rows, (r) => r.order),
   };
 }
 
-function groupsOf(rows: readonly TreeRow[], key: (r: TreeRow) => string | null): TreeGroup[] {
+function groupsOf(
+  rows: readonly TreeRow[],
+  key: (r: TreeRow) => string | null,
+  germanOf: (r: TreeRow) => string | null | undefined = () => null,
+): TreeGroup[] {
   const groups = new Map<string, TreeSpecies[]>();
+  const german = new Map<string, string>();
   for (const r of rows) {
     const name = key(r);
     if (name === null) continue;
     const members = groups.get(name) ?? [];
     members.push({ latin: r.latin, german: r.german, speciesId: r.speciesId });
     groups.set(name, members);
+    const own = germanOf(r);
+    if (own) german.set(name, own);
   }
   return [...groups]
-    .map(([name, species]) => ({ name, german: null, species: species.toSorted(byLatin) }))
+    .map(([name, species]) => ({
+      name,
+      german: german.get(name) ?? null,
+      species: species.toSorted(byLatin),
+    }))
     .toSorted((a, b) => a.name.localeCompare(b.name, "de"));
 }

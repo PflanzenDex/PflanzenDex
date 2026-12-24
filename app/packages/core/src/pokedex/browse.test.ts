@@ -128,6 +128,27 @@ describe("US-QS-32 the sort follows the name shown (F-0119)", () => {
     ).toEqual(["Bellis perennis", "Carex brizoides", "Ficus carica", "Citrus limon"]);
   });
 
+  it("US-QS-32 issue 1985 the families stand in the order of the name shown, German where known", () => {
+    const cactus = card("Opuntia microdasys", {
+      familyLatin: "Cactaceae",
+      familyGerman: "Kakteengew\u00e4chse",
+    });
+    const grass = card("Zea mays", { familyLatin: "Poaceae" });
+    const groups = browsePokedex([grass, ficus, cactus], {
+      query: "",
+      filter: "all",
+      sort: "family",
+    }).groups;
+    // Shown: Kakteengew\u00e4chse, Maulbeergew\u00e4chse, Poaceae.
+    expect(groups.map((g) => g.family)).toEqual(["Cactaceae", "Moraceae", "Poaceae"]);
+    const german = card("Aloe vera", { familyLatin: "Asphodelaceae", familyGerman: "Zz" });
+    expect(
+      browsePokedex([german, grass], { query: "", filter: "all", sort: "family" }).groups.map(
+        (g) => g.family,
+      ),
+    ).toEqual(["Poaceae", "Asphodelaceae"]);
+  });
+
   it("US-QS-32 the species of a family are listed in the order of the name shown", () => {
     const moraceae = browsePokedex(all, { query: "", filter: "all", sort: "family" }).groups.find(
       (g) => g.family === "Moraceae",

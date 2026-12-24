@@ -1,6 +1,11 @@
 // Suggestions (US-ENT-01): the catalog species the keeper neither owns nor wishes, ordered by their shares (US-ENT-03,
 // FR-ENT-02), then the tree order (FR-ENT-05). Reasons name own data only, no percentage (FR-ENT-06, P-08).
-import { pokedexOwnership, readCollectorCards, type CollectorCard } from "../../pokedex";
+import {
+  familyName,
+  pokedexOwnership,
+  readCollectorCards,
+  type CollectorCard,
+} from "../../pokedex";
 import { REPLENISH_BUFFER, wishNameKey, type ZoneStock } from "../../wishlist";
 import {
   preferenceFactor,
@@ -57,7 +62,9 @@ export function sharesOf(
   const space = spaceReason(card.lightZone, stock);
   if (space) reasons.push(space);
   if (newFamily && card.family !== null)
-    reasons.push(`Neue Familie: ${card.family} fehlt dir noch im Pokédex.`);
+    reasons.push(
+      `Neue Familie: ${familyName(card.familyGerman, card.family)} fehlt dir noch im Pokédex.`,
+    );
   const score = reasons.length;
   // The preference is a factor, not a share (FR-ENT-02): it names the own wishes it comes from (US-ENT-05).
   const preferred = preferenceReason(tally, card);

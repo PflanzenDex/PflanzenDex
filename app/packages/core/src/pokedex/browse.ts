@@ -2,6 +2,7 @@
 // nothing is stored (P-01). Species count and family total come from the taxonomy build (US-POK-03): where it is
 // unknown it stays `null` and sorts last, no number is guessed (P-08).
 import { shownSpeciesName } from "../collection";
+import { familyName } from "./cards/family-name";
 import type { CaughtSpecies } from "./types";
 
 export type PokedexFilter = "all" | "caught" | "species_poor";
@@ -83,6 +84,8 @@ const bySpeciesCount = (a: CaughtSpecies, b: CaughtSpecies) => {
   return x - y || byName(a, b);
 };
 
+const shownFamily = (g: FamilyGroup) => familyName(g.familyGerman, g.family) ?? "";
+
 function group(list: readonly CaughtSpecies[]): FamilyGroup[] {
   const per = new Map<string | null, CaughtSpecies[]>();
   for (const c of list) per.set(c.familyLatin, [...(per.get(c.familyLatin) ?? []), c]);
@@ -96,7 +99,8 @@ function group(list: readonly CaughtSpecies[]): FamilyGroup[] {
   const known = groups.filter((g) => g.family !== null);
   const unknown = groups.filter((g) => g.family === null);
   return [
-    ...known.sort((a, b) => (a.family ?? "").localeCompare(b.family ?? "", "de")),
+    // By the name the heading shows, German where known (US-QS-32, F-0222).
+    ...known.sort((a, b) => shownFamily(a).localeCompare(shownFamily(b), "de")),
     ...unknown,
   ];
 }

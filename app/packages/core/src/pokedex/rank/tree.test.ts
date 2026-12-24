@@ -65,6 +65,7 @@ describe("US-POK-11 the tree rows of the progress", () => {
           latin: "Citrus limon",
           german: "Zitrone",
           family: null,
+          familyGerman: null,
           genus: "Citrus",
           order: null,
         },
@@ -73,6 +74,7 @@ describe("US-POK-11 the tree rows of the progress", () => {
           latin: "Opuntia microdasys",
           german: null,
           family: "Cactaceae",
+          familyGerman: null,
           genus: "Opuntia",
           order: "Caryophyllales",
         },
@@ -213,9 +215,20 @@ describe("US-POK-11 the groups of the milestones come from the tree", () => {
     expect(tree.families.flatMap((g) => g.species.map((s) => s.latin))).not.toContain("Aloe vera");
   });
 
-  it("US-POK-11 a group has no German name of its own, so its title is the Latin name", () => {
+  it("US-POK-11 a genus or order has no German name of its own, so its title is the Latin name", () => {
     const tree = milestoneTreeOf(rows);
-    expect(tree.families.every((g) => g.german === null)).toBe(true);
+    expect([...tree.genera, ...tree.orders].every((g) => g.german === null)).toBe(true);
+  });
+
+  it("US-POK-11 issue 1985 a family with a known German name is titled by it, else by the Latin one", () => {
+    const named = rows.map((r) =>
+      r.family === "Rutaceae" ? { ...r, familyGerman: "Rautengew\u00e4chse" } : r,
+    );
+    const titles = milestones(milestoneTreeOf(named), new Map()).filter((m) => m.kind === "family");
+    expect([...new Set(titles.map((m) => m.title))].sort()).toEqual([
+      "Cactaceae",
+      "Rautengew\u00e4chse",
+    ]);
   });
 
   it("US-POK-11 the groups do not depend on the order of the rows (the same milestones on every read)", () => {

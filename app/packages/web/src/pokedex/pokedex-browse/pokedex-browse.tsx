@@ -5,6 +5,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { familyLines } from "@/shared/species-name/species-name.lines";
 import { SpeciesRow } from "../pokedex-cards/pokedex-cards";
 import { Controls } from "../pokedex-controls/pokedex-controls";
 import { familyCaption } from "./family-caption";
@@ -106,13 +107,14 @@ function NoHit(props: { onReset: () => void }) {
 
 /**
  * The species by family (SG-LIST-06): every family is a section of one scrolling list, in the order of the sort, the species
- * without a known family last ("Familie unbekannt"). The heading names the family and the species caught of it, "Moraceae · 2
- * Arten"; it compares with the species count of the family only where the catalog tree knows it (US-POK-03, P-08, F-0142).
+ * without a known family last ("Familie unbekannt"). The heading names the family and the species caught of it,
+ * "Maulbeergewächse · 2 Arten", with the scientific name in italics on the line under it (issue 1985); it compares with the
+ * species count of the family only where the catalog tree knows it (US-POK-03, P-08, F-0142).
  */
 function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 3 }) {
   const groups: SectionGroup<CaughtSpecies>[] = props.result.groups.map((g) => {
-    const name = g.family === null ? ui("browse.noFamily") : g.family;
-    const german = g.familyGerman === null ? "" : ` (${g.familyGerman})`;
+    const family = familyLines(g.familyGerman, g.family);
+    const name = family.name ?? ui("browse.noFamily");
     // Without a family there is no family total to compare with: "1 Art" (P-08). The heading names the count with its noun (F-0142).
     const caption = g.family === null ? plural(g.caught) : familyCaption(g.caught, g.total);
     return {
@@ -120,7 +122,8 @@ function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 
       label: name,
       count: g.caught,
       countText: plural(g.caught),
-      heading: `${name}${german} · ${caption}`,
+      heading: `${name} · ${caption}`,
+      secondary: family.scientific,
       items: g.species,
     };
   });

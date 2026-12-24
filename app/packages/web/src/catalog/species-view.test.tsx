@@ -66,7 +66,7 @@ describe("US-BES-01 profile of a species (fields from DM-BES-01)", () => {
     expect(difficultyText(null)).toBe("unbekannt");
   });
 
-  it("US-QS-32 the family reads the German name first with the scientific name in brackets", async () => {
+  it("US-QS-32 issue 1985 the family reads the German name, the scientific one in italics on the line below", async () => {
     mount(
       <SpeciesProfile
         species={{ ...species, familyGerman: "Spargelgewächse" }}
@@ -74,7 +74,8 @@ describe("US-BES-01 profile of a species (fields from DM-BES-01)", () => {
       />,
     );
     await userEvent.click(screen.getByRole("tab", { name: "Herkunft" }));
-    expect(screen.getByText("Spargelgewächse (Asparagaceae)")).toBeTruthy();
+    expect(screen.getByText("Spargelgewächse").closest("i")).toBeNull();
+    expect(screen.getByText("Asparagaceae").tagName).toBe("I");
   });
 
   it("US-QS-21 · US-QS-32 the profile has a header with the primary action first and three tabs; known facts are a grid, an unknown one is a row with 'unbekannt' (P-08, P-10)", () => {

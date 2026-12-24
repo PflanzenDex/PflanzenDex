@@ -358,7 +358,13 @@ describe("species catalog and review status (TE-08)", () => {
   it("US-POK-01 gives the Pokédex cards facts of approved species only, no proposals and no cultivars", async () => {
     const approved = await create(
       anna,
-      values(name("Aloe karte "), { germanName: "Kartenaloe", difficulty: 3, standardLevel: 4 }),
+      values(name("Aloe karte "), {
+        germanName: "Kartenaloe",
+        difficulty: 3,
+        standardLevel: 4,
+        familyLatin: "Asphodelaceae",
+        familyGerman: "Affodillgew\u00e4chse",
+      }),
     );
     await approve(approved.id);
     const proposal = await create(anna, values(name("Aloe karte-vorschlag ")));
@@ -371,6 +377,8 @@ describe("species catalog and review status (TE-08)", () => {
       germanName: "Kartenaloe",
       difficulty: 3,
       lightZone: 4,
+      familyLatin: "Asphodelaceae",
+      familyGerman: "Affodillgew\u00e4chse",
     });
     const names = facts.map((f) => f.latinName);
     expect(names).not.toContain(proposal.latinName);
@@ -400,6 +408,8 @@ describe("species catalog and review status (TE-08)", () => {
       germanName: s.germanName,
       difficulty: s.difficulty,
       lightZone: s.standardLevel,
+      familyLatin: null,
+      familyGerman: null,
     }));
     const read = async () =>
       (await species.approvedFacts(ben)).filter((f) => f.latinName === latin);

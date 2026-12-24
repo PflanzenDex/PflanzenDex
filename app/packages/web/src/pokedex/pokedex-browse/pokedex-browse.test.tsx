@@ -237,10 +237,15 @@ describe("US-POK-08 sort", () => {
     // The caption names the species of the family with their noun, "<Familie> · 2 Arten", and carries no hint about a total it
     // does not know (SG-FMT-03, P-08, owner decision 2026-12-15/17, F-0142).
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(
-      expect.arrayContaining(["Asphodelaceae · 1 Art", "Moraceae (Maulbeergewächse) · 2 Arten"]),
+      expect.arrayContaining(["Asphodelaceae · 1 Art", "Maulbeergewächse · 2 Arten"]),
     );
     expect(document.body.textContent).not.toContain("Artenzahl unbekannt");
-    const moraceae = screen.getByRole("region", { name: /^Moraceae/ });
+    const moraceae = screen.getByRole("region", { name: /^Maulbeergewächse/ });
+    // US-POK-09 issue 1985: the scientific name stands in italics on the line under the heading, never in brackets.
+    const latin = within(moraceae).getByText("Moraceae");
+    expect(latin.tagName).toBe("I");
+    expect(latin.closest("h2")).toBeNull();
+    expect(screen.getAllByText("Asphodelaceae", { exact: false })).toHaveLength(1);
     expect(
       [...moraceae.querySelectorAll("[data-species]")].map((el) => el.getAttribute("data-species")),
     ).toEqual(["Ficus lyrata", "Ficus elastica"]);

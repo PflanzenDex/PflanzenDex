@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
-import { familyOf, speciesLines } from "./species-name.lines";
+import { familyLines, familyOf, speciesLines } from "./species-name.lines";
 
 afterEach(cleanup);
 
@@ -91,5 +91,27 @@ describe("US-QS-32 familyOf: the family as the keeper reads it, German first, ne
     expect(familyOf(null, null)).toBeNull();
     expect(familyOf("", "")).toBeNull();
     expect(familyOf(undefined, undefined)).toBeNull();
+  });
+});
+
+describe("US-POK-09 issue 1985 familyLines: the family where both of its names are shown", () => {
+  it("US-POK-09 issue 1985 gives the German name and the scientific one in italics for the line below", () => {
+    const { name, scientific } = familyLines("Maulbeergew\u00e4chse", "Moraceae");
+    expect(name).toBe("Maulbeergew\u00e4chse");
+    render(<p>{scientific}</p>);
+    expect(screen.getByText("Moraceae").tagName).toBe("I");
+  });
+
+  it("US-POK-09 issue 1985 P-08 has no second line without two different names", () => {
+    expect(familyLines(null, "Moraceae")).toEqual({ name: "Moraceae", scientific: undefined });
+    expect(familyLines("Maulbeergew\u00e4chse", null)).toEqual({
+      name: "Maulbeergew\u00e4chse",
+      scientific: undefined,
+    });
+    expect(familyLines("Moraceae", "Moraceae")).toEqual({
+      name: "Moraceae",
+      scientific: undefined,
+    });
+    expect(familyLines(null, null)).toEqual({ name: null, scientific: undefined });
   });
 });
