@@ -12,6 +12,7 @@ import {
   uniqueLatin,
 } from "../support/fixtures";
 import { createPlant } from "../support/new-plant";
+import { openTabStart } from "../support/tabs";
 import type { Page, TestInfo } from "@playwright/test";
 
 // Care phases (US-PHA-01), signed in, against the real API and database. The browser flow creates the locations, the
@@ -85,7 +86,7 @@ async function archivePlant(page: Page, plant: string): Promise<void> {
 
 /** The grouping "Nach Pflegephase" of the Sammlung: the plants with a phase, by phase (US-QS-14, US-QS-19). */
 async function openPhaseGrouping(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
+  await openTabStart(page, "Sammlung");
   await page.getByRole("button", { name: "Ansicht" }).click();
   await page.getByRole("menuitemradio", { name: "Nach Pflegephase" }).click();
 }

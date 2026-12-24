@@ -66,6 +66,16 @@ describe("US-QS-14 · route transition (progressive enhancement, ADR 0011 decisi
     expect(started).not.toHaveBeenCalled();
   });
 
+  it("US-QS-32 · SG-NAV-02 the page a tab brings back comes without a transition, Back out of it has one", () => {
+    const started = setup({ supported: true, reduced: false });
+    const page = { pathname: "/b", state: { resumePlace: true } };
+    const t = createTransitions();
+    expect(t.run(a, page, vi.fn(), { action: "PUSH", delta: 1 })).toBe(false);
+    expect(started).not.toHaveBeenCalled();
+    expect(t.run(page, a, vi.fn(), { action: "POP", delta: -1 })).toBe(true);
+    expect(started).toHaveBeenCalledOnce();
+  });
+
   it("US-QS-14 the marker goes when the transition has finished", async () => {
     setup({ supported: true, reduced: false });
     createTransitions().run(a, b, vi.fn());

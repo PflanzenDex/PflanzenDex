@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { openTabStart } from "./tabs";
 
 // Helpers of the specs of the species page (US-QS-32, SG-NAV-04, SG-NAV-05, SG-NAV-08, DS-59): the address, the page and its way
 // back as the keeper sees them, from 1024 px (the project "desktop") beside its list and below it as a page of its own.
@@ -17,7 +18,7 @@ export async function expectAddress(page: Page, address: string): Promise<void> 
 
 /** The search of the catalog finds the species by its Latin name; the hit opens its page (the catalog address stays below it). */
 export async function openFromEntdecken(page: Page, latin: string): Promise<void> {
-  await page.getByRole("link", { name: "Entdecken", exact: true }).click();
+  await openTabStart(page, "Entdecken");
   await page.getByRole("button", { name: "Katalog" }).click();
   await page.getByLabel("Lateinischer oder deutscher Name").fill(latin);
   // The search text reaches the address after its pause (replace); the page is pushed above that entry.

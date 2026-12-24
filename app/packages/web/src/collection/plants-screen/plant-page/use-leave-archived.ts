@@ -19,7 +19,7 @@ export function useLeaveArchived(): () => void {
   const { state } = useLocation();
   return () => {
     const fromList = (state as Record<string, unknown> | null)?.[OPENED_FROM_LIST] === true;
-    if (fromList && inAppBelow(state)) void navigate(-1);
+    if (fromList && inAppBelow(state, PLANTS_MODE_ADDRESS)) void navigate(-1);
     else void navigate(PLANTS_MODE_ADDRESS, { replace: true });
   };
 }

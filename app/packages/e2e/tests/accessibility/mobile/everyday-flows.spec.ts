@@ -9,6 +9,7 @@ import {
   uniqueLatin,
 } from "../../../support/fixtures";
 import { saveNewPlant } from "../../../support/new-plant";
+import { openTabStart } from "../../../support/tabs";
 import { expectQuickActionsAtTop, placesOf, settledPlaces } from "./quick-action-places";
 
 // US-QS-07 (issue 144): the four everyday flows on a phone of 360 x 640 px (starting value, assumption): measure with a photo,
@@ -166,7 +167,7 @@ async function tickOffTreatment(page: Page): Promise<void> {
 
 /** 4. Open Heute from another view: its entry in the bottom bar is the action that opens the list. */
 async function openHeute(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
+  await openTabStart(page, "Sammlung");
   await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
   const today = bottomBar(page).getByRole("link", { name: /^Heute/ });
   await expectLowerHalf(page, today, "open Heute: bottom bar entry");
