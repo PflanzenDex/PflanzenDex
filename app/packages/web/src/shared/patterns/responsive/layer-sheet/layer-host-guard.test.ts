@@ -22,7 +22,7 @@ const ACCOUNT = `${AREA}/account-area/account-area.tsx`;
  */
 const PANE_FRAMES: Record<string, readonly string[]> = {
   "account/operator/operator-numbers/operator-numbers.tsx": [
-    "account/operator/operator-numbers/operator-numbers.tsx",
+    "account/operator/operator-section/operator-section.tsx",
   ],
   "account/operator/operator-page/operator-page.tsx": [
     "account/operator/operator-page/operator-page.tsx",

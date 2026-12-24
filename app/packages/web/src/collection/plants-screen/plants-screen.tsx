@@ -161,6 +161,7 @@ export function PlantsScreen(props: Props) {
       onArchive={props.onArchive}
       onRepot={props.onRepot}
       onMark={props.onMark}
+      markUndo={props.markUndo}
       onCatchDate={props.onCatchDate}
       onLightZone={props.onLightZone}
       archived={props.archived}

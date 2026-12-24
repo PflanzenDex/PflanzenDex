@@ -10,6 +10,7 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import type { ApiError } from "@/shared/data";
 import type { Held } from "@/shared/feedback/undo-row/use-undo";
 import type { ArchiveResult, Refusals } from "../../specimens/hooks/use-archive";
+import type { MarkUndo } from "../../markers/marker/use-mark-undo";
 
 /** The calm hints of one plant (US-ONB-07): the only active plant, and a plant none is measured yet. */
 export type PlantHintOccasion = "first_plant_saved" | "first_measurement";
@@ -57,6 +58,8 @@ export type Handlers = {
   onMark?: ((e: SpecimenCard) => void) | undefined;
   onCatchDate?: ((e: SpecimenCard) => void) | undefined;
   onLightZone?: ((e: SpecimenCard) => void) | undefined;
+  /** "Rückgängig" in the title row of the page after a marker save (US-BES-03). */
+  markUndo?: MarkUndo | undefined;
 };
 
 /**

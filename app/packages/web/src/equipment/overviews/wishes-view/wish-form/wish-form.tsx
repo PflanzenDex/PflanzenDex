@@ -87,7 +87,7 @@ export function WishForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot onSubmit={submit} className="max-w-xl" aria-label={ui("wishes.create")}>
+      <FormRoot onSubmit={submit} aria-label={ui("wishes.create")}>
         <Stack>
           <TypeField control={form.control} />
           {TEXTS.map((t) => (

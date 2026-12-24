@@ -129,7 +129,6 @@ function RepotFormBody(props: FormState & { plan: RepotPlanView | null; reload: 
           id={FORM_ID}
           onSubmit={submit}
           aria-label={planted ? t("form.ariaPlant") : t("form.ariaCutting")}
-          className="max-w-xl"
         >
           <Stack>
             <RepotDateField

@@ -3,7 +3,7 @@ import { useCallback, useRef } from "react";
 import { keepTogether } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
-import { LayerHost, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { Button } from "@/shared/ui/button";
@@ -157,13 +157,13 @@ export function OperatorNumbers(props: {
       loadingFallback={<NumbersSkeleton />}
     >
       {(overview: OperatorOverview) => (
-        <LayerHost>
+        <>
           <PageSections fill>
             <Figures overview={overview} />
             <CostButton entered={overview.cost !== null} />
           </PageSections>
           <CostSheet overview={overview} actions={actions} undo={undo} />
-        </LayerHost>
+        </>
       )}
     </LoadFrame>
   );

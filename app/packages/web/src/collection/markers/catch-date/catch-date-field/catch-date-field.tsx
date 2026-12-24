@@ -154,7 +154,7 @@ export function CatchDateForm(props: {
       editsStored
     >
       <Form {...form}>
-        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")} className="max-w-xl">
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")}>
           <Stack>
             <CorrectedDateField control={form.control} today={today} />
             {alertText !== null && (

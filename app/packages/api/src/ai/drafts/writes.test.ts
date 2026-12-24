@@ -613,3 +613,33 @@ describe("FR-KI-23 ids the tools pass on unresolved stay within the account", ()
     expect(await specimen(subB, B.blue["id"])).toEqual(before);
   });
 });
+
+describe("US-BES-03 removing a marker through the AI client (issue 2844)", () => {
+  it("US-BES-03 with 'write' marker null renames to the species name, shown before and after", async () => {
+    const e = await collection(subB, "emil");
+    const removed = await tool(subB, "set_specimen_marker", {
+      specimen: e.blue["id"],
+      marker: null,
+    });
+    expect(removed.error).toBe(false);
+    expect(removed.body).toMatchObject({
+      before: { marker: "blau" },
+      after: { marker: null, name: `Schreibprobe ${tag} emil` },
+    });
+  });
+
+  it("US-BES-03 with 'create drafts' an empty marker stays a draft, adopting it removes the marker", async () => {
+    const f = await collection(subD, "fritz");
+    const draft = await tool(
+      subD,
+      "set_specimen_marker",
+      { specimen: f.blue["id"], marker: "" },
+      DRAFT,
+    );
+    expect(draft.body["mode"]).toBe("draft");
+    expect((await specimen(subD, f.blue["id"]))["marker"]).toBe("blau");
+    const path = `/ai/drafts/${draft.body["draft"]["id"]}/adopt`;
+    expect((await call(web(subD), "POST", path, {})).status).toBe(200);
+    expect((await specimen(subD, f.blue["id"]))["marker"]).toBeNull();
+  });
+});

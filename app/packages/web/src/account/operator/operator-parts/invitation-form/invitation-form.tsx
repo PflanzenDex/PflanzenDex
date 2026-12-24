@@ -33,7 +33,7 @@ export function InvitationForm(props: {
   });
   return (
     <Form {...form}>
-      <FormRoot onSubmit={submit} className="max-w-xl">
+      <FormRoot onSubmit={submit}>
         <Stack>
           <TextField
             control={form.control}

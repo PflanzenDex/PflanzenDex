@@ -71,7 +71,7 @@ export function KeeperStyleSection(props: { api: string; token: Token }) {
       load={load}
       loadingText={loading}
       loadingFallback={
-        <SkeletonGroup label={loading} className="min-w-0 max-w-xl">
+        <SkeletonGroup label={loading} className="min-w-0">
           <Skeleton className="h-24 w-full" />
         </SkeletonGroup>
       }

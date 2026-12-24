@@ -478,14 +478,16 @@ describe("US-QS-15 · US-QS-17 Konto opens Einstellungen in the pane on a wide s
     expect(screen.queryByRole("heading", { level: 1, name: "Einstellungen" })).toBeNull();
   });
 
-  it("US-QS-15 · US-QS-17 a section beside the index keeps its layer frame free to widen from 1024 px (nested frame, #1027)", async () => {
+  it("US-QS-15 a section's title and content stand in one column of at most 720 px (issue 3171)", async () => {
     setViewportWidth(1440);
     fakeServer();
-    show("/account/reminders");
-    const heading = await screen.findByRole("heading", { level: 1, name: "Erinnerungen" });
-    const frame = heading.closest("[data-layer-host]") as HTMLElement;
-    const content = frame.firstElementChild as HTMLElement;
-    expect(content.className).toContain("lg:max-w-none");
+    show("/account/settings");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Einstellungen" });
+    const column = heading.closest("[data-layer-host]")?.firstElementChild as HTMLElement;
+    expect(column.className.split(" ")).toContain("max-w-180");
+    expect(column.className).not.toContain("max-w-none");
+    // The content with its own frame (the settings) stands in the same column as the title above it.
+    await waitFor(() => expect(column.querySelector("[data-layer-host]")).not.toBeNull());
   });
 });
 

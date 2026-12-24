@@ -24,7 +24,7 @@ function List(props: { api: string; token: Token; rows: readonly AiConnection[] 
   const again = useInvalidate(KEY);
   const write = useWriteAction(props.token, again);
   return (
-    <div className="min-w-0 max-w-xl">
+    <div className="min-w-0">
       <Stack>
         <MoreHelp more={ui("clients.more")}>{ui("clients.intro")}</MoreHelp>
         {props.rows.length === 0 ? (

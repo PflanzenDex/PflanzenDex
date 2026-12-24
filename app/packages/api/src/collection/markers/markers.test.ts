@@ -147,12 +147,12 @@ describe("US-BES-03 rename via the API", () => {
     });
   });
 
-  it("empty or duplicate marker: error, nothing changed", async () => {
+  it("a missing or duplicate marker: error, nothing changed", async () => {
     const speciesId = await newSpecies(subA, `Yucca${run} delta`, `Yucca ${run}`);
     const z = await create(subA, { speciesId });
     await create(subA, { speciesId, marker: "rot" });
     const id = z.body["id"] as string;
-    expect(await mark(subA, id, "  ")).toMatchObject({
+    expect(await call(subA, "POST", `/specimens/${id}/marker`, {})).toMatchObject({
       status: 400,
       body: { error: { code: "input.invalid" } },
     });
@@ -164,6 +164,28 @@ describe("US-BES-03 rename via the API", () => {
       name: `Yucca ${run}`,
       marker: null,
     });
+  });
+
+  it("an emptied marker (null or blank) renames to the species name, the id stays (issue 2844)", async () => {
+    const speciesId = await newSpecies(subA, `Yucca${run} leer`, `Leer ${run}`);
+    const id = (await create(subA, { speciesId, marker: "rot" })).body["id"] as string;
+    expect(await mark(subA, id, null)).toMatchObject({
+      status: 200,
+      body: { id, name: `Leer ${run}`, marker: null },
+    });
+    expect(await mark(subA, id, "blau")).toMatchObject({ status: 200 });
+    expect(await mark(subA, id, "  ")).toMatchObject({ status: 200, body: { marker: null } });
+  });
+
+  it("emptying is 409 name_taken while another specimen has the species name, nothing changes", async () => {
+    const speciesId = await newSpecies(subA, `Yucca${run} belegt`, `Belegt ${run}`);
+    await create(subA, { speciesId });
+    const id = (await create(subA, { speciesId, marker: "rot" })).body["id"] as string;
+    expect(await mark(subA, id, null)).toMatchObject({
+      status: 409,
+      body: { error: { code: "specimen.name_taken" } },
+    });
+    expect((await call(subA, "GET", `/specimens/${id}`)).body).toMatchObject({ marker: "rot" });
   });
 
   it("an archived specimen is not renamed (409 specimen.archived)", async () => {
@@ -186,6 +208,7 @@ describe("US-BES-03 rename via the API", () => {
       status: 404,
       body: { error: { code: "specimen.not_found" } },
     });
+    expect(await mark(subA, id, null)).toMatchObject({ status: 404 });
     expect((await call(subB, "GET", `/specimens/${id}`)).body).toMatchObject({
       name: `Hoya ${run}`,
       marker: null,

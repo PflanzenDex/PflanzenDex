@@ -95,10 +95,16 @@ export const SPECIMEN_WRITE_TOOLS: readonly McpTool[] = [
     },
   }),
   writeTool("set_specimen_marker", {
-    title: "Give a marker",
-    description: "Gives a specimen a marker or changes it; unique per species.",
+    title: "Give or remove a marker",
+    description:
+      "Gives a specimen a marker, changes it or removes it (marker null or empty); unique per species. Without a " +
+      "marker the name is the species name, so removing is refused with specimen.name_taken while another specimen " +
+      "has that name.",
     check: specimenMarkSchema,
-    fields: { specimen: SPECIMEN, marker: "The new marker, e.g. 'blau'." },
+    fields: {
+      specimen: SPECIMEN,
+      marker: "The new marker, e.g. 'blau'; null or an empty text removes it.",
+    },
   }),
   writeTool("correct_catch_date", {
     title: "Correct the catch date",

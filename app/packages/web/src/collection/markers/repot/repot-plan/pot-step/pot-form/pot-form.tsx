@@ -85,7 +85,6 @@ export function PotForm(props: {
         id={POT_FORM}
         onSubmit={form.handleSubmit(write)}
         aria-label={t("potStep.formLabel")}
-        className="max-w-xl"
       >
         <Stack>
           <Field control={form.control} name="name" label={t("potStep.name")}>
