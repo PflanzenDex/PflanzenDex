@@ -4,9 +4,20 @@ import { useAnnounce } from "@/shared/platform/announcer/context";
 import { OLD_PARTS, LIST_PARTS } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { saidAlready, takeQuiet } from "./quiet-steps";
-import { claimedTitle } from "./view-start";
+import { claimedTitle, focusIt, mainHeading, mainRegion } from "./view-start";
+import type { createFocusMover } from "./focus-moves";
 
-const load = () => import("./focus-moves").then((m) => m.createFocusMover());
+type Mover = ReturnType<typeof createFocusMover>;
+
+/**
+ * The mover in `held`, loaded when there is none. A chunk that does not load (offline, or a new release has taken the
+ * file away) gives `null` and empties `held`, so the next view change asks again (issue 2352). No text says so: the view
+ * is there, and `moveWhenLoaded` still orients the keeper.
+ */
+const loadMover = (held: { current: Promise<Mover | null> | null }) =>
+  (held.current ??= import("./focus-moves")
+    .then((m) => m.createFocusMover())
+    .catch(() => (held.current = null)));
 
 /**
  * The address without the parts that are no view: a layer (`?sheet=`), the first entry of a list (every part of
@@ -65,10 +76,11 @@ function staysPut(nav: {
 
 /**
  * Moves the focus once the mover has loaded (a chunk of its own, DS-08). A key or tap before that is the person taking
- * over, too (issue 1362). Returns the cleanup of the effect.
+ * over, too (issue 1362). Without the mover the focus still goes to the start of the new view and the title is said
+ * (issue 2352). Returns the cleanup of the effect.
  */
 function moveWhenLoaded(move: {
-  mover: Promise<Awaited<ReturnType<typeof load>>> | null;
+  mover: Promise<Mover | null>;
   left: string;
   key: string;
   type: string;
@@ -82,9 +94,13 @@ function moveWhenLoaded(move: {
     for (const input of ["keydown", "pointerdown"]) document[change](input, takeOver, true);
   };
   watch("addEventListener");
-  void mover?.then((m) => {
+  void mover.then((m) => {
     watch("removeEventListener");
-    if (!cancelled) stop = m.move(left, key, type, announce);
+    if (cancelled) return;
+    if (m) return void (stop = m.move(left, key, type, announce));
+    const target = mainHeading() ?? mainRegion();
+    if (target) focusIt(target);
+    announce();
   });
   return () => {
     cancelled = true;
@@ -110,15 +126,17 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
   const previous = useRef<string | null>(null);
   const view = useRef<string | null>(null);
   const here = pathname + viewSearch(search);
-  const mover = useRef<Promise<Awaited<ReturnType<typeof load>>> | null>(null);
+  const mover = useRef<Promise<Mover | null> | null>(null);
   // Whether the person has pushed or popped a view on this page yet, and the path of the last view (issue 1423).
   const navigated = useRef(false);
   const viewPath = useRef<string | null>(null);
 
   useEffect(() => {
-    const loaded = load();
-    mover.current = loaded;
-    return () => void loaded.then((m) => m.dispose());
+    void loadMover(mover);
+    return () => {
+      void mover.current?.then((m) => m?.dispose());
+      mover.current = null;
+    };
   }, []);
 
   // The kind of input used last, on the page root (US-QS-15): tokens.css draws no frame on a heading focused after a
@@ -150,11 +168,11 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
     view.current = here;
     viewPath.current = pathname;
     const opener = layerOpener({ left, key, type, keepFocus, sameView });
-    if (opener !== null) void mover.current?.then((m) => m.remember(opener));
+    if (opener !== null) void loadMover(mover).then((m) => m?.remember(opener));
     if (left === null || staysPut({ left, key, keepFocus, sameView })) return;
     if (arrival) return void announcer?.announce(shownTitle);
     return moveWhenLoaded({
-      mover: mover.current,
+      mover: loadMover(mover),
       left,
       key,
       type,
