@@ -1,5 +1,5 @@
 {
-  "maxEntries": 35,
+  "maxEntries": 31,
   "entries": [
     {
       "kind": "layer",
@@ -93,21 +93,9 @@
     },
     {
       "kind": "layer",
-      "id": "compare-*",
-      "file": "packages/web/src/collection/other-pages/difficulty-page/difficulty-page.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
       "id": "profil-*",
       "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
       "step": "plant page"
-    },
-    {
-      "kind": "layer",
-      "id": "archive",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "collection"
     },
     {
       "kind": "layer",
@@ -171,20 +159,8 @@
     },
     {
       "kind": "layer",
-      "id": "species-*",
-      "file": "packages/web/src/pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
       "id": "cards",
       "file": "packages/web/src/pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "milestones",
-      "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
       "step": "collection"
     },
     {

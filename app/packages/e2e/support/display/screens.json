@@ -230,14 +230,13 @@
     "title": "Fortschritt"
   },
   {
-    "id": "collection-view-species-sheet-milestones",
+    "id": "collection-milestones",
     "account": "test2",
-    "path": "/collection?view=species&sheet=milestones",
-    "kind": "sheet",
+    "path": "/collection/milestones",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=species",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
     "title": "Meilensteine"
   },
   {
@@ -250,17 +249,6 @@
     "parent": "/collection?view=species",
     "layerFile": "pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
     "title": "Filter"
-  },
-  {
-    "id": "collection-species-layer",
-    "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=species",
-    "layerFile": "pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
-    "title": "Frauenhaarfarn"
   },
   {
     "id": "discover",
@@ -642,28 +630,26 @@
     "title": "Pflanzen in einer Lichtzone"
   },
   {
-    "id": "collection-view-plants-sheet-archive",
+    "id": "collection-archive",
     "account": "test2",
-    "path": "/collection?view=plants&sheet=archive",
-    "kind": "sheet",
+    "path": "/collection/archive",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
-    "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
-    "title": "Archiv",
-    "unstable": "The empty-address finding of the archive sheet comes and goes between CI runs (PR #2793: run 47309610543 passed it, run 47317665520 found it); issue 2794 finds why."
+    "title": "Archiv"
   },
   {
     "id": "collection-plant-archived",
     "account": "test3",
-    "path": "/collection?view=plants&sheet=archive",
+    "path": "/collection/archive",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants&sheet=archive",
+    "parent": "/collection/archive",
     "steps": [
       {
-        "css": "[role=dialog] ul a",
+        "css": "main ul a",
         "nth": 0
       }
     ],
@@ -803,13 +789,13 @@
     "tab": "collection",
     "parent": "/collection?view=species",
     "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
+    "path": "/collection?view=species",
     "kind": "sheet",
     "state": "many",
     "steps": [
       {
         "role": "button",
-        "name": "Zum Artprofil"
+        "re": "Adiantum raddianum"
       }
     ],
     "route": "/collection/species/:id",
@@ -933,23 +919,6 @@
     "tab": "collection",
     "parent": null,
     "title": "Sammlung"
-  },
-  {
-    "id": "species-compare",
-    "account": "test2",
-    "path": "/collection?view=species&sort=difficulty",
-    "kind": "table",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=species&sort=difficulty",
-    "steps": [
-      {
-        "css": "button[aria-label^=\"Vergleichswerte\"]",
-        "nth": 0
-      }
-    ],
-    "layerFile": "collection/other-pages/difficulty-page/difficulty-page.tsx",
-    "title": "Frauenhaarfarn"
   },
   {
     "id": "collection-plant-overview",
@@ -1857,13 +1826,17 @@
     "tab": "collection",
     "parent": "/collection/species/*",
     "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
+    "path": "/collection?view=species",
     "kind": "sheet",
     "state": "many",
     "steps": [
       {
         "role": "button",
-        "name": "Zum Artprofil"
+        "re": "Adiantum raddianum"
+      },
+      {
+        "role": "tab",
+        "name": "Pflege"
       },
       {
         "role": "button",

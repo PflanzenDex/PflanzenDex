@@ -82,18 +82,19 @@ describe("US-QS-32 · SG-HEAD-05 the menu Ansicht of the plants", () => {
     ]);
   });
 
-  it("US-QS-32 the archive stays in the menu and opens its layer, with the grouping kept in the entry below", async () => {
+  it("US-BES-07 the archive stays in the menu and opens its page (issue 1855)", async () => {
     const { open } = setup("/collection?view=plants&group=location", "plants");
     const { user, menu } = await open();
     await user.click(within(menu).getByRole("menuitem", { name: "Archiv" }));
-    expect(seen.search).toBe("?view=plants&group=location&sheet=archive");
+    expect(seen.pathname).toBe("/collection/archive");
+    expect(seen.search).toBe("");
   });
 
-  it("US-QS-32 the archive of the care-phase grouping opens over the plants, which hold the layer", async () => {
+  it("US-BES-07 the care-phase grouping opens the same archive page", async () => {
     const { open } = setup("/collection?view=plants&group=phase", "plants");
     const { user, menu } = await open();
     await user.click(within(menu).getByRole("menuitem", { name: "Archiv" }));
-    expect(seen.search).toBe("?view=plants&sheet=archive");
+    expect(seen.pathname).toBe("/collection/archive");
   });
 
   it("US-QS-32 Standorte und Lichtzonen verwalten opens the management view", async () => {

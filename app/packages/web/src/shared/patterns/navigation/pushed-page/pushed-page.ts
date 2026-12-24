@@ -193,6 +193,7 @@ export function usePlaceBack(label: string, address: string) {
 }
 
 /** The chevrons to one fixed place: "Sammlung", "Standorte und Lichtzonen", "Heute", "Konto" (US-QS-32, US-QS-18, SG-HEAD-04). */
+export const useSpeciesModeBack = () => usePlaceBack(t("back.collection"), SPECIES_MODE_ADDRESS);
 export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
 export const useLightReferenceBack = () => usePlaceBack(t("back.locations"), MANAGE_ADDRESS);
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);

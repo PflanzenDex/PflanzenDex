@@ -1,5 +1,6 @@
 {
   "missing.one": "1\u00a0Angabe fehlt",
   "missing.other": "{count}\u00a0Angaben fehlen",
-  "names": " (Namen anzeigen)"
+  "names": " (Namen anzeigen)",
+  "unknown": "unbekannt"
 }

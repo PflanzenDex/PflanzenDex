@@ -10,8 +10,8 @@ import { FORM_KINDS, formOf } from "../plants-screen/plant-layers/plant-forms/ad
 import { archiveSpecimen, loadArchived, restoreSpecimen, setArchivedReason } from "./archived-api";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CollectionPage } from "../collection-page/collection-page";
-import { ARCHIVE_LAYER } from "../plants-screen/plant-layers/layer-ids";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { ARCHIVE_PATH, viewTitle } from "@/shared/patterns/navigation/navigation/navigation";
+import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -143,12 +143,12 @@ function fakeServer(
 }
 /**
  * The entry to the archive for a render of the page without the area: in the app the menu "Ansicht" of the bar opens the
- * layer (SG-HEAD-05, US-QS-32), and this button stands in for that menu entry (`openArchive` finds it by its name).
+ * page (SG-HEAD-05, US-BES-07), and this button stands in for that menu entry (`openArchive` finds it by its name).
  */
 function ArchiveBench() {
-  const { openLayer } = useLayer(ARCHIVE_LAYER);
+  const navigate = useNavigate();
   return (
-    <button type="button" onClick={(event) => openLayer(event.currentTarget)}>
+    <button type="button" onClick={() => void navigate(ARCHIVE_PATH, { state: pushedState() })}>
       Archiv
     </button>
   );
@@ -483,14 +483,14 @@ describe("US-BES-07 · US-QS-32 · P-10 · #1977 the undo of an archive is reach
   });
 });
 
-/** The row of an archived plant in the open archive, by the name of its plant: the row's link is named by its title and its meta line. */
+/** The row of an archived plant on the archive page, by the name of its plant: the row's link is named by its title and its meta line. */
 const archiveRow = async (name: string) => {
-  const layer = await screen.findByRole("dialog", { name: "Archiv" });
-  return within(layer).findByRole("link", {
+  const view = await screen.findByRole("region", { name: "Archiv" });
+  return within(view).findByRole("link", {
     name: (accessible) => accessible === name || accessible.startsWith(`${name} `),
   });
 };
-/** The page of an archived plant, opened from its row in the open archive (US-QS-32, F-0128, owner answer Q-85). */
+/** The page of an archived plant, opened from its row on the archive page (US-QS-32, F-0128, owner answer Q-85). */
 const openArchivedPage = async (name = "Alter Ficus"): Promise<HTMLElement> => {
   await openArchive();
   await userEvent.click(await archiveRow(name));
@@ -523,15 +523,16 @@ describe("US-BES-07 archive and restore", () => {
     expect(archived.textContent).toContain("Grund: eingegangen");
   });
 
-  it("US-QS-32 · SG-HEAD-05 · P-09 an empty archive still opens from its menu entry and says how a plant gets there", async () => {
+  it("US-BES-07 · P-09 · P-10 an empty archive says how a plant gets there and leads back to the Sammlung (issue 1855)", async () => {
     fakeServer();
     render(page());
     await screen.findByText("Bogenhanf – rot");
     await openArchive();
-    const layer = await screen.findByRole("dialog", { name: "Archiv" });
-    expect(within(layer).getByText("Das Archiv ist leer")).toBeTruthy();
-    expect(within(layer).getByText(/auf ihrer Seite unter „Mehr“/)).toBeTruthy();
-    expect(within(layer).queryByRole("region", { name: "Archiv" })).toBeNull();
+    const view = await screen.findByRole("region", { name: "Archiv" });
+    expect(within(view).getByText("Das Archiv ist leer")).toBeTruthy();
+    expect(within(view).getByText(/auf ihrer Seite unter „Mehr“/)).toBeTruthy();
+    expect(within(view).getByRole("link", { name: "Zur Sammlung" })).toBeTruthy();
+    expect(within(view).queryByRole("list")).toBeNull();
   });
 
   it("US-QS-32 · F-0128 an archived plant is one flat row (thumbnail, name, one meta line), not a headed card with four fact lines", async () => {
@@ -561,7 +562,8 @@ describe("US-BES-07 archive and restore", () => {
     expect(link.getAttribute("href")).toBe("/collection/plant/e9");
     expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
     // No action beside the row, no control below it: "Fangdatum ändern", "Wiederherstellen" and "Grund angeben" are on the page.
-    expect(within(archived).queryAllByRole("button")).toHaveLength(0);
+    // The one button of the page is the chevron of its header, outside the list.
+    expect(within(row.closest("ul") as HTMLElement).queryAllByRole("button")).toHaveLength(0);
     expect(within(archived).queryByRole("combobox")).toBeNull();
     expect(within(archived).queryByText(/Fangdatum ändern|Wiederherstellen/)).toBeNull();
   });
@@ -727,17 +729,17 @@ describe("US-QS-32 · F-0128 · SG-NAV-04 the row opens the page of the archived
     expect(within(view).getByRole("combobox", { name: "Grund angeben" })).toBeTruthy();
   });
 
-  it("US-QS-32 · SG-NAV-05 the chevron and system Back return to the Archiv layer, which shows its row again", async () => {
+  it("US-QS-32 · SG-NAV-05 the chevron and system Back return to the archive page, which shows its row again", async () => {
     fakeServer({ startArchived: [entry()] });
     render(page());
     const view = await openArchivedPage();
     await userEvent.click(within(view).getByRole("button", { name: "Zurück zum Archiv" }));
-    expect(await screen.findByRole("dialog", { name: "Archiv" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Archiv" })).toBeTruthy();
     expect(await archiveRow("Alter Ficus")).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1, name: "Alter Ficus" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-NAV-09 a direct link to the page of an archived plant shows it, reads no active card and its chevron leads to the Archiv layer", async () => {
+  it("US-QS-32 · SG-NAV-09 a direct link to the page of an archived plant shows it, reads no active card and its chevron leads to the archive page", async () => {
     const { fetchFn } = fakeServer({ startArchived: [entry()] });
     render(pageIn(["/collection/plant/e9"]));
     const view = await plantPage("Alter Ficus");
@@ -745,8 +747,8 @@ describe("US-QS-32 · F-0128 · SG-NAV-04 the row opens the page of the archived
     expect(screen.queryByText("Diese Pflanze gibt es nicht in deiner Sammlung")).toBeNull();
     expect(fetchFn.mock.calls.some(([url]) => String(url).includes("/specimens/e9"))).toBe(false);
     await userEvent.click(within(view).getByRole("button", { name: "Zurück zum Archiv" }));
-    await waitFor(() => expect(address()).toBe("/collection?view=plants&sheet=archive"));
-    expect(await screen.findByRole("dialog", { name: "Archiv" })).toBeTruthy();
+    await waitFor(() => expect(address()).toBe("/collection/archive"));
+    expect(await screen.findByRole("region", { name: "Archiv" })).toBeTruthy();
   });
 
   it("US-QS-32 · P-10 an address of a plant that is neither active nor archived still says it is not there, with no archive page", async () => {
@@ -760,7 +762,7 @@ describe("US-QS-32 · F-0128 · SG-NAV-04 the row opens the page of the archived
 
 const archivedBogenhanf = (extra: Parameters<typeof fakeServer>[0] = {}) =>
   fakeServer({ only: ["e2"], startArchived: [entry({ id: "e1", name: "Bogenhanf" })], ...extra });
-/** Restores the plant on its page: the page leaves for the Archiv layer, where the undo row stands. */
+/** Restores the plant on its page: the page leaves for the archive page, where the undo row stands. */
 const tapRestore = async () => {
   await openArchivedPage("Bogenhanf");
   await userEvent.click(await restoreButton());
@@ -768,13 +770,13 @@ const tapRestore = async () => {
 const restoreUndo = () => screen.findByRole("button", { name: "Rückgängig: Bogenhanf" });
 
 describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the page of an archived plant leaves an undo row in the archive, no toast", () => {
-  it("US-QS-32 the page returns to the open archive, where the row stays as „Name“ wiederhergestellt · Rückgängig, said once to the live region", async () => {
+  it("US-QS-32 the page returns to the archive, where the row stays as „Name“ wiederhergestellt · Rückgängig, said once to the live region", async () => {
     archivedBogenhanf();
     render(page());
     await tapRestore();
-    const layer = await screen.findByRole("dialog", { name: "Archiv" });
-    // The layer shows again and the row says the result in its place: no toast, no page left behind.
-    expect(await within(layer).findByText("„Bogenhanf“ wiederhergestellt")).toBeTruthy();
+    const view = await screen.findByRole("region", { name: "Archiv" });
+    // The archive page shows again and the row says the result in its place: no toast, no plant page left behind.
+    expect(await within(view).findByText("„Bogenhanf“ wiederhergestellt")).toBeTruthy();
     expect(await restoreUndo()).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1, name: "Bogenhanf" })).toBeNull();
     await waitFor(() =>
@@ -786,22 +788,32 @@ describe("US-QS-32 · SG-FEED-01 · SG-FEED-03 a restore from the page of an arc
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("US-QS-32 the keyboard walk goes on inside the archive after the restore: the focus is in the layer, not lost on the page that left", async () => {
+  it("US-QS-32 · US-QS-09 after the restore the focus stands on the archive page, not on the page that left", async () => {
     archivedBogenhanf();
-    render(page());
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/"]}>
+          <RouteFocus titleOf={viewTitle} />
+          <ArchiveBench />
+          <main>
+            <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+          </main>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
     await tapRestore();
-    const layer = await screen.findByRole("dialog", { name: "Archiv" });
+    const view = await screen.findByRole("region", { name: "Archiv" });
     await restoreUndo();
-    await waitFor(() => expect(layer.contains(document.activeElement)).toBe(true));
+    await waitFor(() => expect(view.contains(document.activeElement)).toBe(true));
   });
 
-  it("US-QS-32 a page that was opened by a direct link leaves for the Archiv layer in place of itself, where the undo row stands", async () => {
+  it("US-QS-32 a page that was opened by a direct link leaves for the archive in place of itself, where the undo row stands", async () => {
     archivedBogenhanf();
     render(pageIn(["/collection/plant/e1"]));
     await userEvent.click(await restoreButton());
     expect(await restoreUndo()).toBeTruthy();
-    expect(address()).toBe("/collection?view=plants&sheet=archive");
-    // The page is replaced, not kept below: one step back leaves the Archiv layer, never returns to the restored plant's page.
+    expect(address()).toBe("/collection/archive");
+    // The page is replaced, not kept below: one step back leaves the archive, never returns to the restored plant's page.
     expect(screen.queryByRole("heading", { level: 1, name: "Bogenhanf" })).toBeNull();
   });
 

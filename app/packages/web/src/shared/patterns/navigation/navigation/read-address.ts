@@ -18,6 +18,13 @@ export const READ_PAGE_PATHS = {
 } as const;
 export type ReadPage = keyof typeof READ_PAGE_PATHS;
 
+/** The title key of each read page in the navigation table, by the address of the page (US-QS-09). */
+export const READ_PAGE_TITLES: Readonly<Record<string, `title.${ReadPage}`>> = Object.fromEntries(
+  (Object.entries(READ_PAGE_PATHS) as [ReadPage, string][]).map(
+    ([page, path]) => [path, `title.${page}`] as const,
+  ),
+);
+
 /** The page of a read topic the path names, or `null` for every other path. */
 export const readPageOf = (pathname: string): ReadPage | null =>
   (Object.keys(READ_PAGE_PATHS) as ReadPage[]).find(

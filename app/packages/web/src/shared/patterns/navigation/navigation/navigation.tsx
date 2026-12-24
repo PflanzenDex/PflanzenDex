@@ -5,9 +5,10 @@ import { PATHS, type View } from "./paths";
 import { MATCH_HELP_PATH, isExchangePath, isMatchCardPath } from "./friends-address";
 import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE, COLLECTION_DEVICES_PATH } from "./device-address";
+import { COLLECTION_PROFILE_BASE, PROFILE_BASE } from "./species-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS } from "./plant-address";
-import { READ_PAGE_PATHS, type ReadPage } from "./read-address";
+import { READ_PAGE_TITLES } from "./read-address";
 import { todaySectionOf } from "./today-sections";
 import table from "./nav-list/nav-list.de.json";
 
@@ -24,6 +25,13 @@ export {
   cardIdOfPath,
   isCardPath,
 } from "./card-address";
+export {
+  COLLECTION_PROFILE_BASE,
+  PROFILE_BASE,
+  legacyComparisonAddress,
+  legacySpeciesSheet,
+  profileAddress,
+} from "./species-address";
 export {
   COLLECTION_DEVICE_BASE,
   COLLECTION_DEVICES_PATH,
@@ -96,6 +104,20 @@ export const ADD_PLANT_PATH = `${PATHS.collection}/new`;
 /** The print of the QR pot labels of the plants (US-BES-17); a sub-page of the Sammlung, shown only while "pot_labels" is on. */
 export const LABELS_PATH = `${PATHS.collection}/labels`;
 export const IMPORT_PATH = `${PATHS.collection}/import`;
+/** The page of the milestones, below the species of the Sammlung (US-POK-11, Q-96). */
+export const MILESTONES_PATH = `${PATHS.collection}/milestones`;
+/** Where the old address of the milestones layer leads (`/collection?sheet=milestones`), else `null`. */
+export function legacyMilestonesAddress(pathname: string, search: string): string | null {
+  const sheet = new URLSearchParams(search).get("sheet");
+  return pathname === PATHS.collection && sheet === "milestones" ? MILESTONES_PATH : null;
+}
+/** The page of the archive, below the plants of the Sammlung (US-BES-07, issue 1855). */
+export const ARCHIVE_PATH = `${PATHS.collection}/archive`;
+/** Where the old address of the Archiv layer leads (`/collection?view=plants&sheet=archive`), else `null`. */
+export function legacyArchiveAddress(pathname: string, search: string): string | null {
+  const sheet = new URLSearchParams(search).get("sheet");
+  return pathname === PATHS.collection && sheet === "archive" ? ARCHIVE_PATH : null;
+}
 export const LEGACY_SPECIES_PATH = "/species";
 export const CATALOG_ADDRESS = `${PATHS.discover}?view=catalog`;
 /** The proposal layer of the catalog (`?sheet=propose`, US-QS-21): "Art vorschlagen" opens its form at once, not the list (F-0240). */
@@ -103,9 +125,6 @@ export const PROPOSE_ADDRESS = `${CATALOG_ADDRESS}&sheet=propose`;
 /** The proposal form that starts with a light zone 2 to 4 (`&zone=<n>`): "Art vorschlagen" of a deck for one zone (US-ENT-07). */
 export const proposeAddress = (zone?: number): string =>
   zone === undefined ? PROPOSE_ADDRESS : `${PROPOSE_ADDRESS}&zone=${zone}`;
-export const PROFILE_BASE = `${PATHS.discover}/species`;
-export const COLLECTION_PROFILE_BASE = `${PATHS.collection}/species`;
-export const profileAddress = (id: string) => `${PROFILE_BASE}/${encodeURIComponent(id)}`;
 /** The former addresses of "Wunschliste" and "Artenvergleich": the third mode and an arrangement of the species of the Sammlung (US-QS-14). */
 export const LEGACY_WISHLIST_PATH = "/wishlist";
 export const LEGACY_DIFFICULTY_PATH = "/difficulty";
@@ -147,13 +166,11 @@ export const viewAddress = (v: LinkTarget): string =>
 /** The pages with one fixed address each and their titles. */
 const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
   [MATCH_PATH]: "title.match",
+  [ARCHIVE_PATH]: "title.archive",
+  [MILESTONES_PATH]: "title.milestones",
   [COLLECTION_DEVICES_PATH]: "title.devices",
   [MATCH_HELP_PATH]: "title.matchHelp",
-  ...Object.fromEntries(
-    (Object.entries(READ_PAGE_PATHS) as [ReadPage, string][]).map(
-      ([page, path]) => [path, `title.${page}`] as const,
-    ),
-  ),
+  ...READ_PAGE_TITLES,
 };
 /**
  * The page title of the address (US-QS-09, WCAG 2.4.2): the name of the navigation entry, so title, entry and heading

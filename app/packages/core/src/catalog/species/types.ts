@@ -1,4 +1,5 @@
 // Species catalog (US-BES-01, DM-BES-01). Ports for persistence; adapters live in `db` (AB-1).
+import type { FillSource } from "../sources/types";
 import type { ReviewStatus } from "../types";
 
 /** What a species is measured by (DM-BES-01, FR-BES-22: the leaf length, in cm, of the longest fully grown leaf). */
@@ -125,6 +126,18 @@ export interface SpeciesSearchOptions {
   readonly own?: boolean | undefined;
   readonly uncaught?: boolean | undefined;
   readonly after?: SpeciesPosition | undefined;
+}
+
+/** The open source of one catalog field and its page (FR-BES-25): the source line and the credit of the story. */
+export type FieldSource = {
+  readonly field: string;
+  readonly source: FillSource;
+  readonly link: string;
+};
+
+/** Read port of the field sources of a species; only species the account may read (row rule, P-04). */
+export interface SpeciesSourcesStore {
+  fieldSources(userId: string, speciesId: string): Promise<readonly FieldSource[]>;
 }
 
 /**

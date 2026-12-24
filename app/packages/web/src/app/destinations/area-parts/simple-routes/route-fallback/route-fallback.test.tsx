@@ -197,8 +197,8 @@ describe("routeFallbackOf: the loading shape of 'Sammlung' keeps no pane room fo
   it("US-QS-32 from 1024 px a layer in the address reserves no pane column in the shape: the layer is a centred dialog, so nothing moves when the page replaces the shape", async () => {
     setViewportWidth(1280);
     await expectOneLoadingStatus(
-      <MemoryRouter initialEntries={["/collection?view=species&sheet=species-Adiantum"]}>
-        {routeFallbackOf("/collection", "?view=species&sheet=species-Adiantum", state)}
+      <MemoryRouter initialEntries={["/collection?view=species&sheet=filter"]}>
+        {routeFallbackOf("/collection", "?view=species&sheet=filter", state)}
       </MemoryRouter>,
       "Arten werden geladen …",
     );

@@ -5,7 +5,7 @@ import { shownSpeciesName } from "../collection";
 import type { CaughtSpecies } from "./types";
 
 export type PokedexFilter = "all" | "caught" | "species_poor";
-export type PokedexSort = "family" | "alphabetical" | "catch_date" | "species_count";
+export type PokedexSort = "family" | "alphabetical" | "catch_date" | "species_count" | "difficulty";
 
 export interface BrowseOptions {
   /** Free text; matched case-insensitively against species, German name, genus and family. */
@@ -31,6 +31,9 @@ export interface Browsed {
   /** Groups for the sort "family"; empty otherwise. */
   readonly groups: readonly FamilyGroup[];
 }
+
+/** The order from easy to hard (US-BES-05). */
+export const DIFFICULTY_SORT = "difficulty" satisfies PokedexSort;
 
 /** Species-poor: the genus has at most 10 species (US-POK-01). */
 export const SPECIES_POOR_MAX = 10;
@@ -60,6 +63,15 @@ const byCatchDate = (a: CaughtSpecies, b: CaughtSpecies) => {
   if (x === null) return 1;
   if (y === null) return -1;
   return y.localeCompare(x) || byName(a, b);
+};
+
+/** Easiest first (US-BES-05); an unknown difficulty is not "easy" and comes after the known ones (P-08). */
+const byDifficulty = (a: CaughtSpecies, b: CaughtSpecies) => {
+  const [x, y] = [a.difficulty ?? null, b.difficulty ?? null];
+  if (x === y) return byName(a, b);
+  if (x === null) return 1;
+  if (y === null) return -1;
+  return x - y || byName(a, b);
 };
 
 /** Ascending; an unknown count after the known ones. */
@@ -97,6 +109,7 @@ export function browsePokedex(caught: readonly CaughtSpecies[], options: BrowseO
     alphabetical: byName,
     catch_date: byCatchDate,
     species_count: bySpeciesCount,
+    difficulty: byDifficulty,
   }[options.sort];
   return { flat: [...kept].sort(order), groups: [] };
 }

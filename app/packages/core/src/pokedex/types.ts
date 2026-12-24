@@ -41,6 +41,8 @@ export interface CaughtSpecies {
    * invented (P-08).
    */
   readonly genusSpeciesCount: number | null;
+  /** 1 easy, 2 medium, 3 hard of the catalog (DM-BES-01, US-BES-05); `null` means "unknown" (P-08). */
+  readonly difficulty: number | null;
 }
 
 /** An active specimen that does not count as caught yet, with what fixes it (P-09, P-10). */

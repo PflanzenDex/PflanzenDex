@@ -5,7 +5,6 @@
   "sectionHeading": "Arten",
   "add": "Pflanze anlegen",
   "progressTitle": "Fortschritt",
-  "milestonesTitle": "Meilensteine",
   "cardsOpener": "Sammlerkarten ansehen",
   "cardsTitle": "Sammlerkarten",
   "uncountedOpener": "Noch nicht gezählt ({count})",
@@ -46,15 +45,11 @@
   "sorts.family": "Familie",
   "sorts.catchDate": "Fangdatum",
   "sorts.speciesCount": "Artenzahl",
-  "detail.label": "Details zu {species}",
-  "detail.noImage": "Noch kein Bild vorhanden.",
-  "detail.genus": "Gattung",
-  "detail.family": "Familie",
+  "sorts.difficulty": "Schwierigkeit",
+  "difficultyUnknown.one": "Schwierigkeit unbekannt · {count} Art",
+  "difficultyUnknown.other": "Schwierigkeit unbekannt · {count} Arten",
   "detail.caughtOn": "Gefangen am",
   "detail.plants": "Deine Pflanzen",
   "detail.unknown": "unbekannt",
-  "detail.profile": "Zum Artprofil",
-  "detail.source.unknown": "Quelle: unbekannt",
-  "detail.source.text": "Quelle: {source}",
-  "detail.source.open": "Quelle öffnen ({host})"
+  "keeper.loading": "Deine Pflanzen werden geladen"
 }

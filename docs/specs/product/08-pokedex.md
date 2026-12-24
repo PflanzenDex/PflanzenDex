@@ -112,11 +112,14 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- A tap opens the card or a detail view: larger image, full German name, full short text, genus, catch status, specimen count, cultivar chips, source link, and the link to the species profile.
-- At most one detail view open; closing is unambiguous (button, Escape and the browser's Back button; the list keeps its place and the collapsed family groups).
+- A tap on a species opens its species page, a pushed page of its destination (issue 1984): larger image, full German name, full short text, genus, specimen count, cultivar chips and source link. The page of a caught species starts with one flat group: "Gefangen am <date>" once, and "Deine Pflanzen" with the count and a chevron that opens the plant, or the plant list where there are several.
+- Given the species page, then a fact nobody knows is a row with "unbekannt" (owner decision 2026-12-23), each fact of an outside source has its own line "Quelle: <name>" with a link (Q-94), and the story stands with its credit directly under it, only in German; a story in another language is hidden and its source link stays (Q-141, issue 1985).
+- Given a species that I have not caught and do not wish for, when its page is reached from the catalog, then it offers "Wunsch erfassen" (tinted) with "Pflanze anlegen" plain beside it; a wished one offers "Pflanze anlegen", a caught one "Weitere Pflanze anlegen" (Q-143, issue 1873).
+- Given an old link to the sheet of a species (`?sheet=species-<name>`), when I open it, then I land on the species page; for a name I have not caught, the list says that there is no such view.
+- Back and the back control lead to the list as it was, with the order, the filter and the search (issue 1984).
 - For Missing: actions "to the wishlist" (US-WUN, `Source: Pokédex`; counts as yes for Discover, US-ENT-05) and, if a friend has it, "Friend has it" (US-SOZ-07).
 
-Status 🟨: the detail view of caught species is implemented (German name, genus, family, status, specimen count, cultivar chips, catch date, the catalog's source field as link, link to the species profile). Missing: the larger image and the full short text (taxonomy build, US-POK-03; shown as "no image" and "unknown"), the Missing cards and their two actions (no species list of the tree, no wishlist US-WUN, no friends US-SOZ).
+Status 🟨: the species page is implemented with the facts of the catalog, the group of the catch, cultivar chips, the source lines and the actions above. Missing: the larger image and the full short text (taxonomy build, US-POK-03), the Missing cards and their two actions (no species list of the tree, no wishlist US-WUN, no friends US-SOZ).
 
 ### US-POK-10 · Collector rank and progress · ✅ (prototype ✅)
 
@@ -134,8 +137,8 @@ Acceptance criteria:
 - Genus: _discovered_, _complete_ (≥ 2 curated species); no "connoisseur".
 - _Explorer_: orders with ≥ 1 caught species; `missing` = orders with the fewest species first.
 - Groups "Without family/genus/order" have no milestones.
-- Each milestone has `current`, `target`, `remaining` and up to 3 `missing` (German + Latin).
-- Display: up to 4 open milestones with the smallest remainder > 0 (tie: higher ratio first, then title), "N more: …" with bar; collapsed "N milestones reached" with date (catch date of the nth species), if known. They open as their own layer "Meilensteine" (`?sheet=milestones`) from the progress layer, which holds only the opener; the open milestones come two per page (starting value, assumption; DS-58). Without any milestone the progress layer says so instead of an opener (P-09); when all are reached the opener stays, so the reached ones remain reachable (P-10).
+- Each milestone has `current`, `target`, `remaining` and every `missing` species (German + Latin). All are listed, so "N of these M" stays true (lead, to confirm).
+- Display (owner decision Q-96): the page `/collection/milestones`, opened from the progress layer, which holds only the opener; the old address `?sheet=milestones` leads to it. Section "Offen": up to 4 open milestones with the smallest remainder > 0 (tie: higher ratio first, then title), each with "C of T", a bar, the task ("N more", or "N more of these M" when more species are missing than the level needs) and each missing species as a row that opens its species page (a species without an entry is a row without a link; orders have no page). Section "Erreicht": one row per family or genus with its highest reached level, the date (catch date of the nth species) as its value, newest first, an unknown date last and called unknown (P-08). No date is printed as YYYY-MM-DD. Without any milestone the progress layer says so instead of an opener (P-09); when all are reached the opener stays, so the reached ones remain reachable (P-10).
 
 ### US-POK-12 · "Newly caught" on the next visit · 🟨 (prototype ✅)
 
