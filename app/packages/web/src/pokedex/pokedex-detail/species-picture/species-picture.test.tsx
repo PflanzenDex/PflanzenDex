@@ -49,6 +49,14 @@ describe("US-POK-03 the catalog picture of a species in its profile", () => {
     expect(String(fetchStub.mock.calls[0]?.[0])).toBe("http://api/pokedex/species/id%201/picture");
   });
 
+  it("US-POK-03 a stored picture of a species without an article keeps the credit with the Commons file page", async () => {
+    stub({ picture: { ...stored, imageSourceUrl: null } });
+    view();
+    const credit = await screen.findByRole("link", { name: /Ada Beispiel/ });
+    expect(credit.getAttribute("href")).toBe(stored.imageCredit.fileUrl);
+    expect(screen.queryByText(/Link unbekannt/)).toBeNull();
+  });
+
   it("US-POK-03 keeps the fallback where the catalog has no picture", async () => {
     stub({ picture: null });
     view();

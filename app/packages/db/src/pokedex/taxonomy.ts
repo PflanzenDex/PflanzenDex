@@ -140,7 +140,7 @@ export class TaxonomyPostgres {
     return rows.map(recordOf);
   }
 
-  /** The catalog pictures of the given Latin names (US-QS-32): shared by all accounts, no user data; a name without a resolved row is missing. */
+  /** The catalog pictures of the given Latin names (US-QS-32): shared by all accounts, no user data; a name with neither a resolved row nor a stored picture is missing. */
   async picturesOf(latinNames: readonly string[]): Promise<
     ReadonlyMap<
       string,

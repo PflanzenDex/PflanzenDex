@@ -57,11 +57,15 @@ export const CARDS = `select t.latin_name as "latinName", t.genus, t.family, t.o
     t.nature_gbif_key as "gbifKey"
   from taxon t left join taxon_image i on i.latin_name = t.latin_name where t.status = 'resolved'`;
 
-// The catalog picture, its Wikipedia page and its credit of the given Latin names (US-QS-32, the match card). Resolved
-// species only, shared by all accounts: no user data. `picturesOf` in `TaxonomyPostgres` runs it.
-export const PICTURES = `select t.latin_name as "latinName", ${PICTURE}, t.page_url as "imageSourceUrl"
-  from taxon t left join taxon_image i on i.latin_name = t.latin_name
-  where t.status = 'resolved' and t.latin_name = any($1::text[])`;
+// The catalog picture, its Wikipedia page and its credit of the given Latin names (US-QS-32, the match card; US-POK-03,
+// the species profile). It starts from the names, because the backfill also stores pictures of catalog species that the
+// tree did not resolve; only a resolved species has an article. Shared by all accounts: no user data. `picturesOf` in
+// `TaxonomyPostgres` runs it.
+export const PICTURES = `select n.name as "latinName", ${PICTURE}, t.page_url as "imageSourceUrl"
+  from unnest($1::text[]) as n (name)
+  left join taxon t on t.latin_name = n.name and t.status = 'resolved'
+  left join taxon_image i on i.latin_name = n.name
+  where t.latin_name is not null or i.latin_name is not null`;
 
 interface CreditColumns {
   readonly creditFileUrl: string | null;

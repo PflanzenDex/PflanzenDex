@@ -115,7 +115,27 @@ describe("US-POK-03 stored catalog pictures with source and license", () => {
     expect(card?.imageCredit?.license).toBe("CC-BY-SA-4.0");
   });
 
-  it("US-QS-32 US-POK-03 the pictures of the given names carry their credit, and a name without a resolved row is missing", async () => {
+  it("US-POK-03 a species the tree did not resolve shows its stored picture with its credit and no article", async () => {
+    await tree.replace(build("f1", [taxon("Ficus benjamina", "Ficus benjamina", null)]));
+    // "Nonexistus plantus" has an unresolved row, "Absens plantus" has no row: the backfill fills both.
+    await images.save(stored("Nonexistus plantus"));
+    await images.save(stored("Absens plantus"));
+    const found = await tree.picturesOf(["Nonexistus plantus", "Absens plantus", "No picture"]);
+    expect([...found.keys()].sort()).toEqual(["Absens plantus", "Nonexistus plantus"]);
+    for (const name of found.keys()) {
+      expect(found.get(name)).toEqual({
+        imageUrl: stored(name).imageUrl,
+        imageSourceUrl: null,
+        imageCredit: {
+          fileUrl: stored(name).fileUrl,
+          license: "CC-BY-SA-4.0",
+          author: "Anna Beispiel",
+        },
+      });
+    }
+  });
+
+  it("US-QS-32 US-POK-03 the pictures of the given names carry their credit, and a name with no resolved row and no stored picture is missing", async () => {
     await tree.replace(
       build("f1", [
         taxon("Ficus benjamina", "Ficus benjamina", null),

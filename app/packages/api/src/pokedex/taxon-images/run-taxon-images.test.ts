@@ -201,7 +201,7 @@ describe("US-POK-03 the picture backfill command", () => {
                       {
                         url: UPLOAD,
                         descriptionurl: FILE_PAGE,
-                        extmetadata: { LicenseShortName: { value: "CC BY 2.0" } },
+                        extmetadata: { LicenseShortName: { value: "CC BY-NC 2.0" } },
                       },
                     ],
                   },
@@ -225,8 +225,8 @@ describe("US-POK-03 the picture backfill command", () => {
         },
       }),
     });
-    expect(lines).toContain('Ficus benjamina: license_not_allowed "CC BY 2.0"');
-    expect(lines).toContain("  1 x CC BY 2.0");
+    expect(lines).toContain('Ficus benjamina: license_not_allowed "CC BY-NC 2.0"');
+    expect(lines).toContain("  1 x CC BY-NC 2.0");
   });
 
   it("US-POK-03 the line of a species names the accepted name when it differs from the catalog name", () => {

@@ -141,6 +141,14 @@ describe("US-QS-32 · SG-PHOTO-03 the Wikipedia credit sits directly under the p
     );
   });
 
+  it("US-POK-03 a stored picture of a species without an article keeps the credit with the Commons file page", () => {
+    const fileUrl = "https://commons.wikimedia.org/wiki/File:Aloe.jpg";
+    const imageCredit = { fileUrl, license: "CC-BY-SA-4.0", author: "Ada Beispiel" };
+    render(<MatchCard card={card({ imageSourceUrl: null, imageCredit })} />);
+    expect(screen.getByRole("link", { name: /Ada Beispiel/ }).getAttribute("href")).toBe(fileUrl);
+    expect(screen.queryByText(/Link unbekannt/)).toBeNull();
+  });
+
   it("US-QS-32 · SG-PHOTO-03 a picture without a known page names its source and license, without a link", () => {
     render(<MatchCard card={card({ imageSourceUrl: null })} />);
     expect(screen.getByText("Bild: Wikipedia (CC BY-SA), Link unbekannt")).toBeTruthy();
