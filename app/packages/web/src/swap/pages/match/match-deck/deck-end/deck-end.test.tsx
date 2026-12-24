@@ -31,9 +31,20 @@ const entries = (later: number, declined: number) => [
   ...Array.from({ length: declined }, (_, i) => entry(100 + i, "no")),
 ];
 
-function show(props: { requested?: number; later?: number; declined?: number; calm?: boolean }) {
+function show(props: {
+  requested?: number;
+  later?: number;
+  declined?: number;
+  calm?: boolean;
+  error?: string;
+}) {
   const dispatch = vi.fn();
-  const s = initialDeck([], entries(props.later ?? 0, props.declined ?? 0), props.requested ?? 0);
+  const start = initialDeck(
+    [],
+    entries(props.later ?? 0, props.declined ?? 0),
+    props.requested ?? 0,
+  );
+  const s = { ...start, error: props.error ?? null };
   const view = render(
     <MemoryRouter>
       <End
@@ -167,5 +178,31 @@ describe("US-TAU-02 · F-0283 the one filled action follows the counts", () => {
     const [filled] = filledIn(container);
     expect(filledIn(container)).toHaveLength(1);
     expect(hasOwnBorder(filled as HTMLElement)).toBe(false);
+  });
+});
+
+describe("US-TAU-02 · P-10 a refused write at the end of the deck shows its reason (issue 3020)", () => {
+  const scrolled = vi.fn();
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    scrolled.mockReset();
+  });
+
+  it("US-TAU-02 P-10 the error is one alert under the end card, above the lists, and comes into view", () => {
+    Element.prototype.scrollIntoView = scrolled;
+    show({ declined: 1, error: "Das hat nicht geklappt." });
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Das hat nicht geklappt.");
+    const title = screen.getByRole("heading", { name: "Für jetzt durch" });
+    const lists = screen.getByRole("heading", { name: /^Abgelehnt/ });
+    expect(title.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(alert.compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+    expect(scrolled.mock.contexts[0]).toBe(alert);
+  });
+
+  it("US-TAU-02 without an error the end view has no alert", () => {
+    show({ declined: 1 });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

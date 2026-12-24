@@ -1,13 +1,15 @@
+import type { Locator, Page } from "@playwright/test";
 import { settle } from "../../../display/one-screen/fit";
-import { type Box, boolCheck, heightCheck, stillCheck } from "../../check";
+import { type Box, type Check, boolCheck, heightCheck, stillCheck } from "../../check";
 import { aboveCheck, apartCheck, inViewCheck } from "../../check.placement";
 import { boxesOf, pageHeightOf, shownWithin, windowOf } from "../../check.page";
 import { defineFlow } from "../../flow";
 import { answerYes } from "./match";
 
 // q-220 / issue 3002 (issue 3008): on the match deck of a 360 x 640 window, a Yes ("Anfragen") shows "Angefragt · Rückgängig" in the
-// line that is reserved under the card: the line and the page height do not move. A refused "Rückgängig" shows its error above the
-// line and the decision buttons (role alert), and the decision row never covers it (P-10, issue 3017). The Yes and the undo are
+// result line of the card: the line and the page height do not move. A refused "Rückgängig" shows its error (role alert) in the
+// window, above the decision row, and it covers none of the three decision buttons (US-TAU-02, P-10, issue 3017); the result line
+// takes no room then (it lies over the card since issue 3100), so nothing is measured against it. The Yes and the undo are
 // answered in the browser (answerYes), so no swap request is stored.
 
 const SHORT_MS = 10_000;
@@ -23,6 +25,24 @@ function within(inner: Box | null, outer: Box | null): boolean {
     inner.x + inner.width <= outer.x + outer.width + tol &&
     inner.y + inner.height <= outer.y + outer.height + tol
   );
+}
+
+/** A refused "Rückgängig": its error is in the window, above the decision row and over none of the three buttons. */
+async function refusalChecks(page: Page, alert: Locator, accept: Locator): Promise<Check[]> {
+  const boxes = await boxesOf({
+    alert,
+    row: page.locator("[data-decision-row]"),
+    Anfragen: accept,
+    Ablehnen: page.getByRole("button", { name: /^Ablehnen/ }),
+    Später: page.getByRole("button", { name: /^Später/ }),
+  });
+  return [
+    aboveCheck("undo: the error stands above the decision row", boxes.alert, boxes.row),
+    ...["Anfragen", "Ablehnen", "Später"].map((name) =>
+      apartCheck(`undo: the error does not cover "${name}"`, boxes.alert, boxes[name]),
+    ),
+    inViewCheck("undo: the error is in the window", boxes.alert, await windowOf(page)),
+  ];
 }
 
 export default defineFlow({
@@ -62,7 +82,7 @@ export default defineFlow({
     );
     check(inViewCheck("request: Rückgängig is in the window", undoBox, await windowOf(page)));
     await shot("requested");
-    // The refusal: the undo window has closed on the server, so "Rückgängig" fails and the error stands in the pinned row.
+    // The refusal: the undo window has closed on the server, so "Rückgängig" fails and the error stands above the pinned row.
     answers.refuseUndo = true;
     await undo.click({ timeout: SHORT_MS });
     const alert = page.getByRole("alert").first();
@@ -74,18 +94,7 @@ export default defineFlow({
         refused ? "shown" : "no error shown",
       ),
     );
-    if (refused) {
-      const boxes = await boxesOf({
-        alert,
-        line,
-        decline: page.getByRole("button", { name: /^Ablehnen/ }).first(),
-      });
-      check(aboveCheck("undo: the error stands above the decision line", boxes.alert, boxes.line));
-      check(
-        apartCheck("undo: the decision buttons do not cover the error", boxes.alert, boxes.decline),
-      );
-      check(inViewCheck("undo: the error is in the window", boxes.alert, await windowOf(page)));
-    }
+    if (refused) for (const c of await refusalChecks(page, alert, decide)) check(c);
     await shot("undo-refused");
   },
 });
