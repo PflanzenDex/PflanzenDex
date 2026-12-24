@@ -32,7 +32,7 @@ function HintChip({ hints }: { hints: readonly string[] }) {
   return (
     <p
       title={hints.join(" ")}
-      className="w-fit rounded-full border border-transparent bg-secondary px-2 py-0.5 text-xs font-semibold text-foreground"
+      className="w-fit rounded-full border border-transparent bg-secondary px-2.5 py-0.5 text-xs font-semibold text-foreground"
     >
       {hints[0]}
       {hints.length > 1 && (
