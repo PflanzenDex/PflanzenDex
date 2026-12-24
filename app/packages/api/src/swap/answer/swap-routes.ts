@@ -40,7 +40,7 @@ export const SWAP_PATHS = ["/swaps"] as const;
  *   `swap.friendship_ended`; 404 `swap.not_found`, `specimen.not_found`; a refusal changes nothing
  * - POST /swaps/:id/handover `{ timeZone, marker? }` (with `Idempotency-Key`, US-SOZ-11): confirms the handover of an
  *   accepted swap; 200 `{ status: "waiting" }` until both sides confirmed, then `{ status: "handed_over",
- *   receivedSpecimenId }` (the giver's specimen is archived and the recipient gets a new one, in one transaction);
+ *   receivedSpecimenId }` (`null` for the giver; the giver's specimen is archived and the recipient gets a new one, in one transaction);
  *   409 `specimen.marker_required` (the recipient names a marker), `specimen.name_taken`, `swap.wrong_state`,
  *   `swap.friendship_ended`, 404 `swap.not_found`, `species.not_found`, `specimen.not_found`; a refusal changes nothing
  */
