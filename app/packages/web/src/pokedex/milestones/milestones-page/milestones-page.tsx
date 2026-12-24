@@ -4,12 +4,12 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useSpeciesModeBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
-import { SCREEN_STALE_TIME, useRequest } from "../../shared/data";
-import { loadOwnership, OWNERSHIP_KEY } from "../caught/ownership-api";
-import { loadTree, TREE_KEY } from "../collector-rank/tree-api";
-import { Milestones } from "./milestones";
-import { MilestonesSkeleton } from "./milestones.skeleton";
-import table from "./milestones.de.json";
+import { SCREEN_STALE_TIME, useRequest } from "../../../shared/data";
+import { loadOwnership, OWNERSHIP_KEY } from "../../caught/ownership-api";
+import { loadTree, TREE_KEY } from "../../collector-rank/tree-api";
+import { Milestones } from "../milestones";
+import { MilestonesSkeleton } from "../milestones.skeleton";
+import table from "../milestones.de.json";
 
 const ui = texts(table);
 

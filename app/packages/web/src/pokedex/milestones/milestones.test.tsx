@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { legacyMilestonesAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { expectQuietLoadingLine } from "@/shared/testing/quiet-loading-line";
 import { Milestones, MilestonesOpener } from "./milestones";
-import { MilestonesPage } from "./milestones-page";
+import { MilestonesPage } from "./milestones-page/milestones-page";
 import { MilestonesSkeleton } from "./milestones.skeleton";
 
 afterEach(() => {
