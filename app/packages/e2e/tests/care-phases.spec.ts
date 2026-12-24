@@ -30,19 +30,16 @@ async function openCareProfile(page: Page, plant: string): Promise<void> {
 }
 
 /**
- * Closes the editor of a species' profile, then the plant layer it was opened from if that is still open (on a phone it
- * covers the navigation). Escape closes a layer only while the focus is inside it, and the save leaves the focus on the
- * disabled button: so the focus moves to the title of the editor first. Closing returns the focus to the opener (US-QS-23).
+ * Closes the editor of a species' profile, opened from the tab "Pflege" of the plant's page. Escape closes a layer only
+ * while the focus is inside it, and the save leaves the focus on the disabled button: so the focus moves to the title of
+ * the editor first. The page stays as it was, and the focus returns to the opener (US-QS-23).
  */
 async function closeCareProfile(page: Page, species: string): Promise<void> {
   await page.getByRole("heading", { level: 2, name: "Pflegeprofil", exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: `Sichern: ${species}` })).toBeHidden();
-  if (await page.getByRole("tab", { name: "Überblick" }).isVisible()) {
-    await page.keyboard.press("Escape");
-    // The close commits late (the address changes in a transition): the next step waits until the layer is gone (issue 1791).
-    await expect(page.getByRole("tab", { name: "Überblick" })).toBeHidden();
-  }
+  await expect(page.getByRole("tab", { name: "Pflege" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Pflegeprofil bearbeiten" })).toBeFocused();
 }
 
 /**
