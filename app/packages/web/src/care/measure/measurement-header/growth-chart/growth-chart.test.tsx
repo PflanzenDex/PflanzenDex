@@ -151,6 +151,14 @@ describe("US-QS-15 SG-CHART-01 the growth chart has dates, a value range, the ne
     expect(screen.getByRole("img").textContent).toContain(`Werte: 29–31${NBSP}cm`);
   });
 
+  it("US-QS-15 issue 2729 the range line may wrap after its dash, so it stays in the box at a large text size", () => {
+    render(<GrowthChart measurements={newestFirst(SLOW)} />);
+    const range = document.querySelector("[data-range]") as HTMLElement;
+    expect(range.classList.contains("whitespace-nowrap")).toBe(false);
+    // The number stays with its unit (SG-TYPE-07).
+    expect(range.textContent).toBe(`29–31${NBSP}cm`);
+  });
+
   it("US-QS-15 SG-CHART-01 a flat range shows one value, all points on one line at the top", () => {
     render(
       <GrowthChart
