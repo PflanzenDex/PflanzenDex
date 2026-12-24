@@ -35,7 +35,7 @@ const PROPOSAL_SAVED = "proposalSaved";
  * The opener of the care profile in the action bar: 48 px at normal text, more when its label grows with the text size. The
  * side padding is 20 px at any text size (`px-5` at normal text), so "Pflegeprofil" fits the button at 200 % (issue 1217).
  */
-const CARE_OPENER = "h-auto min-h-12 min-w-min flex-1 px-[20px] py-0";
+const CARE_OPENER = "h-auto min-h-12 min-w-fit flex-1 px-[20px] py-0";
 
 function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
   return (
