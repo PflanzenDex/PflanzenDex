@@ -38,6 +38,11 @@ describe("US-QS-15 · SG-STATE-02 the loading row of a group", () => {
     for (const row of rows) expect(row.className).toContain("before:bg-border");
   });
 
+  it("US-QS-15 SG-SHAPE-03 · a row with a sentence has a third line between the title and the meta line", () => {
+    const { container } = render(<GroupedRowSkeleton rows={2} body />);
+    expect(container.querySelectorAll("li [data-skeleton-line]")).toHaveLength(6);
+  });
+
   for (const [name, Story] of Object.entries(catalog))
     it(`US-QS-15 · story ${name} renders and its play passes`, async () => {
       await Story.run();

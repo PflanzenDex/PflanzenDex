@@ -62,6 +62,22 @@ describe("US-QS-32 · SG-SHAPE-03 rows that open layers stand in one inset group
   });
 });
 
+describe("US-QS-32 · SG-SHAPE-03 rows that a scrolling list draws as one group", () => {
+  it("US-QS-32 · SG-SHAPE-08 a bare group draws no box of its own and its rows are flat", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <LayerPartGroup bare>
+          <LayerOpenRow id="fn-light" title="Licht" value="offen" />
+        </LayerPartGroup>
+      </MemoryRouter>,
+    );
+    const row = screen.getByRole("button");
+    expect(row.parentElement).toBe(container);
+    expect(row.className.split(" ")).toContain("rounded-none");
+    expect(row.className).not.toContain("border-border");
+  });
+});
+
 describe("US-QS-32 · SG-LIST-04 a row that opens a layer may say what it is for", () => {
   it("US-QS-32 name, body and value read in this order; the body wraps and is never cut", () => {
     render(

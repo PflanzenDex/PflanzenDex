@@ -28,7 +28,7 @@ const styleMessage = (style: string) =>
 function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleState }) {
   const change = useStyleChange(props, props.state.style);
   return (
-    <FieldSet className="gap-0 rounded-lg border-2 border-border px-3 pb-2 pt-1">
+    <FieldSet className="gap-0">
       <FieldLegend srOnly>{ui("question")}</FieldLegend>
       <Stack dense>
         <div>

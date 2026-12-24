@@ -9,12 +9,13 @@ export const useInLayerPartGroup = () => useContext(InGroup);
 /**
  * Rows that open layers as one inset grouped list (US-QS-32, SG-SHAPE-03): one surface, a hairline between two rows and
  * their text 16 px inside (SG-SHAPE-08). A `LayerPart` or `LayerOpenRow` inside it draws no border of its own; every
- * child is one row or renders nothing.
+ * child is one row or renders nothing. `bare` draws no box of its own: a scrolling list inside draws the group
+ * (`ROW_GROUP` on `ScrollEntries`), and its rows are flat rows of that group.
  */
-export function LayerPartGroup(props: { children: ReactNode }) {
+export function LayerPartGroup(props: { children: ReactNode; bare?: boolean }) {
   return (
     <InGroup.Provider value={true}>
-      <div className={GROUP}>{props.children}</div>
+      {props.bare ? props.children : <div className={GROUP}>{props.children}</div>}
     </InGroup.Provider>
   );
 }
