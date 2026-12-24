@@ -2,6 +2,7 @@ import type { ApiError } from "../../light-api/light-api";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Banner } from "@/shared/patterns/states/banner/banner";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { fieldNames, userText } from "../../texts";
 import table from "../../../light.de.json";
 
@@ -14,8 +15,8 @@ const ui = texts(table);
 export function ErrorMessage({ error }: { error: ApiError }) {
   const fields = fieldNames(error);
   return (
-    <Banner variant="error" className="mt-3 break-words">
-      <div className="flex min-w-0 flex-col gap-1">
+    <Banner variant="error" className="break-words">
+      <TextPair>
         <p>{refusalText(error)}</p>
         {fields.length > 0 && <p>{ui("message.check", { fields: fields.join(", ") })}</p>}
         {error.data && error.data.length > 0 && (
@@ -25,7 +26,7 @@ export function ErrorMessage({ error }: { error: ApiError }) {
             ))}
           </ul>
         )}
-      </div>
+      </TextPair>
     </Banner>
   );
 }

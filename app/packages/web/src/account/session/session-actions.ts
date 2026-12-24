@@ -32,7 +32,7 @@ export async function endSession(
   then?: "after_logout" | "after_switch",
 ): Promise<void> {
   // Sign-out and account switch end the session: the repeat-guard keys (US-QS-03), the place of the next start (SG-SYS-02),
-  // the card positions of the decks (US-ENT-01), the recent searches (US-ENT-13) and the lines of the restock card
+  // the cards kept for the suggestion stack (US-ENT-01), the recent searches (US-ENT-13) and the lines of the restock card
   // (US-WUN-02) go; the next keeper of this device starts at the first card.
   forgetRepeatKeys();
   forgetPlace();

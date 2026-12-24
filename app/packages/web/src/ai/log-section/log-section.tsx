@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadLog, type AiLogEntry } from "../api/connections-api";
@@ -19,12 +20,14 @@ function Entries({ rows }: { rows: readonly AiLogEntry[] }) {
       label={ui("log.label")}
       getKey={(row) => row.id}
       renderItem={(row) => (
-        <div className="flex flex-col gap-1 rounded-lg border border-border p-3">
-          <strong className="break-all">{row.operation}</strong>
-          <span className="text-sm">{row.effect}</span>
-          <span className="text-sm text-muted-foreground">
-            {row.clientName}, {new Date(row.createdAt).toLocaleString("de-DE")}
-          </span>
+        <div className="rounded-lg border border-border p-3">
+          <TextPair>
+            <strong className="break-all">{row.operation}</strong>
+            <span className="text-sm">{row.effect}</span>
+            <span className="text-sm text-muted-foreground">
+              {row.clientName}, {new Date(row.createdAt).toLocaleString("de-DE")}
+            </span>
+          </TextPair>
         </div>
       )}
     />

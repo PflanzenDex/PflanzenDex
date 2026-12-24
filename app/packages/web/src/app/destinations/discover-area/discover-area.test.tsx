@@ -14,8 +14,8 @@ const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 const empty = {
-  deck: 1,
   suggestions: [],
+  more: false,
   zoneFilter: null,
   empty: {
     reason: "all_decided",
@@ -24,12 +24,12 @@ const empty = {
   },
 };
 
-function stubServer(deck: unknown = empty) {
+function stubServer(suggestions: unknown = empty) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
       const path = new URL(String(url)).pathname;
-      if (path === "/discover/suggestions") return response(200, deck);
+      if (path === "/discover/suggestions") return response(200, suggestions);
       if (path === "/species") return response(200, { species: [] });
       return response(200, {});
     }),
@@ -114,7 +114,7 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
     expect(asked().some((u) => u.includes("zone="))).toBe(false);
   });
 
-  it("US-ENT-07 · F-0239 the address with zone=1 (a typed one) shows the plain deck, without a zone line and without the zone in the request", async () => {
+  it("US-ENT-07 · F-0239 the address with zone=1 (a typed one) shows the plain stack, without a zone line and without the zone in the request", async () => {
     renderAt("/discover?view=suggestions&zone=1");
     await suggestionsShown();
     const asked = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
@@ -124,7 +124,7 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
     expect(screen.queryByText(/^Keine Vorschläge für /)).toBeNull();
   });
 
-  it("US-ENT-01 the account of the area reaches the deck, which keeps the card in front on this device under it; without one it keeps nothing", async () => {
+  it("US-ENT-12 the account of the area reaches the stack, which keeps its cards on this device under it; without one it keeps nothing", async () => {
     const card = {
       species: "Ficus lyrata",
       germanName: null,
@@ -139,7 +139,7 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
       reasons: ["Diese Art hast du noch nicht gefangen."],
       exploration: false,
     };
-    stubServer({ deck: 1, suggestions: [card], zoneFilter: null, empty: null });
+    stubServer({ suggestions: [card], zoneFilter: null, empty: null, more: false });
     renderAt("/discover", undefined, "acc-1");
     await screen.findByRole("heading", { name: "Ficus lyrata" });
     expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toContain("Ficus lyrata");
@@ -224,9 +224,8 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
 });
 
 describe("US-ONB-09 the keeper's switch of the wishlist hides the suggestions with Wünschen and Kein Interesse", () => {
-  /** One suggestion on the deck: a card with its buttons Kein Interesse, Später and Wünschen. */
-  const deckWithCard = {
-    deck: 1,
+  /** One suggestion in the stack: a card with its buttons Kein Interesse, Später and Wünschen. */
+  const stackWithCard = {
     suggestions: [
       {
         species: "Aspidistra elatior",
@@ -243,10 +242,11 @@ describe("US-ONB-09 the keeper's switch of the wishlist hides the suggestions wi
     ],
     empty: null,
     zoneFilter: null,
+    more: false,
   };
 
   it("US-ONB-09 with wishlist off Entdecken offers the catalog only: no Vorschläge, no Wünschen and no Kein Interesse, and no suggestion is asked", async () => {
-    stubServer(deckWithCard);
+    stubServer(stackWithCard);
     renderAt("/discover?view=suggestions", { wishlist: false });
     await catalogShown();
     expect(screen.queryByRole("button", { name: "Vorschläge" })).toBeNull();
@@ -257,7 +257,7 @@ describe("US-ONB-09 the keeper's switch of the wishlist hides the suggestions wi
   });
 
   it("US-ONB-09 with wishlist on Entdecken shows the card with Kein Interesse and Wünschen", async () => {
-    stubServer(deckWithCard);
+    stubServer(stackWithCard);
     renderAt("/discover", { wishlist: true });
     expect(await screen.findByRole("article")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Kein Interesse" })).toBeTruthy();
@@ -314,10 +314,9 @@ describe("US-QS-14 issue 1697 · Entdecken shows its shaped skeleton once", () =
   });
 });
 
-/** A deck with one card of the species, to tell two decks apart on screen (US-ENT-01). */
-function deckOfOne(species: string, germanName: string) {
+/** An answer with one card of the species, to tell two reads apart on screen (US-ENT-12). */
+function answerOfOne(species: string, germanName: string) {
   return {
-    deck: 1,
     suggestions: [
       {
         species,
@@ -334,28 +333,31 @@ function deckOfOne(species: string, germanName: string) {
     ],
     empty: null,
     zoneFilter: null,
+    more: true,
   };
 }
 
-describe("US-ENT-01 issue 1652 · Vorschläge keep the last deck while they refetch", () => {
-  it("US-ENT-01 issue 1652 · back from Katalog the last deck is on screen at once while the refetch runs, then the new deck replaces it", async () => {
-    let decks = 0;
+describe("US-ENT-12 · issue 1652 Vorschläge keep the card in front while they read more", () => {
+  it("US-ENT-12 · issue 1652 back from Katalog the same card is on screen at once, and the read that fills the stack does not replace it", async () => {
+    let reads = 0;
     let answerSecond: () => void = () => undefined;
     const second = new Promise<void>((done) => {
       answerSecond = done;
     });
+    const asked: URL[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
-        const path = new URL(String(url)).pathname;
-        if (path === "/discover/suggestions") {
-          decks += 1;
-          if (decks === 1) return response(200, deckOfOne("Aspidistra elatior", "Schusterpalme"));
-          // The refetch answers only when the test lets it: the old deck must be on screen meanwhile.
+        const u = new URL(String(url));
+        if (u.pathname === "/discover/suggestions") {
+          reads += 1;
+          asked.push(u);
+          if (reads === 1) return response(200, answerOfOne("Aspidistra elatior", "Schusterpalme"));
+          // The second read answers only when the test lets it: the card must be on screen meanwhile.
           await second;
-          return response(200, deckOfOne("Ficus lyrata", "Geigenfeige"));
+          return response(200, answerOfOne("Ficus lyrata", "Geigenfeige"));
         }
-        if (path === "/species") return response(200, { species: [] });
+        if (u.pathname === "/species") return response(200, { species: [] });
         return response(200, {});
       }),
     );
@@ -364,15 +366,16 @@ describe("US-ENT-01 issue 1652 · Vorschläge keep the last deck while they refe
     await userEvent.click(radio("Katalog"));
     await catalogShown();
     await userEvent.click(radio("Vorschläge"));
-    // Back on Vorschläge: the last deck is there at once, with no loading status (DS-09, DS-11, DS-57).
+    // Back on Vorschläge: the card is there at once, with no loading status (DS-09, DS-11, DS-57).
     expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
     expect(loadingStatuses()).toHaveLength(0);
-    await waitFor(() => expect(decks).toBe(2));
-    expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
-    expect(loadingStatuses()).toHaveLength(0);
+    await waitFor(() => expect(reads).toBe(2));
+    expect(asked[1]?.searchParams.getAll("hold")).toContain("Aspidistra elatior");
     answerSecond();
-    expect(await screen.findByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Aspidistra elatior" })).toBeNull();
+    // The new card goes behind the one in front, which stays.
+    await waitFor(() => expect(screen.getAllByRole("article", { hidden: true })).toHaveLength(2));
+    expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Ficus lyrata" })).toBeNull();
   });
 });
 
@@ -470,7 +473,7 @@ describe("US-QS-15 · US-QS-21 Entdecken: the chips Leicht and Noch nicht gefang
   });
 });
 
-/** The server of a deck for one zone (US-ENT-07): zone 2 has one card, then nothing; the plain deck has two cards. */
+/** The server of a stack for one zone (US-ENT-07): what zone 2 answers is given; the plain stack has one card. */
 const card = (species: string) => ({
   species,
   germanName: null,
@@ -485,15 +488,15 @@ const card = (species: string) => ({
   reasons: ["Diese Art hast du noch nicht gefangen."],
   exploration: false,
 });
-const zoneEmpty = (reason: "zone_catalog_empty" | "deck_exhausted", deck = 1) => ({
-  deck,
+const zoneEmpty = (reason: "zone_catalog_empty" | "zone_all_decided") => ({
   suggestions: [],
+  more: false,
   empty: {
     reason,
     text:
       reason === "zone_catalog_empty"
         ? "Im Katalog passt noch keine Art zu Lampe 2."
-        : "Keine weiteren Vorschläge: Dieser Stapel ist der letzte.",
+        : "Du hast über alle passenden Arten entschieden.",
     nextAction: "Du kannst eine Art vorschlagen.",
   },
   zoneFilter: {
@@ -504,17 +507,19 @@ const zoneEmpty = (reason: "zone_catalog_empty" | "deck_exhausted", deck = 1) =>
   },
 });
 
-function stubZoneServer(zoneDeck: (deck: number) => unknown) {
+function stubZoneServer(zoneAnswer: (decided: number) => unknown) {
+  let decided = 0;
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
     const u = new URL(String(url));
-    if (u.pathname === "/discover/decisions" && init?.method === "POST")
+    if (u.pathname === "/discover/decisions" && init?.method === "POST") {
+      decided += 1;
       return response(200, { decision: "yes", saved: true });
+    }
     if (u.pathname === "/discover/suggestions") {
-      const deck = Number(u.searchParams.get("deck"));
-      if (u.searchParams.has("zone")) return response(200, zoneDeck(deck));
+      if (u.searchParams.has("zone")) return response(200, zoneAnswer(decided));
       return response(200, {
-        deck,
-        suggestions: deck === 1 ? [card("Aloe vera")] : [],
+        suggestions: [card("Aloe vera")],
+        more: false,
         empty: null,
         zoneFilter: null,
       });
@@ -525,26 +530,29 @@ function stubZoneServer(zoneDeck: (deck: number) => unknown) {
   return fetchFn;
 }
 
-describe("US-ENT-07 · F-0239 · F-0240 the empty deck of a zone leads on", () => {
+describe("US-ENT-07 · F-0239 · F-0240 the empty stack of a zone leads on", () => {
   const address = () => screen.getByTestId("address").textContent;
 
-  it("US-ENT-07 · F-0239 'Alle Vorschläge zeigen' drops the zone from the address and the request, and starts at the first deck", async () => {
-    const fetchFn = stubZoneServer((deck) =>
-      deck === 1
-        ? { ...zoneEmpty("deck_exhausted"), suggestions: [card("Ficus lyrata")], empty: null }
-        : zoneEmpty("deck_exhausted", deck),
+  it("US-ENT-07 · F-0239 'Alle Vorschläge zeigen' drops the zone from the address and the request", async () => {
+    const fetchFn = stubZoneServer((decided) =>
+      decided === 0
+        ? {
+            ...zoneEmpty("zone_all_decided"),
+            suggestions: [card("Ficus lyrata")],
+            empty: null,
+          }
+        : zoneEmpty("zone_all_decided"),
     );
     renderAt("/discover?view=suggestions&zone=2");
     await userEvent.click(await screen.findByRole("button", { name: "Wünschen" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Neuer Stapel" }));
-    expect(await screen.findByText(/Keine weiteren Vorschläge/)).toBeTruthy();
+    expect(await screen.findByText(/über alle passenden Arten entschieden/)).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Alle Vorschläge zeigen" }));
     expect(await screen.findByRole("heading", { name: "Aloe vera" })).toBeTruthy();
     expect(address()).toBe("/discover?view=suggestions");
     const last = new URL(String(fetchFn.mock.calls.at(-1)?.[0]));
     expect(last.pathname).toBe("/discover/suggestions");
     expect(last.searchParams.has("zone")).toBe(false);
-    expect(last.searchParams.get("deck")).toBe("1");
+    expect(last.searchParams.has("deck")).toBe(false);
   });
 
   it("US-ENT-07 · F-0240 'Art vorschlagen' lands on the proposal form at once, with the zone as its light zone", async () => {
@@ -563,7 +571,7 @@ describe("US-ENT-07 · F-0239 · F-0240 the empty deck of a zone leads on", () =
     expect(level.value).toBe("2");
   });
 
-  it("US-ENT-01 · F-0240 'Art vorschlagen' of an empty deck without a zone opens the form with no light zone", async () => {
+  it("US-ENT-01 · F-0240 'Art vorschlagen' of an empty stack without a zone opens the form with no light zone", async () => {
     renderAt("/discover?view=suggestions");
     await suggestionsShown();
     await userEvent.click(screen.getByRole("link", { name: "Art vorschlagen" }));

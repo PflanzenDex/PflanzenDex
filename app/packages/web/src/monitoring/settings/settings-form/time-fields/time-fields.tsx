@@ -1,3 +1,5 @@
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Input } from "@/shared/ui/input";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import { Label } from "@/shared/ui/label";
@@ -21,7 +23,7 @@ type TimeFieldsProps = {
 export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
   return (
     <>
-      <div className="flex flex-col gap-1">
+      <Stack dense>
         <Label htmlFor="reminder-time">{ui("fields.time")}</Label>
         <Input
           id="reminder-time"
@@ -34,34 +36,34 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
         <p id="reminder-time-hint" className="m-0 text-sm text-muted-foreground">
           {ui("fields.timeHint")}
         </p>
-      </div>
-      <FieldSet className="gap-2">
-        <FieldLegend variant="label" className="mb-1">
-          {ui("fields.quiet")}
-        </FieldLegend>
-        <div className="flex flex-wrap gap-3">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="quiet-from">{ui("fields.from")}</Label>
-            <Input
-              id="quiet-from"
-              type="time"
-              value={quiet[0]}
-              onChange={(e) => on.quiet(e.target.value, quiet[1])}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="quiet-to">{ui("fields.to")}</Label>
-            <Input
-              id="quiet-to"
-              type="time"
-              value={quiet[1]}
-              onChange={(e) => on.quiet(quiet[0], e.target.value)}
-            />
-          </div>
-        </div>
-        <p className="m-0 text-sm text-muted-foreground">{ui("fields.quietHint")}</p>
+      </Stack>
+      <FieldSet>
+        <FieldLegend variant="label">{ui("fields.quiet")}</FieldLegend>
+        <Stack dense>
+          <Columns kind="pair">
+            <Stack dense>
+              <Label htmlFor="quiet-from">{ui("fields.from")}</Label>
+              <Input
+                id="quiet-from"
+                type="time"
+                value={quiet[0]}
+                onChange={(e) => on.quiet(e.target.value, quiet[1])}
+              />
+            </Stack>
+            <Stack dense>
+              <Label htmlFor="quiet-to">{ui("fields.to")}</Label>
+              <Input
+                id="quiet-to"
+                type="time"
+                value={quiet[1]}
+                onChange={(e) => on.quiet(quiet[0], e.target.value)}
+              />
+            </Stack>
+          </Columns>
+          <p className="m-0 text-sm text-muted-foreground">{ui("fields.quietHint")}</p>
+        </Stack>
       </FieldSet>
-      <div className="flex flex-col gap-1">
+      <Stack dense>
         <Label htmlFor="measurement-days">{ui("fields.days")}</Label>
         <Input
           id="measurement-days"
@@ -70,7 +72,7 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
           value={days}
           onChange={(e) => on.days(e.target.value)}
         />
-      </div>
+      </Stack>
     </>
   );
 }
