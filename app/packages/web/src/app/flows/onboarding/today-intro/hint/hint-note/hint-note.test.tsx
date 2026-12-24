@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { MemoryRouter } from "react-router";
+import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HINT_MAX_WORDS } from "@pflanzendex/core";
-import type { NoteOccasion } from "../hint-api";
+import { HINT_MAX_WORDS, HINT_OCCASIONS } from "@pflanzendex/core";
+import { isNoteOccasion, type NoteOccasion } from "../hint-api";
 import table from "../hint.de.json";
 import { HintNote } from "./hint-note";
 
@@ -375,5 +377,61 @@ describe("US-ONB-07 the plain notes carry no chips", () => {
     render(note("first_plant_saved"));
     const status = await screen.findByRole("status", { name: "Hinweis" });
     expect(status.querySelector("ul")).toBeNull();
+  });
+});
+
+/** The note where a view has it: closing removes it, and a control follows in its place. */
+function Place({ occasion }: { occasion: NoteOccasion }) {
+  const [gone, setGone] = useState(false);
+  return (
+    <MemoryRouter>
+      <main>
+        {!gone && (
+          <HintNote
+            occasion={occasion}
+            api="http://api"
+            token={token}
+            onGone={() => setGone(true)}
+          />
+        )}
+        <button type="button">Danach</button>
+      </main>
+    </MemoryRouter>
+  );
+}
+
+/** Closes the note by keyboard and waits until it is gone. */
+async function closeByKeyboard() {
+  (await screen.findByRole("button", { name: "Hinweis schließen" })).focus();
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
+}
+
+describe("US-QS-15 the focus after a closed note (WCAG 2.4.3)", () => {
+  it.each(HINT_OCCASIONS.filter(isNoteOccasion))(
+    "US-QS-15 %s: closing by keyboard moves the focus to what took the place of the note, not to the body",
+    async (occasion) => {
+      server();
+      render(<Place occasion={occasion} />);
+      await closeByKeyboard();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Danach" })),
+      );
+    },
+  );
+
+  it("US-QS-15 in a layer the focus stays on a control of the layer (the plant layer)", async () => {
+    server();
+    render(
+      <Dialog open>
+        <DialogContent title="Pflanze">
+          <Place occasion="first_plant_saved" />
+        </DialogContent>
+      </Dialog>,
+    );
+    await closeByKeyboard();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Danach" })),
+    );
   });
 });

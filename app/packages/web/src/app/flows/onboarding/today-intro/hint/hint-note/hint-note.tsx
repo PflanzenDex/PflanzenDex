@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import { Link } from "react-router";
 import { X } from "lucide-react";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { useFocusNear } from "@/shared/feedback/undo-row/use-focus-near";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   ADD_PLANT_ADDRESS,
@@ -77,6 +79,30 @@ function NoteAction({ occasion }: { occasion: NoteOccasion }) {
 }
 
 /**
+ * "Hinweis schließen". When the note goes while the focus is on it, the focus moves to what took its place, not to the body
+ * (US-QS-15, `useFocusNear`), for every occasion.
+ */
+function NoteClose({ onClose }: { onClose: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusNear(button, true);
+  return (
+    <NetworkSlot visible={false}>
+      <Button
+        ref={button}
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t("note.close")}
+        needsNetwork
+        onClick={onClose}
+      >
+        <X aria-hidden="true" className="size-4" />
+      </Button>
+    </NetworkSlot>
+  );
+}
+
+/**
  * One calm hint (US-ONB-07): a short note at the place where it helps, no modal, no overlay, no blocking. Showing it is
  * recorded once (it starts the 7 days); "Hinweis schließen" stores the dismissal per account and the note never returns. A failed
  * save keeps the note and says so (P-10). Announced as text for screen readers, reachable by keyboard (NFR-13).
@@ -125,18 +151,7 @@ export function HintNote(props: {
             <NoteAction occasion={occasion} />
           </Stack>
         </div>
-        <NetworkSlot visible={false}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("note.close")}
-            needsNetwork
-            onClick={close}
-          >
-            <X aria-hidden="true" className="size-4" />
-          </Button>
-        </NetworkSlot>
+        <NoteClose onClose={close} />
         {failed && (
           <p className="m-0 w-full text-sm" role="alert">
             {t("note.failed")}

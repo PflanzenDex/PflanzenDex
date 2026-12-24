@@ -1,0 +1,6 @@
+{
+  "title": "Tastatur nach dem Schließen am Platz",
+  "line": "Nach „Hinweis schließen“ springt der Tastaturfokus nicht mehr an den Anfang der Seite, sondern bleibt an der Stelle des Hinweises.",
+  "area": "Überall",
+  "kind": "fix"
+}
