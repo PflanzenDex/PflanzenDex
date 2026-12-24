@@ -302,7 +302,7 @@ describe("US-QS-32 ObjectRow: the row wraps its action, and the name keeps its t
     render(wrap(<ObjectRow to="/plant/s1" title="Bogenhanf" meta="Wechsel" action={action} />));
     const opener = screen.getByRole("link", { name: /^Bogenhanf/ }).parentElement;
     expect(classesOf(opener)).toEqual(expect.arrayContaining(["min-w-0", "grow"]));
-    expect(classesOf(opener)).toContain("basis-[calc(56px_+_8rem)]");
+    expect(classesOf(opener)).toContain("basis-[calc(56px_+_10rem)]");
     expect(classesOf(opener)).not.toContain("flex-1");
   });
 

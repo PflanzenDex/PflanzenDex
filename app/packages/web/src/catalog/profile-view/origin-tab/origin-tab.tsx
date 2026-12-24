@@ -1,5 +1,7 @@
 import { texts } from "@/shared/lib/text-rules/texts";
+import { familyLines } from "@/shared/species-name/species-name.lines";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import {
   FactGrid,
   type Fact,
@@ -33,11 +35,17 @@ function storyValue(story: Story, link: SourceLink) {
   );
 }
 
-/** One form for the family: the German name, the scientific one in brackets (US-QS-32). */
-const familyOf = (species: SpeciesView): string | null =>
-  species.familyGerman && species.familyLatin
-    ? `${species.familyGerman} (${species.familyLatin})`
-    : species.familyGerman || species.familyLatin || null;
+/** The family in the one form (issue 1985): the German name, the scientific one in italics on the line below. */
+function familyValue(species: SpeciesView) {
+  const { name, scientific } = familyLines(species.familyGerman, species.familyLatin);
+  if (scientific === undefined) return name;
+  return (
+    <TextPair>
+      <p className="m-0">{name}</p>
+      <p className="m-0 text-muted-foreground">{scientific}</p>
+    </TextPair>
+  );
+}
 
 /**
  * Herkunft of the species page (US-POK-09, issue 1985): genus, family, synonyms and story, then one line per source. With no
@@ -54,7 +62,7 @@ export function OriginTab({
   const lines = sourceLines(species, story.credit);
   const facts: Fact[] = [
     { label: t("fact.genus"), value: species.genus },
-    { label: t("fact.family"), value: familyOf(species) },
+    { label: t("fact.family"), value: familyValue(species) },
     {
       label: t("fact.synonyms"),
       value: species.synonyms.length > 0 ? species.synonyms.join(", ") : null,

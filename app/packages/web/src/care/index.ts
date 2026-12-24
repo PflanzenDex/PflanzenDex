@@ -45,5 +45,7 @@ export { CarePhasesSkeleton } from "./phases/care-phases-page/care-phases-page.s
 export { PlantGrowthSkeleton } from "./plant-detail/plant-growth/plant-growth.skeleton";
 // The open treatments as a count, the same request and key as the layer: the app icon's number (US-QS-29).
 export { useOpenCount } from "./shared/api/open-count/open-count";
+// The measurements of one plant, for the state line of a pot label (US-BES-17, Q-136).
+export { loadMeasurementView } from "./shared/api/measurements-api";
 // The query key of the open treatments and the treatments of the account: a write of them changes "Heute" (SG-FEED-01).
 export { TREATMENTS } from "./shared/api/query-keys";

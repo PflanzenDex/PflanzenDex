@@ -4,6 +4,8 @@ import { SPECIES_POOR_MAX } from "../browse";
 import { appRarityOf, NO_APP_RARITY, type AppRarity, type AppRarityBasis } from "../rarity";
 import type { IucnCategory, PictureCredit } from "../taxonomy";
 import type { CatchDate, CaughtSpecies } from "../types";
+import { germanFamilies } from "./family-name";
+import { byTree } from "./tree-order";
 
 /** Rarity in nature (US-POK-13): each value with the link to its source and the retrieval date; `null` = unknown. */
 export interface NatureRarityRow {
@@ -51,6 +53,9 @@ export interface SpeciesFacts {
   readonly difficulty: number | null;
   /** Standard light zone (2-4). */
   readonly lightZone: number | null;
+  /** The family of the species in both names; absent or `null` = unknown (P-08). */
+  readonly familyLatin?: string | null;
+  readonly familyGerman?: string | null;
 }
 
 /** Reading ports; the tree is shared by all accounts and holds no user data, the catalog applies to the account (P-04). */
@@ -87,6 +92,8 @@ export interface CollectorCard {
   /** Wikipedia article the text and image come from (CC BY-SA, FR-POK-07). */
   readonly sourceUrl: string | null;
   readonly family: string | null;
+  /** German name of `family` (F-0222): shown in its place; absent or `null` = unknown (P-08). */
+  readonly familyGerman?: string | null;
   /** Order of the taxonomy tree; `null` = unknown (P-08). */
   readonly order: string | null;
   readonly caughtDate: CatchDate | null;
@@ -110,19 +117,6 @@ export function shortGermanName(name: string | null): string | null {
   return (open === -1 ? name : name.slice(0, open)).trim() || name;
 }
 
-const compare = (a: string | null, b: string | null) => {
-  if (a === b) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return a.localeCompare(b, "de");
-};
-
-const byTree = (a: TaxonCardRow, b: TaxonCardRow) =>
-  compare(a.order, b.order) ||
-  compare(a.family, b.family) ||
-  compare(a.genus, b.genus) ||
-  compare(a.latinName, b.latinName);
-
 const NO_FACTS = { germanName: null, difficulty: null, lightZone: null };
 
 /** What the card needs besides the tree row: catalog facts, own ownership and the rarity counts. */
@@ -130,6 +124,7 @@ interface CardContext {
   readonly facts: Omit<SpeciesFacts, "speciesId" | "latinName">;
   readonly mine: CaughtSpecies | undefined;
   readonly basis: AppRarityBasis;
+  readonly families: ReadonlyMap<string, string>;
 }
 
 function cardOf(number: number, t: TaxonCardRow, ctx: CardContext): CollectorCard {
@@ -151,6 +146,7 @@ function cardOf(number: number, t: TaxonCardRow, ctx: CardContext): CollectorCar
     imageCredit: t.imageCredit ?? null,
     sourceUrl: t.pageUrl,
     family: t.family,
+    familyGerman: ctx.families.get(t.family ?? "") ?? null,
     order: t.order,
     caughtDate: mine ? mine.caughtDate : null,
     specimenCount: mine ? mine.specimenCount : 0,
@@ -175,11 +171,13 @@ export function collectorCards(
   for (const f of facts) {
     if (!known.has(f.latinName)) known.set(f.latinName, f);
   }
+  const families = germanFamilies(facts);
   return [...tree].sort(byTree).map((t, i) =>
     cardOf(i + 1, t, {
       facts: known.get(t.latinName) ?? NO_FACTS,
       mine: owned.get(t.latinName),
       basis,
+      families,
     }),
   );
 }

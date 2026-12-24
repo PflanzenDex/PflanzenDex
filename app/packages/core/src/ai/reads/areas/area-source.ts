@@ -50,11 +50,15 @@ export const AREA_READS = {
   list_bought_wishes: { needs: "nothing", list: "bought", data: ["name", "title"] },
   list_discarded_wishes: { needs: "nothing", list: "discarded", data: ["name", "title"] },
   // Pokédex (POK) and achievements (ACH): ownership is derived, never stored (P-01).
-  get_pokedex_ownership: { needs: "timeZone", list: "caught", data: ["germanName"] },
+  get_pokedex_ownership: {
+    needs: "timeZone",
+    list: "caught",
+    data: ["germanName", "familyGerman"],
+  },
   list_pokedex_cards: {
     needs: "timeZone",
     list: "cards",
-    data: ["germanName", "summary", "imageCredit.author"],
+    data: ["germanName", "germanNameFull", "familyGerman", "summary", "imageCredit.author"],
   },
   get_achievements: { needs: "timeZone", list: null, data: [] },
   get_growth_records: { needs: "specimen", list: null, data: [] },
@@ -64,7 +68,14 @@ export const AREA_READS = {
   get_difficulty_comparison: {
     needs: "nothing",
     list: "rows",
-    data: ["speciesName", "wateringHint", "substrate", "pruning", "successCriteria"],
+    data: [
+      "speciesName",
+      "familyGerman",
+      "wateringHint",
+      "substrate",
+      "pruning",
+      "successCriteria",
+    ],
   },
   list_collection_hints: { needs: "nothing", list: "hints", data: ["specimenName"] },
   // Catalog (BES): gaps of the shared catalog and the corrections the keeper proposed.

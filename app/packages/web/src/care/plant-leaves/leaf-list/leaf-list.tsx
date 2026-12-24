@@ -29,7 +29,7 @@ export function LeafList(props: {
   const { view, removal } = props;
   // A removed leaf keeps its place for the undo window, so the list shows it as its undo row (SG-FEED-03, issue 2436).
   const rows = placeHeld(view.leaves, removal.undo.held, (leaf) => leaf.id);
-  // One line only: "Neues Blatt" and "Mit Details" stand right above, so the line repeats neither (SG-STATE-01, issue 2233).
+  // One line only: "Blatt festhalten" and "Mit Details" stand right above, so the line repeats neither (SG-STATE-01, issue 2233).
   if (view.count === 0 && rows.length === 0) return <EmptySection text={t("empty.line")} />;
   const held = new Set(removal.undo.held.map((h) => h.key));
   return (

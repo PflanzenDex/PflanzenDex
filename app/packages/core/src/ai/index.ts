@@ -102,6 +102,7 @@ export {
 } from "./reads/collection/collection-reads";
 // Keeping the specimens through the AI client (US-KI-14, KI-R10, FR-KI-14).
 export {
+  MARKER_WRITE,
   REFERENCE_LENGTH,
   SPECIMEN_WRITES,
   SPECIMEN_WRITE_SPECS,

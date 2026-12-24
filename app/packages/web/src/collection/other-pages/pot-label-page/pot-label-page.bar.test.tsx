@@ -35,15 +35,23 @@ const specimen = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-/** The server of the label: the specimen answers as `reply` says, and the fertilizing line has nothing logged. */
+/** What the state lines and the due rules read (US-BES-17, Q-136): nothing is logged and nothing is due. */
+const NOTHING_LOGGED: Record<string, unknown> = {
+  "/specimens/e1/watering": { lastWateredOn: null },
+  "/specimens/e1/fertilizing": { lastFertilizedOn: null },
+  "/specimens/e1/measurements": { last: null },
+  "/watering/due": { due: [] },
+  "/reminders/settings": { measurementDays: 30 },
+};
+
+/** The server of the label: the specimen answers as `reply` says, and no action has an entry. */
 function serve(reply: () => Response) {
   vi.stubGlobal(
     "fetch",
-    vi.fn<typeof fetch>(async (url) =>
-      new URL(String(url)).pathname.endsWith("/fertilizing")
-        ? answer(200, { lastFertilizedOn: null })
-        : reply(),
-    ),
+    vi.fn<typeof fetch>(async (url) => {
+      const state = NOTHING_LOGGED[new URL(String(url)).pathname];
+      return state ? answer(200, state) : reply();
+    }),
   );
 }
 
@@ -87,7 +95,7 @@ describe("US-QS-32 · SG-HEAD-04 the pot label has the chevron back to the Samml
   it("US-QS-32 the plant with its quick actions has the chevron beside the plant's name, and no other back control", async () => {
     serve(() => answer(200, specimen()));
     label("e1");
-    await screen.findByRole("button", { name: "Gegossen" });
+    await screen.findByRole("button", { name: "Gießen eintragen" });
     expectTitleInBar("Aloe vera", BACK);
     expect(screen.getAllByRole("button", { name: BACK })).toHaveLength(1);
   });

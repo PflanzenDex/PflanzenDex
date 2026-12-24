@@ -361,6 +361,7 @@ describe("FR-POK-13 the shared part of the collector cards", () => {
       imageCredit: true,
       sourceUrl: true,
       family: true,
+      familyGerman: true,
       order: true,
       caughtDate: true,
       specimenCount: true,

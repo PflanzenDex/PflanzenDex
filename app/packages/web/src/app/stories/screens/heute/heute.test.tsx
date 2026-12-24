@@ -88,7 +88,7 @@ describe("US-QS-14 · page story Heute", () => {
   it("US-MON-05 WL-1 WL-3 · US-QS-18 the story of the page Gießen groups the plants and gives each row one button", async () => {
     await WateringPhone.run();
     expect(await screen.findByRole("heading", { level: 1, name: "Gießen" })).toBeTruthy();
-    expect(await screen.findByRole("button", { name: "Gießen bei Aloe" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Gießen eintragen bei Aloe" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /^Überfällig/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /^Später/ })).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
