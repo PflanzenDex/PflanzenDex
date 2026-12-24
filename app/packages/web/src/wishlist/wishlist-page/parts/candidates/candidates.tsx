@@ -5,11 +5,12 @@ import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { germanNameOf } from "@/shared/species-name/species-name";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../wishlist.de.json";
 import { WishRow } from "../../rows/wish-row/wish-row";
 import { NEW_WISH_LAYER } from "../../layers/wishlist-layers/wishlist-layers";
@@ -17,6 +18,7 @@ import { Nachschub } from "../nachschub/nachschub";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
+const plural = plurals(table);
 
 /**
  * The row of a discarded wish stays in its place for the undo window as "Wunsch „Name“ verworfen · Rückgängig" (SG-FEED-01,
@@ -98,7 +100,7 @@ function WithoutZone(props: Rows & { items: readonly Candidate[]; end: number })
 
 /**
  * The list of the wishes (F-0161, F-0162, F-0165): without a wish the empty state stands alone; otherwise the Nachschub row
- * (only while a zone is short), the ranked wishes as one group of object rows, and last the wishes without a zone. A wish
+ * (only while a zone is short), the ranked wishes as one group of object rows under their count, and last the wishes without a zone. A wish
  * that was just discarded keeps its place as an undo row for 8 seconds (`held`).
  */
 export function Candidates(props: {
@@ -125,6 +127,7 @@ export function Candidates(props: {
     );
   const unknown = all.filter((c) => c.priority.kind === "zone_unknown");
   const ranked = all.filter((c) => c.priority.kind !== "zone_unknown");
+  const open = list.candidates.filter((c) => c.priority.kind !== "zone_unknown").length;
   const rows: Rows = {
     held,
     onUndo: props.onUndo,
@@ -136,12 +139,15 @@ export function Candidates(props: {
     <>
       <Nachschub replenishment={list.replenishment} />
       {ranked.length > 0 ? (
-        <Rows
-          {...rows}
-          items={ranked}
-          label={t("candidates.label")}
-          end={unknown.length > 0 ? false : all.length}
-        />
+        // The heading counts the open wishes it lists, so nothing under the title does (US-QS-32, issue 3070).
+        <GroupedList free sticky="page" level={2} label={plural.counted("open", open)}>
+          <Rows
+            {...rows}
+            items={ranked}
+            label={t("candidates.label")}
+            end={unknown.length > 0 ? false : all.length}
+          />
+        </GroupedList>
       ) : null}
       {unknown.length > 0 ? <WithoutZone {...rows} items={unknown} end={all.length} /> : null}
     </>

@@ -13,8 +13,6 @@
   "layers.new": "Neues Gerät",
   "layers.edit": "Gerät bearbeiten",
   "items.label": "Deine Geräte",
-  "items.caption.one": "1\u00a0Gerät",
-  "items.caption.other": "{count}\u00a0Geräte",
   "items.none.title": "Noch kein Gerät erfasst",
   "items.none.description": "Lampen, Töpfe, Substrat und mehr. Nur Art und Name sind nötig.",
   "items.none.action": "Gerät erfassen",

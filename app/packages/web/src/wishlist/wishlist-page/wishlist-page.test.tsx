@@ -154,11 +154,9 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
 describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
   const empty = () => fakeServer(list([]));
 
-  it("US-QS-32 · F-0165 says 'Noch keine Wünsche', one line, and one filled action; no count line, no Nachschub, no Hinweise", async () => {
+  it("US-QS-32 · F-0165 says 'Noch keine Wünsche', one line, and one filled action; no heading with a count, no Nachschub, no Hinweise", async () => {
     empty();
-    const onCaption = vi.fn();
-    const onSettled = vi.fn();
-    view(<WishlistPage api="http://api" token={token} host={{ onCaption, onSettled }} />);
+    view(<WishlistPage api="http://api" token={token} host={{}} />);
     await screen.findByRole("heading", { name: "Noch keine Wünsche" });
     expect(screen.getByText("Hier steht, welche Pflanze als nächste einzieht.")).toBeTruthy();
     const action = screen.getByRole("button", { name: "Wunsch erfassen" });
@@ -167,15 +165,16 @@ describe("US-QS-32 · F-0165 no wish: the empty state alone", () => {
     expect(screen.queryByText(/offene Wünsche?$/)).toBeNull();
     expect(screen.queryByRole("heading", { name: "Nachschub" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Hinweise/ })).toBeNull();
-    // No count line, and the host is told that the list has loaded: it gives back the empty line it reserved (issue 1910).
-    expect(onCaption).not.toHaveBeenCalledWith(expect.any(String));
-    expect(onSettled).toHaveBeenCalled();
+    // An empty list has no heading with a count: the empty state says it (US-QS-32, issue 3070).
+    expect(screen.queryByRole("heading", { name: /^Offen\s·/ })).toBeNull();
   });
 
   it("US-QS-32 · F-0165 · P-09 the one action opens the form of a new wish", async () => {
     empty();
     view(page());
-    await userEvent.click(await screen.findByRole("button", { name: "Wunsch erfassen" }));
+    // The "+" of the bar waits inactive while the list loads; the one action of the empty list comes with the loaded page.
+    await screen.findByRole("heading", { name: "Noch keine Wünsche" });
+    await userEvent.click(screen.getByRole("button", { name: "Wunsch erfassen" }));
     const layer = await screen.findByRole("dialog", { name: "Neuer Wunsch" });
     expect(within(layer).getByLabelText("Art suchen")).toBeTruthy();
   });
@@ -358,24 +357,21 @@ describe("US-QS-07 · DS-09 the wishlist on the data layer", () => {
 });
 
 describe("US-QS-14 · US-WUN-01 the wishlist hosted by the Sammlung", () => {
-  it("US-QS-14 · US-WUN-01 with a host it has no main heading, names its section and reports the count line", async () => {
+  it("US-QS-14 · US-WUN-01 · US-QS-32 with a host it has no main heading, names its section and counts in the heading of the list", async () => {
     fakeServer(list([candidate()]));
-    const onCaption = vi.fn();
-    const shown = view(<WishlistPage api="http://api" token={token} host={{ onCaption }} />);
+    view(<WishlistPage api="http://api" token={token} host={{}} />);
     await screen.findByRole("grid", { name: "Offene Kandidaten" });
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Wunschliste" })).toBeTruthy();
-    expect(onCaption).toHaveBeenLastCalledWith("1 offener Wunsch");
-    shown.unmount();
-    expect(onCaption).toHaveBeenLastCalledWith(null);
+    expect(screen.getByRole("heading", { name: /^Offen\s·\s1\sWunsch$/ })).toBeTruthy();
+    // The number stands once (F-0122).
+    expect(screen.queryByText(/1 offener Wunsch/)).toBeNull();
   });
 
   it("US-WUN-03 · SG-HEAD-05 with a host the '+' and 'Mehr' go to the host's header and are taken back with the page", async () => {
     fakeServer(list([candidate()]));
     const onActions = vi.fn();
-    const shown = view(
-      <WishlistPage api="http://api" token={token} host={{ onCaption: vi.fn(), onActions }} />,
-    );
+    const shown = view(<WishlistPage api="http://api" token={token} host={{ onActions }} />);
     await screen.findByRole("grid", { name: "Offene Kandidaten" });
     expect(screen.queryByRole("button", { name: "Wunsch erfassen" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
@@ -388,7 +384,7 @@ describe("US-QS-14 · US-WUN-01 the wishlist hosted by the Sammlung", () => {
     fakeServer(list([candidate()]));
     const onFullView = vi.fn();
     const shown = view(
-      <WishlistPage api="http://api" token={token} host={{ onCaption: vi.fn(), onFullView }} />,
+      <WishlistPage api="http://api" token={token} host={{ onFullView }} />,
       "/collection/wish/w1",
     );
     await screen.findByRole("heading", { level: 1, name: "Korbmarante" });

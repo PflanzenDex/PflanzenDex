@@ -7,9 +7,9 @@ import type { WishToPlant } from "../actions/actions";
 import { loadWishlist, type Wishlist } from "../wishlist-api";
 import { Body } from "./parts/body/body";
 import { Frame } from "./parts/frame/frame";
-import { ReportCaption, useReportFullView, type Host } from "./parts/host/host";
+import { useReportFullView, type Host } from "./parts/host/host";
 import { usePushed } from "./parts/pushed/pushed";
-import { ReportCounts, useBarActions, type HistoryCounts } from "./parts/bar-actions/bar-actions";
+import { useBarActions, type HistoryCounts } from "./parts/bar-actions/bar-actions";
 import { WishlistPageSkeleton } from "./wishlist-page.skeleton";
 
 const t = texts(table);
@@ -47,27 +47,17 @@ export function WishlistPage(props: {
         loadingText={t("page.loading")}
         loadingFallback={<WishlistPageSkeleton label={t("page.loading")} page={pushed !== null} />}
         {...(pushed ? { heading } : {})}
-        {...(host?.onSettled ? { onSettled: host.onSettled } : {})}
       >
         {(data: Wishlist) => (
-          <>
-            <ReportCounts
-              counts={{
-                bought: data.bought.bought.length,
-                discarded: data.discarded.discarded.length,
-              }}
-              onChange={setCounts}
-            />
-            <ReportCaption host={host} open={data.list.candidates.length} />
-            <Body
-              data={data}
-              api={api}
-              token={token}
-              pushed={pushed}
-              onWritten={reload}
-              {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
-            />
-          </>
+          <Body
+            data={data}
+            api={api}
+            token={token}
+            pushed={pushed}
+            onWritten={reload}
+            onCounts={setCounts}
+            {...(onCreateSpecimen ? { onCreateSpecimen } : {})}
+          />
         )}
       </LoadFrame>
     </Frame>

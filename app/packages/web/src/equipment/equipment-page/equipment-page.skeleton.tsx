@@ -9,8 +9,7 @@ const PARTS = [0, 1, 2, 3, 4, 5];
 
 /**
  * Placeholder with the layout of the equipment on a phone (DS-52, DS-53, US-QS-32, F-0113), the shape of the loaded page, so
- * the cold load does not shift: the default button ("Gerät erfassen", 44 px high, the full width of the column, pill-shaped) and
- * the grouped list of the six one-line parts. A row is built as the loaded row is: 12 px above and below a line of text, which
+ * the cold load does not shift: the grouped list of the six one-line parts. A row is built as the loaded row is: 12 px above and below a line of text, which
  * the line of the skeleton takes at every text size, and the 2 px under the name that the loaded row keeps for the hidden copy of
  * its value. The first row says "Lädt …" after 1 s (`SkeletonLine`). The line of help above it is not drawn: the page shows it
  * while it loads. For the page of a device (`page`) it is a title line and a short group of facts (US-EQU-01).
@@ -36,23 +35,20 @@ export function EquipmentPageSkeleton({ label, page }: { label: string; page?: b
     );
   return (
     <SkeletonGroup label={label} className="min-w-0">
-      <Stack>
-        <Skeleton className="h-11 w-full rounded-full" />
-        <ul aria-hidden="true" className={GROUP}>
-          {PARTS.map((i) => (
-            <li key={i} className={HAIRLINE}>
-              <div className="min-h-11 w-full min-w-0 px-4 py-3 text-base">
-                <ControlRow nowrap>
-                  <span className="flex min-w-0 flex-1 flex-col pb-0.5">
-                    <SkeletonLine loadingLine={i === 0} className="w-1/2" />
-                  </span>
-                  <SkeletonLine className="ml-auto w-1/4 shrink-0" />
-                </ControlRow>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Stack>
+      <ul aria-hidden="true" className={GROUP}>
+        {PARTS.map((i) => (
+          <li key={i} className={HAIRLINE}>
+            <div className="min-h-11 w-full min-w-0 px-4 py-3 text-base">
+              <ControlRow nowrap>
+                <span className="flex min-w-0 flex-1 flex-col pb-0.5">
+                  <SkeletonLine loadingLine={i === 0} className="w-1/2" />
+                </span>
+                <SkeletonLine className="ml-auto w-1/4 shrink-0" />
+              </ControlRow>
+            </div>
+          </li>
+        ))}
+      </ul>
     </SkeletonGroup>
   );
 }

@@ -1,8 +1,9 @@
 {
   "title": "Sammlung",
   "list.label": "Pflanzen",
+  "all.one": "Alle · {count} Pflanze",
+  "all.other": "Alle · {count} Pflanzen",
   "empty.title": "Noch keine Pflanze",
   "empty.description": "Wähle zuerst eine Art aus dem Katalog.",
-  "empty.action": "Art wählen",
-  "undo.subject": "{name}"
+  "empty.action": "Art wählen"
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useState } from "react";
 import type { LightLocation, PhasesRow } from "@pflanzendex/core";
 import { sharedLocations } from "../../../light";
 import {
@@ -8,6 +8,11 @@ import {
   type Response,
 } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import {
+  ReportCount,
+  useAddAction,
+  type ReportActions,
+} from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PhasesList } from "../phases-list/phases-list";
 import { PhasesPaged } from "../phases-paged/phases-paged";
@@ -38,17 +43,8 @@ async function loadBoth(
   return { ok: true, value: { rows: p.value, locations: s.value } };
 }
 
-/** What the host shows below its title: the count line of the loaded list (US-QS-14). */
-export type PhasesHost = { onCaption: (text: string | null) => void; onSettled?: () => void };
-
-/** Tells the host how many plants have a phase, and clears the line when the list goes away. */
-function ReportCount({ host, count }: { host: PhasesHost | undefined; count: number }) {
-  useEffect(() => {
-    host?.onCaption(count === 1 ? ui("countOne") : ui("countMany", { count }));
-    return () => host?.onCaption(null);
-  }, [host, count]);
-  return null;
-}
+/** Set when a destination shows the list below its own title (US-QS-14): its bar takes the "+" of the plants (SG-HEAD-05). */
+export type PhasesHost = { onActions?: ReportActions };
 
 /** The loaded phase list with its notes, alerts and the grouping the host asks for (US-PHA-01, US-QS-14). */
 function PhasesBody(props: {
@@ -57,13 +53,14 @@ function PhasesBody(props: {
   host: PhasesHost | undefined;
   data: Loaded;
   bulk: ReturnType<typeof useBulkMove>;
+  onCount: (count: number | null) => void;
 }) {
   const { api, token, data, bulk } = props;
   // A held bulk move shows its rows as they stood before it, so the list keeps its shape for the undo window.
   const rows = data.rows.map((r) => bulk.snapshot.get(r.specimenId) ?? r);
   return (
     <>
-      <ReportCount host={props.host} count={data.rows.length} />
+      <ReportCount count={data.rows.length} onChange={props.onCount} />
       {bulk.note && <StatusNote>{bulk.note}</StatusNote>}
       {bulk.move.error && <RefusalAlert error={bulk.move.error} />}
       {bulk.restore.error && <RefusalAlert error={bulk.restore.error} />}
@@ -96,8 +93,16 @@ function PhasesBody(props: {
  * destination, so its own heading is a section name for screen readers. A bulk move stays in place for the undo window
  * (`useBulkMove`, SG-FEED-03, US-QS-32).
  */
-export function CarePhasesPage(props: { api: string; token: Token; host?: PhasesHost }) {
+export function CarePhasesPage(props: {
+  api: string;
+  token: Token;
+  host?: PhasesHost;
+  /** Adds a plant: the "+" of the destination's bar. */
+  onAdd?: () => void;
+}) {
   const { api, token } = props;
+  const [count, setCount] = useState<number | null>(null);
+  useAddAction({ report: props.host?.onActions, label: ui("add"), count, onAdd: props.onAdd });
   const again = useInvalidate(KEY);
   const bulk = useBulkMove(api, token, again);
   const client = useQueryClient();
@@ -114,9 +119,17 @@ export function CarePhasesPage(props: { api: string; token: Token; host?: Phases
         load={load}
         loadingText={loading}
         loadingFallback={<CarePhasesSkeleton label={loading} />}
-        {...(props.host?.onSettled ? { onSettled: props.host.onSettled } : {})}
       >
-        {(data) => <PhasesBody api={api} token={token} host={props.host} data={data} bulk={bulk} />}
+        {(data) => (
+          <PhasesBody
+            api={api}
+            token={token}
+            host={props.host}
+            data={data}
+            bulk={bulk}
+            onCount={setCount}
+          />
+        )}
       </LoadFrame>
     </Stack>
   );

@@ -100,7 +100,6 @@ export function DiscoverArea(props: {
         view={view}
         options={options}
         onChoose={choose}
-        caption={null}
         body={
           <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
             {view === "catalog" ? (

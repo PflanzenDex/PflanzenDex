@@ -28,8 +28,8 @@ function ZoneRowSkeleton() {
 
 /**
  * Placeholder with the layout of the plants on a phone (DS-52, DS-53, US-QS-19, US-QS-32, SG-STATE-02): the shape of the
- * loaded page, so the cold load does not shift. It is the opener row of the light zones above one column of object rows with
- * the 56 px thumbnail, the rows of the shared `ObjectRowsSkeleton` (the loaded list is one group of `ObjectRow`s, SG-LIST-03),
+ * loaded page, so the cold load does not shift. It is the opener row of the light zones above the list's heading and one
+ * column of object rows with the 56 px thumbnail, the rows of the shared `ObjectRowsSkeleton` (the loaded list is one group of `ObjectRow`s, SG-LIST-03),
  * with the gap of the loaded column between them.
  */
 export function CollectionPageSkeleton({ label }: { label: string }) {
@@ -37,7 +37,7 @@ export function CollectionPageSkeleton({ label }: { label: string }) {
     <SkeletonGroup label={label}>
       <Stack>
         <ZoneRowSkeleton />
-        <ObjectRowsSkeleton rows={5} />
+        <ObjectRowsSkeleton rows={5} heading />
       </Stack>
     </SkeletonGroup>
   );

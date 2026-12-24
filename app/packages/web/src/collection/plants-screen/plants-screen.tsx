@@ -4,12 +4,10 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import type { CardPages } from "../specimens/cards/use-card-pages";
 import { PlantTile } from "./rows/plant-tile/plant-tile";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
-import { texts } from "@/shared/lib/text-rules/texts";
-import type { ApiError } from "@/shared/data";
-import { Banner } from "@/shared/patterns/states/banner/banner";
-import { refusalText } from "@/shared/lib/error-text";
-import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
+import { ArchivedRow } from "./rows/archived-row/archived-row";
 import { PlantLayers } from "./plant-layers/plant-layers";
 import { PlantPage } from "./plant-page/plant-page";
 import { useHintPrefetch } from "./plant-layers/plant-layers.hint";
@@ -20,9 +18,11 @@ import { pagingOf, usePageSize } from "./plants-parts/plants-paging/plants-pagin
 import { ZoneInsightRow } from "./rows/zone-insight/zone-insight";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { usePlantsBarActions, type ReportActions } from "./plants-parts/plants-bar/plants-bar";
+import { usePlantsAddAction } from "./plants-parts/plants-bar/plants-bar";
+import type { ReportActions } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 
 const t = texts(table);
+const plural = plurals(table);
 
 type Props = LayerProps & {
   /** Adds a plant: the app opens the quick flow (US-ONB-01), otherwise the species catalog. */
@@ -45,37 +45,6 @@ type Props = LayerProps & {
 
 // The plants are one flat group in one column at every width (US-QS-32, FX-35): no group inside a group.
 const TILES = OBJECT_GROUP;
-
-/**
- * The row of an archived plant stays in its place for the undo window as "„Name“ archiviert · Rückgängig" (SG-FEED-01,
- * SG-FEED-03, issue 1977): the plant is gone from the server's list, the row says so and offers the way back. The item of the list
- * has no padding of its own, so the row brings the inset of a list row (16 px sideways, 12 px above and below) and keeps the
- * 44 px of a row: first, in the middle or alone, its text stays clear of the rounded corners and the hairline (SG-SHAPE-07).
- */
-function ArchivedRow(props: {
-  card: SpecimenCard;
-  result: string;
-  onUndo: () => void;
-  /** The refusal of the undo: an alert under the row, which keeps its undo (SG-FEED-01, P-10). */
-  refusal?: ApiError | undefined;
-}) {
-  return (
-    <>
-      <div className="flex min-h-11 items-center px-4 py-3">
-        <UndoRow
-          result={props.result}
-          subject={t("undo.subject", { name: props.card.name })}
-          onUndo={props.onUndo}
-        />
-      </div>
-      {props.refusal && (
-        <div className="px-4 pb-3">
-          <Banner variant="error">{refusalText(props.refusal)}</Banner>
-        </div>
-      )}
-    </>
-  );
-}
 
 function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string }) {
   const size = usePageSize();
@@ -113,10 +82,10 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
  * and the plant with its card and actions. Every view says what to do next (P-09).
  */
 function PlantsList(props: Props) {
-  const ownActions = usePlantsBarActions({
-    hasPlants: props.summary.total > 0,
-    onAdd: props.onSpeciesChoose,
+  const ownActions = usePlantsAddAction({
     report: props.onBarActions,
+    count: props.summary.total + (props.held?.length ?? 0),
+    onAdd: props.onSpeciesChoose,
   });
   // The row of an archived plant keeps the list on screen for the undo window, also when it was the last plant (P-10).
   const body =
@@ -133,7 +102,15 @@ function PlantsList(props: Props) {
         level={props.embedded ? 3 : 2}
       />
     ) : (
-      <Tiles {...props} items={props.cards} resetKey="all" />
+      // The heading of the list counts the plants, so nothing under the title does (US-QS-32, issue 3070).
+      <GroupedList
+        free
+        sticky="page"
+        level={props.embedded ? 3 : 2}
+        label={plural.counted("all", props.summary.total)}
+      >
+        <Tiles {...props} items={props.cards} resetKey="all" />
+      </GroupedList>
     );
   return (
     <section aria-labelledby="collection-title" className="flex min-h-0 flex-1 flex-col">

@@ -24,7 +24,6 @@ describe("US-QS-15 the title area at a larger text size (issue 1019)", () => {
           { value: "species", label: "Arten" },
         ]}
         onChoose={vi.fn()}
-        caption="3 Pflanzen"
         action={<button type="button">Ansicht</button>}
       />,
     );
@@ -39,41 +38,24 @@ describe("US-QS-15 the title area at a larger text size (issue 1019)", () => {
   });
 });
 
-describe("US-QS-32 the count line keeps its place while it loads (SG-STATE-02, F-0018, issue 1871)", () => {
-  const header = (caption: string | null, reserveCaption = true) =>
+describe("US-QS-32 · SG-STATE-02 nothing stands between the title and the switch (issue 3070, issue 1871)", () => {
+  it("US-QS-32 the switch is the first thing under the title row, so it keeps its place whatever the view below it holds", () => {
     render(
       <SammlungHeader
         view="plants"
         options={[{ value: "plants", label: "Pflanzen" }]}
         onChoose={vi.fn()}
-        caption={caption}
-        reserveCaption={reserveCaption}
       />,
     );
-
-  it("US-QS-32 · SG-STATE-02 while the count loads an empty box of the line's height stands under the heading", () => {
-    const { container } = header(null);
-    const reserve = container.querySelector("[data-caption-reserve]");
-    expect(reserve?.className).toContain("h-5");
-    // The heading row of PageHeader stands right above the controls that hold it (in the content here; in the top bar below lg).
-    const row = reserve?.parentElement?.previousElementSibling?.querySelector("[data-page-header]");
-    expect(row?.hasAttribute("data-page-header")).toBe(true);
-    expect(row?.querySelector("h1")?.textContent).toBe("Sammlung");
-  });
-
-  it("US-QS-32 · SG-STATE-02 the loaded count takes the place of the bar", () => {
-    const { container } = header("3 Pflanzen");
-    expect(container.querySelector("[data-caption-reserve]")).toBeNull();
-    expect(screen.getByText("3 Pflanzen").className).toContain("text-sm");
-  });
-
-  it("US-QS-32 a header without a count line (Entdecken) reserves nothing", () => {
-    const { container } = header(null, false);
-    expect(container.querySelector("[data-caption-reserve]")).toBeNull();
+    const column = screen
+      .getByRole("heading", { level: 1 })
+      .closest("[data-title-row]")?.nextElementSibling;
+    const switcher = screen.getByRole("group", { name: "Ansicht der Sammlung" });
+    expect(column?.firstElementChild?.contains(switcher)).toBe(true);
   });
 });
 
-describe("US-QS-32 from lg only the title row sticks: the count, the switch and the sort scroll away with the list (owner decision, round 8)", () => {
+describe("US-QS-32 from lg only the title row sticks: the switch and the sort scroll away with the list (owner decision, round 8)", () => {
   it("US-QS-32 the title row of the head is sticky from lg, and the controls below it are not, so they scroll away with the list", () => {
     render(
       <SammlungHeader
@@ -83,7 +65,6 @@ describe("US-QS-32 from lg only the title row sticks: the count, the switch and 
           { value: "species", label: "Arten" },
         ]}
         onChoose={vi.fn()}
-        caption="3 Pflanzen"
       >
         <button type="button">Sortieren</button>
       </SammlungHeader>,
@@ -94,7 +75,7 @@ describe("US-QS-32 from lg only the title row sticks: the count, the switch and 
     // The sticky part is the wrapper of the title row (the row itself is not sticky inside it).
     expect(row?.parentElement?.className).toContain("lg:sticky");
     expect(row?.className).not.toContain("sticky");
-    const controls = screen.getByText("3 Pflanzen").parentElement;
+    const controls = screen.getByRole("button", { name: "Sortieren" }).parentElement;
     expect(controls?.className).not.toContain("sticky");
     expect(
       screen.getByRole("button", { name: "Sortieren" }).closest("[class*='sticky']"),
@@ -118,7 +99,6 @@ describe("US-QS-32 · SG-HEAD-01 the title of a destination with modes is its la
             { value: "species", label: "Arten" },
           ]}
           onChoose={vi.fn()}
-          caption={null}
           action={<button type="button">Ansicht</button>}
         />,
       );
@@ -142,7 +122,6 @@ describe("US-QS-32 · SG-HEAD-01 · SG-HEAD-02 at 768 to 1023 px the large title
             { value: "species", label: "Arten" },
           ]}
           onChoose={vi.fn()}
-          caption={null}
           action={<button type="button">Ansicht</button>}
         />,
         "/",
@@ -165,7 +144,6 @@ describe("US-QS-32 · #2797 the stuck title row keeps room below it and tells th
         view="plants"
         options={[{ value: "plants", label: "Pflanzen" }]}
         onChoose={vi.fn()}
-        caption="3 Pflanzen"
       />,
     );
 
@@ -253,17 +231,16 @@ describe("US-QS-15 · SG-SHAPE-07 the body of the shown view stands under the sw
       view="plants"
       options={[{ value: "plants", label: "Pflanzen" }]}
       onChoose={vi.fn()}
-      caption="3 Pflanzen"
       body={<div data-testid="body">Liste</div>}
       bare={bare}
     />
   );
 
-  it("US-QS-15 · SG-SHAPE-07 the count, the switch and the body are one column, 8 px apart", () => {
+  it("US-QS-15 · SG-SHAPE-07 the switch and the body are one column, 8 px apart", () => {
     render(view(false));
     const column = screen.getByTestId("body").parentElement;
     expect(column?.className).toContain("gap-2");
-    expect(column?.firstElementChild?.textContent).toBe("3 Pflanzen");
+    expect(column?.firstElementChild?.textContent).toContain("Pflanzen");
   });
 
   it("US-QS-15 · US-QS-32 a mode with a title area of its own takes the header away and keeps the body mounted", () => {
@@ -271,7 +248,7 @@ describe("US-QS-15 · SG-SHAPE-07 the body of the shown view stands under the sw
     const body = screen.getByTestId("body");
     rerender(view(true));
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    expect(screen.queryByText("3 Pflanzen")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Ansicht der Sammlung" })).toBeNull();
     expect(screen.getByTestId("body")).toBe(body);
     rerender(view(false));
     expect(screen.getByTestId("body")).toBe(body);

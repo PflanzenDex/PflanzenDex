@@ -75,6 +75,17 @@ describe("CollectionRouteSkeleton (US-QS-14, DS-52, DS-57, issue 1727)", () => {
     await screen.findByRole("status");
   });
 
+  it.each(MODES)(
+    'US-QS-32 %s: nothing but the switch stands under the title, and the bar keeps the room of "+" (issue 3070)',
+    (_name, mode) => {
+      const { container } = render(<CollectionRouteSkeleton shape={mode} />);
+      expect(container.querySelector(".h-5.w-24")).toBeNull();
+      expect(container.querySelectorAll(".h-11.w-11")).toHaveLength(
+        mode.view === "wishlist" ? 2 : 1,
+      );
+    },
+  );
+
   it("US-QS-14 issue 1727 · no number is shown while the Sammlung loads (P-08)", async () => {
     render(<CollectionRouteSkeleton shape={shape({ view: "wishlist" })} />);
     expect((await screen.findByRole("status")).textContent).not.toMatch(/\d/);
@@ -124,6 +135,20 @@ describe("US-QS-14 · US-QS-32 the loading shape of the Sammlung lists is the lo
       rows.querySelectorAll("li").length,
     );
   });
+
+  it.each([
+    ["the plants", shape()],
+    ["the species", shape({ view: "species" })],
+    ["the species by difficulty", shape({ view: "species", sort: "difficulty" })],
+  ])(
+    "US-QS-32 · SG-STATE-02 %s: the loading keeps the line of the list's heading above its rows (issue 3070)",
+    async (_name, mode) => {
+      const { container } = render(<CollectionModeSkeleton shape={mode} />);
+      await screen.findByRole("status");
+      const rows = [...container.querySelectorAll("ul")].at(-1) as HTMLElement;
+      expect(rows.previousElementSibling?.querySelector("[data-skeleton-line]")).not.toBeNull();
+    },
+  );
 
   it("US-QS-32 · SG-STATE-02 the plants: the loading says it loads once, with no number in it (P-08)", async () => {
     render(<CollectionModeSkeleton shape={shape()} />);
