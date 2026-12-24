@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NO_FEATURES, SPECIMEN_WRITES } from "@pflanzendex/core";
-import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
+import { DraftsPostgres, migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, type AppOptions } from "../../app";
@@ -272,6 +272,10 @@ describe("US-KI-14 keep the specimens through the AI client", () => {
     );
     expect(created.body["mode"]).toBe("draft");
     expect(await count(subD)).toBe(before);
+    // US-KI-14 issue 3233: the inbox names the species of the drafted new plant.
+    const inbox = await call(web(subD), "GET", "/ai/drafts");
+    const listed = inbox.body["drafts"].find((x: Json) => x["id"] === created.body["draft"]["id"]);
+    expect(listed["speciesName"]).toBe(`Schreibprobe ${tag} dora`);
     const adopt = await call(web(subD), "POST", `/ai/drafts/${r.body["draft"]["id"]}/adopt`, {});
     expect(adopt.status).toBe(200);
     expect((await specimen(subD, d.blue["id"]))["marker"]).toBe("gelb");
@@ -511,6 +515,10 @@ describe("US-KI-14 measurements and watering through the AI client", () => {
     );
     expect(w.body).toMatchObject({ mode: "draft" });
     const sentOn = w.body["draft"]["content"]["date"];
+    // US-KI-14 issue 3233: the inbox names the watered plant before the keeper adopts.
+    const inbox = await call(web(subD), "GET", "/ai/drafts");
+    const row = inbox.body["drafts"].find((x: Json) => x["id"] === w.body["draft"]["id"]);
+    expect(row["plantName"]).toBe((await specimen(subD, d.blue["id"]))["name"]);
     // Adopted three days later by an app whose clock has moved on: the day stored in the draft counts, not the adoption day.
     const later = createApp({ ...options(), clock: () => new Date(Date.now() + 3 * 86_400_000) });
     const res = await later.request(`/ai/drafts/${w.body["draft"]["id"]}/adopt`, {
@@ -615,6 +623,34 @@ describe("FR-KI-23 tenant isolation of every write tool", () => {
       expect([name, r.body["error"]["code"]]).toEqual([name, code]);
     }
     expect(await count(subB)).toBe(n);
+  });
+
+  it("US-KI-14 issue 3233 P-04 the inbox never names another account's private species of a stored draft", async () => {
+    // No tool and no route stores such a draft, so two rows of B are seeded.
+    const [mine] = (await admin.query("select id from account where subject = $1", [subB])).rows;
+    const [connection] = (await call(web(subB), "GET", "/ai/connections")).body["connections"];
+    const drafts = new DraftsPostgres(pool);
+    const seeded = async (speciesId: string) => {
+      const stored = await drafts.create(
+        mine.id,
+        {
+          connectionId: connection.id,
+          type: "create_specimen",
+          reference: null,
+          content: { speciesId },
+          contentKey: speciesId,
+          source: "write",
+        },
+        NOW,
+      );
+      return stored.draft.id;
+    };
+    const own = await seeded(B.species["id"]);
+    const foreign = await seeded(A.species["id"]);
+    const inbox = (await call(web(subB), "GET", "/ai/drafts")).body["drafts"] as Json[];
+    const named = (id: string) => inbox.find((d) => d["id"] === id)?.["speciesName"];
+    expect(named(own)).toBe(`Schreibprobe ${tag} bernd`);
+    expect(named(foreign)).toBeNull();
   });
 });
 
