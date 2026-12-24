@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AppRoutes } from "../../routes";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { UNKNOWN_SHEET_HOLD_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
-import { UnlocksProvider } from "./model/unlocks/unlocks";
+import { UnlocksProvider, useUnlocks } from "./model/unlocks/unlocks";
 
 // "Heute" is drawn as its frame and the ids of the tiles that the route hands it, so a test sees what the route wires in.
 vi.mock("@/app/destinations/today-area/today-area", () => ({
@@ -239,4 +240,92 @@ describe("US-QS-32 · F-0099 Heute leaves out a task that points into a function
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(withheld(container, "wishlist")).toBe("false");
   });
+});
+
+describe("US-ONB-05 · FR-ONB-04 the sections of Konto carry no lock row (F-0099)", () => {
+  // The registry may stage these; their parts are usable, so no row above them says they are locked.
+  const staged = ["care_rhythm", "anniversaries", "year_in_review", "ai_access"].map((id) =>
+    entry(id, "locked"),
+  );
+  const reads: Record<string, unknown> = {
+    "/achievements/settings": { calmMode: true },
+    "/ai/connections": { connections: [] },
+    "/ai/drafts": { drafts: [] },
+    "/ai/tasks": { clientConnected: false, tasks: [] },
+    "/ai/log": { log: [] },
+    "/reminders": { reminders: [] },
+    "/reminders/settings": {
+      sendTime: "08:00",
+      quietFrom: null,
+      quietTo: null,
+      paused: {},
+      measurementDays: 30,
+    },
+    "/reminders/subscriptions": { subscriptions: [] },
+    "/account/deletion": { requested: false },
+    "/achievements": { calmMode: true },
+    "/account/profile": { displayName: "Lena", timeZone: null, notifications: {} },
+  };
+  const account = { id: "1", displayName: "Lena", email: "lena@example.test" };
+
+  beforeAll(async () => {
+    setViewportWidth(390);
+    await import("@/app/destinations/account-area/account-area"); // the section is a lazy part
+  }, 30_000);
+
+  /** Says once the lock states are in the views, so "no row" is not only "not yet". */
+  function StatesThere() {
+    return useUnlocks().entries.length > 0 ? <p>states there</p> : null;
+  }
+
+  it.each([
+    // Calm mode: the achievement section draws no game part, so only a lock row could stand there.
+    ["/account/achievements", "Erfolge und Rückblick", null],
+    ["/account/ai-clients", "KI-Clients", /So verbindest du einen KI-Client/],
+  ])(
+    "US-ONB-05 · FR-ONB-04 %s shows no locked row and no Noch gesperrt",
+    async (path, title, part) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn<typeof fetch>(async (url) => {
+          const { pathname } = new URL(String(url));
+          if (pathname === "/onboarding/unlocks") return response(200, { functions: staged });
+          return response(200, reads[pathname] ?? {});
+        }),
+      );
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+            <StatesThere />
+            <AppRoutes
+              api="http://api.test"
+              session={{ token: async () => "tok" } as never}
+              account={account as never}
+              onOpen={() => undefined}
+              handOver={{
+                newSpecies: null,
+                setNewSpecies: () => undefined,
+                choose: () => undefined,
+                toTheCatalog: () => undefined,
+                toAddPlant: () => undefined,
+                onCreated: () => undefined,
+                startFromWish: () => undefined,
+              }}
+            />
+          </UnlocksProvider>
+        </MemoryRouter>,
+      );
+      await screen.findByRole("region", { name: title }, { timeout: 5000 });
+      await screen.findByText("states there");
+      // The part of the section is a lazy chunk: the rows would be drawn together with it.
+      if (part) await screen.findByRole("button", { name: part }, { timeout: 5000 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(screen.queryByText("Noch gesperrt")).toBeNull();
+      expect(
+        screen.queryByRole("link", {
+          name: /(KI-Zugang|Pflegerhythmus|Jubiläen|Jahresrückblick):?/,
+        }),
+      ).toBeNull();
+    },
+  );
 });

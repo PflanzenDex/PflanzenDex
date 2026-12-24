@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -40,7 +41,7 @@ const step = (key: string, specimenName: string | null = null) => ({
 });
 
 /** The overview at an address: the layer "Erfolge" is open by default (US-QS-15), inline texts show at any address. */
-function serve(body: unknown, at = "/?sheet=earned") {
+function serve(body: unknown, at = "/?sheet=earned", firstPlantNote?: ReactNode) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async () => response(200, body)),
@@ -49,7 +50,11 @@ function serve(body: unknown, at = "/?sheet=earned") {
   render(
     <MemoryRouter initialEntries={[at]}>
       <LayerHost>
-        <AchievementsOverviewSection api="http://api" token={token} />
+        <AchievementsOverviewSection
+          api="http://api"
+          token={token}
+          firstPlantNote={firstPlantNote}
+        />
       </LayerHost>
     </MemoryRouter>,
   );
@@ -249,6 +254,7 @@ describe("US-ACH-02 achievements overview", () => {
         groups: [empty("care")],
       },
       "/",
+      <p>Notiz zur ersten Pflanze</p>,
     );
     const row = await screen.findByRole("link", {
       name: /Miss eine Pflanze und füge der Messung ein Foto hinzu\./,
@@ -256,10 +262,10 @@ describe("US-ACH-02 achievements overview", () => {
     expect(row.getAttribute("href")).toBe("/collection?view=plants");
     expect(row.querySelector("svg.lucide-chevron-right")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Dein erster Schritt" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Pflanze anlegen" })).toBeNull();
+    expect(screen.queryByText("Notiz zur ersten Pflanze")).toBeNull();
   });
 
-  it("US-QS-32 issue 2017 an account without a plant sees one hint and the action that creates the first plant, and no measuring step", async () => {
+  it("US-QS-32 issue 2017 · US-ACH-02 an account without a plant sees the note of the first plant in place of the step, and no measuring step", async () => {
     serve(
       {
         calmMode: false,
@@ -274,11 +280,9 @@ describe("US-ACH-02 achievements overview", () => {
         ],
       },
       "/",
+      <p>Notiz zur ersten Pflanze</p>,
     );
-    expect(await screen.findByText("Lege deine erste Pflanze an.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
-      "/collection?view=plants&sheet=new-plant",
-    );
+    expect(await screen.findByText("Notiz zur ersten Pflanze")).toBeTruthy();
     expect(document.body.textContent).not.toContain("Miss eine Pflanze");
     expect(screen.queryByText(/Dein erster Schritt/)).toBeNull();
   });

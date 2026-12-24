@@ -62,7 +62,7 @@ export const LockedFunctions = screenStory({
     "/onboarding/unlocks": {
       functions: [
         locked("swapping", [{ kind: "add_specimens", missing: 3 }]),
-        locked("year_in_review", [{ kind: "wait", days: 112 }]),
+        locked("pot_labels", [{ kind: "add_first_specimen" }]),
         locked("friends", [
           { kind: "add_specimens", missing: 4 },
           { kind: "wait", days: 28 },

@@ -44,20 +44,18 @@ afterEach(() => {
 });
 
 describe("US-ONB-05 · US-QS-32 the layer address of a locked function shows its lock line (F-0103, SG-STATE-04)", () => {
-  it("US-ONB-05 · US-QS-32 ?sheet=anniversaries of a locked function says what it does, what opens it, and leads to its lock page", async () => {
-    renderAt("/today?sheet=anniversaries", [entry("anniversaries", "locked")]);
+  it("US-ONB-05 · US-QS-32 ?sheet=swapping of a locked function says what it does, what opens it, and leads to its lock page", async () => {
+    renderAt("/today?sheet=swapping", [entry("swapping", "locked")]);
     const link = await screen.findByRole(
       "link",
       { name: "Jetzt freischalten" },
       { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
     );
-    expect(link.getAttribute("href")).toBe("/unlock/anniversaries");
+    expect(link.getAttribute("href")).toBe("/unlock/swapping");
     expect(
-      screen.getByRole("heading", { name: "Jahrestage: lege noch 3 Pflanzen an" }),
+      screen.getByRole("heading", { name: "Tauschbörse: lege noch 3 Pflanzen an" }),
     ).toBeTruthy();
-    expect(
-      screen.getByText("Erinnert an Jahrestage, an denen eine Pflanze zu dir gekommen ist."),
-    ).toBeTruthy();
+    expect(screen.getByText("Tausche Pflanzen und Stecklinge mit deinen Freunden.")).toBeTruthy();
     expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
   }, 15_000);
 
@@ -88,8 +86,20 @@ describe("US-ONB-05 · US-QS-32 the layer address of a locked function shows its
     expect(screen.queryByRole("link", { name: "Jetzt freischalten" })).toBeNull();
   }, 15_000);
 
+  it("US-ONB-05 · FR-ONB-04 the address of a usable part shows no lock line while the registry stages it (F-0099)", async () => {
+    renderAt("/today?sheet=anniversaries", [entry("anniversaries", "locked")]);
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Diese Ansicht gibt es nicht" },
+        { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Jetzt freischalten" })).toBeNull();
+  }, 15_000);
+
   it("US-ONB-05 · US-QS-32 the same address of an open function is an unknown address with the plain notice", async () => {
-    renderAt("/today?sheet=anniversaries", [entry("anniversaries", "open")]);
+    renderAt("/today?sheet=swapping", [entry("swapping", "open")]);
     expect(
       await screen.findByRole(
         "heading",
@@ -113,12 +123,10 @@ describe("US-QS-32 the way from a lock line to the lock page (issue 1949, Q-161)
   it("US-QS-32 the link to the lock page names the address it was opened from, the layer included", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async () =>
-        response(200, { functions: [entry("anniversaries", "locked")] }),
-      ),
+      vi.fn<typeof fetch>(async () => response(200, { functions: [entry("swapping", "locked")] })),
     );
     render(
-      <MemoryRouter initialEntries={["/today?sheet=anniversaries"]}>
+      <MemoryRouter initialEntries={["/today?sheet=swapping"]}>
         <Entry />
         <UnlocksProvider api="http://api.test" token={async () => "tok"}>
           <LockNotices>
@@ -135,7 +143,7 @@ describe("US-QS-32 the way from a lock line to the lock page (issue 1949, Q-161)
       { timeout: UNKNOWN_SHEET_HOLD_MS + 3000 },
     );
     fireEvent.click(link);
-    expect(shown?.pathname).toBe("/unlock/anniversaries");
-    expect(shown?.state).toEqual({ pagePushed: true, lockOrigin: "/today?sheet=anniversaries" });
+    expect(shown?.pathname).toBe("/unlock/swapping");
+    expect(shown?.state).toEqual({ pagePushed: true, lockOrigin: "/today?sheet=swapping" });
   }, 15_000);
 });
