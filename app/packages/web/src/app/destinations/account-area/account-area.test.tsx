@@ -147,6 +147,30 @@ const show = (
     </MemoryRouter>,
   );
 
+/** Konto with links beside it that stand for a tab (`brought`) and for the rows of the index. */
+const showWithLinks = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Link to="/account/reminders" state={{ [RESUME_PLACE]: true }}>
+        Tab
+      </Link>
+      <Link to="/account/reminders">Erinnerungen wählen</Link>
+      <Link to="/account/profile">Profil wählen</Link>
+      <AccountArea
+        api="http://api"
+        token={async () => "tok"}
+        account={account}
+        onSignOut={() => undefined}
+        onEverywhereSignOut={() => undefined}
+      />
+    </MemoryRouter>,
+  );
+const follow = async (name: string, heading: string) => {
+  await userEvent.click(screen.getByRole("link", { name }));
+  await screen.findByRole("heading", { level: 1, name: heading });
+};
+const headingOf = (name: string) => screen.getByRole("heading", { level: 1, name });
+
 beforeAll(async () => {
   setViewportWidth(390);
   await import("@/account/settings-page/settings-page"); // the section is a lazy part: loading it first keeps the waits on the data
@@ -227,6 +251,16 @@ describe("US-QS-17 Konto with its sections as views", () => {
     await screen.findByRole("region", { name: "Erinnerungen" });
     const heading = screen.getByRole("heading", { level: 1, name: "Erinnerungen" });
     expect(document.activeElement).toBe(broughtBack ? link : heading);
+  });
+
+  it("US-QS-32 · SG-NAV-02 a section a tab brought back takes the focus again when it is chosen after another one", async () => {
+    fakeServer();
+    showWithLinks("/account");
+    await follow("Tab", "Erinnerungen");
+    await follow("Profil wählen", "Profil");
+    expect(document.activeElement).toBe(headingOf("Profil"));
+    await follow("Erinnerungen wählen", "Erinnerungen");
+    expect(document.activeElement).toBe(headingOf("Erinnerungen"));
   });
 
   it("US-MON-08 · US-QS-32 the section Erinnerungen names its two pauses by their effect: Ruhezeit and Erinnerungen aussetzen (F-0287)", async () => {
@@ -443,6 +477,15 @@ describe("US-QS-17 the address names a section", () => {
 
 describe("US-QS-15 · US-QS-17 Konto opens Einstellungen in the pane on a wide screen", () => {
   afterEach(() => setViewportWidth(390));
+
+  it("US-QS-32 · SG-NAV-02 beside the index a section a tab brings back over Einstellungen leaves the focus on the tab", async () => {
+    setViewportWidth(1280);
+    fakeServer();
+    showWithLinks("/account");
+    await screen.findByRole("heading", { level: 1, name: "Einstellungen" });
+    await follow("Tab", "Erinnerungen");
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Tab" }));
+  });
 
   /** The column of the index: the wrapper of its navigation. */
   const indexColumn = () =>
