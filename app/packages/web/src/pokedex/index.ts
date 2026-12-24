@@ -42,3 +42,5 @@ export const OldSpeciesSheet = lazyPage(() =>
     default: m.OldSpeciesSheet,
   })),
 );
+// Which species the account has caught: the actions of the species page depend on it (US-POK-06, issue 1873).
+export { OWNERSHIP_KEY, loadOwnership } from "./caught/ownership-api";

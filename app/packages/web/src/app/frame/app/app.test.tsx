@@ -190,6 +190,8 @@ const FRAME_READS: Record<string, unknown> = {
   "/watering/plan": { rows: [] },
   "/treatments": { treatments: [] },
   "/specimens/hints": { hints: [] },
+  // Not of the frame: the species page asks for the open wishes to choose its actions (US-POK-09, issue 1873).
+  "/wishes/candidates": { candidates: [] },
 };
 /** The body of a read every page of the frame makes, or `undefined`; `caught` are the species the Pokédex reads use. */
 const frameRead = (path: string, caught: readonly { species: string }[] = []): unknown =>
@@ -535,7 +537,7 @@ describe("US-ACC-01 App", () => {
     renderApp();
     await userEvent.click(await findTab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
     const species = tab("Entdecken");
     expect(species.getAttribute("aria-current")).toBe("page");
 
@@ -787,7 +789,7 @@ describe("US-ACC-01 App", () => {
 
   it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species page, Pflanze anlegen, Abbrechen closes the sheet and the list of the plants shows, not the old species page", async () => {
     await openSpeciesFromSammlung();
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Weitere Pflanze anlegen" }));
     expect(await screen.findByRole("dialog", { name: "Pflanze anlegen" })).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
@@ -811,7 +813,6 @@ describe("US-ACC-01 App", () => {
   });
 
   it("US-QS-32 · F-0219 Back from the species page of a caught species lands on 'Arten' in the Sammlung", async () => {
-    window.localStorage.clear();
     await openSpeciesFromSammlung(() =>
       render(
         <BrowserRouter>

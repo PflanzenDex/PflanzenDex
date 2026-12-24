@@ -223,7 +223,7 @@ describe("US-BES-01 Seite Arten", () => {
     );
     // The next step is a link to the parent of the page, not a silent fallback to the search (SG-NAV-09, US-QS-32).
     await userEvent.click(screen.getByRole("link", { name: "Zurück zu Entdecken" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
     expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog REPLACE");
   });
 
@@ -242,7 +242,7 @@ describe("US-BES-01 Seite Arten", () => {
     expect(await screen.findByRole("heading", { name: "Dracaena trifasciata" })).toBeTruthy();
     // The page replaced the entry of the proposal layer, so the chevron goes back to the catalog, not to the form (US-QS-32).
     await userEvent.click(screen.getByRole("button", { name: "Zurück zu Entdecken" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
     expect(screen.queryByText(/Vorschlag gesichert/)).toBeNull();
     expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog POP");
   });
@@ -401,7 +401,7 @@ describe("US-QS-14 · US-BES-09 a section of another module below the profile", 
   it("NFR-13 the card around the profile shrinks its padding as the text grows: 16 px at normal text, 8 px at 200 % (issue 1216)", async () => {
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
-    const card = (await screen.findByRole("tablist")).closest(".rounded-2xl");
+    const card = (await screen.findByRole("tablist")).closest(".bg-card");
     expect(card?.className).toContain("px-[max(8px,calc(24px_-_0.5rem))]");
     expect(card?.className).toContain("py-[max(8px,calc(24px_-_0.5rem))]");
     expect(card?.className).not.toMatch(/(^| )px-4( |$)/);
@@ -413,7 +413,7 @@ describe("US-BES-01 the page starts with the search", () => {
     fakeServer();
     delayLoads();
     render(page());
-    expect(screen.getByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Katalog" })).toBeTruthy();
     expect((await screen.findByRole("status")).textContent).toContain("Suche läuft");
   });
 });
@@ -674,9 +674,9 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
     ).toBeTruthy();
     expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 PUSH");
     // The search is gone from the page: it is no longer a view inside the profile address (SG-NAV-09).
-    expect(screen.queryByRole("heading", { name: "Art wählen" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Katalog" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Zurück zu Entdecken" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
     expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog POP");
   });
 
@@ -750,7 +750,7 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
     render(pageAt(["/collection/species/gone"]));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(ERROR_TEXTS["species.not_found"]);
-    expect(screen.queryByRole("heading", { name: "Art wählen" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Katalog" })).toBeNull();
     const link = within(alert).getByRole("link", { name: "Zurück zur Sammlung" });
     expect(link.getAttribute("href")).toBe("/collection?view=species");
     cleanup();

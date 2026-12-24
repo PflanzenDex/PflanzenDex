@@ -275,7 +275,7 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     await screen.findByRole("heading", { name: "Freunde" });
     await userEvent.click(tab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
-    await screen.findByRole("heading", { name: "Art wählen" });
+    await screen.findByRole("heading", { name: "Katalog" });
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     await save();
@@ -291,7 +291,7 @@ describe(
     it("US-WUN-05 the catalog search opens with the wish name and says what to do next (P-09)", async () => {
       const f = server({ inCatalog: false });
       await open();
-      expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
       const search = screen.getByRole("searchbox", { name: /Name/ }) as HTMLInputElement;
       expect(search.value).toBe("Dracaena trifasciata");
       expect(await screen.findByText(/noch nicht im Katalog/)).toBeTruthy();
