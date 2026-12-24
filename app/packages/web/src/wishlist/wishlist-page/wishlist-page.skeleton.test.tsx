@@ -83,6 +83,9 @@ const lineParts = (container: HTMLElement) => {
 const reserved = (part: HTMLElement) => part.querySelector("p") as HTMLElement;
 const sections = (container: HTMLElement) =>
   container.querySelector("[role=status] > div")?.children.length;
+/** The skeleton lines of the restock card alone: the rows below have a heading line of their own (US-QS-32). */
+const cardLines = (container: HTMLElement) =>
+  container.querySelectorAll("div.rounded-card [data-skeleton-line]");
 
 describe("US-WUN-02 · #3139 the loading picture has as many lines as the card had when it was last loaded", () => {
   it("US-WUN-02 #3139 one short zone: one line, as tall as the real text, and no number is visible", () => {
@@ -111,19 +114,19 @@ describe("US-WUN-02 · #3139 the loading picture has as many lines as the card h
   it("US-WUN-02 #3139 without a shortage there is no restock card, so the picture draws none", () => {
     const container = pictureAfterLoad([]);
     expect(sections(container)).toBe(1);
-    expect(container.querySelector("[data-skeleton-line]")).toBeNull();
+    expect(container.querySelector("div.rounded-card")).toBeNull();
   });
 
   it("US-WUN-02 #3139 a device that remembers nothing draws the card with two lines, as before", () => {
     const container = picture();
     expect(sections(container)).toBe(2);
-    expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);
+    expect(cardLines(container)).toHaveLength(3);
   });
 
   it("US-WUN-02 · P-04 another account on this device sees nothing of the lines, only the usual picture", () => {
     const container = pictureAfterLoad([zone(4, 1)], "acc-2");
     expect(container.textContent).not.toContain("Zone 4");
-    expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);
+    expect(cardLines(container)).toHaveLength(3);
   });
 
   it.each(["{not json", '{"lines":1}', "[1,2]", "null"])(
@@ -132,7 +135,7 @@ describe("US-WUN-02 · #3139 the loading picture has as many lines as the card h
       window.localStorage.setItem(restockKey("acc-1"), value);
       const container = picture();
       expect(sections(container)).toBe(2);
-      expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);
+      expect(cardLines(container)).toHaveLength(3);
     },
   );
 });
