@@ -25,15 +25,15 @@ const suggestion = (species: string) => ({
   attributes: { humidity: null, minTemperature: null, toxicToPets: null, growthSize: null },
   reasons: ["Diese Art hast du noch nicht gefangen."],
 });
-const deck = {
-  deck: 1,
+const page = {
   suggestions: [suggestion("Aspidistra elatior"), suggestion("Ficus lyrata")],
   empty: null,
   zoneFilter: null,
+  more: false,
 };
 
 /**
- * The server: the deck, and the hint state of the account (`hint` is the one occasion it picks, or none); `hold` keeps the
+ * The server: the suggestions, and the hint state of the account (`hint` is the one occasion it picks, or none); `hold` keeps the
  * answer about the hint back until it resolves.
  */
 function stubServer(hint: string | null, hold?: Promise<void>) {
@@ -43,7 +43,7 @@ function stubServer(hint: string | null, hold?: Promise<void>) {
     vi.fn<typeof fetch>(async (url, init) => {
       const u = new URL(String(url));
       calls.push(`${init?.method ?? "GET"} ${u.pathname}${u.search}`);
-      if (u.pathname === "/discover/suggestions") return response(200, deck);
+      if (u.pathname === "/discover/suggestions") return response(200, page);
       if (u.pathname === "/discover/decisions")
         return response(200, { decision: "yes", saved: true });
       if (u.pathname === "/onboarding/hints") {
@@ -93,7 +93,7 @@ afterEach(() => {
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
 });
 
-describe("US-ENT-01 · US-ONB-07 the first deck of Entdecken names its gestures", () => {
+describe("US-ENT-01 · US-ONB-07 the first cards of Entdecken name their gestures", () => {
   it("US-ENT-01 the note stands above the card stack, asked for with its own occasion alone", async () => {
     const calls = stubServer("deck_gestures");
     open();
@@ -115,27 +115,27 @@ describe("US-ENT-01 · US-ONB-07 the first deck of Entdecken names its gestures"
     expect(calls).toContain("PUT /onboarding/hints/deck_gestures");
   });
 
-  it("US-ENT-01 the close icon dismisses the note for the account; the deck stays as it is", async () => {
+  it("US-ENT-01 the close icon dismisses the note for the account; the stack stays as it is", async () => {
     const calls = stubServer("deck_gestures");
     open();
     await note();
     await screen.findByRole("article");
     await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
     await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
-    expect(screen.getByText("Karte 1 von 2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
     expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/deck_gestures"))).toHaveLength(
       2,
     );
   });
 
-  it("US-ENT-01 deciding the first card by button dismisses the note and moves the deck on", async () => {
+  it("US-ENT-01 deciding the first card by button dismisses the note and moves the stack on", async () => {
     const calls = stubServer("deck_gestures");
     open();
     await note();
     await screen.findByRole("article");
     await userEvent.click(screen.getByRole("button", { name: "Wünschen" }));
     await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
-    expect(await screen.findByText("Karte 2 von 2")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
     expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/deck_gestures"))).toHaveLength(
       2,
     );
@@ -178,7 +178,7 @@ describe("US-ENT-01 · US-ONB-07 the first deck of Entdecken names its gestures"
     open();
     await screen.findByRole("article");
     await userEvent.click(screen.getByRole("button", { name: "Wünschen" }));
-    expect(await screen.findByText("Karte 2 von 2")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
     release();
     await waitFor(() =>
       expect(calls.filter((c) => c.startsWith("PUT /onboarding/hints/"))).toEqual([

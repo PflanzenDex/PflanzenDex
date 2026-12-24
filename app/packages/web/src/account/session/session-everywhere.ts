@@ -42,7 +42,7 @@ export async function signedInUser(mgr: UserManager): Promise<User | null | unde
 }
 
 // What a sign-out at the sign-in service leaves in this tab: the stored sign-in, the live flag (the API ended every session
-// there, US-QS-32), the time zone, the place, the card positions of the decks, the recent searches and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
+// there, US-QS-32), the time zone, the place, the cards kept for the suggestion stack, the recent searches and the photos. The page goes on, so no picture of the signed-out keeper stays in memory (P-05).
 export async function forgetSignIn(mgr: UserManager): Promise<void> {
   await mgr.removeUser();
   window.sessionStorage.removeItem(LIVE);
