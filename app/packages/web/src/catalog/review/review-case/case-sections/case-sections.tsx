@@ -17,10 +17,10 @@ import table from "./case-sections.de.json";
 
 const t = texts(table);
 
-/** The card around the facts of a case: the surface of a grouped list, the pairs 12 px apart (SG-SHAPE-07, issue 3121). */
+/** The group around the facts of a case: a block that is not a list, 12 px padding, the pairs 12 px apart (SG-SHAPE-08). */
 export function FactCard({ children }: { children: ReactNode }) {
   return (
-    <div className={cn(GROUP, "px-4 py-3 text-sm")}>
+    <div className={cn(GROUP, "p-3 text-sm")}>
       <Columns kind="facts" as="dl">
         {children}
       </Columns>

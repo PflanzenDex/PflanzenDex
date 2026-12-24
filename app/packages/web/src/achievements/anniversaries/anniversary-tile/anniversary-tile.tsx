@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
@@ -66,14 +65,11 @@ function useEntries(api: string, token: Token) {
   return { request, ready: request.status === "ready", items };
 }
 
-/** The entries while they load: two rows in the shape of the rows that come (DS-52). */
+/** The entries while they load: one group in the shape of the rows that come (DS-52). */
 function AnniversarySkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="min-w-0">
-      <Stack dense>
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-20 w-full rounded-lg" />
-      </Stack>
+      <Skeleton className="h-40 w-full rounded-card" />
     </SkeletonGroup>
   );
 }

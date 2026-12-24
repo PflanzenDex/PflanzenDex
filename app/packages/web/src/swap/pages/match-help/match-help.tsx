@@ -20,7 +20,7 @@ export function MatchHelpPage() {
       back={{ label: t("entry.back", { title: t("match.title") }), to: MATCH_PATH }}
     >
       <div className="text-sm">
-        <Stack dense>
+        <Stack>
           <p className="m-0">{t("deck.askLine", { name: t("deck.friendFallback") })}</p>
           <p className="m-0">{t("deck.askMore")}</p>
           <p className="m-0">{t("deck.helpLater")}</p>

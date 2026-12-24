@@ -253,6 +253,15 @@ describe("US-BES-17 printing QR pot labels", () => {
     expect(list.hasAttribute("data-page-fit")).toBe(false);
   });
 
+  it("US-QS-32 · SG-SHAPE-03 the plants are rows of one inset group, and 'Alle auswählen' is a group of its own", async () => {
+    server([card()]);
+    show();
+    const list = await screen.findByRole("grid", { name: "Pflanzen" });
+    expect(list.className).toContain("rounded-t-card");
+    const all = screen.getByRole("checkbox", { name: /Alle auswählen/ }).closest("ul");
+    expect(all?.className).toContain("rounded-card");
+  });
+
   it("US-QS-32 · SG-LIST-01 the text of a plant row breaks inside the row, so at 200 % text a long name or place never widens the list sideways", async () => {
     server([card({ name: "Birkenfeige", location: "Fensterbank-Ostseite" })]);
     show();

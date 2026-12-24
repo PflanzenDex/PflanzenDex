@@ -41,11 +41,9 @@ function LightFields({ control }: { control: Control<ProposalFields> }) {
         optional
         suffix={t("lux")}
         help={t("lightDemandLux.hint")}
-        type="number"
         inputMode="numeric"
-        min={1}
-        max={200000}
-        step={1}
+        autoComplete="off"
+        grouped
       />
       <ChoiceField
         control={control}

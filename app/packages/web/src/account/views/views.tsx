@@ -13,7 +13,7 @@ const t = texts(table);
 
 type Action = () => void;
 
-const CARD = "w-full max-w-md min-w-0 rounded-2xl border border-border bg-card p-5";
+const CARD = "w-full max-w-md min-w-0 rounded-2xl border border-border bg-card p-6";
 
 /** "Demo ausprobieren" (US-ACC-07): the secondary action after registration; the page shows it only when the server offers it. */
 function DemoAction(props: { onDemo: Action }) {

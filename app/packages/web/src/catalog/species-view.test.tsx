@@ -267,6 +267,15 @@ describe("US-BES-01 · DS-48 proposal schema", () => {
     expect(issues({ lightDemandLux: "1.5" })).toHaveLength(1);
     expect(issues({ lightDemandLux: "200000" })).toEqual([]);
   });
+
+  it("SG-FMT-02 · issue 1961 the lux value reads grouped, never as another number", () => {
+    expect(issues({ lightDemandLux: "200.000" })).toEqual([]);
+    expect(issues({ lightDemandLux: "200.001" })).toHaveLength(1);
+    expect(issues({ lightDemandLux: "1,5" })).toHaveLength(1);
+    expect(
+      toProposalInput({ ...EMPTY_PROPOSAL, latinName: "Aloe", lightDemandLux: "40.000" }),
+    ).toMatchObject({ lightDemandLux: 40000 });
+  });
 });
 
 afterEach(cleanup);

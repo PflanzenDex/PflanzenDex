@@ -1,7 +1,8 @@
 import type { OfferView } from "@pflanzendex/core";
+import { Users } from "lucide-react";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/friends-address";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -47,9 +48,13 @@ export function OfferList(props: {
           {t("offers.title")}
         </h2>
         {props.offers.length === 0 ? (
-          // One line and the one step (SG-STATE-01, #2012); the "+" of the bar opens the same layer.
-          <EmptySection
-            text={t("offers.none")}
+          // The empty state of a page (SG-STATE-01, #2012) with its filled step: the bar has no "+" while the list is empty
+          // (SG-LIST-02). The mark is the motif of friends and swapping (SG-ILLU-01).
+          <EmptyState
+            icon={Users}
+            level={3}
+            title={t("offers.none")}
+            description={t("offers.noneDescription")}
             action={{
               label: t("exchange.offerAction"),
               onClick: (e) => props.onOffer(e.currentTarget),

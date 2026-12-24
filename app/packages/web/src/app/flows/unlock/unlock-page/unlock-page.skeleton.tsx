@@ -7,10 +7,10 @@ export function UnlockSkeleton({ label }: { label: string }) {
   return (
     <DelayedSkeleton>
       <SkeletonGroup label={label} className="min-w-0">
-        <Stack>
+        <Stack state align="center">
           <Skeleton className="h-5 w-full" />
           <Skeleton className="h-5 w-4/5" />
-          <Skeleton className="h-12 w-48" />
+          <Skeleton className="h-11 w-48" />
         </Stack>
       </SkeletonGroup>
     </DelayedSkeleton>

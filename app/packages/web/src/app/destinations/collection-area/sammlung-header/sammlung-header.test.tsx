@@ -175,8 +175,8 @@ describe("US-QS-32 · #2797 the stuck title row keeps room below it and tells th
     header();
     const row = screen.getByRole("heading", { level: 1 }).closest("[data-title-row]");
     expect(row?.className).toContain("lg:sticky");
-    expect(row?.className).toContain("lg:pb-1.5");
-    expect(row?.className).not.toContain("lg:mb-1.5");
+    expect(row?.className).toContain("lg:pb-2");
+    expect(row?.className).not.toContain("lg:mb-2");
     expect(row?.className).not.toContain("md:sticky");
   });
 

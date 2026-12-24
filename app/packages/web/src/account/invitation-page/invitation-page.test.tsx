@@ -53,6 +53,14 @@ describe("US-QS-32 · SG-BTN-01 the invitation page has one filled button and a 
   });
 });
 
+describe("US-QS-15 · SG-STATE-09 the invitation page is a state that fills the page", () => {
+  it("US-QS-15 · SG-STATE-09 its frame has 24 px padding", () => {
+    open();
+    const frame = screen.getByRole("heading", { level: 1 }).closest("section") as HTMLElement;
+    expect(frame.className.split(" ")).toContain("p-6");
+  });
+});
+
 describe("US-ACC-05 registration with an invitation code", () => {
   it("US-ACC-05 explains that registration needs a code and what to do without one (P-09)", () => {
     open();

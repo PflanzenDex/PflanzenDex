@@ -2,11 +2,12 @@ import { useCallback } from "react";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useStoredPhoto } from "@/shared/platform/browser/use-stored-photo";
+import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { cn } from "@/shared/lib/utils";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { useRequest } from "../../shared/data";
 import {
@@ -49,12 +50,13 @@ function Photo(props: { api: string; token: Token; photo: AnniversaryPhoto; labe
 
 /**
  * One anniversary: its row is the plant (US-ACH-06, SG-NAV-04). The whole row is the target and shows a chevron; it opens the
- * plant's layer in the Sammlung, the address the plant rows use (`plantAddress`). The photos stay below it. Archived plants are left out of the anniversaries (core); a plant archived since the list loaded is read by its address like any direct link, so the layer shows the plant or its error, never nothing (FR-BES-23, P-10).
+ * plant's layer in the Sammlung, the address the plant rows use (`plantAddress`). The photos stay below it. The anniversaries are
+ * the rows of one group (SG-SHAPE-03), not a card each. Archived plants are left out of the anniversaries (core); a plant archived since the list loaded is read by its address like any direct link, so the layer shows the plant or its error, never nothing (FR-BES-23, P-10).
  */
 function Entry(props: { api: string; token: Token; item: AnniversaryItem }) {
   const { item } = props;
   return (
-    <li className="flex min-w-0 flex-col rounded-card bg-card text-card-foreground shadow-elevation-1 [overflow-wrap:anywhere]">
+    <li className={cn(HAIRLINE, "flex min-w-0 flex-col [overflow-wrap:anywhere]")}>
       <GroupedRow
         bare
         variant="object"
@@ -63,7 +65,7 @@ function Entry(props: { api: string; token: Token; item: AnniversaryItem }) {
         meta={t("entry.meta", { date: dateText(item.caughtOn) })}
       />
       {(item.first || item.latest) && (
-        <details className="px-2 pb-2">
+        <details className="px-4 pb-2">
           <DisclosureSummary className="py-2 text-sm font-semibold">
             {t("photos")}
           </DisclosureSummary>
@@ -109,11 +111,11 @@ export function Anniversaries(props: { api: string; token: Token }) {
   if (!v || v.calmMode || !Array.isArray(v.items) || v.items.length === 0) return null;
   return (
     <section aria-label={t("layer.title")} className="min-w-0">
-      <Stack as="ul" dense>
+      <ul className={GROUP}>
         {v.items.map((item) => (
           <Entry key={`${item.specimenId}:${item.months}`} api={api} token={token} item={item} />
         ))}
-      </Stack>
+      </ul>
     </section>
   );
 }

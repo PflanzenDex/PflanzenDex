@@ -118,11 +118,11 @@ describe("Card (US-QS-07, DS-34)", () => {
     const card = screen.getByTestId("c");
     expect(card.className).toContain("grid");
     expect(card.className).not.toMatch(/(^|\s)block(\s|$)/);
-    expect(card.className).toContain("p-4");
+    expect(card.className).toContain("p-3");
     expect(Array.from(card.children).map((c) => c.textContent)).toEqual(["Name", "Datum"]);
   });
 
-  it("US-QS-14 a link or button card also holds its children directly, with its own padding", () => {
+  it("US-QS-14 · US-QS-15 a link or button card also holds its children directly, with its 12 px padding", () => {
     render(
       <>
         <Card href="/a" className="grid">
@@ -137,7 +137,7 @@ describe("Card (US-QS-07, DS-34)", () => {
     );
     for (const el of [screen.getByRole("link"), screen.getByRole("button")]) {
       expect(el.children).toHaveLength(2);
-      expect(el.className).toContain("p-4");
+      expect(el.className).toContain("p-3");
       expect(el.className).not.toContain("p-0");
     }
   });
@@ -150,6 +150,6 @@ describe("Card (US-QS-07, DS-34)", () => {
     );
     const body = screen.getByText("Körper").parentElement as HTMLElement;
     expect(body.className).toContain("grid");
-    expect(body.className).toContain("p-4");
+    expect(body.className).toContain("p-3");
   });
 });

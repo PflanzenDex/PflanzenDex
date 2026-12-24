@@ -5,7 +5,8 @@ import { cn } from "@/shared/lib/utils";
 
 /**
  * Card surface (US-QS-07, DS-34, DS-35, US-QS-32): Greenhouse card radius on the card colour, flat. Nothing in the flow
- * of a page has a shadow (SG-SHAPE-05); only overlays float. The interactive variants show their hover as a neutral
+ * of a page has a shadow (SG-SHAPE-05); only overlays float. A card has 12 px padding on all sides (SG-SHAPE-08).
+ * The interactive variants show their hover as a neutral
  * fill change, carry the shared focus ring and a 44 px target (DS-15).
  */
 const cardVariants = cva(
@@ -60,9 +61,9 @@ function Slots(props: CardOwnProps & { children: React.ReactNode }) {
       {props.media ? (
         <span className="block overflow-hidden rounded-t-card">{props.media}</span>
       ) : null}
-      <span className={cn("block p-4", props.bodyClassName)}>{props.children}</span>
+      <span className={cn("block p-3", props.bodyClassName)}>{props.children}</span>
       {props.footer ? (
-        <span className="block border-t border-border px-4 py-3">{props.footer}</span>
+        <span className="block border-t border-border p-3">{props.footer}</span>
       ) : null}
     </>
   );
@@ -71,7 +72,7 @@ function Slots(props: CardOwnProps & { children: React.ReactNode }) {
 const Card = React.forwardRef<HTMLElement, CardProps>((props, ref) => {
   const { media, footer, bodyClassName, nested, className, children, ...rest } = props;
   const slotted = Boolean(media) || Boolean(footer);
-  const pad = slotted ? "" : "p-4";
+  const pad = slotted ? "" : "p-3";
   const slots = slotted ? (
     <Slots media={media} footer={footer} bodyClassName={bodyClassName}>
       {children}

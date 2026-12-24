@@ -33,7 +33,7 @@ export function ActionPairs(props: {
           type="button"
           size="touch"
           variant={due === "water" ? "default" : "tinted"}
-          disabled={write.running}
+          blocked={write.running}
           onClick={() =>
             daily((t, o) => markWatered(api, t, [specimen.id], o), ui("watered"), "water")
           }
@@ -47,7 +47,7 @@ export function ActionPairs(props: {
           type="button"
           size="touch"
           variant="plain"
-          disabled={write.running}
+          blocked={write.running}
           onClick={() =>
             daily((t, o) => markFertilized(api, t, specimen.id, o), ui("fertilized"), "fertilize")
           }

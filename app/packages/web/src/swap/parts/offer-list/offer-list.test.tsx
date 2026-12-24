@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { isTinted } from "@/shared/ui/button.roles";
+import { isFilled } from "@/shared/ui/button.roles";
 import { FLAT_ROW, rowShape } from "../exchange-row/row-shape";
 import { OfferList } from "./offer-list";
 
@@ -113,13 +113,17 @@ describe("US-QS-32 · F-0276 · #2050 an own offer is one flat row", () => {
     expect(pictures[0]?.getAttribute("alt")).toBe("");
   });
 
-  it("US-SOZ-08 US-QS-32 · #2012 without offers the list says so and offers 'Angebot anlegen' as its one step (P-09)", async () => {
+  it("US-SOZ-08 US-QS-32 · #2012 · SG-STATE-01 without offers the empty state has its mark, its title, one line on what to do and the filled 'Angebot anlegen' as its one step (P-09)", async () => {
     cards();
     const onOffer = vi.fn();
     view([], onOffer);
-    expect(screen.getByText("Noch kein Angebot.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Noch kein Angebot" })).toBeTruthy();
+    expect(screen.getByText("Tausche oder verschenke eine Pflanze.")).toBeTruthy();
+    // The motif of friends and swapping (SG-ILLU-01), decorative.
+    expect(document.querySelector("svg.lucide-users[aria-hidden='true']")).not.toBeNull();
     const button = screen.getByRole("button", { name: "Angebot anlegen" });
-    expect(isTinted(button)).toBe(true);
+    // The "+" of the view is hidden while the list is empty, so the step is the filled add action (SG-LIST-02).
+    expect(isFilled(button)).toBe(true);
     await userEvent.click(button);
     expect(onOffer).toHaveBeenCalledWith(button);
     expect(within(document.body).queryByRole("list")).toBeNull();

@@ -4,7 +4,7 @@ import { blocksOf, checkColumn } from "../distance.play";
 import { Stack } from "./stack";
 
 // Catalog of the stack (US-QS-15, SG-SHAPE-07, SG-FORM-01, issue 3121): 12 px between the parts of a group and the fields of a
-// form, 8 px when dense. The plays measure the distances in the browser.
+// form, 8 px when dense, 16 px in a state that fills a page. The plays measure the distances in the browser.
 const meta = {
   title: "layout/Stack",
   component: Stack,
@@ -35,6 +35,12 @@ export const Default: Story = {
 export const Dense: Story = {
   args: { dense: true, children: parts },
   play: ({ canvasElement }) => checkColumn(blocksOf(canvasElement), 8, "the parts"),
+};
+
+/** The parts of a state that fills a page are 16 px apart (SG-STATE-09). */
+export const PageState: Story = {
+  args: { state: true, children: parts },
+  play: ({ canvasElement }) => checkColumn(blocksOf(canvasElement), 16, "the parts"),
 };
 
 const rows = ["Name", "Standort", "Lichtzone"].map((name) => (

@@ -27,7 +27,7 @@ describe("US-BES-10 · Q-166 the rejected values fill the form that proposes the
       synonyms: "Echeveria albicans\nEcheveria desmetiana",
       difficulty: "2",
       standardLevel: "3",
-      lightDemandLux: "40000",
+      lightDemandLux: "40.000",
       softLeaf: "yes",
       dormancyFrom: "11-01",
       growthMeasure: "rosette_diameter",

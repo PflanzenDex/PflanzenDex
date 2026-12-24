@@ -16,5 +16,6 @@
   "quietPlant": "Die eigene Zone geht vor der Zone von Standort und Art.",
   "zonesFailed": "Die Lichtzonen konnten nicht geladen werden. Versuche es später noch einmal.",
   "form": "Lichtzone ändern",
-  "submit": "Lichtzone sichern"
+  "submit": "Sichern",
+  "submitName": "Lichtzone sichern"
 }

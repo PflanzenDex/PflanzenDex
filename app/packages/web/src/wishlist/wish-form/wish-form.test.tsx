@@ -127,7 +127,7 @@ describe("US-QS-32 · F-0171 the zone menu lists the zones and 'unbekannt'", () 
     expect(zoneSelect().value).toBe("");
   });
 
-  it("US-QS-32 · F-0171 the zone the Nachschub row names beats the last one", () => {
+  it("US-QS-32 · F-0171 the zone of a shortage, passed to the form, beats the last one", () => {
     localStorage.setItem(ZONE_KEY, "z4");
     renderForm({ startZoneId: "z2" });
     expect(zoneSelect().value).toBe("z2");

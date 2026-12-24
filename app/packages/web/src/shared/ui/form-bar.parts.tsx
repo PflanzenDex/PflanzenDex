@@ -16,17 +16,21 @@ export type FormBarProps = {
   children: React.ReactNode;
   /** The action deletes (SG-BTN-03): the red filled look; without it the action is the one filled `default` button. */
   destructive?: boolean;
-  /** The accessible name of the confirming action when it must name its object ("Sichern: Echte Aloe"). */
+  /**
+   * The accessible name of the confirming action: it keeps the full label while the visible word is one (SG-SHEET-10), so
+   * it must contain the visible word ("Kennzeichen sichern" for "Sichern", WCAG 2.5.3). While the write runs the name is
+   * the visible pending text.
+   */
   confirmName?: string;
   /** Not usable now: the browser disables the button. */
   disabled?: boolean;
   /** Not usable now, but it keeps the focus (`aria-disabled`, PF-045): the form's own submit guard does the refusing. */
   inactive?: boolean;
-  /** The write runs: the pending text shows, the button is disabled and cannot be pressed twice. */
+  /** The write runs: the pending text shows, the button keeps the focus (`aria-disabled`) and cannot be pressed twice. */
   pending?: boolean;
   /** The text while `pending`; the German "Sichert …" by default. */
   pendingText?: string;
-  /** `aria-busy` without disabling (a button that stays `inactive` while its write runs). */
+  /** `aria-busy` without holding the press (a button that stays `inactive` while its write runs). */
   busy?: boolean;
   /** The action writes at once and cannot wait for the network (US-QS-30). */
   needsNetwork?: boolean;
@@ -84,8 +88,11 @@ export function ConfirmButton(props: FormBarProps) {
         {...confirm}
         data-form-bar=""
         variant={props.destructive ? "destructive" : "default"}
-        disabled={props.disabled || pending}
-        {...(props.confirmName !== undefined ? { "aria-label": props.confirmName } : {})}
+        disabled={props.disabled}
+        blocked={pending}
+        {...(props.confirmName !== undefined && !pending
+          ? { "aria-label": props.confirmName }
+          : {})}
         {...(inactive ? { "aria-disabled": true } : {})}
         {...(pending || props.busy ? { "aria-busy": true } : {})}
         {...(props.needsNetwork ? { needsNetwork: true } : {})}

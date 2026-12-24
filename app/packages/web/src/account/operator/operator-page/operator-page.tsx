@@ -1,6 +1,7 @@
 import type { OperatorOverview } from "@pflanzendex/core";
 import { useCallback } from "react";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { LayerHost, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -30,12 +31,15 @@ function codesValue(o: OperatorOverview): string {
   return ui("row.codes.counts", { open, total: o.invitationTotal });
 }
 
-/** The current value of each topic, shown on its row (P-09): the next step is on its page or in its sheet. */
+/**
+ * One row per topic in one inset grouped list (SG-SHAPE-03), with the current value on it (P-09): the next step is on its
+ * page or in its sheet.
+ */
 function Rows(props: { overview: OperatorOverview; api: string; token: Token; actions: Actions }) {
   const o = props.overview;
   const { actions } = props;
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <GroupedList>
       <OperatorLinkRow
         to={sectionPath("zahlen")}
         title={ui("row.numbers.title")}
@@ -59,7 +63,7 @@ function Rows(props: { overview: OperatorOverview; api: string; token: Token; ac
         onChange={(on) => void actions.setMode(on)}
       />
       <OperatorRow id="einladungscodes" title={ui("row.codes.title")} value={codesValue(o)} />
-    </div>
+    </GroupedList>
   );
 }
 

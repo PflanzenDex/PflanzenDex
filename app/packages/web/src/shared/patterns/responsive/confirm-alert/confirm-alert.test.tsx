@@ -97,6 +97,8 @@ describe("US-QS-32 · SG-SHEET-05 the alert before a step", () => {
       />,
     );
     expect(screen.getByRole("alert").textContent).toBe("Das ging nicht.");
-    expect((screen.getByRole("button", { name: "Verb" }) as HTMLButtonElement).disabled).toBe(true);
+    const verb = screen.getByRole("button", { name: "Verb" }) as HTMLButtonElement;
+    expect(verb.getAttribute("aria-disabled")).toBe("true");
+    expect(verb.disabled).toBe(false);
   });
 });

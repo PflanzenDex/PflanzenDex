@@ -10,7 +10,7 @@ import table from "../../../wishlist.de.json";
 const t = texts(table);
 
 export const NEW_WISH_LAYER = "new-wish";
-/** The zone the form of a new wish starts with: the restock row names the emptiest one (`?sheet=new-wish&wzone=<id>`, Q-110). */
+/** While the restock row stands, the "+" names its zone with the layer (`?sheet=new-wish&wzone=<id>`, Q-110). */
 export const ZONE_PARAM = "wzone";
 
 type Token = () => Promise<string | undefined>;
@@ -30,10 +30,10 @@ function NewWishLayer(props: {
       <WishForm
         access={props.access}
         zones={props.zones}
+        {...(named ? { startZoneId: named } : {})}
         running={props.running}
         message={null}
         error={props.error}
-        {...(named ? { startZoneId: named } : {})}
         onSend={async (input) => {
           const saved = await props.onSend(input);
           // The saved wish is announced on the screen behind; a refusal keeps the layer open at its field (P-10).

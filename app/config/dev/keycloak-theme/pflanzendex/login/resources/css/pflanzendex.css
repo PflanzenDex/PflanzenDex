@@ -103,7 +103,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-  padding: 3px 16px;
+  padding: 4px 16px;
   background: var(--muted);
   min-width: 0;
 }
@@ -281,7 +281,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .pf-v5-c-helper-text__item-text.pf-m-error {
@@ -419,7 +419,7 @@ select:focus-visible {
 .pdx-footer {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin-top: 12px;
 }
 
@@ -460,7 +460,7 @@ a {
   align-items: flex-start;
   gap: 8px;
   margin: 0 0 16px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--card);

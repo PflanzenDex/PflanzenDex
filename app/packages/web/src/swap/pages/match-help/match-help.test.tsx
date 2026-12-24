@@ -44,6 +44,13 @@ describe("US-QS-32 issue 2769 item 8 the page 'So funktionieren Anfragen'", () =
     ]);
   });
 
+  it("US-QS-32 · SG-SHAPE-07 the paragraphs stand as far apart as on the help of the friends, 12 px", () => {
+    show();
+    expect(document.querySelector("main p, section p")?.parentElement?.className).toContain(
+      "gap-3",
+    );
+  });
+
   it("US-QS-32 P-09 the page names no friend and asks for nothing: it is a read topic", () => {
     show();
     expect(document.body.textContent).not.toMatch(/Ben|Anna/);

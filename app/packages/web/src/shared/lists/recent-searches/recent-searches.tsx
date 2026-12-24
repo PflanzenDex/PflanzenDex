@@ -70,7 +70,7 @@ function GoneRow(props: {
   }, [field]);
   return (
     <li ref={row} className={cn(HAIRLINE, "px-4 py-1")}>
-      <UndoRow result={props.result} subject={props.subject} onUndo={props.onUndo} />
+      <UndoRow result={props.result} subject={props.subject} onUndo={props.onUndo} ownsFocus />
     </li>
   );
 }

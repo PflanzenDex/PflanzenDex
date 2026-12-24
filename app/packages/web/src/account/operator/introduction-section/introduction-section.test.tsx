@@ -48,6 +48,23 @@ describe("US-ONB-08 figures of the introduction in the operator area", () => {
     expect(screen.getByText(/kein einzelnes Konto und kein Klick erfasst/)).toBeTruthy();
   });
 
+  it("US-ONB-08 · US-QS-15 SG-LIST-03 a long value moves below the name when the name would keep less than 96 px", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        json(200, {
+          ...base,
+          medianSecondsToFirstPlant: { known: false, reason: "too_few_accounts" },
+          withoutPlantPercent: { known: false, reason: "too_few_accounts" },
+        }),
+      ),
+    );
+    render(<IntroductionSection api="http://api" token={async () => "tok"} />);
+    const name = await screen.findByText("Konten ohne Pflanze nach 7 Tagen");
+    expect(name.parentElement?.className.split(" ")).toContain("basis-[96px]");
+    expect(name.parentElement?.parentElement?.className.split(" ")).toContain("flex-wrap");
+  });
+
   it("US-QS-32 a duration of 60 s or more reads in minutes and seconds: 379 s is '6 min 19 s'", async () => {
     vi.stubGlobal(
       "fetch",

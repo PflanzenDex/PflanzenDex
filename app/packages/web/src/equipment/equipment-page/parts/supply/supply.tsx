@@ -51,7 +51,7 @@ function LinkForm(props: { item: EquipmentRow; actions: SupplyActions }) {
         </label>
         {/* One line at 14 px (SG-COPY-05, SG-TYPE-03; the sentence was 12 px); the rest sits behind Mehr erfahren. */}
         <MoreHelp more={t("link.more")}>{t("link.help")}</MoreHelp>
-        <Button type="submit" size="touch" variant="secondary" disabled={actions.busy}>
+        <Button type="submit" size="touch" variant="secondary" blocked={actions.busy}>
           {t("link.save")}
         </Button>
       </Stack>

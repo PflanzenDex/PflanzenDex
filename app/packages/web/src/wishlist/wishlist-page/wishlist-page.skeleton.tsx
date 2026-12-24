@@ -17,9 +17,9 @@ function KeptLine({ text }: { text: string }) {
 }
 
 /**
- * The restock card of the loaded page ("Nachschub", F-0162): its title, its lines of text and its row of actions, 48 px
- * high. The second action is "Entdecken", which goes while the function "discover" is off (US-ONB-09); the height of the
- * card is the same either way. The card has the lines that this device showed this account the last time (issue 3139):
+ * The restock card of the loaded page ("Nachschub", F-0162): its title, its lines of text and its action "Entdecken", 48 px
+ * high, which goes while the function "discover" is off (US-ONB-09). The card has the lines that this device showed this
+ * account the last time (issue 3139):
  * each one wraps as the loaded line does at every width and no old number is seen (P-08), and no card where there was
  * none. With nothing kept it has two lines, the card of several short zones.
  */
@@ -28,7 +28,7 @@ function NachschubSkeleton() {
   const lines = rememberedRestock(useAccountId());
   if (lines?.length === 0) return null;
   return (
-    <div aria-hidden="true" className="rounded-card bg-card p-4 text-card-foreground">
+    <div aria-hidden="true" className="rounded-card bg-card p-3 text-card-foreground">
       <Stack dense>
         <SkeletonLine loadingLine className="w-1/3 font-semibold" />
         {lines ? (
@@ -39,10 +39,7 @@ function NachschubSkeleton() {
             <SkeletonLine className="w-2/3" />
           </div>
         )}
-        <ControlRow>
-          <Skeleton className="h-12 grow rounded-full sm:w-40 sm:grow-0" />
-          {discover ? <Skeleton className="h-12 w-28 rounded-full sm:w-32" /> : null}
-        </ControlRow>
+        {discover ? <Skeleton className="h-12 w-full rounded-full sm:w-32" /> : null}
       </Stack>
     </div>
   );
