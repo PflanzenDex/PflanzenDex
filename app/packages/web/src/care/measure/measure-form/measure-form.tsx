@@ -35,7 +35,7 @@ function Fields(props: {
 }) {
   return (
     <>
-      <Field control={props.control} name="value" label={t("value", { unit: props.unit })}>
+      <Field control={props.control} name="value" label={t("value")} suffix={props.unit}>
         {(field) => (
           <Input
             {...field}

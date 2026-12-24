@@ -20,7 +20,7 @@ const ui = texts(table);
  * would otherwise take a missing date for today without a word.
  */
 const NUMBER = /^\d+[.,]?\d*$/;
-const NUMBER_ERROR = "Gib eine Zahl ab 0 an, zum Beispiel 12,5.";
+const NUMBER_ERROR = "Gib eine Zahl ab 0 an, in Schritten von 0,5, zum Beispiel 12,5.";
 const STEP_ERROR = "Miss in Schritten von 0,5 cm, zum Beispiel 12 oder 12,5.";
 
 export const measurementSchema = z.object({
