@@ -73,6 +73,16 @@ const uiTextIgnores = [
   "packages/web/src/app/stories/screens/**",
   "packages/web/src/shared/testing/test-setup/**",
 ];
+// Plain .ts modules that only tests and stories load: helpers, fakes, play functions and what they measure, and the list
+// of retired words that a test compares the message tables with. They hold sample data or search terms (issue 3038).
+const uiTextTestModules = [
+  "packages/web/src/**/*{.,-}test-helpers.ts",
+  "packages/web/src/**/*-fake.ts",
+  "packages/web/src/**/*.play.ts",
+  "packages/web/src/shared/patterns/elements/swipe-card/decision-row/decision-row.measure.ts",
+  "packages/web/src/shared/testing/**/*.ts",
+  "packages/web/src/shared/lib/text-rules/term-table.ts",
+];
 
 // Files with `COMPLEXITY_IGNORE: <reason>` in the first 5 lines are exempt from the function metric rules (US-QG-08).
 const complexityIgnored = walkCode("packages")
@@ -130,7 +140,7 @@ export default defineConfig([
   ...baselineOverrides,
   {
     files: uiTextFiles,
-    ignores: uiTextIgnores,
+    ignores: [...uiTextIgnores, ...uiTextTestModules],
     plugins: { "ui-text": uiText },
     rules: { "ui-text/no-literal-text": "error" },
   },
