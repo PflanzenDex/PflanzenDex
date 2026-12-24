@@ -2008,7 +2008,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a"
@@ -2024,7 +2024,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2062,7 +2062,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2079,7 +2079,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2096,7 +2096,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2113,7 +2113,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2130,7 +2130,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2147,7 +2147,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2164,7 +2164,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2181,7 +2181,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",
@@ -2198,7 +2198,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=equipment",
+    "parent": "/collection/devices",
     "steps": [
       {
         "css": "main ul a",

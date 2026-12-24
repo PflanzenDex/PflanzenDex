@@ -45,6 +45,8 @@ const links = async () =>
 const segment = (name: string) =>
   within(screen.getByRole("group", { name: "Filter" })).getByRole("button", { name });
 const back = () => screen.getByRole("button", { name: "Zurück zur Sammlung" });
+/** The chevron of a device page, which names the list it leads to (SG-HEAD-04). */
+const toList = () => screen.getByRole("button", { name: "Zurück zu Geräte" });
 
 describe("US-QS-32 · US-EQU-01 the list 'Geräte' is a page of its own, not a sheet (SG-NAV-04)", () => {
   it("US-QS-32 · SG-HEAD-04 the page has the title 'Geräte', every record and the way back to the Sammlung", async () => {
@@ -66,7 +68,7 @@ describe("US-QS-32 · US-EQU-01 the list 'Geräte' is a page of its own, not a s
     await user.click(within(await page()).getByRole("link", { name: /Pumpe/ }));
     await screen.findByRole("region", { name: "Pumpe" });
     expect(where()).toBe("/collection/device/u2");
-    await user.click(back());
+    await user.click(toList());
     await page();
     expect(where()).toBe(UNPRICED);
   });
@@ -194,7 +196,7 @@ describe("US-EQU-09 'Ohne Preis' is the filtered state of the page 'Geräte'", (
     await user.type(within(form).getByLabelText("Preis (optional)"), "25");
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await user.click(back());
+    await user.click(toList());
     expect(where()).toBe(UNPRICED);
     const list = await page();
     await waitFor(() => expect(list.textContent).toContain("Alle Geräte haben einen Preis."));
