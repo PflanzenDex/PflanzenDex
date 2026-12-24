@@ -10,6 +10,7 @@ const mgr = vi.hoisted(() => ({
   signinRedirect: vi.fn(async () => undefined),
   signinSilent: vi.fn(async () => undefined),
   signoutRedirect: vi.fn(async () => undefined),
+  metadataService: { getMetadata: vi.fn(async () => ({})) },
   storeUser: vi.fn<(user: unknown) => Promise<void>>(async () => undefined),
 }));
 vi.mock("oidc-client-ts", async (importOriginal) => ({
@@ -28,6 +29,7 @@ vi.mock("oidc-client-ts", async (importOriginal) => ({
     signinRedirect = mgr.signinRedirect;
     signinSilent = mgr.signinSilent;
     signoutRedirect = mgr.signoutRedirect;
+    metadataService = mgr.metadataService;
     storeUser = mgr.storeUser;
   },
 }));

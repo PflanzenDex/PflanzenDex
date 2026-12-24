@@ -3,6 +3,7 @@ import { runWithoutEndingStart } from "@/shared/ui/skeleton.delayed";
 import { addressFromState, oidcSettings, returnAddress, returnState } from "./account-api";
 import { shareSilentSignin } from "./renewal";
 import { refuseDemoRenewal } from "./demo-api";
+import { stepsBack, takeSignInEntry } from "./sign-in-history";
 
 const env = import.meta.env as Record<string, string | undefined>;
 
@@ -123,10 +124,26 @@ function keptSignIn(mgr: UserManager, refused: unknown): Promise<User> {
   });
 }
 
+// After a successful return of a sign-in the history goes back to the app's entry (sign-in-history.ts, issue 3215). The page
+// that holds the return waits there: the jump replaces it with the app's own entry, which loads again with the kept sign-in,
+// so the page never shows the return. Without a usable count the return goes on as before.
+function backToApp(
+  entry: number | undefined,
+  user: User | undefined,
+): User | undefined | Promise<never> {
+  const steps = stepsBack(entry, window.history.length);
+  if (!user || steps === undefined) return user;
+  window.history.go(-steps);
+  return new Promise<never>(() => undefined);
+}
+
 export function processReturn(mgr: UserManager): Promise<User | undefined> {
   const q = new URLSearchParams(window.location.search);
+  // The count that the sign-in left, read and removed on every load (issue 3215). Strict Mode's second call finds none, and
+  // it shares the first call's return, which holds the count it read.
+  const entry = takeSignInEntry();
   if (q.has("code") && q.has("state")) {
-    callback ??= mgr.signinCallback().then((u) => u ?? undefined);
+    callback ??= mgr.signinCallback().then((u) => backToApp(entry, u ?? undefined));
     return callback.then(
       (user) => {
         restoreAddress(user?.state);
