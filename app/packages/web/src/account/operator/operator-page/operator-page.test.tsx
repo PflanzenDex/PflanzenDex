@@ -151,6 +151,16 @@ describe("US-ACC-05 operator area: counts, no content", () => {
     expect(facts.textContent).not.toMatch(/€|EUR|\$/);
   });
 
+  it("US-ACC-05 · US-QS-15 SG-SHAPE-03 the topics are rows of one inset grouped list", async () => {
+    await open();
+    const link = screen.getByRole("link", { name: /^Zahlen/ });
+    const group = link.closest("ul") as HTMLElement;
+    expect(group.className.split(" ")).toContain("bg-card");
+    expect(within(group).getByRole("switch")).toBeTruthy();
+    expect(within(group).getByRole("button", { name: /Einladungscodes/ })).toBeTruthy();
+    expect(within(group).getAllByRole("listitem")).toHaveLength(5);
+  });
+
   it("US-ACC-05 shows no email, name or plant data of any account", async () => {
     current = overview({
       invitations: [

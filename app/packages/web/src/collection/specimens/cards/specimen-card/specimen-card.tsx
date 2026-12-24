@@ -68,7 +68,7 @@ export function Measurement({ card }: { card: SpecimenCard }) {
         )}
       </p>
       {m.quality === QUALITY_ETIOLATED && (
-        <p className="border-l-4 border-warning-border bg-warning px-2 py-1.5 text-sm text-warning-foreground">
+        <p className="border-l-4 border-warning-border bg-warning px-2 py-2 text-sm text-warning-foreground">
           {ui("etiolatedNote")}
         </p>
       )}

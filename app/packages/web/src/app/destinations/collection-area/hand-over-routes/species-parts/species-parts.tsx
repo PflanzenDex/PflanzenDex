@@ -13,7 +13,7 @@ const SpeciesActions = lazyPage(() =>
   import("../species-actions/species-actions").then((m) => ({ default: m.SpeciesActions })),
 );
 
-const PLACEHOLDER = <Skeleton className="min-h-[48px] w-full" />;
+const PLACEHOLDER = <Skeleton className="min-h-[44px] w-full" />;
 
 /**
  * What other modules show on the species page: the account's catch on top, its care values, the actions that depend on the

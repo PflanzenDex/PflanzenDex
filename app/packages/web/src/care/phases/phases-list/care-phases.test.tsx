@@ -196,6 +196,17 @@ describe("US-QS-32 the phase row is the plant row: its own name, its species, on
     expect(classOf(h, "Kein Standort")).not.toContain("bg-warning");
   });
 
+  it("US-QS-32 · SG-SHAPE-08 the line under a phase row stands 8 px inside the group, and a row without a hint has none", () => {
+    const host = document.createElement("div");
+    host.innerHTML = onlyRow({ locationId: null, targetLocationId: "s2" });
+    const chip = [...host.querySelectorAll("p")].find((p) =>
+      p.textContent?.startsWith("Kein Standort"),
+    );
+    expect(chip?.closest("div.px-2")?.className).toBe("px-2 pb-2");
+    host.innerHTML = onlyRow({ locationId: "s2", targetLocationId: "s2" });
+    expect(host.querySelector("div.px-2.pb-2")).toBeNull();
+  });
+
   it("US-QS-32 a plant that has to move shows the 'Umstellen' button, and only that as its trailing element", () => {
     const h = onlyRow({ locationId: "s1", targetLocationId: "s2" }, () => undefined);
     expect(h).toContain("Umstellen");

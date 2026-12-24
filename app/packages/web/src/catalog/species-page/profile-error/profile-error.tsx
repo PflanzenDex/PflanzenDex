@@ -21,7 +21,7 @@ export function ProfileError(
   >,
 ) {
   return (
-    <div className={props.pane ? "p-7" : undefined}>
+    <div className={props.pane ? "p-6" : undefined}>
       <Stack>
         {props.pane && props.notes}
         <EmptyState

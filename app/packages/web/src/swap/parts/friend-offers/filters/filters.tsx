@@ -13,7 +13,8 @@ const t = texts(table);
 export function Filters(props: { value: ExchangeFilters; onChange: (v: ExchangeFilters) => void }) {
   const { value } = props;
   return (
-    <ControlRow>
+    // The bottoms level: the 44 px box stands on the line of the select, not between it and its label.
+    <ControlRow align="bottom">
       <label className="text-sm font-semibold">
         <Stack dense as="span">
           {t("friends.typeLabel")}

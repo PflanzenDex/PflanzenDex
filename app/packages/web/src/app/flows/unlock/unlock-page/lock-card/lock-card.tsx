@@ -79,7 +79,7 @@ function Condition({ entry }: { entry: UnlockEntry }) {
 function LockedActions(props: { entry: UnlockEntry; running: boolean; onUnlock: () => void }) {
   const firstPlant = props.entry.ways.some((way) => way.kind === "add_first_specimen");
   return (
-    <ControlRow>
+    <ControlRow justify="center">
       {firstPlant && (
         <Button asChild>
           <Link to={ADD_PLANT_ADDRESS}>{ui("addPlant")}</Link>
@@ -104,24 +104,24 @@ export function LockCard(props: LockCardProps) {
   const name = functionName(entry.id);
   return (
     <div className={CARD}>
-      <Stack>
+      <Stack state>
         <WriteNotes message={landing ? null : message} error={error} />
         <p className="m-0">{FUNCTION_PURPOSES[entry.id as UnlockFunctionId]}</p>
         {locked ? <Condition entry={entry} /> : !message && <p>{ui("isOpen", { name })}</p>}
         {locked && <LockedActions entry={entry} running={running || landing} onUnlock={onUnlock} />}
         {/* Once open (or unlocked just now) the next step is the function itself (P-09). */}
         {(!locked || message) && !landing && (
-          <div>
+          <ControlRow justify="center">
             <Button asChild>
               <Link to={functionAddress(entry.id)}>{ui("open", { name })}</Link>
             </Button>
-          </div>
+          </ControlRow>
         )}
-        <div>
+        <ControlRow justify="center">
           <Button asChild variant="plain">
             <Link to={accountAddress("functions")}>{ui("allFunctions")}</Link>
           </Button>
-        </div>
+        </ControlRow>
       </Stack>
     </div>
   );

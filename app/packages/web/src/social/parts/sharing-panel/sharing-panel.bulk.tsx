@@ -30,7 +30,7 @@ export function BulkActions(props: {
         {shared < count && (
           <Button
             type="button"
-            size="touch"
+            size="sm"
             variant="plain"
             disabled={props.busy}
             onClick={() => setAsk(true)}
@@ -41,7 +41,7 @@ export function BulkActions(props: {
         {shared > 0 && (
           <Button
             type="button"
-            size="touch"
+            size="sm"
             variant="plain"
             disabled={props.busy}
             onClick={() => props.onSetAll(false)}

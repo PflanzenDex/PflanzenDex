@@ -145,7 +145,7 @@ export function DuplicateNote(props: { wishId: string; list: CandidateList; repa
   return (
     <section
       aria-labelledby={heading}
-      className="min-w-0 break-words rounded-card bg-card p-4 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
+      className="min-w-0 break-words rounded-card bg-card p-3 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
     >
       <Stack dense>
         <h2 id={heading} className="m-0 text-base font-semibold">

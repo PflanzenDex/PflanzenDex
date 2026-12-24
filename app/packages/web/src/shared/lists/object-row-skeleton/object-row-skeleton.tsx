@@ -13,9 +13,9 @@ export function ObjectRowsSkeleton({ rows, heading = false }: { rows: number; he
   const list = (
     <ul aria-hidden="true" className={OBJECT_GROUP}>
       {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="flex min-w-0 items-center gap-2 px-2 py-2.5">
+        <li key={i} className="flex min-w-0 items-center gap-2 px-2 py-2">
           <Skeleton className="size-[56px] shrink-0 rounded-lg" />
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
             <Skeleton className="my-1 h-4 w-3/5" />
             <Skeleton className="h-5 w-2/5" />
           </span>

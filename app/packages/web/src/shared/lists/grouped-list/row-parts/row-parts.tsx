@@ -127,7 +127,7 @@ export function RowContent(props: RowContentProps) {
       )}
       <span
         className={cn(
-          "flex min-w-0 flex-1 flex-col gap-0.5",
+          "flex min-w-0 flex-1 flex-col gap-1",
           objectColumn(props.object, props.value !== undefined),
           props.value !== undefined && COLUMN_WITH_VALUE,
         )}

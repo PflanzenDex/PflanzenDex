@@ -62,6 +62,16 @@ describe("EmptyState (US-QS-07, DS-26, P-09)", () => {
     expect(screen.getByRole("link", { name: "Weiter" })).toBeTruthy();
   });
 
+  it("US-QS-15 SG-STATE-09 SG-SHAPE-05 a state has 24 px padding and 16 px between its parts, compact 12 px, and no shadow", () => {
+    const { container, rerender } = render(<EmptyState title="Leer" />);
+    const box = () => (container.firstChild as HTMLElement).className.split(" ");
+    expect(box()).toEqual(expect.arrayContaining(["p-6", "gap-4"]));
+    expect(box().join(" ")).not.toContain("shadow");
+    rerender(<EmptyState compact title="Leer" />);
+    expect(box()).toEqual(expect.arrayContaining(["p-3", "gap-2"]));
+    expect(box().join(" ")).not.toContain("shadow");
+  });
+
   it("US-QS-32 issue 2769 item 6 a meta line sits between the title and the description, in the text size of the description", () => {
     const { container } = render(
       <EmptyState

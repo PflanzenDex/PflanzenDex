@@ -21,12 +21,7 @@ export function OpenRow(props: { row: TreatmentListRow; busy: boolean; onDone: (
     if (!props.busy) props.onDone();
   };
   return (
-    <SwipeRow
-      className="rounded-lg"
-      rowClassName="rounded-lg border border-border p-2"
-      disabled={props.busy}
-      onSwipe={done}
-    >
+    <SwipeRow rowClassName="py-2 pl-2 pr-4" disabled={props.busy} onSwipe={done}>
       <ControlRow nowrap>
         <RoundCheck
           busy={props.busy}

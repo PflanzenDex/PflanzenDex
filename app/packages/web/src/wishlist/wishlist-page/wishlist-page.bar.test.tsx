@@ -201,3 +201,51 @@ describe("US-WUN-03 · SG-HEAD-05 the bar of the wishlist carries '+' and 'Mehr'
     expect(names).toEqual(["Mehr", "Wunsch erfassen"]);
   });
 });
+
+// Zone 2 has the fewest plants, zone 4 the fewest open wishes: the two rules of the form give different zones.
+const ZONES = [
+  { zoneId: "z2", name: "Zone 2", count: 0 },
+  { zoneId: "z3", name: "Zone 3", count: 3 },
+  { zoneId: "z4", name: "Zone 4", count: 2 },
+];
+const shortOf = (zoneNumber: number, open: number) => ({
+  zoneId: `z${zoneNumber}`,
+  zoneNumber,
+  name: `Zone ${zoneNumber}`,
+  open,
+  text: "-",
+});
+
+/** Opens the form with the "+" of the bar and gives its zone menu. */
+async function openByPlus() {
+  renderInTopBar(<WishlistPage api="http://api" token={async () => "tok"} />);
+  await screen.findByRole("grid", { name: "Offene Kandidaten" });
+  const plus = within(barOf()).getByRole("button", { name: "Wunsch erfassen" });
+  await waitFor(() => expect((plus as HTMLButtonElement).disabled).toBe(false));
+  await userEvent.click(plus);
+  const layer = await screen.findByRole("dialog", { name: "Neuer Wunsch" });
+  return within(layer).getByLabelText("Ziel-Lichtzone (optional)") as HTMLSelectElement;
+}
+
+describe("US-QS-32 · F-0171 the zone the '+' starts the form with", () => {
+  afterEach(() => localStorage.clear());
+
+  it("US-QS-32 · F-0171 · Q-110 while the row 'Nachschub' stands, the '+' opens the form with the zone that has the fewest wishes, and the keeper can change it", async () => {
+    localStorage.setItem("pflanzendex.wish.zone", "z3");
+    stubWishlist({
+      ...ONE_WISH,
+      zones: ZONES,
+      replenishment: { ...EMPTY_LIST.replenishment, zones: [shortOf(3, 1), shortOf(4, 0)] },
+    });
+    const zone = await openByPlus();
+    expect(zone.value).toBe("z4");
+    await userEvent.selectOptions(zone, "z2");
+    expect(zone.value).toBe("z2");
+  });
+
+  it("US-QS-32 · F-0171 without a shortage the '+' opens the form with the zone of the last wish", async () => {
+    localStorage.setItem("pflanzendex.wish.zone", "z3");
+    stubWishlist({ ...ONE_WISH, zones: ZONES });
+    expect((await openByPlus()).value).toBe("z3");
+  });
+});

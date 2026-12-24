@@ -1,5 +1,6 @@
-import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Inbox } from "../inbox/inbox";
 import { ReminderPausesForm, ReminderTimesForm } from "../settings/settings-form/settings-form";
@@ -25,26 +26,30 @@ const PUSH_SET_UP = false;
  */
 export function RemindersSection(props: { api: string; token: Token }) {
   return (
-    <Columns kind="cards">
+    <Stack>
       {!PUSH_SET_UP && (
-        <p className="col-span-full m-0 text-sm text-muted-foreground">
-          {ui("reminders.inboxOnly")}
-        </p>
+        <p className="m-0 text-sm text-muted-foreground">{ui("reminders.inboxOnly")}</p>
       )}
-      <LayerPart id="inbox" title={ui("parts.inbox.title")} value={ui("parts.inbox.value")}>
-        <Inbox {...props} />
-      </LayerPart>
-      <LayerPart id="times" title={ui("parts.times.title")} value={ui("parts.times.value")}>
-        <ReminderTimesForm {...props} />
-      </LayerPart>
-      <LayerPart id="pauses" title={ui("parts.pauses.title")} value={ui("parts.pauses.value")}>
-        <ReminderPausesForm {...props} />
-      </LayerPart>
-      {PUSH_SET_UP && (
-        <LayerPart id="devices" title={ui("parts.devices.title")} value={ui("parts.devices.value")}>
-          <Subscriptions {...props} />
+      <LayerPartGroup>
+        <LayerPart id="inbox" title={ui("parts.inbox.title")} value={ui("parts.inbox.value")}>
+          <Inbox {...props} />
         </LayerPart>
-      )}
-    </Columns>
+        <LayerPart id="times" title={ui("parts.times.title")} value={ui("parts.times.value")}>
+          <ReminderTimesForm {...props} />
+        </LayerPart>
+        <LayerPart id="pauses" title={ui("parts.pauses.title")} value={ui("parts.pauses.value")}>
+          <ReminderPausesForm {...props} />
+        </LayerPart>
+        {PUSH_SET_UP && (
+          <LayerPart
+            id="devices"
+            title={ui("parts.devices.title")}
+            value={ui("parts.devices.value")}
+          >
+            <Subscriptions {...props} />
+          </LayerPart>
+        )}
+      </LayerPartGroup>
+    </Stack>
   );
 }

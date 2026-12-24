@@ -21,7 +21,7 @@ const ACTION: Partial<Record<SpecimenHint["kind"], { target: HintTarget; label: 
 
 /** A hint of the section "Fehlt noch": the warning tokens say it needs a step, the text says which (US-QS-14). */
 const HOST_CARD =
-  "grid min-w-0 content-start break-words rounded-card bg-warning p-3 text-warning-foreground shadow-elevation-1";
+  "grid min-w-0 content-start break-words rounded-card bg-warning p-3 text-warning-foreground";
 
 export function HintCard(props: {
   host: boolean;

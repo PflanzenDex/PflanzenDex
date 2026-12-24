@@ -24,4 +24,4 @@ export type { SpeciesParts } from "./profile-view/species-parts";
 // The species profile's skeleton and the card around it: the route's fallback of the profile is in the app's route fallbacks,
 // which compose the page header with them (US-QS-14, issue 1727, issue 2243). The barrel loads no layer frame (DS-42).
 export { ProfileSkeleton } from "./profile-view/profile-view.skeleton";
-export { PANE_CARD, PROFILE_CARD } from "./profile-view/profile-card";
+export { PANE_CARD, PROFILE_PAGE } from "./profile-view/profile-card";

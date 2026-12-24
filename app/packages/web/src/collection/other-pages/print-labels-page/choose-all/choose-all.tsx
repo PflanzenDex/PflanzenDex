@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
+import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
@@ -53,7 +54,7 @@ export function ChooseAll(props: {
 
   return (
     <TextPair>
-      <ul className="m-0 list-none border-b border-border p-0 pb-1">
+      <ul className={GROUP}>
         <CheckRow
           plain
           title={ui("all")}

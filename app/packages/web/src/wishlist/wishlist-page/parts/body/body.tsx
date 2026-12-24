@@ -3,6 +3,7 @@ import { WriteOutcome, type WishToPlant } from "../../../actions/actions";
 import type { Wishlist } from "../../../wishlist-api";
 import { WishlistLayers } from "../../layers/wishlist-layers/wishlist-layers";
 import { Candidates } from "../candidates/candidates";
+import { restockZoneOf } from "../nachschub/nachschub";
 import { Pages } from "../pages/pages";
 import type { Pushed } from "../pushed/pushed";
 import { useWishWrites } from "../use-wish-writes/use-wish-writes";
@@ -15,6 +16,7 @@ const countsOf = (data: Wishlist, held: readonly Held<Candidate>[]): HistoryCoun
   bought: data.bought.bought.length,
   discarded: data.discarded.discarded.length,
   open: placeHeld(data.list.candidates, held, (c) => c.id).length,
+  restockZone: restockZoneOf(data.list.replenishment.zones),
 });
 
 type BodyProps = {
@@ -64,7 +66,7 @@ export function Body(props: BodyProps) {
     <Stack fill>
       {counts}
       {write.message ? (
-        <p role="status" className="rounded-lg border border-border p-2">
+        <p role="status" className="rounded-lg border border-border p-3">
           {write.message}
         </p>
       ) : null}

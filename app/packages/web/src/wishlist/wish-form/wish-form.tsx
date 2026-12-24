@@ -28,11 +28,11 @@ const ui = texts(table);
 export function WishForm(props: {
   access: { api: string; token: () => Promise<string | undefined> };
   zones: readonly ZoneStock[];
+  /** The zone of the shortage: the form starts with it (Q-110). */
+  startZoneId?: string;
   running: boolean;
   message: string | null;
   error: ApiError | null;
-  /** The zone the restock row names: the form starts with it (Q-110). */
-  startZoneId?: string;
   /** Resolves true when the wish was saved, so the form can be emptied. */
   onSend: (input: WishInput) => Promise<boolean>;
 }) {
