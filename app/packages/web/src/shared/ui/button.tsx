@@ -20,7 +20,7 @@ const buttonVariants = cva(
     // default `size-4` is left out on purpose: SG-ICON-01 fixes 20 px in buttons and every caller sets its own size class.
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
+    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-disabled:active:scale-100",
   {
     variants: {
       variant: {

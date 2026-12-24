@@ -3,11 +3,22 @@ import { editGrouped, groupNumber } from "@/shared/lib/text-rules/typed-number";
 
 type FieldProps = Pick<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "value" | "onChange" | "onBlur"
+  "value" | "onChange" | "onBlur" | "onPaste" | "onDrop"
 >;
 
-/** Text that arrives whole brings its own points ("1.5" pasted over "1.500"): it is taken as it is. */
-const WHOLE_TEXT = ["insertFromPaste", "insertFromDrop", "insertReplacementText"];
+/** What a paste or a drop carries, kept for the input event that follows: an input's own event may not tell it. */
+const carried = new WeakMap<HTMLInputElement, string>();
+
+/**
+ * Whether the edit left nothing of the old text: the field now holds exactly what was inserted. Only then are the points
+ * in it the ones it brought ("1.5" pasted over "1.500"). "0" pasted behind "1.500" is an edit like a typed one.
+ */
+function replacedAll(event: InputEvent, input: HTMLInputElement): boolean {
+  const inserted =
+    event.data ?? (event.inputType.startsWith("insertFrom") ? carried.get(input) : undefined);
+  // A one-line field drops the line breaks of what it takes in.
+  return inserted?.replace(/[\r\n]/g, "") === input.value;
+}
 
 /**
  * What a `grouped` number field adds to its input (SG-FMT-02): the points appear once the field is left and go once the
@@ -16,14 +27,22 @@ const WHOLE_TEXT = ["insertFromPaste", "insertFromDrop", "insertReplacementText"
  */
 export function groupedHandlers(
   grouped: boolean,
-  { value, onChange, onBlur }: FieldProps,
+  { value, onChange, onBlur, onPaste, onDrop }: FieldProps,
 ): FieldProps {
   if (!grouped) return {};
   return {
+    onPaste: (event) => {
+      carried.set(event.currentTarget, event.clipboardData.getData("text/plain"));
+      onPaste?.(event);
+    },
+    onDrop: (event) => {
+      carried.set(event.currentTarget, event.dataTransfer.getData("text/plain"));
+      onDrop?.(event);
+    },
     onChange: (event) => {
       const input = event.target;
-      const kind = (event.nativeEvent as Partial<InputEvent>).inputType;
-      if (typeof value === "string" && kind && !WHOLE_TEXT.includes(kind)) {
+      const native = event.nativeEvent as InputEvent;
+      if (typeof value === "string" && native.inputType && !replacedAll(native, input)) {
         const edited = editGrouped(value, input.value);
         if (edited !== input.value) {
           // The points behind the caret were all there before, so the caret keeps its distance to the end without them.
@@ -33,6 +52,7 @@ export function groupedHandlers(
           input.setSelectionRange(caret, caret);
         }
       }
+      carried.delete(input);
       onChange?.(event);
     },
     onBlur: (event) => {

@@ -154,6 +154,8 @@ describe("Button (US-QS-07, DS-15, DS-34, DS-36)", () => {
     expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.getAttribute("aria-busy")).toBeNull();
     expect(button.textContent).toBe("Sichern");
+    // A held button does not move under a press either.
+    expect(button.className).toContain("aria-disabled:active:scale-100");
     expect(onRow).not.toHaveBeenCalled();
     onRow.mockClear();
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Aloe{Enter}");
