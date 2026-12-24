@@ -20,7 +20,6 @@ import {
 // would move shared modules into the first load (+1.5 kB gzip measured), so it stays in this chunk.
 import { WhatsNewPage } from "../whats-new/whats-new-page/whats-new-page";
 import table from "./account-sections.de.json";
-import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
@@ -34,20 +33,18 @@ function LocksHere(props: { locks: Locks | undefined; ids: readonly string[] }) 
 }
 
 /**
- * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers, in the columns of cards:
- * two once the column they sit in is 32 rem wide, three from 48 rem (a container query: a pane beside them can narrow it,
- * US-QS-15, issue 1640); the tracks are equal, so a wide part cannot squeeze the rows. Calm mode shows none of them
- * (US-ACH-08).
+ * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers, one inset grouped list
+ * (SG-SHAPE-03): the overview draws the group and takes the other parts as its further rows, so the rows take the width of
+ * their column (US-QS-15, issue 1640). Calm mode shows none of them (US-ACH-08).
  */
 function AchievementsParts(props: { api: string; token: Token }) {
   const visible = useAchievementsVisible(props.api, props.token);
   if (!visible) return null;
   return (
-    <Columns kind="cards">
-      <AchievementsOverviewSection api={props.api} token={props.token} />
+    <AchievementsOverviewSection api={props.api} token={props.token}>
       <CareRhythmSection api={props.api} token={props.token} />
       <YearInReviewSection api={props.api} token={props.token} />
-    </Columns>
+    </AchievementsOverviewSection>
   );
 }
 
