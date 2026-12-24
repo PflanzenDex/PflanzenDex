@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useCallback, type ReactNode } from "react";
 import { RemindersSection } from "@/monitoring";
 import { AiSection } from "@/ai";
 import { PrivacySection } from "@/privacy";
@@ -6,7 +6,7 @@ import {
   CareRhythmSection,
   AchievementsOverviewSection,
   YearInReviewSection,
-  useAchievementsVisible,
+  loadAchievementSettings,
 } from "@/achievements";
 import { ProfilePage, SettingsPage } from "@/account";
 import type { Account } from "@/account";
@@ -22,8 +22,13 @@ import { WhatsNewPage } from "../whats-new/whats-new-page/whats-new-page";
 import table from "./account-sections.de.json";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { AccountSectionSkeleton } from "../account-area.skeleton";
+import { SECTIONS } from "../account-model/account-model";
 
 const t = texts(table);
+/** The loading text of the achievements section, the one its route skeleton says (US-QS-14). */
+const ACHIEVEMENTS_LOADING = SECTIONS.find((s) => s.key === "achievements")?.loading ?? "";
 
 type Token = () => Promise<string | undefined>;
 /** Renders the locked rows of some functions inside a section (US-ONB-05); wired by the app. */
@@ -37,17 +42,35 @@ function LocksHere(props: { locks: Locks | undefined; ids: readonly string[] }) 
  * The game parts of the achievements (US-ACH-02, US-ACH-04, US-ACH-07) as rows with their layers, in the columns of cards:
  * two once the column they sit in is 32 rem wide, three from 48 rem (a container query: a pane beside them can narrow it,
  * US-QS-15, issue 1640); the tracks are equal, so a wide part cannot squeeze the rows. Calm mode shows none of them
- * (US-ACH-08).
+ * (US-ACH-08). Until the setting is known the section shows its skeleton, and a setting that cannot be loaded is its
+ * error with "Erneut versuchen", never an empty section (US-QS-32, P-10, issue 3207).
  */
 function AchievementsParts(props: { api: string; token: Token }) {
-  const visible = useAchievementsVisible(props.api, props.token);
-  if (!visible) return null;
+  const { api } = props;
+  const load = useCallback((token: string) => loadAchievementSettings(api, token), [api]);
   return (
-    <Columns kind="cards">
-      <AchievementsOverviewSection api={props.api} token={props.token} />
-      <CareRhythmSection api={props.api} token={props.token} />
-      <YearInReviewSection api={props.api} token={props.token} />
-    </Columns>
+    <LoadFrame
+      // The key of `useCalmMode`, so the setting is asked for once.
+      queryKey={["achievements", "settings"]}
+      token={props.token}
+      load={load}
+      loadingText={ACHIEVEMENTS_LOADING}
+      // This skeleton waits for the delay of DS-57 itself, so the frame adds none.
+      loadingFallback={
+        <AccountSectionSkeleton section="achievements" label={ACHIEVEMENTS_LOADING} />
+      }
+      skeletonAtOnce
+    >
+      {({ calmMode }) =>
+        calmMode ? null : (
+          <Columns kind="cards">
+            <AchievementsOverviewSection api={props.api} token={props.token} />
+            <CareRhythmSection api={props.api} token={props.token} />
+            <YearInReviewSection api={props.api} token={props.token} />
+          </Columns>
+        )
+      }
+    </LoadFrame>
   );
 }
 
