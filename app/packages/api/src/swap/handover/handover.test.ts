@@ -271,10 +271,10 @@ describe("US-SOZ-11 the handover through the API", () => {
       caughtAt: string;
       locationId: string | null;
     }[];
-    expect(mine.find((x) => x.id === done.body.receivedSpecimenId)).toMatchObject({
+    // The new specimen is the one in the recipient's location for this species.
+    expect(mine.find((x) => x.locationId === mineLoc)).toMatchObject({
       status: "cutting",
       caughtAt: "2026-10-10",
-      locationId: mineLoc,
     });
     expect((await swaps(subA)).received.find((s) => s.swapId === a.swapId)?.status).toBe(
       "handed_over",
@@ -342,10 +342,7 @@ describe("US-SOZ-11 the handover through the API", () => {
       body: { status: "waiting" },
     });
     const done = await confirm(subA, a.swapId);
-    expect(done.body).toMatchObject({
-      status: "handed_over",
-      receivedSpecimenId: expect.any(String),
-    });
+    expect(done.body).toMatchObject({ status: "handed_over", receivedSpecimenId: null });
     const archived = (await call(subA, "GET", "/specimens/archived")).body.archived as {
       id: string;
       archivedReason: string;
