@@ -55,23 +55,27 @@ import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/frie
 import { AddPlant } from "@/app/flows";
 import { AccountArea, TodayArea } from "@/app/destinations/area-parts/lazy-areas";
 import { captureExpectedErrors } from "@/shared/testing/test-setup/expected-errors";
+import { EMPTY_DISTRIBUTION } from "../collection/insights/distribution-test-helpers";
+import { NO_CARDS_PAGE, NO_CARDS_SUMMARY } from "../collection/specimens/tests/cards-fake";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-// The locations and the archive read answer with their own keys (`locations`, `archived`), the rest with `answer`; without the
-// archive key the collection view reads `archived` from nothing once its request resolves (issue 1629).
-const bodyFor = (path: string, answer: unknown): unknown => {
-  if (path === "/locations") return { locations: [] };
-  if (path === "/specimens/archived") return { archived: [] };
-  return answer;
+// The reads of the collection view answer in their own shapes (an account without plants), the rest with `answer`; a generic
+// answer breaks the view as soon as its request resolves (issue 1629).
+const COLLECTION_READS: Record<string, unknown> = {
+  "/locations": { locations: [] },
+  "/specimens/archived": { archived: [] },
+  "/specimens/cards": NO_CARDS_PAGE,
+  "/specimens/cards/summary": NO_CARDS_SUMMARY,
+  "/specimens/distribution": EMPTY_DISTRIBUTION,
 };
 
 const renderAt = (path: string, answer: unknown = { candidates: [], zones: [], hint: null }) => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: RequestInfo | URL) =>
-      response(200, bodyFor(new URL(String(url)).pathname, answer)),
+      response(200, COLLECTION_READS[new URL(String(url)).pathname] ?? answer),
     ),
   );
   return render(

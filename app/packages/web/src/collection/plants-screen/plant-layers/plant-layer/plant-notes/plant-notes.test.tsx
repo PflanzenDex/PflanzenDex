@@ -413,6 +413,12 @@ describe("US-BES-18 unsaved notes survive a second Back (US-QS-15, issue 2145)",
     );
     const { field } = await notesForm("Notiz schreiben");
     await userEvent.type(field, NOTE);
+    // Leaves the typed field first, as a tap elsewhere does: the blur runs the form's validation inside act. The guard asks
+    // about the typed value, not about the focus.
+    await act(async () => {
+      field.blur();
+      await Promise.resolve();
+    });
     // Two steps back: the guard entry of the sheet, then the sheet, and the notes page below them is where it lands.
     // Awaited, so React flushes what the Backs render inside the act scope; a sync act reported the suspended work (issue 1629).
     await act(async () => {
