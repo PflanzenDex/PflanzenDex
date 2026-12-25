@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { tabRefusal, type ApiError } from "../../data/api";
-import { texts } from "@/shared/lib/text-rules/texts";
-import table from "./browser.de.json";
+import type { ApiError } from "../../data/api";
+import { beginCopies } from "./use-stored-photo.copies";
+import { download, type Download } from "./use-stored-photo.download";
 
 /** Where to and as whom a private photo is fetched (P-05). */
 export interface PhotoAccess {
@@ -22,11 +22,6 @@ export interface PhotoOptions {
 
 /** An object URL once loaded, an error with its code if not, `null` while loading. */
 type Loaded = string | ApiError | null;
-
-const FAILED: ApiError = {
-  code: "network.not_reachable",
-  text: texts(table)("storedPhoto.unreachable"),
-};
 
 /** Bounds of the blob cache (NFR-12, starting values, assumption): entries, and the bytes they hold. */
 const MAX_ENTRIES = 200;
@@ -73,27 +68,8 @@ const trim = () => {
   }
 };
 
-async function download(
-  url: string,
-  token: PhotoAccess["token"],
-): Promise<{ ok: true; blob: Blob } | { ok: false; error: ApiError }> {
-  try {
-    const t = await token();
-    // A tab that loaded another account than the one signed in on the device fetches no photo with that account's token
-    // (US-QS-07, P-04, P-05). The check follows the token, as for a read of `useRequest`, and comes right before the fetch.
-    const refused = await tabRefusal();
-    if (refused) return { ok: false, error: refused };
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${t}` } });
-    if (res.ok) return { ok: true, blob: await res.blob() };
-    const body = (await res.json()) as { error?: ApiError };
-    return { ok: false, error: body.error ?? FAILED };
-  } catch {
-    return { ok: false, error: FAILED };
-  }
-}
-
 /** Settles a request: the object URL is kept in the cache, a failure is not (the next mount asks again). */
-function settle(entry: Entry, r: Awaited<ReturnType<typeof download>>): Loaded {
+function settle(entry: Entry, r: Download): Loaded {
   if (!r.ok) {
     if (cache.get(entry.key) === entry) cache.delete(entry.key);
     entry.evicted = true;
@@ -101,6 +77,11 @@ function settle(entry: Entry, r: Awaited<ReturnType<typeof download>>): Loaded {
   }
   entry.url = URL.createObjectURL(r.blob);
   entry.bytes = r.blob.size;
+  // A stand-in is shown while the server cannot be reached; like a failure, it leaves the cache (US-QS-30).
+  if (r.standIn) {
+    if (cache.get(entry.key) === entry) cache.delete(entry.key);
+    entry.evicted = true;
+  }
   if (entry.evicted) {
     if (entry.refs === 0) revoke(entry);
   } else {
@@ -110,7 +91,12 @@ function settle(entry: Entry, r: Awaited<ReturnType<typeof download>>): Loaded {
   return entry.url;
 }
 
-function acquire(url: string, token: PhotoAccess["token"]): Entry {
+function acquire(
+  url: string,
+  path: string,
+  size: PhotoSize | undefined,
+  token: PhotoAccess["token"],
+): Entry {
   const known = cache.get(url);
   if (known) {
     cache.delete(url);
@@ -118,9 +104,13 @@ function acquire(url: string, token: PhotoAccess["token"]): Entry {
     known.refs += 1;
     return known;
   }
+  // The copies belong to the reader that asks now; the download keeps them (US-QS-30).
+  const copies = beginCopies();
   const entry: Entry = {
     key: url,
-    answer: download(url, token).then((r) => settle(entry, r)),
+    answer: download({ url, path, thumb: size === "thumb", token }, copies).then((r) =>
+      settle(entry, r),
+    ),
     url: null,
     bytes: 0,
     refs: 1,
@@ -148,6 +138,7 @@ export function clearPhotoCache(): void {
 export function forgetPhotos(api: string, pathPrefix: string): void {
   const prefix = `${api}${pathPrefix}`;
   for (const entry of [...cache.values()]) if (entry.key.startsWith(prefix)) evict(entry);
+  void beginCopies()?.forget(pathPrefix);
 }
 
 /** The request address: the path may carry a query already (the version of a photo), the size joins it with `&`. */
@@ -172,8 +163,8 @@ export function useStoredPhoto(
   const request = url && `${attempt} ${url}`;
   const [loaded, setLoaded] = useState<{ request: string; value: Loaded } | null>(null);
   useEffect(() => {
-    if (!url || !request) return;
-    const entry = acquire(url, token);
+    if (!url || !request || !path) return;
+    const entry = acquire(url, path, size, token);
     let active = true;
     void entry.answer.then((value) => {
       if (active)
@@ -185,6 +176,6 @@ export function useStoredPhoto(
       active = false;
       release(entry);
     };
-  }, [url, request, token]);
+  }, [url, path, size, request, token]);
   return request && loaded?.request === request ? loaded.value : null;
 }

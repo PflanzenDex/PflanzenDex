@@ -23,7 +23,7 @@ let restored: { sub: string; hash: string }[] = [];
 const installed = new WeakSet<QueryClient>();
 
 /** The account a read belongs to, and the check that it still is that account when the answer is there (P-04). */
-function reader(): { sub: string; holds: () => boolean } | undefined {
+export function reader(): { sub: string; holds: () => boolean } | undefined {
   const sub = signedInSub();
   const at = deletions;
   if (closed || sub === undefined || accountRefusal()) return undefined;
@@ -79,6 +79,8 @@ export function installStoredAnswers(client: QueryClient): void {
   installed.add(client);
   const defaults = client.getDefaultOptions();
   client.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, persister: persist } });
+  // The small pictures fill the photo hook when this module loads (US-QS-30, third part).
+  void import("./photos").catch(() => undefined);
   window.addEventListener("online", () => {
     void client.refetchQueries({
       type: "active",
@@ -92,6 +94,10 @@ export function rememberAccount(account: unknown): void {
   closed = false;
   const me = reader();
   if (!me) return;
+  void import("./photos").then(
+    (m) => m.forgetOtherAccounts(me.sub),
+    () => undefined,
+  );
   const answer = { sub: me.sub, hash: ACCOUNT_HASH, data: account, at: Date.now() };
   void writeAnswer({ ...answer, shape: ACCOUNT_SHAPE }, me.holds);
 }
@@ -106,6 +112,10 @@ export function forgetStoredAnswers(): Promise<void> {
   deletions += 1;
   closed = true;
   restored = [];
+  void import("./photos").then(
+    (m) => m.clearPhotos(),
+    () => undefined,
+  );
   return clearAnswers();
 }
 
