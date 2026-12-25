@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useNavigate, type NavigateFunction } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { tabAccount } from "@/shared/data";
 import { leaving, whenLeft } from "@/shared/platform/outbox/leaving";
 import { entryId, forgetAll, list, save } from "@/shared/platform/outbox/store";
 import { useLeaveGuard } from "./leave-guard";
@@ -60,7 +61,10 @@ beforeEach(() => {
   session.everywhereSignOut.mockClear();
   signIn("me");
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  tabAccount.sub = undefined;
+});
 
 describe("US-QS-30 signing out with entries that still wait", () => {
   it("US-QS-30 without waiting entries the sign-out runs at once and no dialog asks (Q-154)", async () => {
@@ -138,5 +142,17 @@ describe("US-QS-30 signing out with entries that still wait", () => {
     expect(session.signOut).not.toHaveBeenCalled();
     await left();
     expect(waiting("me")).toEqual([]);
+  });
+
+  it("US-QS-30 a tab of another account names and drops nothing of the signed-in one (P-04)", async () => {
+    tabAccount.sub = "me";
+    signIn("other");
+    keep("other", "b", "Gießen bei Kaktus.");
+    open();
+    await press("Zeile eins");
+    expect(dialog()).toBeNull();
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+    await left();
+    expect(waiting("other")).toEqual(["b"]);
   });
 });

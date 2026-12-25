@@ -1,9 +1,9 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ConfirmAlert } from "@/shared/patterns/responsive/confirm-alert/confirm-alert";
-import { signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
 import { leaving } from "@/shared/platform/outbox/leaving";
 import { bare, listNames } from "@/shared/platform/outbox/note";
+import { currentSub } from "@/shared/platform/outbox/state";
 import { dropAll, list, onChange, storeVersion } from "@/shared/platform/outbox/store";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./leave-guard.de.json";
@@ -55,15 +55,15 @@ export function useLeaveGuard<S extends Session>(session: S): { session: S; dial
   const confirmed = useRef<Kind | undefined>(undefined);
   const was = useRef<Kind | undefined>(undefined);
   const row = useRef<HTMLElement | null>(null);
-  const labels = asked ? namedOf(signedInSub()) : [];
+  const labels = asked ? namedOf(currentSub()) : [];
   const leave = (kind: Kind) => {
-    const sub = signedInSub();
+    const sub = currentSub();
     leaving.drop = sub === undefined ? undefined : () => dropAll(sub);
     if (kind === "signOut") session.signOut();
     else void session.everywhereSignOut();
   };
   const ask = (kind: Kind) => {
-    if (namedOf(signedInSub()).length === 0) return leave(kind);
+    if (namedOf(currentSub()).length === 0) return leave(kind);
     row.current = document.activeElement as HTMLElement | null;
     push(kind);
   };
