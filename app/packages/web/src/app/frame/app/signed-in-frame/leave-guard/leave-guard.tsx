@@ -15,13 +15,13 @@ const ASKED = "leaveDialog";
 type Kind = "signOut" | "everywhere";
 type Session = { signOut: () => void; everywhereSignOut: () => Promise<void> };
 
-/** What the keeper would lose, by name. Silent entries go without a question. */
+/** What the keeper would lose, by name. Silent entries go without a question, and refused ones are no longer unsent. */
 const namedOf = (sub: string | undefined) =>
   sub === undefined
     ? []
     : list(sub)
-        .map((entry) => entry.label)
-        .filter(Boolean);
+        .filter((entry) => !entry.refused && entry.label)
+        .map((entry) => entry.label);
 
 function textOf(labels: readonly string[]): string {
   if (labels.length === 1) return t("one", { name: bare(labels[0] ?? "") });
@@ -34,14 +34,24 @@ function useAskEntry() {
   const navigate = useNavigate();
   const state = (location.state ?? {}) as Record<string, unknown>;
   const { pathname, search, hash } = location;
+  const asked = state[ASKED] as Kind | undefined;
+  // The step back takes a moment (a router transition): a second press or render meanwhile must not take another one.
+  const stepping = useRef(false);
+  useEffect(() => {
+    if (asked === undefined) stepping.current = false;
+  }, [asked]);
   return {
-    asked: state[ASKED] as Kind | undefined,
+    asked,
     push: (kind: Kind) =>
       void navigate(
         { pathname, search, hash },
         { state: { ...state, [ASKED]: kind, keepFocus: true } },
       ),
-    pop: () => void navigate(-1),
+    pop: () => {
+      if (stepping.current) return;
+      stepping.current = true;
+      void navigate(-1);
+    },
   };
 }
 

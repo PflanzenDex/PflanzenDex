@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // US-QS-30: signing out by hand while entries still wait asks first, names them, and only then drops them.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useNavigate, type NavigateFunction } from "react-router";
+import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tabAccount } from "@/shared/data";
-import { leaving, whenLeft } from "@/shared/platform/outbox/leaving";
+import { leaving, takeDrop, whenLeft } from "@/shared/platform/outbox/leaving";
 import { entryId, forgetAll, list, save } from "@/shared/platform/outbox/store";
 import { useLeaveGuard } from "./leave-guard";
 
@@ -14,11 +14,12 @@ const signIn = (sub: string) =>
   localStorage.setItem(USER, JSON.stringify({ access_token: "t", profile: { sub } }));
 
 let stamp = 0;
-const keep = (sub: string, key: string, label: string) =>
+const keep = (sub: string, key: string, label: string, refused?: string) =>
   save(entryId(sub, key), {
     v: 1,
     at: ++stamp,
     label,
+    refused,
     request: { method: "POST", url: "http://api/x", body: {}, key },
   });
 
@@ -28,8 +29,10 @@ let navigate: NavigateFunction;
 function Account() {
   const guard = useLeaveGuard(session);
   navigate = useNavigate();
+  const { pathname } = useLocation();
   return (
     <>
+      <p data-testid="path">{pathname}</p>
       <button type="button" onClick={guard.session.signOut}>
         Zeile eins
       </button>
@@ -43,15 +46,15 @@ function Account() {
 
 const open = () =>
   render(
-    <MemoryRouter initialEntries={["/account"]}>
+    <MemoryRouter initialEntries={["/start", "/account"]} initialIndex={1}>
       <Account />
     </MemoryRouter>,
   );
 const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 const dialog = () => screen.queryByRole("dialog");
 const waiting = (sub: string) => list(sub).map((e) => e.request.key);
-/** What the session does once it really leaves. */
-const left = () => whenLeft(async () => undefined);
+/** What the session does once it really leaves: the press takes what the dialog named. */
+const left = () => whenLeft(async () => undefined, takeDrop());
 
 beforeEach(() => {
   localStorage.clear();
@@ -142,6 +145,40 @@ describe("US-QS-30 signing out with entries that still wait", () => {
     expect(session.signOut).not.toHaveBeenCalled();
     await left();
     expect(waiting("me")).toEqual([]);
+  });
+
+  it("US-QS-30 a double press on the verb steps back once", async () => {
+    keep("me", "a", "Gießen bei Monstera.");
+    open();
+    await press("Zeile eins");
+    const confirm = screen.getByRole("button", { name: "Abmelden" });
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
+    await waitFor(() => expect(session.signOut).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("path").textContent).toBe("/account");
+  });
+
+  it("US-QS-30 an entry the server already refused is not named as unsent, and goes with the sign-out", async () => {
+    keep("me", "r", "Gießen bei Aloe.", "input.invalid");
+    open();
+    await press("Zeile eins");
+    expect(dialog()).toBeNull();
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+    await left();
+    expect(waiting("me")).toEqual([]);
+  });
+
+  it("US-QS-30 the dialog counts only what still waits", async () => {
+    keep("me", "r", "Gießen bei Aloe.", "input.invalid");
+    keep("me", "a", "Gießen bei Monstera.");
+    open();
+    await press("Zeile eins");
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "Noch nicht gesendet: Gießen bei Monstera. Beim Abmelden geht diese Änderung verloren.",
+    );
+    expect(screen.getByRole("dialog").textContent).not.toContain("Aloe");
   });
 
   it("US-QS-30 a tab of another account names and drops nothing of the signed-in one (P-04)", async () => {
