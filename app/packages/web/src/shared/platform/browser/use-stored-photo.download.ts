@@ -47,12 +47,14 @@ async function arrived(
 /**
  * Asks the server for the picture and keeps a thumb on the device (US-QS-30). When the server cannot be reached, the device's
  * copy of the path shows instead; a thumb standing in for a full picture is a stand-in and is not kept under the full address.
+ * `readers` gives the copies of the reader that asks, once the lazy stored code has loaded (US-QS-30).
  */
 export async function download(
   req: PictureRequest,
-  copies: PhotoCopies | undefined,
+  readers: () => Promise<PhotoCopies | undefined>,
 ): Promise<Download> {
   try {
+    const copies = await readers();
     const t = await req.token();
     // A tab that loaded another account than the one signed in on the device fetches no photo with that account's token
     // (US-QS-07, P-04, P-05). The check follows the token, as for a read of `useRequest`, and comes right before the fetch.

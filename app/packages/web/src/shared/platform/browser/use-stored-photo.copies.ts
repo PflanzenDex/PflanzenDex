@@ -19,10 +19,23 @@ export interface StoredPhotos {
 }
 
 let stored: StoredPhotos | undefined;
+/** The lazy code's load; settles after it has filled the slot, or without copies when it failed (US-QS-30). */
+let loading: Promise<unknown> = Promise.resolve();
 
 export function setStoredPhotos(next: StoredPhotos | undefined): void {
   stored = next;
 }
 
-/** The copies of the account that asks now, once the lazy code has loaded. */
-export const beginCopies = (): PhotoCopies | undefined => stored?.begin();
+/** Tells the slot that the lazy code is on its way, so that a request made before it loads waits for its copies. */
+export function expectStoredPhotos(load: Promise<unknown>): void {
+  loading = load.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/** The copies of the account that asks now: taken after the lazy code has loaded, so an early request sees them. */
+export async function beginCopies(): Promise<PhotoCopies | undefined> {
+  await loading;
+  return stored?.begin();
+}

@@ -8,7 +8,7 @@ import {
   useStoredPhoto,
   type PhotoAccess,
 } from "./use-stored-photo";
-import { setStoredPhotos, type PhotoCopies } from "./use-stored-photo.copies";
+import { expectStoredPhotos, setStoredPhotos, type PhotoCopies } from "./use-stored-photo.copies";
 
 const access: PhotoAccess = { api: "http://api", token: async () => "tok" };
 const MB = 1024 * 1024;
@@ -326,9 +326,17 @@ describe("US-QS-30 the small pictures on the device: a thumb is kept and shown w
 
   afterEach(() => {
     setStoredPhotos(undefined);
+    expectStoredPhotos(Promise.resolve());
     tabAccount.sub = undefined;
     window.localStorage.clear();
   });
+
+  /** The lazy stored code is still loading until the test calls `done()`, as in the browser after the first render. */
+  const loadingUntilDone = () => {
+    let done: () => void = () => undefined;
+    expectStoredPhotos(new Promise<void>((resolve) => (done = () => resolve())));
+    return done;
+  };
 
   it("US-QS-30 a thumb that loads is kept under its path; a full picture is not", async () => {
     const { copies, kept, asked } = copiesFor();
@@ -383,6 +391,36 @@ describe("US-QS-30 the small pictures on the device: a thumb is kept and shown w
     await waitFor(() =>
       expect(signedOut.result.current).toMatchObject({ code: "network.not_reachable" }),
     );
+  });
+
+  it("US-QS-30 a picture asked before the lazy stored code has loaded shows its kept thumb when the server cannot be reached", async () => {
+    const { copies } = copiesFor({ [path(719)]: picture(20) });
+    const done = loadingUntilDone();
+    vi.stubGlobal("fetch", unreachable());
+    const { result } = renderHook(() => useStoredPhoto(access, path(719), { size: "thumb" }));
+    // The request reaches the copies while the lazy code is still loading: the slot is empty then.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    slotWith(copies);
+    done();
+    await waitFor(() => expect(typeof result.current).toBe("string"));
+  });
+
+  it("US-QS-30 a thumb asked before the lazy stored code has loaded is kept once it arrives", async () => {
+    const { copies, asked } = copiesFor();
+    const done = loadingUntilDone();
+    const { result } = renderHook(() => useStoredPhoto(access, path(720), { size: "thumb" }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    slotWith(copies);
+    done();
+    await waitFor(() => expect(typeof result.current).toBe("string"));
+    expect(asked.keep).toEqual([path(720)]);
+  });
+
+  it("US-QS-30 a failed load of the lazy stored code leaves no copies: an unreachable photo fails as before", async () => {
+    expectStoredPhotos(Promise.reject(new Error("the chunk did not load")));
+    vi.stubGlobal("fetch", unreachable());
+    const { result } = renderHook(() => useStoredPhoto(access, path(721), { size: "thumb" }));
+    await waitFor(() => expect(result.current).toMatchObject({ code: "network.not_reachable" }));
   });
 
   it("US-QS-30 a 404 removes the kept copy of the picture", async () => {

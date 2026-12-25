@@ -104,11 +104,10 @@ function acquire(
     known.refs += 1;
     return known;
   }
-  // The copies belong to the reader that asks now; the download keeps them (US-QS-30).
-  const copies = beginCopies();
+  // The download takes the copies of the reader that asks, once the lazy stored code has loaded (US-QS-30).
   const entry: Entry = {
     key: url,
-    answer: download({ url, path, thumb: size === "thumb", token }, copies).then((r) =>
+    answer: download({ url, path, thumb: size === "thumb", token }, beginCopies).then((r) =>
       settle(entry, r),
     ),
     url: null,
@@ -138,7 +137,7 @@ export function clearPhotoCache(): void {
 export function forgetPhotos(api: string, pathPrefix: string): void {
   const prefix = `${api}${pathPrefix}`;
   for (const entry of [...cache.values()]) if (entry.key.startsWith(prefix)) evict(entry);
-  void beginCopies()?.forget(pathPrefix);
+  void beginCopies().then((copies) => copies?.forget(pathPrefix));
 }
 
 /** The request address: the path may carry a query already (the version of a photo), the size joins it with `&`. */

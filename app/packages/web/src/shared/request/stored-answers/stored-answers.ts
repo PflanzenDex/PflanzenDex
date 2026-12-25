@@ -6,6 +6,7 @@ import type {
   QueryKey,
 } from "@tanstack/react-query";
 import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
+import { expectStoredPhotos } from "@/shared/platform/browser/use-stored-photo.copies";
 import { NETWORK_DOWN, RequestFailure } from "../query-client";
 import { ACCOUNT_SHAPE, shapeOf } from "./families";
 import {
@@ -86,8 +87,8 @@ export function installStoredAnswers(client: QueryClient): void {
   installed.add(client);
   const defaults = client.getDefaultOptions();
   client.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, persister: persist } });
-  // The small pictures fill the photo hook when this module loads (US-QS-30, third part).
-  void import("./photos").catch(() => undefined);
+  // The small pictures fill the photo hook when this module loads; a request before that waits for them (US-QS-30).
+  expectStoredPhotos(import("./photos"));
   window.addEventListener("online", () => {
     void client.refetchQueries({
       type: "active",
