@@ -415,7 +415,12 @@ function refreshFingerprint() {
   }
 }
 
-// What the Bash guard needs to place a git command (US-QG-07, #1519): the folder the shell is in (the hook input's cwd,
+// The programs whose answer depends on the checkout the command runs in: git, `make ds-snapshots` and the RUN of `make heavy`, and a
+// script outside the checkouts that the command writes and runs (issue 3151). `.` and `source` run a script in the shell itself.
+const NEEDS_CHECKOUTS =
+  /\b(?:git|reset|clean|g?make|source|(?:ba|z|da|k)?sh|node|deno|bun|python[\d.]*|perl|ruby|php)\b|(?:^|[\s;&|(])\.\s/;
+
+// What the Bash guard needs to place a command (US-QG-07, #1519): the folder the shell is in (the hook input's cwd,
 // which the shell's cd moves), and the main checkout (the worktree whose .git is a directory) and the linked worktrees
 // of the repository this hook runs in, as git lists them. Empty when git cannot tell: the guard then refuses reset and
 // clean, because the place is not known.
@@ -540,6 +545,13 @@ function bashGateVerdict(command, where = {}) {
       gatePaths,
       readScript,
       linkedWorktrees: where.linked ?? [],
+      // The checkouts of the repository (main and linked worktrees): a script outside them may be passed unread (issue 3151).
+      checkouts: where.main ? [where.main, ...(where.linked ?? [])] : null,
+      // The main checkout itself: `make ds-snapshots` asks there and passes in a linked worktree (owner decision 2026-12-25).
+      mainCheckout: where.main ?? null,
+      // The rules of judgeCommand for the text of a script that the command writes and runs, in the folder it runs in (null: unknown;
+      // issue 3151).
+      judgeWritten: (text, cwd) => judgeCommand(text, { ...where, cwd }),
       // The branch is read only for a command that names a merge (issue 3095).
       mainOnDev:
         where.main &&
@@ -827,9 +839,20 @@ const handlers = {
     } catch (error) {
       return preToolUse("deny", checkBeforeFailed(error));
     }
-    // Git facts are read only for a command that names git, reset or clean; the rest of the commands cost nothing (US-QG-07).
-    const where = /\bgit\b|\b(reset|clean)\b/.test(command) ? bashWhere() : {};
-    const verdict = judgeCommand(command, where);
+    // Git facts are read only for a command that names a program whose answer depends on the checkout: git, reset or clean (US-QG-07),
+    // make, a shell or an interpreter (issue 3151); the rest of the commands cost nothing.
+    const where = NEEDS_CHECKOUTS.test(command) ? bashWhere() : {};
+    let verdict;
+    try {
+      verdict = judgeCommand(command, where);
+    } catch {
+      // A check that cannot finish refuses the command: a hook without an answer would let it pass (issue 3151, review 1).
+      verdict = {
+        decision: "deny",
+        reason:
+          "This command could not be checked against the rules (US-QG-07, issue 3151). Split it into plain commands.",
+      };
+    }
     // A Bash write to a gate file is judged too (issue 2554). Its deny wins over an ask of judgeCommand; a deny of judgeCommand
     // stands. Every decision of the gate check is logged, also one that an ask of judgeCommand outranks.
     const gate = verdict?.decision === "deny" ? null : bashGateVerdict(command, where);
@@ -840,7 +863,9 @@ const handlers = {
         source: "guard-bash",
         ...requester(),
       });
-    if (gate && (!verdict || (gate.decision === "deny" && verdict.decision !== "deny")))
+    // The stricter answer wins (US-QG-07, issue 3151): a gate ask beats an allow of judgeCommand, an equal ask keeps the reason of judgeCommand.
+    const STRICTNESS = { allow: 0, ask: 1, deny: 2 };
+    if (gate && (!verdict || STRICTNESS[gate.decision] > STRICTNESS[verdict.decision]))
       preToolUse(gate.decision, gate.reason);
     else if (verdict) preToolUse(verdict.decision, verdict.reason);
   },

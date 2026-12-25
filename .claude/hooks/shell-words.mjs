@@ -31,6 +31,34 @@ function matchingParen(text, start) {
   throw new ParseError("unclosed $(");
 }
 
+// Item f of issue 3151: the substitution `$(…)` that opens at `open` and closes at `close`. Arithmetic `$((…))` runs no command of
+// its own, but only when the inner `(` closes directly before the outer `)`: then each `$(…)` in it is a substitution of its own, and
+// the arithmetic keeps `0` in its place. Any other text, a backtick, or a `$(` that does not close stays one substitution.
+function pushSubstitution(w, text, open, close) {
+  const inner = text.slice(open + 2, close);
+  if (inner[0] !== "(" || inner.includes("`") || matchingParen(inner, 1) !== inner.length - 1) {
+    w.subst.push(inner);
+    return;
+  }
+  const found = [];
+  let rest = "";
+  let i = 0;
+  try {
+    for (let at = inner.indexOf("$(", i); at >= 0; at = inner.indexOf("$(", i)) {
+      const end = matchingParen(inner, at + 2);
+      rest += `${inner.slice(i, at)}0`;
+      found.push(inner.slice(at + 2, end));
+      i = end + 1;
+    }
+  } catch (error) {
+    if (!(error instanceof ParseError)) throw error;
+    // A `$(` that does not close (`$(('$('))`, a quoted text): the whole stays one substitution, and the rest of the command is read.
+    w.subst.push(inner);
+    return;
+  }
+  w.subst.push(...found, rest + inner.slice(i));
+}
+
 // `&>` and `>&` are redirections, not the background operator.
 function operatorAt(text, i) {
   if (text[i] === "&" && (text[i + 1] === ">" || text[i - 1] === ">" || text[i - 1] === "<"))
@@ -41,12 +69,19 @@ function operatorAt(text, i) {
 // The words and operators of a command with the quotes removed. A word a shell would expand (a variable, a glob, a
 // leading `~`) or that holds a substitution is `dynamic`; a substitution is kept as text, to be judged in a subshell.
 // A redirection is one `{ redir: true, dir }` token, dir is "<" or ">" (issue 2554: a write needs the direction); its target is
-// the word after it. A `>>` is two such tokens.
+// the word after it. A `>>` is two such tokens. A word with a quote or a backslash before its first `=` carries `quotedName: true`:
+// the shell then sets no variable (`'S=/tmp/x'` is a command of that name), although the value looks like an assignment.
 export function tokenize(text) {
   const out = [];
   let word = null;
   const current = () => (word ??= { value: "", dynamic: false, subst: [] });
+  const quoted = () => {
+    const w = current();
+    if (!w.value.includes("=")) w.quotedName = true;
+    return w;
+  };
   const end = () => {
+    if (word?.quotedName && !word.value.includes("=")) delete word.quotedName;
     if (word) out.push(word);
     word = null;
   };
@@ -63,10 +98,10 @@ export function tokenize(text) {
     } else if (c === "'") {
       const close = text.indexOf("'", i + 1);
       if (close < 0) throw new ParseError("unclosed '");
-      current().value += text.slice(i + 1, close);
+      quoted().value += text.slice(i + 1, close);
       i = close + 1;
     } else if (c === '"') {
-      const w = current();
+      const w = quoted();
       let j = i + 1;
       while (j < text.length && text[j] !== '"') {
         const d = text[j];
@@ -76,7 +111,7 @@ export function tokenize(text) {
         } else if (d === "$" && text[j + 1] === "(") {
           const close = matchingParen(text, j + 2);
           w.dynamic = true;
-          w.subst.push(text.slice(j + 2, close));
+          pushSubstitution(w, text, j, close);
           j = close + 1;
         } else if (d === "`") {
           const close = text.indexOf("`", j + 1);
@@ -93,13 +128,13 @@ export function tokenize(text) {
       if (j >= text.length) throw new ParseError('unclosed "');
       i = j + 1;
     } else if (c === "\\") {
-      if (text[i + 1] !== "\n") current().value += text[i + 1] ?? "";
+      if (text[i + 1] !== "\n") quoted().value += text[i + 1] ?? "";
       i += 2;
     } else if (c === "$" && text[i + 1] === "(") {
       const close = matchingParen(text, i + 2);
       const w = current();
       w.dynamic = true;
-      w.subst.push(text.slice(i + 2, close));
+      pushSubstitution(w, text, i, close);
       i = close + 1;
     } else if (c === "`") {
       const close = text.indexOf("`", i + 1);
