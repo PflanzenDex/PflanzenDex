@@ -10,7 +10,7 @@ import { handOverRoutes, type HandOver } from "./hand-over-routes";
 
 // The areas and the species page are parts with tests of their own: here they are doubles, so the test sees what the route
 // wires: which element shows where, and whether the list beside a page is the same instance (US-QS-32, DS-59, SG-NAV-04).
-const mounts = vi.hoisted(() => ({ collection: 0, discover: 0 }));
+const mounts = vi.hoisted(() => ({ collection: 0, discover: 0, cards: 0 }));
 vi.mock("../../area-parts/lazy-areas", () => {
   const Area = (kind: "collection" | "discover") =>
     function Area(props: { page?: ReactNode; account?: string }) {
@@ -37,6 +37,17 @@ vi.mock("@/catalog", async (importOriginal) => ({
 
 vi.mock("@/pokedex", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/pokedex")>()),
+  CollectorCardsPage: function Grid() {
+    useEffect(() => {
+      mounts.cards += 1;
+    }, []);
+    return (
+      <>
+        <h1 data-testid="grid">cards</h1>
+        <Link to="/collection/card/Aloe%20vera">Kachel</Link>
+      </>
+    );
+  },
   CollectorCardPage: (props: { embedded: boolean }) => (
     <h2 data-testid="card">{`collector ${props.embedded ? "embedded" : "page"}`}</h2>
   ),
@@ -77,6 +88,7 @@ const pane = () => document.querySelector("[data-page-pane]");
 beforeEach(() => {
   mounts.collection = 0;
   mounts.discover = 0;
+  mounts.cards = 0;
 });
 afterEach(cleanup);
 
@@ -161,17 +173,33 @@ describe("US-QS-32 · HIG object details the details of a card ('Mehr') are a pa
   );
 
   it.each([
-    ["collection", "/collection/card/Ficus%20benjamina?view=species", "collector"],
-    ["discover", "/discover/card/Aloe%20vera?view=suggestions", "suggestion"],
+    ["collection", "/collection/card/Ficus%20benjamina", "collector", "grid"],
+    ["discover", "/discover/card/Aloe%20vera?view=suggestions", "suggestion", "area"],
   ])(
-    "US-QS-32 from 1024 px the card page of %s stands in the pane beside the list of its tab",
-    async (tab, at, page) => {
+    "US-QS-32 · US-POK-01 from 1024 px the card page of %s stands in the pane beside its list",
+    async (_tab, at, page, list) => {
       setViewportWidth(1280);
       render(app(at));
-      expect((await screen.findByTestId("area")).textContent).toBe(tab);
+      await screen.findByTestId(list);
       expect(pane()?.textContent).toBe(`${page} embedded`);
     },
   );
+
+  it("US-POK-01 /collection/cards is the grid of the collector cards, with no area and no pane beside it", async () => {
+    setViewportWidth(1280);
+    render(app("/collection/cards"));
+    expect((await screen.findByTestId("grid")).textContent).toBe("cards");
+    expect(screen.queryByTestId("area")).toBeNull();
+    expect(pane()).toBeNull();
+  });
+
+  it("US-POK-01 · DS-59 from 1024 px a tile opens its card beside the same grid, which keeps what it showed", async () => {
+    setViewportWidth(1280);
+    render(app("/collection/cards"));
+    await userEvent.click(await screen.findByRole("link", { name: "Kachel" }));
+    expect((await screen.findByTestId("card")).textContent).toBe("collector embedded");
+    expect(mounts.cards).toBe(1);
+  });
 
   it("US-QS-32 each tab shows only the card page of its own kind, and the card page is no species page", async () => {
     setViewportWidth(360);

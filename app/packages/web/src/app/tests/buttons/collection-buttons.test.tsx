@@ -14,6 +14,7 @@ import { ArchivedList } from "../../../collection/archived/archived-list/archive
 import { ArchivedPlantPage } from "../../../collection/archived/archived-plant/archived-plant";
 import { Row as CareProfileRow } from "../../../collection/care-profile/sections/care-profile-fields/care-profile-row/care-profile-row";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
+import { ZonesPage } from "../../../collection/insights/zones-page/zones-page";
 import { LocateControl } from "../../../collection/markers/locate/locate-control/locate-control";
 import { RepotPlanSection } from "../../../collection/markers/repot/repot-plan/repot-plan";
 import { PLAN } from "../../../collection/markers/repot/repot-plan/repot-test-helpers/repot-test-helpers";
@@ -293,7 +294,7 @@ describe("US-QS-32 · SG-COLOR-02 the menu 'Ansicht': a tinted trigger, neutral 
   });
 });
 
-describe("US-QS-32 · SG-COLOR-02 'Sammlung': the list holds no archive opener, the zones layer ends in a neutral row", () => {
+describe("US-QS-32 · SG-COLOR-02 'Sammlung': the list holds no archive opener, the zones page ends in a neutral row", () => {
   const cards = [card];
   const archived: ArchivedEntry[] = [
     {
@@ -334,14 +335,24 @@ describe("US-QS-32 · SG-COLOR-02 'Sammlung': the list holds no archive opener, 
     ]);
   });
 
-  it("US-QS-32 in the layer 'Lichtzonen' the way to the management is a neutral row with a chevron", async () => {
-    screenAt("/?sheet=zones");
-    const dialog = await screen.findByRole("dialog", { name: "Lichtzonen" });
-    const manage = within(dialog).getByRole("button", {
-      name: "Standorte und Lichtzonen verwalten",
-    });
+  it("US-QS-32 on the page 'Lichtzonen' the way to the management is a neutral row with a chevron", async () => {
+    const answers: Record<string, unknown> = {
+      "/specimens/distribution": EMPTY_DISTRIBUTION,
+      "/specimens/cards/summary": summaryOf([]),
+      "/locations": { locations: [] },
+      "/specimens/archived": { archived: [] },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) => {
+        const body = answers[new URL(String(url)).pathname];
+        return new Response(JSON.stringify(body ?? {}), { status: body ? 200 : 404 });
+      }),
+    );
+    inRouter(<ZonesPage api="http://api" token={async () => "tok"} />, "/collection/zones");
+    const manage = await screen.findByRole("link", { name: "Standorte und Lichtzonen verwalten" });
     expect(isNeutral(manage)).toBe(true);
     expect(manage.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    expect(filledIn(dialog)).toHaveLength(0);
+    expect(filledIn(document.body)).toHaveLength(0);
   });
 });

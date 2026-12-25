@@ -219,14 +219,13 @@
     "title": "Sammlung"
   },
   {
-    "id": "collection-view-species-sheet-progress",
+    "id": "collection-progress",
     "account": "test2",
-    "path": "/collection?view=species&sheet=progress",
-    "kind": "sheet",
+    "path": "/collection/progress",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=species",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
     "title": "Fortschritt"
   },
   {
@@ -236,7 +235,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=species",
+    "parent": "/collection/progress",
     "title": "Meilensteine"
   },
   {
@@ -603,24 +602,23 @@
     "title": "Sammlung"
   },
   {
-    "id": "collection-view-plants-sheet-zones",
+    "id": "collection-zones",
     "account": "test2",
-    "path": "/collection?view=plants&sheet=zones",
-    "kind": "sheet",
+    "path": "/collection/zones",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=plants",
-    "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
     "title": "Lichtzonen"
   },
   {
     "id": "collection-zone-plants",
     "account": "test2",
-    "path": "/collection?view=plants&sheet=zones",
+    "path": "/collection/zones",
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=plants",
+    "parent": "/collection/zones",
     "steps": [
       {
         "css": "ul[aria-label=\"Pflanzen je Lichtzone\"] a",
@@ -722,7 +720,7 @@
     "kind": "overview",
     "state": "many",
     "tab": "collection",
-    "parent": "/collection?view=species",
+    "parent": "/collection/cards",
     "route": "/collection/card/:id"
   },
   {
@@ -774,14 +772,13 @@
     "title": "Neues Gerät"
   },
   {
-    "id": "collection-view-species-sheet-cards",
+    "id": "collection-cards",
     "account": "test2",
-    "path": "/collection?view=species&sheet=cards",
-    "kind": "card-row",
+    "path": "/collection/cards",
+    "kind": "list",
     "state": "many",
     "tab": "collection",
     "parent": "/collection?view=species",
-    "layerFile": "pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx",
     "title": "Sammlerkarten"
   },
   {
@@ -1253,17 +1250,6 @@
     "tab": "today",
     "parent": "/today",
     "title": "Gießen"
-  },
-  {
-    "id": "collection-view-species-sheet-uncounted",
-    "account": "test2",
-    "path": "/collection?view=species&sheet=uncounted",
-    "kind": "sheet",
-    "state": "many",
-    "tab": "collection",
-    "parent": "/collection?view=species",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
-    "title": "Noch nicht gezählt"
   },
   {
     "id": "collection-devices",

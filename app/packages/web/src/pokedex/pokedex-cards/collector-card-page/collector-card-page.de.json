@@ -2,5 +2,6 @@
   "title": "Karte",
   "loading": "Sammlerkarte wird geladen …",
   "gone.title": "Diese Karte gibt es nicht",
-  "gone.description": "Die Art hat keine Sammlerkarte, oder die Adresse stimmt nicht. Die Sammlung zeigt, was es gibt."
+  "gone.description": "Die Art hat keine Sammlerkarte, oder die Adresse stimmt nicht. Die Sammlung zeigt, was es gibt.",
+  "shown": "Karte {number}: {name}"
 }

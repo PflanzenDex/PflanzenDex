@@ -105,7 +105,7 @@ export const GROUPS_3: Config<string, string>["classGroups"] = {
     },
   ],
   "pointer-events": [{ "pointer-events": ["auto", "none"] }],
-  // The card row snaps each card to the start of its shelf (`CardRow`, issue 2421).
+  // Scroll snapping, for a sideways row whose items snap to its start.
   "snap-type": [{ snap: ["none", "x", "y", "both"] }],
   "snap-strictness": [{ snap: ["mandatory", "proximity"] }],
   "snap-align": [{ snap: ["start", "end", "center", "align-none"] }],

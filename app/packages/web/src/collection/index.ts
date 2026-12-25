@@ -8,6 +8,10 @@ export const CollectionPage = lazyPage(() =>
 export const CreatePlant = lazyPage(() =>
   import("./specimens/create/create-plant/create-plant").then((m) => ({ default: m.CreatePlant })),
 );
+/** The page "Lichtzonen" of the Sammlung (`/collection/zones`, US-QS-19, US-QS-32). */
+export const ZonesPage = lazyPage(() =>
+  import("./insights/zones-page/zones-page").then((m) => ({ default: m.ZonesPage })),
+);
 export const HintsPage = lazyPage(() =>
   import("./other-pages/hints-page/hints-page").then((m) => ({ default: m.HintsPage })),
 );

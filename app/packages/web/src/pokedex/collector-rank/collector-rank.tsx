@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
 import { useCallback } from "react";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import {
   collectorProgress,
@@ -15,9 +14,10 @@ import { SCREEN_STALE_TIME, useRequest } from "../../shared/data";
 import { MilestonesOpener } from "../milestones/milestones";
 import { loadTree, TREE_KEY } from "./tree-api";
 import table from "./collector-rank.de.json";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { CARDS_PATH, PROGRESS_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-
-export const PROGRESS_LAYER = "progress";
 
 const ui = texts(table);
 const plural = plurals(table);
@@ -91,37 +91,37 @@ export function CollectorRank(props: { caught: number; tree?: TreeTotals | null 
 }
 
 /**
- * The progress as one row (US-QS-22, US-QS-32): the button carries no count, so its label never shows the total; the
- * count is in the heading of the species list (or of its families) and in the layer "Fortschritt". The rank itself can still change once the
- * tree arrives, because it comes from the tree's count of species. Species that do not count yet are named below the
- * button, so they do not vanish (P-10). The button opens the layer "Fortschritt" with the bar, the orders and the way
- * to the milestones.
+ * The two rows above the species (US-QS-22, US-QS-32, SG-NAV-04): the rank, whose row leads to the page "Fortschritt", and
+ * "Sammlerkarten", whose row leads to the cards with their number. The rank itself can still change once the tree arrives,
+ * because it comes from the tree's count of species, and the number of cards is that count; without the tree the row has no
+ * number (P-08). Species that do not count yet are named on the row of the rank, so they do not vanish (P-10).
  */
-export function ProgressRow(props: {
-  caught: number;
-  uncounted: number;
-  tree?: TreeTotals | null;
-}) {
+export function TopicRows(props: { caught: number; uncounted: number; tree?: TreeTotals | null }) {
   const p = collectorProgress(props.caught, props.tree ?? null);
+  const uncounted =
+    props.uncounted === 1 ? ui("uncountedOne") : ui("uncountedMany", { count: props.uncounted });
   return (
-    <TextPair>
-      <LayerOpener
-        id={PROGRESS_LAYER}
-        className="h-auto min-h-11 w-full justify-start gap-0 whitespace-normal py-1 text-left"
-      >
-        <span className="font-semibold">
-          {rankText(p.rank)} {/* The button says what it opens for screen readers (US-QS-32). */}
-          <span className="sr-only">{ui("rowOpens")}</span>
-        </span>
-      </LayerOpener>
-      {props.uncounted === 0 ? null : (
-        <p className="m-0 text-sm text-muted-foreground">
-          {props.uncounted === 1
-            ? ui("uncountedOne")
-            : ui("uncountedMany", { count: props.uncounted })}
-        </p>
-      )}
-    </TextPair>
+    <GroupedList>
+      <GroupedRow
+        dense
+        to={PROGRESS_PATH}
+        linkState={pushedState()}
+        title={
+          <>
+            {rankText(p.rank)} {/* The row says what it opens for screen readers (US-QS-32). */}
+            <span className="sr-only">{ui("rowOpens")}</span>
+          </>
+        }
+        meta={props.uncounted === 0 ? undefined : uncounted}
+      />
+      <GroupedRow
+        dense
+        to={CARDS_PATH}
+        linkState={pushedState()}
+        title={ui("cards")}
+        trailing={props.tree?.speciesTotal}
+      />
+    </GroupedList>
   );
 }
 
@@ -129,8 +129,8 @@ export function ProgressRow(props: {
 const caughtKeys = (caught: readonly CaughtSpecies[]) => new Set(caught.map((c) => c.species));
 
 /**
- * The progress row (US-QS-22) with the totals of the tree once it is there (US-POK-10). Until then, or when the tree
- * cannot be read, the row names the caught count alone and the layer says why (P-08, P-10). Same copy as the layer.
+ * The rows (US-QS-22) with the totals of the tree once it is there (US-POK-10). Until then, or when the tree cannot be
+ * read, the rank counts the caught species alone and the page "Fortschritt" says why (P-08, P-10).
  */
 export function ProgressLine(props: {
   api: string;
@@ -145,12 +145,12 @@ export function ProgressLine(props: {
     tree.status === "ready" && tree.value
       ? treeTotalsOf(tree.value.species, caughtKeys(caught))
       : null;
-  return <ProgressRow caught={caught.length} uncounted={uncounted} tree={totals} />;
+  return <TopicRows caught={caught.length} uncounted={uncounted} tree={totals} />;
 }
 
 /**
- * The rank of the tree and the opener of the milestones (US-POK-10, US-POK-11); `null` = the tree is not built yet
- * (P-08). The milestones themselves are their own layer.
+ * The rank of the tree and the row of the milestones (US-POK-10, US-POK-11); `null` = the tree is not built yet (P-08).
+ * The milestones themselves are their own page.
  */
 export function ProgressDetail(props: {
   caught: readonly CaughtSpecies[];

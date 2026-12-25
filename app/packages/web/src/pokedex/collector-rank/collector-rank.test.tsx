@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
-import { CollectorRank, ProgressRow } from "./collector-rank";
+import { CollectorRank, TopicRows } from "./collector-rank";
 
 afterEach(cleanup);
 
@@ -73,16 +74,37 @@ describe("US-POK-10 collector rank and progress", () => {
   });
 });
 
-describe("US-POK-10 the progress row reads as a button (issue 1045)", () => {
-  it("US-POK-10 · US-QS-32 the row is a tinted button that opens the layer, not a grey pill", () => {
-    render(
-      <MemoryRouter>
-        <ProgressRow caught={3} uncounted={0} />
-      </MemoryRouter>,
+describe("US-QS-22 the rows above the species lead to their pages (US-QS-32, #1657, issue 1855)", () => {
+  const rows = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+  it("US-QS-22 the row of the rank leads to the page Fortschritt and names what it opens", () => {
+    rows(<TopicRows caught={3} uncounted={0} />);
+    const link = screen.getByRole("link", { name: "Keimling – Fortschritt" });
+    expect(link.getAttribute("href")).toBe("/collection/progress");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("US-POK-10 the plants that do not count yet are named on the row of the rank (P-10)", () => {
+    rows(<TopicRows caught={3} uncounted={2} />);
+    expect(
+      screen.getByRole("link", { name: /– Fortschritt 2 Pflanzen zählen noch nicht$/ }),
+    ).toBeTruthy();
+  });
+
+  it("US-QS-22 the row Sammlerkarten leads to the cards and carries the number of the cards", () => {
+    rows(
+      <TopicRows
+        caught={1}
+        uncounted={0}
+        tree={{ speciesTotal: 600, speciesCaught: 1, orderTotal: 42, ordersDiscovered: 1 }}
+      />,
     );
-    const button = screen.getByRole("button", { name: /– Fortschritt$/ });
-    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(button.className.split(/\s+/)).toContain("bg-accent");
-    expect(button.className).not.toContain("border-border");
+    const link = screen.getByRole("link", { name: "Sammlerkarten 600" });
+    expect(link.getAttribute("href")).toBe("/collection/cards");
+  });
+
+  it("US-QS-22 without the tree the row Sammlerkarten has no number (P-08)", () => {
+    rows(<TopicRows caught={1} uncounted={0} />);
+    expect(screen.getByRole("link", { name: "Sammlerkarten" })).toBeTruthy();
   });
 });

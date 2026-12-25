@@ -38,6 +38,8 @@ const PAGES: [string, string, Record<string, unknown>][] = [
   ["Geräte", "/collection/devices", pushedState()],
   ["Gerät", "/collection/devices/d1", pushedFrom("/collection/devices")],
   ["Verlauf", `${PLANT}?page=verlauf`, pushedState()],
+  ["Sammlerkarten", "/collection/cards", pushedState()],
+  ["Karte", "/collection/card/Aloe", pushedFrom("/collection/cards")],
   ["Prüfliste", "/review", pushedState()],
   ["Prüffall", "/review/c1", pushedState()],
   ["Einstellungen", "/account/settings", {}],
@@ -62,7 +64,9 @@ function Page({ gone }: { gone: boolean }) {
         ? { label: "Zur Liste", to: "/collection?view=plants" }
         : pathname === "/collection/devices/d1"
           ? { label: "Zu den Geräten", to: "/collection/devices" }
-          : KONTO_PARENTS[pathname];
+          : pathname.startsWith("/collection/card/")
+            ? { label: "Zu den Karten", to: "/collection/cards" }
+            : KONTO_PARENTS[pathname];
   return (
     <>
       <p data-testid="where">{pathname + search}</p>
@@ -70,6 +74,17 @@ function Page({ gone }: { gone: boolean }) {
       {parent ? <BackControl back={parent} title={null} /> : null}
       <h1>{gone && pathname === PLANT ? "Diese Pflanze gibt es nicht mehr." : "Seite"}</h1>
     </>
+  );
+}
+
+/** On a card page: the step to the next card, which replaces its entry and keeps the state (issue 1855). */
+function NextCard() {
+  const { pathname, state } = useLocation();
+  if (pathname !== "/collection/card/Aloe") return null;
+  return (
+    <Link to="/collection/card/Haworthia" state={state} replace>
+      Nächste Karte
+    </Link>
   );
 }
 
@@ -113,6 +128,7 @@ function Shell() {
               {name}
             </Link>
           ))}
+          <NextCard />
           <Page gone={gone} />
         </main>
       </AccountIdProvider>
@@ -569,6 +585,27 @@ describe("US-QS-32 · P-05 issue 3249 the stack of a tab does not outlive the ac
     await press("Abmelden");
     await press("Anmelden");
     await tap("Sammlung");
+    await reaches("/collection", 1);
+  });
+});
+
+describe("US-QS-32 · SG-NAV-05 issue 1855 a card page above the grid opens again", () => {
+  it("US-QS-32 the card stepped to opens again with its tab, and one Back returns to the grid", async () => {
+    start("/today");
+    await tap("Sammlung");
+    await tap("Sammlerkarten");
+    await reaches("/collection/cards", 2);
+    await tap("Karte");
+    await reaches("/collection/card/Aloe", 3);
+    await tap("Nächste Karte");
+    await reaches("/collection/card/Haworthia", 3);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches("/collection/card/Haworthia", 3);
+    back();
+    await reaches("/collection/cards", 2);
+    back();
     await reaches("/collection", 1);
   });
 });

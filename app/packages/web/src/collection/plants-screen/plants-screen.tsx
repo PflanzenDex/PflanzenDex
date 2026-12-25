@@ -8,7 +8,6 @@ import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { ArchivedRow } from "./rows/archived-row/archived-row";
-import { PlantLayers } from "./plant-layers/plant-layers";
 import { PlantPage } from "./plant-page/plant-page";
 import { useHintPrefetch } from "./plant-layers/plant-layers.hint";
 import table from "./plants-screen.de.json";
@@ -37,7 +36,7 @@ type Props = LayerProps & {
   plants: CardPages;
   /** The counts over all plants (US-BES-06): the empty state, the total and the groups come from them. */
   summary: SpecimenSummary;
-  /** A form of a plant is open above the list (US-QS-32): no layer of the plants is, so one sheet shows at a time (SG-SHEET-03). */
+  /** A form of a plant is open above the list (US-QS-32). The list holds no layer of its own, so it reads nothing from it. */
   formOpen?: boolean;
   /** The plant whose page the address names (`/collection/plant/<id>`, FX-41.2): it shows in place of the list. */
   plantId?: string;
@@ -78,8 +77,8 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
 
 /**
  * The plants of the Sammlung on one screen (US-QS-19): one insight row about the light zones and a page of compact
- * tiles. The grouping is chosen in the menu "Ansicht" of the bar, which also opens the archive; the layers hold the zones, the archive
- * and the plant with its card and actions. Every view says what to do next (P-09).
+ * tiles. The grouping is chosen in the menu "Ansicht" of the bar, which also opens the archive; the zones, the archive and each
+ * plant are pages of their own. Every view says what to do next (P-09).
  */
 function PlantsList(props: Props) {
   const ownActions = usePlantsAddAction({
@@ -131,9 +130,6 @@ function PlantsList(props: Props) {
         <ZoneInsightRow distribution={props.distribution} />
         {body}
       </Stack>
-      {props.formOpen ? null : (
-        <PlantLayers {...props} hintOccasions={plantHintOccasionsOf(props.summary)} />
-      )}
     </section>
   );
 }

@@ -34,7 +34,7 @@ const card = (extra: Partial<Card> = {}): Card => ({
   ...extra,
 });
 
-/** A card in a column of a given width, as in the row of the layer "Sammlerkarten". */
+/** A card in a column of a given width: the card page of a phone, and narrower (reflow, SG-BASE-01). */
 function Column({ width, data }: { width: string; data: Card }) {
   return (
     <div className={width}>

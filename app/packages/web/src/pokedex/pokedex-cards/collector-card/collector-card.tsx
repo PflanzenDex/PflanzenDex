@@ -1,8 +1,6 @@
 import { useId } from "react";
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { CardFacts } from "@/shared/patterns/display/card/card-facts/card-facts";
-import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
-import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Badge } from "@/shared/ui/badge";
 import { SpeciesName } from "@/shared/species-name/species-name";
 import { dateText } from "@/shared/lib/format";
@@ -10,9 +8,7 @@ import { cn } from "@/shared/lib/utils";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-card.de.json";
-import { cardName } from "./card-name";
 import { CollectorPicture } from "./collector-picture/collector-picture";
-import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
@@ -36,22 +32,18 @@ function stateText(c: Card): string {
 }
 
 /**
- * Collector card of one species as a two-level card (US-POK-01, US-QS-32): the front shows the picture of a caught species
- * with its credit, or the silhouette of the family for an uncaught one, the number and the catch in one badge, the name,
- * the two facts (light zone, difficulty) and "Mehr"; the text, the rows of facts (genus, rarity, number of plants) and
- * "Quellen" are on the page that "Mehr" pushes (`/collection/card/<species>`, `CollectorCardPage`), a page in the stack of
- * the Sammlung, no sheet. The step keeps the entry of the layer "Sammlerkarten" below it (`replace: false`), so Back reopens
- * the cards and the focus returns to this "Mehr" (`RouteFocus`). An uncaught card keeps name and facts visible and shows no
- * photo; that is on the page of "Mehr". A caught species of a species-poor genus gets a rarity frame. The card never
- * scrolls; it is one card of a card row (`CardRow`).
+ * The collector card of one species (US-POK-01, US-QS-32): the picture of a caught species with its credit, or the
+ * silhouette of the family for an uncaught one, the number and the catch in one badge, the name and the two facts (light
+ * zone, difficulty). It stands at the head of the card page (`/collection/card/<species>`, `CollectorCardPage`), above the
+ * text, the rows of facts (genus, rarity, number of plants) and "Quellen", so it has no "Mehr". An uncaught card keeps
+ * name and facts visible and shows no photo here; that is below on the page. A caught species of a species-poor genus gets
+ * a rarity frame.
  */
 export function CollectorCard(props: { card: Card }) {
   const c = props.card;
-  const openPage = useOpenPage();
   const titleId = useId();
   const caught = c.state === "caught";
   const rare = caught && c.speciesPoor;
-  const name = cardName(c);
   return (
     <article
       aria-labelledby={titleId}
@@ -76,17 +68,7 @@ export function CollectorCard(props: { card: Card }) {
         <div id={titleId} className="grid">
           <SpeciesName scientific={c.species} german={c.germanName} tooltip={c.germanNameFull} />
         </div>
-        <ControlRow justify="split">
-          <CardFacts lightZone={c.lightZone} difficulty={c.difficulty} />
-          <MoreButton
-            name={name}
-            onClick={(event) => {
-              // A tap focuses no button in Safari: the button takes the focus first, so Back finds it again (WCAG 2.4.3).
-              event.currentTarget.focus();
-              openPage("collection", "card", c.species, { replace: false });
-            }}
-          />
-        </ControlRow>
+        <CardFacts lightZone={c.lightZone} difficulty={c.difficulty} />
       </Stack>
     </article>
   );

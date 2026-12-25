@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
@@ -50,7 +49,7 @@ const CAUGHT = {
   state: "caught",
   caughtDate: { date: "2026-03-12", source: "caught_at" },
 } as const;
-/** The card in a router: "Mehr" pushes a page, so the card needs the address (US-QS-32). */
+/** The card in a router, as on its page (US-QS-32). */
 const ui = (c: Card) => (
   <MemoryRouter>
     <CollectorCard card={c} />
@@ -59,9 +58,8 @@ const ui = (c: Card) => (
 const show = (c: Card) => render(ui(c));
 
 /**
- * The card and, beside it, the details that "Mehr" shows on its page (US-QS-32): the page is tested in its own file, here
- * the details are tested as they are, in a region the test can name. The name of the card is the German name, else the
- * scientific one.
+ * The card and, below it, the details of its page (US-QS-32): the page is tested in its own file, here the details are
+ * tested as they are, in a region the test can name.
  */
 function showMore(c: Card = card()) {
   const view = render(
@@ -82,12 +80,6 @@ const factRows = (sheet: ReturnType<typeof within>) =>
     .map((row) => plain(row.textContent));
 /** A line no card shows: the keeper cannot add the facts from it (US-QS-24, owner decision 2026-12-23). */
 const NEXT_STEP = /Ergänzen, sobald/;
-
-/** The address of the router, so a test sees where "Mehr" leads. */
-function Where() {
-  const { pathname, search } = useLocation();
-  return <output data-testid="where">{pathname + search}</output>;
-}
 
 describe("US-POK-01 collector card", () => {
   it("US-POK-01 the front shows the number with the catch, the names, the light zone and the difficulty", () => {
@@ -117,16 +109,17 @@ describe("US-POK-01 collector card", () => {
     expect(screen.queryByRole("group", { name: "Quellen" })).toBeNull();
   });
 
-  it("US-POK-01 the front has no action but 'Mehr': the card is the one button of its front", () => {
+  it("US-POK-01 the card has no button: it heads its own page, with nothing left to open", () => {
     show(card());
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Mehr"]);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("US-POK-01 the details shows the short text, the genus count and the scientific name above the sections", () => {
+  it("US-POK-01 the details show the short text and the genus count; the names stand once, on the card above", () => {
     const { sheet } = showMore();
     expect(sheet.getByText("Ein Baum.")).toBeTruthy();
     expect(factRows(sheet)).toContain("Gattung 800 Arten");
-    expect(sheet.getByText("Ficus benjamina").className).toContain("italic");
+    expect(screen.getAllByText("Ficus benjamina")).toHaveLength(1);
+    expect(sheet.queryByText("Ficus benjamina")).toBeNull();
   });
 
   it("US-QS-32 · SG-LIST-04 the facts are one group of label and value rows, each fact once", () => {
@@ -278,63 +271,8 @@ describe("US-POK-01 collector card", () => {
   });
 });
 
-describe("US-QS-15 · US-QS-32 the collector card opens its details behind Mehr", () => {
-  /** The card in a router that shows its address and a way back, the way the layer "Sammlerkarten" stands in the history. */
-  function at(url: string, c: Card = card()) {
-    function Back() {
-      const navigate = useNavigate();
-      return (
-        <button type="button" onClick={() => void navigate(-1)}>
-          Zurückgehen
-        </button>
-      );
-    }
-    return render(
-      <MemoryRouter initialEntries={["/collection", url]} initialIndex={1}>
-        <CollectorCard card={c} />
-        <Where />
-        <Back />
-      </MemoryRouter>,
-    );
-  }
-
-  it("US-QS-15 · US-QS-32 'Mehr' is named 'Mehr: {name}' and is a button of 44 px", () => {
-    show(card());
-    const button = screen.getByRole("button", { name: "Mehr: Birkenfeige" });
-    expect(button.textContent).toBe("Mehr");
-    expect(button.className).toContain("min-h-[44px]");
-    expect(button.hasAttribute("aria-haspopup")).toBe(false);
-  });
-
-  it("US-QS-32 'Mehr' pushes the page of the card in the stack of the Sammlung and opens no dialog", async () => {
-    at("/collection?view=species");
-    await userEvent.click(screen.getByRole("button", { name: "Mehr: Birkenfeige" }));
-    expect(screen.getByTestId("where").textContent).toBe("/collection/card/Ficus%20benjamina");
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("US-QS-32 from the layer Sammlerkarten the page is pushed above the layer, so Back reopens the layer", async () => {
-    at("/collection?view=species&sheet=cards");
-    await userEvent.click(screen.getByRole("button", { name: "Mehr: Birkenfeige" }));
-    expect(screen.getByTestId("where").textContent).toBe("/collection/card/Ficus%20benjamina");
-    await userEvent.click(screen.getByRole("button", { name: "Zurückgehen" }));
-    expect(screen.getByTestId("where").textContent).toBe("/collection?view=species&sheet=cards");
-  });
-
-  it("US-QS-32 · WCAG 2.4.3 the button takes the focus on a tap, so Back can find it again (Safari)", async () => {
-    at("/collection?view=species");
-    const button = screen.getByRole("button", { name: "Mehr: Birkenfeige" });
-    await userEvent.click(button);
-    expect(document.activeElement).toBe(button);
-  });
-
-  it("US-QS-32 the page of a card without a German name is named with the scientific name", async () => {
-    at("/collection?view=species", card({ germanName: null, germanNameFull: null }));
-    await userEvent.click(screen.getByRole("button", { name: "Mehr: Ficus benjamina" }));
-    expect(screen.getByTestId("where").textContent).toBe("/collection/card/Ficus%20benjamina");
-  });
-
-  it("US-QS-15 · US-QS-32 the details have three sections, Beschreibung, Merkmale and Quellen, as level-3 headings (a sheet or a pane title is above them)", () => {
+describe("US-QS-15 · US-QS-32 the collector card and its details on the card page", () => {
+  it("US-QS-15 · US-QS-32 the details have three sections, Beschreibung, Merkmale and Quellen, as level-3 headings (the page or pane title is above them)", () => {
     const { sheet } = showMore();
     expect(sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Beschreibung",
@@ -352,7 +290,7 @@ describe("US-QS-15 · US-QS-32 the collector card opens its details behind Mehr"
     ).toHaveLength(0);
   });
 
-  it("US-QS-32 the front shows no details of the page: no text, no sections", () => {
+  it("US-QS-32 the card shows no details of the page: no text, no sections", () => {
     show(card());
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByText("Ein Baum.")).toBeNull();
@@ -661,7 +599,7 @@ describe("US-QS-32 · SG-PHOTO-03 the picture credit sits directly under the pic
   });
 });
 
-describe("US-POK-01 the page of 'Mehr' shows the photo of an uncaught card", () => {
+describe("US-POK-01 the card page shows the photo of an uncaught card below the card", () => {
   const details = (c: Card) => render(<CollectorDetails card={c} />);
 
   it("US-POK-01 an uncaught card with a Wikipedia picture shows it in colour with its credit directly under it", () => {

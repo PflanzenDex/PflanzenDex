@@ -4,10 +4,22 @@ import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 export const PokedexPage = lazyPage(() =>
   import("./pokedex-page/pokedex-page").then((m) => ({ default: m.PokedexPage })),
 );
+// The page "Fortschritt", `/collection/progress` (US-QS-32, US-POK-10): lazy, the app's route renders it.
+export const ProgressPage = lazyPage(() =>
+  import("./collector-rank/progress-page/progress-page").then((m) => ({
+    default: m.ProgressPage,
+  })),
+);
 // The page of the milestones, `/collection/milestones` (US-POK-11): lazy, the app's route renders it.
 export const MilestonesPage = lazyPage(() =>
   import("./milestones/milestones-page/milestones-page").then((m) => ({
     default: m.MilestonesPage,
+  })),
+);
+// The grid of the collector cards, `/collection/cards` (US-POK-01, issue 1855): lazy, the app's route renders it.
+export const CollectorCardsPage = lazyPage(() =>
+  import("./pokedex-cards/collector-cards/collector-cards").then((m) => ({
+    default: m.CollectorCards,
   })),
 );
 // The page of the details of one collector card, `/collection/card/<species>` (US-QS-32): lazy, the app's route renders it.

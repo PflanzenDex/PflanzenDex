@@ -25,11 +25,10 @@ const specimens = (count: number) =>
   t(count === 1 ? "specimens.one" : "specimens.other", { count });
 
 /**
- * A row that holds plants opens their list in the Sammlung and replaces the entry of the sheet, so Back lands on the plants
- * (SG-NAV-05). A row of 0 has no list to open, so it is no link and shows no chevron (SG-TOUCH-02).
+ * A row that holds plants pushes their list in the Sammlung, so Back returns to the zones (SG-NAV-05). A row of 0 has no list
+ * to open, so it is no link and shows no chevron (SG-TOUCH-02).
  */
-const opens = (count: number, to: string) =>
-  count > 0 ? { to, linkState: pushedState(), replace: true } : {};
+const opens = (count: number, to: string) => (count > 0 ? { to, linkState: pushedState() } : {});
 
 /** One row per adult zone: its name, the count at the trailing edge and, for the thinnest zones, the words "am leersten". */
 export function ZoneRows({ distribution }: { distribution: Distribution }) {

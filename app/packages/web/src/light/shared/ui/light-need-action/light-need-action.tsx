@@ -30,8 +30,8 @@ export function useLightNeedLanding(): boolean {
  * moves the focus to the zone choice instead of opening the address again. `inline` is a text link inside a line of
  * text that already names the species; its accessible name keeps the species (no button height, the distribution has no room for one).
  * The species page opens in the tab of the view that shows the action (`tab`, US-QS-32, SG-NAV-08): the Sammlung's views pass
- * "collection"; a place that belongs to no tab keeps "Entdecken". In a layer, `replace` swaps the layer's entry for the page, so
- * Back lands on the view below the layer, not on the open layer (SG-NAV-05, Q-32).
+ * "collection"; a place that belongs to no tab keeps "Entdecken". The link pushes the page, so Back returns to the view
+ * that shows the action.
  */
 export function LightNeedAction(props: {
   speciesId: string;
@@ -39,7 +39,6 @@ export function LightNeedAction(props: {
   onChoose?: () => void;
   inline?: boolean;
   tab?: PageTab;
-  replace?: boolean;
 }) {
   const label = t("need.labelFor", { name: props.speciesName });
   const onChoose = props.onChoose;
@@ -50,12 +49,10 @@ export function LightNeedAction(props: {
     props.speciesId,
     `?sheet=${CARE_SHEET}&${LANDING_PARAM}=${LANDING_VALUE}`,
   );
-  const replace = props.replace ? { replace: true } : {};
   if (props.inline)
     return (
       <Link
         {...page}
-        {...replace}
         aria-label={label}
         className="font-semibold text-foreground underline underline-offset-2"
       >
@@ -70,7 +67,7 @@ export function LightNeedAction(props: {
     );
   return (
     <Button asChild variant="tinted" size="sm">
-      <Link {...page} {...replace} aria-label={label}>
+      <Link {...page} aria-label={label}>
         {t("need.action")}
       </Link>
     </Button>

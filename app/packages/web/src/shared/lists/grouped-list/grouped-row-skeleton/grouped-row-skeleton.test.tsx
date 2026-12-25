@@ -30,6 +30,12 @@ describe("US-QS-15 · SG-STATE-02 the loading row of a group", () => {
     expect(group.querySelector(".rounded-full")?.className).toContain("size-[16px]");
   });
 
+  it("US-QS-15 · a plain row has the title line only, and a dense row the 8 px of a dense GroupedRow", () => {
+    const { container } = render(<GroupedRowSkeleton plain dense />);
+    expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(1);
+    expect(container.querySelector("li > div")?.className).toContain("py-2");
+  });
+
   it("US-QS-15 SG-SHAPE-03 · more rows stand in the one group, parted by hairlines", () => {
     const { container } = render(<GroupedRowSkeleton rows={5} />);
     expect(container.querySelectorAll("ul")).toHaveLength(1);

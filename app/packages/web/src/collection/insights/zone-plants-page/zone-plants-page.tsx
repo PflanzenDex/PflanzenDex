@@ -23,7 +23,7 @@ const t = texts(table);
 type Entry = ZonePlant & { reason?: UncountedReason };
 type Listing = { title: string; label: string; plants: readonly Entry[]; uncounted: boolean };
 
-/** The plants behind a row of the sheet: a zone of the account (Zone 1 too), or the plants that no zone counts (US-LIC-05). */
+/** The plants behind a row of the page "Lichtzonen": a zone of the account (Zone 1 too), or the plants that no zone counts (US-LIC-05). */
 function listingOf(distribution: Distribution, id: string): Listing | null {
   if (id === UNCOUNTED_LIST)
     return {
@@ -61,7 +61,7 @@ function PlantRow({ plant, uncounted }: { plant: Entry; uncounted: boolean }) {
 }
 
 /**
- * The plants behind one row of the sheet "Lichtzonen" as a page of the Sammlung (US-LIC-05, US-QS-32, SG-NAV-04): the name of
+ * The plants behind one row of the page "Lichtzonen" as a page of the Sammlung (US-LIC-05, US-QS-32, SG-NAV-04): the name of
  * the zone as its heading, the chevron back to the plants, one row per plant. Every plant opens its page; a plant that no
  * zone counts says why and opens the place where its zone is set (P-09, P-10). A list that names no zone, or no plant any
  * more, keeps its address and says so (SG-NAV-09).

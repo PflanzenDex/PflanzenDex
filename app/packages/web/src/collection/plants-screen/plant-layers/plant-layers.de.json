@@ -36,7 +36,5 @@
   "list.retry": "Erneut versuchen",
   "list.label": "Pflanzen",
   "locate": "Standort setzen",
-  "zoneUnknown": "Lichtzone unbekannt",
-  "zones.title": "Lichtzonen",
-  "zones.manage": "Standorte und Lichtzonen verwalten"
+  "zoneUnknown": "Lichtzone unbekannt"
 }
