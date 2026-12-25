@@ -167,10 +167,12 @@ export function YearInReviewPage(props: { api: string; token: Token; onTitle?: O
   const v = r.value;
   const refreshing = useHeldLoader(r.placeholder);
   const shown = v && !v.calmMode && v.counts ? v.year : new Date().getFullYear();
+  // Calm mode shows no year, so the page keeps the plain name of its topic.
+  const heading = v?.calmMode ? undefined : t("heading", { year: shown });
   useEffect(() => {
-    onTitle?.(t("heading", { year: shown }));
+    onTitle?.(heading);
     return () => onTitle?.(undefined);
-  }, [shown, onTitle]);
+  }, [heading, onTitle]);
   if (v?.calmMode) return <CalmNote />;
   const broken = v !== undefined && !v.counts;
   return (

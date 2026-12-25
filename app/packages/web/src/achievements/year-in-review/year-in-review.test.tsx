@@ -185,6 +185,12 @@ describe("US-ACH-07 year in review", () => {
     expect(screen.queryByRole("button", { name: "Vorjahr" })).toBeNull();
   });
 
+  it("US-ACH-08 · US-QS-17 calm mode shows no year, so the page is not titled with one", async () => {
+    show({ calmMode: true });
+    await screen.findByRole("heading", { name: "Der Ruhemodus ist an" });
+    await waitFor(() => expect(title()).toBeUndefined());
+  });
+
   it("US-ACH-07 · US-QS-17 · P-10 a failed read says so and offers to try again", async () => {
     const fetchFn = show({ error: { code: "x" } }, 500);
     const again = await screen.findByRole("button", { name: "Erneut versuchen" });
