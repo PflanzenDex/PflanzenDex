@@ -1,29 +1,9 @@
 {
-  "maxEntries": 6,
+  "maxEntries": 2,
   "entries": [
     {
       "screen": "collection-plants-care-profile",
       "size": "360x640",
-      "cls": 0.089
-    },
-    {
-      "screen": "collection-plants-care-profile",
-      "size": "390x844",
-      "cls": 0.005
-    },
-    {
-      "screen": "species-profile-care",
-      "size": "390x844",
-      "cls": 0.235
-    },
-    {
-      "screen": "today-sheet-plan",
-      "size": "360x640",
-      "cls": 0.096
-    },
-    {
-      "screen": "today-sheet-plan",
-      "size": "390x844",
       "cls": 0.089
     },
     {
