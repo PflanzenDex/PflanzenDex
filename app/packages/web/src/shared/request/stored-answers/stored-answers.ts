@@ -6,6 +6,7 @@ import type {
   QueryKey,
 } from "@tanstack/react-query";
 import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
+import { expectStoredPhotos } from "@/shared/platform/browser/use-stored-photo.copies";
 import { NETWORK_DOWN, RequestFailure } from "../query-client";
 import { ACCOUNT_SHAPE, shapeOf } from "./families";
 import {
@@ -30,7 +31,7 @@ let restored: { sub: string; hash: string }[] = [];
 const installed = new WeakSet<QueryClient>();
 
 /** The account a read belongs to, and the check that it still is that account when the answer is there (P-04). */
-function reader(): { sub: string; holds: () => boolean } | undefined {
+export function reader(): { sub: string; holds: () => boolean } | undefined {
   const sub = signedInSub();
   const at = deletions;
   if (closed || sub === undefined || accountRefusal()) return undefined;
@@ -86,6 +87,8 @@ export function installStoredAnswers(client: QueryClient): void {
   installed.add(client);
   const defaults = client.getDefaultOptions();
   client.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, persister: persist } });
+  // The small pictures fill the photo hook when this module loads; a request before that waits for them (US-QS-30).
+  expectStoredPhotos(import("./photos"));
   window.addEventListener("online", () => {
     void client.refetchQueries({
       type: "active",
@@ -100,6 +103,10 @@ export function rememberAccount(account: unknown): void {
   const me = reader();
   if (!me) return;
   void removeOtherAccounts(me.sub, me.holds);
+  void import("./photos").then(
+    (m) => m.forgetOtherAccounts(me.sub, me.holds),
+    () => undefined,
+  );
   const answer = { sub: me.sub, hash: ACCOUNT_HASH, data: account, at: Date.now() };
   void writeAnswer({ ...answer, shape: ACCOUNT_SHAPE }, me.holds);
 }
@@ -114,7 +121,13 @@ export function forgetStoredAnswers(): Promise<void> {
   deletions += 1;
   closed = true;
   restored = [];
-  return clearAnswers();
+  // Both deletions are awaited: the sign-out must not leave the pictures behind (US-QS-30). A photo module that fails
+  // to load has no pictures to delete.
+  const photos = import("./photos").then(
+    (m) => m.clearPhotos(),
+    () => undefined,
+  );
+  return Promise.all([clearAnswers(), photos]).then(() => undefined);
 }
 
 /** The copies shown from now on belong to another page than the earlier ones. */

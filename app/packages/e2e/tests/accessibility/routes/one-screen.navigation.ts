@@ -36,6 +36,9 @@ async function contextOf(
     locale: "de-DE",
     colorScheme: "light",
     viewport: VIEWPORT,
+    // The installed app's worker fetches every file of the build into its cache on the first page; the pages of the moves,
+    // opened in the same context, then load beside that and are judged while they still load (US-QS-30).
+    serviceWorkers: "block",
     ...(state ? { storageState: state } : {}),
   });
   await context.route(`${api}/**`, (route) =>
