@@ -132,8 +132,6 @@ describe("US-POK-01 collector card", () => {
     );
     expect(factRows(sheet)).toEqual([
       "Gattung 800 Arten",
-      "Schwierigkeit ★★☆2 von 3 Mittel",
-      "Lichtzone 3",
       "Gefährdung in der Natur gefährdet (VU)",
       "Fundmeldungen in der Natur 1.231",
       "In PflanzenDéx 40 % (8 von 20 Sammlern mit freigegebener Statistik)",
@@ -158,13 +156,7 @@ describe("US-POK-01 collector card", () => {
     );
     expect(screen.getByText("Lichtzone unbekannt")).toBeTruthy();
     expect(screen.getByText("Schwierigkeit unbekannt")).toBeTruthy();
-    expect(factRows(sheet)).toEqual(
-      expect.arrayContaining([
-        "Gattung unbekannt",
-        "Schwierigkeit unbekannt",
-        "Lichtzone unbekannt",
-      ]),
-    );
+    expect(factRows(sheet)).toEqual(expect.arrayContaining(["Gattung unbekannt"]));
     // No fold hides a row any more: each unknown value stands in its row, and no line asks the keeper to add it (US-QS-24).
     expect(sheet.queryByText(/Angaben? fehlen?/)).toBeNull();
     expect(sheet.queryByText(NEXT_STEP)).toBeNull();

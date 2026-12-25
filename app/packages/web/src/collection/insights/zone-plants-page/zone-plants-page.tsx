@@ -10,12 +10,12 @@ import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import {
-  PLANTS_MODE_ADDRESS,
   UNCOUNTED_LIST,
   plantAddress,
   plantLocationAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState, useZonesBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { ZONES_PATH } from "@/shared/patterns/navigation/navigation/topic-address";
 import table from "./zone-plants-page.de.json";
 
 const t = texts(table);
@@ -76,7 +76,7 @@ export function ZonePlantsPage({ id, distribution }: { id: string; distribution:
           variant="error"
           level={2}
           title={t("notFound")}
-          action={{ label: t("notFound.action"), to: PLANTS_MODE_ADDRESS, replace: true }}
+          action={{ label: t("notFound.action"), to: ZONES_PATH, replace: true }}
         />
       </FullView>
     );
@@ -86,7 +86,7 @@ export function ZonePlantsPage({ id, distribution }: { id: string; distribution:
         <EmptyState
           level={2}
           title={t("empty.title")}
-          action={{ label: t("empty.action"), to: PLANTS_MODE_ADDRESS, replace: true }}
+          action={{ label: t("empty.action"), to: ZONES_PATH, replace: true }}
         />
       ) : (
         <ul aria-label={listing.label} className={GROUP}>

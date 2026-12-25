@@ -8,6 +8,7 @@ import { GALLERY_TILE } from "@/shared/patterns/layout/columns/gallery-classes";
 import { pushedPageLink, useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { FOCUS } from "@/shared/lists/grouped-list/group-classes";
 import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { FamilyMotif } from "../../../family-motif/family-motif";
@@ -30,7 +31,7 @@ function NumberLine({ card }: { card: Card }) {
   const caught = card.state === "caught";
   return (
     <span className="text-sm tabular-nums text-muted-foreground">
-      {caught ? number : t("missing", { number })}
+      {caught ? number : metaParts(t("missing", { number }))}
       {caught ? <span className="sr-only">, {t("caught")}</span> : null}
     </span>
   );

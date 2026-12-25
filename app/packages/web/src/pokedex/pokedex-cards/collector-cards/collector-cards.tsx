@@ -1,5 +1,8 @@
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { useCallback } from "react";
+import { useNavigate } from "react-router";
+import { SPECIES_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { useCardPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page.ids";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useSpeciesModeBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -19,7 +22,15 @@ const ui = texts(table);
  */
 export function CollectorCards(props: { api: string; token: () => Promise<string | undefined> }) {
   const { api, token } = props;
-  const back = useSpeciesModeBack();
+  const oneBack = useSpeciesModeBack();
+  const navigate = useNavigate();
+  // From 1024 px a card stands beside the grid on an entry above it: one step back would only close the card, so the
+  // chevron goes to the list it names (SG-NAV-05).
+  const open = useCardPageId();
+  const back =
+    open === null
+      ? oneBack
+      : { ...oneBack, onBack: () => void navigate(SPECIES_MODE_ADDRESS, { replace: true }) };
   const load = useCallback((t: string) => loadCards(api, t), [api]);
   return (
     <FullView title={ui("title")} back={back}>

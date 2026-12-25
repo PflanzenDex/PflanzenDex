@@ -114,11 +114,30 @@ describe("US-POK-01 · US-QS-32 the collector cards are a page with a grid of sm
     // The drawing of an uncaught tile carries line breaks: only the words count.
     expect(links().map((l) => plain(l.textContent).replace(/\s+/g, " ").trim())).toEqual([
       "#001, gefangenBirkenfeige",
-      "#002 · fehltFicus lyrata",
+      "#002 · noch nicht gefangenFicus lyrata",
       "#003, gefangenAloe vera",
     ]);
     expect(String(fetchFn.mock.calls[0]?.[0])).toMatch(/^http:\/\/api\/pokedex\/cards\?timeZone=/);
     await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+    expect(screen.getByTestId("where").textContent).toBe("/collection");
+  });
+
+  it("SG-NAV-05 with a card open beside the grid the chevron still leads to the species list, not only out of the card", async () => {
+    vi.stubGlobal("fetch", answer(THREE));
+    render(
+      <MemoryRouter
+        initialEntries={[
+          "/collection?view=species",
+          "/collection/cards",
+          "/collection/card/Ficus%20lyrata",
+        ]}
+        initialIndex={2}
+      >
+        <CollectorCards api="http://api" token={token} />
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Zurück zur Sammlung" }));
     expect(screen.getByTestId("where").textContent).toBe("/collection");
   });
 

@@ -40,17 +40,14 @@ export function FactList(props: { children: ReactNode }) {
 const WORD = { 1: "difficultyEasy", 2: "difficultyMedium", 3: "difficultyHard" } as const;
 
 /**
- * "★★☆ Mittel" for a level of 1 to 3: the stars, their text alternative and the word every keeper sees. `named` is for a row
- * that shows the name "Schwierigkeit" beside the value: the text alternative then says the level alone, and a space sets the
- * word off from the stars (in a chip the chip does that).
+ * "★★☆ Mittel" for a level of 1 to 3: the stars, their text alternative and the word every keeper sees.
  */
-export function Difficulty({ level, named = false }: { level: number; named?: boolean }) {
+export function Difficulty({ level }: { level: number }) {
   const word = t(WORD[level as 1 | 2 | 3]);
-  const label = t(named ? "difficultyLevel" : "difficultyLabel", { level });
+  const label = t("difficultyLabel", { level });
   return (
     <>
       <DifficultyStars level={level} label={label} />
-      {named && " "}
       <span>{word}</span>
     </>
   );

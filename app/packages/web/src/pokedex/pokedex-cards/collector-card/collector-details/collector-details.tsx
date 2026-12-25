@@ -1,6 +1,5 @@
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
-import { Difficulty } from "@/shared/patterns/display/card/card-facts/card-facts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Badge } from "@/shared/ui/badge";
 import { NBSP, UNKNOWN, numberText } from "@/shared/lib/format";
@@ -24,18 +23,14 @@ const plural = plurals(table);
 const speciesText = (count: number): string =>
   `${numberText(count)}${NBSP}${plural.word("genus.species", count)}`;
 
-/** The facts of the card as label and value rows, each once; an unknown value is `null` (P-08). */
+/**
+ * The facts of the card as label and value rows, each once; an unknown value is `null` (P-08). Light zone and difficulty
+ * stand on the card above and are not repeated here.
+ */
 function facts(c: Card): CardFact[] {
   const genus = c.genusSpeciesCount;
-  const { difficulty, lightZone } = c;
   return [
     { key: "genus", label: t("genus.label"), value: genus === null ? null : speciesText(genus) },
-    {
-      key: "difficulty",
-      label: t("difficulty.label"),
-      value: difficulty === null ? null : <Difficulty level={difficulty} named />,
-    },
-    { key: "lightZone", label: t("lightZone.label"), value: lightZone },
     ...rarityFacts(c.natureRarity),
     ...(c.appRarity ? [appRarityFact(c.appRarity)] : []),
     ...(c.specimenCount > 1
