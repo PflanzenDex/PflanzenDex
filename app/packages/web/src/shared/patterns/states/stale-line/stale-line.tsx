@@ -19,7 +19,7 @@ const timeOfDay = (at: number): string =>
  * The content of a page under one line that says from when its stored data is, while it shows any (US-QS-30, SG-STATE-05,
  * P-08): the oldest copy on screen, in the keeper's time zone. It is no live region: the offline note already says the state.
  */
-export function StaleScope({ children }: { children: ReactNode }) {
+export function StaleLine({ children }: { children: ReactNode }) {
   const [copies, setCopies] = useState<readonly { at: number }[]>([]);
   const register = useCallback<Register>((at) => {
     const copy = { at };

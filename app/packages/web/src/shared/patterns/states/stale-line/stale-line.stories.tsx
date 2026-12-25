@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useStaleCopy } from "@/shared/request/stale-copy";
-import { StaleScope } from "./stale-line";
+import { StaleLine } from "./stale-line";
 
 // The date line of a page that shows stored data (US-QS-30, SG-STATE-05). The story registers a fixed copy, as a request
 // hook does while the network is down.
@@ -11,7 +11,7 @@ function Copy() {
 
 const meta = {
   title: "shared/StaleLine",
-  component: StaleScope,
+  component: StaleLine,
   decorators: [
     (Story) => (
       <div className="w-full max-w-sm p-4">
@@ -19,7 +19,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof StaleScope>;
+} satisfies Meta<typeof StaleLine>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -9,7 +9,7 @@ import {
   RouteBoundary,
 } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
-import { StaleScope } from "@/shared/patterns/states/stale-line/stale-line";
+import { StaleLine } from "@/shared/patterns/states/stale-line/stale-line";
 import {
   installStoredAnswers,
   rememberAccount,
@@ -119,11 +119,11 @@ function useStoredPages(account: SignedInAccount, state: State) {
  */
 function PageArea({ pathname, children }: { pathname: string; children: ReactNode }) {
   return (
-    <StaleScope>
+    <StaleLine>
       <RouteBoundary resetKey={pathname} fallback={<StartPageSkeleton />}>
         <StoredPages resetKey={pathname}>{children}</StoredPages>
       </RouteBoundary>
-    </StaleScope>
+    </StaleLine>
   );
 }
 
