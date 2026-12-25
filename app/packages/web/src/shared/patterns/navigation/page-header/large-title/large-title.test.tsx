@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { topBar } from "../../nav-item";
-import { AppBarSlotProvider, BarYield, useAppBarSlot } from "../app-bar-slot/app-bar-slot";
+import { AppBarSlotProvider, useAppBarSlot } from "../app-bar-slot/app-bar-slot";
+import { BarYield } from "../app-bar-slot/app-bar-slot.yield";
 import { PageHeader } from "../page-header";
 import { PageTitle } from "../page-title/page-title";
 

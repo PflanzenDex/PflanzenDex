@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   detachFriendCode,
   forgetFriendCode,
-  friendLinkFor,
   groupedFriendCode,
   keepFriendLink,
   keptFriendCode,
@@ -12,6 +11,7 @@ import {
   subscribeFriendCode,
   takeOpenRequest,
 } from "./friend-link";
+import { friendLinkFor } from "./friend-link.link";
 
 const CODE = "ABCDEFGHJKMNPQRSTVWXYZ01";
 const GROUPED = "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01";

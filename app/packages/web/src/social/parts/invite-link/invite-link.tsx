@@ -7,7 +7,7 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { copyText, hasShareSheet, share } from "@/shared/platform/browser/clipboard";
-import { friendLinkFor } from "@/shared/platform/browser/friend-link";
+import { friendLinkFor } from "@/shared/platform/browser/friend-link.link";
 import table from "../../social.de.json";
 import { validUntil, validUntilLong } from "./invite-dates";
 
