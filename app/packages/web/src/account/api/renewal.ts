@@ -76,3 +76,12 @@ function isInvalidGrant(e: unknown): boolean {
     e.error === "invalid_grant"
   );
 }
+
+/**
+ * Whether a renewal failed because the sign-in service could not be reached: offline, a request that got no answer (the
+ * library's fetch) or ran out of time. It says nothing about the session, which therefore stays (US-QS-30).
+ */
+export const isUnreachable = (error: unknown): boolean =>
+  navigator.onLine === false ||
+  error instanceof TypeError ||
+  (error as { name?: unknown } | undefined)?.name === "ErrorTimeout";
