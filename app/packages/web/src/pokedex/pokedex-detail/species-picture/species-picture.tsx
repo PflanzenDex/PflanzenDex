@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { REFERENCE_STALE_TIME, call, useRequest, type Response } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-picture";
@@ -32,8 +31,8 @@ async function loadPicture(
 /**
  * The catalog picture of one species at the top of its profile (US-POK-03, FR-POK-07, SG-PHOTO-01 to SG-PHOTO-03): the
  * shared 4:3 box with the credit under it, as on the collector card. Its room is reserved while it is asked for. Where the
- * catalog has no picture the view's own `fallback` stands; a picture that cannot be read or loaded shows the drawn
- * placeholder of the family, so no failed read claims that there is no picture (P-08, P-10).
+ * catalog has no picture, and where a picture cannot be read or loaded, the box shows the drawn placeholder of the family
+ * (SG-PHOTO-02, P-10), with no credit line.
  */
 export function SpeciesPicture(props: {
   api: string;
@@ -43,7 +42,6 @@ export function SpeciesPicture(props: {
   species: string;
   /** The Latin family, for the drawn placeholder; `null` = unknown. */
   family: string | null;
-  fallback: ReactNode;
 }) {
   const request = useRequest({
     queryKey: ["pokedex", "picture", props.speciesId],
@@ -51,7 +49,6 @@ export function SpeciesPicture(props: {
     load: (token) => loadPicture(props.api, token, props.speciesId),
     staleTime: REFERENCE_STALE_TIME,
   });
-  if (request.status === "ready" && request.value === null) return <>{props.fallback}</>;
   if (request.status === "pending") return <SpeciesPictureSkeleton />;
   const picture = request.value ?? null;
   return (

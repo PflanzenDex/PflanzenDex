@@ -44,20 +44,19 @@ type ProfileProps = {
   repropose?: ReactNode;
   /** The lines of the page, e.g. a saved proposal (US-QS-32): in the pane they stand first in the region under the bar. */
   notice?: ReactNode;
-  /** The catalog picture of the species (US-POK-03), built by another module; `fallback` stands where it has none. */
-  picture?: ((species: Species, fallback: ReactNode) => ReactNode) | undefined;
+  /** The catalog picture of the species (US-POK-03), built by another module. */
+  picture?: ((species: Species) => ReactNode) | undefined;
 };
 
 /**
- * The catalog picture of the species or, where it has none, the photo slot; the status of the species, and the reason of a
+ * The catalog picture of the species or, where none is wired, the photo slot; the status of the species, and the reason of a
  * rejection (P-10).
  */
 function Identity({ species, picture }: Pick<ProfileProps, "species" | "picture">) {
-  const slot = <PhotoSlot />;
   return (
     <Stack dense>
       <ControlRow>
-        {picture ? picture(species, slot) : slot}
+        {picture ? picture(species) : <PhotoSlot />}
         <Badge variant="outline" className="self-start">
           {STATUS[species.reviewStatus]}
         </Badge>

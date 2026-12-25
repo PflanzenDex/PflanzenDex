@@ -19,6 +19,11 @@ export type CareSlot = {
 export type SpeciesParts = {
   /** The keeper's catch on top of the page; nothing while the species is not caught. */
   readonly keeper?: (species: Species) => ReactNode;
+  /**
+   * Whether `keeper` can take its place (US-QS-14, DS-54): the page keeps its skeleton until then. A hook, so what it
+   * reads starts with the read of the species.
+   */
+  readonly useKeeperSettled?: () => boolean;
   /** The actions for a species that can be chosen; without it one "Pflanze anlegen". */
   readonly add?: (species: Species, onAdd: () => void) => ReactNode;
   /** The care part with the values that apply to the keeper; without it the values of the catalog. */

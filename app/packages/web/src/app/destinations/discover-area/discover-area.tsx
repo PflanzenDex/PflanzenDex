@@ -48,7 +48,7 @@ function CatalogMode(props: {
   onChoose: (species: Species) => void;
   profileSection: (species: Species) => ReactNode;
   /** The catalog picture at the top of a species profile (US-POK-03); the app wires it. */
-  profilePicture?: ((species: Species, fallback: ReactNode) => ReactNode) | undefined;
+  profilePicture?: ((species: Species) => ReactNode) | undefined;
   searchStart?: string | undefined;
   /** The light zone the proposal form starts with (`&zone=<n>` of "Art vorschlagen" of a deck for one zone, US-ENT-07). */
   proposalZone?: number | undefined;
@@ -83,7 +83,7 @@ export function DiscoverArea(props: {
   /** The care profile section below a species profile (US-BES-09); the app wires it. */
   profileSection: (species: Species) => ReactNode;
   /** The catalog picture at the top of a species profile (US-POK-03); the app wires it. */
-  profilePicture?: ((species: Species, fallback: ReactNode) => ReactNode) | undefined;
+  profilePicture?: ((species: Species) => ReactNode) | undefined;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */
   searchStart?: string;
   /** The pushed species page beside the catalog (US-QS-32, DS-59): the frame shows it in its pane from 1024 px. */

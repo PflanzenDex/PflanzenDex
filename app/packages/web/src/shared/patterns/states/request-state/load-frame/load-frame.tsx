@@ -47,6 +47,8 @@ export function LoadFrame<T>(props: {
   fresh?: boolean;
   /** One key read by several parts of a screen: a fresh copy is shown without a second request (see `useRequest`). */
   staleTime?: number;
+  /** `false`: a failed read that another part of the screen made shows at once (see `useRequest`). */
+  retryOnMount?: boolean;
   /** Skeleton that mirrors the page while it loads (DS-52); it must carry the single `role="status"` with `loadingText`. */
   loadingFallback?: ReactNode;
   /** The skeleton shows at once, without the delay of DS-57: a sheet or pushed page the keeper opened (US-QS-32, SG-STATE-02). */
@@ -64,13 +66,14 @@ export function LoadFrame<T>(props: {
   onFailed?: (failed: boolean) => void;
   children: (value: T) => ReactNode;
 }) {
-  const { queryKey, token, load, empty, fresh, staleTime } = props;
+  const { queryKey, token, load, empty, fresh, staleTime, retryOnMount } = props;
   const r = useRequest({
     queryKey,
     token,
     load,
     ...(fresh ? { fresh } : {}),
     ...(staleTime === undefined ? {} : { staleTime }),
+    ...(retryOnMount === undefined ? {} : { retryOnMount }),
   });
   const isEmpty = r.status === "ready" && r.value !== undefined && empty?.isEmpty(r.value);
   const failed = r.status === "error";
