@@ -7,7 +7,7 @@ import { currentTimeZone, todayLocal } from "@/shared/data/time-zone";
 import { isOnline } from "@/shared/platform/browser/network";
 import type { QueuedRequest, Response } from "@/shared/data/api";
 import type { Api } from "@/shared/platform/announcer/context";
-import { entryId, forgetAll, isKept, PREFIX, read, remove, save, changed } from "./store";
+import { entryId, forgetAll, isKept, list, PREFIX, read, remove, save, changed } from "./store";
 import { addWaiter, currentSub, settle, state, waitingIds } from "./state";
 import { resetNote, say, showResult, showWaiting, ui } from "./note";
 import { deliverBuffered, resetDelivery, settleHandled } from "./delivery";
@@ -61,12 +61,31 @@ function dayOf(request: QueuedRequest): string | undefined {
   return todayLocal(new Date(), body.timeZone ?? currentTimeZone());
 }
 
+/**
+ * The waiting log entry that this press repeats: the last one that waits, with the same request and day. After a restart
+ * no control knows that it was pressed, so it must not be logged twice (US-QS-30). Only the last one counts: what waits
+ * behind an earlier one may have undone it. A write without a day creates or changes something and is always kept.
+ */
+function twinOf(sub: string, request: QueuedRequest, day: string | undefined) {
+  if (!request.day) return undefined;
+  const last = list(sub).findLast((e) => !e.refused);
+  const same =
+    last !== undefined &&
+    last.date === day &&
+    last.request.method === request.method &&
+    last.request.url === request.url &&
+    JSON.stringify(last.request.body) === JSON.stringify(request.body);
+  return same ? last : undefined;
+}
+
 /** Keeps the entry and says so. A silent write (no name) says nothing (US-QS-03, P-10). */
 function keep(sub: string, write: Write): string {
   const { label } = write.request;
-  const { method, url, body, key } = write.request;
+  const { method, url, body } = write.request;
+  const day = dayOf(write.request);
+  const key = twinOf(sub, write.request, day)?.request.key ?? write.request.key;
   const request = { method, url, body, key };
-  const id = entryId(sub, request.key);
+  const id = entryId(sub, key);
   const held = read(id);
   lastStamp = Math.max(Date.now(), lastStamp + 1);
   save(id, {
@@ -74,7 +93,7 @@ function keep(sub: string, write: Write): string {
     at: held?.at ?? lastStamp,
     request,
     label: label ?? write.success,
-    date: held?.date ?? dayOf(write.request),
+    date: held?.date ?? day,
     attempted: held?.attempted,
   });
   return id;
