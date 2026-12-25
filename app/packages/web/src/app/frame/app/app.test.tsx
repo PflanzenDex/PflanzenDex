@@ -26,6 +26,8 @@ vi.mock("oidc-client-ts", () => ({
   WebStorageStateStore: vi.fn(),
   UserManager: class {
     settings = { authority: "http://auth/realm" };
+    // A detour to the sign-in service loads its metadata before it writes the history (issue 3245).
+    metadataService = { getMetadata: async () => ({}) };
     events = {
       addUserSignedOut: () => undefined,
       removeUserSignedOut: () => undefined,
@@ -299,7 +301,7 @@ describe("US-ACC-01 App", () => {
     expect(screen.getByRole("status").textContent).toContain("Anmeldung wird geprüft");
     await userEvent.click(await screen.findByRole("button", { name: "Konto anlegen" }));
     // US-ACC-01: the silent check of a live session comes first; the registration opens on its return.
-    expect(mgr.signinRedirect).toHaveBeenCalledWith({ prompt: "none" });
+    expect(mgr.signinRedirect).toHaveBeenCalledWith({ prompt: "none", redirectMethod: "replace" });
     expect(screen.queryByRole("navigation")).toBeNull();
   });
 
