@@ -66,6 +66,9 @@ async function show(token: () => Promise<string | undefined> = async () => "tok"
 }
 
 const save = () => screen.getByRole("button", { name: "Messung sichern" });
+/** The reason the form gives with a chosen photo: it names the way out, the button "Foto entfernen". */
+const PHOTO_REASON =
+  "Du bist offline. Mit Foto geht das erst wieder mit Verbindung. Nach „Foto entfernen“ wird die Messung später gesendet.";
 const value = () => screen.getByLabelText<HTMLInputElement>("Messwert");
 const said = () => plain(document.body.textContent ?? "");
 
@@ -165,7 +168,9 @@ describe("US-QS-30 a measurement without a photo waits on the device", () => {
     await network(false);
     await userEvent.type(value(), "12,5");
     expect(save().getAttribute("aria-disabled")).toBe("true");
-    expect(said()).toContain("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(said()).toContain(PHOTO_REASON);
+    const reasonId = save().getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(reasonId)?.textContent).toBe(PHOTO_REASON);
     await userEvent.click(save());
     expect(stored()).toHaveLength(0);
     expect(posts).toHaveLength(0);
@@ -187,6 +192,7 @@ describe("US-QS-30 a measurement without a photo waits on the device", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Foto wählen"));
     expect(value().value).toBe("12,5");
     expect(save().getAttribute("aria-disabled")).not.toBe("true");
+    expect(said()).not.toContain(PHOTO_REASON);
     await userEvent.click(save());
     await waitFor(() => expect(stored()).toHaveLength(1));
   });

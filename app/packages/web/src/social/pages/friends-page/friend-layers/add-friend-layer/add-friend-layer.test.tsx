@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import type { FriendRequest } from "@pflanzendex/core";
@@ -545,5 +545,31 @@ describe("US-SOZ-01 IL-6 a link that arrives later never overwrites what the per
     view.unmount();
     arrive("222233334444555566667777");
     expect(keptFriendCode()).toBe("2222-3333-4444-5555-6666-7777");
+  });
+});
+
+describe("US-QS-30 SG-BTN-05 an invitation needs a connection: its link shows only once", () => {
+  const network = (value: boolean) =>
+    act(async () => {
+      Object.defineProperty(navigator, "onLine", { configurable: true, value });
+      window.dispatchEvent(new Event(value ? "online" : "offline"));
+    });
+  const waiting = () =>
+    Object.keys(window.localStorage).filter((key) => key.startsWith("pflanzendex.outbox:"));
+  afterEach(() => Object.defineProperty(navigator, "onLine", { configurable: true, value: true }));
+
+  it("US-QS-30 offline, 'Link erstellen' is inactive and says why; a press sends and keeps nothing", async () => {
+    const calls = fakeServer();
+    show();
+    const button = await screen.findByRole("button", { name: "Link erstellen" });
+    await network(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    const reason = screen.getByText("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(button.getAttribute("aria-describedby")).toBe(reason.id);
+    await userEvent.click(button);
+    expect(calls.filter((c) => c.path === "/friends/invitations")).toEqual([]);
+    expect(waiting()).toEqual([]);
+    await network(true);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
   });
 });
