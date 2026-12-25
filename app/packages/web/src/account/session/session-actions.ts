@@ -7,7 +7,7 @@ import { forgetRecentSearches } from "@/shared/platform/browser/recent-searches/
 import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
-import { startSignIn } from "../api/sign-in-history";
+import { startDetour, startSignIn } from "../api/sign-in-history";
 import { demoActions, endDemoIfKept } from "./session-demo";
 import { LIVE, MARKER, REGISTER, SILENT_TRIED } from "./session-keys";
 import { everywhereSignOutAction } from "./session-everywhere";
@@ -45,10 +45,16 @@ export async function endSession(
   const restore = then ? undefined : detachFriendCode();
   // On the way to a sign-in form nobody signed out: the marker would stay in the tab and show "Du bist abgemeldet.".
   window.sessionStorage.setItem(then ? REGISTER : MARKER, then ?? "1");
+  // A plain sign-out clears the intent of a detour that was left (Konto wechseln, then Back): its return reads none (issue 3246).
+  if (!then) window.sessionStorage.removeItem(REGISTER);
   // The session ends here, so this tab no longer knows of a live one.
   window.sessionStorage.removeItem(LIVE);
   // A demo session has no sign-in at the sign-in service (US-ACC-07): its stored sign-in goes, and the page starts again.
   if (await endDemoIfKept(mgr)) return;
+  // "Konto wechseln" leaves one entry under the address, as a sign-in does (issue 3245): the logout replaces it, so one press
+  // of Back after the return never reaches the logout or the sign-in form of the other account.
+  if (then === "after_switch")
+    return startDetour(mgr, () => mgr.signoutRedirect({ redirectMethod: "replace" }));
   return mgr.signoutRedirect().catch((error: unknown) => {
     restore?.();
     throw error;
@@ -86,21 +92,27 @@ export function sessionActions(
       .finally(() => (detourRunning = false));
   };
   return {
+    // The intent of a detour that was left (Konto wechseln, then Back on its logout page) goes too: its return must be a plain
+    // sign-in, not a detour step or a silent check that ends the session (issue 3246, security review).
     signIn: () =>
-      press([MARKER], t("signIn.failed"), (mgr) => {
+      press([MARKER, REGISTER], t("signIn.failed"), (mgr) => {
         window.sessionStorage.removeItem(MARKER);
+        window.sessionStorage.removeItem(REGISTER);
         return startSignIn(mgr, { redirect_uri: here(), state: hereState() });
       }),
-    // "Konto anlegen": a silent check first (prompt=none), registerReturn continues (Keycloak refuses at the end).
+    // "Konto anlegen": a silent check first (prompt=none), registerReturn continues (Keycloak refuses at the end). The check
+    // replaces the entry that startDetour leaves (issue 3245), so the return of the registration goes back past the check.
     register: () =>
       press([MARKER, REGISTER, SILENT_TRIED], t("register.failed"), (mgr) => {
         window.sessionStorage.removeItem(MARKER);
         window.sessionStorage.setItem(REGISTER, "check");
         window.sessionStorage.setItem(SILENT_TRIED, "1");
-        return mgr.signinRedirect({ prompt: "none" });
+        return startDetour(mgr, () =>
+          mgr.signinRedirect({ prompt: "none", redirectMethod: "replace" }),
+        );
       }),
     // "Abmelden" ends the session first: prompt=login does not help while another session lives.
-    signOut: () => press([MARKER, LIVE], t("signOut.failed"), (mgr) => endSession(mgr)),
+    signOut: () => press([MARKER, LIVE, REGISTER], t("signOut.failed"), (mgr) => endSession(mgr)),
     switchAccount: () =>
       press([MARKER, LIVE, REGISTER, SILENT_TRIED], t("signOut.failed"), endForSwitch),
     ...demoActions(press, api, MARKER),

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User, UserManager } from "oidc-client-ts";
 import { setProfileTimeZone, tabAccount } from "../../shared/data";
 import { apiUrl, getAccount, type Account } from "../api/account-api";
-import { here, hereState, likelySignedIn, newManager, processReturn } from "../api/sign-in-client";
+import { here, hereState, newManager, processReturn } from "../api/sign-in-client";
 import { forgetSignInEntry } from "../api/sign-in-history";
 import { expiredDemo } from "./session-demo";
 import { failureOf } from "./session-failure";
+import { restoredPage } from "./session-restored";
 import { registerReturn, signedOutState, switchReturn } from "./session-returns";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
@@ -39,6 +40,8 @@ const LIVE_ERRORS = ["interaction_required", "consent_required", "account_select
 // The one silent attempt of the tab (US-ACC-01). The redirect leaves the page, so the state stays loading; when the
 // sign-in service cannot be reached, the welcome page says so. The attempt stays used up (SILENT_TRIED), so no retry follows.
 async function silentAttempt(mgr: UserManager): Promise<State> {
+  // Its return ends no detour, so a count that an abandoned detour left must not reach it (sign-in-history.ts).
+  forgetSignInEntry();
   try {
     // The check returns to this address, so a scanned label survives the refused check (US-BES-17, #1619), with its query (#1639).
     await mgr.signinRedirect({
@@ -85,7 +88,7 @@ async function loadState(mgr: UserManager, retrying: boolean): Promise<State> {
     const error = q.get("error") ?? "";
     if (LIVE_ERRORS.includes(error)) window.sessionStorage.setItem(LIVE, "1");
     else if (error === "login_required") window.sessionStorage.removeItem(LIVE);
-    const user = await processReturn(mgr);
+    const user = await processReturn(mgr, intent !== null);
     const registering = await registerReturn(mgr, intent, user, answered);
     if (registering) return registering;
     const switching = await switchReturn(mgr, intent, user);
@@ -108,18 +111,6 @@ async function loadState(mgr: UserManager, retrying: boolean): Promise<State> {
       return { kind: "invitationNeeded" };
     return { kind: "error", ...(await failureOf(e, retrying)) };
   }
-}
-
-// A page that comes back from the back/forward cache shows what it showed when it left (issue 3215). A count that a sign-in
-// left is stale then and goes. The welcome page, or the loading picture of a return, loads again while a sign-in is kept on
-// this device; other states stay. A restored return would otherwise keep the loading picture (Forward reaches it from the cache).
-function restoredPage(shown: () => State, load: () => void) {
-  return (event: PageTransitionEvent) => {
-    if (!event.persisted) return;
-    forgetSignInEntry();
-    const picture = shown().kind;
-    if ((picture === "signedOut" || picture === "loading") && likelySignedIn()) load();
-  };
 }
 
 export function useSession() {
@@ -150,7 +141,7 @@ export function useSession() {
   useEffect(() => {
     void load();
     const restored = restoredPage(
-      () => shown.current,
+      () => shown.current.kind,
       () => void load(),
     );
     window.addEventListener("pageshow", restored);
