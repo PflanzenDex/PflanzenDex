@@ -2,6 +2,8 @@ import { useCallback } from "react";
 import type { CareProfileEntry, LightLocation, SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Quiet } from "../../../../../specimens/cards/parts/parts";
@@ -14,7 +16,7 @@ import { loadCareProfiles } from "../../../../../care-profile/care-profile-api";
 import { careProfileLayerId } from "../care-profile-layer-id";
 import table from "../plant-care-tab.de.json";
 import { ProfileFactRows } from "./profile-fact-rows/profile-fact-rows";
-import { profileFacts } from "./profile-facts";
+import { PROFILE_FACT_COUNT, profileFacts } from "./profile-facts";
 
 const t = texts(table);
 
@@ -50,11 +52,13 @@ function ProfileFacts(props: { card: SpecimenCard; access: PhotoAccess }) {
       token={access.token}
       load={load}
       loadingText={t("profile.loading")}
-      loadingStatus={
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("profile.loading")}
-        </p>
+      // The rows the facts will fill, at once: a tab the keeper opened, and nothing below may move (US-QS-14, DS-52).
+      loadingFallback={
+        <SkeletonGroup label={t("profile.loading")}>
+          <GroupedRowSkeleton rows={PROFILE_FACT_COUNT} />
+        </SkeletonGroup>
       }
+      skeletonAtOnce
     >
       {(data: Facts) =>
         data.entry === null ? (

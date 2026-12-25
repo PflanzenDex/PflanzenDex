@@ -1,110 +1,15 @@
 {
-  "maxEntries": 21,
+  "maxEntries": 2,
   "entries": [
     {
-      "screen": "collection-plant-care",
-      "size": "360x640",
-      "cls": 0.2
-    },
-    {
-      "screen": "collection-plant-care",
-      "size": "390x844",
-      "cls": 0.112
-    },
-    {
-      "screen": "collection-plant-course",
-      "size": "390x844",
-      "cls": 0.092
-    },
-    {
-      "screen": "collection-plant-layer",
-      "size": "390x844",
-      "cls": 0.092
-    },
-    {
-      "screen": "collection-plant-location",
-      "size": "390x844",
-      "cls": 0.092
-    },
-    {
-      "screen": "collection-plant-repot-signs",
-      "size": "360x640",
-      "cls": 0.2
-    },
-    {
-      "screen": "collection-plant-repot-signs",
-      "size": "390x844",
-      "cls": 0.107
-    },
-    {
-      "screen": "collection-plant-repot",
-      "size": "360x640",
-      "cls": 0.2
-    },
-    {
-      "screen": "collection-plant-repot",
-      "size": "390x844",
-      "cls": 0.112
-    },
-    {
       "screen": "collection-plants-care-profile",
       "size": "360x640",
-      "cls": 0.2
-    },
-    {
-      "screen": "collection-plants-care-profile",
-      "size": "390x844",
-      "cls": 0.245
-    },
-    {
-      "screen": "plant-menu-more",
-      "size": "390x844",
-      "cls": 0.091
-    },
-    {
-      "screen": "species-profile-care",
-      "size": "390x844",
-      "cls": 0.235
-    },
-    {
-      "screen": "today-anniversaries",
-      "size": "360x640",
-      "cls": 0.144
-    },
-    {
-      "screen": "today-sheet-plan",
-      "size": "360x640",
-      "cls": 0.144
-    },
-    {
-      "screen": "today-sheet-plan",
-      "size": "390x844",
       "cls": 0.089
     },
     {
       "screen": "today-sheet-plan",
       "size": "1280x800",
       "cls": 0.096
-    },
-    {
-      "screen": "today-treatments",
-      "size": "360x640",
-      "cls": 0.17
-    },
-    {
-      "screen": "today-treatments",
-      "size": "390x844",
-      "cls": 0.098
-    },
-    {
-      "screen": "today-watering",
-      "size": "360x640",
-      "cls": 0.269
-    },
-    {
-      "screen": "today-watering",
-      "size": "390x844",
-      "cls": 0.155
     }
   ]
 }

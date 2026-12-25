@@ -28,7 +28,6 @@ const view = () =>
       speciesId="id 1"
       species="Aloe vera"
       family="Asphodelaceae"
-      fallback={<p>Ersatz</p>}
     />,
   );
 
@@ -57,10 +56,13 @@ describe("US-POK-03 the catalog picture of a species in its profile", () => {
     expect(screen.queryByText(/Link unbekannt/)).toBeNull();
   });
 
-  it("US-POK-03 keeps the fallback where the catalog has no picture", async () => {
+  it("US-POK-03 · US-QS-14 a species without a picture keeps the 4:3 box with the drawn placeholder of its family and no credit line (SG-PHOTO-02)", async () => {
     stub({ picture: null });
-    view();
-    expect(await screen.findByText("Ersatz")).toBeTruthy();
+    const { container } = view();
+    await waitFor(() => expect(container.querySelector("[data-motif]")).not.toBeNull());
+    const box = container.querySelector("[data-motif]")?.parentElement;
+    expect(box?.className).toContain("aspect-[4/3]");
+    expect(container.querySelector("figcaption")).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -69,7 +71,6 @@ describe("US-POK-03 the catalog picture of a species in its profile", () => {
     stub({ error: { code: "internal.error" } }, 500);
     const { container } = view();
     await waitFor(() => expect(container.querySelector("[data-motif]")).not.toBeNull());
-    expect(screen.queryByText("Ersatz")).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
   });
 });

@@ -62,7 +62,7 @@ const card = (): SpecimenCard => ({
 });
 
 describe("US-QS-14 issue 1784 · the care profile layer shows the shape of the profile while it loads", () => {
-  it("US-QS-14 issue 1784 · the layer shows the profile's shape after the delay, not a bare status text, then the profile", async () => {
+  it("US-QS-14 issue 1784 · the layer shows the profile's shape at once, not a bare status text, then the profile (DS-57)", async () => {
     setViewportWidth(360);
     render(
       <MemoryRouter initialEntries={["/", "/?sheet=profil-e1"]} initialIndex={1}>
@@ -74,9 +74,10 @@ describe("US-QS-14 issue 1784 · the care profile layer shows the shape of the p
         </LayerHost>
       </MemoryRouter>,
     );
-    expect(screen.queryByRole("status")).toBeNull();
+    // The layer was opened on purpose: its shape stands in the same frame as the layer, with no delay (DS-57).
+    await screen.findByRole("dialog");
     // The profile's status is found by its own text: a status of another lazy part must not stand in for it.
-    const label = await screen.findByText("Pflegeprofil wird geladen …");
+    const label = screen.getByText("Pflegeprofil wird geladen …");
     const status = label.closest<HTMLElement>('[role="status"]');
     expect(status).not.toBeNull();
     const shape = status as HTMLElement;

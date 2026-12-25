@@ -4,6 +4,8 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { careProfileLayerId } from "../../../collection";
 import { useInvalidate, useQueryClient } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -18,12 +20,6 @@ import table from "./plant-phase.de.json";
 
 const ui = texts(table);
 type Token = () => Promise<string | undefined>;
-
-const Loading = ({ text }: { text: string }) => (
-  <p role="status" className="text-sm text-muted-foreground">
-    {text}
-  </p>
-);
 
 type Phase = { row: PhasesRow | null; locations: readonly LightLocation[] };
 
@@ -69,6 +65,13 @@ function useReturnFocus(
   }, [open, opener, section]);
 }
 
+/** The one row of the phase at once: nothing below it moves when the phase arrives (US-QS-14, DS-52). */
+const PhaseSkeleton = () => (
+  <SkeletonGroup label={ui("loading")}>
+    <GroupedRowSkeleton />
+  </SkeletonGroup>
+);
+
 /**
  * The care phase of this plant under its label "Pflegephase" (US-PHA-01, US-PHA-03, issue 1968): one flat row (`PhaseRow`)
  * with "Umstellen" where the plant has to move; an unknown phase says so (P-08).
@@ -105,7 +108,8 @@ export function PhaseOfPlant(props: { api: string; token: Token; specimenId: str
             token={token}
             load={load}
             loadingText={ui("loading")}
-            loadingStatus={<Loading text={ui("loading")} />}
+            loadingFallback={<PhaseSkeleton />}
+            skeletonAtOnce
           >
             {(data: Phase) =>
               data.row ? (

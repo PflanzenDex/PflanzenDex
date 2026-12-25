@@ -9,9 +9,9 @@ import { useInvalidate, useRequest, type ApiError } from "@/shared/data";
 import { OPEN_KEY, SPECIMENS_KEY } from "../../../shared/api/query-keys";
 import { RefusalAlert } from "../../../shared/notices/notices";
 import { loadTreatableSpecimens, type TreatmentInput } from "../../../shared/api/treatments-api";
-import { TreatmentFormSkeleton } from "../../treatments-page/treatments-page.skeleton";
 import { usePlanning } from "../planning";
 import { PlanForm } from "./plan-form/plan-form";
+import { PlanSheetSkeleton } from "./plan-layer.skeleton";
 import table from "./plan-layer.de.json";
 
 type Token = () => Promise<string | undefined>;
@@ -37,7 +37,8 @@ function PlanBody(props: {
       status={request.status === "ready" && specimens.length === 0 ? "empty" : request.status}
       {...(request.error ? { errorText: request.error.text } : {})}
       onRetry={request.retry}
-      skeleton={<TreatmentFormSkeleton label={LOADING} />}
+      skeleton={<PlanSheetSkeleton label={LOADING} />}
+      skeletonAtOnce
       empty={
         <EmptySection
           text={ui("empty.line")}
