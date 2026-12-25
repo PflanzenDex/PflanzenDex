@@ -22,10 +22,11 @@ export type SpeciesPageProps = {
   /** Start the search with this text (a bought wish whose species is not in the catalog yet, US-WUN-05). */
   initialSearch?: string;
   /**
-   * A layer of another module about the species, e.g. my care profile (US-BES-09, US-QS-14), opened from the care part;
-   * the app wires it (`catalog` does not know `collection`).
+   * The content of the page of my care profile of the species (US-BES-09, US-QS-32), pushed from the care part; the app
+   * wires it from another module (`catalog` does not know `collection`). `onCancel` is the way out of its form, the same as
+   * Back.
    */
-  profileSection?: (species: Species) => ReactNode;
+  profileSection?: (speciesId: string, onCancel: () => void) => ReactNode;
   /** What other modules add to the page: the keeper's catch, the actions, the care values and the source links. */
   parts?: SpeciesParts | undefined;
   /**

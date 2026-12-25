@@ -46,7 +46,7 @@ function CatalogMode(props: {
   api: string;
   token: Token;
   onChoose: (species: Species) => void;
-  profileSection: (species: Species) => ReactNode;
+  profileSection: (speciesId: string, onCancel: () => void) => ReactNode;
   /** The catalog picture at the top of a species profile (US-POK-03); the app wires it. */
   profilePicture?: ((species: Species) => ReactNode) | undefined;
   searchStart?: string | undefined;
@@ -80,8 +80,8 @@ export function DiscoverArea(props: {
   token: Token;
   /** The species chosen in the catalog goes to the creation of a specimen (US-BES-02); the app wires it. */
   onChoose: (species: Species) => void;
-  /** The care profile section below a species profile (US-BES-09); the app wires it. */
-  profileSection: (species: Species) => ReactNode;
+  /** The content of the page of my care profile of a species (US-BES-09, US-QS-32); the app wires it. */
+  profileSection: (speciesId: string, onCancel: () => void) => ReactNode;
   /** The catalog picture at the top of a species profile (US-POK-03); the app wires it. */
   profilePicture?: ((species: Species) => ReactNode) | undefined;
   /** The catalog search starts with this text while a bought wish is on its way to the specimen (US-WUN-05). */

@@ -2,10 +2,11 @@
 import { useEffect, type ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, MemoryRouter, Routes, useLocation, useNavigationType } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { PROGRESS_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { handOverRoutes, type HandOver } from "./hand-over-routes";
 
 // The areas and the species page are parts with tests of their own: here they are doubles, so the test sees what the route
@@ -231,7 +232,7 @@ describe("US-QS-32 · FX-41.2 the page of a plant has its own address, and the o
     [
       "the old care profile layer",
       "/collection?view=plants&sheet=profil-e1",
-      "/collection/plant/e1?sheet=profil-e1&tab=pflege",
+      "/collection/plant/e1?page=care-profile&tab=pflege",
     ],
     [
       "the old notes layer",
@@ -368,6 +369,24 @@ describe("US-QS-32 · US-EQU-09 · US-LIC-06 a topic of the Sammlung that is onl
     await screen.findByTestId("area");
     const where = screen.getByTestId("where");
     expect(where.textContent).toBe(page);
+    expect(where.getAttribute("data-type")).toBe("REPLACE");
+  });
+
+  // "Noch nicht gezählt" is a section of the progress page, which the topic routes hold (US-POK-06, owner Q-98).
+  it("US-POK-06 · US-QS-32 the old sheet 'uncounted' leads to the page Fortschritt, and the entry is replaced", async () => {
+    setViewportWidth(360);
+    render(
+      <MemoryRouter initialEntries={["/collection?view=species&sheet=uncounted"]}>
+        <Routes>
+          {handOverRoutes("http://api", async () => "tok", handOver)}
+          <Route path={PROGRESS_PATH} element={<p data-testid="progress" />} />
+        </Routes>
+        <Where />
+      </MemoryRouter>,
+    );
+    await screen.findByTestId("progress");
+    const where = screen.getByTestId("where");
+    expect(where.textContent).toBe("/collection/progress");
     expect(where.getAttribute("data-type")).toBe("REPLACE");
   });
 });

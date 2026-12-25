@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
+  CARE_PROFILE_PAGE,
   PLANT_SUBPAGE_PARAM,
   PLANT_TAB_PARAM,
   plantAddress,
@@ -14,7 +15,7 @@ import table from "./plant-page.de.json";
 const t = texts(table);
 
 /**
- * The chevron of a sub-page of a plant (the notes, the observations): "Zurück zu <Name>", the same step as system Back
+ * The chevron of a sub-page of a plant: "Zurück zu <Name>", the same step as system Back
  * (SG-HEAD-04, SG-NAV-05). The label names the plant, so the target is the plant's page: when the entry below is known to be
  * that page (the opener pushed the sub-page from it, `pushedFrom`), it goes one entry back and the plant shows as it was, on
  * its tab. For any other history, a direct link, a reload in a new tab or some other page below, it replaces the sub-page by
@@ -54,4 +55,18 @@ export function useDropStaleSubPage(stale: boolean): void {
     next.delete(PLANT_SUBPAGE_PARAM);
     setParams(next, { replace: true, state });
   }, [stale, isName, params, setParams, state]);
+}
+
+/**
+ * The care profile of a plant was a sheet, `?sheet=profil-<id>`: that address leads to its page over the tab "Pflege" and keeps
+ * the rest (US-QS-32, Q-98). Where the replace goes, or `null` for any other address.
+ */
+export function useOldCareSheet(id: string) {
+  const { search, state } = useLocation();
+  const params = new URLSearchParams(search);
+  if (params.get("sheet") !== `profil-${id}`) return null;
+  params.delete("sheet");
+  params.set(PLANT_SUBPAGE_PARAM, CARE_PROFILE_PAGE);
+  params.set(PLANT_TAB_PARAM, "pflege");
+  return { to: { search: `?${params.toString()}` }, state };
 }

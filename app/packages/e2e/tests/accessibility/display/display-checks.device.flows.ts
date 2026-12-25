@@ -28,7 +28,7 @@ const FLOW_NAMES = [
   "friends-unlock-tap",
   "growth-line-after-measure",
   "import-result-d234",
-  "keyboard-care-profile-sheet",
+  "keyboard-care-profile-page",
   "keyboard-equipment-sheet",
   "keyboard-light-sheet",
   "keyboard-measure-sheet",

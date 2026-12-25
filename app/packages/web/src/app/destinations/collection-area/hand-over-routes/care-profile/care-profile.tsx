@@ -1,23 +1,21 @@
-import type { Species } from "@pflanzendex/core";
+import { Suspense } from "react";
 import { CareProfileSection, CareProfileSectionSkeleton } from "@/collection";
-import { AreaSection } from "../../../area-parts/area-section/area-section";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./care-profile.de.json";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
 
-/** My care profile is a section of the species profile (US-BES-09, US-QS-14); the app wires `collection` into `catalog`. */
+/**
+ * The content of the page of my care profile of a species (US-BES-09, US-QS-32); the app wires `collection` into `catalog`,
+ * whose page carries the title and the way back.
+ */
 export const careProfile = (api: string, token: Token) =>
-  function CareProfile(species: Species) {
+  function CareProfile(speciesId: string, onCancel: () => void) {
     return (
-      <AreaSection
-        anchor="pflegeprofil"
-        title={t("careProfile.title")}
-        // At once: the section stands in a sheet that the keeper opened (DS-57), so it never shrinks while the profile loads.
-        skeleton={<CareProfileSectionSkeleton label={t("careProfile.loading")} />}
-      >
-        <CareProfileSection api={api} token={token} speciesId={species.id} />
-      </AreaSection>
+      // At once: the keeper opened a page for it (DS-57), so the page never shrinks while the profile loads.
+      <Suspense fallback={<CareProfileSectionSkeleton label={t("careProfile.loading")} />}>
+        <CareProfileSection api={api} token={token} speciesId={speciesId} onCancel={onCancel} />
+      </Suspense>
     );
   };

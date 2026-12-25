@@ -35,7 +35,9 @@ describe("US-LIC-01 the next step of an unknown light need (P-09)", () => {
     );
     const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Monstera“" });
     expect(link.textContent).toBe("Lichtbedarf eintragen");
-    expect(link.getAttribute("href")).toBe("/collection/species/sp7?sheet=care&field=lichtbedarf");
+    expect(link.getAttribute("href")).toBe(
+      "/collection/species/sp7?page=care-profile&field=lichtbedarf",
+    );
   });
 
   it("US-LIC-01: Given the inline variant in a line of text, when it is shown, then it is a text link with the species name", () => {
@@ -46,7 +48,9 @@ describe("US-LIC-01 the next step of an unknown light need (P-09)", () => {
     );
     const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Monstera“" });
     expect(link.textContent).toBe("Lichtbedarf eintragen");
-    expect(link.getAttribute("href")).toBe("/collection/species/sp7?sheet=care&field=lichtbedarf");
+    expect(link.getAttribute("href")).toBe(
+      "/collection/species/sp7?page=care-profile&field=lichtbedarf",
+    );
   });
 
   it("US-LIC-01: Given the zone choice on the same page, when the next step is used, then the focus moves to the zone choice", async () => {
@@ -89,7 +93,7 @@ describe("US-QS-32 · SG-NAV-08 the next step of an unknown light need opens the
       screen
         .getByRole("link", { name: "Lichtbedarf eintragen für „Monstera“" })
         .getAttribute("href"),
-    ).toBe("/discover/species/sp7?sheet=care&field=lichtbedarf");
+    ).toBe("/discover/species/sp7?page=care-profile&field=lichtbedarf");
   });
 
   it("US-QS-32 the link pushes the page of the Sammlung with the state of a pushed page, so the chevron goes back", async () => {

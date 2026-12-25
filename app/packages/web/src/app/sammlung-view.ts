@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
 import { useAnnounce } from "@/shared/platform/announcer/context";
+import { leaveShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
 import { GROUP_PARAM, MANAGE_PARAM } from "../shared/patterns/navigation/navigation/navigation";
 import { SAMMLUNG_VIEW_KEY } from "../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
@@ -92,9 +93,12 @@ export function useSammlungView(): { view: SammlungView; choose: (v: SammlungVie
   const view = sammlungViewOf(params.toString(), readStored(VIEW_KEY) ?? null, offered);
   const choose = (next: SammlungView) => {
     if (next === view) return;
-    writeStored(VIEW_KEY, next);
-    setParams({ [VIEW_PARAM]: next }, { state: { keepFocus: true } });
-    announce?.announce(SAMMLUNG_VIEWS.find((o) => o.value === next)?.label ?? "");
+    // The switch replaces a page beside the list: with unsaved input there it asks first (SG-FORM-06).
+    leaveShownPage(() => {
+      writeStored(VIEW_KEY, next);
+      setParams({ [VIEW_PARAM]: next }, { state: { keepFocus: true } });
+      announce?.announce(SAMMLUNG_VIEWS.find((o) => o.value === next)?.label ?? "");
+    });
   };
   return { view, choose };
 }

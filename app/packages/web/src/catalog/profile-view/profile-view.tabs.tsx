@@ -48,10 +48,13 @@ export function ProfileTabs(props: {
   species: SpeciesView;
   parts?: SpeciesParts | undefined;
   edit?: ReactNode;
+  /** The tab that shows and how another is chosen, where the page keeps it in the address; else the tabs keep it. */
+  shownTab?: { value: string; choose: (value: string) => void } | undefined;
 }) {
-  const { species, parts, edit } = props;
+  const { species, parts, edit, shownTab } = props;
   return (
     <Tabs
+      {...(shownTab ? { value: shownTab.value, onValueChange: shownTab.choose } : {})}
       className="flex min-w-0 flex-col"
       wrap
       label={t("tabs.label")}

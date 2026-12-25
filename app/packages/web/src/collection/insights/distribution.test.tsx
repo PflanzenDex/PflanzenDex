@@ -46,7 +46,9 @@ describe("US-LIC-01 the distribution names the species without lux need (P-08, P
       </MemoryRouter>,
     );
     const link = screen.getByRole("link", { name: "Lichtbedarf eintragen für „Bogenhanf“" });
-    expect(link.getAttribute("href")).toBe("/collection/species/s9?sheet=care&field=lichtbedarf");
+    expect(link.getAttribute("href")).toBe(
+      "/collection/species/s9?page=care-profile&field=lichtbedarf",
+    );
   });
 
   it("US-QS-32 · SG-TOUCH-01 · F-0130 the next step is a tinted button of full size, not a 17 px link inside a footnote", () => {

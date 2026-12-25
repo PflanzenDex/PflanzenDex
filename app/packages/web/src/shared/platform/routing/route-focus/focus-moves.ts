@@ -48,7 +48,7 @@ export function createFocusMover() {
       };
       return waitFor(find, (el) => {
         const target = el ?? mainHeading() ?? mainRegion();
-        if (target && !heldByLayer(target)) focusIt(target);
+        if (target && !heldByView(target)) focusIt(target);
         // Back puts the old scroll position back in the next frame: the wished control stays in sight after it.
         if (wish && el) requestAnimationFrame(() => el.scrollIntoView?.({ block: "nearest" }));
         done();
@@ -58,10 +58,12 @@ export function createFocusMover() {
 }
 
 /**
- * Whether an open layer keeps the focus from `target`: it placed it itself (US-QS-15). Taking it away would leave its first
- * field once, which a form then reports as left empty (US-BES-10, SG-FORM-05).
+ * Whether the view keeps the focus from `target`, because it placed it itself: an open layer (US-QS-15), or the field its
+ * address lands on, marked `data-landed` (US-LIC-05, F-0131), also when that field is there before the focus moves. Taking
+ * it away would leave a first field once, which a form then reports as left empty (US-BES-10, SG-FORM-05).
  */
-function heldByLayer(target: Element): boolean {
+function heldByView(target: Element): boolean {
+  if (document.activeElement?.hasAttribute("data-landed")) return true;
   const layers = Array.from(document.querySelectorAll('[role="dialog"][data-state="open"]'));
   return layers.length > 0 && !layers.some((layer) => layer.contains(target));
 }
