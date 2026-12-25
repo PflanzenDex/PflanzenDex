@@ -33,6 +33,7 @@ vi.mock("oidc-client-ts", () => ({
   },
 }));
 
+import { storedPhotos } from "@/shared/request/stored-answers/photos";
 import { rememberAccount } from "@/shared/request/stored-answers/stored-answers";
 import { clearAnswers } from "@/shared/request/stored-answers/store";
 import { useSession, type State } from "./session";
@@ -190,6 +191,20 @@ describe("US-QS-30 the stored data stays until sign-out", () => {
     const { result } = start();
     await waitFor(() => expect(result.current.state.kind).toBe("invitationNeeded"));
     await waitFor(() => expect(stored()).toBe(0));
+  });
+
+  it("US-QS-30 a sign-in without an invitation deletes the kept pictures of an earlier account", async () => {
+    await loadedBefore("other");
+    signIn("other");
+    await storedPhotos
+      .begin()
+      ?.keep("/wishes/w1/image", { size: 10, type: "image/webp" } as unknown as Blob);
+    signIn("keeper");
+    expect(db.rows("pictures")).toHaveLength(1);
+    answers({ error: { code: "invitation.required" } }, 403);
+    const { result } = start();
+    await waitFor(() => expect(result.current.state.kind).toBe("invitationNeeded"));
+    await waitFor(() => expect(db.rows("pictures")).toHaveLength(0));
   });
 
   it("US-QS-30 the end of the demo deletes it", async () => {
