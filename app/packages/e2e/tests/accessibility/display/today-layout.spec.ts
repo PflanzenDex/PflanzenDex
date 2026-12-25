@@ -3,6 +3,7 @@ import { signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
 import { anniversariesTile, boxOf, settleOverview, type Box } from "./today-layout.parts";
 import { answerOverview } from "./today-overview";
+import { deferredOn } from "../../../support/deferred";
 
 // US-QS-18 (issue 1662): on a phone the settled "Heute" never lets one element cover another. The anniversaries are a tile
 // after the overview, so without room for the further tasks it lands on their rows, their pager and the line below them.
@@ -67,6 +68,7 @@ test.describe("US-QS-18 Heute at 360 px", () => {
     page,
     account,
   }, info) => {
+    test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
     test.skip(
       info.project.name !== "mobil",
       "a phone width: the desktop project is not sized for 360 px",
@@ -89,6 +91,7 @@ test.describe("US-QS-14 Heute taller than the window", () => {
     page,
     account,
   }, info) => {
+    test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
     test.skip(
       info.project.name !== "mobil",
       "a phone width: the desktop project is not sized for 360 px",

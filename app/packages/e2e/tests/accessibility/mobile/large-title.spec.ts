@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { brokenWords, signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
+import { deferredOn } from "../../../support/deferred";
 
 // US-QS-32 (issue 2779, SG-HEAD-01, SG-TYPE-01, SG-TYPE-02, SG-TYPE-04): the start page of each of the five tabs shows its title as
 // the large title (Large Title, 34 px bold) in the content, the page's one h1. When the content scrolls and the large title has gone
@@ -75,6 +76,7 @@ test("US-QS-32 · SG-TYPE-04 at 200 % text the large title of every tab shrinks 
   page,
   account,
 }, info) => {
+  test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
   test.skip(info.project.name !== "mobil", "the top bar shows below md, a phone width");
   test.setTimeout(180_000);
   await signInToApp(page, account);

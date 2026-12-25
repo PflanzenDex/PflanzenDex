@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { openView, signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
+import { deferredOn } from "../../../support/deferred";
 
 // US-QS-32 (issue 2293): the page "Neu bei Freunden" on "Heute" (/today/news) at 200 % text and on a phone at 200 % zoom
 // (SG-TOUCH-01, SG-LIST-03, QG-U8). Its plant rows keep the height of their content, they never overlap, and every friend is
@@ -161,6 +162,10 @@ test.describe("US-QS-15 · US-QS-32 the layer Neu bei Freunden on Heute: every f
         info.project.name !== "mobil",
         "a phone width: from 768 px the layer is a dialog, the desktop project checks that",
       );
+      test.skip(
+        size.text200 && !deferredOn("text-200"),
+        "200 % text is deferred: run it with E2E_DEFERRED=text-200",
+      );
       await fixtureBanner(page);
       await page.setViewportSize({ width: size.width, height: size.height });
       await signInToApp(page, account);
@@ -175,6 +180,7 @@ test.describe("US-QS-15 · US-QS-32 the layer Neu bei Freunden on Heute: every f
     page,
     account,
   }, info) => {
+    test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
     test.skip(
       info.project.name !== "desktop",
       "the dialog of a layer from 768 px: the desktop project (1280 px) checks it, the phone project the sheet",

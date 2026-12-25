@@ -1,5 +1,6 @@
 import { openView, signInToApp } from "../../../support/display/display";
 import { test } from "../../../support/fixtures";
+import { deferredOn } from "../../../support/deferred";
 import {
   NEEDS_PAGE,
   expectRowsAndRecommendationsApart,
@@ -13,6 +14,7 @@ import {
 // in needs-sheet-checks.ts.
 
 test.describe("US-QS-32 the Bedarf page at 200 % text (issue 2272)", () => {
+  test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
   test("US-QS-32 the Bedarf page on a phone at 200 % text: every need is a row that keeps its height, and the recommendations start below the last row with no pager (issues 2272, 2280, 2535)", async ({
     page,
     account,

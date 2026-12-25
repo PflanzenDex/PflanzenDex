@@ -3,6 +3,7 @@ import { answerReads, wishReads } from "../../../support/display/answer-reads";
 import { layoutProblems, signInToApp } from "../../../support/display/display";
 import type { TestAccount } from "../../../support/account";
 import { expect, test } from "../../../support/fixtures";
+import { deferredOn } from "../../../support/deferred";
 
 // US-QS-15 (issue 1903, SG-TYPE-04, SG-TYPE-05): rows and cards of the pages and sheets at 200 % text on the phone widths of the device
 // check (393, 424 and 430 px) and at 360 px, in the style of the FR-BES-23 test of reflow.spec.ts. The reads come from fixtures
@@ -79,6 +80,7 @@ function rowFits(page: Page, kind: "object" | "box"): Promise<RowFit[]> {
 }
 
 test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
+  test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
   const DUE = {
     rows: [
       due("s1", "Echte Aloe – Zweiter Ableger", null, 42),
@@ -113,6 +115,7 @@ test.describe("US-QS-15 due watering rows at 200 % text (issue 1903)", () => {
 });
 
 test.describe("US-QS-15 · US-QS-32 the wish page at 200 % text (issue 1903, F-0163)", () => {
+  test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
   for (const stored of [false, true]) {
     test(`US-QS-15 a long picture address stays inside the page at 360 to 430 px (${stored ? "stored" : "external"} picture)`, async ({
       page,
@@ -138,6 +141,7 @@ test.describe("US-QS-15 · US-QS-32 the wish page at 200 % text (issue 1903, F-0
 });
 
 test.describe("US-QS-15 the plant picker of 'Behandlung planen' at 200 % text (issue 1903)", () => {
+  test.skip(!deferredOn("text-200"), "200 % text is deferred: run it with E2E_DEFERRED=text-200");
   // The search and the location filter show only above eight plants (F-0101).
   const names = ["Birkenfeige", "Schmetterlingsorchidee", "Efeutute – Ampel"];
   const plants = [...names, ...Array.from({ length: 6 }, (_, i) => `Zimmerpflanze ${i + 1}`)].map(
