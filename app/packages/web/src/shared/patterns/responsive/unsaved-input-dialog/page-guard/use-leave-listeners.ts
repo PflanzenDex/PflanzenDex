@@ -1,5 +1,6 @@
 import * as React from "react";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { guardShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
 import { isPlainClick } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { useShortcutGuard } from "./use-shortcut-guard";
 
@@ -84,12 +85,28 @@ function useLinkGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) =
   }, [dirty, ask]);
 }
 
-/** The ways out of a page that it does not offer itself: system Back, a link and a keyboard shortcut. */
+/**
+ * A control that navigates by itself with changed input, one of the list beside the page too: the router's history asks
+ * (`askBeforeLeaving`), and a discard takes its step.
+ */
+function useControlGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) => void) {
+  React.useEffect(
+    () =>
+      guardShownPage({
+        shows: (to) => shows({ pathname: window.location.pathname, name: pageName() }, to),
+        leave: (step) => (dirty.current ? ask(step) : step()),
+      }),
+    [dirty, ask],
+  );
+}
+
+/** The ways out of a page that it does not offer itself: system Back, a link, another control and a keyboard shortcut. */
 export function useLeaveListeners(
   dirty: React.RefObject<boolean>,
   ask: (next: () => void) => void,
 ) {
   useStepGuard(dirty, ask);
   useLinkGuard(dirty, ask);
+  useControlGuard(dirty, ask);
   useShortcutGuard(dirty, ask);
 }

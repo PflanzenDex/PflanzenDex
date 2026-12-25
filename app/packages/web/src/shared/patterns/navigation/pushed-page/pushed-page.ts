@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/tab-places";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
+import { PARAM } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
   CARDS_PATH,
   CATALOG_ADDRESS,
@@ -25,6 +25,7 @@ import {
   ZONES_PATH,
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
+import { listParts } from "./pushed-page.ids";
 import { BELOW, PAGE_PUSHED, pushedState } from "./pushed-page.state";
 
 export * from "./pushed-page.ids";
@@ -150,7 +151,7 @@ export function useOpenPage() {
     const leavesLayer = new URLSearchParams(search).has(PARAM);
     const replace =
       options.replace ?? (leavesLayer || (beside && pushedPageKindOf(pathname) !== null));
-    void navigate(`${pushedPageAddress(tab, kind, id)}${beside ? withoutLayer(search) : ""}`, {
+    void navigate(`${pushedPageAddress(tab, kind, id)}${beside ? listParts(search) : ""}`, {
       replace,
       state: pushedState({ ...(beside ? { keepFocus: true } : {}), ...options.state }),
     });

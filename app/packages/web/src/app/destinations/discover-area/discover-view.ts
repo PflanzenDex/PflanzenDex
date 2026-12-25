@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
 import { useAnnounce } from "@/shared/platform/announcer/context";
+import { leaveShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
 import { DISCOVER_VIEW_KEY } from "@/shared/patterns/navigation/nav-item";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./discover-area.de.json";
@@ -39,9 +40,12 @@ export function useDiscoverView(): { view: DiscoverView; choose: (v: DiscoverVie
   );
   const choose = (next: DiscoverView) => {
     if (next === view) return;
-    writeStored(DISCOVER_VIEW_KEY, next);
-    setParams({ [DISCOVER_VIEW_PARAM]: next }, { state: { keepFocus: true } });
-    announce?.announce(DISCOVER_VIEWS.find((o) => o.value === next)?.label ?? "");
+    // The switch replaces a page beside the catalog: with unsaved input there it asks first (SG-FORM-06).
+    leaveShownPage(() => {
+      writeStored(DISCOVER_VIEW_KEY, next);
+      setParams({ [DISCOVER_VIEW_PARAM]: next }, { state: { keepFocus: true } });
+      announce?.announce(DISCOVER_VIEWS.find((o) => o.value === next)?.label ?? "");
+    });
   };
   return { view, choose };
 }

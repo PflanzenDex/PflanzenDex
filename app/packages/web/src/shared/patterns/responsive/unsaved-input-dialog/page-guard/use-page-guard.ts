@@ -64,12 +64,14 @@ export function usePageGuard(onBack: () => void, parentSearch: string) {
   const form = React.useMemo<UnsavedGuard>(
     () => ({
       setDirty: (next) => {
-        dirty.current = next;
+        // The two steps of `stackPageBelow` are the guard's own, no way out: the input counts from after them.
+        dirty.current = false;
         if (!next) return;
         preloadUnsavedQuestion();
         const now = latest.current;
         if (historyIndex(window.history.state) === 0)
           stackPageBelow(now.navigate, now.location, now.parentSearch);
+        dirty.current = true;
       },
       leave: (action) => (dirty.current ? ask(action) : action()),
       setStepBack: () => undefined,
