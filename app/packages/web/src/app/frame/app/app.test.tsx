@@ -575,12 +575,12 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/species/a1");
-    // US-QS-21: the section is one layer away from the profile, so the profile fits one screen.
+    // US-QS-32: my care profile is a page one step above the species page (issue 1855).
     await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Pflegeprofil bearbeiten" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Pflegeprofil bearbeiten" }));
     expect(
-      (await screen.findAllByRole("heading", { level: 2, name: "Mein Pflegeprofil" })).length,
-    ).toBeGreaterThan(0);
+      await screen.findByRole("heading", { level: 1, name: "Mein Pflegeprofil" }),
+    ).toBeTruthy();
     expect(await screen.findByText(/Du hast noch keine Pflanze dieser Art/)).toBeTruthy();
   });
 

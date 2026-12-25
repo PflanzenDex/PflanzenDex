@@ -1,11 +1,6 @@
 {
-  "maxEntries": 2,
+  "maxEntries": 1,
   "entries": [
-    {
-      "screen": "collection-plants-care-profile",
-      "size": "360x640",
-      "cls": 0.089
-    },
     {
       "screen": "today-sheet-plan",
       "size": "1280x800",

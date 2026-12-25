@@ -27,25 +27,23 @@ const ZONE = "Europe/Berlin";
 async function openCareProfile(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
   await page.getByRole("tab", { name: "Pflege" }).click();
-  await page.getByRole("button", { name: "Pflegeprofil bearbeiten" }).click();
+  await page.getByRole("link", { name: "Pflegeprofil bearbeiten" }).click();
 }
 
 /**
- * Closes the editor of a species' profile, opened from the tab "Pflege" of the plant's page. Escape closes a layer only
- * while the focus is inside it, and the save leaves the focus on the disabled button: so the focus moves to the title of
- * the editor first. The page stays as it was, and the focus returns to the opener (US-QS-23).
+ * Leaves the page of a species' profile with its chevron, back to the plant it was opened from: on the tab "Pflege", with
+ * the focus on the opener (US-QS-23). The plant carries the name of its species here.
  */
 async function closeCareProfile(page: Page, species: string): Promise<void> {
-  await page.getByRole("heading", { level: 2, name: "Pflegeprofil", exact: true }).focus();
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: `Zurück zu ${species}` }).click();
   await expect(page.getByRole("button", { name: `Sichern: ${species}` })).toBeHidden();
   await expect(page.getByRole("tab", { name: "Pflege" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("button", { name: "Pflegeprofil bearbeiten" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Pflegeprofil bearbeiten" })).toBeFocused();
 }
 
 /**
  * Sets the target location of the dormancy phase and, when given, the dormancy period in the editor of the care profile
- * (US-BES-09, FR-PHA-02). The fields are one scrolling list in the layer, with no pages (US-QS-15, issue 2418); the save is in its bar.
+ * (US-BES-09, FR-PHA-02). The fields are one scrolling list on the page, not split into steps (US-QS-15, issue 2418); the save is in the form's bar.
  */
 async function setProfile(
   page: Page,

@@ -91,8 +91,8 @@ describe("US-QS-32 the address of a pushed page lies in the stack of its tab (SG
       to: "/collection/species/a1",
       state: { pagePushed: true },
     });
-    expect(pushedPageLink("collection", "species", "a1", "?sheet=care").to).toBe(
-      "/collection/species/a1?sheet=care",
+    expect(pushedPageLink("collection", "species", "a1", "?page=care-profile").to).toBe(
+      "/collection/species/a1?page=care-profile",
     );
     expect(pushedState({ proposalSaved: true })).toEqual({ pagePushed: true, proposalSaved: true });
   });

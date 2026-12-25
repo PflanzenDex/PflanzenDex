@@ -29,6 +29,8 @@ export function ProfileList(props: {
   data: ProfileData;
   write: { running: boolean; message: string | null; error: ApiError | null };
   onSave: (speciesId: string, changes: CareProfileChanges, success: string) => void;
+  /** "Abbrechen" of the form: the way out of the page. */
+  onCancel?: (() => void) | undefined;
 }) {
   const { data, write } = props;
   const names = data.entries.flatMap(
@@ -46,7 +48,7 @@ export function ProfileList(props: {
       {data.entries.length === 0 ? (
         <EmptyState title={ui("empty.title")} description={ui("empty.description")} />
       ) : (
-        // Two columns once the list is 42rem wide, so the page shows two and the 384px pane of the species profile one
+        // Two columns once the list is 42rem wide, so a wide page shows two and the 384px species pane one
         // (the width of the box, not of the window: issue 1182).
         <Columns kind="wideCards" as="ul">
           {data.entries.map((entry) => (
@@ -59,6 +61,7 @@ export function ProfileList(props: {
                   lists={data}
                   busy={write.running}
                   onSave={(changes, success) => props.onSave(entry.speciesId, changes, success)}
+                  onCancel={props.onCancel}
                 />
               )}
             </li>

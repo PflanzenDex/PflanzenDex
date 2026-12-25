@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -13,7 +12,6 @@ import { ErrorNotice } from "../../../../specimens/cards/parts/parts";
 import { Observations } from "../../../../markers/repot/repot-plan/observations/observations";
 import { RepotPlanSection, useRepotPlan } from "../../../../markers/repot/repot-plan/repot-plan";
 import { CareProfileSectionSkeleton } from "../../../../care-profile-page/care-profile-page.skeleton";
-import { careProfileLayerId } from "./care-profile-layer-id";
 import { scrollStep } from "./scroll-step";
 import { ProfileSection } from "./profile-section/profile-section";
 import table from "./plant-care-tab.de.json";
@@ -52,21 +50,27 @@ function useScrollToPart(offered: { umtopfen: boolean }) {
 }
 
 /**
- * The sheet "Pflegeprofil" of one plant (US-BES-09, US-QS-23, US-QS-32): the own care profile of its species with the existing
- * editor, over the page of the plant. Closing it goes back to the page, so the plant stays where it was.
+ * The page "Pflegeprofil" of one plant (US-BES-09, US-QS-23, US-QS-32, SG-SHEET-01): the own care profile of its species with
+ * the existing editor. Its chevron and "Abbrechen" go back to the plant, which shows as it was.
  */
-export function CareProfileLayer(props: { card: SpecimenCard; access: PhotoAccess }) {
+export function CareProfilePage(props: {
+  card: SpecimenCard;
+  access: PhotoAccess;
+  back: { label: string; onBack: () => void };
+}) {
   return (
-    <LayerSheet id={careProfileLayerId(props.card.id)} title={t("profile.layerTitle")}>
-      {/* The profile's own shape while its chunk loads, at once: the layer is open on purpose and keeps its height (US-QS-14, DS-57). */}
+    // The plant's name is the first line under the title (SG-HEAD-01, US-QS-32).
+    <FullView title={t("profile.title")} subject={props.card.name} back={props.back}>
+      {/* The profile's own shape while its chunk loads, at once: the keeper opened the page (US-QS-14, DS-57). */}
       <Suspense fallback={<CareProfileSectionSkeleton label={t("profile.loading")} />}>
         <CareProfile
           api={props.access.api}
           token={props.access.token}
           speciesId={props.card.speciesId}
+          onCancel={props.back.onBack}
         />
       </Suspense>
-    </LayerSheet>
+    </FullView>
   );
 }
 
@@ -116,7 +120,7 @@ export function RepotSignsPage(props: {
 
 /**
  * "Pflege" of the plant page (US-QS-23, issue 1968, owner answer Q11): one scrolling tab with the sections "Behandlungen" and
- * "Pflegephase" (`care`, a slot of the care module), "Pflegeprofil" with the values that apply and its sheet, and "Umtopfen"
+ * "Pflegephase" (`care`, a slot of the care module), "Pflegeprofil" with the values that apply and its page, and "Umtopfen"
  * (US-BES-19) for a plant while the repot planner is on. There is no second segmented control: a second level is a section label.
  * Each section loads and fails on its own (P-10).
  */

@@ -2,7 +2,9 @@
   "proposalSaved": "Vorschlag gesichert. Nur du siehst ihn, bis er geprüft ist.",
   "error.title": "Die Art konnte nicht geladen werden",
   "care.opener": "Pflegeprofil bearbeiten",
-  "care.layer": "Mein Pflegeprofil",
+  "care.title": "Mein Pflegeprofil",
+  "care.back": "Zurück zu {name}",
+  "care.backUnknown": "Zurück zur Art",
   "propose.layer": "Art vorschlagen",
   "search.failed": "Die Suche hat nicht geklappt",
   "search.retry": "Erneut versuchen"

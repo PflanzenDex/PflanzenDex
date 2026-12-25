@@ -134,7 +134,7 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
   it("US-QS-32 · P-08 · P-10 a species without an entry says 'Pflegeprofil: unbekannt', not nothing, and keeps the action", async () => {
     show([{ ...entry(), speciesId: "other" } as CareProfileEntry]);
     expect(await screen.findByText("Pflegeprofil: unbekannt")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pflegeprofil bearbeiten" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pflegeprofil bearbeiten" })).toBeTruthy();
   });
 
   it("US-QS-32 · Q-128 a watering interval of one day reads 'Tag', not 'Tage'", async () => {
@@ -147,7 +147,7 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
     await screen.findAllByText("Katalog gilt");
     const heading = screen.getByRole("heading", { level: 2, name: "Pflegeprofil" });
     const facts = screen.getAllByRole("listitem")[0] as HTMLElement;
-    const action = screen.getByRole("button", { name: "Pflegeprofil bearbeiten" });
+    const action = screen.getByRole("link", { name: "Pflegeprofil bearbeiten" });
     const follows = (a: Element, b: Element) =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     expect(follows(heading, facts)).toBe(true);
@@ -167,7 +167,7 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
   it("US-QS-32 · P-10 a profile that cannot be read says so with its retry and leaves the action in place", async () => {
     show([], true);
     expect(await screen.findByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pflegeprofil bearbeiten" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pflegeprofil bearbeiten" })).toBeTruthy();
   });
 
   it("US-QS-32 the profile of another species does not show: only the entry of this plant's species", async () => {

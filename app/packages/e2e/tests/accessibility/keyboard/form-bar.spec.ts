@@ -25,8 +25,9 @@ import { expectBarOnTop, expectNoControlCovered, expectNoSidewaysScroll } from "
 // US-QS-32 (issue 1861, FX-36 step 2): the actions of a form or a sheet sit in its bar (SG-SHEET-04), and no sticky footer
 // covers a control (issues 1941, 1895). On the phones of the design review (393, 424 and 430 px), at 100 % and 200 % text, in
 // light and dark, the forms "Messen", "Neues Gerät", "Pflegeprofil" and the sheet "Profil" show the bar's action, nothing lies
-// on a control, and with the keyboard open the action and the focused field stay apart. From 768 px the pair is the top bar of the
-// dialog and of the pane, above their scroll region; "Messen" is a sheet at full height and a dialog from 768 px.
+// on a control, and with the keyboard open the action and the focused field stay apart. "Pflegeprofil" is a page: its bar
+// sticks at the top of the form. From 768 px the pair of a sheet is the top bar of the dialog and of the pane, above their
+// scroll region; "Messen" is a sheet at full height and a dialog from 768 px.
 
 type Form = { name: string; open: (page: Page) => Promise<void> };
 
@@ -54,7 +55,7 @@ async function checkForm(page: Page, form: Form): Promise<void> {
   }
 }
 
-/** The forms of a plant: the measure sheet and the care profile layer, opened from the plant's own address. */
+/** The forms of a plant: the measure sheet and the care profile page, opened from the plant's own address. */
 function plantForms(plant: string): Form[] {
   return [
     {
@@ -71,8 +72,8 @@ function plantForms(plant: string): Form[] {
       open: async (p) => {
         await p.goto(plant);
         await p.getByRole("tab", { name: "Pflege" }).click();
-        await p.getByRole("button", { name: "Pflegeprofil bearbeiten" }).click();
-        await expect(p.getByRole("dialog", { name: "Pflegeprofil" })).toBeVisible();
+        await p.getByRole("link", { name: "Pflegeprofil bearbeiten" }).click();
+        await expect(p.getByRole("heading", { level: 1, name: "Pflegeprofil" })).toBeVisible();
       },
     },
   ];

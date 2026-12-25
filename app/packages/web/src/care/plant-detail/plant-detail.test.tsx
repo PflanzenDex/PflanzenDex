@@ -454,11 +454,11 @@ describe("US-QS-23 Pflege", () => {
     expect(screen.getByRole("heading", { name: "Pflegephase" })).toBeTruthy();
   });
 
-  it("US-QS-32 'Ruhephase eintragen' opens the own care-profile layer of the plant, the one the Pflegeprofil part opens", async () => {
+  it("US-QS-32 'Ruhephase eintragen' pushes the care profile page of the plant, the one the Pflegeprofil part opens", async () => {
     server(base);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Ruhephase eintragen" }));
-    expect(screen.getByTestId("address").textContent).toBe("?sheet=profil-e1");
+    await userEvent.click(await screen.findByRole("link", { name: "Ruhephase eintragen" }));
+    expect(screen.getByTestId("address").textContent).toBe("?page=care-profile");
   });
 
   it("US-QS-23 the care phase shows with Umstellen, which confirms through the existing operation", async () => {

@@ -5,6 +5,7 @@ import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { FormBar } from "@/shared/ui/form-bar";
+import { FormBarRegion } from "@/shared/ui/form-bar.page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { SpeciesName } from "@/shared/species-name/species-name";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
@@ -50,6 +51,7 @@ export function CareProfileCard(props: {
   lists: Lists;
   busy: boolean;
   onSave: Save;
+  onCancel?: (() => void) | undefined;
 }) {
   const { entry, busy } = props;
   const formId = useId();
@@ -80,18 +82,21 @@ export function CareProfileCard(props: {
         <CardHeading entry={entry} />
         <Form {...form}>
           <FormRoot id={formId} onSubmit={submit}>
-            <Stack>
-              <ProfileFields shared={shared} lists={props.lists} name={name} />
-              {/* "Abbrechen" and the one save stand after the last field, in the bar of a phone sheet; filled once a value changed (US-QS-32, issue 1969). */}
-              <FormBar
-                formId={formId}
-                confirmName={ui("confirm", { name })}
-                pending={busy}
-                disabled={!(outcome.changes || outcome.problem)}
-              >
-                {ui("save")}
-              </FormBar>
-            </Stack>
+            <FormBarRegion>
+              <Stack>
+                <ProfileFields shared={shared} lists={props.lists} name={name} />
+                {/* "Abbrechen" and the one save: below `md` the bar stays at the top of the form (SG-FORM-02); filled once a value changed (US-QS-32, issue 1969). */}
+                <FormBar
+                  formId={formId}
+                  confirmName={ui("confirm", { name })}
+                  pending={busy}
+                  disabled={!(outcome.changes || outcome.problem)}
+                  {...(props.onCancel ? { onCancel: props.onCancel } : {})}
+                >
+                  {ui("save")}
+                </FormBar>
+              </Stack>
+            </FormBarRegion>
           </FormRoot>
         </Form>
       </Stack>

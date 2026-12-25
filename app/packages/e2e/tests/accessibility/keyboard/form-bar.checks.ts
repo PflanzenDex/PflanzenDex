@@ -80,12 +80,14 @@ export async function holdsPlace(locator: Locator): Promise<void> {
 const overlap = (a: Box, b: Box): boolean =>
   a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
 
-/** The top bar of the form's sheet, dialog or pane, and its two actions: "Abbrechen" leading, the confirming action trailing. */
+/**
+ * The bar of a form and its two actions, "Abbrechen" first, the confirming action after it: the top bar of a sheet and a
+ * dialog, or, on a page form below md, the row that sticks at the top of the form.
+ */
 export function barOf(page: Page): { bar: Locator; confirm: Locator; cancel: Locator } {
-  const bar = page.locator("[data-top-bar]:has([data-form-bar])").first();
-  const cell = (name: "leading" | "trailing") =>
-    bar.locator(`[data-top-bar-${name}]`).getByRole("button");
-  return { bar, cancel: cell("leading").first(), confirm: cell("trailing").last() };
+  const bar = page.locator("[data-top-bar]:has([data-form-bar]), div[data-form-bar]").first();
+  const actions = bar.locator("button[data-form-bar]");
+  return { bar, cancel: actions.first(), confirm: actions.last() };
 }
 
 /**

@@ -168,14 +168,14 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
 
   it("US-LIC-05 · F-0131 the link 'Lichtbedarf eintragen' of another view lands on the zone choice: it has the focus at once", async () => {
     fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
-    open("/collection/species/s1?sheet=care&field=lichtbedarf");
+    open("/collection/species/s1?page=care-profile&field=lichtbedarf");
     const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
     expect(document.activeElement).toBe(zoneChoice);
   });
 
   it("US-LIC-05 without the landing in the address the focus stays where it is, also for an unknown light need", async () => {
     fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
-    open("/collection/species/s1?sheet=care");
+    open("/collection/species/s1?page=care-profile");
     const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
     expect(document.activeElement).not.toBe(zoneChoice);
   });

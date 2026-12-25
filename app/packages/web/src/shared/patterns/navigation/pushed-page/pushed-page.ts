@@ -91,7 +91,7 @@ export function pushedPageKindOf(pathname: string): PageKind | null {
   return null;
 }
 
-/** The props of a `Link` that pushes a page of a tab (`search` is the part after the address, e.g. `?sheet=care`). */
+/** The props of a `Link` that pushes a page of a tab (`search` is the part after the address, e.g. `?page=care-profile`). */
 export const pushedPageLink = (tab: PageTab, kind: PageKind, id: string, search = "") => ({
   to: `${pushedPageAddress(tab, kind, id)}${search}`,
   state: pushedState(),

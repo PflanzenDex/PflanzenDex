@@ -56,6 +56,12 @@ describe("US-QS-32 · FX-41.2 the old addresses of a plant lead to its page", ()
     ).toBeNull();
   });
 
+  it("US-QS-32 Q-98 the old care profile sheet of a plant leads to its sub-page on the tab 'Pflege' and keeps the other parameters", () => {
+    expect(
+      legacyPlantAddress("/collection", "?view=plants&sheet=profil-e1&field=lichtbedarf"),
+    ).toBe("/collection/plant/e1?field=lichtbedarf&page=care-profile&tab=pflege");
+  });
+
   it("US-QS-32 any other address of the Sammlung, and any other path, is left as it is", () => {
     expect(legacyPlantAddress("/collection", "?view=plants&sheet=archive")).toBeNull();
     expect(legacyPlantAddress("/today", "?sheet=plant-e1")).toBeNull();

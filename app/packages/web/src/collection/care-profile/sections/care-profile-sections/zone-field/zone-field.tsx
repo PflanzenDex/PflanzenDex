@@ -24,7 +24,11 @@ export function ZoneField(props: {
   // "Lichtbedarf eintragen" from another view lands on this field: the focus moves to the choice, which scrolls it into view (F-0131).
   const landing = useLightNeedLanding() && entry.lightNeedUnknown;
   useEffect(() => {
-    if (landing) zoneChoice.current?.focus();
+    const choice = zoneChoice.current;
+    if (!landing || !choice) return;
+    // The page keeps the focus here and does not take it to its heading (`data-landed`, DS-68).
+    choice.dataset.landed = "";
+    choice.focus();
   }, [landing]);
   const name = entry.speciesName;
   const p = entry.profile;
