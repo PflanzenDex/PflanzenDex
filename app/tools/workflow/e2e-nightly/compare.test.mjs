@@ -1,9 +1,13 @@
 // US-QG-06 (issue 2289): the nightly names the browser specs that fail for the first time, still fail or are green again against
 // the previous nightly, and the merged pull requests between the two commits. Without a previous result it says "unknown", never
-// "new" (P-08); without a current result it says so too.
+// "new" (P-08); without a current result it says so too. US-QG-02 (issue 2289): the e2e job runs in shards, and a missing shard
+// or a shard without an executed test makes its specs unknown, never green.
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { compareRuns, mergedPulls, outcomesOf, render } from "./compare.mjs";
+import { compareRuns, mergedPulls, outcomesOf, readRun, render } from "./compare.mjs";
 
 /** A Playwright JSON report with one spec file per entry: [file, [status per test]] (statuses as Playwright names them). */
 function report(files) {
@@ -32,6 +36,20 @@ function report(files) {
       },
     ],
   };
+}
+
+/** A run of `shards.length` shards: one report per shard in order, null for a shard without a result. */
+function run(shards) {
+  return {
+    total: shards.length,
+    shards: new Map(shards.map((shard, index) => [index + 1, shard])),
+  };
+}
+
+/** Writes one artifact folder the way the report job lays out a download: `<name>/test-results/results.json`. */
+function writeArtifact(dir, name, json) {
+  mkdirSync(join(dir, name, "test-results"), { recursive: true });
+  writeFileSync(join(dir, name, "test-results", "results.json"), JSON.stringify(json));
 }
 
 test("US-QG-06 a spec that fails now and passed in the previous nightly fails for the first time", () => {
@@ -137,4 +155,117 @@ test("US-QG-06 a previous report with no executed test is no previous result: it
   const result = compareRuns({ current, previous: report({}), commits: [] });
   assert.deepEqual(result.unknown, ["form-bar.spec.ts"]);
   assert.deepEqual(result.firstTime, []);
+});
+
+test("US-QG-02 the shards of one run are read together: a spec of shard 2 that fails for the first time is named", () => {
+  const current = run([
+    report({ "a.spec.ts": ["expected"] }),
+    report({ "b.spec.ts": ["unexpected"] }),
+    report({ "c.spec.ts": ["expected"] }),
+  ]);
+  const previous = run([
+    report({ "a.spec.ts": ["expected"] }),
+    report({ "b.spec.ts": ["expected"] }),
+    report({ "c.spec.ts": ["expected"] }),
+  ]);
+  const result = compareRuns({ current, previous, commits: [] });
+  assert.deepEqual(result.firstTime, ["b.spec.ts"]);
+  assert.deepEqual(result.missingShards, []);
+});
+
+test("US-QG-02 a missing shard is named, and its specs are unknown, never green again", () => {
+  const current = run([
+    report({ "a.spec.ts": ["expected"] }),
+    null,
+    report({ "c.spec.ts": ["expected"] }),
+  ]);
+  const previous = run([
+    report({ "a.spec.ts": ["expected"] }),
+    report({ "b.spec.ts": ["unexpected"] }),
+    report({ "c.spec.ts": ["expected"] }),
+  ]);
+  const result = compareRuns({ current, previous, commits: [] });
+  assert.deepEqual(result.missingShards, ["2/3"]);
+  assert.deepEqual(result.greenAgain, []);
+  assert.deepEqual(result.unknown, ["b.spec.ts"]);
+  assert.match(render(result), /No result of shard 2\/3/);
+});
+
+test("US-QG-02 a shard with no executed test counts as a missing shard", () => {
+  const current = run([
+    report({ "a.spec.ts": ["unexpected"] }),
+    report({ "x.spec.ts": ["skipped"] }),
+  ]);
+  const previous = run([
+    report({ "a.spec.ts": ["expected"] }),
+    report({ "x.spec.ts": ["expected"] }),
+  ]);
+  const result = compareRuns({ current, previous, commits: [] });
+  assert.deepEqual(result.missingShards, ["2/2"]);
+  assert.deepEqual(result.firstTime, ["a.spec.ts"]);
+  assert.match(render(result), /No result of shard 2\/2/);
+});
+
+test("US-QG-02 a red spec that does not run in this nightly is unknown, not green again", () => {
+  const current = report({ "a.spec.ts": ["expected"] });
+  const previous = report({ "a.spec.ts": ["expected"], "b.spec.ts": ["unexpected"] });
+  const result = compareRuns({ current, previous, commits: [] });
+  assert.deepEqual(result.greenAgain, []);
+  assert.deepEqual(result.unknown, ["b.spec.ts"]);
+});
+
+test("US-QG-02 a previous nightly with a missing shard leaves that shard's specs unknown, not first time", () => {
+  const current = run([
+    report({ "a.spec.ts": ["expected"] }),
+    report({ "b.spec.ts": ["unexpected"] }),
+    report({ "c.spec.ts": ["expected"] }),
+  ]);
+  const previous = run([
+    report({ "a.spec.ts": ["expected"] }),
+    null,
+    report({ "c.spec.ts": ["expected"] }),
+  ]);
+  const result = compareRuns({ current, previous, commits: [] });
+  assert.deepEqual(result.unknown, ["b.spec.ts"]);
+  assert.deepEqual(result.firstTime, []);
+});
+
+test("US-QG-02 one e2e-report of the old layout is one shard of one and still compares", () => {
+  const current = run([
+    report({ "b.spec.ts": ["unexpected"] }),
+    report({ "c.spec.ts": ["expected"] }),
+    report({ "d.spec.ts": ["expected"] }),
+  ]);
+  const result = compareRuns({
+    current,
+    previous: report({ "b.spec.ts": ["unexpected"] }),
+    commits: [],
+  });
+  assert.deepEqual(result.stillFails, ["b.spec.ts"]);
+  assert.deepEqual(result.missingShards, []);
+});
+
+test("US-QG-02 the artifacts of a run are read per shard: a missing one is named, the old e2e-report is one shard", () => {
+  const dir = mkdtempSync(join(tmpdir(), "compare-shards-"));
+  writeArtifact(dir, "e2e-report-1-of-3", report({ "a.spec.ts": ["expected"] }));
+  writeArtifact(dir, "e2e-report-3-of-3", report({ "c.spec.ts": ["unexpected"] }));
+  const current = readRun(dir, null);
+  assert.equal(current.total, 3);
+  assert.equal(current.shards.get(2), null);
+  const result = compareRuns({ current, previous: null, commits: [] });
+  assert.deepEqual(result.missingShards, ["2/3"]);
+  assert.deepEqual(result.unknown, ["c.spec.ts"]);
+
+  const old = mkdtempSync(join(tmpdir(), "compare-old-"));
+  writeArtifact(old, "e2e-report", report({ "a.spec.ts": ["expected"] }));
+  assert.equal(readRun(old, null).total, 1);
+
+  const none = mkdtempSync(join(tmpdir(), "compare-none-"));
+  assert.equal(readRun(none, null), null);
+  const allMissing = readRun(none, 3);
+  assert.equal(allMissing.total, 3);
+  assert.equal(
+    compareRuns({ current: allMissing, previous: null, commits: [] }).currentMissing,
+    true,
+  );
 });
