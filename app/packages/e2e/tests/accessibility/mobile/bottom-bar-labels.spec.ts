@@ -174,9 +174,9 @@ test("US-QS-32 the start bar has the height of the shell's bar at 100 % and 200 
   test.setTimeout(120_000);
   await signInToApp(page, account);
   await page.setViewportSize({ width: 360, height: 800 });
-  // The shell's module waits for `hold` while the start frame stands (SG-STATE-02); one route serves every load.
+  // The shell's module (in the finished build: the file of the signed-in frame) waits for `hold` while the start frame stands (SG-STATE-02).
   let hold: Promise<void> = Promise.resolve();
-  await page.route(/app-shell/, async (route) => {
+  await page.route(/app-shell|signed-in-frame-/, async (route) => {
     await hold;
     await route.continue();
   });

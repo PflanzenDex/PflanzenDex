@@ -100,7 +100,7 @@ export function BarRow(props: { element: HTMLElement; children: ReactNode }) {
     return () => {
       box.hidden = true;
     };
-  }, []);
+  }, [props.element]);
   return createPortal(
     <div ref={row} className="contents">
       {props.children}

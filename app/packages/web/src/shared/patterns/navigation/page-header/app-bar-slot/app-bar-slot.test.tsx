@@ -144,4 +144,35 @@ describe("US-QS-32 a page that waits for its code leaves no title of the page be
     await act(async () => arrive());
     expect(shownTitles()).toEqual(["Sammlung"]);
   });
+
+  it("US-QS-32 · the title of a waiting page is hidden also when the bar got a new element after the page mounted", async () => {
+    const never = new Promise<string>(() => {});
+    const More = () => <p>{use(never)}</p>;
+    let open = () => {};
+    const Area = () => {
+      const [wide, setWide] = useState(false);
+      open = () => setWide(true);
+      return (
+        <>
+          <PageHeader title="Sammlung" />
+          {wide ? <More /> : null}
+        </>
+      );
+    };
+    const view = (barKey: string) => (
+      <MemoryRouter>
+        <AppBarSlotProvider>
+          <Bar key={barKey} />
+          <Suspense fallback={<PageHeader fallback title="Wird geladen" />}>
+            <Area />
+          </Suspense>
+        </AppBarSlotProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(view("first"));
+    rerender(view("second"));
+    expect(shownTitles()).toEqual(["Sammlung"]);
+    await act(async () => open());
+    expect(shownTitles()).toEqual(["Wird geladen"]);
+  });
 });

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
-  TEXT_SPACING_CSS,
   VIEWS,
+  addTextSpacing,
   brokenWords,
   layoutProblems,
   openView,
@@ -9,13 +9,15 @@ import {
   tooltips,
 } from "../../../support/display/display";
 import { addLocation, expect, listRow, test } from "../../../support/fixtures";
+import type { TestAccount } from "../../../support/account";
 import { specimenByKeyboard } from "../keyboard/keyboard";
 
 // US-QS-12: enlarge and adapt the display without losing content. Every view of a fresh account is measured in the
 // real browser; the standing criteria hold for every view added to VIEWS later (FR-QG-10 item 11).
 
-/** Gives the account light zones and a location with a long name, so lists and cards are measured, not only empty states. */
-async function withSomeData(page: Page): Promise<void> {
+/** Signs in and gives the account light zones and a location with a long name, so lists and cards are measured, not only empty states. */
+async function signInWithSomeData(page: Page, account: TestAccount): Promise<void> {
+  await signInToApp(page, account);
   await openView(page, "/light");
   await page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" }).click();
   // The zones are paged by the free height (US-QS-19): on a short window the first page may end before Zone 2, so the
@@ -41,7 +43,7 @@ async function problemsInEveryView(page: Page, prepare?: () => Promise<unknown>)
   return found;
 }
 
-// Every test opens all views, the orientation test twice: more than the default minute.
+// Every test opens all views: more than the default minute.
 test.describe.configure({ timeout: 180_000 });
 
 test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => {
@@ -51,8 +53,7 @@ test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => 
   }, info) => {
     test.skip(info.project.name !== "mobil", "phone width; the desktop project checks 400 % zoom");
     await page.setViewportSize({ width: 320, height: 640 });
-    await signInToApp(page, account);
-    await withSomeData(page);
+    await signInWithSomeData(page, account);
     expect(await problemsInEveryView(page)).toEqual({});
   });
 
@@ -63,37 +64,37 @@ test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => 
     test.skip(info.project.name !== "desktop", "zoom is a desktop browser setting");
     // 400 % of a 1280 × 1024 window leaves 320 × 256 CSS px: the same layout the browser zoom produces.
     await page.setViewportSize({ width: 320, height: 256 });
-    await signInToApp(page, account);
-    await withSomeData(page);
+    await signInWithSomeData(page, account);
     expect(await problemsInEveryView(page)).toEqual({});
   });
 
-  test("US-QS-12 every view works in portrait and in landscape, nothing locks the orientation (1.3.4)", async ({
-    page,
-    account,
-  }, info) => {
-    test.skip(info.project.name !== "mobil", "orientation is a phone setting");
-    await signInToApp(page, account);
-    await withSomeData(page);
-    await page.setViewportSize({ width: 412, height: 915 });
-    expect(await problemsInEveryView(page)).toEqual({});
-    await page.setViewportSize({ width: 915, height: 412 });
-    expect(await problemsInEveryView(page)).toEqual({});
-    const link = page.locator("link[rel='manifest']");
-    const manifest = (await link.count()) > 0 ? await link.getAttribute("href") : null;
-    if (manifest) {
-      const body = (await (await page.request.get(manifest)).json()) as { orientation?: string };
-      expect(body.orientation ?? "any").toBe("any");
-    }
-  });
+  for (const [orientation, width, height] of [
+    ["portrait", 412, 915],
+    ["landscape", 915, 412],
+  ] as const) {
+    test(`US-QS-12 every view works in ${orientation}, nothing locks the orientation (1.3.4)`, async ({
+      page,
+      account,
+    }, info) => {
+      test.skip(info.project.name !== "mobil", "orientation is a phone setting");
+      await signInWithSomeData(page, account);
+      await page.setViewportSize({ width, height });
+      expect(await problemsInEveryView(page)).toEqual({});
+      const link = page.locator("link[rel='manifest']");
+      const manifest = (await link.count()) > 0 ? await link.getAttribute("href") : null;
+      if (manifest) {
+        const body = (await (await page.request.get(manifest)).json()) as { orientation?: string };
+        expect(body.orientation ?? "any").toBe("any");
+      }
+    });
+  }
 
   test("US-QS-12 user text spacing neither overlaps nor cuts off text in any view (1.4.12)", async ({
     page,
     account,
   }) => {
-    await signInToApp(page, account);
-    await withSomeData(page);
-    const spacing = () => page.addStyleTag({ content: TEXT_SPACING_CSS });
+    await signInWithSomeData(page, account);
+    const spacing = () => addTextSpacing(page);
     expect(await problemsInEveryView(page, spacing)).toEqual({});
   });
 
@@ -103,8 +104,7 @@ test.describe("US-QS-12 adaptable display: reflow, zoom and orientation", () => 
   }) => {
     // No view uses tooltips today. A future tooltip must close on Esc, stay while hovered and not time out;
     // this test then gets replaced by one that checks exactly that.
-    await signInToApp(page, account);
-    await withSomeData(page);
+    await signInWithSomeData(page, account);
     for (const view of VIEWS) {
       await openView(page, view);
       expect(await tooltips(page), view).toEqual([]);
@@ -169,7 +169,7 @@ test.describe("FR-BES-23 Sammlung tiles at 200 % text", () => {
 });
 
 /** The page title the top bar shows; the row of a page that is hidden while the next one loads is hidden too (issue 3160). */
-const BAR_TITLE = "[data-app-bar-slot] h1:not([hidden] *)";
+const BAR_TITLE = "[data-app-bar-slot] h1:not([data-route-fallback], [hidden] *)";
 
 // US-QS-32 (issue 2231): at 200 % text a bar title never breaks inside a word, an action wraps under it instead (issue 1315: "Samm-lung").
 test.describe("US-QS-32 bar titles at 200 % text", () => {
