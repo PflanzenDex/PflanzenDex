@@ -8,7 +8,14 @@ import type {
 import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
 import { NETWORK_DOWN, RequestFailure } from "../query-client";
 import { ACCOUNT_SHAPE, shapeOf } from "./families";
-import { ACCOUNT_HASH, clearAnswers, readAnswer, removeAnswer, writeAnswer } from "./store";
+import {
+  ACCOUNT_HASH,
+  clearAnswers,
+  readAnswer,
+  removeAnswer,
+  removeOtherAccounts,
+  writeAnswer,
+} from "./store";
 
 // The last loaded data without a network (US-QS-30): every answer that arrives is kept on the device, and when a request
 // cannot reach the server, the query takes the kept answer and then fails as it would have. The views already know what
@@ -89,13 +96,14 @@ export function installStoredAnswers(client: QueryClient): void {
   });
 }
 
-/** Keeps the signed-in account, so that the app can open without a network. */
+/** Keeps the signed-in account, so that the app can open without a network; what another account left goes (P-05). */
 export function rememberAccount(account: unknown): void {
   closed = false;
   const me = reader();
   if (!me) return;
+  void removeOtherAccounts(me.sub, me.holds);
   void import("./photos").then(
-    (m) => m.forgetOtherAccounts(me.sub),
+    (m) => m.forgetOtherAccounts(me.sub, me.holds),
     () => undefined,
   );
   const answer = { sub: me.sub, hash: ACCOUNT_HASH, data: account, at: Date.now() };
@@ -112,11 +120,13 @@ export function forgetStoredAnswers(): Promise<void> {
   deletions += 1;
   closed = true;
   restored = [];
-  void import("./photos").then(
+  // Both deletions are awaited: the sign-out must not leave the pictures behind (US-QS-30). A photo module that fails
+  // to load has no pictures to delete.
+  const photos = import("./photos").then(
     (m) => m.clearPhotos(),
     () => undefined,
   );
-  return clearAnswers();
+  return Promise.all([clearAnswers(), photos]).then(() => undefined);
 }
 
 /** The copies shown from now on belong to another page than the earlier ones. */

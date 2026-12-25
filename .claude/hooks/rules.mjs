@@ -5,6 +5,8 @@ import { realpathSync } from "node:fs";
 import { HOOKS_PATH_REASON, changesHooksPath } from "./hooks-path.mjs";
 import { HARD_RESET_FLAG, mainCheckoutRefusal } from "./main-checkout.mjs";
 import { ParseError, tokenize } from "./shell-words.mjs";
+import { heavyRuns, runBudget, simpleWordLists, spendRun, TOO_MANY_RUNS } from "./make-heavy.mjs";
+import { unwrapWords } from "./wrappers.mjs";
 
 // Files that define gates, thresholds or exception lists. Agents may only change them after a human confirms (US-QG-07).
 const GATE_FILES = [
@@ -535,38 +537,6 @@ const LISTING_FILES = new Set(["-fprint", "-fprint0", "-fls", "-fprintf"]);
 const EXCLUDES_ENV = new Set([".env*", ".*"]);
 // git subcommands that show no file content, so a .env name among their paths is no read.
 const READ_FREE_GIT = new Set(["check-ignore", "ls-files", "status"]);
-// Words in front of a command that run the command after them. Their options and numbers are skipped with them.
-const WRAPPERS = new Set([
-  "sudo",
-  "doas",
-  "env",
-  "command",
-  "builtin",
-  "exec",
-  "nohup",
-  "time",
-  "nice",
-  "ionice",
-  "xargs",
-  "timeout",
-  "stdbuf",
-]);
-// Shell words that open a compound command (`{ cat x; }`, `if cat x; then`). They run nothing themselves.
-const COMPOUND = new Set([
-  "{",
-  "}",
-  "!",
-  "if",
-  "then",
-  "else",
-  "elif",
-  "fi",
-  "do",
-  "done",
-  "while",
-  "until",
-]);
-const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const INLINE_CODE = /^-[a-zA-Z]*c[a-zA-Z]*$/; // bash -c, -lc, -ec
 const MAX_DEPTH = 8;
 
@@ -935,20 +905,14 @@ function judgeSimple(cmd, pipeText, depth) {
   // The shell opens a redirection's file before the command runs: `< .env` reads it, `> .env` overwrites it.
   if (cmd.redirs.some(wordNames)) return ENV_READ_REASON;
   const words = cmd.words;
-  let i = 0;
-  while (i < words.length) {
-    const w = words[i];
-    if (ASSIGNMENT.test(w.value)) {
-      if (wordNames(w)) return ENV_READ_REASON;
-      i++;
-    } else if (!w.dynamic && COMPOUND.has(w.value)) {
-      i++;
-    } else if (!w.dynamic && WRAPPERS.has(w.value)) {
-      i++;
-      while (i < words.length && /^(-|\d+(\.\d+)?[smhd]?$)/.test(words[i].value)) i++;
-    } else break;
-  }
-  const [head, ...args] = words.slice(i);
+  // The wrappers, their options and values, and the assignments before the command come from wrappers.mjs, the table that the
+  // make RUN uses too (issue 3151). A name among the words in front of the command is refused: an assignment (`X=.env cmd`) and the
+  // file of a wrapper, read (`xargs -a .env echo`) or written (`strace -o .env ls`, `script .env`), also attached (`-a.env`).
+  const argv = unwrapWords(words).words;
+  const skipped = words.slice(0, words.length - argv.length);
+  if (skipped.some((w) => wordNames(w) || (w.value.startsWith("-") && wordInText(w))))
+    return ENV_READ_REASON;
+  const [head, ...args] = argv;
   if (!head) return null;
   // A .env file run as a command (`./.env`) is read by the shell.
   if (wordNames(head)) return ENV_READ_REASON;
@@ -1068,12 +1032,16 @@ export function judgeCommand(rawCommand, where = {}) {
     envReason = ENV_READ_REASON;
   }
   if (envReason) return { decision: "deny", reason: envReason };
+  // The RUN of `make heavy` is judged as a command of its own (US-QG-07, issue 3151), in the folder make runs it in.
+  const runVerdict = heavyRunVerdict(rawCommand, where);
+  if (runVerdict?.decision === "deny") return runVerdict;
   const command = stripText(rawCommand);
   for (const [pattern, reason] of FORBIDDEN_COMMANDS)
     if (pattern.test(command)) return { decision: "deny", reason };
   // Only a change of core.hooksPath is refused; a read passes (issue 1590). It reads the raw command: quotes matter there.
   if (changesHooksPath(rawCommand)) return { decision: "deny", reason: HOOKS_PATH_REASON };
-  const refusal = mainCheckoutRefusal(rawCommand, where);
+  // A RUN is judged by the main checkout guard in the folder of its make command (main-checkout.mjs), not again here.
+  const refusal = where.nested ? null : mainCheckoutRefusal(rawCommand, where);
   if (refusal) return { decision: "deny", reason: refusal };
   for (const [pattern, reason] of CONFIRM_COMMANDS)
     if (pattern.test(command)) return { decision: "ask", reason };
@@ -1093,7 +1061,47 @@ export function judgeCommand(rawCommand, where = {}) {
         "This discards uncommitted work (reset --hard, clean -f, checkout/restore of the whole tree). Commit or stash first, or confirm.",
     };
   }
-  return null;
+  return runVerdict;
+}
+
+// The command that `make heavy RUN="…"` runs is judged as a direct command (US-QG-07, issue 3151): each RUN is run through
+// judgeCommand again, nested, so the same rules answer it. A deny wins over an ask; null when no RUN is refused or asked.
+const MAX_NESTED_RUNS = 8;
+function heavyRunVerdict(rawCommand, where) {
+  const depth = where.depth ?? 0;
+  // A heredoc body is text (a note that names a make command, an apostrophe that would end the reading), unless a shell runs it.
+  const { text: command, bodies } = splitHeredocs(rawCommand);
+  const code = bodies.filter((b) => codeKind(b.line) === "shell").map((b) => b.body);
+  const lists = [];
+  for (const part of [command, ...code]) {
+    try {
+      lists.push(...simpleWordLists(part));
+    } catch {
+      // A text that cannot be read shows no RUN to the hook, as for a direct command: the other checks answer it.
+    }
+  }
+  let found = null;
+  // Every RUN of the command, in any assignment form and wherever it is set (issue 3151, round 3). The rules read the text alone, so
+  // each text is judged once for the whole command, whatever number of makes runs it; the budget is shared by all levels.
+  const { makes, shared } = heavyRuns(lists);
+  const texts = new Set([...makes.flatMap((make) => make.runs), ...shared].map((r) => r.value));
+  const runs = where.runs ?? { budget: runBudget(), verdicts: new Map() };
+  for (const text of texts) {
+    if (depth >= MAX_NESTED_RUNS)
+      return {
+        decision: "deny",
+        reason: "A make command nests too deep to be judged (issue 3151).",
+      };
+    if (!runs.verdicts.has(text)) {
+      if (!spendRun(runs.budget, text)) return { decision: "deny", reason: TOO_MANY_RUNS };
+      const nested = { ...where, nested: true, depth: depth + 1, runs };
+      runs.verdicts.set(text, judgeCommand(text, nested));
+    }
+    const verdict = runs.verdicts.get(text);
+    if (verdict?.decision === "deny") return verdict;
+    found ??= verdict;
+  }
+  return found;
 }
 
 // A Write or Edit whose new text names a record is refused outside .claude/hooks (US-QG-07): a script that names one could write

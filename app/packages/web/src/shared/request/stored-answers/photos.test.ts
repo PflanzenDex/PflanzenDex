@@ -99,10 +99,8 @@ describe("US-QS-30 the small pictures of the own plants on the device", () => {
     const app = await start();
     const copies = app.photos.storedPhotos.begin();
     await copies?.keep(WISH, picture());
-    await settled();
     await app.stored.forgetStoredAnswers();
     await copies?.keep(SPECIMEN, picture());
-    await settled();
     expect(paths()).toEqual([]);
     expect(await copies?.read(WISH)).toBeUndefined();
   });
@@ -119,10 +117,31 @@ describe("US-QS-30 the small pictures of the own plants on the device", () => {
   it("US-QS-30 sign-out, switching the account and an ended session delete the pictures", async () => {
     const app = await start();
     await app.photos.storedPhotos.begin()?.keep(WISH, picture());
-    await settled();
+    expect(paths()).toEqual([WISH]);
+    // The sign-out waits for the deletion of the pictures: the store is empty as soon as the promise resolves (US-QS-30).
     await app.stored.forgetStoredAnswers();
-    await settled();
     expect(paths()).toEqual([]);
+  });
+
+  it("US-QS-30 a sign-out resolves only once the pictures are deleted", async () => {
+    let deleted = false;
+    vi.doMock("./photos", async () => ({
+      ...(await vi.importActual<typeof import("./photos")>("./photos")),
+      clearPhotos: () =>
+        new Promise<void>((done) =>
+          setTimeout(() => {
+            deleted = true;
+            done();
+          }, 20),
+        ),
+    }));
+    try {
+      const app = await start();
+      await app.stored.forgetStoredAnswers();
+      expect(deleted).toBe(true);
+    } finally {
+      vi.doUnmock("./photos");
+    }
   });
 
   it("US-QS-30 a remembered account deletes the pictures of every other account, without a sign-out", async () => {
@@ -134,6 +153,19 @@ describe("US-QS-30 the small pictures of the own plants on the device", () => {
     next.stored.rememberAccount({ id: "other" });
     await settled();
     expect(paths()).toEqual([]);
+  });
+
+  it("US-QS-30 a late removal for a remembered account deletes no picture once another account holds the device", async () => {
+    signIn("other");
+    const first = await start();
+    await first.photos.storedPhotos.begin()?.keep(WISH, picture());
+    signIn("keeper");
+    const next = await start();
+    next.stored.rememberAccount({ id: "keeper" });
+    // The sign-in changes before the removal runs: the picture of "other" stays, it is that account's (P-04, P-05).
+    signIn("other");
+    await settled();
+    expect(paths()).toEqual([WISH]);
   });
 
   it("US-QS-30 only own pictures are kept: friend, sharing, Pokédex, AI, swap and discover paths never are", async () => {

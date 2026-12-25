@@ -66,9 +66,12 @@ export function clearPhotos(): Promise<void> {
   }).then(nothing);
 }
 
-/** A remembered account keeps only its own pictures: those of another account go at once, without a sign-out. */
-export function forgetOtherAccounts(sub: string): Promise<void> {
-  return removeWhere((owner) => owner !== sub);
+/**
+ * A remembered account keeps only its own pictures: those of another account go at once, without a sign-out. `holds`
+ * asks that the reader still holds the account before the removal (P-04, P-05).
+ */
+export function forgetOtherAccounts(sub: string, holds: () => boolean): Promise<void> {
+  return removeWhere((owner) => owner !== sub, holds);
 }
 
 /** The copies of one reader: its pictures only, and nothing once that reader no longer holds the account (P-04). */

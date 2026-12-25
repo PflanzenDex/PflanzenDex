@@ -2,7 +2,7 @@
 // request reached nothing, and the end of a session only then.
 import type { Dispatch, SetStateAction } from "react";
 import type { UserManager } from "oidc-client-ts";
-import { setProfileTimeZone, tabAccount } from "../../shared/data";
+import { setProfileTimeZone, tabAccount, tabRefusal } from "../../shared/data";
 import { forgetStoredAnswers, storedAccount } from "@/shared/request/stored-answers/stored-answers";
 import { getAccount, type Account } from "../api/account-api";
 import { keptSub } from "../api/sign-in-client";
@@ -30,12 +30,16 @@ async function readAccount(session: Session, kept: Account): Promise<void> {
   const { api, manager, ended, setState } = session;
   try {
     const token = await accessToken(manager, ended);
-    if (!token) return;
+    // A stale tab asks nothing: the token may be of the account another tab signed in (US-QS-07, P-04).
+    if (!token || (await tabRefusal())) return;
     const account = await getAccount(api, token);
+    // The account may have changed while the request was under way: nothing of the answer reaches this tab.
+    if (await tabRefusal()) return;
     stopWaiting();
     setProfileTimeZone(account.timeZone ?? null);
     setState((s) => (s.kind === "signedIn" && s.account === kept ? { ...s, account } : s));
   } catch (e) {
+    if (await tabRefusal()) return;
     const refusal = e instanceof Error ? e.message : "";
     if (refusal === "invitation_required") setState({ kind: "invitationNeeded" });
     if (refusal !== "not_signed_in") return;

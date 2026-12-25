@@ -105,6 +105,21 @@ export async function removeAnswer(sub: string, hash: string): Promise<void> {
 }
 
 /** Deletes what is stored for every account (sign-out, US-QS-30): one device has one sign-in. */
+/** Removes the records of every account but `sub`: an account can sign in without a sign-out before it (P-05). */
+export async function removeOtherAccounts(sub: string, wanted: () => boolean): Promise<void> {
+  await transact(
+    "readwrite",
+    (store) => {
+      const keys = store.index("at").getAllKeys();
+      keys.onsuccess = () => {
+        for (const key of keys.result) if ((key as string[])[0] !== sub) store.delete(key);
+      };
+      return nothing;
+    },
+    wanted,
+  );
+}
+
 export async function clearAnswers(): Promise<void> {
   await transact("readwrite", (store) => {
     store.clear();
