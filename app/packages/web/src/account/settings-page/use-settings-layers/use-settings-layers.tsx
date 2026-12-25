@@ -12,7 +12,7 @@ import {
   privacyValue,
   styleValue,
   wishlistValue,
-} from "../groups/group-values";
+} from "../groups/row-values";
 import { useProfileSaver, type ProfileSaver } from "../groups/profile-saver";
 import { LightGroup, WishlistGroup } from "../groups/form-groups/form-groups";
 import {
