@@ -1,6 +1,6 @@
 # Deferred accessibility checks
 
-These checks are deferred until the public launch. Do not run them per change. Run them only when the brief asks, or for the work before the launch. The criteria stay in the spec (US-QS-08 to US-QS-12 in `docs/specs/product/14-cross-cutting.md`). The setup, the sizes and the record are in the main playbook, `.agents/skills/accessibility-check/SKILL.md`.
+These checks are deferred until the public launch. Do not run them per change. Run them only when the brief asks, or for the work before the launch. The automated specs of 200 % text, orientation, text spacing, 400 % zoom and forced colors sit behind the switch `E2E_DEFERRED` (the groups are in `app/packages/e2e/support/deferred.ts`; owner decision 2026-12-25): no pull request job and no blocking nightly job runs them. Reduced motion has two short tests in `make e2e`, and the warning run `nightly-a11y-report` checks forced colors and reduced motion over the routes; it never fails. The criteria stay in the spec (US-QS-08 to US-QS-12 in `docs/specs/product/14-cross-cutting.md`). The setup, the sizes and the record are in the main playbook, `.agents/skills/accessibility-check/SKILL.md`.
 
 ## Screen reader smoke test
 

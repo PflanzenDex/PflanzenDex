@@ -28,7 +28,6 @@ const run = {
   date: "2026-11-28",
   runUrl: "https://example.test/runs/1",
   counts: {
-    text200: "3 screen and size pairs",
     forcedColors: "0",
     reducedMotion: "1 element (keyboard reach: 1 on 1 screen)",
   },
@@ -193,14 +192,13 @@ test("US-QG-02 a count for a script stays one number: count prints the elements,
   }
 });
 
-test("US-QG-02 the three counts of a folder: each file counts on its own, a missing one is unknown", () => {
-  const files = { "one-screen.json": JSON.stringify([{ failures: ["x"] }]) };
+test("US-QG-02 the two counts of a folder: each file counts on its own, a missing one is unknown; the one-screen 200 % file is not read", () => {
+  const files = {
+    "one-screen.json": JSON.stringify([{ failures: ["x"] }]),
+    "a11y-forced.json": JSON.stringify([]),
+  };
   const counts = countsIn("/dir", (path) => files[path.split("/").pop()]);
-  assert.deepEqual(counts, {
-    text200: "1 screen and size pair",
-    forcedColors: UNKNOWN,
-    reducedMotion: UNKNOWN,
-  });
+  assert.deepEqual(counts, { forcedColors: "0", reducedMotion: UNKNOWN });
 });
 
 test("US-QG-02 the run day is the calendar day as YYYY-MM-DD", () => {
@@ -211,7 +209,7 @@ test("US-QG-02 the run day is the calendar day as YYYY-MM-DD", () => {
 test("US-QG-02 the line of a run names the date, the link and the three counts with their units", () => {
   assert.equal(
     runLine(run),
-    "- 2026-11-28, [run](https://example.test/runs/1): 200 % text: 3 screen and size pairs, forced colors: 0, reduced motion: 1 element (keyboard reach: 1 on 1 screen)",
+    "- 2026-11-28, [run](https://example.test/runs/1): forced colors: 0, reduced motion: 1 element (keyboard reach: 1 on 1 screen)",
   );
 });
 
@@ -223,13 +221,14 @@ test("US-QG-02 the rolling issue: its body names the units and the findings note
   assert.match(body, /two sizes \(390x844 and 1920x1080\)/);
   assert.match(body, /keyboard <check>/);
   assert.ok(body.includes(FINDINGS_NOTE));
+  assert.doesNotMatch(body, /200 %/);
   assert.ok(body.trimEnd().endsWith(runLine(run)));
   assert.equal(renderComment(run), `${runLine(run)}\n\n${FINDINGS_NOTE}\n`);
 });
 
 test("US-QG-02 the findings note names the artifact that keeps the findings (issue 2688)", () => {
   assert.match(FINDINGS_NOTE, /`a11y-warning-results`/);
-  assert.match(FINDINGS_NOTE, /one-screen\.json/);
+  assert.doesNotMatch(FINDINGS_NOTE, /one-screen/);
   assert.match(FINDINGS_NOTE, /a11y-forced\.json/);
   assert.match(FINDINGS_NOTE, /a11y-reduced\.json/);
   assert.doesNotMatch(FINDINGS_NOTE, /not kept/);
@@ -274,10 +273,8 @@ test("US-QG-02 the rolling issue is made once: with no open issue the body is wr
       "Accessibility warnings of the nightly run",
     ]);
     const body = readFileSync(join(dir, "body.md"), "utf8");
-    assert.match(
-      body,
-      /200 % text: 1 screen and size pair, forced colors: unknown, reduced motion: unknown/,
-    );
+    assert.match(body, /forced colors: unknown, reduced motion: unknown/);
+    assert.doesNotMatch(body, /200 %/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

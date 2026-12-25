@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { openView, signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
+import { deferredOn } from "../../../support/deferred";
 
 // US-QS-15 (issue 2644): the search row of Sammlung > Arten at 360 px and 200 % text, in the real browser. The field and the
 // button "Filter" shared one row that did not wrap: the field shrank to about 135 px and showed "S" of its placeholder
@@ -92,30 +93,36 @@ async function expectRowFits(field: Locator, filter: Locator, size: string) {
   ).toBeLessThanOrEqual(PHONE.width);
 }
 
-test.describe("US-QS-15 the search row of Sammlung > Arten at 200 % text (issue 2644)", () => {
-  test("US-QS-15 the placeholder of the search field fits its field at 360 px, at 100 % and at 200 % text, and the button Filter stays in the window", async ({
-    page,
-    account,
-  }, info) => {
-    test.skip(
-      info.project.name !== "mobil",
-      "a phone width: the desktop project is not sized for 360 px",
-    );
-    test.setTimeout(120_000);
-    await page.setViewportSize(PHONE);
-    await fixtureOwnership(page);
-    await signInToApp(page, account);
-    await openView(page, "/collection?view=species");
+test.describe("US-QS-15 the search row of Sammlung > Arten (issue 2644)", () => {
+  for (const percent of [100, 200] as const) {
+    test(`US-QS-15 the placeholder of the search field fits its field at 360 px, at ${percent} % text, and the button Filter stays in the window`, async ({
+      page,
+      account,
+    }, info) => {
+      test.skip(
+        percent === 200 && !deferredOn("text-200"),
+        "200 % text is deferred: run it with E2E_DEFERRED=text-200",
+      );
+      test.skip(
+        info.project.name !== "mobil",
+        "a phone width: the desktop project is not sized for 360 px",
+      );
+      test.setTimeout(120_000);
+      await page.setViewportSize(PHONE);
+      await fixtureOwnership(page);
+      await signInToApp(page, account);
+      await openView(page, "/collection?view=species");
 
-    const field = page.getByRole("searchbox", { name: /^Suche/ });
-    const filter = page.getByRole("button", { name: "Filter", exact: true });
-    await expect(field).toBeVisible();
-    await expect(filter).toBeVisible();
-    await expectRowFits(field, filter, "360 px, 100 % text");
-
-    // 200 % text is set the way the one-screen gate sets it (`html { font-size: 200% }`).
-    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-    await expect(field).toBeVisible();
-    await expectRowFits(field, filter, "360 px, 200 % text");
-  });
+      const field = page.getByRole("searchbox", { name: /^Suche/ });
+      const filter = page.getByRole("button", { name: "Filter", exact: true });
+      await expect(field).toBeVisible();
+      await expect(filter).toBeVisible();
+      if (percent === 200) {
+        // 200 % text is set the way the one-screen gate sets it (`html { font-size: 200% }`).
+        await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+        await expect(field).toBeVisible();
+      }
+      await expectRowFits(field, filter, `360 px, ${percent} % text`);
+    });
+  }
 });

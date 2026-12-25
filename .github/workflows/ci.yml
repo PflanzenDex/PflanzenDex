@@ -44,6 +44,10 @@ jobs:
       # US-QG-02 (issue 2666): the screens that the diff touches (empty: every screen) and the matrix of the job ui-shard.
       ui-screens: ${{ steps.screens.outputs.ui-screens }}
       ui-shards: ${{ steps.screens.outputs.ui-shards }}
+      # US-QG-02 (issue 2289): the specs of make e2e that the diff touches (empty: the full set), the matrix of the job e2e and its count.
+      e2e-specs: ${{ steps.specs.outputs.e2e-specs }}
+      e2e-shards: ${{ steps.specs.outputs.e2e-shards }}
+      e2e-count: ${{ steps.specs.outputs.e2e-count }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -110,6 +114,18 @@ jobs:
             exit 0
           fi
           BASE="$RANGE" make touched-screens >> "$GITHUB_OUTPUT"
+      # US-QG-02 (issue 2289): the specs of make e2e that the diff touches, by the select-specs mapper (the register spec-units.json and the
+      # import graphs of the web and of the e2e tree). It prints e2e-specs, e2e-shards (one shard per 34 tests, at most three) and e2e-count.
+      # A pull request into dev takes its range; a pull request into main, a dispatch and a push take the full set (empty BASE).
+      - id: specs
+        env:
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ github.base_ref }}
+          RANGE: ${{ steps.filter.outputs.range }}
+        run: |
+          base="$RANGE"
+          if [ "$EVENT" != "pull_request" ] || [ "$TARGET" = "main" ]; then base=""; fi
+          BASE="$base" make touched-specs >> "$GITHUB_OUTPUT"
 
   # US-QG-02 (issue 404): a title/body edit starts a run on an unchanged commit. A green `app-*`, `ds-snapshots`, `one-screen`,
   # `a11y-routes` or `lighthouse` job of that head commit is reused (issue 1184: the two gates were skipped on edits without
@@ -354,10 +370,22 @@ jobs:
           if-no-files-found: ignore
 
   # QG-T3 + QG-U1 (axe blocks on serious/critical): Playwright against the real stack, mobile and desktop. Release PRs into `main` and manual runs only (E-15).
+  # US-QG-02 (issue 2289): a pull request into dev runs the specs that its diff touches, a release PR into main and a dispatch run the full
+  # set. Playwright splits the selected specs over the shards (the matrix of `changes`, one job per shard, `make e2e SHARD=<i>/<n>`).
+  # The result of every shard is the result of this job; ci-status reads it.
   e2e:
+    needs: [changes, reuse]
     if: >-
-      (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-      && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.e2e-shards != '[]'
+      && (github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'dev')
+      && !github.event.pull_request.draft))
+      && needs.reuse.outputs.superseded != 'true'
+      && (github.event_name == 'workflow_dispatch' || needs.reuse.outputs.results != 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.e2e-shards) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -376,11 +404,15 @@ jobs:
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
       - run: make ci-db-tune
       - uses: ./.github/actions/setup-app
-      - run: make e2e
+      # The specs of the pull request (E2E_SPECS, empty: the full set) and this shard of them (Playwright splits by test count).
+      - name: Shard of the e2e specs
+        env:
+          E2E_SPECS: ${{ needs.changes.outputs.e2e-specs }}
+        run: make e2e SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.shard }}-of-${{ strategy.job-total }}
           path: |
             app/packages/e2e/playwright-report
             app/packages/e2e/test-results
@@ -396,7 +428,7 @@ jobs:
   # US-QG-02 (issue 2666): a pull request runs the gates for the screens that its diff touches only
   # (`ui-screens` of `changes`, the touched-screens mapper; empty: every screen, as a dispatch runs), at the six fit and cap sizes:
   # no 200 % text size (ONE_SCREEN_SIZES=gate). The blocking nightly run `nightly-a11y` (nightly.yml) measures every screen at the
-  # same sizes and `make conformance`; the warning run `nightly-a11y-report` measures 200 % text, forced colors and reduced motion
+  # same sizes and `make conformance`; the warning run `nightly-a11y-report` measures forced colors and reduced motion (no 200 % text in any nightly job, owner decision 2026-12-25)
   # and never fails. The shard count follows the touched screens: `ui-shards` is the matrix, one shard per 17 screens, at most five;
   # a pull request with no touched screen has no shard (`ui-shards` is `[]`, the job is skipped).
   # US-QG-01 (owner decision 2026-11-07): one job per shard runs both gates for the screens of its shard, so the stack (Postgres,
@@ -523,11 +555,11 @@ jobs:
   # The web coverage is merged here (issue 1682): the two web test shards upload their blob reports, and `make ci-tests-web-merge`
   # merges them into the coverage of the whole web suite before the ratchet and the CRAP check read it.
   results:
-    needs: [changes, reuse, app-tests, app-tests-web, ui-shard]
+    needs: [changes, reuse, app-tests, app-tests-web, ui-shard, e2e]
     if: >-
       !cancelled() && needs.changes.result == 'success'
       && (needs.app-tests.result != 'skipped' || needs.app-tests-web.result != 'skipped'
-      || needs.ui-shard.result != 'skipped')
+      || needs.ui-shard.result != 'skipped' || needs.e2e.result != 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -649,6 +681,7 @@ jobs:
           COVERAGE: ${{ steps.coverage.outcome }}
           WEB_MERGE: ${{ steps.web-merge.outcome }}
           UI_SHARDS: ${{ needs.ui-shard.result }}
+          E2E: ${{ needs.e2e.result }}
           UI_QUARANTINED: ${{ steps.quarantine.outputs.ui }}
           ONE_SCREEN_MERGE: ${{ steps.merge-one-screen.outcome }}
           A11Y_ROUTES_MERGE: ${{ steps.merge-a11y-routes.outcome }}
@@ -657,6 +690,8 @@ jobs:
           for r in "$APP_TESTS" "$APP_TESTS_WEB"; do
             case "$r" in success | skipped) ;; *) bad="$bad test-job=$r" ;; esac
           done
+          # US-QG-02 (issue 2289): the browser specs (job e2e, one job per shard) passed or ran no spec of this diff.
+          case "$E2E" in success | skipped) ;; *) bad="$bad e2e=$E2E" ;; esac
           # The coverage part is due wherever its steps run (the same condition): app-tests passed, and app-tests-web passed or
           # was skipped for a change without UI.
           web_due=false

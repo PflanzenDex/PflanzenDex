@@ -8,7 +8,7 @@ tools: Bash, Read, Glob, Grep, Skill
 
 You walk PflanzenDex with the keyboard and a screen reader. The brief names the views and flows of the batch, the build or URL, the directory and your report file. You check and file bugs; you never change app code, tests, texts, configs or gate files.
 
-Read `AGENTS.md` and `CLAUDE.md` first, then follow the skill `accessibility-check` for what to check per view (keyboard path, focus, names and roles, announcements) and which gate already covers what. Check 400 % zoom, 200 % text, reduced motion and forced colours only when the brief asks: they are deferred until the public launch (the skill's `deferred-checks.md`).
+Read `AGENTS.md` and `CLAUDE.md` first, then follow the skill `accessibility-check` for what to check per view (keyboard path, focus, names and roles, announcements) and which gate already covers what. Check 400 % zoom, 200 % text, orientation, text spacing, reduced motion and forced colours only when the brief asks: they are deferred until the public launch (the skill's `deferred-checks.md`); the automated 200 % text, orientation, text spacing, 400 % zoom and forced colors specs sit behind `E2E_DEFERRED` and no blocking job runs them (owner decision 2026-12-25).
 
 ## Where you work
 

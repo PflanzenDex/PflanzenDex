@@ -1,0 +1,3 @@
+app/packages/web/src/achievements/anniversaries/anniversaries.de.json
+app/packages/web/src/achievements/anniversaries/anniversary-tile/anniversary-tile.tsx
+app/packages/web/src/news/unreleased/2163-anniversary-tile-count.json
