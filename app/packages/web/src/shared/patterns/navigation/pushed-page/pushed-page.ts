@@ -4,6 +4,7 @@ import { RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/tab-places
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { PARAM, withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
+  CARDS_PATH,
   CATALOG_ADDRESS,
   COLLECTION_CARD_BASE,
   COLLECTION_DEVICE_BASE,
@@ -17,9 +18,11 @@ import {
   PLANTS_MODE_ADDRESS,
   PATHS,
   PROFILE_BASE,
+  PROGRESS_PATH,
   SPECIES_MODE_ADDRESS,
   SUGGESTIONS_ADDRESS,
   WISHLIST_MODE_ADDRESS,
+  ZONES_PATH,
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
 import { BELOW, PAGE_PUSHED, pushedState } from "./pushed-page.state";
@@ -70,7 +73,7 @@ const PARENT: Record<PageKind, Record<PageTab, string>> = {
   plant: { collection: PLANTS_MODE_ADDRESS, discover: PLANTS_MODE_ADDRESS },
   wish: { collection: WISHLIST_MODE_ADDRESS, discover: WISHLIST_MODE_ADDRESS },
   device: { collection: COLLECTION_DEVICES_PATH, discover: COLLECTION_DEVICES_PATH },
-  card: { collection: SPECIES_MODE_ADDRESS, discover: SUGGESTIONS_ADDRESS },
+  card: { collection: CARDS_PATH, discover: SUGGESTIONS_ADDRESS },
 };
 
 /** The route pattern of a kind of page in a tab, e.g. `/collection/species/:pageId`. */
@@ -155,8 +158,8 @@ export function useOpenPage() {
 }
 
 /**
- * The chevron of a pushed page (SG-NAV-05, SG-NAV-08): named after its parent, the tab ("Zurück zur Sammlung") or, for a
- * device, the list page ("Zurück zu Geräte", SG-HEAD-04), with the target of system Back. A pushed page goes one entry
+ * The chevron of a pushed page (SG-NAV-05, SG-NAV-08): named after its parent, the tab ("Zurück zur Sammlung") or the list
+ * page of a device or a collector card ("Zurück zu Geräte", SG-HEAD-04), with the target of system Back. A pushed page goes one entry
  * back; a direct link, or a reload with no entry of the app below, replaces it by its parent, so it never leaves the app.
  */
 export function useParentBack(
@@ -164,7 +167,9 @@ export function useParentBack(
   kind: PageKind,
 ): { label: string; onBack: () => void; parent: string } {
   const parent = PARENT[kind][tab];
-  return { ...usePlaceBack(t(kind === "device" ? "back.devices" : `back.${tab}`), parent), parent };
+  // A list page as parent names the chevron; else the tab does (SG-HEAD-04).
+  const tabLabel = t(kind === "device" ? "back.devices" : `back.${tab}`);
+  return { ...usePlaceBack(parent === CARDS_PATH ? t("back.cards") : tabLabel, parent), parent };
 }
 
 /**
@@ -183,8 +188,11 @@ export function usePlaceBack(label: string, address: string) {
   };
 }
 
-/** The chevrons to one fixed place: "Sammlung", "Standorte und Lichtzonen", "Heute", "Konto" (US-QS-32, US-QS-18, SG-HEAD-04). */
+/** The chevrons to one fixed place: "Sammlung" (its species or its plants), a page of the Sammlung, "Heute", "Konto" (US-QS-32, US-QS-18, SG-HEAD-04). */
 export const useSpeciesModeBack = () => usePlaceBack(t("back.collection"), SPECIES_MODE_ADDRESS);
+export const usePlantsBack = () => usePlaceBack(t("back.collection"), PLANTS_MODE_ADDRESS);
+export const useProgressBack = () => usePlaceBack(t("back.progress"), PROGRESS_PATH);
+export const useZonesBack = () => usePlaceBack(t("back.zones"), ZONES_PATH);
 export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
 export const useLightReferenceBack = () => usePlaceBack(t("back.locations"), MANAGE_ADDRESS);
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);

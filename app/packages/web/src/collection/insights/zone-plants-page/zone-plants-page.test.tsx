@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { Distribution } from "@pflanzendex/core";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import { PLANTS_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { ZONES_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { counted, lamp, uncountedPlant } from "../distribution-test-helpers";
 import { ZonePlantsPage } from "./zone-plants-page";
@@ -44,7 +44,7 @@ const show = (
 
 afterEach(cleanup);
 
-describe("US-LIC-05 the plants behind a row of the sheet 'Lichtzonen' are a page of the Sammlung", () => {
+describe("US-LIC-05 the plants behind a row of the page 'Lichtzonen' are a page of the Sammlung", () => {
   it("a zone: its name is the one heading, every plant is a row that opens its page and says where it stands", () => {
     show("z2");
     expect(screen.getByRole("heading", { level: 1, name: "Zone 2" })).toBeTruthy();
@@ -123,32 +123,33 @@ describe("US-LIC-05 the plants behind a row of the sheet 'Lichtzonen' are a page
       expect(row.className.split(/\s+/)).toContain("min-h-11");
   });
 
-  it("a zone that holds no plant says so and leads back to the Sammlung (P-09)", () => {
+  it("a zone that holds no plant says so and leads back to the zones (P-09)", () => {
     show("z3");
     expect(screen.getByText("Hier steht keine Pflanze mehr")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Zur Sammlung" }).getAttribute("href")).toBe(
-      PLANTS_MODE_ADDRESS,
+    expect(screen.getByRole("link", { name: "Zu den Lichtzonen" }).getAttribute("href")).toBe(
+      ZONES_PATH,
     );
   });
 
   it("an address that names no zone keeps its address, says so and leads back (SG-NAV-09, P-10)", () => {
     show("gibt-es-nicht");
     expect(screen.getByText("Diese Lichtzone gibt es nicht in deiner Sammlung")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Zur Sammlung" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Zu den Lichtzonen" })).toBeTruthy();
   });
 
-  it("SG-NAV-05 Back goes one entry back when the app pushed the page, so it lands on the plants", async () => {
+  it("US-QS-32 · SG-HEAD-04 the chevron names the page 'Lichtzonen' and goes one entry back when the list was pushed from it", async () => {
+    // The query of the entry below tells a step back apart from a replacement by the address of the page.
     show("z2", [
-      PLANTS_MODE_ADDRESS,
+      `${ZONES_PATH}?below=1`,
       { pathname: "/collection", search: "?view=plants&in=z2", state: pushedState() },
     ]);
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
-    expect(screen.getByTestId("address").textContent).toBe(PLANTS_MODE_ADDRESS);
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Lichtzonen" }));
+    expect(screen.getByTestId("address").textContent).toBe(`${ZONES_PATH}?below=1`);
   });
 
-  it("SG-NAV-05 Back of a direct link replaces the page by the plants and never leaves the app", async () => {
+  it("US-QS-32 · SG-NAV-05 Back of a direct link replaces the list by the page 'Lichtzonen' and never leaves the app", async () => {
     show("z2", ["/collection?view=plants&in=z2"]);
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
-    expect(screen.getByTestId("address").textContent).toBe(PLANTS_MODE_ADDRESS);
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Lichtzonen" }));
+    expect(screen.getByTestId("address").textContent).toBe(ZONES_PATH);
   });
 });

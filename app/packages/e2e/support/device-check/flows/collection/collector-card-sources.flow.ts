@@ -43,19 +43,16 @@ export default defineFlow({
   name: "collector-card-sources",
   title:
     "Karte Quellen: der Quellen-Link GBIF führt zur Artseite und ist mindestens 44 px hoch und breit (US-POK-13, issue 3008)",
-  screen: "collection-view-species-sheet-cards",
+  screen: "collection-cards",
   run: async (ctx) => {
     const { page, base, check, shot } = ctx;
     await withGbifKey(page);
-    await page.goto(`${base}/collection?view=species&sheet=cards`);
+    await page.goto(`${base}/collection/cards`);
     await settle(page);
     const opened = await tried(() =>
-      page
-        .getByRole("button", { name: /^Mehr: / })
-        .first()
-        .click({ timeout: LONG_MS }),
+      page.locator("a[data-species]").first().click({ timeout: LONG_MS }),
     );
-    check(boolCheck("card: Mehr opens the card page", opened, opened ? "opened" : "missing"));
+    check(boolCheck("card: a tile opens the card page", opened, opened ? "opened" : "missing"));
     if (!opened) return;
     await settle(page);
     const link = page.getByRole("link", { name: /^GBIF/ }).first();

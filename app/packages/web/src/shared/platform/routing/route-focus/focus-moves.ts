@@ -1,4 +1,4 @@
-import { focusIt, mainHeading, mainRegion } from "./view-start";
+import { focusIt, mainHeading, mainRegion, wishedFocus } from "./view-start";
 
 // The focus handling of RouteFocus, loaded after the shell is painted instead of with it (DS-08).
 /** Longest wait for a view to finish loading before the focus falls back to the main region. */
@@ -34,16 +34,23 @@ export function createFocusMover() {
       if (opener) openers.set(left, opener);
     },
     /**
-     * Moves the focus once the view `key` has loaded: back (`POP`) to the control that opened it, otherwise to its
-     * main heading, and falls back to the main region. `done` runs after. The result stops the wait.
+     * Moves the focus once the view `key` has loaded: back (`POP`) to the control that opened it, or the one the page
+     * left wished for (`focusOnBack`), otherwise to its main heading, and falls back to the main region. `done` runs
+     * after. The result stops the wait.
      */
     move(left: string, key: string, type: string, done: () => void) {
       if (type !== "POP" && last) openers.set(left, last);
+      const wish = type === "POP" ? wishedFocus(left) : undefined;
       const opener = type === "POP" ? openers.get(key) : undefined;
-      const find = () => (opener ? (locate(opener) ?? null) : mainHeading());
+      const find = () => {
+        if (wish) return document.getElementById(wish);
+        return opener ? (locate(opener) ?? null) : mainHeading();
+      };
       return waitFor(find, (el) => {
         const target = el ?? mainHeading() ?? mainRegion();
         if (target && !heldByLayer(target)) focusIt(target);
+        // Back puts the old scroll position back in the next frame: the wished control stays in sight after it.
+        if (wish && el) requestAnimationFrame(() => el.scrollIntoView?.({ block: "nearest" }));
         done();
       });
     },

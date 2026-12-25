@@ -8,16 +8,17 @@ import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { CollectionArea } from "../../area-parts/lazy-areas";
 import {
   ARCHIVE_PATH,
+  CARDS_PATH,
   COLLECTION_DEVICES_PATH,
   PATHS,
   READ_PAGE_PATHS,
   legacyArchiveAddress,
   legacyComparisonAddress,
   legacyDeviceAddress,
-  legacyMilestonesAddress,
   legacyPlantAddress,
   legacyReadAddress,
   legacySpeciesSheet,
+  legacySammlungSheet,
   legacyWishAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
@@ -25,6 +26,7 @@ import {
   pushedPagePattern,
   type PageTab,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { CardsRoute } from "./cards-route/cards-route";
 import { DiscoverRoute } from "./discover-route/discover-route";
 import { FullPage, PageContent, type ShownPage, type Token } from "./shown-page/shown-page";
 
@@ -60,7 +62,7 @@ type Wiring = { api: string; token: Token; h: HandOver };
  * own and the list is not shown (SG-NAV-04). The plant, the wish, the device, the list of the devices and the topics that
  * are only read (`READ_PAGE_PATHS`) are pages of their own at every width (US-QS-32, F-0163, US-EQU-01): the area shows
  * them in place of the list, the loaded rows stay. An old address of their layers redirects to the page and replaces the
- * entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`, `legacyMilestonesAddress`,
+ * entry (`legacyPlantAddress`, `legacyWishAddress`, `legacyDeviceAddress`, `legacySammlungSheet`,
  * `legacyArchiveAddress`, `legacyComparisonAddress`, `legacyReadAddress`, `legacySpeciesSheet`).
  */
 function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
@@ -71,7 +73,7 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
     legacyPlantAddress(pathname, search) ??
     legacyWishAddress(pathname, search) ??
     legacyDeviceAddress(pathname, search) ??
-    legacyMilestonesAddress(pathname, search) ??
+    legacySammlungSheet(pathname, search) ??
     legacyArchiveAddress(pathname, search) ??
     legacyComparisonAddress(pathname, search) ??
     legacyReadAddress(pathname, search);
@@ -117,10 +119,12 @@ function CollectionRoute(props: Wiring & { page: ShownPage | null }) {
   );
 }
 
-/** The route of the species page of each tab: the area of that tab, with the page beside its list. */
-const TAB_ROUTE: Record<PageTab, (props: Wiring & { page: ShownPage | null }) => ReactElement> = {
-  collection: CollectionRoute,
-  discover: DiscoverRoute,
+type PageRoute = (props: Wiring & { page: ShownPage | null }) => ReactElement;
+
+/** The route of each page of each tab: the area of the tab, with the page beside its list; a collector card beside its grid. */
+const PAGE_ROUTE: Record<PageTab, Record<ShownPage, PageRoute>> = {
+  collection: { species: CollectionRoute, card: CardsRoute },
+  discover: { species: DiscoverRoute, card: DiscoverRoute },
 };
 
 /** The catalog and the collection hand the chosen species over to each other (US-BES-02); the wishlist starts the way to the plant (US-WUN-05). */
@@ -137,24 +141,28 @@ export function handOverRoutes(api: string, token: Token, h: HandOver) {
       path={PATHS.discover}
       element={<DiscoverRoute {...wiring} page={null} />}
     />,
-    ...PAGE_TABS.flatMap((tab) => {
-      const Area = TAB_ROUTE[tab];
-      // The species page and the details of a card ("Mehr") are pages of their tab: below 1024 px a page of their own, from
-      // 1024 px the pane beside the list (US-QS-32, DS-59).
-      return (["species", "card"] as const).map((kind) => (
-        <Route
-          key={`${kind}-${tab}`}
-          path={pushedPagePattern(tab, kind)}
-          element={<Area {...wiring} page={kind} />}
-        />
-      ));
-    }),
+    // The species page and the page of a card are pages of their tab: below 1024 px a page of their own, from 1024 px the
+    // pane beside the list (US-QS-32, DS-59).
+    ...PAGE_TABS.flatMap((tab) =>
+      (["species", "card"] as const).map((kind) => {
+        const Area = PAGE_ROUTE[tab][kind];
+        return (
+          <Route
+            key={`${kind}-${tab}`}
+            path={pushedPagePattern(tab, kind)}
+            element={<Area {...wiring} page={kind} />}
+          />
+        );
+      }),
+    ),
     // The page of a plant is a page of the Sammlung at every width (FX-41.2); it renders the area's own element like the list.
     <Route
       key="plant"
       path={pushedPagePattern("collection", "plant")}
       element={<CollectionRoute {...wiring} page={null} />}
     />,
+    // The grid of the collector cards is a page of its own (US-POK-01, issue 1855); its card pages share its element.
+    <Route key="cards" path={CARDS_PATH} element={<CardsRoute {...wiring} page={null} />} />,
     // The archive is a page of the Sammlung at every width, too (US-BES-07, issue 1855).
     <Route
       key="archive"

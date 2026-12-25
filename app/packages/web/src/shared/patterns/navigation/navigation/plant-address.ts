@@ -24,7 +24,7 @@ export const PLANTS_MODE_ADDRESS = `${PATHS.collection}?view=plants`;
 export const MANAGE_ADDRESS = `${PLANTS_MODE_ADDRESS}&${MANAGE_PARAM}=locations`;
 /** The plants grouped by care phase, with "Umstellen" (US-PHA-01, US-PHA-03). */
 export const PHASES_ADDRESS = `${PLANTS_MODE_ADDRESS}&${GROUP_PARAM}=phase`;
-/** `in=<zone id>` or `in=uncounted`: the plants behind a row of the sheet "Lichtzonen" (US-LIC-05, US-QS-32). */
+/** `in=<zone id>` or `in=uncounted`: the plants behind a row of the page "Lichtzonen" (US-LIC-05, US-QS-32). */
 export const ZONE_LIST_PARAM = "in";
 export const UNCOUNTED_LIST = "uncounted";
 export const zoneListAddress = (zoneId: string): string =>

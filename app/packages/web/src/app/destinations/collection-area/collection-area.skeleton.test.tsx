@@ -60,10 +60,10 @@ describe("CollectionRouteSkeleton (US-QS-14, DS-52, DS-57, issue 1727)", () => {
     },
   );
 
-  it("US-QS-32 the species keep the place of the rank opener above the search (issue 2252)", async () => {
+  it("US-QS-32 the species keep the place of the two rows above the search (issue 2252)", async () => {
     const { container } = render(<CollectionModeSkeleton shape={shape({ view: "species" })} />);
     await screen.findByRole("status");
-    expect(container.querySelector("[data-skeleton='rank']")?.className).toContain("h-11");
+    expect(container.querySelectorAll("[data-skeleton='rank'] li")).toHaveLength(2);
   });
 
   it("US-QS-14 issue 1727 · a fast load draws no block: the header keeps its height, the blocks wait for the delay (DS-52, DS-57)", async () => {
@@ -121,8 +121,9 @@ describe("US-QS-14 · US-QS-32 the loading shape of the Sammlung lists is the lo
     async (_name, mode) => {
       const { container } = render(<CollectionModeSkeleton shape={mode} />);
       await screen.findByRole("status");
-      expect(container.querySelectorAll('[class~="size-[56px]"]').length).toBeGreaterThan(0);
-      expect(container.querySelectorAll("ul")).toHaveLength(1);
+      const thumbs = [...container.querySelectorAll('[class~="size-[56px]"]')];
+      expect(thumbs.length).toBeGreaterThan(0);
+      expect(new Set(thumbs.map((thumb) => thumb.closest("ul"))).size).toBe(1);
     },
   );
 

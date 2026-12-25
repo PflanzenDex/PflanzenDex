@@ -7,7 +7,7 @@
   "reason.zoneUnknown": "Lichtzone unbekannt",
   "zone.set": "Zone setzen",
   "empty.title": "Hier steht keine Pflanze mehr",
-  "empty.action": "Zur Sammlung",
+  "empty.action": "Zu den Lichtzonen",
   "notFound": "Diese Lichtzone gibt es nicht in deiner Sammlung",
-  "notFound.action": "Zur Sammlung"
+  "notFound.action": "Zu den Lichtzonen"
 }

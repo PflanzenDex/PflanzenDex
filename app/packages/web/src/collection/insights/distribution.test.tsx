@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import type { Distribution } from "@pflanzendex/core";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ZONES_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { CollectionPage } from "../collection-page/collection-page";
 import { loadDistribution } from "./api/distribution-api";
 import { DistributionView } from "./distribution-view/distribution-view";
@@ -193,7 +193,7 @@ describe("US-LIC-02 collection page shows the distribution", () => {
     </MemoryRouter>
   );
 
-  it("loads cards, locations and distribution and shows the distribution above the list", async () => {
+  it("US-LIC-02 · US-QS-32 loads cards, locations and distribution and shows the row to the page 'Lichtzonen' above the list", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
@@ -207,13 +207,10 @@ describe("US-LIC-02 collection page shows the distribution", () => {
       }),
     );
     render(page());
-    await userEvent.click(
-      await screen.findByRole("button", { name: /^Lichtzonen Am leersten: Zone 3, Zone 4/ }),
-    );
-    expect(
-      await screen.findByRole("region", { name: "Verteilung auf die Lichtzonen" }),
-    ).toBeTruthy();
-    expect(screen.getByText(/Zone 3 und Zone 4 sind gleich wenig besetzt/)).toBeTruthy();
+    const row = await screen.findByRole("link", {
+      name: /^Lichtzonen Am leersten: Zone 3, Zone 4/,
+    });
+    expect(row.getAttribute("href")).toBe(ZONES_PATH);
   });
 
   it("US-LIC-05 the address `in=<zone>` shows the plants of that zone in place of the list and tells the host it is a full view", async () => {

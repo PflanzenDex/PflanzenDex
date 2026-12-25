@@ -146,7 +146,7 @@ describe("US-QS-19 the first screen of the plants", () => {
     expect(await allHeading()).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(screen.getAllByRole("group", { name: "Ansicht der Sammlung" })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Lichtzonen" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Lichtzonen/ })).toBeTruthy();
     expect(plantItems()).toHaveLength(4);
     expect(screen.getByRole("link", { name: /^Pflanze 2(\s|$)/ })).toBeTruthy();
     // No grouping control, no distribution card and no plant card on the page itself.

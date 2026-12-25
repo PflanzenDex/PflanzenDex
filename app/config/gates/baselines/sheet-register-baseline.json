@@ -1,5 +1,5 @@
 {
-  "maxEntries": 6,
+  "maxEntries": 2,
   "entries": [
     {
       "kind": "layer",
@@ -12,30 +12,6 @@
       "id": "profil-*",
       "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
       "step": "plant page"
-    },
-    {
-      "kind": "layer",
-      "id": "zones",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layers.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "cards",
-      "file": "packages/web/src/pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "progress",
-      "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
-      "step": "collection"
-    },
-    {
-      "kind": "layer",
-      "id": "uncounted",
-      "file": "packages/web/src/pokedex/pokedex-page/pokedex-page.tsx",
-      "step": "collection"
     }
   ]
 }

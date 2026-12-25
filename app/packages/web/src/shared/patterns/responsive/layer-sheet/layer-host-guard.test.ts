@@ -38,7 +38,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
     COLLECTION,
   ],
   "collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx": [COLLECTION],
-  "collection/plants-screen/plant-layers/plant-layers.tsx": [COLLECTION],
   "collection/markers/repot/repot-plan/pot-step/pot-step.tsx": [COLLECTION],
   "equipment/equipment-page/equipment-screen/device-page/edit-layer/edit-layer.tsx": [COLLECTION],
   "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx": [
@@ -46,8 +45,6 @@ const PANE_FRAMES: Record<string, readonly string[]> = {
   ],
   "equipment/overviews/wishes-view/wish-row/wish-row.tsx": [COLLECTION],
   "pokedex/pokedex-browse/browse-layers/browse-layers.tsx": [COLLECTION],
-  "pokedex/pokedex-cards/collector-cards-layer/collector-cards-layer.tsx": [COLLECTION],
-  "pokedex/pokedex-page/pokedex-page.tsx": [COLLECTION],
   "care/treatments/planning/plan-layer/plan-layer.tsx": [TODAY],
   "light/views/light-view/light-layers/light-layers.tsx": [COLLECTION],
   "light/zones/location-layer/location-layer.tsx": [COLLECTION],

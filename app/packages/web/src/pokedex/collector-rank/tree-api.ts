@@ -1,7 +1,7 @@
 import type { PokedexTree } from "@pflanzendex/core";
 import { call, type Response } from "../../shared/data";
 
-/** The query key of the taxonomy tree: the progress row and the progress layer read the same copy (US-POK-10). */
+/** The query key of the taxonomy tree: the progress row and the progress page read the same copy (US-POK-10). */
 export const TREE_KEY = ["pokedex", "tree"] as const;
 
 /**

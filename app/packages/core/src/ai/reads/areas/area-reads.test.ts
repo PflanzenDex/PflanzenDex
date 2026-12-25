@@ -4,7 +4,13 @@ import { AI_OPERATION_CLASSES, mayCall } from "../../rights";
 import { InMemoryAiLog } from "../../test-helpers";
 import type { CollectionReadSource, SpecimenItem } from "../types";
 import { aiAreaRead, aiNotReleased } from "./area-reads";
-import { AREA_NAMES, NOT_RELEASED_CALLS, type AreaQuery, type AreaReadSource } from "./area-source";
+import {
+  AREA_NAMES,
+  NOT_RELEASED_CALLS,
+  type AreaName,
+  type AreaQuery,
+  type AreaReadSource,
+} from "./area-source";
 
 const now = new Date("2026-11-02T08:00:00Z");
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -63,7 +69,12 @@ describe("US-KI-12 every other area through the AI client", () => {
       items: [{ name: "P1" }, { name: "P2" }],
       total: 3,
       nextOffset: 2,
-      dataFields: ["items[].name", "items[].speciesName", "items[].speciesLatinName"],
+      dataFields: [
+        "items[].name",
+        "items[].marker",
+        "items[].speciesName",
+        "items[].speciesLatinName",
+      ],
     });
     expect(deps.queries[0]).toMatchObject({ timeZone: "Europe/Berlin", connectionId: uuid(77) });
   });
@@ -227,4 +238,516 @@ describe("US-KI-12 tenant isolation (P-04, FR-KI-23)", () => {
       expect(!r.ok && r.error.code).toBe("specimen.not_found");
     }
   });
+});
+
+/** The values a data path reaches in an answer: `[]` walks every item of a list; a key the answer lacks reaches nothing. */
+function reach(node: unknown, path: string): unknown[] {
+  return path.split(".").reduce<unknown[]>(
+    (nodes, key) =>
+      nodes.flatMap((n) => {
+        if (typeof n !== "object" || n === null) return [];
+        const value = (n as Record<string, unknown>)[key.replace(/\[\]$/, "")];
+        if (!key.endsWith("[]")) return value === undefined ? [] : [value];
+        return Array.isArray(value) ? value : [];
+      }),
+    [node],
+  );
+}
+
+const TZ = { timeZone: "Europe/Berlin" };
+const NONE = {};
+const zone = { id: uuid(3), name: "Zone 2", luxCeiling: 10000 };
+const aloe = { speciesId: uuid(6), speciesName: "Echte Aloe", germanName: "Echte Aloe" };
+const measurement = {
+  id: uuid(13),
+  equipmentId: uuid(12),
+  measuredOn: "2026-10-01",
+  lux: 9000,
+  distanceCm: 30,
+  method: "Lux-Meter",
+};
+const candidate = {
+  id: uuid(2),
+  name: "Aloe vera",
+  german: "Echte Aloe",
+  title: "Echte Aloe (Aloe vera)",
+  zone: { id: uuid(3), name: "Zone 2" },
+  stock: 0,
+  zoneText: "Zone 2 hat keinen Vorrat.",
+  difficulty: 1,
+  reasoning: "Passt zu Zone 2.",
+  image: null,
+  priority: { kind: "other", text: "Zone 2 braucht Pflanzen." },
+};
+const wish = {
+  id: uuid(15),
+  name: "Gießkanne",
+  title: "Gießkanne",
+  german: "Gießkanne",
+  image: null,
+};
+
+/** One non-empty answer per area whose marks changed (FR-KI-07): every marked path must reach a real field. */
+const MARKED: readonly { area: AreaName; input: object; answer: object; marks: string[] }[] = [
+  {
+    area: "list_care_phases",
+    input: TZ,
+    answer: {
+      phases: [
+        {
+          specimenId: uuid(1),
+          name: "Fensterbank",
+          marker: "Blau",
+          speciesName: "Echte Aloe",
+          speciesLatinName: "Aloe vera",
+        },
+      ],
+    },
+    marks: ["items[].name", "items[].marker", "items[].speciesName", "items[].speciesLatinName"],
+  },
+  {
+    area: "list_wish_candidates",
+    input: NONE,
+    answer: {
+      candidates: [candidate],
+      zones: [{ zoneId: uuid(3), name: "Zone 2", count: 1 }],
+      hint: { text: "Zuerst „Echte Aloe (Aloe vera)“ planen.", nextAction: null },
+      duplicates: [{ id: uuid(4), name: "Aloe vera", german: "Echte Aloe", title: "Echte Aloe" }],
+      unfit: [
+        {
+          id: uuid(5),
+          title: "Schwertlilie",
+          kind: "zone_outside",
+          zone: "Zone 9",
+          reason: "„Zone 9“ fehlt.",
+          nextAction: "Wähle eine Zone.",
+        },
+      ],
+      replenishment: {
+        buffer: 1,
+        zones: [
+          {
+            zoneId: uuid(3),
+            zoneNumber: 2,
+            name: "Zone 2",
+            open: 0,
+            text: "Zone 2 hat keinen Vorrat.",
+          },
+        ],
+        discoverZone: null,
+        actions: { discover: false, suggestions: false },
+        nextAction: null,
+      },
+    },
+    marks: [
+      "items[].name",
+      "items[].german",
+      "items[].title",
+      "items[].reasoning",
+      "items[].zoneText",
+      "items[].priority.text",
+      "items[].zone.name",
+      "duplicates[].name",
+      "duplicates[].german",
+      "duplicates[].title",
+      "hint.text",
+      "unfit[].title",
+      "unfit[].zone",
+      "unfit[].reason",
+      "zones[].name",
+      "replenishment.zones[].name",
+      "replenishment.zones[].text",
+    ],
+  },
+  {
+    area: "list_bought_wishes",
+    input: NONE,
+    answer: { bought: [{ ...wish, specimenId: uuid(1) }] },
+    marks: ["items[].name", "items[].title", "items[].german"],
+  },
+  {
+    area: "list_discarded_wishes",
+    input: NONE,
+    answer: { discarded: [wish] },
+    marks: ["items[].name", "items[].title", "items[].german"],
+  },
+  {
+    area: "get_pokedex_ownership",
+    input: TZ,
+    answer: {
+      caught: [
+        {
+          ...aloe,
+          species: "Aloe vera",
+          speciesId: uuid(6),
+          source: "catalog",
+          genus: "Aloe",
+          chips: ["'Blue'"],
+          specimenCount: 1,
+          caughtDate: "2026-10-01",
+          familyLatin: "Asphodelaceae",
+          familyGerman: "Affodilgewächse",
+          genusSpeciesCount: 1,
+          difficulty: 2,
+        },
+      ],
+      unidentified: [
+        {
+          specimenId: uuid(1),
+          specimenName: "Fensterbank",
+          latinName: "Aloe",
+          text: "„Fensterbank“ ist nicht bestimmt.",
+          nextAction: "Bestimme sie.",
+        },
+      ],
+    },
+    marks: [
+      "items[].germanName",
+      "items[].familyGerman",
+      "items[].species",
+      "items[].genus",
+      "items[].chips",
+      "items[].familyLatin",
+      "unidentified[].specimenName",
+      "unidentified[].latinName",
+      "unidentified[].text",
+    ],
+  },
+  {
+    area: "list_pokedex_cards",
+    input: TZ,
+    answer: {
+      cards: [
+        {
+          species: "Aloe vera",
+          genus: "Aloe",
+          family: "Asphodelaceae",
+          germanName: "Echte Aloe",
+          germanNameFull: "Echte Aloe (Aloe vera)",
+          familyGerman: "Affodilgewächse",
+          summary: "Eine Sukkulente.",
+          imageCredit: { author: "Jane" },
+        },
+      ],
+    },
+    marks: [
+      "items[].germanName",
+      "items[].germanNameFull",
+      "items[].familyGerman",
+      "items[].summary",
+      "items[].imageCredit.author",
+      "items[].species",
+      "items[].genus",
+      "items[].family",
+    ],
+  },
+  {
+    area: "get_achievements",
+    input: TZ,
+    answer: {
+      calmMode: false,
+      earnedCount: 1,
+      newCount: 0,
+      firstStep: { key: "streak.next", specimenId: uuid(1), specimenName: "Fensterbank" },
+      groups: [
+        {
+          group: "care",
+          earned: [
+            {
+              id: "first",
+              isNew: false,
+              earnedOn: "2026-10-01",
+              specimenId: uuid(1),
+              specimenName: "Fensterbank",
+              nextStep: null,
+              missing: null,
+            },
+          ],
+          open: [
+            {
+              id: "streak",
+              isNew: false,
+              earnedOn: null,
+              specimenId: uuid(1),
+              specimenName: "Fensterbank",
+              nextStep: { key: "streak.next", specimenId: uuid(1), specimenName: "Fensterbank" },
+              missing: null,
+            },
+          ],
+        },
+      ],
+    },
+    marks: [
+      "firstStep.specimenName",
+      "groups[].earned[].specimenName",
+      "groups[].open[].specimenName",
+      "groups[].open[].nextStep.specimenName",
+    ],
+  },
+  {
+    area: "list_care_profiles",
+    input: NONE,
+    answer: {
+      entries: [
+        {
+          speciesId: uuid(6),
+          speciesName: "Echte Aloe",
+          speciesLatinName: "Aloe vera",
+          speciesGermanName: "Echte Aloe",
+          activeSpecimens: 1,
+          wateringHint: "Sparsam gießen.",
+          profile: {
+            ownHints: {
+              catalog: null,
+              own: "Im Winter trocken.",
+              effective: "Im Winter trocken.",
+              source: "own",
+            },
+          },
+          mergedInto: {
+            speciesId: uuid(7),
+            speciesName: "Aloe",
+            speciesLatinName: "Aloe vera",
+            speciesGermanName: "Aloe",
+          },
+        },
+      ],
+    },
+    marks: [
+      "items[].speciesName",
+      "items[].speciesLatinName",
+      "items[].speciesGermanName",
+      "items[].wateringHint",
+      "items[].mergedInto.speciesName",
+      "items[].mergedInto.speciesLatinName",
+      "items[].mergedInto.speciesGermanName",
+      "items[].profile.ownHints",
+    ],
+  },
+  {
+    area: "get_light_distribution",
+    input: NONE,
+    answer: {
+      distribution: {
+        zones: [{ zone, count: 1 }],
+        thinnest: [{ id: uuid(4), name: "Zone 4" }],
+        notCounted: 0,
+        lightNeedUnknown: 0,
+        hint: { text: "Zone 4 ist am leersten.", nextAction: "Setz eine Art auf die Wunschliste." },
+      },
+      overview: {
+        rows: [{ ...aloe, lightDemandLux: 1000, position: "Hell", zone, lightNeedUnknown: false }],
+      },
+    },
+    marks: [
+      "overview.rows[].speciesName",
+      "overview.rows[].germanName",
+      "overview.rows[].zone.name",
+      "distribution.zones[].zone.name",
+      "distribution.thinnest[].name",
+      "distribution.hint.text",
+    ],
+  },
+  {
+    area: "get_difficulty_comparison",
+    input: NONE,
+    answer: {
+      rows: [
+        {
+          speciesId: uuid(6),
+          speciesName: "Echte Aloe",
+          botanicalName: "Aloe vera",
+          familyGerman: "Affodilgewächse",
+          familyLatin: "Asphodelaceae",
+          zone,
+          wateringHint: "Sparsam gießen.",
+          substrate: "Kakteenerde",
+          pruning: "Keine.",
+          successCriteria: "Wächst.",
+          difficulty: 2,
+        },
+      ],
+    },
+    marks: [
+      "speciesName",
+      "botanicalName",
+      "familyGerman",
+      "familyLatin",
+      "zone.name",
+      "wateringHint",
+      "substrate",
+      "pruning",
+      "successCriteria",
+    ].map((p) => `items[].${p}`),
+  },
+  {
+    area: "list_collection_hints",
+    input: NONE,
+    answer: {
+      hints: [
+        {
+          kind: "no_location",
+          specimenId: uuid(1),
+          specimenName: "Fensterbank",
+          locationId: uuid(8),
+          text: "„Fensterbank“ hat keinen Standort.",
+          nextAction: "Ordne „Süd“ eine Lichtzone zu.",
+        },
+      ],
+    },
+    marks: ["items[].specimenName", "items[].text", "items[].nextAction"],
+  },
+  {
+    area: "list_catalog_gaps",
+    input: NONE,
+    answer: {
+      entries: [
+        { id: uuid(6), latinName: "Aloe vera", gaps: ["wateringHint"], lastCheck: "2026-09-01" },
+      ],
+    },
+    marks: ["items[].latinName"],
+  },
+  {
+    area: "list_my_corrections",
+    input: NONE,
+    answer: {
+      corrections: [
+        {
+          id: uuid(9),
+          speciesId: uuid(6),
+          latinName: "Aloe vera",
+          field: "wateringHint",
+          oldValue: "alt",
+          proposedValue: "neu",
+          reason: "Quelle prüfen",
+          source: "https://example.org/aloe",
+          status: "rejected",
+          createdAt: "2026-10-01",
+          decidedAt: "2026-10-02",
+          decisionReason: "Nicht belegt.",
+        },
+      ],
+    },
+    marks: [
+      "items[].oldValue",
+      "items[].proposedValue",
+      "items[].reason",
+      "items[].decisionReason",
+      "items[].latinName",
+      "items[].source",
+    ],
+  },
+  {
+    area: "list_ai_log",
+    input: NONE,
+    answer: {
+      log: [
+        {
+          id: uuid(10),
+          connectionId: uuid(77),
+          clientName: "Claude",
+          operation: "list_care_phases",
+          effect: "read",
+          createdAt: "2026-11-02",
+          undoneAt: null,
+        },
+      ],
+    },
+    marks: ["items[].clientName"],
+  },
+  {
+    area: "list_ai_drafts",
+    input: NONE,
+    answer: {
+      drafts: [
+        {
+          id: uuid(11),
+          connectionId: uuid(77),
+          clientName: "Claude",
+          type: "catalog_profile",
+          reference: "Aloe vera",
+          content: { wateringHint: "Sparsam." },
+          source: "https://example.org/aloe",
+          status: "open",
+          createdAt: "2026-11-01",
+          decidedAt: null,
+        },
+      ],
+    },
+    marks: ["items[].content", "items[].reference", "items[].source", "items[].clientName"],
+  },
+  {
+    area: "list_equipment_lamps",
+    input: NONE,
+    answer: {
+      lamps: [
+        {
+          id: uuid(12),
+          name: "Lampe Süd",
+          status: "active",
+          zone,
+          powerW: 30,
+          manufacturerLux: null,
+          last: measurement,
+          measurements: [measurement],
+          effective: { lux: 9000, basis: "measured" },
+          check: {
+            deviationPercent: 10,
+            text: "Die letzte Messung weicht ab.",
+            nextAction: "Prüfe die Zone.",
+          },
+        },
+      ],
+      deviationLimit: 20,
+    },
+    marks: [
+      "items[].name",
+      "items[].zone.name",
+      "items[].last.method",
+      "items[].measurements[].method",
+      "items[].check.text",
+    ],
+  },
+  {
+    area: "list_equipment_zones",
+    input: NONE,
+    answer: {
+      zones: [
+        {
+          zoneId: uuid(3),
+          name: "Zone 2",
+          specimens: 1,
+          lamps: [{ id: uuid(12), name: "Lampe Süd", status: "active" }],
+          note: {
+            kind: "no_active_lamp",
+            text: "Die Lichtzone Zone 2 hat eine Pflanze.",
+            nextAction: "Ordne eine Lampe zu.",
+          },
+        },
+      ],
+      unassigned: [{ id: uuid(14), name: "Lampe Ost", status: "active" }],
+    },
+    marks: ["items[].name", "items[].lamps[].name", "items[].note.text", "unassigned[].name"],
+  },
+];
+
+describe("FR-KI-07 the free texts of an area answer are named as data", () => {
+  // The answers are non-empty on purpose: a path into an empty list reaches nothing and would pass unnoticed.
+  it.each(MARKED)(
+    "FR-KI-07 $area names exactly its keeper texts, and each one reaches a field of the answer",
+    async ({ area, input, answer, marks }) => {
+      const deps = fakes();
+      (deps.areas as Record<string, unknown>)[area] = async () => ok(answer);
+      const r = await aiAreaRead(area)(deps, call("anna", input));
+      const out = (r.ok ? r.value : {}) as Record<string, unknown>;
+      expect([...(out["dataFields"] as string[])].sort()).toEqual([...marks].sort());
+      for (const path of marks) {
+        const values = reach(out, path);
+        expect(
+          values.some((v) => v !== null && v !== undefined),
+          path,
+        ).toBe(true);
+      }
+    },
+  );
 });

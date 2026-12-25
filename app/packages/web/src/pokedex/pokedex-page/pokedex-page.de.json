@@ -1,13 +1,8 @@
 {
-  "progressLoading": "Fortschritt wird geladen …",
   "loading": "Arten werden geladen …",
   "heading": "Arten",
   "sectionHeading": "Arten",
   "add": "Pflanze anlegen",
-  "progressTitle": "Fortschritt",
-  "cardsOpener": "Sammlerkarten ansehen",
-  "cardsTitle": "Sammlerkarten",
-  "uncountedOpener": "Noch nicht gezählt ({count})",
   "uncountedTitle": "Noch nicht gezählt",
   "uncountedNone": "Jede deiner Pflanzen zählt schon als gefangene Art.",
   "uncountedExplain": "Diese Pflanzen haben noch keine bestimmte Art und zählen noch nicht.",
