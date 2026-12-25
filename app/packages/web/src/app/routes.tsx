@@ -9,7 +9,6 @@ import {
 } from "@/app/destinations/collection-area/hand-over-routes/hand-over-routes";
 import { useSession, type State } from "../account";
 import { ImportPage, PotLabelPage, PrintLabelsPage, labelFormatProps } from "@/collection";
-import { MilestonesPage } from "@/pokedex";
 import { AchievementNewsBanner } from "@/app/destinations/area-parts/lazy-news-banner/lazy-news-banner";
 import { anniversaryTile } from "@/app/destinations/area-parts/lazy-anniversaries/lazy-anniversaries";
 import { LockedPage, LockedTile } from "./flows/unlock/locked-rows";
@@ -38,11 +37,11 @@ import {
   socialRoutes,
   todaySectionRoutes,
 } from "@/app/destinations/area-parts/simple-routes/simple-routes";
+import { topicRoutes } from "@/app/destinations/area-parts/simple-routes/topic-routes/topic-routes";
 import { legacyRoutes } from "@/app/legacy-routes/legacy-routes";
 import {
   IMPORT_PATH,
   LABELS_PATH,
-  MILESTONES_PATH,
   PATHS,
   type LinkTarget,
   type View,
@@ -65,7 +64,6 @@ function collectionSubRoutes(api: string, token: Token, locks: ReturnType<typeof
           )
         }
       />
-      <Route path={MILESTONES_PATH} element={<MilestonesPage api={api} token={token} />} />
       <Route
         path={IMPORT_PATH}
         element={locks.page("csv_import") ?? <ImportPage api={api} token={token} />}
@@ -184,6 +182,7 @@ export function AppRoutes(props: {
           {/* A scanned pot label opens its plant (US-BES-17); the id is opaque and the page asks the server as the keeper. */}
           <Route path="/label/:id" element={<PotLabelPage api={api} token={s.token} />} />
           {collectionSubRoutes(api, s.token, locks)}
+          {topicRoutes(api, s.token)}
           {roles.friends !== false && socialRoutes(api, s.token, locks.page, locks.lock)}
           <Route path={PATHS.today} element={today} />
           {todaySectionRoutes(today)}

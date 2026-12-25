@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { milestoneTreeOf, type Ownership, type PokedexTree } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { useSpeciesModeBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { useProgressBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { SCREEN_STALE_TIME, useRequest } from "../../../shared/data";
 import { loadOwnership, OWNERSHIP_KEY } from "../../caught/ownership-api";
@@ -13,10 +13,10 @@ import table from "../milestones.de.json";
 
 const ui = texts(table);
 
-/** The page `/collection/milestones` (US-POK-11, Q-96), pushed from the progress layer of "Arten". */
+/** The page `/collection/milestones` (US-POK-11, Q-96), pushed from the page "Fortschritt"; its chevron leads back there. */
 export function MilestonesPage(props: { api: string; token: () => Promise<string | undefined> }) {
   const { api, token } = props;
-  const back = useSpeciesModeBack();
+  const back = useProgressBack();
   const loadMine = useCallback((t: string) => loadOwnership(api, t), [api]);
   const loadTargets = useCallback((t: string) => loadTree(api, t), [api]);
   // Both load side by side: the inner frame then finds the tree in the cache instead of starting after the ownership.

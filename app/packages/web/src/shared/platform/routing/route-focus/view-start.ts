@@ -43,6 +43,12 @@ export function returnFocusOnClose(opener: { readonly current: HTMLElement | nul
   };
 }
 
+// The control a Back from the entry `left` returns to, when it is not the one that opened it: a page that steps through
+// items (previous and next card) ends on another item than the one it was opened from (US-QS-32).
+const wished = new Map<string, string>();
+export const focusOnBack = (left: string, id: string): void => void wished.set(left, id);
+export const wishedFocus = (left: string): string | undefined => wished.get(left);
+
 // The title a route claims for the page it shows itself (US-QS-09): the not-found view claims its title here, because the address
 // alone does not say that no page exists. RouteFocus reads the claim before it sets the title of an address; the view releases it
 // when it leaves, so the title of the next address counts again.

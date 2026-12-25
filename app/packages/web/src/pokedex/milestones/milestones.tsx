@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { Link } from "react-router";
 import {
   milestoneOverview,
   milestones,
@@ -8,7 +7,6 @@ import {
   type MilestoneTree,
   type TreeSpecies,
 } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
@@ -31,10 +29,9 @@ function overviewOf(caught: readonly CaughtSpecies[], tree: MilestoneTree) {
 }
 
 /**
- * The opener of the page "Meilensteine" in the progress layer (US-POK-11, Q-96): a link that replaces the entry of the layer,
- * so Back from the page lands on the list, not on the layer (SG-NAV-05). Without the tree, or without any milestone, the
- * place says why instead (P-08, P-09). When every milestone is reached the opener stays, so the reached ones remain
- * reachable (P-10).
+ * The row "Meilensteine" of the page "Fortschritt" (US-POK-11, Q-96): it pushes the page of the milestones (SG-NAV-05), so
+ * Back returns to "Fortschritt". Without the tree, or without any milestone, the place says why instead (P-08, P-09). When
+ * every milestone is reached the row stays, so the reached ones remain reachable (P-10).
  */
 export function MilestonesOpener(props: {
   caught: readonly CaughtSpecies[];
@@ -44,11 +41,9 @@ export function MilestonesOpener(props: {
   const { open, reached } = overviewOf(props.caught, props.tree);
   if (open.length + reached.length === 0) return <p>{ui("none")}</p>;
   return (
-    <Button asChild variant="tinted">
-      <Link to={MILESTONES_PATH} replace state={pushedState()}>
-        {ui("opener")}
-      </Link>
-    </Button>
+    <GroupedList>
+      <GroupedRow to={MILESTONES_PATH} linkState={pushedState()} title={ui("title")} />
+    </GroupedList>
   );
 }
 

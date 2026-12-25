@@ -53,7 +53,7 @@ export function CollectionPage(props: Props) {
   const zoned = useLightZone(api, token, afterAction, say);
   const hooks = { potted, marked, caught, zoned };
   const opened = [potted.open, marked.open, caught.open, zoned.open];
-  // A list behind a row of the sheet "Lichtzonen" is a full view with its own heading, like a form (US-LIC-05), and so is the
+  // A list behind a row of the page "Lichtzonen" is a full view with its own heading, like a form (US-LIC-05), and so is the
   // archive (US-BES-07, issue 1855).
   const zoneList = useZoneList() !== null;
   const archiveShown = useLocation().pathname === ARCHIVE_PATH;

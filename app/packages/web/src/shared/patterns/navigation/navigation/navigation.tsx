@@ -9,6 +9,7 @@ import { COLLECTION_PROFILE_BASE, PROFILE_BASE } from "./species-address";
 import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS, PHASES_ADDRESS } from "./plant-address";
 import { READ_PAGE_TITLES } from "./read-address";
+import { TOPIC_PAGE_TITLES } from "./topic-address";
 import { todaySectionOf } from "./today-sections";
 import { accountTopicTitleOf } from "./account-address";
 import table from "./nav-list/nav-list.de.json";
@@ -44,6 +45,7 @@ export {
 } from "./device-address";
 export { READ_PAGE_PATHS, legacyReadAddress, readPageOf, type ReadPage } from "./read-address";
 export { readPageTitle } from "./read-address";
+export * from "./topic-address";
 export {
   COLLECTION_PLANT_BASE,
   GROUP_PARAM,
@@ -111,13 +113,6 @@ export const LABELS_PLANT_PARAM = "plant";
 export const labelsAddress = (plantId: string): string =>
   `${LABELS_PATH}?${LABELS_PLANT_PARAM}=${encodeURIComponent(plantId)}`;
 export const IMPORT_PATH = `${PATHS.collection}/import`;
-/** The page of the milestones, below the species of the Sammlung (US-POK-11, Q-96). */
-export const MILESTONES_PATH = `${PATHS.collection}/milestones`;
-/** Where the old address of the milestones layer leads (`/collection?sheet=milestones`), else `null`. */
-export function legacyMilestonesAddress(pathname: string, search: string): string | null {
-  const sheet = new URLSearchParams(search).get("sheet");
-  return pathname === PATHS.collection && sheet === "milestones" ? MILESTONES_PATH : null;
-}
 /** The page of the archive, below the plants of the Sammlung (US-BES-07, issue 1855). */
 export const ARCHIVE_PATH = `${PATHS.collection}/archive`;
 /** Where the old address of the Archiv layer leads (`/collection?view=plants&sheet=archive`), else `null`. */
@@ -170,10 +165,10 @@ export const viewAddress = (v: LinkTarget): string =>
 const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
   [MATCH_PATH]: "title.match",
   [ARCHIVE_PATH]: "title.archive",
-  [MILESTONES_PATH]: "title.milestones",
   [COLLECTION_DEVICES_PATH]: "title.devices",
   [MATCH_HELP_PATH]: "title.matchHelp",
   ...READ_PAGE_TITLES,
+  ...TOPIC_PAGE_TITLES,
 };
 /**
  * The page title of the address (US-QS-09, WCAG 2.4.2): the name of the navigation entry, so title, entry and heading

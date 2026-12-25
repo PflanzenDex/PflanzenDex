@@ -4,8 +4,8 @@ import { withRouter } from "@/shared/testing/story-frame/story-frame";
 import { check, hasLayout, must } from "@/shared/testing/story-frame/story-play";
 import { ApartRows } from "./zone-rows";
 
-// The rows set apart in the sheet "Lichtzonen" (US-LIC-05, US-QS-32, FX-41.7): the cutting light and the plants that no zone
-// counts. The group stands in the sheet at 360 px (the sheet's side padding of 16 px leaves 328 px). Light and dark come from the
+// The rows set apart on the page "Lichtzonen" (US-LIC-05, US-QS-32, FX-41.7): the cutting light and the plants that no zone
+// counts. The group stands on the page at 360 px (16 px of side padding leaves 328 px). Light and dark come from the
 // theme toolbar.
 const meta = {
   title: "collection/ZoneRows",

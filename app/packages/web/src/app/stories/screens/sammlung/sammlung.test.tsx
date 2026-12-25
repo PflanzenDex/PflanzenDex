@@ -31,7 +31,7 @@ describe("US-QS-14 · page story Sammlung", () => {
     expect(await screen.findByText("Dracaena trifasciata")).toBeTruthy();
     // The count comes from its own request, which can arrive after the species list (issue 1697).
     expect(await screen.findByRole("heading", { name: /^Alle\s·\s3\sArten$/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /– Fortschritt$/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /– Fortschritt$/ })).toBeTruthy();
   });
 
   it("US-QS-14 · the wishlist mode shows the open wishes in order", async () => {

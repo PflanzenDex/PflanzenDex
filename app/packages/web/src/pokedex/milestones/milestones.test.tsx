@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { CaughtSpecies, MilestoneTree } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { legacyMilestonesAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { legacySammlungSheet } from "@/shared/patterns/navigation/navigation/navigation";
 import { expectQuietLoadingLine } from "@/shared/testing/quiet-loading-line";
 import { Milestones, MilestonesOpener } from "./milestones";
 import { MilestonesPage } from "./milestones-page/milestones-page";
@@ -149,22 +149,21 @@ describe("US-POK-11 milestones with an instruction for action", () => {
 });
 
 describe("US-POK-11 the milestones are a page (Q-96)", () => {
-  it("US-POK-11 the opener is a link to the page, not a button of a layer", () => {
+  it("US-POK-11 the row Meilensteine is a link to the page, not a button of a layer", () => {
     view(<MilestonesOpener caught={[]} tree={tree} />);
-    const link = screen.getByRole("link", { name: "Meilensteine ansehen" });
+    const link = screen.getByRole("link", { name: "Meilensteine" });
     expect(link.getAttribute("href")).toBe("/collection/milestones");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("US-POK-11 the old address of the layer leads to the page", () => {
-    expect(legacyMilestonesAddress("/collection", "?view=species&sheet=milestones")).toBe(
+    expect(legacySammlungSheet("/collection", "?view=species&sheet=milestones")).toBe(
       "/collection/milestones",
     );
-    expect(legacyMilestonesAddress("/collection", "?view=species&sheet=progress")).toBeNull();
-    expect(legacyMilestonesAddress("/discover", "?sheet=milestones")).toBeNull();
+    expect(legacySammlungSheet("/discover", "?sheet=milestones")).toBeNull();
   });
 
-  it("US-POK-11 the page has its title, a way back to the Sammlung and the sections", async () => {
+  it("US-POK-11 the page has its title, a way back to Fortschritt and the sections", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
@@ -200,7 +199,7 @@ describe("US-POK-11 the milestones are a page (Q-96)", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Meilensteine" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zurück zum Fortschritt" })).toBeTruthy();
     expect(await screen.findByRole("region", { name: "Offen" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Erreicht" })).toBeTruthy();
   });

@@ -179,7 +179,7 @@ describe("US-QS-19 tiles of the plants", () => {
 
   it("US-QS-32 the light-zone row is a row of its own above the plants: a chevron, at least 44 px high, and the plants take the room that is left (F-0114, US-QS-15)", () => {
     screenWith(many(8));
-    const insight = screen.getByRole("button", { name: /^Lichtzonen/ });
+    const insight = screen.getByRole("link", { name: /^Lichtzonen/ });
     expect(insight.querySelector("svg")).not.toBeNull();
     expect(insight.className).toContain("min-h-11");
     expect(insight.className).not.toContain("basis-0");
@@ -214,22 +214,13 @@ describe("US-QS-32 the plants flow in the page (tiles, SG-LIST-02)", () => {
   });
 });
 
-describe("US-QS-19 the layers of the plants", () => {
-  it("US-QS-19 the insight row names the thinnest zone and opens the layer with the distribution and the way to the management", async () => {
-    const onManage = vi.fn();
-    screenWith(many(2), { onManage });
-    await userEvent.click(screen.getByRole("button", { name: /^Lichtzonen Am leersten: Zone 3/ }));
-    const layer = await screen.findByRole("dialog", { name: "Lichtzonen" });
-    expect(screen.getByTestId("address").textContent).toBe("?sheet=zones");
-    const rows = within(within(layer).getByRole("list", { name: "Pflanzen je Lichtzone" }));
-    expect(rows.getByRole("link", { name: /^Zone 3\s*am leersten\s*1 Pflanze/ })).toBeTruthy();
-    expect(rows.getAllByText("am leersten")).toHaveLength(1);
-    // Every plant counts here, so the layer has no line about plants that are left out and no rule behind it (US-QS-32).
-    expect(within(layer).queryByText(/Stecklingslicht zählt nicht/)).toBeNull();
-    await userEvent.click(
-      within(layer).getByRole("button", { name: "Standorte und Lichtzonen verwalten" }),
-    );
-    expect(onManage).toHaveBeenCalledOnce();
+describe("US-QS-19 the views behind the list of the plants", () => {
+  it("US-QS-19 · US-QS-32 the insight row names the thinnest zone and leads to the page 'Lichtzonen', no sheet (issue 1855)", async () => {
+    screenWith(many(2));
+    const row = screen.getByRole("link", { name: /^Lichtzonen.*Am leersten: Zone 3/ });
+    expect(row.getAttribute("href")).toBe("/collection/zones");
+    await userEvent.click(row);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("US-QS-19 · US-QS-32 choosing a tile pushes the page of the plant, /collection/plant/<id>, no layer", async () => {
@@ -315,7 +306,7 @@ describe("US-QS-19 loading and error states of the plants", () => {
     );
     render(page());
     expect(await screen.findByText("Noch keine Pflanze")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Lichtzonen" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lichtzonen" })).toBeTruthy();
     vi.unstubAllGlobals();
   });
 });

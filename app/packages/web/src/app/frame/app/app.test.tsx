@@ -917,8 +917,8 @@ describe("US-QS-07 browser history", () => {
 const PAGE_ADDRESSES: readonly (readonly [string, string, string])[] = [
   ["Heute: Behandlungen", "/today/treatments", "Heute"],
   ["Heute: Fehlt noch", "/today/hints", "Heute"],
-  // The details of a card ("Mehr") of each tab: a page of the tab, beside its list from 1024 px (US-QS-32).
-  ["Sammlung: Karte", "/collection/card/Ficus%20benjamina?view=species", "Sammlung"],
+  // The page of one card of each tab: beside its list from 1024 px (US-QS-32); the Sammlung's list is the card grid.
+  ["Sammlung: Karte", "/collection/card/Ficus%20benjamina", "Sammlerkarten"],
   ["Entdecken: Karte", "/discover/card/Aloe%20vera?view=suggestions", "Entdecken"],
 ];
 
@@ -927,8 +927,6 @@ const PAGE_ADDRESSES: readonly (readonly [string, string, string])[] = [
  * (in Konto the heading of the section that holds the layer).
  */
 const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
-  ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
-  ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
   ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
@@ -997,6 +995,22 @@ describe("US-QS-32 from 1024 px a page opens beside the content and a layer open
     expect(frame.querySelector(PANE)).toBeNull();
     expectOwnContent(frame.firstElementChild as HTMLElement, "Kosten");
   }, 20000);
+
+  it.each([
+    ["Lichtzonen", "/collection?view=plants&sheet=zones"],
+    ["Sammlerkarten", "/collection?view=species&sheet=cards"],
+    ["Fortschritt", "/collection?view=species&sheet=progress"],
+  ])(
+    "US-QS-32 · SG-NAV-04 the former address of the sheet '%s' leads to its page, with no dialog",
+    async (title, address) => {
+      fakeServer(200, 1);
+      mgr.getUser.mockResolvedValue(KEEPER);
+      renderApp(address);
+      await screen.findByRole("heading", { level: 1, name: title }, { timeout: 15000 });
+      expect(document.querySelector("[role='dialog']")).toBeNull();
+    },
+    20000,
+  );
 
   it.each(LAYER_ADDRESSES)(
     "US-QS-32 %s: the layer is a centred dialog over its destination's frame, the content stays the first column and the pane column holds no layer",

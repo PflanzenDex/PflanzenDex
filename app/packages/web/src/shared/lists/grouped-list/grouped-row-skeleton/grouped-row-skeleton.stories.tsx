@@ -22,6 +22,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** Rows with a title only, dense, as the two rows above the species list. */
+export const PlainAndDense: Story = { args: { rows: 2, plain: true, dense: true } };
+
 /** The skeleton above the loaded row it stands for: the same height. */
 export const BesideTheRow: Story = {
   render: () => (

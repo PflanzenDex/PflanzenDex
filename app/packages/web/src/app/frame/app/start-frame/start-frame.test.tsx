@@ -572,11 +572,11 @@ describe("US-QS-32 a cold start of Sammlung shows one skeleton in the final shap
     }
   });
 
-  it("US-QS-32 the species: the start keeps the place of the rank opener above the search, so nothing moves when it arrives", async () => {
+  it("US-QS-32 the species: the start keeps the place of the two rows above the search, so nothing moves when they arrive", async () => {
     const { main, end } = await coldSammlung("?view=species");
     try {
       const rank = main.querySelector("[data-skeleton='rank']");
-      expect(rank?.className).toContain("h-11");
+      expect(rank?.querySelectorAll("li")).toHaveLength(2);
       expect(rank?.nextElementSibling?.querySelector(".h-11")).not.toBeNull();
     } finally {
       end();
