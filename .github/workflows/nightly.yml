@@ -370,8 +370,8 @@ jobs:
           gh api "repos/$REPO/statuses/$SHA" -f state="$state" -f context=nightly-a11y -f description="$desc" -f target_url="$RUN_URL"
           if [ "$state" != "success" ]; then exit 1; fi
 
-  # US-QG-02 (issue 2666), the WARNING tier: forced colors and reduced motion over the routes. The 200 % text size is out of every nightly
-  # job (owner decision 2026-12-25). It never fails: every measuring step is continue-on-error, and the job blocks no release. Its counts go
+  # US-QG-02 (issue 2666), the WARNING tier: reduced motion over the routes. The 200 % text size and forced colors are out of every nightly
+  # job (owner decision 2026-12-25, issue 3266). It never fails: every measuring step is continue-on-error, and the job blocks no release. Its counts go
   # to ONE rolling issue with the label a11y-nightly (report.mjs); a run that left no results counts as unknown, never as 0 (P-10).
   nightly-a11y-report:
     runs-on: ubuntu-24.04
@@ -400,16 +400,6 @@ jobs:
       - uses: ./.github/actions/setup-app
       - run: make browsers
         continue-on-error: true
-      - name: Forced colors (warning)
-        continue-on-error: true
-        env:
-          A11Y_ROUTES_MEDIA: forced-colors
-        run: make a11y-routes
-      - name: Keep the forced-colors results
-        if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/warning"
-          cp app/packages/e2e/a11y-routes-report/results.json "$RUNNER_TEMP/warning/a11y-forced.json" || echo "no forced-colors results: unknown"
       - name: Reduced motion (warning)
         continue-on-error: true
         env:
