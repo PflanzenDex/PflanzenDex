@@ -306,4 +306,10 @@ describe("US-QS-32 · SG-TYPE-06 writtenName and namedSpecies: the name a senten
     ]);
     expect(plain(container.textContent)).toBe("„Ficus lyrata“ und „Ficus“ fehlen.");
   });
+
+  it("US-QS-32 · SG-TYPE-06 an empty scientific and an empty German name leave the sentence as plain text", () => {
+    const sentence = "Gespeichert.";
+    expect(nameInText(sentence, { scientific: "", german: "" })).toBe(sentence);
+    expect(nameInText(sentence, { scientific: "", german: null })).toBe(sentence);
+  });
 });

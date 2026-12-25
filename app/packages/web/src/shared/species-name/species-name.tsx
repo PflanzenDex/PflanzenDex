@@ -85,6 +85,8 @@ export function nameInText(
   names: NamedSpecies | readonly NamedSpecies[] | undefined,
 ): ReactNode {
   const byWritten = new Map([names ?? []].flat().map((n) => [writtenName(n), n]));
+  // A name with no letters stands nowhere; cutting a text at an empty word would never end.
+  byWritten.delete("");
   if (byWritten.size === 0) return text;
   // The longer name first, so a name that contains another one is found as a whole.
   const written = [...byWritten.keys()].sort((a, b) => b.length - a.length);
