@@ -31,7 +31,7 @@ export function mergedPulls(subjects) {
   });
 }
 
-/** This run against the previous nightly: the specs by what changed. A missing previous report makes every red spec unknown. */
+/** This run against the previous nightly: the specs by what changed. A report with no executed test (a setup failure) is missing, and so is a previous one; a missing previous result makes every red spec unknown. */
 export function compareRuns({ current, previous, commits }) {
   const result = {
     firstTime: [],
@@ -40,10 +40,11 @@ export function compareRuns({ current, previous, commits }) {
     unknown: [],
     merged: mergedPulls(commits),
   };
-  result.currentMissing = current === null;
-  if (current === null) return result;
-  const now = outcomesOf(current);
-  const before = previous === null ? null : outcomesOf(previous);
+  const now = current === null ? new Map() : outcomesOf(current);
+  result.currentMissing = now.size === 0;
+  if (result.currentMissing) return result;
+  const past = previous === null ? new Map() : outcomesOf(previous);
+  const before = past.size === 0 ? null : past;
   for (const [file, outcome] of now) {
     if (outcome !== "red") {
       if (before?.get(file) === "red") result.greenAgain.push(file);
@@ -64,7 +65,10 @@ export function render(result) {
     if (files.length > 0) lines.push(`**${title}**`, ...files.map((file) => `- \`${file}\``), "");
   };
   if (result.currentMissing)
-    lines.push("No result of this run: the Playwright report is missing.", "");
+    lines.push(
+      "No result of this run: the Playwright report is missing or holds no executed test.",
+      "",
+    );
   section("Fails for the first time", result.firstTime);
   section("Still fails", result.stillFails);
   section("Green again", result.greenAgain);

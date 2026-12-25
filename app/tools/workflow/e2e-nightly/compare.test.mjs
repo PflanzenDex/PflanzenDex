@@ -118,3 +118,23 @@ test("US-QG-06 outcomes are read per file, a skipped-only spec is not a result",
   assert.equal(outcomes.has("a.spec.ts"), false);
   assert.equal(outcomes.get("b.spec.ts"), "red");
 });
+
+test("US-QG-06 a report that holds no executed test (a setup failure) is a missing result, not all fine", () => {
+  const skippedOnly = compareRuns({
+    current: report({ "a.spec.ts": ["skipped"] }),
+    previous: report({ "a.spec.ts": ["expected"] }),
+    commits: [],
+  });
+  assert.equal(skippedOnly.currentMissing, true);
+  assert.match(render(skippedOnly), /No result of this run/);
+  const noSpecs = compareRuns({ current: report({}), previous: null, commits: [] });
+  assert.equal(noSpecs.currentMissing, true);
+  assert.match(render(noSpecs), /holds no executed test/);
+});
+
+test("US-QG-06 a previous report with no executed test is no previous result: its red specs are unknown", () => {
+  const current = report({ "form-bar.spec.ts": ["unexpected"] });
+  const result = compareRuns({ current, previous: report({}), commits: [] });
+  assert.deepEqual(result.unknown, ["form-bar.spec.ts"]);
+  assert.deepEqual(result.firstTime, []);
+});
