@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, MemoryRouter, useLocation } from "react-router";
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, type FeatureStates } from "@/shared/data";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -12,6 +12,8 @@ import {
 import { AccountArea } from "./account-area";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 import { RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/tab-places";
+import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
+import { viewTitle } from "@/shared/patterns/navigation/navigation/navigation";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -58,6 +60,8 @@ const QUIET: Record<string, unknown> = {
 /** A server for the settings section; `status` is the answer to loading the profile, PUT returns what is sent. */
 function fakeServer(status = 200, calmMode = false) {
   const puts: Record<string, unknown>[] = [];
+  // Like the API, a read after a save answers the saved profile.
+  let stored: unknown = profile;
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {
@@ -98,10 +102,11 @@ function fakeServer(status = 200, calmMode = false) {
       if (init?.method === "PUT") {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
         puts.push(body);
+        stored = body;
         return response(200, body);
       }
       return status === 200
-        ? response(200, profile)
+        ? response(200, stored)
         : response(status, { error: { code: "server.error", text: "x" } });
     }),
   );
@@ -340,16 +345,12 @@ describe("US-QS-17 Konto with its sections as views", () => {
   it("US-QS-08 closing a layer of a section gives the focus back to its row, not to the heading (issue 1315)", async () => {
     fakeServer();
     show("/account/settings");
-    const row = await screen.findByRole("button", { name: /^Benachrichtigungen/ });
+    const row = await screen.findByRole("button", { name: /^Wunschliste/ });
     await userEvent.click(row);
-    await screen.findByRole("switch", { name: "Behandlungen" });
+    await screen.findByRole("button", { name: "Sichern" });
     await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("switch", { name: "Behandlungen" })).toBeNull(),
-    );
-    await vi.waitFor(() =>
-      expect(document.activeElement?.textContent).toContain("Benachrichtigungen"),
-    );
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Sichern" })).toBeNull());
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toContain("Wunschliste"));
   });
 
   it("US-QS-08 · issue 2014 closing the form of the Profil gives the focus back to Bearbeiten", async () => {
@@ -384,7 +385,7 @@ describe("US-QS-17 Konto with its sections as views", () => {
   it("US-QS-17 · US-LIC-01 the section Einstellungen has a link to Standorte und Lichtzonen in the Sammlung", async () => {
     fakeServer();
     show("/account/settings");
-    await screen.findByRole("button", { name: /^Benachrichtigungen/ });
+    await screen.findByRole("link", { name: /^Benachrichtigungen/ });
     const link = screen.getByRole("link", { name: "Standorte und Lichtzonen verwalten" });
     expect(link.getAttribute("href")).toBe("/collection?view=plants&manage=locations");
   });
@@ -795,13 +796,12 @@ describe("US-QS-15 Erfolge beside a pane (issue 1640)", () => {
   beforeEach(() => setViewportWidth(1024));
   afterEach(() => setViewportWidth(390));
 
-  it("US-QS-15 SG-SHAPE-03 with a layer open at 1024 px the rows of Erfolge are one grouped list, not columns by the window", async () => {
+  it("US-QS-15 SG-SHAPE-03 beside the index at 1024 px the rows of Erfolge are one grouped list, not columns by the window", async () => {
     fakeServer();
-    show("/account/achievements?sheet=earned");
-    // The layer is a centred dialog, so the page behind it is hidden from assistive technology.
-    const row = await screen.findByRole("button", { name: /^Erfolge/, hidden: true });
+    show("/account/achievements");
+    const row = await screen.findByRole("link", { name: /^Erfolge(?! und)/ });
     const group = row.closest(".rounded-card") as HTMLElement;
-    const year = screen.getByRole("button", { name: /^Jahresrückblick/, hidden: true });
+    const year = screen.getByRole("link", { name: /^Jahresrückblick/ });
     expect(group.contains(year)).toBe(true);
     expect(row.closest(".grid")).toBeNull();
     expect(row.className.split(" ")).toContain("rounded-none");
@@ -861,10 +861,176 @@ describe("US-ACH-02 · US-ONB-07 the note of the first plant on Erfolge closes f
     await userEvent.click(within(note).getByRole("button", { name: "Hinweis schließen" }));
     await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
     expect(dismissed).toEqual([NOTE]);
-    expect(screen.getByRole("button", { name: /^Erfolge/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Erfolge(?! und)/ })).toBeTruthy();
     view.unmount();
     show("/account/achievements");
-    await screen.findByRole("button", { name: /^Erfolge/ });
+    await screen.findByRole("link", { name: /^Erfolge(?! und)/ });
     expect(screen.queryByText("Lege deine erste Pflanze an.")).toBeNull();
+  });
+});
+
+/** Every topic page: its address, its name and the name of its section (US-QS-17, SG-NAV-04). */
+const TOPIC_PAGES = [
+  ["/account/settings/notifications", "Benachrichtigungen", "Einstellungen"],
+  ["/account/settings/privacy", "Datenschutz und Empfehlungen", "Einstellungen"],
+  ["/account/settings/style", "Wie nutzt du die App?", "Einstellungen"],
+  ["/account/settings/control", "Bedienung", "Einstellungen"],
+  ["/account/achievements/earned", "Erfolge", "Erfolge und Rückblick"],
+  ["/account/achievements/rhythm", "Pflegerhythmus", "Erfolge und Rückblick"],
+  [
+    "/account/achievements/year",
+    `Jahresrückblick ${new Date().getFullYear()}`,
+    "Erfolge und Rückblick",
+  ],
+  ["/account/reminders/inbox", "Posteingang", "Erinnerungen"],
+  ["/account/ai-clients/howto", "So verbindest du einen KI-Client", "KI-Clients"],
+  ["/account/ai-clients/clients", "Verbundene KI-Clients", "KI-Clients"],
+  ["/account/ai-clients/tasks", "Aufträge", "KI-Clients"],
+  ["/account/ai-clients/drafts", "Entwürfe", "KI-Clients"],
+  ["/account/ai-clients/log", "Protokoll", "KI-Clients"],
+  ["/account/functions/wishlist", "Wunschliste", "Was die App kann"],
+] as const;
+
+/** The address a topic had while it was a sheet of its section; the sheet of a function was `fn-<id>`. */
+const oldAddress = (page: string) => {
+  const [, , section, topic] = page.split("/");
+  return `/account/${section}?sheet=${section === "functions" ? "fn-" : ""}${topic}`;
+};
+
+describe("US-QS-17 · SG-NAV-04 a topic that is read or switches at once is a page of Konto", () => {
+  afterEach(() => setViewportWidth(390));
+
+  const address = () => screen.getByTestId("address").textContent;
+  const headings = () => screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent);
+
+  it.each(TOPIC_PAGES)(
+    "US-QS-17 · SG-HEAD-04 a cold start on %s shows the one h1 '%s' and the way back to %s",
+    (path, name, section) => {
+      fakeServer();
+      show(path, { overview: true });
+      // Before any answer: the name and the way back do not wait for data.
+      expect(headings()).toEqual([name]);
+      expect(screen.getByRole("button", { name: `Zurück zu ${section}` })).toBeTruthy();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+
+  it.each(TOPIC_PAGES)(
+    "US-QS-17 · P-10 the old sheet address of %s leads to the page",
+    async (path, name) => {
+      fakeServer();
+      show(oldAddress(path), { overview: true });
+      await screen.findByRole("heading", { level: 1, name });
+      expect(address()).toBe(path);
+      expect(screen.getByTestId("search").textContent).toBe("");
+    },
+  );
+
+  it.each(["/account/reminders/devices", "/account/reminders?sheet=devices"])(
+    "US-QS-17 · US-MON-08 while push is not set up there is no page of devices: %s leads to Erinnerungen",
+    async (path) => {
+      fakeServer();
+      show(path);
+      await waitFor(() => expect(address()).toBe("/account/reminders"));
+      expect(headings()).toEqual(["Erinnerungen"]);
+    },
+  );
+
+  it.each([
+    ["/account/ai-clients/log", { ai: false }],
+    ["/account/achievements/earned", { achievement_views: false }],
+  ] as const)(
+    "US-QS-17 · US-ONB-09 %s leads to the index while its section is off",
+    async (path, features) => {
+      fakeServer();
+      render(
+        <FeaturesProvider features={features}>
+          <MemoryRouter initialEntries={[path]}>
+            <Address />
+            <AccountArea
+              api="http://api"
+              token={async () => "tok"}
+              account={account}
+              onSignOut={() => undefined}
+              onEverywhereSignOut={() => undefined}
+            />
+          </MemoryRouter>
+        </FeaturesProvider>,
+      );
+      await waitFor(() => expect(address()).toBe("/account"));
+    },
+  );
+
+  it("US-QS-17 · P-10 without the overview the page of a function leads to the index", async () => {
+    fakeServer();
+    show("/account/functions/wishlist");
+    await waitFor(() => expect(address()).toBe("/account"));
+  });
+
+  it("US-QS-32 · US-QS-17 · SG-NAV-05 an old sheet address leaves no entry of its own: Back leaves the page for where it came from", async () => {
+    fakeServer();
+    const BrowserBack = () => {
+      const navigate = useNavigate();
+      return <button onClick={() => void navigate(-1)}>Browser zurück</button>;
+    };
+    render(
+      <MemoryRouter
+        initialEntries={["/account", "/account/settings?sheet=privacy"]}
+        initialIndex={1}
+      >
+        <Address />
+        <BrowserBack />
+        <AccountArea
+          api="http://api"
+          token={async () => "tok"}
+          account={account}
+          onSignOut={() => undefined}
+          onEverywhereSignOut={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Datenschutz und Empfehlungen" });
+    await userEvent.click(screen.getByText("Browser zurück"));
+    await waitFor(() => expect(address()).toBe("/account"));
+    expect(screen.queryByRole("heading", { name: "Datenschutz und Empfehlungen" })).toBeNull();
+  });
+
+  it("US-QS-17 · US-QS-08 · SG-NAV-05 a row opens its page, the chevron goes back and the row has the focus again", async () => {
+    fakeServer();
+    await import("@/shared/platform/routing/route-focus/focus-moves");
+    render(
+      <MemoryRouter initialEntries={["/account/settings"]}>
+        <Address />
+        <RouteFocus titleOf={viewTitle} />
+        <AccountArea
+          api="http://api"
+          token={async () => "tok"}
+          account={account}
+          onSignOut={() => undefined}
+          onEverywhereSignOut={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    const name = "Datenschutz und Empfehlungen";
+    const row = () => screen.findByRole("link", { name: new RegExp(`^${name}`) });
+    await userEvent.click(await row());
+    const heading = await screen.findByRole("heading", { level: 1, name });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(address()).toBe("/account/settings/privacy");
+    expect(document.title).toContain(name);
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Einstellungen" }));
+    expect(address()).toBe("/account/settings");
+    const back = await row();
+    await waitFor(() => expect(document.activeElement).toBe(back));
+  });
+
+  it("US-QS-17 · US-QS-15 from 1280 px the index stays beside a topic page, with its section marked", async () => {
+    setViewportWidth(1280);
+    fakeServer();
+    show("/account/settings/privacy");
+    const index = await screen.findByRole("navigation", { name: "Abschnitte von Konto" });
+    const marked = await within(index).findByRole("link", { name: /^Einstellungen/ });
+    expect(marked.getAttribute("aria-current")).toBe("page");
+    expect(headings()).toEqual(["Datenschutz und Empfehlungen"]);
   });
 });

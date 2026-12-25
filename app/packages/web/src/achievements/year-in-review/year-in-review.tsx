@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
-import {
-  LayerPart,
-  LayerOpenRow,
-} from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { AccountTopicRow } from "@/shared/patterns/navigation/account-topic-row/account-topic-row";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
@@ -13,7 +10,9 @@ import { dateText, UNKNOWN, valueText } from "@/shared/lib/format";
 import { useStoredPhoto } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
+import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useRequest } from "../../shared/data";
+import { CalmNote } from "../calm-mode/calm-note/calm-note";
 import { loadYear, type YearAnswer, type YearPhoto } from "./year-api";
 import { FACTS } from "./year-facts";
 import { YearSkeleton } from "./year-in-review.skeleton";
@@ -21,6 +20,7 @@ import table from "./year-in-review.de.json";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
+type OnTitle = ((title: string | undefined) => void) | undefined;
 
 function Photo(props: { api: string; token: Token; url: string; photo: YearPhoto; label: string }) {
   const state = useStoredPhoto({ api: props.api, token: props.token }, props.url);
@@ -149,9 +149,13 @@ function YearPager(props: {
   );
 }
 
-/** The layer's content: the year is loaded only while the layer is open (US-QS-15). */
-function YearBody(props: { api: string; token: Token; onShown: (year: number | null) => void }) {
-  const { api, token, onShown } = props;
+/**
+ * The page of the year in review (US-ACH-07, US-QS-17), titled with the year it shows (`onTitle`): counted facts from the
+ * own data, the counting rules once, the largest healthy growth, two photos. Unknown stays "unbekannt" (P-08), an empty
+ * year says what would fill it (P-09), nothing compares (FR-ACH-04, P-05), failure and quiet mode say why (P-10).
+ */
+export function YearInReviewPage(props: { api: string; token: Token; onTitle?: OnTitle }) {
+  const { api, token, onTitle } = props;
   const [year, setYear] = useState<number | null>(null);
   const load = useCallback((t: string) => loadYear(api, t, year), [api, year]);
   const r = useRequest({
@@ -161,40 +165,36 @@ function YearBody(props: { api: string; token: Token; onShown: (year: number | n
     keepPrevious: true,
   });
   const v = r.value;
-  const loading = useHeldLoader(r.status === "pending" && v === undefined);
   const refreshing = useHeldLoader(r.placeholder);
-  const shown = v && !v.calmMode && v.counts ? v.year : null;
+  const shown = v && !v.calmMode && v.counts ? v.year : new Date().getFullYear();
+  // Calm mode shows no year, so the page keeps the plain name of its topic.
+  const heading = v?.calmMode ? undefined : t("heading", { year: shown });
   useEffect(() => {
-    onShown(shown);
-    return () => onShown(null);
-  }, [shown, onShown]);
-  if (loading) return <YearSkeleton />;
-  if (!v) return null;
-  if (v.calmMode || !v.counts) return null;
+    onTitle?.(heading);
+    return () => onTitle?.(undefined);
+  }, [heading, onTitle]);
+  if (v?.calmMode) return <CalmNote />;
+  const broken = v !== undefined && !v.counts;
   return (
-    <Stack>
-      <YearPager year={v.year} refreshing={refreshing} choose={setYear} />
-      <Facts v={v} />
-      {v.photos && <Photos api={api} token={token} photos={v.photos} />}
-    </Stack>
+    <RequestState
+      status={broken ? "error" : r.status}
+      {...(r.error ? { errorText: r.error.text } : {})}
+      onRetry={r.retry}
+      skeletonAtOnce
+      skeleton={<YearSkeleton />}
+    >
+      {v?.counts && (
+        <Stack>
+          <YearPager year={v.year} refreshing={refreshing} choose={setYear} />
+          <Facts v={v} />
+          {v.photos && <Photos api={api} token={token} photos={v.photos} />}
+        </Stack>
+      )}
+    </RequestState>
   );
 }
 
-/**
- * The year in review (US-ACH-07) as the row "Jahresrückblick" and its layer, titled with the year it shows: counted facts
- * of one calendar year from the own data, the counting rules once, the largest healthy growth and two photos. Unknown
- * stays "unbekannt" (P-08), an empty year says what would fill it (P-09). No percentage, no "besser als letztes Jahr",
- * no comparison (FR-ACH-04); private (P-05). Calm mode, a read error or an unexpected answer show nothing (US-ACH-08).
- */
-export function YearInReviewSection(props: { api: string; token: Token }) {
-  const [shown, setShown] = useState<number | null>(null);
-  return (
-    <LayerPart
-      id="year"
-      title={t("heading", { year: shown ?? new Date().getFullYear() })}
-      opener={<LayerOpenRow id="year" title={t("title")} value={t("subtitle")} />}
-    >
-      <YearBody api={props.api} token={props.token} onShown={setShown} />
-    </LayerPart>
-  );
+/** The row "Jahresrückblick" to its page: the year loads only there. */
+export function YearInReviewSection() {
+  return <AccountTopicRow section="achievements" topic="year" value={t("subtitle")} />;
 }

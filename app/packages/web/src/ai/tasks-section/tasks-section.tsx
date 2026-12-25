@@ -16,8 +16,8 @@ import { NewTaskSkeleton, TasksSkeleton } from "./tasks-section.skeleton";
 import { WriteNotes } from "../write-notes/write-notes";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import {
+  EmptyConnect,
   EmptySheet,
-  HOWTO_LAYER,
   NEW_TASK_LAYER,
 } from "../clients-section/connect-step/connect-step";
 
@@ -92,12 +92,10 @@ function Task(props: {
 
 /** No task yet (FX-81): a new task when a client is connected, else the step to connect one. */
 function NoTasks({ clientConnected }: { clientConnected: boolean }) {
-  return (
-    <EmptySheet
-      title={ui("tasks.emptyTitle")}
-      layer={clientConnected ? NEW_TASK_LAYER : HOWTO_LAYER}
-      label={ui(clientConnected ? "step.newTask" : "step.connect")}
-    />
+  return clientConnected ? (
+    <EmptySheet title={ui("tasks.emptyTitle")} layer={NEW_TASK_LAYER} label={ui("step.newTask")} />
+  ) : (
+    <EmptyConnect title={ui("tasks.emptyTitle")} />
   );
 }
 

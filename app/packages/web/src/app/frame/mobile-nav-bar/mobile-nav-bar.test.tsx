@@ -314,7 +314,7 @@ describe("US-QS-32 the function group social is off: Freunde stays in the bar an
       "/today",
       "/collection",
       "/discover",
-      "/account/functions?sheet=fn-friends",
+      "/account/functions/friends",
       "/account",
     ]);
     expect(links[3]).toBe(bar().getByRole("link", { name: "Freunde, Aus" }));
@@ -327,7 +327,7 @@ describe("US-QS-32 the function group social is off: Freunde stays in the bar an
   it("US-QS-32 Freunde reads Freunde, Aus, carries the mark of a switched-off tab and leads to Konto › Was die App kann", () => {
     renderBar("/today", off());
     const friends = bar().getByRole("link", { name: "Freunde, Aus" });
-    expect(friends.getAttribute("href")).toBe("/account/functions?sheet=fn-friends");
+    expect(friends.getAttribute("href")).toBe("/account/functions/friends");
     const mark = friends.querySelector("[data-lock-mark]");
     expect(mark?.getAttribute("data-lock-mark")).toBe("off");
     expect(mark?.getAttribute("aria-hidden")).toBe("true");
@@ -340,7 +340,7 @@ describe("US-QS-32 the function group social is off: Freunde stays in the bar an
   it("US-QS-32 a tap on Freunde goes to the section Was die App kann, where Konto, not Freunde, is the current tab", () => {
     renderBar("/today", off());
     fireEvent.click(bar().getByRole("link", { name: "Freunde, Aus" }));
-    expect(location()).toBe("/account/functions?sheet=fn-friends");
+    expect(location()).toBe("/account/functions/friends");
     const current = bar()
       .getAllByRole("link")
       .filter((l) => l.getAttribute("aria-current") === "page")
@@ -500,7 +500,7 @@ describe("US-QS-32 a lock view keeps the destination it was opened from selected
       .map((link) => link.textContent);
 
   it.each([
-    ["/account/functions?sheet=fn-swapping", "Konto"],
+    ["/account/functions/swapping", "Konto"],
     ["/collection?view=plants", "Sammlung"],
     ["/today/locked", "Heute"],
     ["/friends", "Freunde"],

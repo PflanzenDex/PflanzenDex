@@ -258,7 +258,7 @@ describe("US-DEV-06 navigation", () => {
     const friends = off.find((i) => i.label === "Freunde");
     expect(friends?.note).toBe("Aus");
     expect(friends?.href).toBe(PATHS.friends);
-    expect(friends?.leadsTo).toBe("/account/functions?sheet=fn-friends");
+    expect(friends?.leadsTo).toBe("/account/functions/friends");
     expect(off.filter((i) => i.note || i.leadsTo)).toHaveLength(1);
     // With the function on, Freunde has neither.
     expect(navItems({ social: true }).find((i) => i.label === "Freunde")?.leadsTo).toBeUndefined();

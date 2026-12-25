@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { Link } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { LayerOpenRow } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
+import { LinkOpenRow } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.row";
 import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { useOverviewPageSize } from "./overview-page-size/overview-page-size";
@@ -10,15 +10,19 @@ import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { accountKey, useFeature, useInvalidate, useWriteAction } from "../../../../shared/data";
 import {
+  accountPageOf,
+  accountTopicLink,
+} from "@/shared/patterns/navigation/navigation/account-address";
+import {
   PATHS,
-  functionLayerId,
+  accountAddress,
 } from "../../../../shared/patterns/navigation/navigation/navigation";
 import { setKeeperSwitch, unlockFunction, type UnlockEntry } from "../../unlock/model/unlock-api";
 import { functionEmpty, functionName } from "../../unlock/model/unlock-texts";
 import { UNLOCKS_KEY, useUnlocks } from "../../unlock/model/unlocks/unlocks";
 import table from "./function-overview.de.json";
-import { FunctionLayer, overviewState, STATE_WORD } from "./function-layer/function-layer";
-import { purposeOf } from "./function-layer/function-purposes";
+import { FunctionPage, overviewState, STATE_WORD } from "./function-page/function-page";
+import { purposeOf } from "./function-purposes/function-purposes";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
 import { useKeptLines } from "./kept-data/kept-data";
 import { withOperatorOff } from "./operator-off";
@@ -80,6 +84,7 @@ function FunctionList(props: {
   pageSize: number;
   kept: ReadonlyMap<string, string>;
 }) {
+  const { pathname } = useLocation();
   return (
     <LayerPartGroup bare>
       <ScrollEntries
@@ -90,8 +95,8 @@ function FunctionList(props: {
         listClassName={ROW_GROUP}
         renderItem={(e) => (
           <>
-            <LayerOpenRow
-              id={functionLayerId(e.id)}
+            <LinkOpenRow
+              {...accountTopicLink("functions", e.id, pathname)}
               title={functionName(e.id)}
               body={purposeOf(e.id)}
               value={STATE_WORD[overviewState(e)]}
@@ -109,8 +114,8 @@ function FunctionList(props: {
 /**
  * The fixed overview "Was die App kann" (US-ONB-06, section "Funktionen" of "Konto"): every function with its state, one
  * sentence about its use and a link; the same list for style `few` and `many` and in the order of the navigation. Each row
- * names the function, says in that sentence what it does (US-ONB-05) and its state, and opens its layer; the list is in pages (US-QS-15). What the operator switched off is
- * not listed, but "Freunde", whose tab stays in the bar (`withOperatorOff`). The keeper's switches sit in the layers (US-ONB-09): switching on or off is a write, and the lock
+ * names the function, says in that sentence what it does (US-ONB-05) and its state, and opens its page; the list is in pages (US-QS-15). What the operator switched off is
+ * not listed, but "Freunde", whose tab stays in the bar (`withOperatorOff`). The keeper's switches sit on the pages (US-ONB-09): switching on or off is a write, and the lock
  * states are refreshed at once, so navigation and "Heute" follow. A failure stays visible with a retry (P-10); without
  * locked functions it says "Alles ist offen." and names the next step (P-09).
  */
@@ -118,7 +123,6 @@ function Overview(props: { api: string; token: Token }) {
   const size = useOverviewPageSize();
   const unlocks = useUnlocks();
   const social = useFeature("social");
-  const { write, unlock, keeper } = useOverviewWrites(props.api, props.token);
   const entriesForLines = unlocks.status === "ready" ? unlocks.entries : [];
   const kept = useKeptLines(props.api, props.token, entriesForLines);
   if (unlocks.status === "pending") return <FunctionOverviewSkeleton label={t("loading")} />;
@@ -140,22 +144,34 @@ function Overview(props: { api: string; token: Token }) {
             </Link>
           </p>
         )}
-        <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)]">
           <div className="flex min-h-0 min-w-0 flex-col">
             <FunctionList entries={entries} pageSize={size} kept={kept} />
           </div>
-          {entries.map((e) => (
-            <FunctionLayer
-              key={e.id}
-              entry={e}
-              write={write}
-              onUnlock={(id) => void unlock(id)}
-              onKeeper={(feature, enabled, name) => void keeper(feature, enabled, name)}
-            />
-          ))}
         </div>
       </Stack>
     </div>
+  );
+}
+
+/** The page of one function (`/account/functions/<id>`, US-QS-17). An id the list does not hold leads to the list. */
+function FunctionView(props: { api: string; token: Token; id: string }) {
+  const unlocks = useUnlocks();
+  const social = useFeature("social");
+  const { write, unlock, keeper } = useOverviewWrites(props.api, props.token);
+  if (unlocks.status === "pending") return <FunctionOverviewSkeleton label={t("loading")} />;
+  if (unlocks.status === "error")
+    return <FailedOverview code={unlocks.errorCode} retry={unlocks.retry} />;
+  const entries = withOperatorOff(overviewEntries(unlocks.entries), social);
+  const entry = entries.find((e) => e.id === props.id);
+  if (!entry) return <Navigate to={accountAddress("functions")} replace />;
+  return (
+    <FunctionPage
+      entry={entry}
+      write={write}
+      onUnlock={(id) => void unlock(id)}
+      onKeeper={(feature, enabled, name) => void keeper(feature, enabled, name)}
+    />
   );
 }
 
@@ -164,6 +180,8 @@ const appVersion = () =>
 
 /** The overview and below it the version of the app, which no page footer shows any more (US-QS-17, P-08). */
 export default function FunctionOverview(props: { api: string; token: Token }) {
+  const page = accountPageOf(useLocation().pathname);
+  if (page?.section === "functions") return <FunctionView {...props} id={page.topic} />;
   return (
     <div className="grid flex-1 grid-cols-[minmax(0,1fr)]">
       <PageSections>

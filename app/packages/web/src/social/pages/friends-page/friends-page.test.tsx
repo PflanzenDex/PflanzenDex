@@ -1059,7 +1059,7 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(document.body.textContent).not.toMatch(/Abruf|;/);
     // "Alles privat" is a link to the setting, not a word to find (F-0254), and lands on its switch (F-0373).
     expect(screen.getByRole("link", { name: "Alles privat" }).getAttribute("href")).toBe(
-      "/account/settings?sheet=privacy",
+      "/account/settings/privacy",
     );
   });
 
@@ -1292,7 +1292,7 @@ describe("US-QS-32 the page 'Was Freunde sehen' lists the plants, the other shar
     const note = await screen.findAllByText(/Alles privat/);
     expect(note.length).toBeGreaterThan(0);
     const link = screen.getAllByRole("link", { name: /Zu den Einstellungen/ })[0] as HTMLElement;
-    expect(link.getAttribute("href")).toBe("/account/settings?sheet=privacy");
+    expect(link.getAttribute("href")).toBe("/account/settings/privacy");
     const box = await screen.findByRole("switch", { name: "Zebra – M1 mit Freunden teilen" });
     expect(box.getAttribute("aria-disabled")).not.toBe("true");
     expect(box.closest("li")?.querySelector(".opacity-50")).not.toBeNull();

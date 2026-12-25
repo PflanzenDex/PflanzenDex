@@ -122,7 +122,7 @@ describe("US-QS-32 · Q-151 one page Daten und Datenschutz", () => {
     const facts = screen.getByText("Nutzungsanalyse: keine").closest("ul") as HTMLElement;
     expect(facts.querySelectorAll("li")).toHaveLength(5);
     const privacy = screen.getByRole("link", { name: /^Datenschutz und Empfehlungen/ });
-    expect(privacy.getAttribute("href")).toBe("/account/settings?sheet=privacy");
+    expect(privacy.getAttribute("href")).toBe("/account/settings/privacy");
     const download = await exportRow();
     const remove = await deleteRow();
     const follows = (a: Node, b: Node) =>

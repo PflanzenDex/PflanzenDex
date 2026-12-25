@@ -470,37 +470,29 @@ describe("US-ACC-01 App", () => {
     ).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
   });
 
-  it("US-QS-32 · US-DEV-06 with the function group social off the bar keeps its five tabs: Freunde says Aus and opens its layer in Was die App kann (SG-NAV-01)", async () => {
+  it("US-QS-32 · US-DEV-06 with the function group social off the bar keeps its five tabs: Freunde says Aus and opens its page in Was die App kann (SG-NAV-01)", async () => {
     fakeServer(200, 0, { ...account, features: { social: false } });
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/today");
     const bar = within(await screen.findByRole("navigation", { name: "Navigation unten" }));
     expect(bar.getAllByRole("link")).toHaveLength(5);
     const friends = bar.getByRole("link", { name: "Freunde, Aus" });
-    expect(friends.getAttribute("href")).toBe("/account/functions?sheet=fn-friends");
+    expect(friends.getAttribute("href")).toBe("/account/functions/friends");
     expect(bar.queryByRole("button", { name: "Mehr" })).toBeNull();
     await userEvent.click(friends);
-    // The tap opens the layer of Freunde in "Was die App kann" (P-09): who switched it off, and no switch for the keeper.
+    // The tap opens the page of Freunde in "Was die App kann" (P-09): who switched it off, and no switch for the keeper.
     expect(
       await screen.findByText(
         "Der Betreiber hat die Funktion für alle ausgeschaltet, darum kannst du sie nicht einschalten.",
       ),
     ).toBeTruthy();
-    const dialog = screen.getByRole("dialog", { name: "Freunde" });
-    expect(within(dialog).queryByRole("checkbox")).toBeNull();
-    // Behind the layer: the overview lists Freunde as Ausgeschaltet, and "Konto" is the one current tab, not "Freunde".
-    const list = screen.getByRole("grid", { name: "Funktionen", hidden: true });
+    expect(screen.getByRole("heading", { level: 1, name: "Freunde" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    // "Konto" is the one current tab, not "Freunde".
     expect(
-      within(list)
-        .getAllByRole("button", { hidden: true })
-        .find((b) => /Freunde/.test(b.textContent ?? ""))?.textContent,
-    ).toContain("Ausgeschaltet");
-    const behind = within(
-      screen.getByRole("navigation", { name: "Navigation unten", hidden: true }),
-    );
-    expect(
-      behind
-        .getAllByRole("link", { hidden: true })
+      within(screen.getByRole("navigation", { name: "Navigation unten" }))
+        .getAllByRole("link")
         .filter((l) => l.getAttribute("aria-current") === "page")
         .map((l) => l.textContent),
     ).toEqual(["Konto"]);

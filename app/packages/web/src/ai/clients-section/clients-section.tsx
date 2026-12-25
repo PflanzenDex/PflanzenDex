@@ -9,7 +9,7 @@ import { loadConnections } from "../api/connections-api";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { ClientsSkeleton } from "./clients-section.skeleton";
-import { EmptySheet, HOWTO_LAYER } from "./connect-step/connect-step";
+import { EmptyConnect } from "./connect-step/connect-step";
 import { Connection } from "./connection-card/connection-card";
 import { WriteNotes } from "../write-notes/write-notes";
 
@@ -28,7 +28,7 @@ function List(props: { api: string; token: Token; rows: readonly AiConnection[] 
       <Stack>
         <MoreHelp more={ui("clients.more")}>{ui("clients.intro")}</MoreHelp>
         {props.rows.length === 0 ? (
-          <EmptySheet title={ui("clients.empty")} layer={HOWTO_LAYER} label={ui("step.connect")} />
+          <EmptyConnect title={ui("clients.empty")} />
         ) : (
           <ScrollEntries
             items={props.rows}

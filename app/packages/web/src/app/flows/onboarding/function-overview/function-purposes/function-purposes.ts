@@ -1,8 +1,8 @@
 // One sentence per function: what it is for (US-ONB-06). Kept next to the overview, so these texts load with its own
-// chunk and not with the initial bundle (DS-08). German UI texts in `function-layer.de.json`; the keys are the registry ids.
+// chunk and not with the initial bundle (DS-08). German UI texts in `function-purposes.de.json`; the keys are the registry ids.
 import type { UnlockFunctionId } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import table from "./function-layer.de.json";
+import table from "./function-purposes.de.json";
 
 const ui = texts(table);
 

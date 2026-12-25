@@ -44,7 +44,7 @@ const row = (id: string, localDate: string, status: string) => ({
 describe("US-MON-01 reminder inbox", () => {
   it("US-MON-01 shows the days newest first with text, next action and the status in words", async () => {
     show([row("2", "2026-10-10", "in_app"), row("1", "2026-10-09", "delivered")]);
-    const days = await screen.findAllByRole("heading", { level: 4 });
+    const days = await screen.findAllByRole("heading", { level: 2 });
     expect(days.map((d) => d.textContent)).toEqual([
       "Samstag, 10. Oktober 2026",
       "Freitag, 9. Oktober 2026",
