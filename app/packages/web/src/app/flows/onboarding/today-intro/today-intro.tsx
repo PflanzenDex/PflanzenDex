@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
+import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.yield";
 import { isNewAccount } from "@pflanzendex/core";
 import { useFeature } from "../../../../shared/data";
 import { FriendsBanner } from "../../../../social";

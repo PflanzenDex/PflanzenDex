@@ -6,7 +6,7 @@ import {
   matchCardIdOfPath,
 } from "@/shared/patterns/navigation/navigation/friends-address";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
+import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.yield";
 import { entityKey, type Response, useRepeatKey } from "../../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";

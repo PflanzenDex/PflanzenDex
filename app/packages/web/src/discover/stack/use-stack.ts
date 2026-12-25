@@ -8,7 +8,8 @@ import {
   type QueryClient,
   type Response,
 } from "@/shared/data";
-import { readDeckCards, saveDeckCards } from "@/shared/platform/browser/deck-position";
+import { saveDeckCards } from "@/shared/platform/browser/deck-position";
+import { readDeckCards } from "@/shared/platform/browser/deck-position.cards";
 import { decideSuggestion, loadStack, undoSuggestionDecision } from "../discover-page/discover-api";
 import { forgetElsewhere, stackFor, stackKey } from "./stack-cache";
 import type { StackState } from "./stack-types";

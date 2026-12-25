@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Suggestion } from "@pflanzendex/core";
-import {
-  DECK_POSITION_KEY,
-  forgetDeckPositions,
-  readDeckCards,
-  saveDeckCards,
-} from "./deck-position";
+import { DECK_POSITION_KEY, forgetDeckPositions, saveDeckCards } from "./deck-position";
+import { readDeckCards } from "./deck-position.cards";
 
 const card = (species: string): Suggestion => ({
   species,

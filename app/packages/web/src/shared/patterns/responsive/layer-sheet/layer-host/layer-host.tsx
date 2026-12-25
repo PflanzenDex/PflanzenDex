@@ -3,10 +3,8 @@ import { useSearchParams } from "react-router";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import {
-  FailureReportContext,
-  useFailureReports,
-} from "@/shared/patterns/elements/empty-state/empty-state.report";
+import { FailureReportContext } from "@/shared/patterns/elements/empty-state/empty-state.report";
+import { useFailureReports } from "@/shared/patterns/elements/empty-state/empty-state.frame";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { dropLayerParts } from "../use-layer.history";
 import { PageSlot } from "./page-slot/page-slot";
