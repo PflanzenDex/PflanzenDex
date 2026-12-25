@@ -1,6 +1,7 @@
 import * as React from "react";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { isPlainClick } from "@/shared/platform/routing/tab-stack/tab-stack";
+import { useShortcutGuard } from "./use-shortcut-guard";
 
 /** The position of a history entry, as the router numbers it; `null` for an entry it did not write. */
 export function historyIndex(state: unknown): number | null {
@@ -79,11 +80,12 @@ function useLinkGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) =
   }, [dirty, ask]);
 }
 
-/** The ways out of a page that it does not offer itself: system Back and a link. */
+/** The ways out of a page that it does not offer itself: system Back, a link and a keyboard shortcut. */
 export function useLeaveListeners(
   dirty: React.RefObject<boolean>,
   ask: (next: () => void) => void,
 ) {
   useStepGuard(dirty, ask);
   useLinkGuard(dirty, ask);
+  useShortcutGuard(dirty, ask);
 }

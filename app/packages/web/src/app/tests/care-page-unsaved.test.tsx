@@ -14,6 +14,7 @@ import { AccountIdProvider } from "@/shared/data/client/account-id/account-id";
 import { careProfileLink } from "@/shared/patterns/navigation/care-profile-link/care-profile-link";
 import { ReselectLink } from "@/shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { ShortcutProvider } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
 import { ScrollMemory } from "@/shared/platform/routing/scroll-memory/scroll-memory";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -131,23 +132,32 @@ function PlantRoute() {
 }
 
 const HOME = { href: "/today", label: "Heute", icon: null };
+const TARGETS = {
+  search: "/collection/species",
+  today: "/today",
+  collection: "/collection",
+  species: "/collection/species",
+  wishlist: "/wishlist",
+};
 
 const app = () =>
   render(
     <TransitionRouter>
-      <AnnouncerProvider>
-        <AccountIdProvider account="a">
-          <ScrollMemory />
-          <ReselectLink item={HOME} className={() => ""}>
-            Heute
-          </ReselectLink>
-          <Routes>
-            <Route path="/today" element={<p>Heutige Aufgaben</p>} />
-            <Route path="/collection/species/:pageId" element={<SpeciesRoute />} />
-            <Route path="/collection/plant/:id" element={<PlantRoute />} />
-          </Routes>
-        </AccountIdProvider>
-      </AnnouncerProvider>
+      <ShortcutProvider mode="plain" targets={TARGETS}>
+        <AnnouncerProvider>
+          <AccountIdProvider account="a">
+            <ScrollMemory />
+            <ReselectLink item={HOME} className={() => ""}>
+              Heute
+            </ReselectLink>
+            <Routes>
+              <Route path="/today" element={<p>Heutige Aufgaben</p>} />
+              <Route path="/collection/species/:pageId" element={<SpeciesRoute />} />
+              <Route path="/collection/plant/:id" element={<PlantRoute />} />
+            </Routes>
+          </AccountIdProvider>
+        </AnnouncerProvider>
+      </ShortcutProvider>
     </TransitionRouter>,
   );
 
@@ -176,8 +186,13 @@ const question = () => screen.findByRole("dialog", { name: "Eingabe verwerfen?" 
 const noQuestion = () => expect(screen.queryByRole("dialog")).toBeNull();
 const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 const systemBack = () => act(async () => window.history.back());
+/** A keyboard shortcut of the desktop, with the focus outside a field (US-QS-11). */
+const shortcut = async (key: string) => {
+  (document.activeElement as HTMLElement).blur();
+  await userEvent.keyboard(key);
+};
 
-/** The four ways out of the page, and where each one leads. */
+/** The ways out of the page, and where each one leads. */
 const WAYS = [
   { way: "the chevron", leave: (p: Page) => press(p.chevron), to: (p: Page) => p.below },
   { way: '"Abbrechen"', leave: () => press("Abbrechen"), to: (p: Page) => p.below },
@@ -187,6 +202,7 @@ const WAYS = [
     leave: () => userEvent.click(screen.getByRole("link", { name: "Heute" })),
     to: () => "/today",
   },
+  { way: 'the shortcut "h"', leave: () => shortcut("h"), to: () => "/today" },
 ] as const;
 
 /** Opens the page as the keeper does: from the page below it, by its button. */
@@ -243,6 +259,23 @@ describe.each(PAGES)("US-BES-09 · SG-FORM-06 the care profile page of $of", (pa
     await arrived(page.at);
     await press("Weiter bearbeiten");
     expect((await hints()).value).toBe("Nicht zu nass");
+  });
+
+  it("US-BES-09 · SG-FORM-06 a letter typed in the field and the overview of the keys leave nothing, so nothing is asked", async () => {
+    await open(page);
+    await type();
+    await userEvent.keyboard("h");
+    await shortcut("?");
+    noQuestion();
+    expect(where()).toBe(page.at);
+  });
+
+  it('US-BES-09 · SG-FORM-06 the search key "/" leaves a page without a search field, so it asks', async () => {
+    await open(page);
+    await type();
+    await shortcut("/");
+    expect(await question()).toBeTruthy();
+    expect(where()).toBe(page.at);
   });
 
   it("US-BES-09 · SG-FORM-06 input taken back leaves at once", async () => {

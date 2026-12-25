@@ -6,8 +6,9 @@ import { usePageGuard } from "./use-page-guard";
 /**
  * The guard of a form that is a page of its own (SG-FORM-06, US-QS-32): the form reports its changed input with
  * `useUnsavedInput`, and every way out of the page then asks "Eingabe verwerfen?" first, the step of the chevron and of
- * "Abbrechen" (`onBack`, handed to the children), system Back and a tap on a link, a tab included. With nothing changed
- * each leaves at once. `parentSearch` is the query of the page below, for a direct link that has no entry below it.
+ * "Abbrechen" (`onBack`, handed to the children), system Back, a tap on a link, a tab included, and a keyboard shortcut.
+ * With nothing changed each leaves at once. `parentSearch` is the query of the page below, for a direct link that has no
+ * entry below it.
  */
 export function PageGuard(props: {
   onBack: () => void;

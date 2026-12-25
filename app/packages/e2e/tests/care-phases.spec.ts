@@ -71,6 +71,18 @@ async function setProfile(
   await closeCareProfile(page, species);
 }
 
+/** A shortcut off the changed page form asks first, and a discard follows the key (US-BES-09, US-QS-11, SG-FORM-06). */
+async function expectShortcutAsks(page: Page, species: string): Promise<void> {
+  await openCareProfile(page, species);
+  const target = page.getByRole("combobox", { name: `Soll-Standort Ruhephase für „${species}“` });
+  await target.selectOption({ label: "Fensterbank" });
+  // The focus leaves the field first: a key typed into a field is no shortcut.
+  await page.getByRole("heading", { level: 1, name: "Pflegeprofil" }).click();
+  await page.keyboard.press("h");
+  await page.getByRole("button", { name: "Eingabe verwerfen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
+}
+
 /** Archives a plant from its menu "Mehr" in one tap (US-BES-07, issue 2436): no form, the row of the plant says it in its place with its undo. */
 async function archivePlant(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
@@ -171,6 +183,7 @@ test.describe("US-PHA-01 Pflegephasen mit Pflanzen", () => {
     // The target location per phase is chosen in the care profile of the species (US-BES-09, FR-PHA-02).
     await setProfile(page, ruhe, { target: "Keller" });
     await setProfile(page, profil, { target: "Keller", dormancy });
+    await expectShortcutAsks(page, ruhe);
 
     // A cutting of the growth species and a plant of the first species that is archived again: neither is listed.
     await chooseSpecies(page, wachs);
