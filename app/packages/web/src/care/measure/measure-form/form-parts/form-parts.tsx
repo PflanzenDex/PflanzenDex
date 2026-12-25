@@ -95,12 +95,18 @@ export function PhotoInput(props: {
  * stored is the bar's status line: it stands right under the bar, always in the DOM so a status that appears is announced, and
  * empty it takes no room (US-WAC-06).
  */
-export function MeasureBar(props: { formId: string; saving: boolean; photoStatus: string | null }) {
+export function MeasureBar(props: {
+  formId: string;
+  saving: boolean;
+  photoStatus: string | null;
+  /** A chosen photo cannot wait on the device; the measurement alone can (US-QS-30). */
+  withPhoto: boolean;
+}) {
   return (
     <FormBar
       formId={props.formId}
       pending={props.saving}
-      needsNetwork
+      needsNetwork={props.withPhoto}
       status={props.photoStatus}
       confirmName={t("saveName")}
     >

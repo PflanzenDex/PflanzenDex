@@ -54,6 +54,8 @@ type MeasuredProps = {
   send: ReturnType<typeof useMeasureSend>["send"];
   keep: ReturnType<typeof useMeasureSend>["keep"];
   photoStatus: string | null;
+  /** A measurement that waits on the device says that it will be sent (US-QS-30). */
+  waiting: string | null;
   photoFailure: string | null;
   dismissRefusal: () => void;
   valueRef: NonNullable<ComponentProps<typeof MeasureForm>["focusRef"]>;
@@ -82,7 +84,7 @@ function MeasuredView(props: MeasuredProps) {
         onSend={send}
         onKeep={keep}
         focusRef={valueRef}
-        photoStatus={photoStatus}
+        photoStatus={photoStatus ?? props.waiting}
         photoFailure={photoFailure}
         onDismissRefusal={props.dismissRefusal}
         startWithPhoto={props.startWithPhoto}
@@ -103,11 +105,12 @@ function MeasureBody(props: MeasurePageProps) {
     [api, specimen.id],
   );
   const say = useSay();
-  const { send, keep, saves, confirmed, photoStatus, photoFailure, dismissRefusal } =
+  const { send, keep, saves, confirmed, photoStatus, waiting, photoFailure, dismissRefusal } =
     useMeasureSend({
       api,
       token,
       specimenId: specimen.id,
+      name: specimen.name,
       invalidate,
       ...(props.onSaved ? { onSaved: props.onSaved } : {}),
     });
@@ -133,6 +136,7 @@ function MeasureBody(props: MeasurePageProps) {
             send={send}
             keep={keep}
             photoStatus={photoStatus}
+            waiting={waiting}
             photoFailure={photoFailure}
             dismissRefusal={dismissRefusal}
             valueRef={valueRef}

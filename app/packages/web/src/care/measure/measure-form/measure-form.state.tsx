@@ -107,5 +107,6 @@ export function useMeasureForm(props: FormProps) {
     />
   );
   const photoOpen = photo !== null || problem !== null;
-  return { form, today, submit, refusal, close, offer, keep, photoField, photoOpen };
+  const withPhoto = photo !== null;
+  return { form, today, submit, refusal, close, offer, keep, photoField, photoOpen, withPhoto };
 }
