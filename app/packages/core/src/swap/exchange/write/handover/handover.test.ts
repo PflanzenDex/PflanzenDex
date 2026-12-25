@@ -295,3 +295,27 @@ describe("US-SOZ-11 QG-D2 the giver's refusal of a handover carries the code onl
     expect(await run({}, GIVER)).toEqual(only);
   });
 });
+
+describe("US-QS-30 the day a waiting confirmation of a handover was made", () => {
+  beforeEach(() => {
+    store = new InMemoryHandover({
+      giver: GIVER,
+      recipient: RECIPIENT,
+      mode: "give_away",
+      type: "plant",
+    });
+    target = new TargetLocationStub("loc-ben-phase", "loc-ben-growth");
+  });
+
+  it("US-QS-30 the caught date of the recipient is the day the confirmation was made, not the day it arrives", async () => {
+    await run({}, RECIPIENT);
+    await run({ date: "2026-10-07" }, GIVER);
+    expect(store.created[0]?.values["caughtAt"]).toBe("2026-10-07");
+  });
+
+  it("US-QS-30 a day after today is refused and nothing is confirmed", async () => {
+    const r = await run({ date: "2026-10-11" }, GIVER);
+    expect(errorOf(r)).toBe("input.invalid");
+    expect(store.confirmed).toEqual({ giver: false, recipient: false });
+  });
+});

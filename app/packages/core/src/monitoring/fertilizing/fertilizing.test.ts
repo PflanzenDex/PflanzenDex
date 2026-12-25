@@ -148,3 +148,28 @@ describe("US-MON-09 the label page shows when the plant was last fertilized", ()
     });
   });
 });
+
+describe("US-QS-30 the day a waiting write was logged (monitoring.fertilize with date)", () => {
+  const at = (date: unknown) => ({ specimenId: PLANT, timeZone: "Europe/Berlin", date });
+
+  it("US-QS-30 a fertilizing logged days ago is recorded under that day, not under the day it arrives", async () => {
+    const { op, fertilizing } = setup();
+    const r = await execute(op, { idempotency }, call("anna", at("2026-10-30")));
+    expect(r).toMatchObject({ ok: true, value: { date: "2026-10-30" } });
+    expect([...fertilizing.entries]).toEqual([`anna|${PLANT}|2026-10-30`]);
+  });
+
+  it("US-QS-30 a day after today is refused and nothing is written", async () => {
+    const { op, fertilizing } = setup();
+    const r = await execute(op, { idempotency }, call("anna", at("2026-11-08")));
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(fertilizing.entries.size).toBe(0);
+  });
+
+  it("US-QS-30 a date that is no calendar day is refused", async () => {
+    const { op, fertilizing } = setup();
+    const r = await execute(op, { idempotency }, call("anna", at("yesterday")));
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(fertilizing.entries.size).toBe(0);
+  });
+});

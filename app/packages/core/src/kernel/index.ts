@@ -27,6 +27,7 @@ export type { JsonSchema, PhotoSize, Schema } from "./input";
 export { defineOperation, execute } from "./operation";
 export type { Dependencies, Call, Operation } from "./operation";
 export { canonical, normalizeName } from "./input";
+export { writeDay } from "./input/write-day";
 export type {
   SignedInContext,
   Begin,

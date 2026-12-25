@@ -200,3 +200,18 @@ describe("US-QS-32 the tick-off says whether this call changed the treatment", (
     });
   });
 });
+
+describe("US-QS-30 the day a waiting tick was made (treatment.complete with date)", () => {
+  const tickOn = (date: string) => complete({ id: T1, timeZone: "Europe/Berlin", date });
+
+  it("US-QS-30 a tick made days ago is done on that day", async () => {
+    const r = await tickOn("2026-09-28");
+    expect(r).toMatchObject({ ok: true, value: { treatment: { doneAt: "2026-09-28" } } });
+  });
+
+  it("US-QS-30 a day after today is refused and the treatment stays open", async () => {
+    const r = await tickOn("2026-10-04");
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(treatments.rows.find((t) => t.id === T1)).toMatchObject({ done: false });
+  });
+});
