@@ -415,7 +415,12 @@ function refreshFingerprint() {
   }
 }
 
-// What the Bash guard needs to place a git command (US-QG-07, #1519): the folder the shell is in (the hook input's cwd,
+// The programs whose answer depends on the checkout the command runs in: git, `make ds-snapshots` and the RUN of `make heavy`, and a
+// script outside the checkouts that the command writes and runs (issue 3151). `.` and `source` run a script in the shell itself.
+const NEEDS_CHECKOUTS =
+  /\b(?:git|reset|clean|g?make|source|(?:ba|z|da|k)?sh|node|deno|bun|python[\d.]*|perl|ruby|php)\b|(?:^|[\s;&|(])\.\s/;
+
+// What the Bash guard needs to place a command (US-QG-07, #1519): the folder the shell is in (the hook input's cwd,
 // which the shell's cd moves), and the main checkout (the worktree whose .git is a directory) and the linked worktrees
 // of the repository this hook runs in, as git lists them. Empty when git cannot tell: the guard then refuses reset and
 // clean, because the place is not known.
@@ -833,9 +838,20 @@ const handlers = {
     } catch (error) {
       return preToolUse("deny", checkBeforeFailed(error));
     }
-    // Git facts are read only for a command that names git, reset or clean; the rest of the commands cost nothing (US-QG-07).
-    const where = /\bgit\b|\b(reset|clean)\b/.test(command) ? bashWhere() : {};
-    const verdict = judgeCommand(command, where);
+    // Git facts are read only for a command that names a program whose answer depends on the checkout: git, reset or clean (US-QG-07),
+    // make, a shell or an interpreter (issue 3151); the rest of the commands cost nothing.
+    const where = NEEDS_CHECKOUTS.test(command) ? bashWhere() : {};
+    let verdict;
+    try {
+      verdict = judgeCommand(command, where);
+    } catch {
+      // A check that cannot finish refuses the command: a hook without an answer would let it pass (issue 3151, review 1).
+      verdict = {
+        decision: "deny",
+        reason:
+          "This command could not be checked against the rules (US-QG-07, issue 3151). Split it into plain commands.",
+      };
+    }
     // A Bash write to a gate file is judged too (issue 2554). Its deny wins over an ask of judgeCommand; a deny of judgeCommand
     // stands. Every decision of the gate check is logged, also one that an ask of judgeCommand outranks.
     const gate = verdict?.decision === "deny" ? null : bashGateVerdict(command, where);

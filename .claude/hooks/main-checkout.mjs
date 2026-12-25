@@ -9,7 +9,7 @@
 
 import path from "node:path";
 import { ParseError, tokenize } from "./shell-words.mjs";
-import { makeCommand } from "./make-heavy.mjs";
+import { makeCommand, runBudget, runTexts, spendRun, TOO_MANY_RUNS } from "./make-heavy.mjs";
 
 // A heredoc body is text, not a command (the same rule as stripText in rules.mjs).
 const HEREDOC = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\n|$)/g;
@@ -65,6 +65,10 @@ function contextOf(where) {
     linked: (where.linked ?? []).map((p) => realpath(p)),
     isFolder: where.isFolder ?? (() => false),
     realpath,
+    // The RUN texts set by the commands read so far, and the work left for judging RUN texts (issue 3151, review 1).
+    sharedRuns: new Map(),
+    judgedRuns: new Set(),
+    budget: runBudget(),
   };
 }
 
@@ -159,6 +163,14 @@ function judgeGit(args, env, base, ctx) {
 // is returned as { ok, fail }: the folders the shell may be in after it succeeded or failed.
 function simpleCommand(words, entry, ctx) {
   for (const w of words) for (const text of w.subst) judgeText(text, entry, ctx);
+  // The RUN of `make heavy` runs in the folder make is in (issue 3151), judged like a `sh -c` that runs there. A RUN that an earlier
+  // command sets (`export RUN=…; make heavy`) is one of its texts too.
+  const make = makeCommand(words);
+  if (make) {
+    judgeMakeRuns({ ...make, runs: [...make.runs, ...ctx.sharedRuns.values()] }, entry, ctx);
+    return { ok: entry, fail: entry };
+  }
+  for (const run of runTexts(words)) ctx.sharedRuns.set(run.value, run);
   const env = new Map();
   const argv = [];
   for (const w of words) {
@@ -187,12 +199,6 @@ function simpleCommand(words, entry, ctx) {
     case "eval":
       // `eval` runs in the current shell, so its cd stays.
       return judgeText(args.map((w) => w.value).join(" "), entry, ctx);
-    case "make": {
-      // The RUN of `make heavy` runs in the folder make is in (issue 3151), judged like a `sh -c` that runs there.
-      const make = makeCommand(words);
-      if (make) judgeMakeRuns(make, entry, ctx);
-      return { ok: entry, fail: entry };
-    }
     default:
       if (SHELLS.has(name)) {
         const c = args.findIndex((w) => w.value === "-c");
@@ -203,12 +209,20 @@ function simpleCommand(words, entry, ctx) {
 }
 
 // The RUN words of `make heavy` run in the folder make is in: `make -C <folder>` moves it, as `cd` would (issue 3151). An
-// option or folder the hook cannot read leaves the folder unknown (null), which the guard refuses for git reset and clean.
+// option or folder the hook cannot read leaves the folder unknown (null), which the guard refuses for git reset and clean. A RUN text
+// starts without the shared texts, so a text that runs make again does not run itself without end; all texts share one budget.
 function judgeMakeRuns(make, entry, ctx) {
   let folders = make.unknownFolder ? new Set([null]) : entry;
   if (!make.unknownFolder)
     for (const dir of make.dirs) folders = changeDirectory([dir], folders, ctx).ok;
-  for (const run of make.runs) judgeText(run.value, folders, ctx);
+  for (const run of make.runs) {
+    // The answer to a text depends on its folders alone, so each pair is judged once, whatever number of makes runs it.
+    const key = JSON.stringify([run.value, [...folders].map(String).sort()]);
+    if (ctx.judgedRuns.has(key)) continue;
+    ctx.judgedRuns.add(key);
+    if (!spendRun(ctx.budget, run.value)) throw new Refusal(TOO_MANY_RUNS);
+    judgeText(run.value, folders, { ...ctx, sharedRuns: new Map() });
+  }
 }
 
 // A command or a subshell `( ... )`. A subshell's cd does not leave it.

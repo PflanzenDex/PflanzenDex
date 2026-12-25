@@ -6,7 +6,7 @@
 // subagent; ask for an unclear target from the main session and for a tool that can rewrite the tree.
 import path from "node:path";
 import { ParseError, tokenize } from "./shell-words.mjs";
-import { heavyRuns, makeCommand } from "./make-heavy.mjs";
+import { heavyRuns, makeCommand, runBudget, spendRun, TOO_MANY_RUNS } from "./make-heavy.mjs";
 import { unwrapWords } from "./wrappers.mjs";
 
 const MAX_DEPTH = 8;
@@ -96,8 +96,9 @@ const CANDIDATE_SPLIT = /[\s'"`(){}[\],=:;<>|&+]+/;
 // awk writes with `print > "file"`; sed writes with its `w file` command and the `w` flag of `s///`.
 const AWK_REDIRECT = />\s*(?:"([^"]*)"|'([^']*)'|([^\s;}()]+))/g;
 const SED_WRITE = /(?:^|[\s;{}!/\d$])[wW]\s+(\S+)/g;
-// A heredoc: its head (with the rest of the line) and its body up to the end word (quoted or not, indented or not).
-const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g;
+// A heredoc: its head (with the rest of the line) and its body (none for an empty one) up to the end word (quoted or not, indented
+// or not). A `<<<` is a here-string, whose next lines are commands.
+const HEREDOC = /(?<!<)<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n(?:[\s\S]*?\n)??\s*\2(?=\n|$)/g;
 const FD_DUPLICATE = /^&(\d+|-)$/;
 const IN_PLACE = { sed: /^-[nErsuz]*i/, perl: /^-[pnaclswWx0-9]*i/ };
 const SED_OPTIONS = {
@@ -172,15 +173,19 @@ const denyUnreadable = (label) =>
     `This command cannot be read well enough to see its write targets, and it names a gate file (${label}). Use the Edit tool for a gate file, or write the command as plain commands (US-QG-07, issue 2554).`,
   );
 
-// The heredocs of a text: each body is taken out of the text and kept with the line of its head, which says what runs it.
+// The heredocs of a text: each body is taken out of the text and kept with the line of its head, which says what runs it. `exact`
+// is true when the shell ends the body at the same line: `<<` needs the bare end word, `<<-` allows tabs in front of it. Another
+// indented end word is text of the body for the shell, which reads on.
 function splitHeredocs(text) {
   const bodies = [];
-  const stripped = text.replace(HEREDOC, (match, quote, _word, rest, offset) => {
+  const stripped = text.replace(HEREDOC, (match, quote, word, rest, offset) => {
     const lineStart = text.lastIndexOf("\n", offset - 1) + 1;
+    const last = match.slice(match.lastIndexOf("\n") + 1);
     bodies.push({
       text: match.slice(match.indexOf("\n") + 1),
       line: text.slice(lineStart, offset) + rest,
       quoted: quote !== "",
+      exact: (match.startsWith("<<-") ? last.replace(/^\t+/, "") : last) === word,
     });
     return `<<heredoc${rest}`;
   });
@@ -285,14 +290,17 @@ const PRETTIER_VALUED = new Set([
   "--embedded-language-formatting",
 ]);
 
-// The file operands of prettier: every word that is not an option and not the value of a valued option.
+// The file operands of prettier: every word that is not an option and not the value of a valued option. After `--` every word is a
+// file, also one that looks like an option.
 function prettierFiles(args) {
   const files = [];
-  for (let i = 0; i < args.length; i++) {
-    if (!args[i].value.startsWith("-")) files.push(args[i]);
-    else if (PRETTIER_VALUED.has(args[i].value)) i++;
+  const end = args.findIndex((a) => a.value === "--");
+  const options = end < 0 ? args : args.slice(0, end);
+  for (let i = 0; i < options.length; i++) {
+    if (!options[i].value.startsWith("-")) files.push(options[i]);
+    else if (PRETTIER_VALUED.has(options[i].value)) i++;
   }
-  return files;
+  return end < 0 ? files : [...files, ...args.slice(end + 1)];
 }
 
 // The files of a sed or perl call: the operands without the options' values. Without a script option the first operand is the
@@ -446,7 +454,7 @@ function rememberText(target, text, ctx) {
 // any other command in front of the body (`sed … > x.sh <<'EOF'`, `cat f - > x.sh`, `cat <<'EOF' | sed …`) leaves the file's text
 // unknown, so running the file asks (issue 3151, round 3).
 function recordHeredoc(body, ctx) {
-  if (!body.quoted || /[$`\\]/.test(body.text)) return;
+  if (!body.quoted || !body.exact || /[$`\\]/.test(body.text)) return;
   let commands;
   try {
     commands = simpleCommands(tokenize(body.line));
@@ -482,55 +490,55 @@ function recordEcho(command, ctx) {
   rememberText(outputs[0].target, text, ctx);
 }
 
-// A script that an earlier part of the same command writes and that is missing now (issue 3151). An interpreter's script passes
-// unread, as an existing one does: the fingerprint layer checks what it writes. A shell's script passes only when its text is
-// known, the command writes it once, and it names the file exactly twice (the write and the run): any other mention may edit it.
-function writtenEarlier(name, file, ctx, depth) {
-  for (const base of ctx.bases) {
-    const abs = base === null ? null : pathFrom(base, file.value);
-    if (abs === null || !ctx.written.has(abs)) continue;
-    if (!runsFile(name)) {
-      if (ctx.isGate(abs) || !outsideCheckouts(abs, ctx.checkouts)) return false;
-      return judgeWrittenProgram(name, file, abs, ctx);
-    }
-    // A Node or Python script that a shell runs keeps today's answer: the shell does not judge its text (owner decision 2026-12-25).
-    if (SCRIPT_FILE.test(file.value)) return false;
-    const text = ctx.writtenText.get(abs);
-    if (typeof text !== "string" || ctx.written.get(abs) !== 1) return false;
-    if (ctx.raw.split(path.basename(abs)).length - 1 !== 2) return false;
-    // The text is judged as the commands it is: the gate writes here, and the rules of judgeCommand through the callback (fail
-    // closed without it), as a direct command would be (issue 3151).
-    if (typeof ctx.judgeWritten !== "function") return false;
-    const verdict = ctx.judgeWritten(text);
-    if (verdict && verdict.decision !== "allow") ctx.found.push(verdict);
-    judgeScript(text, ctx, depth + 1);
-    return true;
+// The text that the command gives the file at `abs`, or null when it is not certain (issue 3151): the command writes the file once,
+// names it exactly twice (the write and the run; any other mention may edit it), and fills no folder above it (`cp -r src/. dir`
+// may put another file in its place).
+function certainText(abs, ctx) {
+  const text = ctx.writtenText.get(abs);
+  if (typeof text !== "string" || ctx.written.get(abs) !== 1) return null;
+  if (ctx.raw.split(path.basename(abs)).length - 1 !== 2) return null;
+  return writtenFolderAbove(abs, ctx) ? null : text;
+}
+
+// A script that an earlier part of the same command writes (issue 3151). An interpreter's script passes unread, as an existing one
+// does: the fingerprint layer checks what it writes. A shell's script passes only when its text is certain.
+function writtenEarlier(name, file, abs, ctx, depth) {
+  if (!ctx.written.has(abs)) return false;
+  if (!runsFile(name)) {
+    if (ctx.isGate(abs) || !outsideCheckouts(abs, ctx.checkouts)) return false;
+    return judgeWrittenProgram(name, file, abs, ctx);
   }
-  return false;
+  // A Node or Python script that a shell runs keeps today's answer: the shell does not judge its text (owner decision 2026-12-25).
+  if (SCRIPT_FILE.test(file.value)) return false;
+  const text = certainText(abs, ctx);
+  // The text is judged as the commands it is: the gate writes here, and the rules of judgeCommand through the callback (fail
+  // closed without it), as a direct command would be (issue 3151).
+  if (text === null || typeof ctx.judgeWritten !== "function") return false;
+  const verdict = ctx.judgeWritten(text);
+  if (verdict && verdict.decision !== "allow") ctx.found.push(verdict);
+  judgeScript(text, ctx, depth + 1);
+  return true;
 }
 
 // A Node or Python script that an earlier part of the command writes outside every checkout (issue 3151, owner decision 2026-12-25).
-// Its text is known when the command writes it once and names it twice (the write and the run): that text gets the check of inline
-// code (`node -e`). An unknown text passes in the main session, as an existing script does; a subagent keeps the refusal (the hook
-// has not read the text). A text the command names again asks in the main session and is refused for a subagent.
+// A certain text (certainText) gets the check of inline code (`node -e`). A text the hook never read passes in the main session, as
+// an existing script does; a subagent keeps the refusal. A text that the command may change after the write (it names the file again
+// or fills its folder) asks in the main session and is refused for a subagent.
 function judgeWrittenProgram(name, file, abs, ctx) {
-  const text = ctx.writtenText.get(abs);
-  const named = ctx.raw.split(path.basename(abs)).length - 1;
-  if (typeof text === "string" && ctx.written.get(abs) === 1 && named === 2) {
+  const text = certainText(abs, ctx);
+  if (text !== null) {
     judgeProgramText(name, text, ctx, true);
     return true;
   }
   if (ctx.subagent) return false;
-  if (typeof text === "string") {
+  if (typeof ctx.writtenText.get(abs) === "string")
     ctx.found.push(
       unclear(
         ctx,
         file.value,
-        `This command writes ${file.value}, runs it and names it again, so its text may change.`,
+        `This command writes ${file.value}, runs it, and names it again or fills its folder, so its text may change.`,
       ),
     );
-    return true;
-  }
   return true;
 }
 
@@ -549,12 +557,41 @@ function judgeProgramText(name, text, ctx, evalFlag, herestring = null) {
   return checkWords(scriptWrites(text, name), ctx);
 }
 
-// True when an earlier part of the command writes the path of the file, from any folder the shell may be in (issue 3151).
-function writtenHere(file, ctx) {
-  return [...ctx.bases].some((base) => {
-    const abs = base === null ? null : pathFrom(base, file.value);
-    return abs !== null && (ctx.written.has(abs) || writtenFolderAbove(abs, ctx));
-  });
+// True when an earlier part of the command writes this path, or fills a folder above it (issue 3151).
+const writtenHere = (abs, ctx) => ctx.written.has(abs) || writtenFolderAbove(abs, ctx);
+
+// The script file of a shell or an interpreter, judged in every folder the shell may be in (`echo … > x.sh; cd d; bash x.sh` runs
+// d/x.sh when it exists): by the text the command writes there, else by the text on disk. A shell's text is judged as commands; an
+// interpreter's file on disk is left to the fingerprint layer. False when no folder gives a text the hook can judge.
+function judgeScriptText(name, file, ctx, depth) {
+  const places = new Set(
+    [...ctx.bases].filter((base) => base !== null).map((base) => pathFrom(base, file.value)),
+  );
+  let found = false;
+  for (const abs of places) {
+    const written = writtenHere(abs, ctx);
+    if (written && writtenEarlier(name, file, abs, ctx, depth)) {
+      found = true;
+      continue;
+    }
+    // The disk holds the old text of a shell's script that the command writes in a way the hook cannot read (`>>`, cp, mv, tee,
+    // sed -i, a second name): it asks.
+    const text = written && runsFile(name) ? null : ctx.readScript(abs);
+    if (typeof text === "string") {
+      found = true;
+      if (runsFile(name)) judgeScript(text, ctx, depth + 1);
+    } else if (text === null && runsFile(name)) {
+      ctx.found.push(
+        unclear(
+          ctx,
+          file.value,
+          `This command runs ${file.value}, and the text it runs cannot be read here${written ? " (the command writes the file)" : ""}.`,
+        ),
+      );
+      found = true;
+    }
+  }
+  return found;
 }
 
 // Outside every checkout: the main checkout and the linked worktrees. Unknown checkouts (null) are no proof of outside.
@@ -634,11 +671,17 @@ const dynamicWord = (value) => ({ value, dynamic: true, subst: [], unclear: true
 
 // The RUN of `make heavy` is a script that runs in the folder make is in (issue 3151): `make -C <folder>` moves the folder, as a cd
 // would (each -C is applied to every folder the shell may be in), and each RUN is judged like `sh -c` there. The shell's own
-// folders stay as they are: make does not move the shell.
+// folders stay as they are: make does not move the shell. All RUN texts of the command share one budget; above it the answer is no.
 function judgeMakeRuns(make, ctx, depth) {
   if (!make || make.runs.length === 0) return;
   const bases = makeFolders(make, ctx.bases);
-  for (const run of make.runs) judgeScript(run.value, { ...ctx, bases: new Set(bases) }, depth + 1);
+  for (const run of make.runs) {
+    if (!spendRun(ctx.budget, run.value)) {
+      ctx.found.push(finding("deny", "make", TOO_MANY_RUNS));
+      return;
+    }
+    judgeScript(run.value, { ...ctx, bases: new Set(bases) }, depth + 1);
+  }
 }
 
 // The folder that `cd <folder> && make …` runs make in (owner decision 2026-12-25, issue 3151). Only a cd that starts the text, from one
@@ -703,6 +746,7 @@ function judgeNamed(name, args, ctx, depth, cmd) {
     const make = makeCommand(cmd?.words ?? [{ value: "make", dynamic: false, subst: [] }, ...args]);
     const folders = cmd?.makeBase ? [cmd.makeBase] : ctx.bases;
     judgeMakeRuns(make, { ...ctx, bases: new Set(folders) }, depth);
+    if (cmd) cmd.runsJudged = true;
     const writers = make ? makeWriters(ctx, makeFolders(make, folders)) : MAKE_WRITERS;
     const target = args.find((a) => writers.has(a.value));
     if (target) return ctx.found.push(askWholeTree(ctx, `make ${target.value}`));
@@ -770,9 +814,10 @@ function judgeNamed(name, args, ctx, depth, cmd) {
     });
     return undefined;
   }
-  // mv: its destination is a new text at that name (issue 3151); its sources are only removed.
+  // mv: its destination is a new text at that name, or a folder that the sources land in (issue 3151); its sources are only removed.
   if (REMOVES.has(name)) {
     const moved = name === "mv" ? destinationOf(args).dest : undefined;
+    if (moved) recordFolderWritten(moved, ctx);
     return operands(args).forEach((a) =>
       judgeTarget(a, ctx, { containsGates: true, written: a === moved }),
     );
@@ -817,9 +862,9 @@ function judgeCopy(name, args, ctx) {
   if (name === "ln") for (const src of sources) judgeTarget(src, ctx, { written: true });
   judgeTarget(dest, ctx, { containsGates: recursive || name === "ln", written: true });
   if (dest.dynamic) return;
-  // A copy that fills a folder (recursive, or a destination written with a trailing slash) writes every file below it, whose text
-  // is unknown: a script of that folder that the same command runs asks (issue 3151, round 3).
-  const fills = recursive || /\/\.?$/.test(dest.value);
+  // A copy that fills a folder (recursive, a destination written with a trailing slash, or a source whose name the hook cannot read)
+  // writes every file below it, whose text is unknown: a script of that folder that the same command runs asks (issue 3151, round 3).
+  const fills = recursive || /\/\.?$/.test(dest.value) || sources.some((src) => src.dynamic);
   if (fills) recordFolderWritten(dest, ctx);
   for (const src of sources) {
     if (src.dynamic) continue;
@@ -938,7 +983,7 @@ function judgeSimple(command, ctx, depth) {
     );
   }
   if (command.words[0]?.value === "env") {
-    const split = command.words.findIndex((w) => w.value === "-S" || w.value === "--split-string");
+    const split = command.words.findIndex((w) => /^(?:-[i0v]*S|--split-string)$/.test(w.value));
     if (split > 0 && command.words[split + 1])
       judgeScript(command.words[split + 1].value, ctx, depth + 1);
   }
@@ -963,7 +1008,13 @@ function judgeSimple(command, ctx, depth) {
       ctx,
       depth + 1,
     );
-  return judgeNamed(programOf(head.value), args, ctx, depth, command);
+  // `env -C <folder> sed -i …` runs the program in that folder; make reads the option itself (makeCommand).
+  const { dirs, unknownDir } = unwrapWords(command.words, XARGS_STOP);
+  const moves = (dirs.length > 0 || unknownDir) && !makeCommand(command.words);
+  const place = moves
+    ? { ...ctx, bases: new Set(makeFolders({ dirs, unknownFolder: unknownDir }, [...ctx.bases])) }
+    : ctx;
+  return judgeNamed(programOf(head.value), args, place, depth, command);
 }
 
 // A word whose only unread part is a glob: no variable, no substitution, no home folder.
@@ -997,8 +1048,10 @@ function judgeScriptFile(name, args, ctx, depth) {
   const file = operands.find((a) => runsFile(name) || !isPlainGlob(a));
   if (!file) return false;
   if (file.dynamic || file.subst.length > 0) {
-    const rest = operands.slice(operands.indexOf(file) + 1);
-    if (!rest.some((a) => !a.dynamic && a.subst.length === 0)) return false;
+    const next = operands
+      .slice(operands.indexOf(file) + 1)
+      .find((a) => !a.dynamic && a.subst.length === 0);
+    if (!next) return false;
     ctx.found.push(
       unclear(
         ctx,
@@ -1006,33 +1059,11 @@ function judgeScriptFile(name, args, ctx, depth) {
         `This command runs ${file.value}, a path the hook cannot read here (its variable is not set in this command).`,
       ),
     );
+    // The unread word may be an option (`X=-x; bash $X deploy.sh`): the next operand is then the script of the shell.
+    if (runsFile(name)) judgeScriptText(name, next, ctx, depth);
     return true;
   }
-  // A shell's script that an earlier part of the command writes is judged by the text the command writes, never by the file on
-  // disk: the disk holds the old text (issue 3151). A write the hook cannot read (`>>`, cp, mv, tee, sed -i, a second name) asks.
-  if (runsFile(name) && writtenHere(file, ctx)) {
-    if (!writtenEarlier(name, file, ctx, depth))
-      ctx.found.push(
-        unclear(
-          ctx,
-          file.value,
-          `This command writes ${file.value} and runs it, and the text it writes cannot be read here.`,
-        ),
-      );
-    return true;
-  }
-  // An interpreter's script that the command writes is judged by the text the command writes, not by an old file of that name
-  // (owner decision 2026-12-25, issue 3151); a folder outside every checkout only, as writtenEarlier decides.
-  if (!runsFile(name) && writtenHere(file, ctx) && writtenEarlier(name, file, ctx, depth))
-    return true;
-  let text;
-  for (const base of ctx.bases) {
-    if (base === null) continue;
-    text = ctx.readScript(pathFrom(base, file.value));
-    if (text !== undefined) break;
-  }
-  if (text === undefined && writtenEarlier(name, file, ctx, depth)) return true;
-  if (typeof text !== "string") {
+  if (!judgeScriptText(name, file, ctx, depth))
     ctx.found.push(
       unclear(
         ctx,
@@ -1040,7 +1071,6 @@ function judgeScriptFile(name, args, ctx, depth) {
         `This command runs ${file.value}, whose writes cannot be read here.`,
       ),
     );
-  } else if (runsFile(name)) judgeScript(text, ctx, depth + 1);
   return true;
 }
 
@@ -1180,6 +1210,8 @@ function literalValue(text, name) {
       c.words.length === 1 &&
       c.redirs.length === 0 &&
       !c.words[0].dynamic &&
+      // `'S=/tmp/x'` is a command of that name, not an assignment (review 1).
+      !c.words[0].quotedName &&
       c.words[0].value.startsWith(`${name}=`),
   );
   const value = set?.words[0].value.slice(name.length + 1);
@@ -1226,6 +1258,8 @@ function expandLoops(text) {
   });
 }
 
+const MAX_LITERAL_NAMES = 32;
+
 // The text with its literal loops expanded and its literal names replaced. A text that a construct of OUT_OF_SIGHT or a list makes
 // unstraight is returned without any replacement (issue 3151, round 3).
 function resolveLiterals(text, raw) {
@@ -1236,7 +1270,14 @@ function resolveLiterals(text, raw) {
   if (simpleCommands(tokenize(text)).some(maySetHiddenName)) return text;
   let out = expandLoops(text);
   if (LIST_OR_BACKGROUND.test(out)) return out;
-  for (const name of new Set(out.match(/(?<![\w$])[A-Za-z_]\w*(?==)/g) ?? [])) {
+  // Only a name that is set and used can be replaced. Each one reads the whole text again, so a text with too many of them stays as
+  // it is, and its targets ask (review 1: 400 names took longer than the hook may run).
+  const used = new Set([...out.matchAll(/\$\{?([A-Za-z_]\w*)/g)].map((m) => m[1]));
+  const names = [...new Set(out.match(/(?<![\w$])[A-Za-z_]\w*(?==)/g) ?? [])].filter((name) =>
+    used.has(name),
+  );
+  if (names.length > MAX_LITERAL_NAMES) return out;
+  for (const name of names) {
     if (SHELL_SET.has(name) || SHELL_SET_PREFIX.test(name)) continue;
     // With a substitution in the text, a quote inside `"$(…)"` starts anew, which substituteName does not follow.
     if (/\$\(|`/.test(out) && new RegExp(`'[^'\\n]*\\$\\{?${name}(?!\\w)[^'\\n]*'`).test(out))
@@ -1261,11 +1302,20 @@ function judgeScript(raw, ctx, depth) {
     command.makeBase = joinedCdFolder(commands, k, ctx);
   });
   for (const command of commands) judgeSimple(command, ctx, depth);
-  // Every RUN of a make command of the text, in any assignment form and wherever it is set (`export RUN=…; make heavy`), in the
-  // folders of its make command (issue 3151, round 3).
-  for (const { run, dirs, unknownFolder, at } of heavyRuns(commands.map((c) => c.words))) {
-    const folders = commands[at].makeBase ? [commands[at].makeBase] : ctx.bases;
-    judgeMakeRuns({ runs: [run], dirs, unknownFolder }, { ...ctx, bases: new Set(folders) }, depth);
+  // The RUN texts that judgeSimple has not judged: those set outside the make commands (`export RUN=…; make heavy`), and those of a
+  // make behind a program it does not look through. Each is judged once per set of folders that the make commands run in, not once
+  // per make command (issue 3151, round 3 and review 1).
+  const { makes, shared } = heavyRuns(commands.map((c) => c.words));
+  const judged = new Set();
+  for (const make of makes) {
+    const { makeBase, runsJudged } = commands[make.at];
+    const at = makeBase ? [makeBase] : [...ctx.bases];
+    const folders = makeFolders(make, at).map(String).sort().join("\n");
+    const runs = (runsJudged ? shared : [...make.runs, ...shared]).filter(
+      (run) => !judged.has(`${run.value}\n${folders}`),
+    );
+    for (const run of runs) judged.add(`${run.value}\n${folders}`);
+    judgeMakeRuns({ ...make, runs }, { ...ctx, bases: new Set(at) }, depth);
   }
   for (const body of bodies) {
     const words = body.line.split(/[\s;&|()`$<>"']+/);
@@ -1298,6 +1348,8 @@ export function bashGateWrite(raw, cwd, isGate, opts = {}) {
     // The text of a script file that the command runs: undefined when it is missing, null when it cannot be read.
     readScript: opts.readScript ?? (() => undefined),
     aliases: new Map(),
+    // The work left for the RUN texts of make commands, shared by every level of the command (issue 3151, review 1).
+    budget: runBudget(),
     // What the command writes (issue 3151): the literal paths with their count, the text of a literal write, and the command text.
     written: new Map(),
     writtenText: new Map(),

@@ -45,11 +45,10 @@ export const WRAPPERS = new Set([
 export const ONE_OPERAND_WRAPPERS = new Set(["flock", "script"]);
 
 // Options of a wrapper that take the next word as their value. (`time -p` is a flag; `sudo -p prompt` takes a value.)
-// env's -C (the folder) is read by unwrapWords, not listed here.
+// env's options (its folder -C, its name -u) are read by unwrapWords, not listed here.
 export const VALUED_WRAPPER_OPTIONS = {
   sudo: new Set(["-u", "-g", "-C", "-h", "-p", "-r", "-t", "-U"]),
   doas: new Set(["-u", "-C"]),
-  env: new Set(["-u", "--unset"]),
   timeout: new Set(["-s", "-k"]),
   nice: new Set(["-n"]),
   ionice: new Set(["-c", "-n", "-p", "-P", "-u"]),
@@ -75,8 +74,11 @@ export const VALUED_WRAPPER_OPTIONS = {
 };
 
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
-// env's folder: -C DIR, -CDIR, --chdir DIR, --chdir=DIR, and a cluster that ends in C (-iC DIR).
-const ENV_CHDIR = /^(-[A-Za-z]*C|--chdir(=|$))/;
+// env's folder: -C DIR, -CDIR, --chdir DIR, --chdir=DIR, a cluster of flags in front (-iC DIR) and a shortened --chdir (--ch=DIR).
+// Only env's flags without a value may stand in front of the C: in -uPUBLIC the C belongs to the name that -u removes.
+const ENV_CHDIR = /^(?:-[i0v]*C|--c[a-z]*(?:=|$))/;
+// env's options that take the next word: -u NAME, -a ARG, -P PATH, with flags in front (-iu NAME) or shortened (--un NAME).
+const ENV_VALUED = /^(?:-[i0v]*[uaP]|--[ua][a-z0-9]*)$/;
 const NUMBER_OR_FLAG = /^(-|\d+(\.\d+)?[smhd]?$)/;
 
 // The command the words run, after its wrappers. Words are the tokens of shell-words.mjs ({ value, dynamic, subst }).
@@ -91,26 +93,34 @@ export function unwrapWords(words, stopAt = null) {
   let operands = 0;
   while (i < words.length) {
     const { value, dynamic } = words[i];
-    if (!dynamic && ASSIGNMENT.test(value)) i++;
+    // An assignment in front of a command is one whatever its value is: `T=$PWD make heavy RUN="…"` runs make.
+    if (ASSIGNMENT.test(value)) i++;
     else if (!dynamic && value === "function" && !wrapped) i += 2;
     else if (wrapped && operands > 0 && !value.startsWith("-")) {
       operands--;
       i++;
     } else if (wrapped && wrapper === "env" && !dynamic && ENV_CHDIR.test(value)) {
-      if (value.startsWith("--chdir=")) {
-        dirs.push({ value: value.slice("--chdir=".length), dynamic: false, subst: [] });
+      const option = ENV_CHDIR.exec(value)[0];
+      const rest = value.slice(option.length);
+      if (rest !== "") {
+        // -CDIR, --chdir=DIR: the folder is the rest of the word.
+        dirs.push({ value: rest, dynamic: false, subst: [] });
         i++;
-      } else if (value.endsWith("C") || value === "--chdir") {
+      } else if (option.endsWith("=")) {
+        unknownDir = true;
+        i++;
+      } else {
         // The folder is the next word.
         const next = words[i + 1];
         if (!next || next.dynamic || next.subst.length > 0) unknownDir = true;
         else dirs.push(next);
         i += 2;
-      } else {
-        // -CDIR: the folder is the rest of the word.
-        dirs.push({ value: value.slice(value.indexOf("C") + 1), dynamic: false, subst: [] });
-        i++;
       }
+    } else if (wrapped && wrapper === "env" && !dynamic && ENV_VALUED.test(value)) i += 2;
+    else if (wrapped && wrapper === "env" && dynamic && value.startsWith("-")) {
+      // An option the hook cannot read may move the command (`env -C$DIR make …`).
+      unknownDir = true;
+      i++;
     } else if (wrapped && VALUED_WRAPPER_OPTIONS[wrapper]?.has(value)) i += 2;
     else if (wrapped && NUMBER_OR_FLAG.test(value)) i++;
     else if (!dynamic && !stopAt?.has(value) && (COMPOUND.has(value) || WRAPPERS.has(value))) {

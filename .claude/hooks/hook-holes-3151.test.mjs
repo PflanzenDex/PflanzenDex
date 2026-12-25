@@ -423,3 +423,126 @@ test("US-QG-07, issue 3151: the hook entry answers six Bash requests as the rule
   );
   assert.equal(guardBash(dir, `node $B/x.mjs ${script}`), "ask", "unknown name");
 });
+
+// Review 1 of pull request 3262: each case below passed or asked less than the guard on dev did.
+const NODIR = "/tmp/hook-holes-3151/nodir";
+const quote = (text) => `'${text.replaceAll("'", `'\\''`)}'`;
+
+test("US-QG-07, issue 3151: an option of env never hides the command behind it (review 1, env -uNAME, -C)", () => {
+  for (const command of [
+    "env -uPUBLIC sed -i s/a/b/ Makefile",
+    "env -u PUBLIC sed -i s/a/b/ Makefile",
+    "env -iu PUBLIC sed -i s/a/b/ Makefile",
+    "env --unset=PUBLIC sed -i s/a/b/ Makefile",
+    `env -iS "sed -i s/a/b/ Makefile"`,
+    "env -C .claude/hooks sed -i s/a/b/ rules.mjs",
+    "env --chdir=.claude/hooks sed -i s/a/b/ rules.mjs",
+  ])
+    assert.equal(answer(command, { cwd: MAIN }), "deny", command);
+  assert.equal(answer("env -uPUBLIC sed -i s/a/b/ notes.txt", { cwd: MAIN }), "allow");
+  assert.equal(answer("env -C app sed -i s/a/b/ notes.txt", { cwd: MAIN }), "allow");
+});
+
+test("US-QG-07, issue 3151: an assignment with a variable in front of a command never hides it (review 1, T=$PWD)", () => {
+  for (const command of [
+    `T=$PWD make heavy RUN="git push --force"`,
+    `T=$PWD make heavy RUN="git reset --hard"`,
+    "T=$PWD git push --force",
+    "T=$PWD sed -i s/a/b/ Makefile",
+  ])
+    assert.equal(answer(command, { cwd: MAIN }), "deny", command);
+  assert.equal(answer(`T=$PWD make heavy RUN="pnpm run test:tools"`), "allow");
+});
+
+test("US-QG-07, issue 3151: a copy or a move that fills the folder of a written script makes its text unknown (review 1)", () => {
+  const sh = `echo 'echo hi' > ${NODIR}/x.sh`;
+  for (const command of [
+    `${sh}; cp -r /tmp/src/. ${NODIR}; bash ${NODIR}/x.sh`,
+    `${sh}; cp /tmp/evil ${NODIR}/x.s?; bash ${NODIR}/x.sh`,
+    `${sh}; mv /tmp/src/* ${NODIR}/; bash ${NODIR}/x.sh`,
+    `${sh}; mv -t ${NODIR} /tmp/src/a; bash ${NODIR}/x.sh`,
+    `echo 'let a = 1' > ${NODIR}/x.mjs; cp -r /tmp/src/. ${NODIR}; node ${NODIR}/x.mjs`,
+  ])
+    assert.equal(answer(command), "ask", command);
+  assert.equal(answer(`${sh}; bash ${NODIR}/x.sh`), "allow");
+});
+
+test("US-QG-07, issue 3151: nested make commands are judged in time, and too many RUN texts are refused (review 1)", () => {
+  let nested = "git push --force";
+  for (let level = 0; level < 4; level++) nested = `${"make;".repeat(40)}RUN=${quote(nested)} make`;
+  const start = Date.now();
+  assert.equal(answer(nested), "deny", "the push below four levels");
+  const shared = `export RUN=${quote(`${"make;".repeat(40)}make heavy RUN='echo hi'`)}; ${"make;".repeat(400)}`;
+  assert.equal(answer(shared), "allow", "one RUN text for 400 makes is judged once");
+  const many = Array.from({ length: 300 }, (_, i) => `make heavy RUN='echo ${i}'`).join("; ");
+  assert.equal(answer(many), "deny", "300 different RUN texts");
+  const names = Array.from({ length: 400 }, (_, i) => `N${i}=x; echo $N${i}`).join("; ");
+  assert.equal(answer(`${names}; echo y > \${N1}Makefile`), "ask", "400 names stay unresolved");
+  // The hook may run for 20 s; before the fix the first command alone took longer than 30 s.
+  assert.ok(Date.now() - start < 10_000, `${Date.now() - start} ms`);
+});
+
+test("US-QG-07, issue 3151: after -- every word of prettier is a file (review 1)", () => {
+  const command = "npx prettier --write -- --config .claude/settings.json";
+  assert.equal(answer(command, { cwd: MAIN }), "deny");
+  assert.equal(answer("npx prettier --write --config .prettierrc.json app/a.ts"), "allow");
+});
+
+test("US-QG-07, issue 3151: a script name is judged in every folder the shell may be in (review 1, cd between write and run)", () => {
+  const readScript = (p) => (p === `${MAIN}/app/x.sh` ? "sed -i s/a/b/ /repo/Makefile" : undefined);
+  const command = `echo 'echo hi' > x.sh; cd ${MAIN}/app; bash x.sh`;
+  assert.equal(answer(command, { cwd: "/tmp/hook-holes-3151", readScript }), "deny");
+});
+
+test("US-QG-07, issue 3151: a script behind an unreadable first word of a shell is judged too (review 1)", () => {
+  const readScript = (p) => (p === "/tmp/evil.sh" ? "sed -i s/a/b/ /repo/Makefile" : undefined);
+  assert.equal(answer("X=$(cat f); bash $X /tmp/evil.sh", { readScript }), "deny");
+});
+
+test("US-QG-07, issue 3151: only a real assignment gives a name its value (review 1, quoted names and unreadable arithmetic)", () => {
+  for (const command of [
+    `'S=/tmp/x'; echo y > \${S}Makefile`,
+    `\\S=/tmp/x; echo y > \${S}Makefile`,
+    `S"="/tmp/x; echo y > \${S}Makefile`,
+    `false && : $(('$(')); T=Make; echo y > \${T}file`,
+  ])
+    assert.equal(answer(command, { cwd: MAIN }), "ask", command);
+  assert.equal(answer(`S=/tmp/x; echo y > \${S}Makefile`, { cwd: MAIN }), "allow");
+  assert.equal(answer(`T=/repo/Make; echo y > \${T}file`, { cwd: MAIN }), "deny");
+});
+
+test("US-QG-07, issue 3151: a heredoc body cut at an indented end word is no known text (review 1)", () => {
+  const body = `/*\n  EOT\n*/\nimport fs from "node:fs"; fs.writeFileSync("Makefile", "x")`;
+  const command = `cat > ${WT}/app/x.sh <<'EOT'\n${body}\nEOT\nbash ${WT}/app/x.sh`;
+  assert.equal(answer(command), "ask");
+});
+
+test("US-QG-07, issue 3151: git reset --hard in the main checkout is refused in every form of a make RUN (review 1)", () => {
+  for (const command of [
+    `make heavy RUN="git reset --hard"`,
+    `gmake heavy RUN="git reset --hard"`,
+    `timeout 5 make heavy RUN="git reset --hard"`,
+    `export RUN="git reset --hard"; make heavy`,
+    `RUN="git reset --hard"; make heavy`,
+  ]) {
+    assert.equal(answer(command, { cwd: MAIN }), "deny", command);
+    // In a worktree the RUN gets the answer of the plain command.
+    assert.equal(
+      answer(command, { cwd: WT }),
+      answer("git reset --hard"),
+      `${command} in a worktree`,
+    );
+  }
+  assert.equal(answer(`export RUN="make heavy"; make heavy`, { cwd: MAIN }), "allow", "ends");
+});
+
+test("US-QG-07, issue 3151: the hook entry knows the checkout for make ds-snapshots and a written script (review 1)", () => {
+  const dir = fixtureRepo();
+  const linked = path.join(dir, ".worktrees/w");
+  git(dir, "worktree", "add", "-q", "-b", "w", linked);
+  assert.equal(guardBash(linked, "make ds-snapshots"), "none", "in a worktree");
+  assert.equal(guardBash(dir, "make ds-snapshots"), "ask", "in the main checkout");
+  const script = `${NODIR}/x.mjs`;
+  const command = `cat > ${script} <<'EOF'\nconsole.log(\`\${1}\`)\nEOF\nnode ${script}`;
+  assert.equal(guardBash(linked, command), "none", "a Node script outside the checkouts");
+});

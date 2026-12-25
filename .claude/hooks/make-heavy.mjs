@@ -41,6 +41,9 @@ function runOf(word) {
   return m ? { ...word, value: word.value.slice(m[0].length) } : null;
 }
 
+// The run texts that the words of one simple command set.
+export const runTexts = (words) => words.map(runOf).filter(Boolean);
+
 // The make command of one simple command (its words, wrappers and env assignments included): null when it is no make command,
 // else { runs, dirs, unknownFolder }. runs are the RUN values (the text the heavy target runs), dirs the folders the command moves
 // to in order (`env -C`, then `make -C`), and unknownFolder is true when a word the hook cannot read may be a folder (then the folder
@@ -107,21 +110,33 @@ export function makeCommand(words) {
   return { runs, dirs, unknownFolder };
 }
 
-// Every RUN or RAW_RUN assignment of a command that runs make, anywhere in it (`export RUN=…; make heavy`, `declare -x RUN=…`,
-// `RUN:=…`, `RAW_RUN=… make heavy`): each is run text, in the folders of each make command of the command (issue 3151).
-// lists are the simple word lists of the whole command, and `at` is the place of the make command in them. Empty when the command runs no make.
+// The work that the RUN texts of one command may cause (issue 3151): RUN texts that nest further makes multiply with every level, and
+// a hook that reaches its time limit gives no answer, which lets the command pass. Each judged RUN costs its length and a fixed
+// share, so about 200 short ones fit; a command above that is refused.
+const RUN_BUDGET = 100_000;
+const RUN_SHARE = 500;
+export const runBudget = () => ({ left: RUN_BUDGET });
+export function spendRun(budget, text) {
+  budget.left -= text.length + RUN_SHARE;
+  return budget.left >= 0;
+}
+export const TOO_MANY_RUNS =
+  "This command holds more make RUN texts than the hook can judge in time. Split it into several commands (US-QG-07, issue 3151).";
+
+// The run texts of a command that runs make (issue 3151). lists are the simple word lists of the whole command. `makes` are its make
+// commands as makeCommand reads them, each with `at`, its place in the lists, and with the RUN values of its own words. `shared` are
+// the values of the RUN and RAW_RUN assignments outside the make commands (`export RUN=…; make heavy`, `declare -x RUN=…`): each
+// make command may run them. A value that is written several times is listed once. Both are empty when the command runs no make.
 export function heavyRuns(lists) {
-  const makes = lists
-    .map((words, at) => ({ make: makeCommand(words), at }))
-    .filter(({ make }) => Boolean(make));
-  if (makes.length === 0) return [];
-  const found = [];
-  for (const words of lists)
-    for (const w of words) {
-      const run = runOf(w);
-      if (run) found.push(run);
+  const makes = [];
+  const shared = new Map();
+  lists.forEach((words, at) => {
+    const make = makeCommand(words);
+    if (make) {
+      makes.push({ ...make, at });
+      return;
     }
-  return makes.flatMap(({ make, at }) =>
-    found.map((run) => ({ run, dirs: make.dirs, unknownFolder: make.unknownFolder, at })),
-  );
+    for (const run of runTexts(words)) shared.set(run.value, run);
+  });
+  return { makes, shared: makes.length === 0 ? [] : [...shared.values()] };
 }

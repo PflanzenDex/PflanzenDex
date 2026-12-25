@@ -5,7 +5,7 @@ import { realpathSync } from "node:fs";
 import { HOOKS_PATH_REASON, changesHooksPath } from "./hooks-path.mjs";
 import { HARD_RESET_FLAG, mainCheckoutRefusal } from "./main-checkout.mjs";
 import { ParseError, tokenize } from "./shell-words.mjs";
-import { heavyRuns, simpleWordLists } from "./make-heavy.mjs";
+import { heavyRuns, runBudget, simpleWordLists, spendRun, TOO_MANY_RUNS } from "./make-heavy.mjs";
 import { unwrapWords } from "./wrappers.mjs";
 
 // Files that define gates, thresholds or exception lists. Agents may only change them after a human confirms (US-QG-07).
@@ -1078,14 +1078,23 @@ function heavyRunVerdict(rawCommand, where) {
     return null;
   }
   let found = null;
-  // Every RUN of the command, in any assignment form and wherever it is set (issue 3151, round 3).
-  for (const { run } of heavyRuns(lists)) {
+  // Every RUN of the command, in any assignment form and wherever it is set (issue 3151, round 3). The rules read the text alone, so
+  // each text is judged once for the whole command, whatever number of makes runs it; the budget is shared by all levels.
+  const { makes, shared } = heavyRuns(lists);
+  const texts = new Set([...makes.flatMap((make) => make.runs), ...shared].map((r) => r.value));
+  const runs = where.runs ?? { budget: runBudget(), verdicts: new Map() };
+  for (const text of texts) {
     if (depth >= MAX_NESTED_RUNS)
       return {
         decision: "deny",
         reason: "A make command nests too deep to be judged (issue 3151).",
       };
-    const verdict = judgeCommand(run.value, { ...where, nested: true, depth: depth + 1 });
+    if (!runs.verdicts.has(text)) {
+      if (!spendRun(runs.budget, text)) return { decision: "deny", reason: TOO_MANY_RUNS };
+      const nested = { ...where, nested: true, depth: depth + 1, runs };
+      runs.verdicts.set(text, judgeCommand(text, nested));
+    }
+    const verdict = runs.verdicts.get(text);
     if (verdict?.decision === "deny") return verdict;
     found ??= verdict;
   }
