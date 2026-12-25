@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { currentTimeZone, todayLocal } from "@/shared/data/time-zone";
+import { currentTimeZone, todayLocal } from "@/shared/data";
 import { summaryDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";

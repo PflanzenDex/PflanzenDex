@@ -9,7 +9,6 @@ import {
   RouteBoundary,
 } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
-import { StaleLine } from "@/shared/patterns/states/stale-line/stale-line";
 import {
   installStoredAnswers,
   rememberAccount,
@@ -31,6 +30,7 @@ import { SignedInFeatures } from "@/app/flows/unlock/model/keeper-switches/keepe
 import { StartPageSkeleton } from "../start-frame/start-frame";
 import { FrameColumn } from "./frame-column/frame-column";
 import { useLeaveGuard } from "./leave-guard/leave-guard";
+import { StaleLine } from "./stale-line/stale-line";
 import { StoredPages } from "./stored-pages/stored-pages";
 
 /** The route table is its own chunk: the sign-in screens do not carry it (DS-08, US-QS-14). */
