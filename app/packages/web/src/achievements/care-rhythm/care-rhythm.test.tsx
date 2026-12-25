@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
 import { CareRhythmPage, CareRhythmSection } from "./care-rhythm";
 import { classesOf, hasOwnBorder, isFilled } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 afterEach(() => {
   cleanup();
@@ -154,6 +155,16 @@ describe("US-ACH-04 explicit pause", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Urlaub vom 01.07.2026 entfernen/ }));
     expect(await screen.findByText("Urlaub entfernt.")).toBeTruthy();
     expect(calls).toEqual(["DELETE /achievements/rhythm/pauses/p1"]);
+  });
+
+  it("US-QS-32 · SG-STATE-03 a refused removal of a pause is the error notice with its mark", async () => {
+    const pause = { id: "p1", from: "2026-07-01", until: "2026-07-14" };
+    showWithWrites(
+      answer({ pauses: [pause] }),
+      () => new Response(JSON.stringify({ error: { code: "internal" } }), { status: 500 }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Urlaub vom 01.07.2026 entfernen/ }));
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 
   it("US-ACH-04 sends the dates of a new pause", async () => {

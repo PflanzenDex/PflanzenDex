@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from "react";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
@@ -25,27 +26,29 @@ function NewNotice(props: { api: string; token: Token; ids: string[] }) {
   const reload = useInvalidate(["achievements"]);
   const write = useWriteAction(token, reload);
   return (
-    <div role="status" className="rounded-lg border border-primary p-3">
-      <ControlRow>
-        <p className="m-0">
-          {ids.length === 1 ? text("new.one") : text("new.many", { count: ids.length })}
-        </p>
-        <Button
-          variant="tinted"
-          pending={write.running}
-          pendingLabel={text("new.pending")}
-          // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
-          onClick={() => void write.runSilent((t, opts) => markSeen(api, t, ids, opts), "")}
-        >
-          {text("new.mark")}
-        </Button>
-        {write.error && (
-          <p role="alert" className="m-0 text-destructive">
-            {errorText(write.error.code)}
+    <>
+      <div role="status" className="rounded-lg border border-primary p-3">
+        <ControlRow>
+          <p className="m-0">
+            {ids.length === 1 ? text("new.one") : text("new.many", { count: ids.length })}
           </p>
-        )}
-      </ControlRow>
-    </div>
+          <Button
+            variant="tinted"
+            pending={write.running}
+            pendingLabel={text("new.pending")}
+            // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
+            onClick={() => void write.runSilent((t, opts) => markSeen(api, t, ids, opts), "")}
+          >
+            {text("new.mark")}
+          </Button>
+        </ControlRow>
+      </div>
+      {write.error && (
+        <Banner variant="error" onDismiss={write.error.dismiss}>
+          {errorText(write.error.code)}
+        </Banner>
+      )}
+    </>
   );
 }
 

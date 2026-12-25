@@ -14,6 +14,7 @@ function Address() {
 }
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 import table from "../ai.de.json";
 import { TasksSkeleton } from "./tasks-section.skeleton";
 
@@ -231,5 +232,23 @@ describe("US-QS-32 · SG-BTN-01 the tasks: no outline button (FX-39 sweep 4)", (
     expect(isTinted(preview)).toBe(true);
     expect(hasOwnBorder(preview)).toBe(false);
     expect(filledIn(container)).toEqual([screen.getByRole("button", { name: "Auftrag anlegen" })]);
+  });
+});
+
+describe("US-QS-32 · SG-STATE-03 a refused new task", () => {
+  it("US-QS-32 · SG-STATE-03 a refused creation is the error notice with its mark", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) =>
+        (init?.method ?? "GET") === "GET"
+          ? response(200, { clientConnected: true, tasks: [] })
+          : response(500, { error: { code: "internal", text: "x" } }),
+      ),
+    );
+    const user = userEvent.setup();
+    showNew();
+    await user.type(await screen.findByLabelText("Name der Art"), "Haworthia");
+    await user.click(screen.getByRole("button", { name: "Auftrag anlegen" }));
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 });
