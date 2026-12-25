@@ -9,6 +9,7 @@ import {
   uniqueLatin,
 } from "../support/fixtures";
 import { saveNewPlant } from "../support/new-plant";
+import { servePictures, storedPictures } from "../support/small-photos";
 
 // US-QS-30 · The installed app starts without network (issue 1687). The worker answers a navigation that the network fails for
 // with the app shell of the running build, so the app opens instead of Chrome's offline page. The worker is part of the
@@ -165,5 +166,35 @@ test.describe("US-QS-30 the last loaded data shows without network", () => {
     await page.goto("/collection");
     await expect(plants.getByRole("link").first()).toBeVisible();
     await expect(stand).toBeVisible();
+  });
+});
+
+test.describe("US-QS-30 a small picture of an own plant stays on the device", () => {
+  test("US-QS-30 the picture of an own plant shows without network and is gone after sign-out", async ({
+    page,
+    context,
+    account,
+  }) => {
+    test.skip(!(await hasWorker(page)), NOT_BUILT);
+    await signIn(page, account);
+    await workerHoldsTheShell(page);
+    await proposeSpecies(page, uniqueLatin("Echeveria"));
+    await saveNewPlant(page);
+    const pictures = await servePictures(context);
+    await page.goto("/collection");
+    const plants = page.getByRole("grid", { name: "Pflanzen" });
+    await expect(plants.locator("img").first()).toHaveAttribute("src", /^blob:/);
+    await expect.poll(() => storedPictures(page)).toBeGreaterThan(0);
+    // Without network the thumbnail comes from the device: its request fails here.
+    pictures.serving = false;
+    await context.setOffline(true);
+    await expect.poll(() => networkOf(page)).toBe("offline");
+    await page.reload();
+    await expect(plants.locator("img").first()).toHaveAttribute("src", /^blob:/);
+    pictures.serving = true;
+    await context.setOffline(false);
+    await page.getByRole("link", { name: "Konto", exact: true }).click();
+    await page.getByRole("button", { name: "Abmelden", exact: true }).click();
+    await expect.poll(() => storedPictures(page)).toBe(0);
   });
 });
