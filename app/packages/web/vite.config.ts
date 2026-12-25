@@ -173,9 +173,6 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // The entry chunk names every lazy chunk, so these names are part of the first load (DS-08): seven characters of
-        // hash instead of eight, the fewest the bundler takes for this many chunks, still tell two builds apart.
-        chunkFileNames: "assets/[name]-[hash:7].js",
         codeSplitting: {
           // The modules the entry imports statically travel as one chunk (QG-U6, issue 2226): left to the automatic split,
           // each module that a lazy page shares became a tiny chunk of its own, and every chunk is compressed on its own,
