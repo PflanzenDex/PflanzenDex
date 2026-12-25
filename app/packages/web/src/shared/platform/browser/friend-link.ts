@@ -9,9 +9,8 @@ import { readSessionStored, removeSessionStored, writeSessionStored } from "./st
  * when the request is sent, refused, or the field is cleared, and with the session (IL-8, `forgetFriendCode`).
  */
 
-/** The page a link opens: "Freunde". */
-export const FRIEND_LINK_PATH = "/friends";
-const FRAGMENT = "friend-code";
+/** The name of the fragment that carries the code (IL-2); the link builder in `friend-link.link.ts` uses it too. */
+export const FRAGMENT = "friend-code";
 const KEY = "pflanzendex.friend_link";
 /** The longest code the request takes (`friend.request`): a longer one is cut, and the server refuses it as unknown. */
 const MAX_LENGTH = 200;
@@ -51,10 +50,6 @@ export function groupedFriendCode(code: string): string {
   const plain = code.replace(/[\s-]/g, "").toUpperCase();
   return /^[0-9A-Z]{24}$/.test(plain) ? (plain.match(/.{4}/g) ?? []).join("-") : code.trim();
 }
-
-/** The link of a code on the app address `origin`: the code only in the fragment, none in the path or the query (IL-2). */
-export const friendLinkFor = (origin: string, code: string): string =>
-  `${origin}${FRIEND_LINK_PATH}#${FRAGMENT}=${encodeURIComponent(code.replace(/[\s-]/g, ""))}`;
 
 /**
  * Takes the code of a link off the address: the fragment leaves the address and the history entry (replaced, not
