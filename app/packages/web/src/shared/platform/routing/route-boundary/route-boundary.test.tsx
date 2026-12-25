@@ -83,7 +83,8 @@ describe("US-QS-07 · DS-08 lazyPage and RouteBoundary", () => {
     let attempts = 0;
     const Page = lazyPage(async () => {
       attempts += 1;
-      if (attempts === 1) throw new Error("Failed to fetch dynamically imported module");
+      // The first request and the one that follows by itself (issue 3160).
+      if (attempts <= 2) throw new Error("Failed to fetch dynamically imported module");
       return { default: () => <h1>Geladen</h1> };
     });
     render(
@@ -97,7 +98,7 @@ describe("US-QS-07 · DS-08 lazyPage and RouteBoundary", () => {
     errors.expectBoundaryLogged();
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(await screen.findByRole("heading", { name: "Geladen" })).toBeTruthy();
-    expect(attempts).toBe(2);
+    expect(attempts).toBe(3);
   });
 
   it("US-QS-07 · DS-11 a failed chunk while offline says that the device is offline", async () => {

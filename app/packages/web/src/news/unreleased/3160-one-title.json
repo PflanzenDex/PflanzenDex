@@ -1,0 +1,6 @@
+{
+  "title": "Nur ein Titel beim Laden",
+  "line": "Öffnet sich eine Seite, deren Inhalt noch lädt, steht oben nur noch ihr eigener Titel und nicht mehr zusätzlich der alte.",
+  "area": "Überall",
+  "kind": "fix"
+}
