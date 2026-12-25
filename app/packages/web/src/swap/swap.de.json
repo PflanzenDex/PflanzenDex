@@ -137,6 +137,8 @@
   "deck.end.actionRequests": "Anfragen ansehen",
   "deck.listsLabel": "Deine Antworten auf Angebote",
   "handover.waiting": "Deine Bestätigung ist gesichert. Sobald {who} auch bestätigt hat, wird übergeben.",
+  "handover.queued": "Übergabe von „{name}“ bestätigt.",
+  "handover.queuedUnnamed": "Übergabe bestätigt.",
   "handover.doneRecipient": "Die Übergabe ist abgeschlossen. Die Pflanze ist jetzt in deiner Sammlung.",
   "handover.doneKept": "Die Übergabe ist abgeschlossen. „{name}“ bleibt in deiner Sammlung.",
   "handover.doneKeptUnnamed": "Die Übergabe ist abgeschlossen. Deine Pflanze bleibt in deiner Sammlung.",

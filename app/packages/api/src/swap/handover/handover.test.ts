@@ -1288,3 +1288,28 @@ describe("US-TAU-03 an open request takes the offer out of the deck (real Postgr
     expect((await deck(keepH)).empty).toBe("all_answered");
   });
 });
+
+describe("US-QS-30 the date of a waiting handover confirmation through the API", () => {
+  const dayIn = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" });
+
+  it("US-QS-30 a date before the day the swap was accepted is refused for both sides, the acceptance day counts", async () => {
+    const { swapId } = await accepted("qs30");
+    // The database stamps the acceptance, so the app clock runs on the real time here.
+    clockNow = new Date();
+    const mine = (await swaps(subA)).received as { swapId: string; decidedAt?: string }[];
+    const sent = (await swaps(subA)).sent as { swapId: string; decidedAt?: string }[];
+    const at = new Date([...mine, ...sent].find((s) => s.swapId === swapId)?.decidedAt as string);
+    const before = dayIn(new Date(at.getTime() - 86_400_000));
+    for (const sub of [subA, subB]) {
+      const r = await confirm(sub, swapId, { date: before });
+      expect(r).toMatchObject({
+        status: 400,
+        body: { error: { code: "input.invalid", details: [{ field: "date" }] } },
+      });
+    }
+    expect((await confirm(subA, swapId, { date: dayIn(at) })).body).toMatchObject({
+      status: "waiting",
+    });
+    clockNow = NOW;
+  });
+});

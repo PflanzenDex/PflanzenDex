@@ -72,10 +72,15 @@ export function useMeasureForm(props: FormProps) {
   const [sent, setSent] = useState<{ input: MeasurementInput; photo: File | undefined } | null>(
     null,
   );
+  /** No photo any more: the file field starts over, and the refusal of the old one goes with it. */
+  const clearPhoto = () => {
+    setPhoto(null);
+    setProblem(null);
+    setInputKey((k) => k + 1);
+  };
   const done = () => {
     form.reset();
-    setPhoto(null);
-    setInputKey((k) => k + 1);
+    clearPhoto();
   };
   const submit = form.handleSubmit(async (values) => {
     const found = photo ? photoProblem(photo) : null;
@@ -102,10 +107,13 @@ export function useMeasureForm(props: FormProps) {
       onPick={setPhoto}
       problem={problem}
       inputKey={inputKey}
+      chosen={photo !== null}
+      onRemove={clearPhoto}
       start={props.startWithPhoto === true}
       {...(props.onPhotoStarted ? { onStarted: props.onPhotoStarted } : {})}
     />
   );
   const photoOpen = photo !== null || problem !== null;
-  return { form, today, submit, refusal, close, offer, keep, photoField, photoOpen };
+  const withPhoto = photo !== null;
+  return { form, today, submit, refusal, close, offer, keep, photoField, photoOpen, withPhoto };
 }

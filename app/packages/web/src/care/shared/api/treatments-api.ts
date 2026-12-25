@@ -80,7 +80,7 @@ export async function completeTreatment(
   options: WriteOptions,
 ): Promise<Response<{ treatment: TreatmentRow; changed: boolean }>> {
   const timeZone = currentTimeZone();
-  const r = await createWrite(api, token, options)(
+  const r = await createWrite(api, token, { ...options, day: true })(
     "POST",
     `/treatments/${encodeURIComponent(id)}/complete`,
     {
@@ -140,7 +140,7 @@ export async function reopenTreatment(
   id: string,
   options: WriteOptions,
 ): Promise<Response<TreatmentRow>> {
-  const r = await createWrite(api, token, options)(
+  const r = await createWrite(api, token, { ...options, day: true })(
     "POST",
     `/treatments/${encodeURIComponent(id)}/reopen`,
     { timeZone: currentTimeZone() },

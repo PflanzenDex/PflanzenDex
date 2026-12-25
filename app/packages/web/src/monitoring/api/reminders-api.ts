@@ -126,7 +126,7 @@ export const markWatered = (
   specimenIds: readonly string[],
   options: WriteOptions,
 ) =>
-  createWrite(api, token, options)("POST", "/watering", {
+  createWrite(api, token, { ...options, day: true })("POST", "/watering", {
     specimenIds,
     timeZone: currentTimeZone(),
   });
@@ -147,7 +147,7 @@ export const markFertilized = (
   specimenId: string,
   options: WriteOptions,
 ) =>
-  createWrite(api, token, options)("POST", "/fertilizing", {
+  createWrite(api, token, { ...options, day: true })("POST", "/fertilizing", {
     specimenId,
     timeZone: currentTimeZone(),
   });

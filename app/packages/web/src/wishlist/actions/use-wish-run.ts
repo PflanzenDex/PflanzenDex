@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Candidate } from "@pflanzendex/core";
 import type { NamedSpecies } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { germanNameOf } from "@/shared/species-name/species-name";
 import { entityKey, useWriteAction, type Response, type WriteOptions } from "../../shared/data";
 import table from "../wishlist.de.json";
 
@@ -9,6 +10,19 @@ const t = texts(table);
 
 export type Token = () => Promise<string | undefined>;
 export type Hint = { text: string; nextAction: string };
+
+/** The name a short line uses: the German name, else the scientific one (SG-TYPE-08). */
+export const shortName = (w: Pick<WishToPlant, "name" | "german">): string =>
+  germanNameOf(w.name, w.german) ?? w.name;
+
+/** What names a write on a wish while it waits for the network (US-QS-30). */
+const queuedName = (w: WishToPlant, action: Action): string =>
+  t(
+    action.startsWith("zone:") ? "queued.zone" : `queued.${action as "buy" | "discard" | "reopen"}`,
+    {
+      name: shortName(w),
+    },
+  );
 
 /** A bought wish that becomes a plant (US-WUN-05): what the app needs to find its species and to link the specimen. */
 export interface WishToPlant {
@@ -64,7 +78,7 @@ export function useWishRun(token: Token, onWritten: () => void, onRun: () => voi
     let ok = false;
     await write.run(
       async (tok, o) => {
-        const r = await send(tok, o);
+        const r = await send(tok, { ...o, label: queuedName(c, action) });
         ok = r.ok;
         if (action !== "discard")
           setDone(

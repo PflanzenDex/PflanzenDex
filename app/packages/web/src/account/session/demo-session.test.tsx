@@ -97,6 +97,17 @@ describe("demo session (US-ACC-07)", () => {
     expect(mgr.signinSilent).not.toHaveBeenCalled();
   });
 
+  it("US-QS-30 the waiting entries of an expired demo account go with its session, those of others stay", async () => {
+    window.localStorage.setItem("pflanzendex.outbox:demo-anna:k1", "{}");
+    window.localStorage.setItem("pflanzendex.outbox:other:k2", "{}");
+    mgr.getUser.mockResolvedValue(expiredDemoUser);
+    renderHook(() => useSession());
+    await waitFor(() =>
+      expect(window.localStorage.getItem("pflanzendex.outbox:demo-anna:k1")).toBeNull(),
+    );
+    expect(window.localStorage.getItem("pflanzendex.outbox:other:k2")).toBe("{}");
+  });
+
   it("US-ACC-07 signing out a demo session removes its sign-in here and reloads the page, without the sign-in service", async () => {
     mgr.getUser.mockResolvedValue(demoUser);
     vi.stubGlobal(

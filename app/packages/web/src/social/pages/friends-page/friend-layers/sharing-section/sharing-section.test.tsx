@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
+import { RefusedNotices } from "@/shared/platform/outbox/refused-notices/refused-notices";
 import type { FriendsData } from "../../../../api/friends-api";
 import { SharingSection } from "./sharing-section";
 
@@ -107,6 +108,8 @@ function renderSection(shown: FriendsData = data) {
   render(
     <MemoryRouter>
       <AnnouncerProvider>
+        {/* The frame shows the refused entries beside every page (US-QS-30). */}
+        <RefusedNotices />
         <SharingSection
           data={shown}
           api="http://api"
@@ -165,8 +168,9 @@ describe("US-SOZ-04 · US-QS-03 a bulk share of three species", () => {
     await buffered();
     online(true);
     act(() => void window.dispatchEvent(new Event("online")));
+    // The refused species is named in a notice of its own, read at once; the note says what was sent (US-QS-30, P-10).
     await waitFor(() =>
-      expect(document.querySelector("[aria-live=polite]")?.textContent).toMatch(/Nicht gesendet/),
+      expect(screen.getByRole("alert").textContent).toMatch(/Nicht gesendet: .*„Aloe“/),
     );
     expect(document.querySelector("[aria-live=polite]")?.textContent).toMatch(
       /2 Änderungen nachträglich gesendet\./,

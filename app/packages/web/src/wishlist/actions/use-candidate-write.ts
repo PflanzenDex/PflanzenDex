@@ -1,20 +1,16 @@
 import type { Candidate } from "@pflanzendex/core";
 import { useUndo } from "@/shared/feedback/undo-row/use-undo";
 import { useSay } from "@/shared/platform/announcer/use-say";
-import { germanNameOf } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey } from "../../shared/data";
 import { buyWish, discardWish, reopenWish, storeWishImage } from "../wishlist-api";
 import { setWishZone } from "./set-wish-zone";
 import table from "../wishlist.de.json";
-import { imageStored, useWishRun, type Token, type WishToPlant } from "./use-wish-run";
+import { imageStored, shortName, useWishRun, type Token, type WishToPlant } from "./use-wish-run";
 
 export type { Outcome, Token, WishToPlant } from "./use-wish-run";
 
 const t = texts(table);
-
-/** The name a short line uses: the German name, else the scientific one (SG-TYPE-08). */
-const shortName = (c: Candidate): string => germanNameOf(c.name, c.german) ?? c.name;
 
 /**
  * "Gekauft" (US-WUN-03) and "Wunsch verwerfen" (US-WUN-05) on a candidate, "Wieder offen" (US-WUN-03) on a bought or
@@ -73,7 +69,8 @@ export function useCandidateWrite(
     storeImage: (c: Candidate) => {
       onRun();
       const send: Parameters<typeof write.run>[0] = async (tok, o) => {
-        const r = await storeWishImage(api, tok, c.id, o);
+        const label = t("queued.image", { name: shortName(c) });
+        const r = await storeWishImage(api, tok, c.id, { ...o, label });
         setDone(r.ok ? imageStored(c) : null);
         return r;
       };

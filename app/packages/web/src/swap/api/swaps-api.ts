@@ -73,7 +73,7 @@ export async function confirmHandover(
   marker: string | null,
   options: WriteOptions,
 ): Promise<Response<{ status: "waiting" | "handed_over" }>> {
-  const r = await createWrite(access.api, access.token, options)(
+  const r = await createWrite(access.api, access.token, { ...options, day: true })(
     "POST",
     `/swaps/${encodeURIComponent(swapId)}/handover`,
     { timeZone: currentTimeZone(), ...(marker ? { marker } : {}) },

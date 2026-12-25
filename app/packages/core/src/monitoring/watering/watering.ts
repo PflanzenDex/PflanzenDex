@@ -9,11 +9,11 @@ import {
   defineOperation,
   failed,
   idListField,
-  localToday,
   ok,
   orNull,
   shape,
   timeZoneField,
+  writeDay,
 } from "../../kernel";
 import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../collection";
 import type { Occasion, WateringStore } from "../types";
@@ -153,11 +153,8 @@ export const monitoringWater = (deps: WateredDependencies) =>
     name: "monitoring.water",
     schema,
     run: async ({ userId }, input) => {
-      const today = localToday(deps.clock(), input.timeZone);
-      if (input.date !== null && daysBetween(today, input.date) > 0)
-        return failed(
-          appError("input.invalid", { details: [{ field: "date", code: "input.invalid" }] }),
-        );
+      const day = writeDay(deps.clock(), input);
+      if (!day.ok) return day;
       const known = new Map((await deps.specimens.list(userId)).map((s) => [s.id, s] as const));
       const ids = [...new Set(input.specimenIds)];
       for (const id of ids) {
@@ -166,7 +163,7 @@ export const monitoringWater = (deps: WateredDependencies) =>
         if (s.status === SPECIMEN_STATUS_ARCHIVED)
           return failed(appError("specimen.archived", { data: { specimenId: id } }));
       }
-      const date = input.date ?? today;
+      const date = day.value;
       const { created } = await deps.watering.record(
         userId,
         ids.map((specimenId) => ({ specimenId, date })),

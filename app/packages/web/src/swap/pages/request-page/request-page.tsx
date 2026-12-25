@@ -100,7 +100,10 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
     setHanded(null);
     void write.run(
       async (tk, opts) => {
-        const r = await confirmHandover({ api, token: tk }, s.swapId, marker, opts);
+        const label = s.specimenName
+          ? t("handover.queued", { name: s.specimenName })
+          : t("handover.queuedUnnamed");
+        const r = await confirmHandover({ api, token: tk }, s.swapId, marker, { ...opts, label });
         if (r.ok) setHanded(handoverText(s, r.value.status));
         else if (MARKER_CODES.includes(r.error.code)) setAskMarker(true);
         return r;
