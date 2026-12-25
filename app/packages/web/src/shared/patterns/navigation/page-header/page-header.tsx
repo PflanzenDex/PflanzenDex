@@ -1,9 +1,8 @@
 import { type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { useInLayer } from "@/shared/ui/layer-scope";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { useAppBarSlot, useBarClaim, useBarYielded } from "./app-bar-slot/app-bar-slot";
+import { BarRow, useAppBarSlot, useBarClaim, useBarYielded } from "./app-bar-slot/app-bar-slot";
 import { HeaderRow, type PageActions, type PageBack } from "./header-row/header-row";
 import { LargeTitle } from "./large-title/large-title";
 import { stickyHead } from "../nav-item";
@@ -108,7 +107,11 @@ export function PageHeader(props: PageHeaderProps) {
     />
   );
   // A header in the bar renders only while it holds the bar's claim: one title in the bar, the first one mounted (issue 2230).
-  const header = !inBar ? row : owned && element !== null ? createPortal(row, element) : null;
+  const header = !inBar ? (
+    row
+  ) : owned && element !== null ? (
+    <BarRow element={element}>{row}</BarRow>
+  ) : null;
   return <WithSubject header={header} subject={props.subject} />;
 }
 

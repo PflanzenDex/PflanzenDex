@@ -2,10 +2,10 @@ import type { Locator, Page } from "@playwright/test";
 import { brokenWords, signInToApp } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
 
-// US-QS-32 (issue 2245, SG-NAV-01, SG-NAV-07): the tab bar has five fixed tabs at every text size, and its labels keep every word
-// whole. A label wraps at spaces to at most two lines, and a word too wide for its slot shrinks, never below 12 px. No tab moves
-// into "Mehr" at a large text size: there is no "Mehr". The tests sit here, not in reflow.spec.ts (the display folder is full and
-// that file is capped at 200 lines).
+// US-QS-32 (issue 2245, SG-NAV-01, SG-NAV-07): the tab bar has five fixed tabs at every text size and no "Mehr". Its labels keep every
+// word whole: a label wraps at spaces to at most two lines, and a word too wide for its slot shrinks, never below 12 px.
+// Without the service worker of the finished build: a request it answers never reaches the `page.route` of the last test (issue 3160).
+test.use({ serviceWorkers: "block" });
 
 /** The five tabs of the bar, in their order (SG-NAV-01). */
 const TABS = ["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"];

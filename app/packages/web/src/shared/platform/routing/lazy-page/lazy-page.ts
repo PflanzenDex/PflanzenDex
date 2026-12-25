@@ -13,6 +13,23 @@ export type LazyPage<C extends AnyComponent> = C & {
   loaded: () => C | null;
 };
 
+/** The pause before a failed chunk is requested once more: long enough for a short gap in the connection to close. */
+export const CHUNK_RETRY_MS = 300;
+
+/**
+ * Requests a chunk and, when that fails, once more after a short pause (P-10): a single request that breaks off must not replace a
+ * whole page with an error (issue 3160). Without a connection the second request cannot succeed, so the error shows at once.
+ */
+async function requested<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (cause) {
+    if (!navigator.onLine) throw cause;
+    await new Promise((resume) => setTimeout(resume, CHUNK_RETRY_MS));
+    return load();
+  }
+}
+
 /** Resets of the pages whose chunk failed to load: `React.lazy` remembers a failure for good, so a retry needs a new one. */
 const failed = new Set<() => void>();
 
@@ -51,9 +68,9 @@ export function retryFailedPages(): void {
 export function lazyPage<C extends AnyComponent>(load: Loader<C>): LazyPage<C> {
   let component: C | null = null;
   let request: Promise<C> | null = null;
-  // One request at a time; a failure clears it, so the next call requests the chunk again (DS-08, P-10).
+  // One request at a time; a second failure clears it, so the next call requests the chunk again (DS-08, P-10).
   const fetchChunk = (): Promise<C> => {
-    request ??= load().then(
+    request ??= requested(load).then(
       (module) => {
         component = module.default;
         return module.default;

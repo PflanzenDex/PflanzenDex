@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, cleanup, render } from "@testing-library/react";
+import { Suspense, use, useLayoutEffect, useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -69,5 +69,79 @@ describe("US-QS-32 the top bar shows one title while several page headers are mo
       ),
     );
     expect(document.querySelectorAll("h1")).toHaveLength(1);
+  });
+});
+
+describe("US-QS-32 a page that waits for its code leaves no title of the page before it in the bar (issue 3160)", () => {
+  const shownTitles = () =>
+    Array.from(bar()?.querySelectorAll("h1") ?? [])
+      .filter((h) => h.closest("[hidden]") === null)
+      .map((h) => h.textContent);
+
+  it("US-QS-32 · the lock page's title is gone as soon as the skeleton's title shows, and the page's title follows", async () => {
+    let arrive = () => {};
+    const code = new Promise<string>((resolve) => {
+      arrive = () => resolve("Passende Angebote");
+    });
+    const OpenedPage = () => <PageHeader title={use(code)} />;
+    let unlock = () => {};
+    const Area = () => {
+      const [open, setOpen] = useState(false);
+      unlock = () => setOpen(true);
+      return open ? <OpenedPage /> : <PageHeader title="Tauschbörse" />;
+    };
+    // What stands in the bar at every change of its claim, before the next paint.
+    const seen: (string | null)[][] = [];
+    const Watch = () => {
+      const owner = useAppBarSlot()?.owner;
+      useLayoutEffect(() => void seen.push(shownTitles()), [owner]);
+      return null;
+    };
+    render(
+      shell(
+        <>
+          <Watch />
+          <Suspense fallback={<PageHeader fallback title="Angebote laden" />}>
+            <Area />
+          </Suspense>
+        </>,
+      ),
+    );
+    expect(shownTitles()).toEqual(["Tauschbörse"]);
+    await act(async () => unlock());
+    expect(shownTitles()).toEqual(["Angebote laden"]);
+    await act(async () => arrive());
+    expect(shownTitles()).toEqual(["Passende Angebote"]);
+    expect(seen.filter((titles) => titles.length > 1)).toEqual([]);
+  });
+
+  it("US-QS-32 · a page that is hidden and shown again has its title back in the bar", async () => {
+    let arrive = () => {};
+    const more = new Promise<string>((resolve) => {
+      arrive = () => resolve("mehr");
+    });
+    const More = () => <p>{use(more)}</p>;
+    let open = () => {};
+    const Area = () => {
+      const [wide, setWide] = useState(false);
+      open = () => setWide(true);
+      return (
+        <>
+          <PageHeader title="Sammlung" />
+          {wide ? <More /> : null}
+        </>
+      );
+    };
+    render(
+      shell(
+        <Suspense fallback={<PageHeader fallback title="Wird geladen" />}>
+          <Area />
+        </Suspense>,
+      ),
+    );
+    await act(async () => open());
+    expect(shownTitles()).toEqual(["Wird geladen"]);
+    await act(async () => arrive());
+    expect(shownTitles()).toEqual(["Sammlung"]);
   });
 });

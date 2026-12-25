@@ -3,9 +3,11 @@
 
 // The heading of a route's loading skeleton is not the view's own (issue 1097): focusing it would lose the focus when the page replaces it.
 // Below `lg` the page's heading may sit in the top bar (US-QS-32, SG-HEAD-01): the bar's heading is the view's own, then the main one.
+// A page that is hidden while its code loads has its row in the bar hidden too (`BarRow`): that heading is not the view's either.
 export const mainHeading = () =>
-  document.querySelector<HTMLElement>("[data-app-bar-slot] h1:not([data-route-fallback])") ??
-  document.querySelector<HTMLElement>("#inhalt h1:not([data-route-fallback])");
+  document.querySelector<HTMLElement>(
+    "[data-app-bar-slot] h1:not([data-route-fallback], [hidden] *)",
+  ) ?? document.querySelector<HTMLElement>("#inhalt h1:not([data-route-fallback])");
 export const mainRegion = () => document.getElementById("inhalt");
 
 /** Focuses `el`; a heading that cannot take the focus gets `tabindex="-1"` first. True when it has the focus afterwards. */

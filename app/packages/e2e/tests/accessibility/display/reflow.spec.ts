@@ -168,10 +168,8 @@ test.describe("FR-BES-23 Sammlung tiles at 200 % text", () => {
   });
 });
 
-/** The words of the page title in the top bar that break inside the word (see `brokenWords`). */
-async function brokenTitleWords(page: Page): Promise<string[]> {
-  return brokenWords(page.locator("[data-app-bar-slot] h1"));
-}
+/** The page title the top bar shows; the row of a page that is hidden while the next one loads is hidden too (issue 3160). */
+const BAR_TITLE = "[data-app-bar-slot] h1:not([hidden] *)";
 
 // US-QS-32 (issue 2231): at 200 % text a bar title never breaks inside a word, an action wraps under it instead (issue 1315: "Samm-lung").
 test.describe("US-QS-32 bar titles at 200 % text", () => {
@@ -187,12 +185,14 @@ test.describe("US-QS-32 bar titles at 200 % text", () => {
       // A fresh account has the exchange locked (US-ONB-05): unlock it, so the page and its bar title show.
       const unlock = page.getByRole("button", { name: "Jetzt freischalten" });
       if (await unlock.isVisible()) await unlock.click();
+      // The lock page stands at the same address: its title is not the one to measure (issue 3160).
+      await expect(unlock).toBeHidden();
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-      await expect(page.locator("[data-app-bar-slot] h1")).toBeVisible();
+      await expect(page.locator(BAR_TITLE)).toBeVisible();
       // The break showed from 393 px (iPhone 16), where a syllable and the action fit one row and the word did not.
       for (const width of [360, 393, 412]) {
         await page.setViewportSize({ width, height: 800 });
-        expect(await brokenTitleWords(page), `${view} at ${width} px`).toEqual([]);
+        expect(await brokenWords(page.locator(BAR_TITLE)), `${view} at ${width} px`).toEqual([]);
       }
     });
   }
