@@ -677,6 +677,61 @@ describe("US-BES-09 change my deviation", () => {
   });
 });
 
+describe("US-BES-09 'Auf Katalog zurücksetzen' keeps what I typed elsewhere (SG-FORM-06)", () => {
+  /** A profile with an own zone and an own interval, on a server that takes each write over. */
+  async function openOwn(change: Partial<CareProfileEntry["profile"]>) {
+    const zone = { catalog: "z3", own: "z2", effective: "z2", source: "profile" } as const;
+    const days = { catalog: null, own: 7, effective: 7, source: "profile" } as const;
+    const state = {
+      entries: [entry({ lightZone: zone, wateringGrowthDays: days }, true)],
+      save: () => {
+        state.entries = [entry({ lightZone: zone, wateringGrowthDays: days, ...change }, true)];
+        return response(200, {});
+      },
+    };
+    const fetchFn = fakeServer(state);
+    open();
+    await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    return fetchFn;
+  }
+  const field = (name: string) =>
+    screen.getByLabelText<HTMLInputElement>(`${name} für „Bogenhanf“`);
+  const hints = () => field("Eigene Hinweise");
+  const growth = () => field("Gießintervall Wachstumsphase");
+  const resetOf = (label: string) =>
+    userEvent.click(
+      screen.getByRole("button", { name: `Auf Katalog zurücksetzen: ${label} (Bogenhanf)` }),
+    );
+
+  it("US-BES-09 the other fields keep their typed input, and 'Sichern' still sends it", async () => {
+    const fetchFn = await openOwn({
+      lightZone: { catalog: "z3", own: null, effective: "z3", source: "catalog" },
+    });
+    await userEvent.type(hints(), "Mag es hell");
+    await userEvent.clear(growth());
+    await userEvent.type(growth(), "9");
+    await resetOf("Lichtzone");
+    await screen.findByText(SAVED);
+    await vi.waitFor(() => expect(field("Lichtzone").value).toBe(""));
+    expect(hints().value).toBe("Mag es hell");
+    expect(growth().value).toBe("9");
+    await userEvent.click(screen.getByRole("button", { name: "Sichern: Bogenhanf" }));
+    await vi.waitFor(() => expect(puts(fetchFn)).toHaveLength(2));
+    expect(sent(fetchFn)[1]).toEqual({ wateringGrowthDays: 9, ownHints: "Mag es hell" });
+  });
+
+  it("US-BES-09 the reset field shows the catalog, also over what I had typed in it", async () => {
+    await openOwn({ wateringGrowthDays: none() });
+    await userEvent.clear(growth());
+    await userEvent.type(growth(), "9");
+    await resetOf("Gießintervall Wachstumsphase");
+    await screen.findByText(SAVED);
+    await vi.waitFor(() => expect(growth().value).toBe(""));
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Sichern: Bogenhanf" });
+    expect(save.disabled).toBe(true);
+  });
+});
+
 describe("US-BES-10 a care profile kept on a merged proposal is shown, not editable (P-10)", () => {
   it("US-BES-10 shows the notice with the next action and my kept values, without a form", async () => {
     const kept: CareProfileEntry = {

@@ -52,7 +52,7 @@ export function ProfileList(props: {
         // (the width of the box, not of the window: issue 1182).
         <Columns kind="wideCards" as="ul">
           {data.entries.map((entry) => (
-            <li key={`${entry.speciesId}:${JSON.stringify(entry.profile)}`}>
+            <li key={entry.speciesId}>
               {entry.mergedInto ? (
                 <KeptProfileCard entry={entry} lists={data} />
               ) : (

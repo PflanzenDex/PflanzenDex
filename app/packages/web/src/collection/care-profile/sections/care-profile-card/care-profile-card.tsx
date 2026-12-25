@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useWatch } from "react-hook-form";
 import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -8,12 +7,13 @@ import { FormBar } from "@/shared/ui/form-bar";
 import { FormBarRegion } from "@/shared/ui/form-bar.page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { SpeciesName } from "@/shared/species-name/species-name";
-import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { Form, FormRoot } from "@/shared/ui/form";
 import { changesOf, draftOf } from "../../care-profile-draft";
 import type { Lists } from "../care-profile-sections/care-profile-sections";
-import { careProfileSchema, type CareProfileFields } from "../../../specimens/model/schemas";
+import type { CareProfileFields } from "../../../specimens/model/schemas";
 import table from "./care-profile-card.de.json";
 import { ProfileFields } from "./profile-fields/profile-fields";
+import { useProfileForm } from "./use-profile-form";
 import { useUnsavedProfile } from "./use-unsaved-profile";
 
 const ui = texts(table);
@@ -59,16 +59,14 @@ export function CareProfileCard(props: {
   const { entry, busy } = props;
   const formId = useId();
   const initial = draftOf(entry);
-  const form = useFieldForm<CareProfileFields>({
-    resolver: zodResolver(careProfileSchema),
-    defaultValues: initial,
-  });
+  const form = useProfileForm(initial);
   const draft = useWatch({ control: form.control }) as CareProfileFields;
   const name = entry.speciesName;
   const outcome = changesOf(initial, draft);
   // A value that differs, complete or not, is unsaved input until a save has taken it (SG-FORM-06).
   const changed = Boolean(outcome.changes || outcome.problem);
-  const handIn = useUnsavedProfile(draft, changed, { running: busy, failures: props.failures });
+  const write = { running: busy, failures: props.failures };
+  const handIn = useUnsavedProfile({ draft, stored: initial }, changed, write);
   const reset = (changes: CareProfileChanges, label: string) =>
     props.onSave(changes, ui("resetDone", { label, name }));
   const submit = form.handleSubmit((values) => {

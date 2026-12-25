@@ -298,6 +298,18 @@ describe.each(PAGES)("US-BES-09 · SG-FORM-06 the care profile page of $of", (pa
     await question();
   });
 
+  it("US-BES-09 · SG-FORM-06 the same text typed again after 'Auf Katalog zurücksetzen' is unsaved", async () => {
+    await open(page);
+    await type();
+    await press("Sichern: Bogenhanf");
+    await press("Auf Katalog zurücksetzen: Eigene Hinweise (Bogenhanf)");
+    await screen.findByText(/gilt wieder nach Katalog/);
+    await waitFor(async () => expect((await hints()).value).toBe(""));
+    await type();
+    await systemBack();
+    await question();
+  });
+
   it("US-BES-09 · SG-FORM-06 system Back asks after a direct link too, and then leads to the page below", async () => {
     window.history.replaceState(null, "", page.at);
     app();
