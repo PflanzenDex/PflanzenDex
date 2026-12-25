@@ -122,6 +122,7 @@ export const GROUPS_3: Config<string, string>["classGroups"] = {
   touch: [{ touch: ["auto", "none", "manipulation"] }],
   "touch-x": [{ "touch-pan": ["x", "left", "right"] }],
   "touch-y": [{ "touch-pan": ["y", "up", "down"] }],
+  "touch-pz": ["touch-pinch-zoom"],
   select: [{ select: ["none", "text", "all", "auto"] }],
   resize: [{ resize: ["none", "", "y", "x"] }],
   fill: [{ fill: ["none", ...scaleColor()] }],
