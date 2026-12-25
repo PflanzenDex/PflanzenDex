@@ -11,8 +11,8 @@ const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-/** The settings layer of the privacy choices: it lives in "Einstellungen" (US-QS-17, `SETTINGS_LAYER.privacy`). */
-const PRIVACY_SETTINGS = "/account/settings?sheet=privacy";
+/** The page of the privacy choices: it lives in "Einstellungen" (US-QS-17). */
+const PRIVACY_SETTINGS = "/account/settings/privacy";
 
 /** What the app records about the use and what never leaves the account (US-QS-05, #305): every point is true today. */
 const FACTS = ["analytics", "activity", "photos", "friends", "wikipedia"] as const;

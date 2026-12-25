@@ -4,8 +4,11 @@ import { AiSection } from "@/ai";
 import { PrivacySection } from "@/privacy";
 import { ACHIEVEMENTS_FIRST_PLANT, ContextHint } from "@/app/flows";
 import {
+  CareRhythmPage,
   CareRhythmSection,
   AchievementsOverviewSection,
+  EarnedPage,
+  YearInReviewPage,
   YearInReviewSection,
   loadAchievementSettings,
 } from "@/achievements";
@@ -65,7 +68,7 @@ function AchievementsParts(props: { api: string; token: Token }) {
                 firstPlantNote={note(ACHIEVEMENTS_FIRST_PLANT)}
               >
                 <CareRhythmSection api={api} token={props.token} />
-                <YearInReviewSection api={api} token={props.token} />
+                <YearInReviewSection />
               </AchievementsOverviewSection>
             )}
           </ContextHint>
@@ -75,6 +78,23 @@ function AchievementsParts(props: { api: string; token: Token }) {
   );
 }
 
+type OnTitle = (title: string | undefined) => void;
+
+/** The page of one achievement topic (US-QS-17, US-ACH-08): it says itself when the quiet mode is on. */
+function AchievementTopic({
+  topic,
+  ...p
+}: {
+  topic: string;
+  api: string;
+  token: Token;
+  onTitle: OnTitle | undefined;
+}) {
+  if (topic === "rhythm") return <CareRhythmPage api={p.api} token={p.token} />;
+  if (topic === "year") return <YearInReviewPage api={p.api} token={p.token} onTitle={p.onTitle} />;
+  return <EarnedPage api={p.api} token={p.token} />;
+}
+
 export type SectionProps = {
   api: string;
   token: Token;
@@ -82,17 +102,22 @@ export type SectionProps = {
   error?: string | undefined;
   /** The overview "Was die App kann" (US-ONB-06) from the shell, which no area imports. */
   overview?: ReactNode;
+  /** The topic of the address `/account/<section>/<topic>`: the page of one topic of the section (US-QS-17). */
+  topic?: string | undefined;
+  /** A topic page with more in its title than its name (the year in review) says it here. */
+  onTitle?: OnTitle;
 };
 
 /**
  * The settings with the way to the management of the locations and light zones, which lives in the Sammlung: the last
  * group of the list, a row with a chevron that leaves the page (US-QS-32, SG-SHAPE-07), not a button below it.
  */
-function SettingsContent(props: { api: string; token: Token }) {
+function SettingsContent(props: { api: string; token: Token; topic?: string | undefined }) {
   return (
     <SettingsPage
       api={props.api}
       token={props.token}
+      topic={props.topic}
       host
       after={
         <GroupedList>
@@ -120,13 +145,17 @@ export function SectionContent({ section, ...p }: SectionProps & { section: Acco
         />
       );
     case "settings":
-      return <SettingsContent api={p.api} token={p.token} />;
+      return <SettingsContent api={p.api} token={p.token} topic={p.topic} />;
     case "achievements":
-      return <AchievementsParts api={p.api} token={p.token} />;
+      return p.topic ? (
+        <AchievementTopic topic={p.topic} api={p.api} token={p.token} onTitle={p.onTitle} />
+      ) : (
+        <AchievementsParts api={p.api} token={p.token} />
+      );
     case "reminders":
-      return <RemindersSection api={p.api} token={p.token} />;
+      return <RemindersSection api={p.api} token={p.token} topic={p.topic} />;
     case "aiClients":
-      return <AiSection api={p.api} token={p.token} />;
+      return <AiSection api={p.api} token={p.token} topic={p.topic} />;
     case "functions":
       return <>{p.overview}</>;
     case "news":

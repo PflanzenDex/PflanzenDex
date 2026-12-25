@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UnlockEntry } from "../model/unlock-api";
 import { UnlocksProvider } from "../model/unlocks/unlocks";
 import { LockedRows } from "./locked-rows";
-import { FUNCTION_PURPOSES } from "../../onboarding/function-overview/function-layer/function-purposes";
+import { FUNCTION_PURPOSES } from "../../onboarding/function-overview/function-purposes/function-purposes";
 
 const token = async () => "tok";
 const swapping = {

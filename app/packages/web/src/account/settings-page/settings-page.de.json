@@ -1,10 +1,6 @@
 {
-  "control.title": "Bedienung",
   "page.heading": "Einstellungen",
   "loading": "Einstellungen werden geladen …",
-  "layer.notifications": "Benachrichtigungen",
-  "layer.privacy": "Datenschutz und Empfehlungen",
-  "layer.style": "Wie nutzt du die App?",
   "layer.wishlist": "Wunschliste",
   "layer.light": "Licht",
   "layer.loading": "wird geladen …"

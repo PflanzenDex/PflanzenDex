@@ -7,9 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
 import { NewTaskPart, TasksSection } from "./tasks-section";
 
-/** The address of the router: the layer the last control opened (`?sheet=<id>`, US-QS-15). */
+/** The address of the router: the layer the last control opened (`?sheet=<id>`, US-QS-15), or the page it led to. */
 function Address() {
-  return <output data-testid="address">{useLocation().search}</output>;
+  const { pathname, search } = useLocation();
+  return <output data-testid="address">{pathname + search}</output>;
 }
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
@@ -79,13 +80,13 @@ const showWithAddress = (section: "tasks" | "new-task") =>
       </MemoryRouter>
     </QueryClientProvider>,
   );
-/** The box of an empty state: its line is the heading, its one action the button inside (US-QS-07). */
+/** The box of an empty state: its line is the heading, its one action the button or the link inside (US-QS-07). */
 const emptyBox = async (line: string) =>
-  (await screen.findByRole("heading", { level: 3, name: line })).parentElement as HTMLElement;
+  (await screen.findByRole("heading", { level: 2, name: line })).parentElement as HTMLElement;
 const actionsOf = (box: HTMLElement) =>
-  within(box)
-    .getAllByRole("button")
-    .map((b) => b.textContent);
+  [...within(box).queryAllByRole("button"), ...within(box).queryAllByRole("link")].map(
+    (b) => b.textContent,
+  );
 const address = () => screen.getByTestId("address").textContent;
 afterEach(() => {
   cleanup();
@@ -156,17 +157,17 @@ describe("US-KI-08 FX-81 the empty sheets offer their next step", () => {
     const box = await emptyBox("Keine Aufträge vorhanden");
     expect(actionsOf(box)).toEqual(["Auftrag anlegen"]);
     await user.click(within(box).getByRole("button", { name: "Auftrag anlegen" }));
-    expect(address()).toBe("?sheet=new-task");
+    expect(address()).toBe("/?sheet=new-task");
   });
 
-  it("US-KI-08 FX-81 'Aufträge' without a task and without a client offers 'KI-Client verbinden', which opens how-to", async () => {
+  it("US-KI-08 · US-QS-17 FX-81 'Aufträge' without a task and without a client offers 'KI-Client verbinden', which leads to how to connect", async () => {
     fakeServer([], false);
     const user = userEvent.setup();
     showWithAddress("tasks");
     const box = await emptyBox("Keine Aufträge vorhanden");
     expect(actionsOf(box)).toEqual(["KI-Client verbinden"]);
-    await user.click(within(box).getByRole("button", { name: "KI-Client verbinden" }));
-    expect(address()).toBe("?sheet=howto");
+    await user.click(within(box).getByRole("link", { name: "KI-Client verbinden" }));
+    expect(address()).toBe("/account/ai-clients/howto");
   });
 
   it("US-KI-08 FX-81 'Neuer Auftrag' without a client offers 'KI-Client verbinden' above the disabled 'Auftrag anlegen'", async () => {
@@ -174,19 +175,19 @@ describe("US-KI-08 FX-81 the empty sheets offer their next step", () => {
     const user = userEvent.setup();
     showWithAddress("new-task");
     await screen.findByText(/kein KI-Client verbunden/);
-    const connect = screen.getByRole("button", { name: "KI-Client verbinden" });
+    const connect = screen.getByRole("link", { name: "KI-Client verbinden" });
     const create = screen.getByRole("button", { name: "Auftrag anlegen" }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     expect(connect.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(connect);
-    expect(address()).toBe("?sheet=howto");
+    expect(address()).toBe("/account/ai-clients/howto");
   });
 
   it("US-KI-08 FX-81 'Neuer Auftrag' with a connected client offers no 'KI-Client verbinden'", async () => {
     fakeServer([], true);
     showWithAddress("new-task");
     await screen.findByRole("button", { name: "Auftrag anlegen" });
-    expect(screen.queryByRole("button", { name: "KI-Client verbinden" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "KI-Client verbinden" })).toBeNull();
   });
 });
 

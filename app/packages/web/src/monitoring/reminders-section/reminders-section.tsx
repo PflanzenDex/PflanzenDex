@@ -1,3 +1,6 @@
+import { Navigate } from "react-router";
+import { AccountTopicRow } from "@/shared/patterns/navigation/account-topic-row/account-topic-row";
+import { accountAddress } from "@/shared/patterns/navigation/navigation/paths";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
@@ -10,6 +13,7 @@ import table from "../monitoring.de.json";
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
+type Props = { api: string; token: Token; topic?: string | undefined };
 
 /**
  * Push is not built yet (issue 2028, US-QS-32): reminders reach the inbox only, so the section says so in one line and
@@ -18,22 +22,28 @@ type Token = () => Promise<string | undefined>;
  */
 const PUSH_SET_UP = false;
 
+/** The page of the inbox or of the push devices; the devices have none while push is not set up, so their address leads back. */
+function ReminderTopic({ topic, ...props }: Props) {
+  if (topic !== "devices") return <Inbox {...props} />;
+  if (!PUSH_SET_UP) return <Navigate to={accountAddress("reminders")} replace />;
+  return <Subscriptions {...props} />;
+}
+
 /**
- * The reminders of an account (epic MON) as one section of "Konto" (US-QS-17): three rows while push is not set up,
- * each opens its layer (US-QS-15). The inbox with what was reminded (US-MON-01), the settings in two layers (US-MON-08:
- * "Wann erinnern?" and "Erinnerungen aussetzen", each saved from the bar of its layer) and, once push is set up, the push devices.
- * Every part loads and fails on its own (P-10); a closed layer loads nothing.
+ * The reminders of an account (epic MON) as one section of "Konto" (US-QS-17): three rows while push is not set up. The inbox
+ * with what was reminded (US-MON-01) and, once push is set up, the push devices are pages; the settings are two sheets
+ * (US-MON-08: "Wann erinnern?" and "Erinnerungen aussetzen", each saved from the bar of its layer). Every part loads and fails
+ * on its own (P-10); only the page or the layer that is open loads.
  */
-export function RemindersSection(props: { api: string; token: Token }) {
+export function RemindersSection(props: Props) {
+  if (props.topic !== undefined) return <ReminderTopic {...props} />;
   return (
     <Stack>
       {!PUSH_SET_UP && (
         <p className="m-0 text-sm text-muted-foreground">{ui("reminders.inboxOnly")}</p>
       )}
       <LayerPartGroup>
-        <LayerPart id="inbox" title={ui("parts.inbox.title")} value={ui("parts.inbox.value")}>
-          <Inbox {...props} />
-        </LayerPart>
+        <AccountTopicRow section="reminders" topic="inbox" value={ui("parts.inbox.value")} />
         <LayerPart id="times" title={ui("parts.times.title")} value={ui("parts.times.value")}>
           <ReminderTimesForm {...props} />
         </LayerPart>
@@ -41,13 +51,7 @@ export function RemindersSection(props: { api: string; token: Token }) {
           <ReminderPausesForm {...props} />
         </LayerPart>
         {PUSH_SET_UP && (
-          <LayerPart
-            id="devices"
-            title={ui("parts.devices.title")}
-            value={ui("parts.devices.value")}
-          >
-            <Subscriptions {...props} />
-          </LayerPart>
+          <AccountTopicRow section="reminders" topic="devices" value={ui("parts.devices.value")} />
         )}
       </LayerPartGroup>
     </Stack>

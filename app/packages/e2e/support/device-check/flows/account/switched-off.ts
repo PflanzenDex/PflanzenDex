@@ -5,7 +5,7 @@ import { newPlantAction } from "../../../new-plant";
 import { shownWithin } from "../../check.page";
 import { tried } from "../../plant/steps";
 
-// FX-87 (issue 3008): helpers of the switched-off flow. The keeper's switches sit in the layer of each function on
+// FX-87 (issue 3008): helpers of the switched-off flow. The keeper's switches sit on the page of each function below
 // /account/functions (`[name="keeper-<feature>"]`); a switch writes at once. The plant, its pot and its wish are made by the flow
 // ("DC <code>"), and the seed resets the rows named 'DC %', so the demo lists keep their baselines.
 
@@ -14,13 +14,13 @@ export const LONG_MS = 20_000;
 const SPECIES_QUERY = "Dieffenbachia seguine";
 const WISH_OPEN = "Geräte-Wunsch erfassen";
 
-/** A function of the overview whose keeper switch the flow turns off: its row, its layer (the function's name) and its feature. */
-export type Keeper = { row: RegExp; layer: string; feature: string };
+/** A function of the overview whose keeper switch the flow turns off: its row, its name and its feature. */
+export type Keeper = { row: RegExp; label: string; feature: string };
 
 export const KEEPERS: readonly Keeper[] = [
-  { row: /^Umtopfen/, layer: "Umtopfen", feature: "repot_planner" },
-  { row: /^Neue Blätter/, layer: "Neue Blätter", feature: "leaf_log" },
-  { row: /^Wunschliste/, layer: "Wunschliste", feature: "wishlist" },
+  { row: /^Umtopfen/, label: "Umtopfen", feature: "repot_planner" },
+  { row: /^Neue Blätter/, label: "Neue Blätter", feature: "leaf_log" },
+  { row: /^Wunschliste/, label: "Wunschliste", feature: "wishlist" },
 ];
 
 /** Polls `test` every 250 ms until it holds; false when it still does not hold after `ms`. */
@@ -48,21 +48,21 @@ export type KeeperSet = { ok: boolean; why: string };
 /** Sets one keeper switch from the functions page; `ok` when the switch shows the value afterwards. */
 export async function setKeeper(page: Page, keeper: Keeper, on: boolean): Promise<KeeperSet> {
   const opened = await tried(() =>
-    page.getByRole("button", { name: keeper.row }).first().click({ timeout: SHORT_MS }),
+    page.getByRole("link", { name: keeper.row }).first().click({ timeout: SHORT_MS }),
   );
-  if (!opened) return { ok: false, why: `the row "${keeper.layer}" takes no tap` };
-  const layer = layerOf(page, keeper.layer);
-  const sw = layer.locator(`[name="keeper-${keeper.feature}"]`);
+  if (!opened) return { ok: false, why: `the row "${keeper.label}" takes no tap` };
+  const sw = page.locator(`[name="keeper-${keeper.feature}"]`);
   const shown = await tried(() => sw.waitFor({ state: "attached", timeout: SHORT_MS }));
-  if (!shown) return { ok: false, why: `the switch of "${keeper.layer}" is not in the layer` };
+  if (!shown) return { ok: false, why: `the switch of "${keeper.label}" is not on its page` };
   const enabled = await until(() => sw.isEnabled({ timeout: SHORT_MS }), LONG_MS);
-  if (!enabled) return { ok: false, why: `the switch of "${keeper.layer}" stays disabled` };
+  if (!enabled) return { ok: false, why: `the switch of "${keeper.label}" stays disabled` };
   const before = await sw.isChecked({ timeout: SHORT_MS }).catch(() => null);
   if (before !== on) await tried(() => sw.click({ force: true, timeout: SHORT_MS }));
   const value = await settledAt(sw, on, LONG_MS);
   const after = await sw.isChecked().catch(() => null);
-  await page.keyboard.press("Escape");
-  await layer.waitFor({ state: "hidden", timeout: SHORT_MS }).catch(() => undefined);
+  // Back to the overview, where the next row is.
+  await page.goBack();
+  await sw.waitFor({ state: "detached", timeout: SHORT_MS }).catch(() => undefined);
   const why = `the switch reads ${String(after)} after a tap (was ${String(before)})`;
   return value ? { ok: true, why: "" } : { ok: false, why };
 }

@@ -1,24 +1,14 @@
 // Public interface of the `account` module (ADR 0003): sign-in, session, account view.
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
-/**
- * The `?sheet=` ids of the settings layers, one per group (US-QS-17, US-QS-15). Defined here, a light public constant,
- * so the Konto area reads them without loading the settings page (the page is a lazy part). The form of the profile is no
- * settings group: it is the layer of the page "Profil" (`PROFILE_LAYER`, issue 2014).
- */
-export const SETTINGS_LAYER = {
-  notifications: "notifications",
-  privacy: "privacy",
-  style: "style",
-  control: "control",
-  wishlist: "wishlist",
-  light: "light",
-} as const;
-/** The `?sheet=` id of the form that "Bearbeiten" opens on the page "Profil" (US-ACC-02, issue 2014). */
-export const PROFILE_LAYER = "profile";
+/** Ids and lazy pages that only "Konto" uses: their own module, so the first load keeps none of them (DS-08). */
+export {
+  KeeperStyleQuestion,
+  PROFILE_LAYER,
+  ProfilePage,
+  SETTINGS_LAYER,
+  SettingsPage,
+} from "./views/account-pages";
 export { PRIVACY_SWITCH_ADDRESS } from "./settings-page/privacy-switch-address";
-export const SettingsPage = lazyPage(() =>
-  import("./settings-page/settings-page").then((m) => ({ default: m.SettingsPage })),
-);
 // The rows of "Betreiber" while its page loads: the start frame draws the same body (issue 2230).
 export { OperatorRouteBody } from "./operator/operator-page/operator-page.skeleton";
 export const OperatorPage = lazyPage(() =>
@@ -31,20 +21,10 @@ export const OperatorSectionPage = lazyPage(() =>
   })),
 );
 export { AppError, Loading, Welcome } from "./views/views";
-/** Parts of "Konto" only: they load with their section (DS-08, QG-U6). */
-export const ProfilePage = lazyPage(() =>
-  import("./profile-page/profile-page").then((m) => ({ default: m.ProfilePage })),
-);
 export { apiUrl } from "./api/account-api";
 export { likelySignedIn } from "./api/sign-in-client";
 export { useDemoOffered } from "./api/demo-api";
 export type { Account, AccountProfile } from "./api/account-api";
-/** The question after the first plant (US-ONB-03): its code loads only when the first plant was saved (DS-08). */
-export const KeeperStyleQuestion = lazyPage(() =>
-  import("./settings-page/keeper-style/keeper-style").then((m) => ({
-    default: m.KeeperStyleQuestion,
-  })),
-);
 export { useSession } from "./session/session";
 export type { State } from "./session/session";
 /** Needed only while the invitation code is asked for: forms and validation stay out of the entry chunk (#451). */

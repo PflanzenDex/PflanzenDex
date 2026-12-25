@@ -9,6 +9,7 @@ import {
   isExchangePath,
   isMatchCardPath,
 } from "@/shared/patterns/navigation/navigation/friends-address";
+import { accountPageOf } from "@/shared/patterns/navigation/navigation/account-address";
 import { pushedPageKindOf } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { readStored } from "@/shared/platform/browser/storage";
 import { TodaySkeleton } from "@/today";
@@ -82,6 +83,6 @@ export function routeFallbackOf(
   if (pathname.startsWith(`${PATHS.friends}/`)) return <FriendCollectionRouteSkeleton />;
   if (pushedPageKindOf(pathname) === "species") return <ProfileRouteSkeleton />;
   if (pathname.startsWith(PATHS.account))
-    return <AccountRouteSkeleton section={sectionOf(pathname)} />;
+    return <AccountRouteSkeleton section={sectionOf(pathname)} page={accountPageOf(pathname)} />;
   return undefined;
 }

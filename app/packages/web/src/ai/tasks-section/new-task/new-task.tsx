@@ -8,7 +8,7 @@ import { copyText } from "@/shared/platform/browser/clipboard";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, useWriteAction } from "../../../shared/data";
 import { createTask, previewTask, type AiTaskType } from "../../api/connections-api";
-import { HOWTO_LAYER, StepButton } from "../../clients-section/connect-step/connect-step";
+import { ConnectButton } from "../../clients-section/connect-step/connect-step";
 import table from "../../ai.de.json";
 import { TaskFields } from "./task-fields/task-fields";
 
@@ -40,12 +40,7 @@ function NoClientStep() {
   return (
     <>
       <NoClient />
-      <StepButton
-        layer={HOWTO_LAYER}
-        label={ui("step.connect")}
-        variant="secondary"
-        className="self-start"
-      />
+      <ConnectButton className="self-start" />
     </>
   );
 }

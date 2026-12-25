@@ -15,7 +15,7 @@ const Count = () => <Skeleton className="inline-block h-4 w-5 align-middle" />;
 
 /**
  * The loading picture of the year in review (US-QS-14, DS-52, DS-57, issue 1734): the shape of the loaded year, so the
- * sheet does not grow when the year arrives. It has the two year buttons, the six fact rows, the row of the growth and the
+ * page does not grow when the year arrives. It has the two year buttons, the six fact rows, the row of the growth and the
  * opener of the counting rules. The rows carry the fixed texts of the loaded rows, so they wrap as the loaded ones do; only
  * the values are blocks. One status with the loading text (DS-56).
  */

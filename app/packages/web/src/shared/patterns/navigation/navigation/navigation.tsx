@@ -10,13 +10,13 @@ import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS, PHASES_ADDRESS } from "./plant-address";
 import { READ_PAGE_TITLES } from "./read-address";
 import { todaySectionOf } from "./today-sections";
+import { accountTopicTitleOf } from "./account-address";
 import table from "./nav-list/nav-list.de.json";
 
 const ui = texts(table);
-
 // The destinations and the addresses of their views live in `nav-list/nav-list.tsx` and `paths.ts`; they are re-exported here, the one door.
 export { navItems, rolePages, todaySectionTitle } from "./nav-list/nav-list";
-export { PATHS, accountAddress, functionLayerId, type AccountSection, type View } from "./paths";
+export { PATHS, accountAddress, type AccountSection, type View } from "./paths";
 export { FRIENDS_PAGES, friendsPageAddress, type FriendsPage } from "./friends-address";
 export {
   COLLECTION_CARD_BASE,
@@ -180,7 +180,7 @@ const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
  * agree; a species profile has its own address below its tab (`/discover/species`, `/collection/species`). Unknown addresses redirect, so they only get the product.
  */
 export function viewTitle(pathname: string): string {
-  const entry = entryTitle(pathname);
+  const entry = accountTopicTitleOf(pathname) ?? entryTitle(pathname);
   if (entry) return pageTitle(entry);
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));

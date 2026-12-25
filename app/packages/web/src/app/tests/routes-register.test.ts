@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_SECTIONS } from "@/app/destinations/account-area/account-model/account-model";
 import {
+  ACCOUNT_TOPICS,
+  accountTopicAddress,
+} from "@/shared/patterns/navigation/navigation/account-address";
+import {
   COLLECTION_DEVICES_PATH,
   EXCHANGE_PATH,
   FRIENDS_PAGES,
@@ -66,6 +70,14 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     pushedPagePattern("collection", "wish"),
     pushedPagePattern("collection", "device"),
     ...Object.values(ACCOUNT_SECTIONS).map((section) => `${PATHS.account}/${section}`),
+    // The topic pages of "Konto" and the page of one function (US-QS-17). "Push-Geräte" is left out: while push is not set
+    // up its address leads back to "Erinnerungen" (US-MON-08), so no screen can show it; account-area.test.tsx tests that.
+    ...Object.entries(ACCOUNT_TOPICS).flatMap(([section, topics]) =>
+      topics
+        .filter((topic) => topic !== "devices")
+        .map((topic) => accountTopicAddress(section as keyof typeof ACCOUNT_TOPICS, topic)),
+    ),
+    `${PATHS.account}/functions/:id`,
     ...TODAY_SECTIONS.map(todayAddress),
   ].map(norm);
 

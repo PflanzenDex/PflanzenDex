@@ -40,8 +40,16 @@ const PAGES: [string, string, Record<string, unknown>][] = [
   ["Verlauf", `${PLANT}?page=verlauf`, pushedState()],
   ["Prüfliste", "/review", pushedState()],
   ["Prüffall", "/review/c1", pushedState()],
+  ["Einstellungen", "/account/settings", {}],
+  ["Datenschutz", "/account/settings/privacy", pushedFrom("/account/settings")],
   ["Sperre", "/unlock/soz", pushedState({ [LOCK_ORIGIN]: "/collection" })],
 ];
+
+/** The chevrons of a section of "Konto" and of one of its topics. */
+const KONTO_PARENTS: Record<string, { label: string; to: string }> = {
+  "/account/settings": { label: "Zu Konto", to: "/account" },
+  "/account/settings/privacy": { label: "Zu den Einstellungen", to: "/account/settings" },
+};
 
 /** The page at the address: what it shows, and its chevron. */
 function Page({ gone }: { gone: boolean }) {
@@ -54,7 +62,7 @@ function Page({ gone }: { gone: boolean }) {
         ? { label: "Zur Liste", to: "/collection?view=plants" }
         : pathname === "/collection/devices/d1"
           ? { label: "Zu den Geräten", to: "/collection/devices" }
-          : undefined;
+          : KONTO_PARENTS[pathname];
   return (
     <>
       <p data-testid="where">{pathname + search}</p>
@@ -309,6 +317,29 @@ describe("US-QS-32 · SG-NAV-02 issue 3216 the other destinations", () => {
     back();
     await reaches("/account", 1);
   });
+
+  it.each([
+    ["system Back", () => back(), () => back()],
+    ["the chevron", () => tap("Zu den Einstellungen"), () => tap("Zu Konto")],
+  ])(
+    "US-QS-17 · US-QS-32 Konto brings back a topic page with its section below, and %s goes down both",
+    async (_way, toSection, toKonto) => {
+      start("/today");
+      await tap("Konto");
+      await tap("Einstellungen");
+      await tap("Datenschutz");
+      await tap("Heute");
+      await reaches("/today", 0);
+      await tap("Konto");
+      await reaches("/account/settings/privacy", 3);
+      await toSection();
+      await reaches("/account/settings", 2);
+      await toKonto();
+      await reaches("/account", 1);
+      back();
+      await reaches("/today", 0);
+    },
+  );
 
   it("US-QS-32 · SG-NAV-06 a lock view is brought back on the tab it was opened from", async () => {
     start("/today");

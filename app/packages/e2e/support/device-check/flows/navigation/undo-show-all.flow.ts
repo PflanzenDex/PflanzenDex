@@ -146,13 +146,13 @@ async function takeUndo(ctx: FlowContext, select: Locator, undo: Locator, offere
   await ctx.shot("undone");
 }
 
-/** One undo cell: opens the style layer of the settings, switches to "many", and takes the undo. */
+/** One undo cell: opens the style page of the settings, switches to "many", and takes the undo. */
 async function switchAndUndo(ctx: FlowContext): Promise<void> {
   const { page, base } = ctx;
   // The settings are one page load away from /today/locked, signed in as the same account.
   await page.goto(`${base}/account/settings`);
-  // The style is a layer of the settings list: its row opens the layer that holds the select (`?sheet=style`).
-  const row = page.getByRole("button", { name: ROW }).first();
+  // The style is a page of the settings: its row opens the page that holds the select (`/account/settings/style`).
+  const row = page.getByRole("link", { name: ROW }).first();
   const listed = await shownWithin(row, SHOW_MS);
   ctx.check(
     boolCheck(
@@ -167,9 +167,9 @@ async function switchAndUndo(ctx: FlowContext): Promise<void> {
   const select = page.getByRole("combobox", { name: SELECT, exact: true });
   const undo = page.getByRole("button", { name: UNDO, exact: true });
   const line = page.getByText(LINE, { exact: true });
-  const layer = await shownWithin(select, SHOW_MS);
-  ctx.check(boolCheck("layer: the style select is shown", layer, layer ? "shown" : "not shown"));
-  if (!layer) return;
+  const open = await shownWithin(select, SHOW_MS);
+  ctx.check(boolCheck("page: the style select is shown", open, open ? "shown" : "not shown"));
+  if (!open) return;
 
   // "many" opens only what is locked: a switch to it from "few" is the one that offers the undo, and a run starts at "few".
   if ((await select.inputValue({ timeout: READ_MS })) !== "few") {
