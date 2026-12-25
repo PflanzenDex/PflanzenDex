@@ -21,7 +21,8 @@ const EXPECT_WAIT_MS = 10_000;
 
 /**
  * Throws "seed gap: <screen>: …" when the precondition of the screen is not on the page (issue 2431), after at most `timeout`
- * (issue 3271). Nothing when it has none. An absence is judged once the page is rendered: an empty page shows nothing either.
+ * (issue 3271). Nothing when it has none. An absence is judged only on a rendered page: an empty page shows nothing either, so
+ * a page that shows no heading by then is a seed gap too.
  */
 export async function checkExpect(
   page: Page,
@@ -31,7 +32,10 @@ export async function checkExpect(
   const e = screen.expect;
   if (!e) return;
   if (e.absent) {
-    await settleRendered(page, HEADING_ONLY, timeout);
+    if (!(await settleRendered(page, HEADING_ONLY, timeout)))
+      throw new Error(
+        `seed gap: ${screen.id}: the page shows no heading, so the absence of ${named(e)} cannot be judged`,
+      );
     if ((await shownOf(page, e)) > 0)
       throw new Error(
         `seed gap: ${screen.id}: ${named(e)} is shown, but the state needs it absent (the empty state is not in the seed)`,

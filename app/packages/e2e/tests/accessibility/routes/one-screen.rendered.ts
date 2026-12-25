@@ -78,6 +78,15 @@ function preconditionTests(): void {
     await checkExpect(page, NO_CARD, BOUND_MS);
     expect(await page.locator("p").count()).toBe(1);
   });
+
+  test("US-QS-15 issue 3271 an absence on a page that never shows a heading is a seed gap", async ({
+    page,
+  }) => {
+    await page.setContent("<h1 data-route-fallback>Lädt</h1>");
+    await expect(checkExpect(page, NO_CARD, SHORT_MS)).rejects.toThrow(
+      "seed gap: wishlist-one: the page shows no heading, so the absence of the selector article cannot be judged",
+    );
+  });
 }
 
 function factsTests(): void {

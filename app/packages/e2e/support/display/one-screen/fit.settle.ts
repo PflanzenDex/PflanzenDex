@@ -96,14 +96,14 @@ export async function settleSheet(
 /**
  * Returns at once when `ready` holds; else polls it for at most `timeout` and settles again when it came (US-QS-15, issue 3271).
  * `settle` can return before the page has started its requests (`networkidle` is a one-time load state), so what a check needs is
- * waited for. What never comes is not raised here: the caller reads the page as it is and judges it.
+ * waited for. Returns whether it came. What never comes is not raised here: the caller judges it.
  */
 export async function settleWhenShown(
   page: Page,
   ready: () => Promise<boolean>,
   timeout: number,
-): Promise<void> {
-  if (await ready()) return;
+): Promise<boolean> {
+  if (await ready()) return true;
   const came = await expect
     .poll(ready, { timeout })
     .toBe(true)
@@ -113,4 +113,5 @@ export async function settleWhenShown(
     );
   // What came late may still load: settle again, as before the first read.
   if (came) await settle(page);
+  return came;
 }

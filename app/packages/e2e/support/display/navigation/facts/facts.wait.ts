@@ -29,11 +29,14 @@ async function rendered(page: Page, expected: Expected): Promise<boolean> {
   return (await dialogsOf(page)).length > 0;
 }
 
-/** After `settle`: waits until the page shows what is expected of it, at most `timeout`, and settles again when it had to wait. */
-export async function settleRendered(
+/**
+ * After `settle`: waits until the page shows what is expected of it, at most `timeout`, and settles again when it had to wait.
+ * Returns whether it shows it.
+ */
+export function settleRendered(
   page: Page,
   expected: Expected,
   timeout: number = RENDER_WAIT_MS,
-): Promise<void> {
-  await settleWhenShown(page, () => rendered(page, expected), timeout);
+): Promise<boolean> {
+  return settleWhenShown(page, () => rendered(page, expected), timeout);
 }
