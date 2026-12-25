@@ -4,11 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { todayLocal } from "@/shared/data";
 import { renderInRouter } from "@/shared/testing/render-in-router/render-in-router";
-import {
-  DECK_POSITION_KEY,
-  readDeckCards,
-  saveDeckCards,
-} from "@/shared/platform/browser/deck-position";
+import { DECK_POSITION_KEY, saveDeckCards } from "@/shared/platform/browser/deck-position";
+import { readDeckCards } from "@/shared/platform/browser/deck-position.cards";
 import { API, cardsNamed, stackServer, token } from "../stack/stack-server.test-helpers";
 import { DiscoverPage } from "./discover-page";
 

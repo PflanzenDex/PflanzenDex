@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { LayerScope } from "@/shared/ui/layer-scope";
-import { NetworkScope } from "@/shared/platform/browser/network-need/network-need";
+import { NetworkScope } from "@/shared/platform/browser/network-need/network-need.scope";
 import { useScrollAccess } from "@/shared/ui/dialog.scroll-access";
 import { useFormBarHost } from "@/shared/ui/form-bar.host";
 import { OfflineNote } from "@/shared/patterns/states/offline-note/offline-note";

@@ -4,7 +4,7 @@ import { CardPage } from "@/shared/patterns/display/card/card-page/card-page";
 import { useCardPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRequest } from "@/shared/request/use-request";
 import { todayLocal, useAccountId, useQueryClient, type QueryClient } from "@/shared/data";
-import { readDeckCards } from "@/shared/platform/browser/deck-position";
+import { readDeckCards } from "@/shared/platform/browser/deck-position.cards";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { loadStack } from "../../discover-page/discover-api";
