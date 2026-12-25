@@ -92,6 +92,7 @@ describe("US-LIC-03: light overview", () => {
     const [high, low] = await overview("anna");
     expect(high).toMatchObject({
       speciesName: "High",
+      germanName: "Bogenhanf",
       position: { category: "directly_under_lamp" },
       zone: { name: "Lampe 4" },
     });

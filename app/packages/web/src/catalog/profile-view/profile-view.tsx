@@ -107,10 +107,7 @@ function Facts({ species, parts, edit, fill }: ProfileProps & { fill?: boolean }
   return (
     <Stack fill={fill === true}>
       {profileHints(species).map((h) => (
-        <p
-          key={h.text}
-          className="rounded-lg border border-warning-border bg-warning p-3 text-warning-foreground"
-        >
+        <p key={h.text} className="m-0 text-sm text-muted-foreground">
           {h.text} {h.nextAction}
         </p>
       ))}

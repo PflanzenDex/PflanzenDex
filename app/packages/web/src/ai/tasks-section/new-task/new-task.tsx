@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TASK_WISH_CANDIDATES } from "@pflanzendex/core";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { copyText } from "@/shared/platform/browser/clipboard";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -56,10 +56,9 @@ function Messages(props: {
   return (
     <>
       {error && (
-        <p role="alert" className="m-0 rounded-lg border border-destructive p-3">
+        <Banner variant="error" onDismiss={write.error?.dismiss}>
           {error}
-          <RefusalClose error={write.error} />
-        </p>
+        </Banner>
       )}
       {status && (
         <p role="status" className="m-0 rounded-lg border border-border p-3">

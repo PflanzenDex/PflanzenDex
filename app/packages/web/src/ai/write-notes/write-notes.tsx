@@ -1,4 +1,4 @@
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 
 /**
  * What the last write of a section of "KI" did (P-10): the refusal of the API, which stays until the keeper acts and has the
@@ -11,10 +11,9 @@ export function WriteNotes(props: {
   return (
     <>
       {props.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3">
+        <Banner variant="error" onDismiss={props.error.dismiss}>
           {props.error.text}
-          <RefusalClose error={props.error} />
-        </p>
+        </Banner>
       )}
       {props.status && (
         <p role="status" className="rounded-lg border border-border p-3">

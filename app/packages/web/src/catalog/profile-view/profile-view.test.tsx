@@ -210,6 +210,21 @@ describe("US-QS-21 · SG-TYPE-08 the German name leads the profile heading (issu
   });
 });
 
+describe("US-QS-32 · SG-COLOR-04 the hints of the profile are facts, not warnings (issue 2174)", () => {
+  afterEach(() => cleanup());
+
+  it("US-QS-32 · SG-COLOR-04 an own proposal of a genus alone says so in muted lines: no amber box, no border, no alert", () => {
+    const proposal = { ...species, reviewStatus: "proposal", own: true, epithet: null } as Species;
+    render(<SpeciesProfile species={proposal} onChoose={vi.fn()} />);
+    for (const text of [/nur für dich sichtbar/, /Nur die Gattung ist angegeben/]) {
+      const hint = screen.getByText(text);
+      expect(hint.className).not.toMatch(/warning|border/);
+      expect(hint.className).toContain("text-muted-foreground");
+    }
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("US-POK-03 the picture of the species at the top of the profile", () => {
   it("US-POK-03 the wired picture gets the species and stands before the status", () => {
     const picture = vi.fn((s: Species) => <p>Bild {s.latinName}</p>);

@@ -7,6 +7,7 @@ import { createQueryClient, setProfileTimeZone } from "@/shared/data";
 import { FriendsBanner } from "./friends-banner";
 import { MarkFailureNotice } from "./mark-failure-notice/mark-failure-notice";
 import { setMarkFailure } from "./mark-failure";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -159,6 +160,7 @@ describe("US-SOZ-06 banner 'Friends have N new plants'", () => {
     stubFetch(async () => response(500, {}));
     const { unmount } = render(<FriendsBanner api="http://api" token={token} />);
     expect(await screen.findByText(/konnten gerade nicht geladen werden/)).toBeTruthy();
+    expect(hasErrorMark(screen.getByRole("alert"))).toBe(true); // SG-STATE-03
     unmount();
     const { container } = render(<FriendsBanner api="http://api" token={token} quiet />);
     await vi.waitFor(() => expect(container.textContent).toBe(""));

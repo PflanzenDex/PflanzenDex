@@ -3,12 +3,11 @@ import { useId, useState } from "react";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { refusalText } from "@/shared/lib/error-text";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { approvalUse } from "../../review-api";
 import type { CaseActions } from "../use-case-actions";
 import table from "./take-back.de.json";
@@ -38,12 +37,9 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
   const { error } = actions;
   if (error?.code === "review.approval_in_use")
     return (
-      <div role="alert" className="rounded-lg border border-border p-3 text-sm">
-        <TextPair>
-          <p className="m-0 font-semibold">{inUseText(approvalUse(error))}</p>
-          <p className="m-0">{t("inUse.kept")}</p>
-        </TextPair>
-      </div>
+      <Banner variant="error" title={inUseText(approvalUse(error))}>
+        {t("inUse.kept")}
+      </Banner>
     );
   return (
     <Stack dense>
@@ -56,13 +52,9 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
       />
       <p className="m-0 text-sm text-muted-foreground">{t("help")}</p>
       {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-destructive p-3 text-sm text-destructive"
-        >
-          <p className="m-0">{refusalText(error)}</p>
-          <RefusalClose error={error} />
-        </div>
+        <Banner variant="error" onDismiss={error.dismiss}>
+          {refusalText(error)}
+        </Banner>
       )}
       <Button
         type="button"

@@ -12,6 +12,7 @@ import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EquipmentPage } from "./equipment-page";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 /** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. */
 // The page sits in the announcer of the app shell (US-QS-07, US-QS-32) and in the frame of the
@@ -750,7 +751,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     expect(document.querySelector("[role=status]")).toBeNull();
   });
 
-  it("US-QS-32 · F-0160 · P-10 a refusal shows on the page where it happened, and is gone when that page is left and another opens", async () => {
+  it("US-QS-32 · SG-STATE-03 · F-0160 · P-10 a refusal shows with the error mark on the page where it happened, and is gone when that page is left and another opens", async () => {
     const fetchFn = fakeServer([SEED], undefined, {
       zones: [zone({ lamps: [lampOf()] }), zone({ zoneId: "z3", name: "Zone 3", lamps: [] })],
       unassigned: [],
@@ -764,7 +765,7 @@ describe("US-QS-22 the equipment fits one screen", () => {
     view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
     const lamps = await screen.findByRole("region", { name: "Lampen und Zonen" });
     await userEvent.selectOptions(await within(lamps).findByLabelText("Lichtzone"), "z3");
-    expect(await within(lamps).findByRole("alert")).toBeTruthy();
+    expect(hasErrorMark(await within(lamps).findByRole("alert"))).toBe(true);
     await back();
     expect(screen.queryByRole("alert")).toBeNull();
     await userEvent.click(await screen.findByRole("link", { name: /^(Wünsche|Geräte-Wünsche)/ }));

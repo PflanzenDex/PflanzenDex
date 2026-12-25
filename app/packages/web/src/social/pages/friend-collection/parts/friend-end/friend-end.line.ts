@@ -1,7 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useRequest } from "../../../../../shared/data";
-import { loadOpenSwapTitles } from "../../../../api/friend-swaps-api";
+import { loadOpenSwaps, type OpenSwapSpecies } from "../../../../api/friend-swaps-api";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import table from "../../../../social.de.json";
 
 const tx = texts(table);
@@ -11,19 +12,26 @@ const NAMED = 3;
 
 /**
  * The line of the alert that ends a friendship (US-SOZ-03, US-QS-32, F-0261, F-0363): what follows for the open swaps with
- * this friend `name`, counted and named by their species (issue 2960). Without an open swap, or when they are not known, it
- * is the short line.
+ * this friend `name`, counted and named by their species (issue 2960), German name first, a scientific name in italics
+ * (SG-TYPE-06). Without an open swap, or when they are not known, it is the short line.
  */
-export function endLine(titles: readonly (string | null)[], name: string): string {
-  if (titles.length === 0) return tx("friendEnd.line");
-  const named = titles
-    .slice(0, NAMED)
-    .map((title) => tx("friendEnd.swapTitle", { title: title ?? tx("friendEnd.speciesUnknown") }))
+export function endLine(species: readonly OpenSwapSpecies[], name: string): ReactNode {
+  if (species.length === 0) return tx("friendEnd.line");
+  const shown = species.slice(0, NAMED);
+  const named = shown
+    .map((s) =>
+      tx("friendEnd.swapTitle", {
+        title: s.german ?? s.scientific ?? tx("friendEnd.speciesUnknown"),
+      }),
+    )
     .join(", ");
-  const rest = titles.length - NAMED;
+  const rest = species.length - NAMED;
   const list = rest > 0 ? tx("friendEnd.swapsMore", { titles: named, count: rest }) : named;
-  const key = titles.length === 1 ? "friendEnd.swaps.one" : "friendEnd.swaps.other";
-  return tx(key, { count: titles.length, name, titles: list });
+  const key = species.length === 1 ? "friendEnd.swaps.one" : "friendEnd.swaps.other";
+  return nameInText(
+    tx(key, { count: species.length, name, titles: list }),
+    shown.flatMap((s) => namedSpecies(s.scientific, s.german) ?? []),
+  );
 }
 
 /**
@@ -36,9 +44,9 @@ export function useEndLine(props: {
   friendId: string;
   name: string;
   open: boolean;
-}): string {
+}): ReactNode {
   const { api, friendId } = props;
-  const load = useCallback((t: string) => loadOpenSwapTitles(api, t, friendId), [api, friendId]);
+  const load = useCallback((t: string) => loadOpenSwaps(api, t, friendId), [api, friendId]);
   const swaps = useRequest({
     queryKey: ["social", "friend-open-swaps", friendId],
     token: props.token,

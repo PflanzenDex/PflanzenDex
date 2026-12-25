@@ -46,6 +46,8 @@ export interface Candidate {
 export interface DuplicateWish {
   readonly id: string;
   readonly name: string;
+  /** The German name apart, so a view can set the scientific one in italics (SG-TYPE-08); `null` = none (P-08). */
+  readonly german: string | null;
   readonly title: string;
 }
 

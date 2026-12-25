@@ -11,6 +11,7 @@ import { MarkerFields } from "../../../markers/marker/marker-fields/marker-field
 import type { Sibling } from "../../../markers/marker/marker-rule";
 import { ErrorNotice } from "../../cards/parts/parts";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { namedSpecies, nameInText, type NamedSpecies } from "@/shared/species-name/species-name";
 import table from "./create-form.de.json";
 import { nameConflict } from "../../model/text";
 import { useCreateFormState } from "./create-form.state";
@@ -31,7 +32,9 @@ function ErrorBox({
   offer,
   onKeep,
   onDismiss,
+  species,
 }: {
+  species: NamedSpecies | undefined;
   text: string;
   error: ApiError;
   offer: KeepOffer | null;
@@ -47,9 +50,9 @@ function ErrorBox({
       {conflict && (
         <>
           {conflict.existing.map((v) => (
-            <p key={v.id}>{ui("alreadyThere", { name: v.name })}</p>
+            <p key={v.id}>{nameInText(ui("alreadyThere", { name: v.name }), species)}</p>
           ))}
-          <p>{ui("withMarker", { name: conflict.name })}</p>
+          <p>{nameInText(ui("withMarker", { name: conflict.name }), species)}</p>
         </>
       )}
       {note && <p>{note}</p>}
@@ -100,6 +103,7 @@ export function CreateForm(props: {
   const { form, rule, error, alertText, dismiss, offer, keep, speciesName, submit, today } =
     useCreateFormState(props);
   useFocusFirstField(FORM_ID);
+  const named = namedSpecies(props.species.latinName, props.species.germanName);
   return (
     <Stack>
       <p className="m-0 break-words font-semibold">
@@ -108,10 +112,11 @@ export function CreateForm(props: {
       <Form {...form}>
         <FormRoot id={FORM_ID} onSubmit={submit} aria-label={ui("formLabel")}>
           <Stack>
-            <NamePreview control={form.control} speciesName={speciesName} />
+            <NamePreview control={form.control} speciesName={speciesName} species={named} />
             <MarkerFields
               control={form.control}
               speciesName={speciesName}
+              scientific={props.species.latinName}
               required={rule.required}
               missing={rule.missing}
             />
@@ -124,6 +129,7 @@ export function CreateForm(props: {
             {error && alertText !== null && (
               <ErrorBox
                 text={alertText}
+                species={named}
                 error={error}
                 offer={offer}
                 onKeep={keep}

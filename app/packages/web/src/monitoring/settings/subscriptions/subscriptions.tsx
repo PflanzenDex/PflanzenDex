@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
@@ -59,10 +59,9 @@ function List(props: { api: string; token: Token; endpoints: readonly string[] }
         </Stack>
       )}
       {write.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3">
+        <Banner variant="error" onDismiss={write.error.dismiss}>
           {write.error.text}
-          <RefusalClose error={write.error} />
-        </p>
+        </Banner>
       )}
       {write.message && (
         <p role="status" className="rounded-lg border border-border p-3">

@@ -13,6 +13,7 @@ import { EtiolationSigns, MeasureBar } from "./form-parts/form-parts";
 import { useMeasureForm, type FormProps } from "./measure-form.state";
 import { type MeasurementFields } from "../../shared/schemas";
 import { QUALITY_NAME } from "../../shared/text";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./measure-form.de.json";
 
@@ -106,11 +107,7 @@ export function MeasureForm(props: FormProps) {
             startWithPhoto={props.startWithPhoto === true}
           />
           {refusal && <SaveRefusal error={refusal} offer={offer} onKeep={keep} onClose={close} />}
-          {props.photoFailure && (
-            <p role="alert" className="text-sm text-destructive">
-              {props.photoFailure}
-            </p>
-          )}
+          {props.photoFailure && <Banner variant="error">{props.photoFailure}</Banner>}
           <MeasureBar
             formId={FORM_ID}
             saving={form.formState.isSubmitting}

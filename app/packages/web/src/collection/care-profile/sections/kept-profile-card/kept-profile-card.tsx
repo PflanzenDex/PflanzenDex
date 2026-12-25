@@ -5,6 +5,7 @@ import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import table from "./kept-profile-card.de.json";
 
 const ui = texts(table);
@@ -21,6 +22,10 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
   const { entry, lists } = props;
   const { profile: p, notice, mergedInto } = entry;
   const target = mergedInto?.speciesName ?? entry.speciesName;
+  const species = namedSpecies(
+    (mergedInto ?? entry).speciesLatinName,
+    (mergedInto ?? entry).speciesGermanName,
+  );
   const rows: [string, string | null][] = [
     [ui("row.growthLocation"), nameOf(lists.locations, p.growthLocation.own)],
     [ui("row.dormancyLocation"), nameOf(lists.locations, p.dormancyLocation.own)],
@@ -43,8 +48,8 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
         </h3>
         {notice?.code === "proposal_merged" && (
           <div className="rounded-lg border border-border p-3">
-            <p>{ui("notice", { name: target })}</p>
-            <NextAction>{ui("nextAction", { name: target })}</NextAction>
+            <p>{nameInText(ui("notice", { name: target }), species)}</p>
+            <NextAction>{nameInText(ui("nextAction", { name: target }), species)}</NextAction>
           </div>
         )}
         <Columns kind="facts" as="dl">
@@ -59,7 +64,9 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
                 ],
           )}
         </Columns>
-        {mergedInto && <Quiet>{ui("target", { name: mergedInto.speciesName })}</Quiet>}
+        {mergedInto && (
+          <Quiet>{nameInText(ui("target", { name: mergedInto.speciesName }), species)}</Quiet>
+        )}
       </Stack>
     </section>
   );

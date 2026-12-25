@@ -3,6 +3,7 @@ import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanz
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ScientificLine } from "@/shared/species-name/species-name";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { AnswerInput } from "../../../api/swaps-api";
@@ -135,6 +136,7 @@ export function SwapCard(props: {
         <span className="flex">
           <Badge variant={waiting ? "default" : "outline"}>{STATUS_TEXT[s.status]}</Badge>
         </span>
+        <ScientificLine scientific={s.speciesLatin} german={s.speciesGerman} />
         <Facts s={s} />
         {s.role === "recipient" && waiting && (
           <RequesterActions

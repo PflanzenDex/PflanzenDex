@@ -14,6 +14,9 @@ export interface CareProfileEntry {
    * reader gets a name; the merged marker is `mergedInto`.
    */
   readonly speciesName: string;
+  /** Both names apart, so the card sets the scientific one in italics (SG-TYPE-08); `null` = no German name (P-08). */
+  readonly speciesLatinName: string;
+  readonly speciesGermanName: string | null;
   /** Active specimens of the species (archived ones do not count, US-BES-07). */
   readonly activeSpecimens: number;
   /** The catalog's watering hint as text, shown next to the interval; `null` = unknown (P-08). */
@@ -27,7 +30,12 @@ export interface CareProfileEntry {
    * Set when the species of this profile was a proposal of mine that a reviewer merged into an existing species
    * (US-BES-10): the profile stayed because I already had one for the target (P-10, nothing disappears silently).
    */
-  readonly mergedInto: { readonly speciesId: string; readonly speciesName: string } | null;
+  readonly mergedInto: {
+    readonly speciesId: string;
+    readonly speciesName: string;
+    readonly speciesLatinName: string;
+    readonly speciesGermanName: string | null;
+  } | null;
   /**
    * What happened to a merged proposal's profile (US-BES-10); the code is worded by the web from its message table, so
    * core holds no UI text. `null` for an ordinary entry.
@@ -96,15 +104,17 @@ async function mergedEntry(
   const species = await deps.species.find(userId, target.id);
   if (!species) return [];
   const name = speciesDisplayName(species);
+  const names = { speciesLatinName: species.latinName, speciesGermanName: species.germanName };
   return [
     {
       speciesId: id,
       speciesName: name,
+      ...names,
       activeSpecimens: 0,
       wateringHint: null,
       ...profileOf(species, profile, zones),
       deviates: deviation(profile),
-      mergedInto: { speciesId: target.id, speciesName: name },
+      mergedInto: { speciesId: target.id, speciesName: name, ...names },
       notice: { code: "proposal_merged" },
     },
   ];
@@ -133,6 +143,8 @@ export async function careProfileView(
           {
             speciesId: id,
             speciesName: speciesDisplayName(species),
+            speciesLatinName: species.latinName,
+            speciesGermanName: species.germanName,
             activeSpecimens: active.filter((z) => z.speciesId === id).length,
             wateringHint: species.wateringHint,
             ...profileOf(species, profile, zones),

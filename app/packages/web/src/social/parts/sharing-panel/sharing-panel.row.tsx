@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { SpecimenRow } from "@pflanzendex/core";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { Thumbnail } from "@/shared/lists/object-row/object-row";
@@ -6,6 +7,7 @@ import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
+import { plantNameText } from "@/shared/species-name/species-name";
 import type { PlantFacts } from "../../api/plant-photos-api";
 import table from "../../social.de.json";
 
@@ -25,12 +27,15 @@ export type Photos = {
 const Indent = () => <span aria-hidden="true" className="block w-14" />;
 
 /** The second line of a plant: its species and its place, each "unbekannt" where it is not known (P-08). */
-function metaOf(facts: PlantFacts | undefined): string | undefined {
+function metaOf(facts: PlantFacts | undefined): ReactNode {
   if (facts === undefined) return undefined;
-  return [
-    facts.speciesName ?? tx("friendCard.unknownSpecies"),
-    facts.location ?? tx("sharing.locationUnknown"),
-  ].join(" · ");
+  const species = facts.speciesName ?? tx("friendCard.unknownSpecies");
+  return (
+    <>
+      {plantNameText(species, facts.speciesLatinName)}
+      {` · ${facts.location ?? tx("sharing.locationUnknown")}`}
+    </>
+  );
 }
 
 /**
@@ -73,7 +78,8 @@ export function PlantRows(props: {
           }
           label={
             <>
-              {row.name} <span className="sr-only">{tx("sharing.rowSr")}</span>
+              {plantNameText(row.name, props.photos?.facts?.[row.id]?.speciesLatinName)}{" "}
+              <span className="sr-only">{tx("sharing.rowSr")}</span>
             </>
           }
           {...(meta === undefined ? {} : { help: meta })}

@@ -306,13 +306,12 @@ describe("US-ENT-04 Rückgängig takes the last decision back", () => {
   });
 
   it("US-ENT-04 a refused undo keeps the card and the line, and shows the reason with the next step (P-10)", async () => {
-    const { server } = await open(two(), { undo: () => refusal(409, "discover.undo_changed") });
+    // A failure a second try can pass; a final refusal ends the line (issue 3248, deck-view.result.test.tsx).
+    const { server } = await open(two(), { undo: () => refusal(500, "system.unexpected") });
     await click("Wünschen");
     await next("Ficus lyrata");
     await userEvent.click(await back());
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      ERROR_TEXTS["discover.undo_changed"],
-    );
+    expect((await screen.findByRole("alert")).textContent).toBe(ERROR_TEXTS["system.unexpected"]);
     expect(screen.getByRole("heading", { name: "Ficus lyrata", hidden: true })).toBeTruthy();
     // Only a success ends the result line: after a refusal the keeper can try again within the 8 s.
     expect(screen.queryByRole("button", { name: "Rückgängig" })).not.toBeNull();

@@ -101,4 +101,20 @@ describe("US-QS-32 · SG-SHEET-05 the alert before a step", () => {
     expect(verb.getAttribute("aria-disabled")).toBe("true");
     expect(verb.disabled).toBe(false);
   });
+
+  it("US-QS-32 · SG-STATE-03 a refusal is the shared error form with its own mark, not a hand-made red box", () => {
+    render(
+      <ConfirmAlert
+        open
+        title="t"
+        text="x"
+        confirmLabel="Verb"
+        error="Das ging nicht."
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const mark = screen.getByRole("alert").querySelector("svg.lucide-octagon-alert");
+    expect(mark?.getAttribute("aria-hidden")).toBe("true");
+  });
 });

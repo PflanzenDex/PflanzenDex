@@ -1,5 +1,5 @@
 import type { ApiError } from "@/shared/data";
-import { refused, undone, withRefusal, written } from "./stack-state";
+import { refused, undoRefused, undone, written } from "./stack-state";
 import type { StackIo } from "./stack-store";
 import type { Entry, StackState } from "./stack-types";
 
@@ -45,7 +45,7 @@ export function createWriter(cell: Cell, refill: () => void) {
     const r = await cell.io().takeBack(entry.card.species).catch(failed);
     undoing.delete(entry.seq);
     if (!cell.io().alive()) return;
-    if (!r.ok) return cell.set({ ...cell.get(), ...withRefusal(cell.get(), r.error) });
+    if (!r.ok) return cell.set(undoRefused(cell.get(), entry, r.error));
     cell.set(undone(cell.get(), entry));
     refill();
   };

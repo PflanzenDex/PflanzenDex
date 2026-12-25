@@ -60,6 +60,7 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
   const labelOf = (c: SpecimenCard): LabelPlant => ({
     id: c.id,
     name: c.name,
+    scientific: c.speciesLatinName ?? null,
     cultivar: cultivars.cultivarOf(c.speciesId),
   });
   const status = list.status === "ready" && list.cards.length === 0 ? "empty" : list.status;

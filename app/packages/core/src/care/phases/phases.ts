@@ -40,6 +40,8 @@ export interface PhasesRow {
   readonly marker: string | null;
   /** The species as the keeper calls it (German, else Latin); the title of a plant without its own name (SG-LIST-07). */
   readonly speciesName: string;
+  /** The scientific name, so the row sets it in italics (SG-TYPE-06); absent on a row the web kept from before it. */
+  readonly speciesLatinName?: string | null;
   readonly speciesId: string;
   readonly phase: CarePhase;
   /** ID of the specimen's location today; `null` = unknown. */
@@ -89,6 +91,7 @@ export async function phaseRows(
             name: z.name,
             marker: z.marker,
             speciesName: speciesDisplayName(spec),
+            speciesLatinName: spec.latinName,
             speciesId: z.speciesId,
             phase,
             locationId: z.locationId,

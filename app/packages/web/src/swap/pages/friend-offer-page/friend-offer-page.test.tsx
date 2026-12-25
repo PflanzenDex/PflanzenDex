@@ -7,6 +7,7 @@ import { plain } from "@/shared/testing/plain-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { FriendOfferPage } from "./friend-offer-page";
 import { filledIn, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -217,7 +218,7 @@ describe("US-SOZ-09 requesting an offer of a friend", () => {
     expect(screen.getByRole("button", { name: "Anfrage senden" })).toBeTruthy();
   });
 
-  it("a refusal shows the German text of its code and keeps the form (P-10)", async () => {
+  it("US-SOZ-09 · US-QS-32 · SG-STATE-03 a refusal shows the German text of its code under the error mark and keeps the form (P-10)", async () => {
     server({
       post: () =>
         response(409, { error: { code: "swap.already_requested", text: "raw server text" } }),
@@ -228,6 +229,7 @@ describe("US-SOZ-09 requesting an offer of a friend", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Du hast dieses Angebot schon angefragt");
     expect(alert.textContent).not.toContain("raw server text");
+    expect(hasErrorMark(alert)).toBe(true);
     expect(screen.getByRole("button", { name: "Anfrage senden" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Hinweis schließen" })).toBeNull();
   });

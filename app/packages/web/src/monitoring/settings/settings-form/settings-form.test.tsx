@@ -9,6 +9,7 @@ import { RemindersSection } from "../../reminders-section/reminders-section";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 import table from "../../monitoring.de.json";
 import { SettingsFormSkeleton } from "./settings-form.skeleton";
 
@@ -182,4 +183,55 @@ describe("US-QS-14 issue 1697 · the reminder form show their shaped skeleton on
       <SettingsFormSkeleton label={table["times.loading"]} />,
       table["times.loading"],
     ));
+});
+
+describe("US-QS-32 · SG-FORM-05 a complaint about the times stands at its field", () => {
+  const send = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole("button", { name: "Erinnerungen sichern" }));
+  const markedBy = (field: HTMLElement, line: HTMLElement) =>
+    field.getAttribute("aria-invalid") === "true" &&
+    (field.getAttribute("aria-describedby")?.split(" ") ?? []).includes(line.id);
+
+  it("US-QS-32 · SG-FORM-05 one quiet hour without the other stands at both quiet fields", async () => {
+    fakeServer();
+    const user = userEvent.setup();
+    show("/?sheet=times");
+    const from = await screen.findByLabelText("Von (optional)");
+    await user.type(from, "22:00");
+    await send(user);
+    const line = await screen.findByRole("alert");
+    expect(line.textContent).toContain("Beginn und Ende");
+    expect(line.className.split(" ")).not.toContain("border");
+    expect(markedBy(from, line)).toBe(true);
+    expect(markedBy(screen.getByLabelText("Bis (optional)"), line)).toBe(true);
+    expect(markedBy(screen.getByLabelText("Messung überfällig nach"), line)).toBe(false);
+  });
+
+  it("US-QS-32 · SG-FORM-05 days outside 1 to 365 stand at the days field and keep the value", async () => {
+    fakeServer();
+    const user = userEvent.setup();
+    show("/?sheet=times");
+    const days = await screen.findByLabelText<HTMLInputElement>("Messung überfällig nach");
+    await user.clear(days);
+    await user.type(days, "0");
+    await send(user);
+    const line = await screen.findByRole("alert");
+    expect(markedBy(days, line)).toBe(true);
+    expect(markedBy(screen.getByLabelText("Von (optional)"), line)).toBe(false);
+    expect(days.value).toBe("0");
+  });
+
+  it("US-QS-32 · SG-STATE-03 a refusal of the server is the error notice with its mark", async () => {
+    fakeServer();
+    vi.mocked(fetch).mockImplementation(async (_url, init) =>
+      init?.method === "PUT"
+        ? response(500, { error: { code: "internal", text: "x" } })
+        : response(200, SAVED),
+    );
+    const user = userEvent.setup();
+    show("/?sheet=times");
+    await screen.findByLabelText("Messung überfällig nach");
+    await send(user);
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+  });
 });

@@ -35,6 +35,8 @@ const entry = (
 ): CareProfileEntry => ({
   speciesId: "s1",
   speciesName: "Bogenhanf",
+  speciesLatinName: "Dracaena trifasciata",
+  speciesGermanName: "Bogenhanf",
   activeSpecimens: 2,
   wateringHint: "Alle zwei Wochen gießen",
   deviates,
@@ -187,6 +189,16 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
     expect(screen.getByText("Katalog: Zone 3")).toBeTruthy();
     expect(screen.getByText("Katalog: 01.11. bis 15.03.")).toBeTruthy();
     expect(screen.getByText(/Hinweis der Art: Alle zwei Wochen gießen/)).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-TYPE-08 a card is titled by the German name, with the scientific name in italics on its meta line", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    const title = await screen.findByRole("heading", { name: "Bogenhanf" });
+    expect(screen.getByText("Dracaena trifasciata").tagName).toBe("I");
+    expect(title.parentElement?.textContent?.replaceAll("\u00a0", " ")).toContain(
+      "Dracaena trifasciata · 2 aktive Pflanzen",
+    );
   });
 
   it("US-BES-09 · US-QS-15 · issue 1182 the profiles take two columns by the width of their container, not of the window", async () => {
@@ -674,7 +686,12 @@ describe("US-BES-10 a care profile kept on a merged proposal is shown, not edita
       speciesId: "gone",
       speciesName: "Bogenhanf",
       activeSpecimens: 0,
-      mergedInto: { speciesId: "s1", speciesName: "Bogenhanf" },
+      mergedInto: {
+        speciesId: "s1",
+        speciesName: "Bogenhanf",
+        speciesLatinName: "Dracaena trifasciata",
+        speciesGermanName: "Bogenhanf",
+      },
       notice: { code: "proposal_merged" },
     };
     fakeServer({ entries: [entry(), kept] });
@@ -704,6 +721,10 @@ describe("US-QS-15 SG-TYPE-05 the line of a care profile breaks only between its
     open();
     const mark = await screen.findByText("Meine Abweichung gilt");
     const line = mark.closest("[data-meta-part]")?.parentElement as HTMLElement;
-    expectWholeParts(line, ["2 aktive Pflanzen ·", "Meine Abweichung gilt"]);
+    expectWholeParts(line, [
+      "Dracaena trifasciata ·",
+      "2 aktive Pflanzen ·",
+      "Meine Abweichung gilt",
+    ]);
   });
 });

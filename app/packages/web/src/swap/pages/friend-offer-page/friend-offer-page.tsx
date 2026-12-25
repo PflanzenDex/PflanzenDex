@@ -15,13 +15,14 @@ import {
   type FriendOffersData,
   type RequestInput,
 } from "../../api/exchange-api";
-import { offerTitle } from "../../parts/friend-offers/friend-offers";
+import { offerLines, offerTitle } from "../../parts/friend-offers/friend-offers";
 import { RequestForm } from "../../parts/friend-offers/request-form/request-form";
 import { useRequestFocus } from "../../parts/friend-offers/request-form/use-request-focus";
 import { MODE_TEXT, TYPE_TEXT } from "../../parts/offer-form/health-text";
 import { OfferFacts } from "../../parts/offer-facts/offer-facts";
 import { WriteNotice } from "../../parts/write-notice/write-notice";
 import { EntryPage, listAddress } from "../entry-page/entry-page";
+import { ScientificLine } from "@/shared/species-name/species-name";
 import table from "../../swap.de.json";
 
 const t = texts(table);
@@ -121,9 +122,7 @@ function FriendOfferBody(props: {
       <Stack dense>
         <WriteNotice error={write.error} />
         <OfferBadges offer={o} requestedBadge={badge} />
-        {o.speciesLatin && o.speciesGerman && (
-          <span className="text-sm italic">{o.speciesLatin}</span>
-        )}
+        <ScientificLine scientific={o.speciesLatin} german={o.speciesGerman} />
         <span className="text-sm">
           {metaParts(`${who} · ${TYPE_TEXT[o.type]} · ${MODE_TEXT[o.mode]}`)}
         </span>
@@ -160,7 +159,7 @@ export function FriendOfferPage(props: { api: string; token: Token; offerId: str
       load={load}
       find={(data: FriendOffersData) => data.offers.find((o) => o.offerId === offerId)}
       kind={t("entry.offer")}
-      title={offerTitle}
+      title={(o) => offerLines(o).title}
       back={() => listAddress("friends")}
     >
       {(o, data) => (

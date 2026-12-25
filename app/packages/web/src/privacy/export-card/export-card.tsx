@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -15,9 +16,6 @@ import table from "./export-card.de.json";
 const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
-
-const ALERT =
-  "rounded-lg border border-destructive p-3 text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The sentence of the result (Q-155, P-10): the count of photos in the archive and, if any, those the store lacks. */
 function resultText(photos: number, missing: number): string {
@@ -95,9 +93,9 @@ export function ExportCard(props: { api: string; token: Token }) {
       <Stack>
         <MoreHelp more={t("more")}>{t("line")}</MoreHelp>
         {error && (
-          <p role="alert" className={ALERT}>
+          <Banner variant="error">
             {error.code === "network.not_reachable" ? error.text : errorText(error.code)}
-          </p>
+          </Banner>
         )}
         {message && (
           <p role="status" className="rounded-lg border border-border p-3">

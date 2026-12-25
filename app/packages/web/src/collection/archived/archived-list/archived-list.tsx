@@ -12,7 +12,7 @@ import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { plantNameText } from "@/shared/species-name/species-name";
+import { namedSpecies, nameInText, plantNameText } from "@/shared/species-name/species-name";
 import { dateText } from "../../specimens/model/text";
 import { reasonText } from "../archive-reason-select/archive-reason-text";
 import { speciesOf, titleIsSpecies, titleOf } from "../archived-name";
@@ -60,7 +60,11 @@ function RestoredRow(props: { entry: ArchivedEntry; result: string; onUndo: () =
   // The inset of a list row and its 44 px: the text stays clear of the corners (SG-SHAPE-07).
   return (
     <div className="flex min-h-11 items-center px-4 py-3">
-      <UndoRow result={props.result} subject={props.entry.name} onUndo={props.onUndo} />
+      <UndoRow
+        result={nameInText(props.result, namedSpecies(props.entry.speciesLatinName, null))}
+        subject={props.entry.name}
+        onUndo={props.onUndo}
+      />
     </div>
   );
 }

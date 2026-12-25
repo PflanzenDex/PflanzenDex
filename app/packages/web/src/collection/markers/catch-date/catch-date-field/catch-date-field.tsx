@@ -67,7 +67,12 @@ export function CatchDateField(props: { control: Control<CreateFields>; today: s
 }
 
 /** The specimen whose catch date is being corrected (US-BES-11). */
-export type CatchDateTarget = { id: string; name: string; caughtAt: string | null };
+export type CatchDateTarget = {
+  id: string;
+  name: string;
+  caughtAt: string | null;
+  speciesLatinName?: string | null;
+};
 
 /**
  * State and action for correcting the catch date (US-BES-11). After success the page reloads (`after`) and the message
@@ -148,6 +153,7 @@ export function CatchDateForm(props: {
     <PlantTask
       title={tx("title")}
       name={open.name}
+      scientific={open.speciesLatinName}
       quiet={tx("quiet", { date: open.caughtAt ? dateText(open.caughtAt) : UNKNOWN })}
       onClose={() => setOpen(null)}
       asking={props.asking}

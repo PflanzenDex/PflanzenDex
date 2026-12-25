@@ -5,8 +5,10 @@ import { Button } from "@/shared/ui/button";
 import { errorText } from "@/shared/lib/error-text";
 import { useInvalidate, useRequest, useWriteAction } from "../../../shared/data";
 import { loadSeen, markSeen } from "../seen-api";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../pokedex-page/pokedex-page.de.json";
+import { namedSpecies, nameInText, writtenName } from "@/shared/species-name/species-name";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const ui = texts(table);
@@ -53,6 +55,8 @@ export function NewlyCaught(props: {
   const fresh = newlyCaught(caught, seen.value);
   if (fresh.length === 0) return null;
   const names = fresh.map((c) => c.species);
+  // Named as a species is named everywhere: the German name leads, the scientific name is italic (SG-TYPE-08, issue 2175).
+  const named = fresh.flatMap((c) => namedSpecies(c.species, c.germanName) ?? []);
   return (
     <section
       role="status"
@@ -60,12 +64,10 @@ export function NewlyCaught(props: {
       className="rounded-lg border border-primary p-3"
     >
       <Stack dense>
-        <p className="font-semibold">{ui("newlyCaught.text", { names: names.join(", ") })}</p>
-        {write.error && (
-          <p role="alert" className="text-destructive">
-            {errorText(write.error.code)}
-          </p>
-        )}
+        <p className="font-semibold">
+          {nameInText(ui("newlyCaught.text", { names: named.map(writtenName).join(", ") }), named)}
+        </p>
+        {write.error && <Banner variant="error">{errorText(write.error.code)}</Banner>}
         <Button
           variant="tinted"
           pending={write.running}

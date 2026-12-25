@@ -35,7 +35,8 @@ export type DeckAction =
   /** `notice` is `null` when the Yes wrote the request (the undo line holds it); else the reason it wrote nothing (US-TAU-03). */
   | { type: "yes"; offerId: string; notice: string | null }
   | { type: "gone"; notice: string }
-  | { type: "refused"; error: string }
+  /** `keepsUndo`: a "Rückgängig" failed for a reason that a second try can pass, so its line stays (issue 3248). */
+  | { type: "refused"; error: string; keepsUndo?: boolean }
   /** The keeper passed the refusal card; nothing else changes (US-TAU-06). */
   | { type: "dismiss" }
   | { type: "undo" }
@@ -132,6 +133,13 @@ function reconsider(s: DeckState, offerId: string): DeckState {
   };
 }
 
+/** A refused write (P-10): the reason shows, and the line of the last answer stays only where a second try can pass. */
+function refusedState(s: DeckState, a: Extract<DeckAction, { type: "refused" }>): DeckState {
+  const next = { ...s, error: a.error, refusals: s.refusals + 1 };
+  // The notice that lies over the card leaves with its "Rückgängig", so nothing appears above the card (issue 3072).
+  return a.keepsUndo ? next : { ...next, last: null, notice: hasAnswerUndo(s) ? null : s.notice };
+}
+
 /** Pure transitions of the deck, so every rule is testable without the screen (P-02). */
 export function deckReducer(s: DeckState, a: DeckAction): DeckState {
   switch (a.type) {
@@ -161,14 +169,7 @@ export function deckReducer(s: DeckState, a: DeckAction): DeckState {
     case "gone":
       return next(s, a.notice, null);
     case "refused":
-      // The notice that lies over the card leaves with its "Rückgängig", so nothing appears above the card (issue 3072).
-      return {
-        ...s,
-        error: a.error,
-        refusals: s.refusals + 1,
-        last: null,
-        notice: hasAnswerUndo(s) ? null : s.notice,
-      };
+      return refusedState(s, a);
     case "dismiss":
       return { ...s, error: null };
     case "undo":

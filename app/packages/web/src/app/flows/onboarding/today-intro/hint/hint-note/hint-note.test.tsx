@@ -9,6 +9,7 @@ import { HINT_MAX_WORDS, HINT_OCCASIONS } from "@pflanzendex/core";
 import { isNoteOccasion, type NoteOccasion } from "../hint-api";
 import table from "../hint.de.json";
 import { HintNote } from "./hint-note";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -157,11 +158,13 @@ describe("US-ONB-07 · SG-ONB-02 the note closes with its X, named Hinweis schli
     expect(calls).toContain("PUT /onboarding/hints/first_measurement");
   });
 
-  it("US-QS-32 · P-10 a dismissal that cannot be stored keeps the note and says so", async () => {
+  it("US-QS-32 · SG-STATE-03 · P-10 a dismissal that cannot be stored keeps the note and says so with the error mark", async () => {
     server(500);
     render(note("first_plant_saved"));
     await userEvent.click(await screen.findByRole("button", { name: "Hinweis schließen" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("nicht sichern");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("nicht sichern");
+    expect(hasErrorMark(alert)).toBe(true);
     expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
   });
 });

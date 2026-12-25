@@ -6,13 +6,22 @@ import {
   type PrintLabelFormat,
 } from "@/shared/patterns/display/print-label/print-label";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { QrCode } from "../qr-code/qr-code";
 
 /** The formats of `PrintLabel` (US-BES-17, starting values, assumption). */
 export type LabelFormat = PrintLabelFormat;
 
-/** What a label prints: the plant's name, its cultivar when the species has one, and the plant's id for the address. */
-export type LabelPlant = { id: string; name: string; cultivar: string | null };
+/**
+ * What a label prints: the plant's name, its cultivar when the species has one, and the plant's id for the address.
+ * `scientific` is the species' scientific name, so a name that is that name stands in italics (SG-TYPE-06).
+ */
+export type LabelPlant = {
+  id: string;
+  name: string;
+  scientific: string | null;
+  cultivar: string | null;
+};
 
 /** One label: the QR code of the address on the left, the name and the cultivar on the right (US-BES-17). */
 function PotLabel(props: { plant: LabelPlant; format: LabelFormat; origin: string }) {
@@ -22,7 +31,7 @@ function PotLabel(props: { plant: LabelPlant; format: LabelFormat; origin: strin
     <PrintLabel
       format={format}
       code={(className) => <QrCode modules={modules} className={className} />}
-      title={plant.name}
+      title={plantNameText(plant.name, plant.scientific)}
       subtitle={plant.cultivar ? `'${plant.cultivar}'` : null}
     />
   );

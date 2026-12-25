@@ -1,6 +1,7 @@
 // Every other area of the app through the AI interface (US-KI-12, KI-R10): the port the app fills with the functions its
 // own routes call (FR-KI-14), one per area, and what each area's read needs and marks as data (FR-KI-07).
 import type { Result } from "../../../kernel";
+import { CARE_PROFILE_TEXTS, EQUIPMENT_TEXTS, WISH_CANDIDATE_TEXTS } from "./area-data";
 
 /** What an area read gets besides the account: the keeper's time zone, a resolved specimen and the own connection. */
 export interface AreaQuery {
@@ -12,26 +13,17 @@ export interface AreaQuery {
   readonly connectionId: string;
 }
 
-/** The free texts of an equipment record (DM-EQU-01): what the keeper typed. */
-const EQUIPMENT_TEXTS = [
-  "name",
-  "manufacturer",
-  "model",
-  "productId",
-  "note",
-  "material",
-  "lifetimeValue",
-  "lifetimeSource",
-  "agentLink",
-];
-
 /**
  * The read areas (US-KI-12), named after their tools, equipment (EQU) included; friends' data, sharing,
  * offers, swaps, recommendations and the human-only functions are never released (FR-KI-10, FR-KI-22, `NOT_RELEASED_CALLS`).
  */
 export const AREA_READS = {
   // Care (PHA, BEH, MON): phases and the location they ask for, treatments, watering, reminders.
-  list_care_phases: { needs: "timeZone", list: "phases", data: ["name"] },
+  list_care_phases: {
+    needs: "timeZone",
+    list: "phases",
+    data: ["name", "speciesName", "speciesLatinName"],
+  },
   list_open_treatments: {
     needs: "timeZone",
     list: "treatments",
@@ -42,11 +34,7 @@ export const AREA_READS = {
   list_reminders: { needs: "nothing", list: "reminders", data: ["items"] },
   get_reminder_settings: { needs: "nothing", list: null, data: [] },
   // Wishlist (WUN): open candidates, bought and discarded wishes.
-  list_wish_candidates: {
-    needs: "nothing",
-    list: "candidates",
-    data: ["name", "german", "title", "reasoning"],
-  },
+  list_wish_candidates: { needs: "nothing", list: "candidates", data: WISH_CANDIDATE_TEXTS },
   list_bought_wishes: { needs: "nothing", list: "bought", data: ["name", "title"] },
   list_discarded_wishes: { needs: "nothing", list: "discarded", data: ["name", "title"] },
   // Pokédex (POK) and achievements (ACH): ownership is derived, never stored (P-01).
@@ -63,8 +51,12 @@ export const AREA_READS = {
   get_achievements: { needs: "timeZone", list: null, data: [] },
   get_growth_records: { needs: "specimen", list: null, data: [] },
   // Collection views (BES, LIC): own care profiles, light distribution, difficulty, hints.
-  list_care_profiles: { needs: "nothing", list: "entries", data: ["speciesName", "wateringHint"] },
-  get_light_distribution: { needs: "nothing", list: null, data: [] },
+  list_care_profiles: { needs: "nothing", list: "entries", data: CARE_PROFILE_TEXTS },
+  get_light_distribution: {
+    needs: "nothing",
+    list: null,
+    data: ["overview.rows[].speciesName", "overview.rows[].germanName"],
+  },
   get_difficulty_comparison: {
     needs: "nothing",
     list: "rows",

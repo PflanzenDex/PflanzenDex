@@ -7,6 +7,7 @@ import { SCIENTIFIC, germanNameOf } from "@/shared/species-name/species-name";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Label } from "@/shared/ui/label";
 import { RecentSearches } from "@/shared/lists/recent-searches/recent-searches";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./species-step.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -107,7 +108,7 @@ export function SpeciesStep(props: {
   stepLabel?: string;
 }) {
   const { api, token, text } = props;
-  const { hits, failed, answered } = useSpeciesHits(props.lookup, api, token, text);
+  const { hits, failed, answered, retry } = useSpeciesHits(props.lookup, api, token, text);
   const { refused, pick } = usePickSpecies(props);
   const field = useRef<HTMLInputElement>(null);
   // Only the answer for the text typed now counts: no no-hit line and no failure for an older text (issue 1964).
@@ -129,7 +130,14 @@ export function SpeciesStep(props: {
         />
         <p className="m-0 text-sm text-muted-foreground">{ui("help")}</p>
         <RecentSearches shown={text.trim() === ""} level={3} onPick={props.onText} field={field} />
-        {alert && <p role="alert">{alert}</p>}
+        {alert && (
+          <Banner
+            variant="error"
+            {...(refused ? {} : { action: { label: ui("retry"), onClick: retry } })}
+          >
+            {alert}
+          </Banner>
+        )}
         <SearchStatus
           noHit={noHit}
           query={text.trim()}

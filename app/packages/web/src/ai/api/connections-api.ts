@@ -49,6 +49,8 @@ export interface AiDraftRow {
   readonly createdAt: string;
   /** Of a drafted new plant: the name of its species; `null` = unknown (P-08). */
   readonly speciesName?: string | null;
+  /** With `speciesName`: the scientific name, set in italics where the name is it (SG-TYPE-06). */
+  readonly speciesLatinName?: string | null;
   /** Of a draft that changes a plant: its current name (a watering: the first one's); `null` = unknown (P-08). */
   readonly plantName?: string | null;
 }

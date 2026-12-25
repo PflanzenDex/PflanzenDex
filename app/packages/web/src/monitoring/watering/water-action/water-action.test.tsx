@@ -7,6 +7,7 @@ import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { Context as AnnouncerContext } from "@/shared/platform/announcer/context";
 import { ERROR_TEXTS } from "@pflanzendex/core";
 import { WaterAction } from "./water-action";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 afterEach(() => {
   cleanup();
@@ -162,9 +163,10 @@ describe("US-QS-23 Gießen of a plant", () => {
     );
     show(null);
     await userEvent.click(waterButton());
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      ERROR_TEXTS["access.not_signed_in"],
-    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(ERROR_TEXTS["access.not_signed_in"]);
+    // The refusal of the action is the error notice with its mark, not a red line (SG-STATE-03).
+    expect(hasErrorMark(alert)).toBe(true);
   });
 
   it("US-QS-03 · US-QS-32 a key conflict of the watering is shown in place with 'Hinweis schließen', which frees its key", async () => {

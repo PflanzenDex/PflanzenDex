@@ -25,7 +25,7 @@ function withSuffix(control: React.ReactElement, suffix: string | undefined): Re
 export function Field<T extends FieldValues, N extends FieldPath<T>>(props: {
   control: Control<T>;
   name: N;
-  label: string;
+  label: React.ReactNode;
   optional?: boolean | undefined;
   suffix?: string | undefined;
   description?: string | undefined;

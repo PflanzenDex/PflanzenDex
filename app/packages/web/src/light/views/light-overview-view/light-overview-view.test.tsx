@@ -68,6 +68,14 @@ describe("US-LIC-03: light overview view", () => {
     expect(item.textContent).toContain("sehr nah (~10 cm)");
   });
 
+  it("US-QS-32 · SG-TYPE-08 titles a species by its German name, with the scientific name in italics on the meta line", () => {
+    show([row({ germanName: "Fensterblatt" })]);
+    const item = screen.getAllByRole("row")[0] as HTMLElement;
+    expect(plain(item.textContent)).toContain("Monstera deliciosa · Zone 2 · Lichtbedarf 15.000");
+    expect(within(item).getByText("Fensterblatt")).toBeTruthy();
+    expect(within(item).getByText("Monstera deliciosa").tagName).toBe("I");
+  });
+
   it('US-LIC-01 P-08 P-09: an unknown lux need shows "unbekannt" and the next step on its own row, never 0 or a position (#1003, issue 1155)', () => {
     show([
       row({ lightDemandLux: null, position: null, zone: null, lightNeedUnknown: true }),

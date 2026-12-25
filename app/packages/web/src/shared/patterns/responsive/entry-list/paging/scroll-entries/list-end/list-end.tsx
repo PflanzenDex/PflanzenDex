@@ -1,4 +1,4 @@
-import { Button } from "@/shared/ui/button";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -51,15 +51,15 @@ export function ListStatus({ loading }: { loading: boolean }) {
 
 /**
  * The retry row of a failed part (P-10): "Der Rest konnte nicht geladen werden." and "Erneut versuchen". It is a grid row,
- * and its button is a control of the grid (US-QS-08): Down reaches it, Enter starts the load again. The text sits above the
- * button, so it never breaks beside it at 200 % text. The loaded entries stay; a cause the caller knows (`failure`) is added
+ * and its button is a control of the grid (US-QS-08): Down reaches it, Enter starts the load again. It is the error banner
+ * of the app (SG-STATE-03): the text sits above the button, so it never breaks beside it at 200 % text. The loaded entries stay; a cause the caller knows (`failure`) is added
  * below the sentence.
  */
 function RetryRow({ paging, index }: { paging: EntriesPaging; index: number }) {
   return (
     <li role="row" aria-rowindex={index} data-list-end="" className="col-span-full">
-      <div role="gridcell" className="flex flex-col items-start gap-2 py-2">
-        <p role="alert" className="text-sm">
+      <div role="gridcell" className="py-2">
+        <Banner variant="error" action={{ label: t("retry"), onClick: paging.onRetry }}>
           {t("failed")}
           {paging.failure ? (
             <>
@@ -67,10 +67,7 @@ function RetryRow({ paging, index }: { paging: EntriesPaging; index: number }) {
               <span className="block text-muted-foreground">{paging.failure}</span>
             </>
           ) : null}
-        </p>
-        <Button type="button" variant="tinted" onClick={paging.onRetry}>
-          {t("retry")}
-        </Button>
+        </Banner>
       </div>
     </li>
   );

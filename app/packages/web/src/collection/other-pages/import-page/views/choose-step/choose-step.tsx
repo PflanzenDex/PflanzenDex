@@ -45,6 +45,15 @@ function Columns() {
   );
 }
 
+/** A refused file belongs to its field (SG-FORM-05): the message stands under it, as a field error does. */
+function FileRefusal(props: { text: string }) {
+  return (
+    <p role="alert" className="m-0 text-sm font-semibold text-destructive">
+      {props.text}
+    </p>
+  );
+}
+
 /** The first step: pick a file, see the template, ask for the preview (P-09: the hint says what is missing). */
 export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
   const { view, moved } = props;
@@ -72,6 +81,7 @@ export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
             accept=".csv,text/csv"
             onChange={(e) => void view.choose(e.target.files?.[0])}
           />
+          {flow.fileError ? <FileRefusal text={flow.fileError} /> : null}
         </Stack>
         <div>
           <Button
@@ -83,11 +93,6 @@ export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
           </Button>
         </div>
         <Columns />
-        {flow.fileError ? (
-          <p role="alert" className="m-0 text-sm">
-            {flow.fileError}
-          </p>
-        ) : null}
         {flow.failure ? <FailureNote error={flow.failure} onRetry={view.retry} /> : null}
         <Stack dense>
           <Button

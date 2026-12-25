@@ -10,7 +10,7 @@ import { Badge } from "@/shared/ui/badge";
 import { loadSwaps, SWAPS_KEY } from "../../api/swaps-api";
 import { ExchangeRow } from "../exchange-row/exchange-row";
 import { MODE_TEXT, TYPE_TEXT } from "../offer-form/health-text";
-import { isWaiting, STATUS_TEXT, swapTitle, waitsForKeeper } from "./swap-text";
+import { isWaiting, STATUS_TEXT, swapLines, waitsForKeeper } from "./swap-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
@@ -60,8 +60,7 @@ function Rows({ data }: { data: SwapOverview }) {
       renderItem={(s) => (
         <ExchangeRow
           to={exchangeEntryAddress("requests", s.swapId)}
-          title={swapTitle(s)}
-          meta={requestMeta(s)}
+          {...swapLines(s, requestMeta(s))}
           trailing={
             <Badge variant={waitsForKeeper(s) ? "default" : "outline"}>
               {STATUS_TEXT[s.status]}

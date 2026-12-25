@@ -12,6 +12,7 @@ import type { LabelFormat } from "./label-sheet/label-sheet";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./print-labels-page.de.json";
 import { PrintLabelsSkeleton } from "./print-labels-page.skeleton";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // The QR code is encoded by uqr. The tests read the text that goes into the code, not the picture (US-BES-17, FR-BES-25).
 vi.mock("uqr", async (importOriginal) => {
@@ -126,6 +127,20 @@ describe("US-BES-17 printing QR pot labels", () => {
     expect(labelsOf()).toHaveLength(1);
     expect(label?.textContent).toContain("Aloe vera");
     expect(label?.querySelector("svg path")).not.toBeNull();
+  });
+
+  it("US-QS-32 · SG-TYPE-06 a label named by the scientific name is set in italics, an own name is not", async () => {
+    server([
+      card({ id: "e1", name: "Aloe vera", speciesLatinName: "Aloe vera" }),
+      card({ id: "e2", name: "Balkon", speciesLatinName: "Aloe vera" }),
+    ]);
+    const user = userEvent.setup();
+    show();
+    await pick(user, /Aloe vera/);
+    await pick(user, /Balkon/);
+    await chooseFormat(user, "A4-Bogen");
+    const italics = labelsOf().map((l) => l.querySelector("i")?.textContent ?? null);
+    expect(italics).toEqual(["Aloe vera", null]);
   });
 
   it("US-BES-17 a label shows the cultivar when its species has one, and a plant without one has no empty line", async () => {
@@ -477,6 +492,24 @@ describe("US-BES-17 Alle auswählen picks every active plant", () => {
     // Only the plant the keeper picked before stays picked; no other was added.
     expect(screen.getByRole("button", { name: "1\u00a0Etikett drucken" })).toBeTruthy();
     expect(labelsOf()).toHaveLength(1);
+  });
+
+  it("US-BES-17 · US-QS-32 · SG-STATE-03 the failed load is the error card with 'Erneut versuchen', which loads all and gives the row the focus (P-10)", async () => {
+    stayAtTheTop();
+    pagedServer(plants(5), 3, "3");
+    const user = userEvent.setup();
+    show();
+    await screen.findByRole("checkbox", { name: /Pflanze 01/ });
+    await user.click(await allBox());
+    const alert = await screen.findByRole("alert");
+    expect(hasErrorMark(alert)).toBe(true);
+    pagedServer(plants(5), 3);
+    await user.click(within(alert).getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByRole("button", { name: "5\u00a0Etiketten drucken" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    const box = await allBox();
+    expect(box.checked).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(box));
   });
 });
 

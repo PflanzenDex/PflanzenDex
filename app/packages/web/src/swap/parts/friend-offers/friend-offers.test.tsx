@@ -92,9 +92,13 @@ describe("US-SOZ-09 offers of friends in the exchange", () => {
     const [row] = rowsOf(list) as HTMLElement[];
     expect(rowShape(row as Element)).toEqual(FLAT_ROW);
     expect(title(row as Element)).toBe("Echte Aloe");
-    expect(meta(row as Element)).toBe("Ben · Steckling · Tauschen · Auf deiner Wunschliste");
+    // The scientific name leads the meta line, in italics, under the German title (SG-TYPE-08, issue 2175).
+    expect(meta(row as Element)).toBe(
+      "Aloe vera · Ben · Steckling · Tauschen · Auf deiner Wunschliste",
+    );
+    expect(within(list).getByText("Aloe vera").tagName).toBe("I");
     // Wish, note, health and phase are on the page of the offer, not in the list.
-    for (const text of ["Wunsch:", "Hinweis:", "Zuletzt behandelt", "Ruhephase", "Aloe vera"])
+    for (const text of ["Wunsch:", "Hinweis:", "Zuletzt behandelt", "Ruhephase"])
       expect(list.textContent).not.toContain(text);
     expect(within(list).getAllByRole("link")).toHaveLength(1);
     expect(within(list).getByRole("link").getAttribute("href")).toBe(
@@ -204,6 +208,7 @@ describe("US-QS-15 SG-TYPE-05 the line 'friend · type · mode · reason' of an 
     const list = await screen.findByRole("grid", { name: "Angebote von Freunden" });
     const parts = Array.from(list.querySelectorAll<HTMLElement>("[data-meta-part]"));
     expect(parts.map((p) => plain(p.textContent))).toEqual([
+      "Aloe vera ·",
       "Ben ·",
       "Steckling ·",
       "Tauschen ·",
@@ -214,7 +219,7 @@ describe("US-QS-15 SG-TYPE-05 the line 'friend · type · mode · reason' of an 
         expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
       );
     expect(plain(parts[0]?.parentElement?.textContent)).toBe(
-      "Ben · Steckling · Tauschen · Auf deiner Wunschliste",
+      "Aloe vera · Ben · Steckling · Tauschen · Auf deiner Wunschliste",
     );
   });
 });

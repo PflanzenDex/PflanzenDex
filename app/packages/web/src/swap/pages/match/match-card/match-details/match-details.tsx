@@ -1,7 +1,7 @@
 import { CARE_PHASES, type MatchCard as Card } from "@pflanzendex/core";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { ScientificLine } from "@/shared/species-name/species-name";
+import { namedSpecies, nameInText, ScientificLine } from "@/shared/species-name/species-name";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
@@ -25,10 +25,13 @@ function Reasons({ card: c }: { card: Card }) {
               <TextPair>
                 <span className="font-semibold">{t("card.reasonBothWays")}</span>
                 <span>
-                  {t("card.reasonTheirs", {
-                    name,
-                    species: r.speciesGerman ?? r.speciesLatin ?? t("card.reasonTheirsFallback"),
-                  })}
+                  {nameInText(
+                    t("card.reasonTheirs", {
+                      name,
+                      species: r.speciesGerman ?? r.speciesLatin ?? t("card.reasonTheirsFallback"),
+                    }),
+                    namedSpecies(r.speciesLatin, r.speciesGerman),
+                  )}
                 </span>
               </TextPair>
             </li>

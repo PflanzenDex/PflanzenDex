@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ExchangePage } from "./exchange";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -41,7 +42,8 @@ const offer = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function server(opts: { offers?: unknown[]; preview?: unknown } = {}) {
+function server(opts: { offers?: unknown[]; preview?: unknown; previewFails?: number } = {}) {
+  let previewFails = opts.previewFails ?? 0;
   const state = { offers: opts.offers ?? [], preview: opts.preview ?? preview() };
   const calls: { method: string; path: string; body: unknown }[] = [];
   vi.stubGlobal(
@@ -60,7 +62,13 @@ function server(opts: { offers?: unknown[]; preview?: unknown } = {}) {
         return response(201, offer());
       }
       if (u.pathname === "/offers") return response(200, { offers: state.offers });
-      if (u.pathname === "/offers/preview") return response(200, state.preview);
+      if (u.pathname === "/offers/preview") {
+        if (previewFails > 0) {
+          previewFails -= 1;
+          return response(500, { error: { code: "system.unexpected", text: "raw" } });
+        }
+        return response(200, state.preview);
+      }
       if (u.pathname === "/specimens") return response(200, { specimens: SPECIMENS });
       if (u.pathname === "/swaps/history") return response(200, { entries: [] });
       if (u.pathname === "/swaps") return response(200, { received: [], sent: [] });
@@ -215,6 +223,17 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     expect(hasOwnBorder(share)).toBe(false);
   });
 
+  it("US-QS-32 · SG-STATE-03 a preview that cannot be read is the error notice with its mark, and 'Erneut versuchen' reads it", async () => {
+    server({ previewFails: 1 });
+    view("/?sheet=offer");
+    await userEvent.selectOptions(await screen.findByLabelText("Pflanze"), "s1");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Die Angaben zur Pflanze konnten nicht geladen werden.");
+    expect(hasErrorMark(alert)).toBe(true);
+    await userEvent.click(within(alert).getByRole("button", { name: "Erneut versuchen" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
   it("US-SOZ-08 an open treatment needs an explicit confirmation before the offer can be made", async () => {
     const calls = server({
       preview: preview({ health: { treatmentOpen: true, lastTreated: null } }),
@@ -277,6 +296,22 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(opener));
     expect(screen.getAllByText(/Das Angebot ist erstellt/)).toHaveLength(1);
     expect(screen.queryByText(/schon ein offenes Angebot/)).toBeNull();
+  });
+
+  it("US-SOZ-08 · US-QS-32 · SG-STATE-03 a refused offer is the error card with its mark in the dialog (P-10)", async () => {
+    server();
+    const answer = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === "POST"
+        ? response(404, { error: { code: "specimen.not_found", text: "raw" } })
+        : (answer?.(url, init) ?? response(404, {})),
+    );
+    view("/?sheet=offer");
+    await userEvent.selectOptions(await screen.findByLabelText("Pflanze"), "s1");
+    const create = screen.getByRole("button", { name: "Angebot erstellen" });
+    await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(create);
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 
   it("US-SOZ-08 a specimen with an open offer cannot be offered twice", async () => {

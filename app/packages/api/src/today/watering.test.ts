@@ -326,6 +326,7 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
     name: string;
     marker: string | null;
     speciesName: string | null;
+    speciesLatinName: string | null;
     photo: { url: string } | null;
     intervalDays: number;
     lastWateredOn: string | null;
@@ -390,6 +391,7 @@ describe("US-MON-05 WL-2 WL-3 the plan of the page Gießen (GET /watering/plan)"
       inDays: -5,
     });
     expect(row?.speciesName).toContain("Plan");
+    expect(row?.speciesLatinName).toContain("test");
     const dueIds = (await due()).map((d) => d.specimenId);
     expect(rows.filter((r) => r.inDays <= 0).map((r) => r.specimenId)).toEqual(dueIds);
   });

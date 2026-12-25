@@ -6,7 +6,7 @@ import { SwipeRow } from "@/shared/patterns/elements/swipe-row/swipe-row";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { keepTogether, overdueChip } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { ROW_ACTION } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { ATTENTION_CLASSES } from "../../../shared/notices";
 import { texts } from "@/shared/lib/text-rules/texts";

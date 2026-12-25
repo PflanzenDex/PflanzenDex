@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GENERIC_ERROR_TEXT } from "@/shared/lib/error-text";
 import { answerCardRead } from "../../../../../collection/specimens/tests/cards-fake";
 import { OnboardingWizard } from "../onboarding-wizard";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const token = async () => "tok";
@@ -293,6 +294,17 @@ describe("US-ONB-02 the question 'Wo steht sie?' says why it has no place and re
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(await screen.findByText("Wo steht sie?")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: /ist angelegt/ }));
+  });
+
+  it("US-QS-32 · SG-STATE-03 a place that cannot be taken over is the error notice with its mark, and the choice stays", async () => {
+    // The fake server knows no write of the specimen, so taking the place over is refused.
+    world();
+    view();
+    await toSaveStep();
+    await savePlant();
+    await userEvent.click(await screen.findByRole("button", { name: "Standort übernehmen" }));
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Standort übernehmen" })).toBeTruthy();
   });
 
   it("US-ONB-02 a location that exists after a refused creation (created meanwhile) is the place, no error", async () => {
