@@ -167,50 +167,38 @@ jobs:
           path: app/.cache/image-scan.md
           if-no-files-found: ignore
 
-  # QG-T3 + QG-U1 (axe, report only): Playwright against the real stack, mobile and desktop. Nightly on `dev`; manual runs test the dispatched ref.
-  e2e:
+  # The head that this nightly run tests (US-QG-02, issue 2289): resolved once, here; every job of the run checks out this sha, so the
+  # shards of one run test one commit even when dev moves during the run. A scheduled run tests dev; a dispatch tests the ref it names.
+  resolve:
     runs-on: ubuntu-24.04
-    # The full e2e suite takes about 21 min alone (issue 2535); 25 min left no room and cancelled the nightly.
-    timeout-minutes: 45
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
           fetch-depth: 1
           persist-credentials: false
-      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
-      - uses: ./.github/actions/setup-app
-      - run: make e2e
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: e2e-report
-          path: |
-            app/packages/e2e/playwright-report
-            app/packages/e2e/test-results
-          if-no-files-found: ignore
-          retention-days: 14
+      - id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  # US-QG-02 (issue 2666), the BLOCKING tier: every screen of the register at the six fit and cap sizes
-  # (ONE_SCREEN_SIZES=gate, no 200 % text size), the keyboard walk and axe over every screen, and the component conformance run.
-  # It is a release blocker: `make release` (release.yml) refuses unless the last commit status `nightly-a11y` of the dev head is
-  # green (`make nightly-a11y-check`). The job sets that status on the head it tested. A scheduled run tests `dev`; a dispatch tests
-  # the ref it names (`gh workflow run nightly.yml --ref dev`).
-  nightly-a11y:
+  # QG-T3 + QG-U1 (axe, report only) and US-QG-02 (issue 2289): Playwright against the real stack, mobile and desktop, the full set in two
+  # shards (`make e2e SHARD=<i>/<n>`; the job total is the shard count). Nightly on `dev`; manual runs test the dispatched ref. The deferred
+  # checks (200 % text, orientation, text spacing, 400 % zoom, forced colors) stay off: E2E_DEFERRED is not set (owner decision 2026-12-25).
+  e2e:
+    needs: resolve
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      statuses: write
+    # Estimate, not measured on this change: about 30 min of tests on one worker (292 tests run without the deferred checks) and 1.6 min of
+    # setup, so two shards of about 15 to 20 min with the retry of CI. The cap of one shard is 25 min (it was 45 for the whole set).
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: e2e shard ${{ matrix.shard }}
     services:
       postgres:
         image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
@@ -223,7 +211,109 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
+      - run: make e2e SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-report-${{ matrix.shard }}-of-${{ strategy.job-total }}
+          path: |
+            app/packages/e2e/playwright-report
+            app/packages/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # US-QG-06 (issue 2289): the nightly report of the browser specs: this run's shard reports against the previous nightly's, as the job
+  # summary. It names the specs that fail for the first time, the ones still failing and the ones green again, with the commit subjects
+  # between the two runs. A shard without a report counts as unknown, never as green (P-10). It fails nothing: `report` names the red jobs.
+  e2e-compare:
+    needs: [resolve, e2e]
+    if: always() && needs.resolve.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Shard reports of this run
+        uses: actions/download-artifact@v7
+        with:
+          pattern: e2e-report-*
+          path: ${{ runner.temp }}/e2e-current
+      - name: The previous nightly on dev (its shard reports and its commit)
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          prev="$(gh run list --workflow nightly.yml --branch dev --status completed --limit 10 --json databaseId,headSha --jq "[.[] | select(.databaseId != $RUN_ID)][0] // {}")"
+          prev_id="$(printf '%s' "$prev" | jq -r '.databaseId // empty')"
+          prev_sha="$(printf '%s' "$prev" | jq -r '.headSha // empty')"
+          echo "prev_sha=$prev_sha" >> "$GITHUB_OUTPUT"
+          if [ -n "$prev_id" ] && gh run download "$prev_id" --pattern 'e2e-report-*' --dir "$RUNNER_TEMP/e2e-previous"; then
+            echo "previous=$RUNNER_TEMP/e2e-previous" >> "$GITHUB_OUTPUT"
+          else
+            echo "no previous nightly with shard reports: every failing spec counts as first time"
+          fi
+      - name: Commit subjects since the previous nightly
+        env:
+          PREV_SHA: ${{ steps.previous.outputs.prev_sha }}
+          HEAD_SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          : > "$RUNNER_TEMP/e2e-commits.txt"
+          if [ -n "$PREV_SHA" ] && git log --format=%s "$PREV_SHA..$HEAD_SHA" > "$RUNNER_TEMP/e2e-commits.txt"; then
+            echo "commit subjects since the previous nightly: $(wc -l < "$RUNNER_TEMP/e2e-commits.txt")"
+          else
+            echo "no commit range: the merges since the previous nightly are not named"
+          fi
+      - name: Nightly report of the browser specs (job summary, never fails)
+        env:
+          E2E_CURRENT: ${{ runner.temp }}/e2e-current
+          # The shard count of job e2e (its matrix): a shard without a report counts as unknown.
+          E2E_TOTAL: "2"
+          E2E_PREVIOUS: ${{ steps.previous.outputs.previous }}
+          E2E_COMMITS: ${{ runner.temp }}/e2e-commits.txt
+        run: make e2e-compare >> "$GITHUB_STEP_SUMMARY"
+
+  # US-QG-02 (issue 2666, issue 2289), the BLOCKING tier: every screen of the register at the six fit and cap sizes (ONE_SCREEN_SIZES=gate,
+  # no 200 % text size) and the keyboard walk and axe over every screen, in four shards of the screens (`make ui-gates SHARD=<i>/<n>`,
+  # split by weight), and the component conformance run in one job. The job `nightly-a11y` below sets the commit status `nightly-a11y` on the
+  # head this run tested: success only when every shard and the conformance run passed. `make release` (release.yml) refuses unless it is green.
+  a11y-shard:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    # Estimate, not measured on this change: a quarter of the screens per shard (the blocking step alone took 45 to 58 min in one job on 21 to 24 Dec); the cap of one shard is 25 min.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: a11y shard ${{ matrix.shard }}
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pflanzendex_test
+        ports: ["54329:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 1
           persist-credentials: false
       # The throwaway database without fsync and Keycloak in the background, as the UI shards of ci.yml do (issues 1636, 1667).
@@ -231,36 +321,18 @@ jobs:
       - run: make auth-up-background
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
-      - run: make browsers # the host Chromium of the conformance run
-      - name: Every screen at the gate sizes (blocking)
+      - run: make browsers # the host Chromium of the gates
+      - name: Screens and routes of this shard at the gate sizes (blocking)
         env:
           ONE_SCREEN_SIZES: gate
-        run: make ui-gates
-      - run: make conformance
+        run: make ui-gates SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Output of the background auth-up
         if: always()
         run: cat "$RUNNER_TEMP/pflanzendex-auth-up-background.log" || echo "no background auth-up log"
-      - name: Commit status nightly-a11y on the head that this run tested (US-QG-02)
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RESULT: ${{ job.status }}
-        run: |
-          sha="$(git rev-parse HEAD)"
-          if [ "$RESULT" = "success" ]; then
-            state=success
-            desc="every screen at the gate sizes and the conformance run passed"
-          else
-            state=failure
-            desc="a finding or a failed run: a release blocker"
-          fi
-          gh api "repos/$REPO/statuses/$sha" -f state="$state" -f context=nightly-a11y -f description="$desc" -f target_url="$RUN_URL"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: nightly-a11y-report
+          name: nightly-a11y-shard-${{ matrix.shard }}-of-${{ strategy.job-total }}
           path: |
             app/packages/e2e/one-screen-report
             app/packages/e2e/a11y-routes-report
@@ -268,10 +340,60 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # US-QG-02 (issue 2666), the WARNING tier: one-screen at the 200 % text size, the keyboard walk and axe under forced colors and under
-  # reduced motion. It never fails: every measuring step is continue-on-error, and the job blocks no release. Its counts go to ONE
-  # rolling issue with the label a11y-nightly (report.mjs); a run that left no results counts as unknown, never as 0 (P-10).
+  # The conformance run of the blocking tier (US-QG-02, issue 2289): one job, not one per shard. It needs the browser and no database.
+  a11y-conformance:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
+      - run: make browsers # the host Chromium that the conformance run drives
+      - run: make conformance
+
+  # The commit status `nightly-a11y` (US-QG-02, issue 2289), set once, here, on the head that the run tested. Success only when every shard
+  # and the conformance run succeeded; a failed, cancelled or skipped job makes it failure, and the job then fails too, so `report` names it.
+  # Only this job holds the write scope `statuses`. The context name is read by release.yml and `make nightly-a11y-check`: keep it.
+  nightly-a11y:
+    needs: [resolve, a11y-shard, a11y-conformance]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: Commit status nightly-a11y on the head that this run tested (US-QG-02)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          SHARDS: ${{ needs.a11y-shard.result }}
+          CONFORMANCE: ${{ needs.a11y-conformance.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$SHARDS" = "success" ] && [ "$CONFORMANCE" = "success" ]; then
+            state=success
+            desc="every screen at the gate sizes and the conformance run passed"
+          else
+            state=failure
+            desc="a finding, a failed or cancelled run: a release blocker (shards $SHARDS, conformance $CONFORMANCE)"
+          fi
+          gh api "repos/$REPO/statuses/$SHA" -f state="$state" -f context=nightly-a11y -f description="$desc" -f target_url="$RUN_URL"
+          if [ "$state" != "success" ]; then exit 1; fi
+
+  # US-QG-02 (issue 2666), the WARNING tier: forced colors and reduced motion over the routes. The 200 % text size is out of every nightly
+  # job (owner decision 2026-12-25). It never fails: every measuring step is continue-on-error, and the job blocks no release. Its counts go
+  # to ONE rolling issue with the label a11y-nightly (report.mjs); a run that left no results counts as unknown, never as 0 (P-10).
   nightly-a11y-report:
+    needs: resolve
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -289,7 +411,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
+          ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 1
           persist-credentials: false
       - run: make ci-db-tune
@@ -298,16 +420,6 @@ jobs:
       - uses: ./.github/actions/setup-app
       - run: make browsers
         continue-on-error: true
-      - name: One screen at 200 % text (warning)
-        continue-on-error: true
-        env:
-          ONE_SCREEN_SIZES: text200
-        run: make one-screen
-      - name: Keep the 200 % text results
-        if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/warning"
-          cp app/packages/e2e/one-screen-report/results.json "$RUNNER_TEMP/warning/one-screen.json" || echo "no one-screen results: unknown"
       - name: Forced colors (warning)
         continue-on-error: true
         env:
@@ -339,7 +451,7 @@ jobs:
       - name: Rolling issue with the counts (warning, never fails)
         if: always()
         continue-on-error: true
-        # The counts of the three warning runs and the rolling issue are one make target (report.mjs publish, US-QG-02 issue 2666).
+        # The counts of the warning runs and the rolling issue are one make target (report.mjs publish, US-QG-02 issue 2666).
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
