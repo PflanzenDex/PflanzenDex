@@ -1,7 +1,9 @@
 # Routines (US-DEV-03, FR-DEV-03): nightly full suite on `dev` plus the dependency audit, Lighthouse, the load measurement (NFR-12), the image scan and e2e.
 # Owner: maintainers. On failure: an issue labelled `nightly` (later failures comment on it instead of opening duplicates).
-# Scheduled workflows only run from the default branch, `dev` since 2026-11-29 (issue 2696). The jobs still name `dev`
-# as their ref, so a later change of the default branch does not move the nightly.
+# Scheduled workflows only run from the default branch, `dev` since 2026-11-29 (issue 2696). The first jobs still name `dev`
+# as their ref, so a later change of the default branch does not move them. The browser and accessibility jobs check out
+# `github.sha` (issue 2289): it is fixed for the whole run, so all their shards test one commit even when `dev` moves during
+# the run. On a schedule that is the head of the default branch, on a dispatch the head of the ref it names.
 # The accessibility tiers of the register (US-QG-02, issue 2666): `nightly-a11y` tests every screen on `dev` and is a release
 # blocker (its commit status is checked by `make release`); `nightly-a11y-report` is the warning tier and never fails.
 name: Nightly
@@ -167,29 +169,10 @@ jobs:
           path: app/.cache/image-scan.md
           if-no-files-found: ignore
 
-  # The head that this nightly run tests (US-QG-02, issue 2289): resolved once, here; every job of the run checks out this sha, so the
-  # shards of one run test one commit even when dev moves during the run. A scheduled run tests dev; a dispatch tests the ref it names.
-  resolve:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      sha: ${{ steps.head.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
-          fetch-depth: 1
-          persist-credentials: false
-      - id: head
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
   # QG-T3 + QG-U1 (axe, report only) and US-QG-02 (issue 2289): Playwright against the real stack, mobile and desktop, the full set in two
   # shards (`make e2e SHARD=<i>/<n>`; the job total is the shard count). Nightly on `dev`; manual runs test the dispatched ref. The deferred
   # checks (200 % text, orientation, text spacing, 400 % zoom, forced colors) stay off: E2E_DEFERRED is not set (owner decision 2026-12-25).
   e2e:
-    needs: resolve
     runs-on: ubuntu-24.04
     # Estimate, not measured on this change: about 30 min of tests on one worker (292 tests run without the deferred checks) and 1.6 min of
     # setup, so two shards of about 15 to 20 min with the retry of CI. The cap of one shard is 25 min (it was 45 for the whole set).
@@ -211,7 +194,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.resolve.outputs.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
@@ -231,8 +214,8 @@ jobs:
   # summary. It names the specs that fail for the first time, the ones still failing and the ones green again, with the commit subjects
   # between the two runs. A shard without a report counts as unknown, never as green (P-10). It fails nothing: `report` names the red jobs.
   e2e-compare:
-    needs: [resolve, e2e]
-    if: always() && needs.resolve.result == 'success'
+    needs: e2e
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -241,7 +224,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.resolve.outputs.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Shard reports of this run
@@ -268,7 +251,7 @@ jobs:
       - name: Commit subjects since the previous nightly
         env:
           PREV_SHA: ${{ steps.previous.outputs.prev_sha }}
-          HEAD_SHA: ${{ needs.resolve.outputs.sha }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           : > "$RUNNER_TEMP/e2e-commits.txt"
           if [ -n "$PREV_SHA" ] && git log --format=%s "$PREV_SHA..$HEAD_SHA" > "$RUNNER_TEMP/e2e-commits.txt"; then
@@ -290,7 +273,6 @@ jobs:
   # split by weight), and the component conformance run in one job. The job `nightly-a11y` below sets the commit status `nightly-a11y` on the
   # head this run tested: success only when every shard and the conformance run passed. `make release` (release.yml) refuses unless it is green.
   a11y-shard:
-    needs: resolve
     runs-on: ubuntu-24.04
     # Estimate, not measured on this change: a quarter of the screens per shard (the blocking step alone took 45 to 58 min in one job on 21 to 24 Dec); the cap of one shard is 25 min.
     timeout-minutes: 25
@@ -313,7 +295,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.resolve.outputs.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
       # The throwaway database without fsync and Keycloak in the background, as the UI shards of ci.yml do (issues 1636, 1667).
@@ -342,7 +324,6 @@ jobs:
 
   # The conformance run of the blocking tier (US-QG-02, issue 2289): one job, not one per shard. It needs the browser and no database.
   a11y-conformance:
-    needs: resolve
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -350,7 +331,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.resolve.outputs.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
@@ -362,7 +343,7 @@ jobs:
   # and the conformance run succeeded; a failed, cancelled or skipped job makes it failure, and the job then fails too, so `report` names it.
   # Only this job holds the write scope `statuses`. The context name is read by release.yml and `make nightly-a11y-check`: keep it.
   nightly-a11y:
-    needs: [resolve, a11y-shard, a11y-conformance]
+    needs: [a11y-shard, a11y-conformance]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -374,7 +355,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SHA: ${{ needs.resolve.outputs.sha }}
+          SHA: ${{ github.sha }}
           SHARDS: ${{ needs.a11y-shard.result }}
           CONFORMANCE: ${{ needs.a11y-conformance.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -393,7 +374,6 @@ jobs:
   # job (owner decision 2026-12-25). It never fails: every measuring step is continue-on-error, and the job blocks no release. Its counts go
   # to ONE rolling issue with the label a11y-nightly (report.mjs); a run that left no results counts as unknown, never as 0 (P-10).
   nightly-a11y-report:
-    needs: resolve
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -411,7 +391,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.resolve.outputs.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
       - run: make ci-db-tune
