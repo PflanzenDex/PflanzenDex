@@ -126,7 +126,7 @@ test.describe("US-QS-30 the app starts without network", () => {
     // Closed and opened again without network: the app starts with what it kept, and the banner names the entry.
     await page.reload();
     await expect(
-      page.getByText(/^Du bist offline\. Wird gesendet, .+: Messung von „.+“ eingetragen/),
+      page.getByText(/^Du bist offline\. Wird gesendet, .+: Messung von „.+“ eingetragen/).first(),
     ).toBeVisible();
 
     // The network is back: the app sends what waited.
