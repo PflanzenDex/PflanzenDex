@@ -41,6 +41,10 @@ export const MERGE_CONFIG: Config<string, string> = {
   },
   classGroups: { ...GROUPS_1, ...GROUPS_2, ...GROUPS_3 },
   conflictingClassGroups: {
+    touch: ["touch-x", "touch-y", "touch-pz"],
+    "touch-x": ["touch"],
+    "touch-y": ["touch"],
+    "touch-pz": ["touch"],
     overscroll: ["overscroll-x", "overscroll-y"],
     flex: ["basis", "grow", "shrink"],
     overflow: ["overflow-x", "overflow-y"],

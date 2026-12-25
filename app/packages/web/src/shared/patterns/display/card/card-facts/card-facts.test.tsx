@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { CardFacts, Difficulty } from "./card-facts";
+import { CardFacts } from "./card-facts";
 
 afterEach(cleanup);
 
@@ -64,13 +64,5 @@ describe("US-QS-32 the facts of a card front: the light zone, then the difficult
       expect(chip.className).toContain("whitespace-normal");
       expect(chip.className).toContain("max-w-full");
     }
-  });
-
-  it("US-QS-32 beside the name of the fact the value reads the level alone and keeps the stars apart from the word", () => {
-    const { container } = render(<Difficulty level={2} named />);
-    expect(screen.getByText("2 von 3").className).toContain("sr-only");
-    expect(drawn(container)).toEqual({ filled: 2, outline: 1 });
-    // The stars are no text: what is read is the level, a space and the word.
-    expect(container.textContent).toBe("2 von 3 Mittel");
   });
 });

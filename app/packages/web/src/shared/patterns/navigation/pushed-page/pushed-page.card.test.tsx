@@ -56,9 +56,9 @@ describe("US-QS-32 the details of a card are a pushed page in the stack of the t
     expect(text()).toMatch(/^\|/);
   });
 
-  it("US-QS-32 · SG-NAV-05 the chevron of a collector card leads to the species of the Sammlung, named after it", () => {
+  it("US-POK-01 · SG-NAV-05 the chevron of a collector card leads to the grid of the cards, named after it", () => {
     at("/collection/card/Ficus%20benjamina", "collection");
-    expect(text()).toContain("/collection?view=species|Zurück zur Sammlung");
+    expect(text()).toContain("/collection/cards|Zurück zu Sammlerkarten");
   });
 
   it("US-QS-32 · SG-NAV-05 the chevron of a suggestion card leads to the suggestions of Entdecken, named after it", () => {

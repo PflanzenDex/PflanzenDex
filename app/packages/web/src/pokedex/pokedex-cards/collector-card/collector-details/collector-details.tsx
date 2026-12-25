@@ -1,9 +1,7 @@
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
-import { Difficulty } from "@/shared/patterns/display/card/card-facts/card-facts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Badge } from "@/shared/ui/badge";
-import { ScientificLine } from "@/shared/species-name/species-name";
 import { NBSP, UNKNOWN, numberText } from "@/shared/lib/format";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "../collector-card.de.json";
@@ -25,18 +23,14 @@ const plural = plurals(table);
 const speciesText = (count: number): string =>
   `${numberText(count)}${NBSP}${plural.word("genus.species", count)}`;
 
-/** The facts of the card as label and value rows, each once; an unknown value is `null` (P-08). */
+/**
+ * The facts of the card as label and value rows, each once; an unknown value is `null` (P-08). Light zone and difficulty
+ * stand on the card above and are not repeated here.
+ */
 function facts(c: Card): CardFact[] {
   const genus = c.genusSpeciesCount;
-  const { difficulty, lightZone } = c;
   return [
     { key: "genus", label: t("genus.label"), value: genus === null ? null : speciesText(genus) },
-    {
-      key: "difficulty",
-      label: t("difficulty.label"),
-      value: difficulty === null ? null : <Difficulty level={difficulty} named />,
-    },
-    { key: "lightZone", label: t("lightZone.label"), value: lightZone },
     ...rarityFacts(c.natureRarity),
     ...(c.appRarity ? [appRarityFact(c.appRarity)] : []),
     ...(c.specimenCount > 1
@@ -61,15 +55,14 @@ function Facts({ card }: { card: Card }) {
 }
 
 /**
- * What "Mehr" opens on a collector card (US-POK-01, US-QS-15): the scientific name where the German name titles the page,
- * the photo of an uncaught species with its credit (its front shows the silhouette), the short text, the facts with the
- * rarity in nature and in PflanzenDéx, the note on a threatened species, the badge of a species-poor genus, and the section
- * "Quellen" (the sources of the text and the rarity; the credit of the picture stays under the picture, SG-PHOTO-03).
+ * What stands below the collector card on its page (US-POK-01, US-QS-32): the photo of an uncaught species with its credit
+ * (the card shows the silhouette), the short text, the facts with the rarity in nature and in PflanzenDéx, the note on a
+ * threatened species, the badge of a species-poor genus, and the section "Quellen" (the sources of the text and the rarity;
+ * the credit of the picture stays under the picture, SG-PHOTO-03). The names stand on the card above.
  */
 export function CollectorDetails({ card: c }: { card: Card }) {
   return (
     <PageSections>
-      <ScientificLine scientific={c.species} german={c.germanName} />
       {c.state === "missing" && c.imageUrl !== null && (
         <CollectorPicture card={c} src={c.imageUrl} />
       )}

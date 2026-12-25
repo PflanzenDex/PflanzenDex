@@ -146,6 +146,7 @@ The UI gates, Lighthouse, the e2e tests and `make ci` load the workstation so mu
 
 ## CI reruns and merges
 
+- The `e2e` job of a pull request into `dev` runs only the browser specs of the pages the pull request changes, in at most three shards (US-QG-02, issue 2289). The register `app/packages/e2e/support/display/selection/spec-units.json` names the pages of each spec; the step summary of the `changes` job shows the count and the shards. A spec that opens no changed page runs in the nightly and on pull requests into `main`.
 - Two timed-out runs on one head: rerun each one with `gh run rerun <id> --failed`.
 - Rerunning an `edited` run replays the original title.
 - `gh run view --log` shows the latest attempt for every attempt of a run: download the logs of the earlier attempts before a rerun.

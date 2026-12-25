@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../../../support/fixtures";
+import { textSizesOn } from "../../../support/deferred";
 
 // The checks of the form bar on a phone (US-QS-32, SG-SHEET-04, SG-FORM-02, SG-TOUCH-01, SG-COLOR-06), shared by form-bar.spec.ts.
 // They measure what the browser lays out: the bar's confirming action is visible, nothing fixed or sticky covers a control, and
@@ -20,8 +21,8 @@ export const WIDE_WINDOWS = [
   { width: 1280, height: 800 },
 ] as const;
 
-/** The text sizes (the default and 200 %) and the colour schemes of the check. */
-export const TEXT_SIZES = [100, 200] as const;
+/** The text sizes of the check: 100 %, and 200 % only when the deferred group text-200 is named (support/deferred.ts), and the colour schemes. */
+export const TEXT_SIZES = textSizesOn();
 export const SCHEMES = ["light", "dark"] as const;
 
 /** A numeric box in window coordinates. */

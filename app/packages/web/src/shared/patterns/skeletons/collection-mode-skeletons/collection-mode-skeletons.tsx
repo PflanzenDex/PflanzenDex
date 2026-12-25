@@ -69,14 +69,16 @@ export function LightPageSkeleton({ label }: { label: string }) {
 }
 
 /**
- * The species: the opener of the rank ("Fortschritt"), the row of search and "Filter", then the list's heading and a page of
- * object rows in one group, so nothing moves down when the rank arrives (issue 2252).
+ * The species: the two rows of the rank and of "Sammlerkarten", the row of search and "Filter", then the list's heading and
+ * a page of object rows in one group, so nothing moves down when the rank arrives (issue 2252).
  */
 export function PokedexPageSkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="min-w-0">
       <Stack dense>
-        <Skeleton data-skeleton="rank" className="h-11 w-full rounded-full" />
+        <div data-skeleton="rank">
+          <GroupedRowSkeleton rows={2} dense plain />
+        </div>
         <ControlRow nowrap align="bottom">
           <Skeleton className="h-11 min-w-0 flex-1" />
           <Skeleton className="h-11 w-24 shrink-0 rounded-full" />

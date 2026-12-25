@@ -13,23 +13,32 @@ import { GROUP, HAIRLINE } from "../group-classes";
  * `loadingLine` is for a page that opens at once: the first line says "Lädt …" when the wait is long (`SkeletonLine`).
  * `body` is for the rows that open a layer with a sentence under the name (`LayerOpenRow`): a third line between the two, the
  * lines with no distance, as that row has them. `bare` draws only the rows, for a group that the caller draws itself
- * (`LayerPartGroup`).
+ * (`LayerPartGroup`). `plain` is for a row with a title only ("Meilensteine"), `dense` for rows with 8 px above and below, as
+ * `GroupedRow` has them.
  */
 export function GroupedRowSkeleton(props: {
   rows?: number;
   loadingLine?: boolean;
   body?: boolean;
   bare?: boolean;
+  plain?: boolean;
+  dense?: boolean;
 }) {
   const { rows = 1, loadingLine = false, body = false, bare = false } = props;
+  const { plain = false, dense = false } = props;
   const Row = bare ? "div" : "li";
   const list = Array.from({ length: rows }, (_, i) => (
     <Row key={i} className={HAIRLINE}>
-      <div className="flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-base">
+      <div
+        className={cn(
+          "flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-base",
+          dense && "py-2",
+        )}
+      >
         <span className={cn("flex min-w-0 flex-1 flex-col", body ? "gap-0" : "gap-1")}>
           <SkeletonLine loadingLine={loadingLine && i === 0} className="w-1/4" />
           {body ? <SkeletonLine className="w-3/4" /> : null}
-          <SkeletonLine className="w-1/2 text-sm" />
+          {plain ? null : <SkeletonLine className="w-1/2 text-sm" />}
         </span>
         <Skeleton className="size-[20px] shrink-0 rounded-full" />
       </div>

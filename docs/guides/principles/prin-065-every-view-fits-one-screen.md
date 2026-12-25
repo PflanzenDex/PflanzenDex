@@ -25,7 +25,7 @@ The layout shift of a cold load (US-QS-14, DS-52) is measured in the same projec
 
 ## Gate
 
-Three tiers (US-QG-02). A pull request runs `make one-screen` in the job `ui-shard` of `.github/workflows/ci.yml` for the screens that its diff touches only, at the six fit and cap sizes (`ONE_SCREEN_SIZES=gate`; the 200 % text size is not measured there). The blocking nightly run `nightly-a11y` measures every screen at the same six sizes and sets the commit status that `make release` checks. The warning run `nightly-a11y-report` measures 200 % text (`ONE_SCREEN_SIZES=text200`) and never fails; its counts go to the rolling issue `a11y-nightly`. The job `results` merges the shards of a pull request run (every touched screen and size measured once); `ci-status` requires the job, and a skipped run counts as green.
+Three tiers (US-QG-02). A pull request runs `make one-screen` in the job `ui-shard` of `.github/workflows/ci.yml` for the screens that its diff touches only, at the six fit and cap sizes (`ONE_SCREEN_SIZES=gate`; the 200 % text size is not measured there). The blocking nightly run `nightly-a11y` measures every screen at the same six sizes and sets the commit status that `make release` checks. The warning run `nightly-a11y-report` measures reduced motion over the routes and never fails; no nightly job measures 200 % text or forced colors (owner decision 2026-12-25: `ONE_SCREEN_SIZES=text200` is a manual run only). Its counts go to the rolling issue `a11y-nightly`. The job `results` merges the shards of a pull request run (every touched screen and size measured once); `ci-status` requires the job, and a skipped run counts as green.
 
 ## Evidence
 

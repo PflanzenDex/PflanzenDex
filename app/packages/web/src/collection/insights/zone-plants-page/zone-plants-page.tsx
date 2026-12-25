@@ -10,12 +10,12 @@ import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import {
-  PLANTS_MODE_ADDRESS,
   UNCOUNTED_LIST,
   plantAddress,
   plantLocationAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import { pushedState, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { pushedState, useZonesBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { ZONES_PATH } from "@/shared/patterns/navigation/navigation/topic-address";
 import table from "./zone-plants-page.de.json";
 
 const t = texts(table);
@@ -23,7 +23,7 @@ const t = texts(table);
 type Entry = ZonePlant & { reason?: UncountedReason };
 type Listing = { title: string; label: string; plants: readonly Entry[]; uncounted: boolean };
 
-/** The plants behind a row of the sheet: a zone of the account (Zone 1 too), or the plants that no zone counts (US-LIC-05). */
+/** The plants behind a row of the page "Lichtzonen": a zone of the account (Zone 1 too), or the plants that no zone counts (US-LIC-05). */
 function listingOf(distribution: Distribution, id: string): Listing | null {
   if (id === UNCOUNTED_LIST)
     return {
@@ -61,14 +61,13 @@ function PlantRow({ plant, uncounted }: { plant: Entry; uncounted: boolean }) {
 }
 
 /**
- * The plants behind one row of the sheet "Lichtzonen" as a page of the Sammlung (US-LIC-05, US-QS-32, SG-NAV-04): the name of
- * the zone as its heading, the chevron back to the plants, one row per plant. Every plant opens its page; a plant that no
+ * The plants behind one row of the page "Lichtzonen" as a page of the Sammlung (US-LIC-05, US-QS-32, SG-NAV-04): the name of
+ * the zone as its heading, the chevron back to "Lichtzonen", one row per plant. Every plant opens its page; a plant that no
  * zone counts says why and opens the place where its zone is set (P-09, P-10). A list that names no zone, or no plant any
  * more, keeps its address and says so (SG-NAV-09).
  */
 export function ZonePlantsPage({ id, distribution }: { id: string; distribution: Distribution }) {
-  const parent = useParentBack("collection", "plant");
-  const back = { label: parent.label, onBack: parent.onBack };
+  const back = useZonesBack();
   const listing = listingOf(distribution, id);
   if (!listing)
     return (
@@ -77,7 +76,7 @@ export function ZonePlantsPage({ id, distribution }: { id: string; distribution:
           variant="error"
           level={2}
           title={t("notFound")}
-          action={{ label: t("notFound.action"), to: PLANTS_MODE_ADDRESS, replace: true }}
+          action={{ label: t("notFound.action"), to: ZONES_PATH, replace: true }}
         />
       </FullView>
     );
@@ -87,7 +86,7 @@ export function ZonePlantsPage({ id, distribution }: { id: string; distribution:
         <EmptyState
           level={2}
           title={t("empty.title")}
-          action={{ label: t("empty.action"), to: PLANTS_MODE_ADDRESS, replace: true }}
+          action={{ label: t("empty.action"), to: ZONES_PATH, replace: true }}
         />
       ) : (
         <ul aria-label={listing.label} className={GROUP}>

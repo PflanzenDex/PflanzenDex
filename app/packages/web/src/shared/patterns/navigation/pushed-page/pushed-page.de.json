@@ -1,8 +1,11 @@
 {
   "back.collection": "Zurück zur Sammlung",
+  "back.progress": "Zurück zum Fortschritt",
+  "back.zones": "Zurück zu Lichtzonen",
   "back.discover": "Zurück zu Entdecken",
   "back.today": "Zurück zu Heute",
   "back.account": "Zurück zu Konto",
   "back.devices": "Zurück zu Geräte",
+  "back.cards": "Zurück zu Sammlerkarten",
   "back.locations": "Zurück zu Standorte und Lichtzonen"
 }

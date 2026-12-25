@@ -12,6 +12,7 @@
   "unknownTotal.one": "{count} Art gefangen, Gesamtzahl unbekannt",
   "unknownTotal.other": "{count} Arten gefangen, Gesamtzahl unbekannt",
   "rowOpens": "– Fortschritt",
+  "cards": "Sammlerkarten",
   "progressTo": "Fortschritt bis {rank}",
   "remaining": "Noch {remaining} bis „{rank}“",
   "topRank": "Höchster Rang erreicht",

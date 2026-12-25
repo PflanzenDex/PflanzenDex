@@ -25,7 +25,6 @@ function LightNeedStep({ species }: { species: { speciesId: string; speciesName:
         speciesId={species.speciesId}
         speciesName={species.speciesName}
         tab="collection"
-        replace
       />
     </div>
   );
@@ -35,8 +34,8 @@ function LightNeedStep({ species }: { species: { speciesId: string; speciesName:
  * No plant stands in a zone yet, so there is nothing to compare and no zone row to draw (SG-LIST-05). The text fits the
  * account (SG-STATE-01, owner answer Q12, F-0132): plants without a zone get the step that gives them one (the plant itself
  * when it is one, the list of the plants that are not counted when there are several), an account without any plant gets
- * "Pflanze anlegen", and an account with cuttings only keeps the line of the core. The action replaces the entry of the
- * sheet, so Back lands on the plants (SG-NAV-05).
+ * "Pflanze anlegen", and an account with cuttings only keeps the line of the core. The action pushes, so Back returns to the
+ * zones (SG-NAV-05).
  */
 function NothingCounted({ distribution }: { distribution: Distribution }) {
   const { zoneUnknown, cuttingLight } = distribution.notCounted;
@@ -49,7 +48,6 @@ function NothingCounted({ distribution }: { distribution: Distribution }) {
         action={{
           label: t("empty.locate"),
           to: only ? plantLocationAddress(only.id) : zoneListAddress(UNCOUNTED_LIST),
-          replace: true,
         }}
       />
     );
@@ -66,7 +64,7 @@ function NothingCounted({ distribution }: { distribution: Distribution }) {
  * Where there is still room (US-LIC-02): one row per light zone 2 to 4 with its count, the thinnest zone (all with a tie)
  * and what to do next (P-09). Set apart, the cutting light and the plants that are not counted, each a row that opens the
  * list of its plants (US-LIC-05, P-10). The numbers come from the API, nothing is calculated here. The section has no
- * heading of its own: the sheet that holds it has its title (SG-HEAD-03).
+ * heading of its own: the page that holds it has its title (SG-HEAD-03).
  */
 export function DistributionView({ distribution }: { distribution: Distribution }) {
   const hasZones = distribution.zones.length > 0;

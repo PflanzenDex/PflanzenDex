@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // The warning tier of the accessibility gate (US-QG-02, issue 2666): the nightly job `nightly-a11y-report`
-// counts the findings of its runs (200 % text, forced colors, reduced motion) and keeps them in ONE rolling issue with the label
-// `a11y-nightly`. It never fails a job and never blocks a release; a missing results file is "unknown", never 0 (P-10).
-// The CI step calls `make a11y-warning-report`, which runs `publish` with the environment WARN_DIR (the folder of the three results
-// files) and RUN_URL (the link of the run); GH_TOKEN and GH_REPO come from the job. `count <one-screen|a11y> <results.json>` prints
+// counts the findings of its run under reduced motion (forced colors and 200 % text are deferred, owner decision 2026-12-25)
+// and keeps them in ONE rolling issue with the label `a11y-nightly`. It never fails a job and never blocks a release; a missing results file is "unknown", never 0 (P-10).
+// The CI step calls `make a11y-warning-report`, which runs `publish` with the environment WARN_DIR (the folder of the results
+// file) and RUN_URL (the link of the run); GH_TOKEN and GH_REPO come from the job. `count <one-screen|a11y> <results.json>` prints
 // one count for a person or a script. The counts themselves are in counts.mjs.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -17,21 +17,17 @@ export const TITLE = "Accessibility warnings of the nightly run";
 
 /** Where the findings of a run can be read: the warning job keeps its result files as the artifact `a11y-warning-results` (issue 2688). */
 export const FINDINGS_NOTE =
-  "The findings of a run are in the artifact `a11y-warning-results` of the run (one-screen.json, a11y-forced.json, a11y-reduced.json).";
+  "The findings of a run are in the artifact `a11y-warning-results` of the run (a11y-reduced.json).";
 
-/** The three result files of the warning tier, in the folder WARN_DIR (written by the job before this step). */
+/** The result file of the warning tier, in the folder WARN_DIR (written by the job before this step). */
 export const FILES = {
-  text200: "one-screen.json",
-  forcedColors: "a11y-forced.json",
   reducedMotion: "a11y-reduced.json",
 };
 
-/** The texts of the three warning runs in `dir` for the run line, each unknown when its file is missing. `read` returns a text or undefined. */
+/** The text of the warning run in `dir` for the run line, unknown when its file is missing. `read` returns a text or undefined. */
 export function countsIn(dir, read) {
   const text = (name) => read(join(dir, name));
   return {
-    text200: describeFile("one-screen", text(FILES.text200)),
-    forcedColors: describeFile("a11y", text(FILES.forcedColors)),
     reducedMotion: describeFile("a11y", text(FILES.reducedMotion)),
   };
 }
@@ -45,25 +41,21 @@ export function dayOf(date) {
   }).format(date);
 }
 
-/** The line of one run in the rolling issue: date, link, then the three counts of the warning tier. */
+/** The line of one run in the rolling issue: date, link, then the count of the warning tier. */
 export function runLine({ date, runUrl, counts }) {
-  return (
-    `- ${date}, [run](${runUrl}): 200 % text: ${counts.text200}, ` +
-    `forced colors: ${counts.forcedColors}, reduced motion: ${counts.reducedMotion}`
-  );
+  return `- ${date}, [run](${runUrl}): reduced motion: ${counts.reducedMotion}`;
 }
 
 const HEADING = [
   "# Accessibility warnings of the nightly run (US-QG-02, issue 2666)",
   "",
-  "The warning tier of the nightly run on `dev` (`nightly-a11y-report`): one-screen at 200 % text, the accessibility walk under",
-  "forced colors and under reduced motion. It never fails a job and never blocks a release. Each run adds one line below",
+  "The warning tier of the nightly run on `dev` (`nightly-a11y-report`): the accessibility walk under",
+  "reduced motion. It never fails a job and never blocks a release. Each run adds one line below",
   "(`unknown` means the run left no results). The blocking tier is `nightly-a11y`.",
   "",
   "Units: an element is one node that a rule flags. A rule is `axe <rule>` (an axe-core rule) or `keyboard <check>`",
   "(reach, focus-visible, not-hidden, no-trap or skip-link). The walk checks each screen at two sizes (390x844 and 1920x1080).",
-  "A screen counts once per rule, even when it fails at both sizes. The 200 % text count is the number of screen and size pairs",
-  "that fail.",
+  "A screen counts once per rule, even when it fails at both sizes.",
   "",
   FINDINGS_NOTE,
   "",

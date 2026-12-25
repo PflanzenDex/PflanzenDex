@@ -299,7 +299,7 @@ IDs are never renumbered.
 - **Symptom:** A title that should keep its longest word whole (`min-w-min`, or a flex item's automatic minimum) breaks as "Samm-lung" at 200 % text and the action stays beside it instead of wrapping under it. Unit tests that check the classes pass; a real phone may pass too when its browser has no German hyphenation dictionary.
 - **Cause:** The base layer sets `hyphens: auto` on every h1 (issue 1315). With hyphenation on, the browser counts each syllable as a possible line break, so the min-content width is the widest syllable, not the widest word.
 - **Fix:** Set `hyphens: manual` (`hyphens-manual`) on every title whose minimum must be a whole word (`KEEP_WORD` in `page-header.tsx`); keep `hyphens: auto` only where a word wider than the column may break.
-- **Can it become a gate?** Partly: the e2e check "US-QS-32 bar titles at 200 % text" in `reflow.spec.ts` reads the lines of each word of the bar title; other headings need the same thought when they get a word minimum.
+- **Can it become a gate?** Partly: the e2e check "US-QS-32 bar titles at 200 % text" in `text-200.spec.ts` reads the lines of each word of the bar title; other headings need the same thought when they get a word minimum.
 - **Source:** Issue #2231 (recheck of FX-44 step 1).
 
 ## PF-037 A portal is not hidden with its subtree, so two mounted headers both draw into the top bar
@@ -353,7 +353,7 @@ IDs are never renumbered.
 ## PF-043 A UI change that renames a text or heading turns only the nightly e2e red
 
 - **Symptom:** `dev` is green on every PR, but the nightly e2e job fails for days with dozens of tests, and then is cancelled by its 25-minute job timeout, so the run lists no failures at all.
-- **Cause:** PR CI runs Playwright only for release PRs and manual runs (E-15, `ci.yml` job `e2e`). A PR that turns a heading into a row, renames a page title or rewords an empty line or an error text still passes, and the e2e locators that name the old text break only at night. Each broken test then waits for its timeout and retries once, so a red suite needs far more than the green 15 minutes.
+- **Cause:** PR CI runs Playwright into `dev` only for the specs that open the pages a PR changes, plus a small core set (US-QG-02, `ci.yml` job `e2e`); every other spec runs only in the nightly and on release PRs and manual runs. A PR that turns a heading into a row, renames a page title or rewords an empty line or an error text still passes, and the e2e locators that name the old text break only at night. Each broken test then waits for its timeout and retries once, so a red suite needs far more than the green 15 minutes.
 - **Fix:** In a PR that changes a visible text, a heading or a role in `app/packages/web`, grep `app/packages/e2e` for the old text and role and update the specs in the same PR; run the affected spec files under `make heavy-lock` or dispatch `nightly.yml` on the branch. After a nightly cancelled by the timeout, read the per-test `error-context.md` files of its `e2e-report` artifact: they hold the error and the accessibility snapshot.
 - **Can it become a gate?** Not now (E-30): running e2e in every PR costs about 15 minutes of CI per UI PR, which E-15 declined. The nightly stays the check; this entry is the reminder.
 - **Source:** Issue #1720, PR #2319 (renames from #2185, #2190, #2192, #2266 and #2312 broke 28 tests).

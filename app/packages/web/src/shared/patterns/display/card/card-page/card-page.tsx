@@ -3,7 +3,7 @@ import { FLAT_GROUPS } from "@/shared/lists/grouped-list/flat-groups/flat-groups
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import {
   DEFAULT_TAB,
   useParentBack,
@@ -45,6 +45,8 @@ type CardPageProps = {
   gone: { title: string; description?: string };
   /** The details of the card, or `null` for one that has none. */
   children: ReactNode;
+  /** At most two actions at the end of the title bar (DS-62), such as previous and next card. */
+  actions?: PageActions;
 } & (
   | {
       /** The tab the card stands in: the chevron is named after it and leads to its list (`useParentBack`). */
@@ -62,6 +64,7 @@ type CardPageProps = {
 function CardPane(props: {
   title: ReactNode;
   back: { label: string; onBack: () => void };
+  actions: PageActions | undefined;
   children: ReactNode;
 }) {
   const id = useId();
@@ -76,6 +79,7 @@ function CardPane(props: {
             headingId={id}
             title={props.title}
             back={props.back}
+            {...(props.actions ? { actions: props.actions } : {})}
           />
         </div>
         <PaneRegion data-pane-body="" {...FLAT_GROUPS} className={PANE_BODY}>
@@ -101,6 +105,7 @@ export function CardPage(props: CardPageProps) {
   const { label, onBack, parent } = props.back ?? tabBack;
   const found = props.status === "ready" && props.children !== null;
   const { description } = props.gone;
+  const actions = props.actions ? { actions: props.actions } : {};
   const content = (
     <RequestState
       status={props.status}
@@ -122,12 +127,12 @@ export function CardPage(props: CardPageProps) {
   );
   if (props.embedded)
     return (
-      <CardPane title={props.title} back={{ label, onBack }}>
+      <CardPane title={props.title} back={{ label, onBack }} actions={props.actions}>
         {content}
       </CardPane>
     );
   return (
-    <FullView title={props.title} heading={headingOf(false)} back={{ label, onBack }}>
+    <FullView title={props.title} heading={headingOf(false)} back={{ label, onBack }} {...actions}>
       {content}
     </FullView>
   );

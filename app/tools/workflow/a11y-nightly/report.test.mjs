@@ -28,8 +28,6 @@ const run = {
   date: "2026-11-28",
   runUrl: "https://example.test/runs/1",
   counts: {
-    text200: "3 screen and size pairs",
-    forcedColors: "0",
     reducedMotion: "1 element (keyboard reach: 1 on 1 screen)",
   },
 };
@@ -128,7 +126,7 @@ test("US-QG-02 summarizeA11y: ties in elements sort by rule name; an empty run a
   assert.deepEqual(summarizeA11y([at("c", "390x844")]), { elements: 0, screens: 0, rules: [] });
 });
 
-test("US-QG-02 the forced colors text names the elements and the rule with its elements on its screens", () => {
+test("US-QG-02 the findings text names the elements and the rule with its elements on its screens", () => {
   const sixScreens = ["s1", "s2", "s3", "s4", "s5", "s6"].map((id, i) =>
     at(id, "390x844", finding("keyboard", "focus-visible", i < 2 ? 3 : 2)),
   );
@@ -193,14 +191,15 @@ test("US-QG-02 a count for a script stays one number: count prints the elements,
   }
 });
 
-test("US-QG-02 the three counts of a folder: each file counts on its own, a missing one is unknown", () => {
-  const files = { "one-screen.json": JSON.stringify([{ failures: ["x"] }]) };
-  const counts = countsIn("/dir", (path) => files[path.split("/").pop()]);
-  assert.deepEqual(counts, {
-    text200: "1 screen and size pair",
-    forcedColors: UNKNOWN,
-    reducedMotion: UNKNOWN,
-  });
+test("US-QG-02 the count of a folder: only the reduced-motion file is read, a missing one is unknown (forced colors and 200 % text are deferred, issue 3266)", () => {
+  const files = {
+    "one-screen.json": JSON.stringify([{ failures: ["x"] }]),
+    "a11y-forced.json": JSON.stringify([]),
+  };
+  const read = (path) => files[path.split("/").pop()];
+  assert.deepEqual(countsIn("/dir", read), { reducedMotion: UNKNOWN });
+  files["a11y-reduced.json"] = JSON.stringify([]);
+  assert.deepEqual(countsIn("/dir", read), { reducedMotion: "0" });
 });
 
 test("US-QG-02 the run day is the calendar day as YYYY-MM-DD", () => {
@@ -208,10 +207,10 @@ test("US-QG-02 the run day is the calendar day as YYYY-MM-DD", () => {
   assert.equal(dayOf(new Date(2026, 0, 2, 0, 5)), "2026-01-02");
 });
 
-test("US-QG-02 the line of a run names the date, the link and the three counts with their units", () => {
+test("US-QG-02 the line of a run names the date, the link and the count with its unit", () => {
   assert.equal(
     runLine(run),
-    "- 2026-11-28, [run](https://example.test/runs/1): 200 % text: 3 screen and size pairs, forced colors: 0, reduced motion: 1 element (keyboard reach: 1 on 1 screen)",
+    "- 2026-11-28, [run](https://example.test/runs/1): reduced motion: 1 element (keyboard reach: 1 on 1 screen)",
   );
 });
 
@@ -223,14 +222,15 @@ test("US-QG-02 the rolling issue: its body names the units and the findings note
   assert.match(body, /two sizes \(390x844 and 1920x1080\)/);
   assert.match(body, /keyboard <check>/);
   assert.ok(body.includes(FINDINGS_NOTE));
+  assert.doesNotMatch(body, /200 %/);
   assert.ok(body.trimEnd().endsWith(runLine(run)));
   assert.equal(renderComment(run), `${runLine(run)}\n\n${FINDINGS_NOTE}\n`);
 });
 
 test("US-QG-02 the findings note names the artifact that keeps the findings (issue 2688)", () => {
   assert.match(FINDINGS_NOTE, /`a11y-warning-results`/);
-  assert.match(FINDINGS_NOTE, /one-screen\.json/);
-  assert.match(FINDINGS_NOTE, /a11y-forced\.json/);
+  assert.doesNotMatch(FINDINGS_NOTE, /one-screen/);
+  assert.doesNotMatch(FINDINGS_NOTE, /a11y-forced/);
   assert.match(FINDINGS_NOTE, /a11y-reduced\.json/);
   assert.doesNotMatch(FINDINGS_NOTE, /not kept/);
   assert.doesNotMatch(FINDINGS_NOTE, /uploads no artifact/);
@@ -274,10 +274,9 @@ test("US-QG-02 the rolling issue is made once: with no open issue the body is wr
       "Accessibility warnings of the nightly run",
     ]);
     const body = readFileSync(join(dir, "body.md"), "utf8");
-    assert.match(
-      body,
-      /200 % text: 1 screen and size pair, forced colors: unknown, reduced motion: unknown/,
-    );
+    assert.match(body, /: reduced motion: unknown/);
+    assert.doesNotMatch(body, /forced colors/);
+    assert.doesNotMatch(body, /200 %/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
