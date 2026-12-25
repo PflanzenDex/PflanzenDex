@@ -17,7 +17,8 @@ export default defineFlow({
     const field = form.getByRole("textbox").first();
     const full = await windowOf(page);
     await settle(page);
-    const headings = await form.getByRole("heading", { level: 1, name: "Pflegeprofil" }).count();
+    // The title of a page stands in the top bar, not in `main`.
+    const headings = await page.getByRole("heading", { level: 1, name: "Pflegeprofil" }).count();
     const fields = await form.getByRole("textbox").count();
     check(
       boolCheck(
@@ -35,6 +36,9 @@ export default defineFlow({
       ),
     );
     await openKeyboard(page, full);
+    // A phone's browser scrolls the focused field of a page into the window that the keyboard leaves; a resized window alone
+    // does not. A sheet keeps its field in view itself, a page leaves it to the browser.
+    await field.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
     await settle(page);
     await judgeAboveKeyboard(ctx, form, field);
     check(focusCheck(await focusOf(page)));
