@@ -10,7 +10,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useRequest } from "@/shared/request/use-request";
 import { loadAchievements, type AchievementsOverview } from "../../achievements-api";
-import { CalmNote } from "../../calm-mode/calm-note";
+import { CalmNote } from "../../calm-mode/calm-note/calm-note";
 import { GROUP_TITLES } from "../texts";
 import { CARDS } from "../achievement-cards/achievement-cards";
 import { StateSection, type AchievementSection } from "../state-section/state-section";

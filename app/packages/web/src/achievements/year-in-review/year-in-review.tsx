@@ -12,7 +12,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useRequest } from "../../shared/data";
-import { CalmNote } from "../calm-mode/calm-note";
+import { CalmNote } from "../calm-mode/calm-note/calm-note";
 import { loadYear, type YearAnswer, type YearPhoto } from "./year-api";
 import { FACTS } from "./year-facts";
 import { YearSkeleton } from "./year-in-review.skeleton";

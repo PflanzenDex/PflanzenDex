@@ -14,5 +14,4 @@ export {
 export { CareRhythmPage, CareRhythmSection } from "./care-rhythm/care-rhythm";
 export { YearInReviewPage, YearInReviewSection } from "./year-in-review/year-in-review";
 export { EarnedPage } from "./overview/earned-page/earned-page";
-export { CalmNote } from "./calm-mode/calm-note";
 export { loadAchievementSettings, loadAchievements } from "./achievements-api";

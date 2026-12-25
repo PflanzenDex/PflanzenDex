@@ -10,7 +10,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { useRequest } from "../../shared/data";
-import { CalmNote } from "../calm-mode/calm-note";
+import { CalmNote } from "../calm-mode/calm-note/calm-note";
 import { RhythmPauses } from "./rhythm-pauses/rhythm-pauses";
 import { loadRhythm, type RhythmWeekState } from "../achievements-api";
 import table from "./care-rhythm.de.json";

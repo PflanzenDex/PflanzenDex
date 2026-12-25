@@ -1,7 +1,7 @@
 import { accountAddress } from "@/shared/patterns/navigation/navigation/paths";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { texts } from "@/shared/lib/text-rules/texts";
-import table from "./calm-mode.de.json";
+import table from "../calm-mode.de.json";
 
 const ui = texts(table);
 
