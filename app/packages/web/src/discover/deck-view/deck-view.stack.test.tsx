@@ -4,11 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { errorText } from "@/shared/lib/error-text";
 import { todayLocal } from "@/shared/data";
-import {
-  DECK_POSITION_KEY,
-  forgetDeckPositions,
-  readDeckCards,
-} from "@/shared/platform/browser/deck-position";
+import { DECK_POSITION_KEY, forgetDeckPositions } from "@/shared/platform/browser/deck-position";
+import { readDeckCards } from "@/shared/platform/browser/deck-position.cards";
 import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import {
   API,
