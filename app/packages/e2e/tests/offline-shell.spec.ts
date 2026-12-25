@@ -95,8 +95,6 @@ test.describe("US-QS-30 the app starts without network", () => {
     // Without the worker this reload ends on Chrome's offline page and `reload` rejects with ERR_INTERNET_DISCONNECTED.
     await page.reload();
     await expect(page).toHaveURL(/\/collection/);
-    // The app frame renders with its page heading. The last loaded data is not shown yet: nothing keeps the queries across a
-    // reload.
     await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
   });
 
@@ -125,16 +123,47 @@ test.describe("US-QS-30 the app starts without network", () => {
     const [url] = await waitingEntries(page);
     expect(url).toMatch(/\/measurements$/);
 
-    // Closed and opened again without network: no page data, and the entry is named where the start stops.
+    // Closed and opened again without network: the app starts with what it kept, and the banner names the entry.
     await page.reload();
     await expect(
       page.getByText(/^Du bist offline\. Wird gesendet, .+: Messung von „.+“ eingetragen/),
     ).toBeVisible();
 
-    // The network is back: the start runs again by itself and sends what waited.
+    // The network is back: the app sends what waited.
     await context.setOffline(false);
     await expectAnnounced(page, /Nachträglich gesendet: Messung von/);
     expect(await waitingEntries(page)).toEqual([]);
     expect(await measurementsAt(page, url ?? "")).toHaveLength(1);
+  });
+});
+
+test.describe("US-QS-30 the last loaded data shows without network", () => {
+  test("US-QS-30 the collection and a plant opened online show their last data with its day after a restart without network", async ({
+    page,
+    context,
+    account,
+  }) => {
+    test.skip(!(await hasWorker(page)), NOT_BUILT);
+    await signIn(page, account);
+    await workerHoldsTheShell(page);
+    await proposeSpecies(page, uniqueLatin("Echeveria"));
+    await saveNewPlant(page);
+    const plants = page.getByRole("grid", { name: "Pflanzen" });
+    await expect(plants.getByRole("link").first()).toBeVisible();
+    await openFirstPlant(page);
+    const title = page.getByRole("heading", { level: 1 });
+    const name = await title.innerText();
+    const stand = page.getByText(/^Stand: .+, \d{2}:\d{2} Uhr$/);
+    await expect(stand).toHaveCount(0);
+
+    await context.setOffline(true);
+    await expect.poll(() => networkOf(page)).toBe("offline");
+    await page.reload();
+    await expect(title).toHaveText(name);
+    await expect(stand).toBeVisible();
+
+    await page.goto("/collection");
+    await expect(plants.getByRole("link").first()).toBeVisible();
+    await expect(stand).toBeVisible();
   });
 });
