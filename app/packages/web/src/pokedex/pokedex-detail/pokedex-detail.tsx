@@ -1,7 +1,7 @@
 import type { CaughtSpecies, Ownership } from "@pflanzendex/core";
 import { useCallback } from "react";
 import { loadCardPage } from "@/collection";
-import { useRequest } from "@/shared/data";
+import { SCREEN_STALE_TIME, useRequest } from "@/shared/data";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import {
   PLANTS_MODE_ADDRESS,
@@ -69,6 +69,8 @@ export function SpeciesKeeper(props: PlantsSource & { speciesId: string }) {
       load={load}
       loadingText={ui("keeper.loading")}
       loadingStatus={<></>}
+      staleTime={SCREEN_STALE_TIME}
+      retryOnMount={false}
     >
       {(ownership: Ownership) => {
         const species = ownership.caught.find((c) => c.speciesId === speciesId);

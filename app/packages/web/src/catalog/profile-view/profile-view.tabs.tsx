@@ -35,6 +35,7 @@ export function PhotoSlot() {
   return (
     <span
       aria-hidden="true"
+      data-photo-slot=""
       className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"
     >
       <Leaf className="size-6" />

@@ -80,11 +80,11 @@ export function ProfileRouteSkeleton() {
     <DelayedSkeleton>
       {split ? (
         <div className={PANE_CARD}>
-          <ProfileSkeleton pane />
+          <ProfileSkeleton pane picture />
         </div>
       ) : (
         <div className={PROFILE_PAGE}>
-          <ProfileSkeleton />
+          <ProfileSkeleton picture />
         </div>
       )}
     </DelayedSkeleton>

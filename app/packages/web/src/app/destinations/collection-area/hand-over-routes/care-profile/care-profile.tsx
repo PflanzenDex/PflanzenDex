@@ -2,7 +2,6 @@ import type { Species } from "@pflanzendex/core";
 import { CareProfileSection, CareProfileSectionSkeleton } from "@/collection";
 import { AreaSection } from "../../../area-parts/area-section/area-section";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import table from "./care-profile.de.json";
 
 const t = texts(table);
@@ -15,11 +14,8 @@ export const careProfile = (api: string, token: Token) =>
       <AreaSection
         anchor="pflegeprofil"
         title={t("careProfile.title")}
-        skeleton={
-          <DelayedSkeleton>
-            <CareProfileSectionSkeleton label={t("careProfile.loading")} />
-          </DelayedSkeleton>
-        }
+        // At once: the section stands in a sheet that the keeper opened (DS-57), so it never shrinks while the profile loads.
+        skeleton={<CareProfileSectionSkeleton label={t("careProfile.loading")} />}
       >
         <CareProfileSection api={api} token={token} speciesId={species.id} />
       </AreaSection>

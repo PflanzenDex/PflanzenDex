@@ -87,6 +87,24 @@ function usePlanView(form: UseFormReturn<TreatmentFields>) {
 }
 
 /**
+ * The bar of the plan (SG-SHEET-04). The loading shape of the layer draws it too, with the save disabled, so the header
+ * keeps its height and its title place when the plants arrive (DS-52, US-QS-14).
+ */
+export function PlanBar(props: { running?: boolean; disabled?: boolean }) {
+  return (
+    <FormBar
+      formId={PLAN_FORM_ID}
+      confirmName={ui("saveName")}
+      pending={props.running === true}
+      disabled={props.disabled === true}
+      needsNetwork
+    >
+      {ui("save")}
+    </FormBar>
+  );
+}
+
+/**
  * The plan of US-BEH-01 inside the layer: two views, the plants (search, location, pages) and the term (reason, agent,
  * date, course). Both stay mounted, so switching views keeps what was typed.
  */
@@ -137,14 +155,7 @@ export function PlanForm(props: {
             </Stack>
           </div>
           {/* "Abbrechen" and the save stand in the bar of the layer at every width (SG-SHEET-04): the list of plants is long, and the bar of a dialog stays under it, so the save is always in view. */}
-          <FormBar
-            formId={PLAN_FORM_ID}
-            confirmName={ui("saveName")}
-            pending={props.running}
-            needsNetwork
-          >
-            {ui("save")}
-          </FormBar>
+          <PlanBar running={props.running} />
         </Stack>
       </FormRoot>
     </Form>

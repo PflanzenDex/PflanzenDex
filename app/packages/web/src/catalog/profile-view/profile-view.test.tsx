@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
 import type { Species } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SpeciesProfile } from "./profile-view";
@@ -236,19 +235,12 @@ describe("US-POK-03 the picture of the species at the top of the profile", () =>
     expect(row?.childElementCount).toBe(2);
   });
 
-  it("US-POK-03 the photo slot is the fallback the picture may show instead", () => {
-    const fallbacks: ReactNode[] = [];
-    render(
-      <SpeciesProfile
-        species={species}
-        onChoose={vi.fn()}
-        picture={(_, fallback) => {
-          fallbacks.push(fallback);
-          return fallback;
-        }}
-      />,
-    );
-    expect(fallbacks.length).toBeGreaterThan(0);
-    expect(fallbacks[0]).toBeTruthy();
+  it("US-POK-03 · US-QS-14 the photo slot stands only where no picture is wired", () => {
+    const slot = () => document.querySelector("[data-photo-slot]");
+    const { unmount } = render(<SpeciesProfile species={species} onChoose={vi.fn()} />);
+    expect(slot()).not.toBeNull();
+    unmount();
+    render(<SpeciesProfile species={species} onChoose={vi.fn()} picture={() => <p>Bild</p>} />);
+    expect(slot()).toBeNull();
   });
 });

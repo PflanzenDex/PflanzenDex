@@ -14,11 +14,13 @@ import table from "./profile-view.de.json";
 
 const t = texts(table);
 
-/** The photo and the badge. */
-function IdentitySkeleton() {
+/** The photo and the badge: the 4:3 box of a wired picture (SG-PHOTO-01), else the 48 px slot. */
+function IdentitySkeleton({ picture }: { picture: boolean }) {
   return (
     <ControlRow>
-      <Skeleton className="size-12 shrink-0 rounded-xl" />
+      <Skeleton
+        className={picture ? "aspect-[4/3] w-full rounded-tile" : "size-12 shrink-0 rounded-xl"}
+      />
       <Skeleton className="h-6 w-28 self-start rounded-pill" />
     </ControlRow>
   );
@@ -50,7 +52,8 @@ function ActionsAndFactsSkeleton() {
 /**
  * Placeholder with the layout of the species profile (DS-52, DS-53), as `SpeciesProfile` lays it out: the way back beside
  * the name, the photo and the badge, the action bar with its buttons, then the facts in a tab strip with their rows. The
- * boxes keep the heights of the loaded parts (44 px way back, 32 px title, 48 px photo, 44 px buttons, 52 px tab strip).
+ * boxes keep the heights of the loaded parts (44 px way back, 32 px title, 48 px photo slot or the 4:3 box of a wired
+ * `picture`, 44 px buttons, 52 px tab strip).
  * In the side pane (`pane`, US-QS-32) the profile has two parts, and so has the skeleton: the title bar (44 px way back and
  * a 24 px title in the bar's own row) and the region under it, with the classes of the real parts, so nothing moves when
  * the profile arrives. A line of the page (`notice`, a saved proposal) stands first in the region, as on the loaded page, so
@@ -58,7 +61,8 @@ function ActionsAndFactsSkeleton() {
  * sooner shows no skeleton and no status. The route's fallback of the profile (`ProfileRouteSkeleton`) is in the app's route
  * fallbacks (issue 2243).
  */
-export function ProfileSkeleton(props: { pane?: boolean; notice?: ReactNode }) {
+export function ProfileSkeleton(props: { pane?: boolean; notice?: ReactNode; picture?: boolean }) {
+  const identity = <IdentitySkeleton picture={props.picture === true} />;
   if (props.pane) {
     return (
       <DelayedSkeleton>
@@ -76,7 +80,7 @@ export function ProfileSkeleton(props: { pane?: boolean; notice?: ReactNode }) {
               {props.notice}
               <SkeletonGroup label={t("loading")}>
                 <Stack>
-                  <IdentitySkeleton />
+                  {identity}
                   <ActionsAndFactsSkeleton />
                 </Stack>
               </SkeletonGroup>
@@ -95,7 +99,7 @@ export function ProfileSkeleton(props: { pane?: boolean; notice?: ReactNode }) {
               <span aria-hidden="true" className="block size-11 shrink-0" />
               <Skeleton className="h-8 max-w-full grow basis-[230px]" />
             </ControlRow>
-            <IdentitySkeleton />
+            {identity}
           </Stack>
           <ActionsAndFactsSkeleton />
         </Stack>

@@ -17,6 +17,7 @@ import {
 import { refusalText } from "@/shared/lib/error-text";
 import { SEARCH_TEXT_PARAM } from "@/shared/platform/routing/place-memory/place-address";
 import { REVIEW_KEY } from "./review/review-case/use-case-actions";
+import type { SpeciesParts } from "./profile-view/species-parts";
 import {
   loadSpecies,
   propose,
@@ -108,9 +109,28 @@ export function useSearch(api: string, token: Token, searchText: string, filters
 }
 
 /** Loads the profile of a species once one is chosen; an error (also "not visible") is shown, never swallowed. */
-export function useProfile(api: string, token: Token, id: string | null): Request<SpeciesView> {
+function useProfile(api: string, token: Token, id: string | null): Request<SpeciesView> {
   const load = useCallback((t: string) => loadSpecies(api, t, id ?? ""), [api, id]);
   return useRequest({ queryKey: ["catalog", "species", id], token, load, enabled: id !== null });
+}
+
+/** A page without a part of the keeper waits for nothing. */
+const useNothingToWaitFor = () => true;
+
+/**
+ * The profile as the species page may show it. The keeper's block stands on top, so the page waits until the block can take
+ * its place and never puts it above content (US-QS-14, DS-54). `species` and `error` are set once they can show.
+ */
+export function useShownProfile(api: string, token: Token, id: string, parts?: SpeciesParts) {
+  const profile = useProfile(api, token, id);
+  const useKeeperSettled = parts?.useKeeperSettled ?? useNothingToWaitFor;
+  const settled = useKeeperSettled();
+  const ready = profile.status === "ready";
+  return {
+    species: ready && settled ? profile.value : undefined,
+    error: profile.status === "error" ? profile.error : undefined,
+    waiting: profile.status === "pending" || (ready && !settled),
+  };
 }
 
 /**
