@@ -416,8 +416,13 @@ function recordWritten(word, ctx) {
   }
   if (word.dynamic) return;
   // One write counts once for a path, in how many folders the shell may be (`cd /tmp && echo … > /tmp/x.sh`).
-  for (const abs of new Set([...ctx.bases].map((base) => pathFrom(base, word.value))))
-    if (abs !== null) ctx.written.set(abs, (ctx.written.get(abs) ?? 0) + 1);
+  const places = new Set([...ctx.bases].map((base) => pathFrom(base, word.value)));
+  for (const abs of places) {
+    if (abs === null) continue;
+    ctx.written.set(abs, (ctx.written.get(abs) ?? 0) + 1);
+    // Only one of several folders gets the file (`cd d && cd sub && echo … > x.sh && cd .. && bash x.sh` runs d/x.sh from the disk).
+    if (places.size > 1) ctx.maybeWritten.add(abs);
+  }
 }
 
 // A folder that a command fills (cp -r, rsync -a, a glob): every file below it is written with unknown text. The key ends in `/`,
@@ -568,7 +573,7 @@ const writtenHere = (abs, ctx) => ctx.written.has(abs) || writtenFolderAbove(abs
 // first failure. The raw text is read, quoted code and heredoc bodies too: any other operator, a compound command, a nested shell or
 // make counts as unsure, which only means that the script on disk is judged as well (issue 3151).
 const MAY_SKIP =
-  /[|()`]|(?:^|\s)-\w*c(?=\s)|\b(?:if|then|else|elif|for|while|until|case|select|function|g?make|eval|exec|exit|return|break|continue|trap|set)\b/;
+  /[|()`]|(?:^|\s)-\w*(?:c(?=\s)|S)|--split-string|\b(?:if|then|else|elif|for|while|until|case|select|function|g?make|eval|exec|exit|return|break|continue|trap|set)\b/;
 function writesForSure(raw) {
   const text = raw.replace(/\d*>&\d+/g, " ");
   if (MAY_SKIP.test(text)) return false;
@@ -594,11 +599,11 @@ function judgeScriptText(name, file, ctx, depth) {
     const written = writtenHere(abs, ctx);
     const judged = written && writtenEarlier(name, file, abs, ctx, depth);
     // The write may not happen (`false && echo … > x.sh; bash x.sh`): the shell then runs the text on disk, so it is judged too.
-    if (written && runsFile(name) && !writesForSure(ctx.raw)) {
-      const disk = ctx.readScript(abs);
-      if (typeof disk === "string") judgeScript(disk, ctx, depth + 1);
-    }
-    if (judged) {
+    const unsure = ctx.maybeWritten.has(abs) || !writesForSure(ctx.raw);
+    const disk = judged && runsFile(name) && unsure ? ctx.readScript(abs) : undefined;
+    if (typeof disk === "string") judgeScript(disk, ctx, depth + 1);
+    // A text on disk that cannot be read (null) has no answer: it asks below.
+    if (judged && disk !== null) {
       found = true;
       continue;
     }
@@ -692,9 +697,9 @@ function changeFolder(args, ctx) {
     return;
   }
   // Every relative cd doubles the folders the shell may be in. Above the limit the rest is one unknown folder, so a long chain asks
-  // and does not outlast the time the hook has.
+  // and does not outlast the time the hook has. An absolute folder adds only itself and is always kept.
   const moved = new Set([...ctx.bases].map((base) => pathFrom(base, target.value)));
-  if (ctx.bases.size + moved.size > MAX_FOLDERS) ctx.bases.add(null);
+  if (moved.size > 1 && ctx.bases.size + moved.size > MAX_FOLDERS) ctx.bases.add(null);
   else for (const base of moved) ctx.bases.add(base);
 }
 const MAX_FOLDERS = 64;
@@ -1386,6 +1391,7 @@ export function bashGateWrite(raw, cwd, isGate, opts = {}) {
     // What the command writes (issue 3151): the literal paths with their count, the text of a literal write, and the command text.
     written: new Map(),
     writtenText: new Map(),
+    maybeWritten: new Set(),
     raw,
     // The main checkout and the linked worktrees as absolute paths; null when unknown, and then nothing counts as outside.
     checkouts: opts.checkouts ?? null,

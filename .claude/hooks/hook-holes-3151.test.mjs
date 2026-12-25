@@ -598,6 +598,17 @@ test("US-QG-07, issue 3151: a write that may not happen does not hide the script
     "true || echo 'echo hi' > /tmp/old.sh && bash /tmp/old.sh",
   ])
     assert.notEqual(answer(command, disk("git stash")), "allow", command);
+  // The write lands in another folder, or the text is given to `env -S`, which opens no redirection.
+  for (const command of [
+    "cd /tmp && cd sub && echo 'echo hi' > old.sh && cd .. && bash old.sh",
+    "cd /tmp; cd sub; echo 'echo hi' > old.sh; cd ..; bash old.sh",
+    "cd /tmp && cd /var && echo 'echo hi' > old.sh && bash /tmp/old.sh",
+    `env -S "echo 'echo hi' > /tmp/old.sh"; bash /tmp/old.sh`,
+  ]) {
+    assert.notEqual(answer(command, disk("git stash")), "allow", command);
+    assert.equal(answer(command, disk("sed -i s/a/b/ /repo/Makefile")), "deny", command);
+    assert.notEqual(answer(command, disk(null)), "allow", `${command} (unreadable)`);
+  }
   // A write that certainly happens replaces the old text.
   for (const command of [
     "echo 'echo hi' > /tmp/old.sh; bash /tmp/old.sh",
@@ -612,6 +623,7 @@ test("US-QG-07, issue 3151: a long chain of relative cds is answered in time (re
   assert.equal(answer(chain), "allow");
   const fromMain = answer(`${chain}; echo y > Makefile`, { cwd: MAIN });
   assert.equal(fromMain, "deny", "the known folders stay known");
+  assert.equal(answer(`${chain}; cd /repo; echo y > Makefile`), "deny", "an absolute folder");
   assert.equal(answer(`${chain}; echo y > Make$X`), "ask");
   assert.equal(answer(`${chain}; git reset --hard`), "deny", "an unknown folder");
   // Without the limit the folders double with every cd, and the check outlasts the time of the hook.
