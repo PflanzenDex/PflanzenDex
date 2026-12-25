@@ -9,6 +9,7 @@ import {
 import { tabRefusal } from "@/shared/data/api";
 import { NETWORK_DOWN, RequestFailure } from "./query-client";
 import { SIGN_IN, type ApiError, type Response } from "./response";
+import { useStaleCopy } from "./stale-copy";
 import type { RequestStatus } from "@/shared/patterns/states/request-state/request-state";
 
 type Token = () => Promise<string | undefined>;
@@ -72,7 +73,10 @@ export function useRequest<T>(props: {
   queryKey: QueryKey;
   token: Token;
   load: (token: string) => Promise<Response<T>>;
-  /** For data a form is filled from: nothing is kept after the view closes, so a form never starts from an old copy. */
+  /**
+   * For data a form is filled from: nothing is kept in memory after the view closes, so a form never starts from an old
+   * copy. Without a network it starts from the copy kept on the device, which names its day (US-QS-30).
+   */
   fresh?: boolean;
   /** `false` waits (for example until something is chosen): nothing is queried and the status stays pending. */
   enabled?: boolean;
@@ -95,6 +99,8 @@ export function useRequest<T>(props: {
   });
   const failure = q.error instanceof RequestFailure ? q.error.error : undefined;
   const offline = q.data !== undefined && q.isError && failure?.code === NETWORK_DOWN;
+  // Read only then: a view that reads `dataUpdatedAt` renders again with every newer answer.
+  useStaleCopy(offline ? q.dataUpdatedAt : undefined);
   // `refetch` is bound to the query observer, which lives as long as the view: the same function in every render.
   const { refetch } = q;
   const retry = useCallback(() => void refetch(), [refetch]);
@@ -164,24 +170,19 @@ export function useRequestPages<P extends { next: string | null }>(props: {
   keepPrevious?: boolean;
 }): PagesRequest<P> {
   const { queryKey, token, load, enabled, keepPrevious } = props;
+  const page = (after?: string) => requestQueryFn(token, (t) => load(t, after))();
   const q = useInfiniteQuery({
     queryKey,
     ...(enabled === undefined ? {} : { enabled }),
     ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
     initialPageParam: null as string | null,
-    queryFn: async ({ pageParam }) => {
-      const t = await token();
-      if (!t) throw new RequestFailure(SIGN_IN);
-      await refuseStaleTab();
-      const r = await load(t, pageParam ?? undefined);
-      if (!r.ok) throw new RequestFailure(r.error);
-      return r.value;
-    },
+    queryFn: ({ pageParam }) => page(pageParam ?? undefined),
     getNextPageParam: (last) => last.next,
   });
   const failure = q.error instanceof RequestFailure ? q.error.error : undefined;
   const hasData = q.data !== undefined;
   const placeholder = q.isPlaceholderData;
+  useStaleCopy(hasData && failure?.code === NETWORK_DOWN ? q.dataUpdatedAt : undefined);
   return {
     status: hasData ? "ready" : q.isError ? "error" : "pending",
     error: failure,

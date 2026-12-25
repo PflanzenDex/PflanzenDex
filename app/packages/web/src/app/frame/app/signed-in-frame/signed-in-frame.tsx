@@ -1,4 +1,5 @@
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import type { Species } from "@pflanzendex/core";
 import { apiUrl, type State, type useSession } from "@/account";
@@ -8,6 +9,11 @@ import {
   RouteBoundary,
 } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
+import { StaleScope } from "@/shared/patterns/states/stale-line/stale-line";
+import {
+  installStoredAnswers,
+  rememberAccount,
+} from "@/shared/request/stored-answers/stored-answers";
 import { usePlaceMemory } from "@/shared/platform/routing/place-memory/use-place-memory";
 import { AppShell } from "@/app/frame/app-shell/app-shell";
 import {
@@ -25,6 +31,7 @@ import { SignedInFeatures } from "@/app/flows/unlock/model/keeper-switches/keepe
 import { StartPageSkeleton } from "../start-frame/start-frame";
 import { FrameColumn } from "./frame-column/frame-column";
 import { useLeaveGuard } from "./leave-guard/leave-guard";
+import { StoredPages } from "./stored-pages/stored-pages";
 
 /** The route table is its own chunk: the sign-in screens do not carry it (DS-08, US-QS-14). */
 const AppRoutes = lazyPage(() => import("@/app/routes").then((m) => ({ default: m.AppRoutes })));
@@ -96,6 +103,30 @@ function SignedInShell({ account, children }: { account: SignedInAccount; childr
   );
 }
 
+/**
+ * The pages show their last loaded data without a network (US-QS-30). Installed before the first query of a page exists,
+ * and the account is kept with every change of the session, so it also is after a sign-out that failed.
+ */
+function useStoredPages(account: SignedInAccount, state: State) {
+  const client = useQueryClient();
+  useState(() => installStoredAnswers(client));
+  useEffect(() => rememberAccount(account), [account, state]);
+}
+
+/**
+ * The page of the address, under the day of its stored data (US-QS-30). While the route table loads, the page skeleton of
+ * the start frame stays, so the start is one picture (issue 1876).
+ */
+function PageArea({ pathname, children }: { pathname: string; children: ReactNode }) {
+  return (
+    <StaleScope>
+      <RouteBoundary resetKey={pathname} fallback={<StartPageSkeleton />}>
+        <StoredPages resetKey={pathname}>{children}</StoredPages>
+      </RouteBoundary>
+    </StaleScope>
+  );
+}
+
 type FrameProps = {
   session: Session;
   account: SignedInAccount;
@@ -115,6 +146,7 @@ export function SignedInFrame({
   everywhereError,
   everywhereBusy,
 }: FrameProps) {
+  useStoredPages(account, s.state);
   const { setView } = useViews();
   const { state: navState } = useLocation() as { state: { hint?: string } | null };
   const handOver = useSpeciesHandOver(setView);
@@ -147,8 +179,7 @@ export function SignedInFrame({
               )
             }
           >
-            {/* While the route table loads, the page skeleton of the start frame stays, so the start is one picture (issue 1876). */}
-            <RouteBoundary resetKey={pathname} fallback={<StartPageSkeleton />}>
+            <PageArea pathname={pathname}>
               <AppRoutes
                 api={api}
                 session={guard.session}
@@ -159,7 +190,7 @@ export function SignedInFrame({
                 onOpen={setView}
                 handOver={wishPath.handOver}
               />
-            </RouteBoundary>
+            </PageArea>
           </FrameColumn>
           {guard.dialog}
         </SignedInShell>
