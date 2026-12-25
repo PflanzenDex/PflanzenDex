@@ -1,6 +1,7 @@
 // TE-23 (#3219): the rules of the automatic test deploy, as pure functions
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { checkChangelog } from "../../../check/delivery/release/check-changelog.mjs";
 import {
   addsNewsLine,
@@ -11,6 +12,8 @@ import {
   landedPr,
   orderVerdict,
   reportedCommits,
+  SKIP_DEPLOY_MARKER,
+  stripHtmlComments,
   toChange,
 } from "./deploy-test-lib.mjs";
 
@@ -278,4 +281,54 @@ test("TE-23 (#3219) AC 4: a compare list at its file limit asks for a backup, th
     }).migrate,
     true,
   );
+});
+
+const migrateOf = (path) =>
+  orderVerdict({
+    recorded: "r",
+    sha: "s",
+    automatic: false,
+    compare: { status: "ahead", files: [{ filename: path }] },
+    recordedOnDev: true,
+  }).migrate;
+
+test("TE-23 (#3219) AC 4: a Keycloak or db-init change asks for a backup, as a migration does (the sign-in database changes too)", () => {
+  assert.equal(migrateOf("app/config/deploy/docker/keycloak/Dockerfile"), true);
+  assert.equal(migrateOf("app/config/deploy/docker/db-init/01-keycloak.sql"), true);
+  assert.equal(migrateOf("app/config/deploy/scripts/backup.sh"), false);
+});
+
+test("TE-23 (#3219) AC 2: HTML comments are not read as markers or issue references", () => {
+  assert.equal(stripHtmlComments("a <!-- [skip-deploy]\nClose #1 --> b"), "a  b");
+  assert.equal(stripHtmlComments("[deploy-test] visible"), "[deploy-test] visible");
+  assert.deepEqual(issueNumbers("<!-- Closes #5 -->\nRefs #6"), [6]);
+  assert.equal(
+    decide({
+      title: "feat(te): x",
+      body: "<!-- [skip-deploy] -->",
+      changes: added,
+      readFile: reader({ [FRAGMENT]: WITH_TITLE }),
+    }).deploy,
+    true,
+  );
+});
+
+test("TE-23 (#3219) AC 2: the real pull request template does not trigger a marker from its hidden comments", () => {
+  const template = readFileSync(
+    new URL("../../../../../.github/pull_request_template.md", import.meta.url),
+    "utf8",
+  );
+  // The template names the markers in a hidden comment: the test is only meaningful when the comment is there.
+  assert.ok(
+    template.includes(SKIP_DEPLOY_MARKER),
+    "the template names the skip marker in a comment",
+  );
+  const result = decide({
+    title: "feat(te): x",
+    body: template,
+    changes: added,
+    readFile: reader({ [FRAGMENT]: WITH_TITLE }),
+  });
+  assert.equal(result.deploy, true, result.reason);
+  assert.equal(result.reason.includes(SKIP_DEPLOY_MARKER), false);
 });

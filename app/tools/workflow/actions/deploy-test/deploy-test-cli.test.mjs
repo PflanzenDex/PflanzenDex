@@ -307,6 +307,62 @@ test("TE-23 (#3219) AC 6: a commit list cut by the compare API is said in the su
   assert.equal(result.truncated, true);
 });
 
+test("TE-23 (#3219) AC 6: a deploy that names more than 20 issues comments the first 20 and says which are left out", async () => {
+  const numbers = Array.from({ length: 22 }, (_, i) => i + 1);
+  const routes = {
+    [`repos/${REPO}/commits/dep/pulls`]: [
+      pr(5, { body: numbers.map((n) => `Refs #${n}`).join("\n") }),
+    ],
+  };
+  for (const n of numbers) routes[`repos/${REPO}/issues/${n}/comments`] = [];
+  const client = fakeClient(routes);
+  const summary = tempOutputs();
+  const code = await commentMain(
+    {
+      GITHUB_REPOSITORY: REPO,
+      DEPLOYED_SHA: "dep",
+      APP_VERSION: "0.4.0",
+      ...summary,
+    },
+    client,
+    new Date("2026-12-26T08:00:00Z"),
+  );
+  assert.equal(code, 0, "the cap is a visible note, not a failed run");
+  assert.equal(client.posts.length, 20);
+  assert.equal(
+    client.posts.some((p) => p.path.endsWith("/issues/21/comments")),
+    false,
+  );
+  const text = readFileSync(summary.GITHUB_STEP_SUMMARY, "utf8");
+  assert.match(
+    text,
+    /Left out \(limit 20 comments per deploy; no comment for these issues\): #21, #22/,
+  );
+});
+
+test("TE-23 (#3219) AC 4: the order summary names the backup for the test environment, and leaves a prod backup to the release checklist", async () => {
+  const base = {
+    GITHUB_REPOSITORY: REPO,
+    TARGET_SHA: "sha-new",
+    RECORDED_SHA: "",
+    AUTOMATIC: "no",
+  };
+  const testOut = tempOutputs();
+  assert.equal(await orderMain({ ...base, ENVIRONMENT: "test", ...testOut }, fakeClient({})), 0);
+  const testText = readFileSync(testOut.GITHUB_STEP_SUMMARY, "utf8");
+  assert.match(testText, /Migration in this deploy: \*\*yes\*\*/);
+  assert.match(testText, /the test environment is backed up first \(this run\)/);
+
+  const prodOut = tempOutputs();
+  assert.equal(await orderMain({ ...base, ENVIRONMENT: "prod", ...prodOut }, fakeClient({})), 0);
+  const prodText = readFileSync(prodOut.GITHUB_STEP_SUMMARY, "utf8");
+  assert.match(
+    prodText,
+    /take the backup by the release checklist first \(this run backs up the test environment only\)/,
+  );
+  assert.equal(prodText.includes("is backed up first (this run)"), false);
+});
+
 test("TE-23 (#3219) AC 1: the CLIs refuse to run without their inputs", async () => {
   await assert.rejects(decideMain({}, fakeClient({})), /GITHUB_REPOSITORY is not set/);
   await assert.rejects(

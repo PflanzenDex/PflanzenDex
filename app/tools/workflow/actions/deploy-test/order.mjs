@@ -22,15 +22,27 @@ export async function orderCommit(client, { repo, sha, recorded, automatic }) {
   return orderVerdict({ recorded, sha, automatic, compare, recordedOnDev });
 }
 
+/**
+ * The backup line of the run summary. This run backs up the test environment only (TE-23 AC 4, ADR 0022): a prod deploy with a
+ * migration is backed up by the release checklist, and the summary says so instead of claiming a backup.
+ */
+export function backupLine(environment, migrate) {
+  if (!migrate) return "no backup needed";
+  if (environment === "prod")
+    return "take the backup by the release checklist first (this run backs up the test environment only)";
+  return "the test environment is backed up first (this run)";
+}
+
 function report(env, verdict) {
   const skip = `skip=${verdict.skip ? "yes" : "no"}`;
   const migrate = `migrate=${verdict.migrate ? "yes" : "no"}`;
-  console.log(`${skip} ${migrate} (${verdict.reason})`);
+  const backup = backupLine(env.ENVIRONMENT, verdict.migrate);
+  console.log(`${skip} ${migrate} (${verdict.reason}; ${backup})`);
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${skip}\n${migrate}\n`);
   if (env.GITHUB_STEP_SUMMARY)
     appendFileSync(
       env.GITHUB_STEP_SUMMARY,
-      `### Deploy order\n\n- Skip (older than the deployed commit): **${verdict.skip ? "yes" : "no"}**\n- Back up the database first: **${verdict.migrate ? "yes" : "no"}**\n- Reason: ${verdict.reason}\n`,
+      `### Deploy order\n\n- Skip (older than the deployed commit): **${verdict.skip ? "yes" : "no"}**\n- Migration in this deploy: **${verdict.migrate ? "yes" : "no"}**\n- Backup: ${backup}\n- Reason: ${verdict.reason}\n`,
     );
 }
 

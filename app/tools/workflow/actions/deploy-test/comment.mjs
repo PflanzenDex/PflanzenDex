@@ -15,6 +15,11 @@ import {
 } from "./deploy-test-lib.mjs";
 
 const COMMENT_LIST_LIMIT = 1000;
+/**
+ * At most this many issues get a comment per deploy (a pull request that names many issues must not flood them). The rest are named
+ * in the run summary and in a warning: they are left out on purpose, and the run says so (P-10).
+ */
+export const ISSUE_COMMENT_LIMIT = 20;
 
 /** The commits a deploy reports, with whether the compare API cut the lists (more than 250 commits): the cut is said, not hidden. */
 async function reportedFrom(client, repo, previous, deployed) {
@@ -52,16 +57,18 @@ export async function commentDeploy(client, { repo, deployed, previous, version,
     ? await reportedFrom(client, repo, previous, deployed)
     : { shas: [deployed], truncated: false };
   const issues = await issuesOf(client, repo, reported.shas);
+  const all = [...issues.keys()].sort((a, b) => a - b);
   const result = {
     posted: [],
     already: [],
     failed: [],
     truncated: reported.truncated,
     commits: reported.shas.length,
-    issues: [...issues.keys()].sort((a, b) => a - b),
+    issues: all,
+    left: all.slice(ISSUE_COMMENT_LIMIT),
   };
   const text = commentText({ now, version, sha: deployed });
-  for (const issue of result.issues) {
+  for (const issue of all.slice(0, ISSUE_COMMENT_LIMIT)) {
     try {
       const comments = await restList(
         client,
@@ -96,6 +103,11 @@ function report(env, result) {
     `Already commented for this commit: ${list(result.already)}`,
     `Failed: ${result.failed.length ? result.failed.map((f) => `#${f.issue} (${f.message})`).join(", ") : "none"}`,
   ];
+  if (result.left.length) {
+    const note = `Left out (limit ${ISSUE_COMMENT_LIMIT} comments per deploy; no comment for these issues): ${list(result.left)}`;
+    lines.push(note);
+    console.log(`::warning::${note}`);
+  }
   console.log(lines.join("\n"));
   if (env.GITHUB_STEP_SUMMARY)
     appendFileSync(

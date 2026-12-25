@@ -7,6 +7,15 @@ import { commitType, isFragmentPath } from "../../../check/delivery/release/chec
 export const DEPLOY_MARKER = "[deploy-test]";
 export const SKIP_DEPLOY_MARKER = "[skip-deploy]";
 export const MIGRATIONS_DIR = "app/packages/db/migrations/";
+/**
+ * The inputs of the database state a deploy can change: the migrations, and the Keycloak image and its database setup (a Keycloak
+ * version change migrates the sign-in database, so it gets the same backup, TE-23 AC 4).
+ */
+export const MIGRATION_INPUTS = [
+  MIGRATIONS_DIR,
+  "app/config/deploy/docker/keycloak/",
+  "app/config/deploy/docker/db-init/",
+];
 /** The compare API lists at most this many files; a list at the limit counts as a migration (the conservative side). */
 export const COMPARE_FILE_LIMIT = 300;
 /** The compare API lists at most this many commits. */
@@ -15,6 +24,12 @@ export const COMPARE_COMMIT_LIMIT = 250;
 export const commentMarker = (sha) => `<!-- pflanzendex-deploy-test: ${sha} -->`;
 
 const mentions = (text, marker) => text.toLowerCase().includes(marker);
+
+/**
+ * The text a pull request shows without its hidden HTML comments. The template's comments name the markers and the issue keywords
+ * (TE-23): a marker or a reference inside a comment is not an instruction, so it is removed before the rules read the text.
+ */
+export const stripHtmlComments = (text = "") => text.replace(/<!--[\s\S]*?-->/g, "");
 
 /** A file of the pull request in the shape of check-changelog.mjs: added (renamed counts as added), removed (D) or changed (M). */
 export const toChange = (file) => ({
@@ -48,7 +63,7 @@ export const mergedIntoDev = (pulls) => pulls.filter((p) => p.merged_at && p.bas
  * @returns {{deploy: boolean, reason: string}}
  */
 export function decide({ title, body = "", changes, readFile }) {
-  const text = `${title}\n${body}`;
+  const text = stripHtmlComments(`${title}\n${body}`);
   if (mentions(text, SKIP_DEPLOY_MARKER))
     return { deploy: false, reason: `${SKIP_DEPLOY_MARKER} is in the title or the description` };
   if (mentions(text, DEPLOY_MARKER))
@@ -89,13 +104,13 @@ export function orderVerdict({ recorded, sha, automatic, compare, recordedOnDev 
     };
   const migrate =
     compare.files.length >= COMPARE_FILE_LIMIT ||
-    compare.files.some((file) => file.filename.startsWith(MIGRATIONS_DIR));
+    compare.files.some((file) => MIGRATION_INPUTS.some((dir) => file.filename.startsWith(dir)));
   return {
     skip: false,
     migrate,
     reason: migrate
-      ? "the deploy changes the migrations: the database is backed up first"
-      : "no change under the migrations folder: no backup is needed",
+      ? "the deploy changes the migrations or their inputs (Keycloak, db-init): the database is backed up first"
+      : "no change under the migrations or their inputs: no backup is needed",
   };
 }
 
@@ -103,7 +118,8 @@ export function orderVerdict({ recorded, sha, automatic, compare, recordedOnDev 
 const ISSUE_REFERENCE = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\s*:?\s+#(\d+)\b/gi;
 export function issueNumbers(body = "") {
   const found = new Set();
-  for (const match of body.matchAll(ISSUE_REFERENCE)) found.add(Number(match[1]));
+  for (const match of stripHtmlComments(body).matchAll(ISSUE_REFERENCE))
+    found.add(Number(match[1]));
   return [...found].sort((a, b) => a - b);
 }
 
