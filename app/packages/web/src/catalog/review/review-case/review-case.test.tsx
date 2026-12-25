@@ -22,6 +22,7 @@ import {
   token,
 } from "../review.test-helpers";
 import { ReviewCasePage } from "./review-case";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 /** The case page at `/review/:caseId` beside the list it leads back to. */
 const show = (at = "/review/c1", operator = false) =>
@@ -147,6 +148,13 @@ describe("US-BES-10 the review case is one page", () => {
     expect(await screen.findByText(/Nutzervorschlag/)).toBeTruthy();
     expect(screen.getByText(/vor 3 Tagen/)).toBeTruthy();
     expect(screen.getByText(/KI-erstellt, noch nicht geprüft/)).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-COLOR-04 the AI marking is a neutral badge: it is no deviation (issue 2149)", async () => {
+    server(list([entry({ aiCreated: true })]));
+    show();
+    const badge = await screen.findByText(/KI-erstellt, noch nicht geprüft/);
+    expect(badge.className).not.toMatch(/warning|destructive/);
   });
 });
 
@@ -308,16 +316,16 @@ describe("US-BES-10 the decisions of one page", () => {
     expect(posts[0]).toMatchObject({ path: "/review/c1/merge", body: { targetSpeciesId: "t1" } });
   });
 
-  it("US-BES-10 a refusal stays on the page with the German text of its code", async () => {
+  it("US-BES-10 · US-QS-32 · SG-STATE-03 a refusal stays on the page under the error mark with the German text of its code", async () => {
     server(list([entry()]), () =>
       response(409, { error: { code: "review.approval_incomplete", text: "Nicht vollständig." } }),
     );
     const user = userEvent.setup();
     show();
     await user.click(await screen.findByRole("button", { name: "Freigeben" }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      ERROR_TEXTS["review.approval_incomplete"],
-    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(ERROR_TEXTS["review.approval_incomplete"]);
+    expect(hasErrorMark(alert)).toBe(true);
     expect(address()).toBe("/review/c1");
   });
 });
@@ -463,7 +471,7 @@ describe("US-BES-10 a decided case", () => {
     expect(posts[0]).toMatchObject({ path: "/review/b1/take-back" });
   });
 
-  it("US-BES-10 · Q-165 other keepers use the species: the case says why with the count and offers no take-back", async () => {
+  it("US-BES-10 · Q-165 · US-QS-32 · SG-STATE-03 other keepers use the species: the error card says why with the count and offers no take-back", async () => {
     server(
       list([], 0),
       () =>
@@ -481,6 +489,7 @@ describe("US-BES-10 a decided case", () => {
     await user.type(await screen.findByLabelText("Grund für die Rücknahme"), "Falsche Art");
     await user.click(screen.getByRole("button", { name: "Freigabe zurücknehmen" }));
     expect(await screen.findByText(/3 Pflanzen anderer Halter nutzen diese Art\./)).toBeTruthy();
+    expect(hasErrorMark(screen.getByRole("alert"))).toBe(true);
     expect(screen.getByText(/Die Freigabe bleibt bestehen; nichts wurde geändert/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Freigabe zurücknehmen" })).toBeNull();
     expect(address()).toBe("/review/d1");
@@ -508,7 +517,7 @@ describe("US-BES-10 a decided case", () => {
     ).toBeTruthy();
   });
 
-  it("US-BES-10 when the server cannot count the use, the page shows its text and changes nothing", async () => {
+  it("US-BES-10 · US-QS-32 · SG-STATE-03 when the server cannot count the use, the error card shows its text and changes nothing", async () => {
     server(
       list([], 0),
       () =>
@@ -524,9 +533,9 @@ describe("US-BES-10 a decided case", () => {
     show("/review/d1", true);
     await user.type(await screen.findByLabelText("Grund für die Rücknahme"), "Falsche Art");
     await user.click(screen.getByRole("button", { name: "Freigabe zurücknehmen" }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      ERROR_TEXTS["review.take_back_unavailable"],
-    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(ERROR_TEXTS["review.take_back_unavailable"]);
+    expect(hasErrorMark(alert)).toBe(true);
     expect(address()).toBe("/review/d1");
   });
 });

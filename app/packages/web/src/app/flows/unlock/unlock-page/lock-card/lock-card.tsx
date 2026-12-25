@@ -7,7 +7,7 @@ import {
   ADD_PLANT_ADDRESS,
   accountAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { FUNCTION_PURPOSES } from "../../../onboarding/function-overview/function-layer/function-purposes";
 import type { UnlockEntry } from "../../model/unlock-api";
 import {
@@ -17,7 +17,7 @@ import {
   lockMark,
   waysText,
 } from "../../model/unlock-texts";
-import { ALERT, CARD } from "../card-classes";
+import { CARD } from "../card-classes";
 import table from "../unlock-page.de.json";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -48,10 +48,13 @@ function WriteNotes(props: { message: string | null; error: Refusal | null }) {
         </p>
       )}
       {error && (
-        <p role="alert" className={ALERT}>
+        <Banner
+          variant="error"
+          className="text-left"
+          {...(error.dismiss ? { onDismiss: error.dismiss } : {})}
+        >
           {refusalText(error)}
-          <RefusalClose error={error} />
-        </p>
+        </Banner>
       )}
     </>
   );

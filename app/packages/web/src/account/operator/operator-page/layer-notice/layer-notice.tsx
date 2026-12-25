@@ -1,5 +1,5 @@
 import { refusalText } from "@/shared/lib/error-text";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import type { Notice, Scope } from "../operator-actions";
 
 /** The outcome of the last write, when it belongs to this layer. */
@@ -13,10 +13,12 @@ export function LayerNotice({ notice, scope }: { notice: Notice | null; scope: S
         </p>
       )}
       {notice.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner
+          variant="error"
+          {...(notice.error.dismiss ? { onDismiss: notice.error.dismiss } : {})}
+        >
           {refusalText(notice.error)}
-          <RefusalClose error={notice.error} />
-        </p>
+        </Banner>
       )}
     </>
   );

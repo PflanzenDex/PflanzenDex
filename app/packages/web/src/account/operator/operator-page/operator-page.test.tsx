@@ -13,6 +13,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const token = async () => "tok";
 const json = (status: number, body: unknown) =>
@@ -456,14 +457,16 @@ describe("US-ACC-05 invitation codes", () => {
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ validForDays: 3 });
   });
 
-  it("US-ACC-05 a refusal of the server stays visible and no code is shown", async () => {
+  it("US-ACC-05 · US-QS-32 · SG-STATE-03 a refusal of the server stays visible under the error mark and no code is shown", async () => {
     serve(async () =>
       json(403, { error: { code: "access.denied", text: "Darauf hast du keinen Zugriff." } }),
     );
     await open();
     await topic(/^Einladungscodes/);
     await userEvent.setup().click(screen.getByRole("button", { name: "Code erstellen" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Darauf hast du keinen Zugriff.");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Darauf hast du keinen Zugriff.");
+    expect(hasErrorMark(alert)).toBe(true);
     expect(screen.queryByRole("region", { name: "Neuer Einladungscode" })).toBeNull();
   });
 

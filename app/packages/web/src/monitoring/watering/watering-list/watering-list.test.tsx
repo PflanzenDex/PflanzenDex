@@ -8,6 +8,7 @@ import { createQueryClient } from "../../../shared/data";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
 import { WateringList } from "./watering-list";
 import { firstHeld, membersOf } from "./use-due-write";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -472,7 +473,7 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     expect(screen.getByRole("button", { name: "Rückgängig: Gießen bei Ficus" })).toBeTruthy();
   });
 
-  it("US-MON-05 P-10 a refused write shows the refusal and keeps the list", async () => {
+  it("US-MON-05 · US-QS-32 · SG-STATE-03 · P-10 a refused write shows the error card with its mark and keeps the list", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (_url, init) =>
@@ -486,7 +487,9 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
     const user = userEvent.setup();
     show();
     await user.click(await button("Gießen eintragen bei Ficus"));
-    expect((await screen.findByRole("alert")).textContent).toBe("Diese Pflanze gibt es nicht.");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Diese Pflanze gibt es nicht.");
+    expect(hasErrorMark(alert)).toBe(true);
     expect(screen.getByText("Ficus")).toBeTruthy();
   });
 });

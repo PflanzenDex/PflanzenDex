@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ExchangePage } from "./exchange";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -277,6 +278,22 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(opener));
     expect(screen.getAllByText(/Das Angebot ist erstellt/)).toHaveLength(1);
     expect(screen.queryByText(/schon ein offenes Angebot/)).toBeNull();
+  });
+
+  it("US-SOZ-08 · US-QS-32 · SG-STATE-03 a refused offer is the error card with its mark in the dialog (P-10)", async () => {
+    server();
+    const answer = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      init?.method === "POST"
+        ? response(404, { error: { code: "specimen.not_found", text: "raw" } })
+        : (answer?.(url, init) ?? response(404, {})),
+    );
+    view("/?sheet=offer");
+    await userEvent.selectOptions(await screen.findByLabelText("Pflanze"), "s1");
+    const create = screen.getByRole("button", { name: "Angebot erstellen" });
+    await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(create);
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 
   it("US-SOZ-08 a specimen with an open offer cannot be offered twice", async () => {

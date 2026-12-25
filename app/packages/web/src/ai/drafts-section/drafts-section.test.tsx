@@ -10,6 +10,7 @@ import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "../ai.de.json";
 import { DraftsSkeleton } from "./drafts-section.skeleton";
 import { hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -227,6 +228,24 @@ describe("US-KI-09 inbox of AI drafts", () => {
     await user.click(screen.getByRole("button", { name: "Wunsch: Aloe vera verwerfen" }));
     expect(calls).toEqual(["POST /ai/drafts/d1/adopt", "POST /ai/drafts/d1/discard"]);
     expect(screen.queryByRole("button", { name: "Wunsch: Alt übernehmen" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-STATE-03 a refused take-over is the error card with its mark and frees a held key", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) =>
+        (init?.method ?? "GET") === "GET"
+          ? response(200, { drafts: [row()] })
+          : response(409, { error: { code: "idempotency.key_conflict", text: "raw" } }),
+      ),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: "Wunsch: Aloe vera übernehmen" }));
+    const alert = await screen.findByRole("alert");
+    expect(hasErrorMark(alert)).toBe(true);
+    await user.click(within(alert).getByRole("button", { name: "Hinweis schließen" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("US-KI-09 issue 3208 a marker draft reads 'Kennzeichen' and names the plant and the new marker", async () => {

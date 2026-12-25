@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import type { FriendCard as Card } from "@pflanzendex/core";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -63,10 +63,12 @@ function WishNotice(props: {
         </p>
       )}
       {props.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner
+          variant="error"
+          {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}
+        >
           {errorText(props.error.code)}
-          <RefusalClose error={props.error} />
-        </p>
+        </Banner>
       )}
     </>
   );

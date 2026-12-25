@@ -166,7 +166,7 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     expect(block.textContent).toContain("Bitte nenne eine Quelle.");
     expect(block.className).toContain("border-border");
     expect(block.className).not.toMatch(/warning/);
-    // The rejected text is gone from the amber hints, and so is the look of a warning around the reason.
+    // The rejected text is gone from the hints, and so is the look of a warning around the reason.
     expect(screen.queryByText(/nicht freigegeben/)).toBeNull();
     expect(screen.queryByText(/Schlage die Art mit korrigierten Angaben erneut vor/)).toBeNull();
     expect(
@@ -176,7 +176,7 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     ).toBe(false);
   });
 
-  it("US-BES-10 · Q-166 a hint that holds for every status stays amber beside the neutral reason (only the genus is given)", async () => {
+  it("US-BES-10 · Q-166 · SG-COLOR-04 a hint that holds for every status is a muted line beside the neutral reason (only the genus is given)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async () => response(200, { ...rejected, epithet: null })),
@@ -184,7 +184,8 @@ describe("US-BES-10 · Q-166 the page of my rejected proposal", () => {
     show();
     await opener();
     const hint = screen.getByText(/Nur die Gattung ist angegeben/);
-    expect(hint.className).toContain("bg-warning");
+    expect(hint.className).not.toMatch(/warning/);
+    expect(hint.className).toContain("text-muted-foreground");
     expect(screen.queryByText(/nicht freigegeben/)).toBeNull();
     expect(screen.getByText("Grund der Zurückweisung")).toBeTruthy();
   });

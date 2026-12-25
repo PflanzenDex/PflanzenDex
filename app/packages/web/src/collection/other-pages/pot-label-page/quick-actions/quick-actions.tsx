@@ -9,7 +9,7 @@ import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import table from "../pot-label-page.de.json";
 import { ActionPairs } from "./action-pairs/action-pairs";
@@ -47,10 +47,12 @@ export function QuickActions(props: {
           </p>
         ) : null}
         {write.error ? (
-          <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
+          <Banner
+            variant="error"
+            {...(write.error.dismiss ? { onDismiss: write.error.dismiss } : {})}
+          >
             {errorText(write.error.code)}
-            <RefusalClose error={write.error} />
-          </p>
+          </Banner>
         ) : null}
         <Button asChild variant="link">
           <Link to={plantAddress(specimen.id)}>{ui("toPlant")}</Link>

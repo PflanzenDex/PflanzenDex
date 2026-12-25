@@ -30,6 +30,7 @@ import {
   type SharedKind,
 } from "../../parts/shared-fields/shared-fields";
 import { FriendsPage } from "./friends-page";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -656,12 +657,14 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     expect(screen.queryByRole("button", { name: "Pflanzen teilen" })).toBeNull();
   });
 
-  it("US-SOZ-04 PV-8 · P-10 a refused save leaves the preview as it was, and the switches stay usable", async () => {
+  it("US-SOZ-04 PV-8 · US-QS-32 · SG-STATE-03 · P-10 a refused save shows the error card and leaves the preview as it was, the switches usable", async () => {
     fakeServer({ failSpecies: "sp1" });
     show("sharing");
     await userEvent.click(await screen.findByRole("button", { name: "Alle teilen" }));
     await userEvent.click(screen.getByRole("button", { name: /^2\s+Pflanzen teilen$/ }));
-    expect((await screen.findByRole("alert")).textContent).toBe(errorText("internal"));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(errorText("internal"));
+    expect(hasErrorMark(alert)).toBe(true);
     const card = screen.getByRole("region", { name: "So sehen Freunde dich" });
     expect(
       await within(card).findByText("Du teilst noch nichts. Freunde sehen nichts."),

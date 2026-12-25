@@ -1,4 +1,4 @@
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { errorText } from "@/shared/lib/error-text";
 
 /**
@@ -17,10 +17,12 @@ export function WriteNotice(props: {
         </p>
       )}
       {props.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner
+          variant="error"
+          {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}
+        >
           {errorText(props.error.code)}
-          <RefusalClose error={props.error} />
-        </p>
+        </Banner>
       )}
     </>
   );

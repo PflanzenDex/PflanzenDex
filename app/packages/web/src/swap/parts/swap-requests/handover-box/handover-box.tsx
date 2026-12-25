@@ -1,11 +1,10 @@
 import { useId, useState } from "react";
-import { Link } from "react-router";
 import type { SwapSide } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../swap.de.json";
 import { PLANT_TYPE, swapTitle } from "../swap-text";
@@ -30,14 +29,16 @@ function archiveSentence(s: SwapSide): string {
 /** After the handover the giver's plant is in the archive, with a row to it, while it is still archived (US-SOZ-11, US-BES-07). */
 function ArchiveNote({ s }: { s: SwapSide }) {
   return (
-    <TextPair>
+    <Stack dense>
       <p className="text-sm">
         {s.specimenName
           ? t("handover.archived", { name: s.specimenName })
           : t("handover.archivedUnnamed")}
       </p>
-      <Link to={ARCHIVE_PATH}>{t("handover.archiveLink")}</Link>
-    </TextPair>
+      <GroupedList>
+        <GroupedRow to={ARCHIVE_PATH} title={t("handover.archiveLink")} />
+      </GroupedList>
+    </Stack>
   );
 }
 

@@ -277,6 +277,13 @@ describe("US-POK-01 collector card", () => {
     rerender(ui(card({ speciesPoor: true, genusSpeciesCount: 4, state: "caught" })));
     expect(container.querySelector("[data-rarity]")).not.toBeNull();
   });
+
+  it("US-QS-32 · SG-COLOR-04 the rarity frame is neutral: rare is not a deviation (issue 2174)", () => {
+    const { container } = show(card({ speciesPoor: true, state: "caught" }));
+    const frame = container.querySelector("[data-rarity]") as HTMLElement;
+    expect(frame.className).toContain("border-2");
+    expect(frame.className).not.toMatch(/warning|destructive/);
+  });
 });
 
 describe("US-QS-15 · US-QS-32 the collector card opens its details behind Mehr", () => {
