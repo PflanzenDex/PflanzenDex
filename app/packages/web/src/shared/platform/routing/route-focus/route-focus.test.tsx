@@ -552,6 +552,12 @@ describe("US-QS-32 · the view's heading is the one in the top bar below lg (SG-
     expect(mainHeading()?.textContent).toBe("Tauschbörse");
   });
 
+  it("US-QS-32 the heading of a page that is hidden while its code loads is not the view's heading (issue 3160)", () => {
+    document.body.innerHTML =
+      '<header><div data-app-bar-slot=""><div hidden><h1>Tauschbörse</h1></div><div><h1 data-route-fallback="">Passende Angebote</h1></div></div></header><main id="inhalt"></main>';
+    expect(mainHeading()).toBeNull();
+  });
+
   it("US-QS-32 a loading skeleton's heading in the bar is not the view's heading; the main region's one is taken", () => {
     document.body.innerHTML =
       '<header><div data-app-bar-slot=""><h1 data-route-fallback="">Sammlung</h1></div></header><main id="inhalt"><h1>Sammlung</h1></main>';

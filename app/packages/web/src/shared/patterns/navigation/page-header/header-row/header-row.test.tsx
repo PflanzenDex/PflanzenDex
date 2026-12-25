@@ -298,6 +298,21 @@ describe("US-QS-15 · SG-HEAD-04 the top bar is one row: what yields, and in whi
     expect(stage()).toBe("3");
   });
 
+  it("US-QS-12 a title that outgrows its box on a page that stands makes the row yield, at the same width (the keeper's text spacing, 1.4.12)", () => {
+    const room = resizableRow(300);
+    let needed = 0;
+    layout(() => needed, room.width);
+    render(inBar(<PageHeader title="Pflanzenlampe LED" back={BACK} actions={deviceActions()} />));
+    expect(stage()).toBe("0");
+    needed = 3;
+    room.to(300);
+    expect(stage()).toBe("3");
+    // A size change that leaves the title room does not measure again: the row stays as it is.
+    needed = 0;
+    room.to(300);
+    expect(stage()).toBe("3");
+  });
+
   it("US-QS-15 the menu button stays the same focused element while the text action yields into the menu and returns", () => {
     const room = resizableRow(500);
     layout(() => (room.width() < 400 ? 2 : 0), room.width);

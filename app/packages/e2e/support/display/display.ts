@@ -5,10 +5,18 @@ import type { TestAccount } from "../account";
 export { VIEWS } from "./views";
 
 /** WCAG 1.4.12: the text spacing a user may set. */
-export const TEXT_SPACING_CSS = `
+const TEXT_SPACING_CSS = `
   * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
   p { margin-bottom: 2em !important; }
 `;
+
+/** Sets the user's text spacing on the page that stands, and waits two frames: the top bar fits its title anew after the first. */
+export async function addTextSpacing(page: Page): Promise<void> {
+  await page.addStyleTag({ content: TEXT_SPACING_CSS });
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+}
 
 /** Signs in through the real sign-in service and waits until the app shell stands, on every width. */
 export async function signInToApp(page: Page, account: TestAccount): Promise<void> {

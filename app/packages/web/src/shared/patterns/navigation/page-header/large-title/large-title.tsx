@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { barRow, contentRow, largeTitle, largeTitleRow, largeTitleStyle } from "../../nav-item";
+import { BarRow } from "../app-bar-slot/app-bar-slot";
 import { barTitleClass } from "../header-row/bar-classes";
 import { HeaderActions } from "../header-row/header-actions/header-actions";
 import { barCopyFade, useTitleGone } from "./title-gone";
@@ -70,9 +70,11 @@ export function LargeTitle(props: {
         </h1>
         {inBar ? null : <HeaderActions nodes={actions} />}
       </div>
-      {inBar && element !== null
-        ? createPortal(<LargeBarRow title={props.title} gone={gone} actions={actions} />, element)
-        : null}
+      {inBar && element !== null ? (
+        <BarRow element={element}>
+          <LargeBarRow title={props.title} gone={gone} actions={actions} />
+        </BarRow>
+      ) : null}
     </>
   );
 }

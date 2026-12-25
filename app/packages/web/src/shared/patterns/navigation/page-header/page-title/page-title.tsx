@@ -1,5 +1,4 @@
 import { useRef, type ReactNode, type Ref } from "react";
-import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import {
@@ -11,7 +10,7 @@ import {
   largeTitleRow,
   largeTitleStyle,
 } from "../../nav-item";
-import { useAppBarSlot, useBarClaim, useBarYielded } from "../app-bar-slot/app-bar-slot";
+import { BarRow, useAppBarSlot, useBarClaim, useBarYielded } from "../app-bar-slot/app-bar-slot";
 import { BAR_ROW_ONE, BAR_TITLE_ONE } from "../header-row/bar-classes";
 import { barCopyFade, useTitleGone } from "../large-title/title-gone";
 
@@ -107,11 +106,18 @@ export function PageTitle(props: {
   const parts = { title, lead, room };
   if (!inBar) return <TitleRow {...parts} inBar={false} large={large} />;
   if (!owned) return null;
-  if (!large) return createPortal(<TitleRow {...parts} inBar />, element);
+  if (!large)
+    return (
+      <BarRow element={element}>
+        <TitleRow {...parts} inBar />
+      </BarRow>
+    );
   return (
     <>
       <TitleRow title={title} inBar={false} large headingRef={heading} />
-      {createPortal(<TitleRow {...parts} inBar large gone={gone} />, element)}
+      <BarRow element={element}>
+        <TitleRow {...parts} inBar large gone={gone} />
+      </BarRow>
     </>
   );
 }
