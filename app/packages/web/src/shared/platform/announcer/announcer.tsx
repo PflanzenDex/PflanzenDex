@@ -22,7 +22,7 @@ export function AnnouncerProvider({ children }: { children: ReactNode }) {
     };
     return {
       announce,
-      buffer: (write) => import("./outbox").then((m) => m.bufferWrite(announce, write)),
+      buffer: (write) => import("../outbox/outbox").then((m) => m.bufferWrite(announce, write)),
     };
   });
   const api = useMemo<Api>(() => ({ ...channel, note }), [channel, note]);

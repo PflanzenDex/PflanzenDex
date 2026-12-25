@@ -759,6 +759,11 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
   });
 
   it("US-QS-32 a friendship ended offline leaves the page at once; the write waits in the buffer and says so (US-QS-10)", async () => {
+    // The buffer keeps a write under the account the device is signed in as (US-QS-30).
+    window.localStorage.setItem(
+      "oidc.user:http://localhost:18081/realms/pflanzendex:pflanzendex-web",
+      JSON.stringify({ access_token: "tok", profile: { sub: "keeper-a" } }),
+    );
     const { calls } = endServer();
     const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
     showAt({ announcer: true });

@@ -15,6 +15,29 @@ import { useLabelState } from "../use-label-state";
 type Token = () => Promise<string | undefined>;
 const ui = texts(table);
 
+/**
+ * The two daily writes of the label page. Each names itself for the time it waits for the network (US-QS-30): the success
+ * text says neither the plant nor what waits.
+ */
+function useDailyWrites(api: string, write: ReturnType<typeof useWriteAction>, specimen: Specimen) {
+  const daily = dailyRun(write, "specimen", specimen.id);
+  const { id, name } = specimen;
+  return {
+    water: () =>
+      daily(
+        (t, o) => markWatered(api, t, [id], { ...o, label: ui("queued.water", { name }) }),
+        ui("watered"),
+        "water",
+      ),
+    fertilize: () =>
+      daily(
+        (t, o) => markFertilized(api, t, id, { ...o, label: ui("queued.fertilize", { name }) }),
+        ui("fertilized"),
+        "fertilize",
+      ),
+  };
+}
+
 export function ActionPairs(props: {
   api: string;
   token: Token;
@@ -23,7 +46,7 @@ export function ActionPairs(props: {
   onMeasure: () => void;
 }) {
   const { api, token, specimen, write, onMeasure } = props;
-  const daily = dailyRun(write, "specimen", specimen.id);
+  const daily = useDailyWrites(api, write, specimen);
   const { due, measured } = useLabelState(api, token, specimen);
   const lines = { api, token, specimenId: specimen.id };
   return (
@@ -34,9 +57,7 @@ export function ActionPairs(props: {
           size="touch"
           variant={due === "water" ? "default" : "tinted"}
           blocked={write.running}
-          onClick={() =>
-            daily((t, o) => markWatered(api, t, [specimen.id], o), ui("watered"), "water")
-          }
+          onClick={daily.water}
         >
           {ui("water")}
         </Button>
@@ -48,9 +69,7 @@ export function ActionPairs(props: {
           size="touch"
           variant="plain"
           blocked={write.running}
-          onClick={() =>
-            daily((t, o) => markFertilized(api, t, specimen.id, o), ui("fertilized"), "fertilize")
-          }
+          onClick={daily.fertilize}
         >
           {ui("fertilize")}
         </Button>
