@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 
 // The sign-in service is a foreign system: UserManager is replaced, the app runs for real.
-const mgr = vi.hoisted(() => ({ getUser: vi.fn() }));
+const mgr = vi.hoisted(() => ({
+  getUser: vi.fn(),
+  signinSilent: vi.fn(async () => undefined),
+}));
 vi.mock("oidc-client-ts", () => ({
   WebStorageStateStore: vi.fn(),
   UserManager: class {
@@ -19,7 +22,7 @@ vi.mock("oidc-client-ts", () => ({
     getUser = mgr.getUser;
     removeUser = vi.fn(async () => undefined);
     signinRedirect = vi.fn(async () => undefined);
-    signinSilent = vi.fn(async () => undefined);
+    signinSilent = mgr.signinSilent;
   },
 }));
 
@@ -119,5 +122,18 @@ describe("US-QS-30 a start without network names what waits on the device", () =
     await screen.findByRole("alert");
     await new Promise((done) => setTimeout(done, 50));
     expect(screen.queryByText(/Monstera/)).toBeNull();
+  });
+});
+
+describe("US-QS-30 the start renews nothing by itself", () => {
+  it("US-QS-30 an expired sign-in is not renewed while the app opens", async () => {
+    // A renewal at the mount could answer after another keeper's return was stored and put the earlier sign-in back.
+    mgr.signinSilent.mockClear();
+    keptSignIn(-3600);
+    mgr.getUser.mockResolvedValue({ ...KEEPER, expired: true });
+    online(true);
+    renderApp();
+    await new Promise((done) => setTimeout(done, 100));
+    expect(mgr.signinSilent).not.toHaveBeenCalled();
   });
 });

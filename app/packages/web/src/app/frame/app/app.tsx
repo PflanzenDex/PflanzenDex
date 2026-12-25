@@ -6,6 +6,7 @@ import {
   apiUrl,
   useSession,
   InvitationPage,
+  keptSub,
   likelySignedIn,
   useDemoOffered,
   type State,
@@ -132,20 +133,15 @@ function SignedOutWelcome({ session: s, state: z }: { session: Session; state: S
 export function App() {
   const s = useSession();
   const z = s.state;
-  // A sign-in on this device (its token) fetches the frame and the route table while the account loads, so the page opens
-  // without a wait; a failure shows at the routes, with "Erneut versuchen" (P-10). A signed-out visitor fetches neither:
-  // their downloads would compete with the sign-in check on the first screen (issue 1728, NFR-12).
-  const { token: sessionToken } = s;
+  // A sign-in kept on this device fetches the frame and the route table while the account loads, so the page opens without
+  // a wait; a failure shows at the routes, with "Erneut versuchen" (P-10). A signed-out visitor fetches neither: their
+  // downloads would compete with the sign-in check on the first screen (issue 1728, NFR-12). Only the storage is read: a
+  // token asked for here would renew an expired sign-in while the return of another one is processed (US-QS-30).
   useEffect(() => {
-    void sessionToken().then(
-      (token) => {
-        if (!token) return;
-        void SignedInFrame.load().catch(() => undefined);
-        void loadRoutes().catch(() => undefined);
-      },
-      () => undefined,
-    );
-  }, [sessionToken]);
+    if (keptSub() === undefined) return;
+    void SignedInFrame.load().catch(() => undefined);
+    void loadRoutes().catch(() => undefined);
+  }, []);
   // Heute is the landing page: once the account is known its code is fetched in parallel with the routes (NFR-12).
   const signedIn = z.kind === "signedIn";
   useEffect(() => {

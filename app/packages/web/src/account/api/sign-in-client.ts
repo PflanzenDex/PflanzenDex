@@ -1,7 +1,7 @@
 import type { UserManager, User } from "oidc-client-ts";
 import { runWithoutEndingStart } from "@/shared/ui/skeleton.delayed";
 import { addressFromState, oidcSettings, returnAddress, returnState } from "./account-api";
-import { shareSilentSignin } from "./renewal";
+import { isSignInReturn, shareSilentSignin } from "./renewal";
 import { refuseDemoRenewal } from "./demo-api";
 import { stepsBack, takeSignInEntry } from "./sign-in-history";
 
@@ -44,8 +44,7 @@ function liveUser(raw: string | null): boolean {
  */
 export function likelySignedIn(): boolean {
   try {
-    const q = new URLSearchParams(window.location.search);
-    if (q.has("code") && q.has("state")) return true;
+    if (isSignInReturn()) return true;
     const store = window.localStorage;
     return Object.keys(store).some(
       (key) => key.startsWith(USER_KEY_PREFIX) && liveUser(store.getItem(key)),
