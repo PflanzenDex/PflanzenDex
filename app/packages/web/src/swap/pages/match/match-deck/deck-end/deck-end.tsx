@@ -46,8 +46,9 @@ function endAction(
  * The end of the deck (US-TAU-02, US-TAU-06, F-0283): "Für jetzt durch", one meta line with what was requested, kept for later and
  * declined (only the counts above zero), the one action that fits, the line that new offers come by themselves, and the answer
  * lists below. Calm mode shows no counts (US-TAU-07, US-ACH-08). The card is the shared compact `EmptyState` with its meta line
- * (US-QS-32, issue 2769 item 6), not a hand-built section. A refused write says why under the card, where "Rückgängig" stood,
- * in the error banner the deck uses, which comes into view also after a press on the long lists below (issue 3020, issue 3228).
+ * (US-QS-32, issue 2769 item 6), not a hand-built section. A refused write says why under the card, where "Rückgängig" stands
+ * or stood (it stays where a second try can pass, issue 3248), in the error banner the deck uses, which comes into view also
+ * after a press on the long lists below (issue 3020, issue 3228).
  */
 export function End(props: {
   calm: boolean;

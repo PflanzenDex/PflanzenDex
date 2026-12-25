@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
+import { errorText } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { filledIn, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { plain } from "@/shared/testing/plain-text";
@@ -1390,8 +1391,11 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
   });
   const refused = async () => response(500, { error: { code: "server.unknown", text: "x" } });
 
+  /** A final refusal of "Rückgängig" (issue 3248): the button leaves with it, and the focus goes to the error. */
+  const gone = (code: string) => async () => response(404, { error: { code, text: "x" } });
+
   it("US-TAU-02 US-QS-14 after a refused Rückgängig in the middle of the deck the focus is on the error, not on the page", async () => {
-    server([card(1), card(2)], undefined, [], undefined, refused);
+    server([card(1), card(2)], undefined, [], undefined, gone("swap.not_found"));
     open();
     await current();
     await press(/^Anfragen:/);
@@ -1412,8 +1416,10 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
         undefined,
         [],
         async (_id, method) =>
-          method === "DELETE" ? refused() : response(200, { answeredOn: "2026-10-18" }),
-        refused,
+          method === "DELETE"
+            ? gone("offer.not_found")()
+            : response(200, { answeredOn: "2026-10-18" }),
+        gone("swap.not_found"),
       );
       open();
       await current();
@@ -1422,6 +1428,30 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
       await press("Rückgängig");
       const alert = await screen.findByRole("alert");
       expect(document.activeElement).toBe(alert);
+    },
+  );
+
+  it.each([
+    ["Anfragen", /^Anfragen:/],
+    ["Ablehnen", /^Ablehnen:/],
+  ])(
+    "US-TAU-02 US-QS-14 after a Rückgängig of %s a second try can pass, its button stays and keeps the focus (issue 3248)",
+    async (_label, action) => {
+      server(
+        [card(1)],
+        undefined,
+        [],
+        async (_id, method) =>
+          method === "DELETE" ? refused() : response(200, { answeredOn: "2026-10-18" }),
+        refused,
+      );
+      open();
+      await current();
+      await press(action);
+      await screen.findByRole("heading", { name: "Für jetzt durch" });
+      await press("Rückgängig");
+      await screen.findByRole("alert");
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rückgängig" }));
     },
   );
 
@@ -1452,4 +1482,72 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(screen.getByText(answerLine("Echte Aloe 1 von Ben1 · 12.10.2026"))).toBeTruthy();
   });
+});
+
+describe("US-QS-32 · US-TAU-02 a Rückgängig refused for good ends the line, another failure keeps it (issue 3248)", () => {
+  const undoButton = () => screen.queryByRole("button", { name: "Rückgängig" });
+  /** `DELETE …/answer` or `DELETE …/yes`: the first try gets no answer from the server, the second one succeeds. */
+  const unreachableOnce = () => {
+    let tries = 0;
+    return async () =>
+      tries++ === 0
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : response(200, { undone: true });
+  };
+  const answered = async (name: RegExp) => {
+    await current();
+    await press(name);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+  };
+
+  it.each([
+    ["Anfragen", /^Anfragen:/],
+    ["Ablehnen", /^Ablehnen:/],
+    ["Später", /^Später:/],
+  ])(
+    "US-QS-32 · US-TAU-02 after %s, a Rückgängig the server does not answer keeps the line, and the next try takes it back",
+    async (_label, action) => {
+      const down = unreachableOnce();
+      server(
+        [card(1), card(2)],
+        undefined,
+        [],
+        async (_id, method) =>
+          method === "DELETE" ? down() : response(200, { answeredOn: "2026-10-18" }),
+        down,
+      );
+      open();
+      await answered(action);
+      await press("Rückgängig");
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        errorText("network.not_reachable"),
+      );
+      expect(undoButton()).not.toBeNull();
+      await press("Rückgängig");
+      expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(undoButton()).toBeNull();
+    },
+  );
+
+  it.each([
+    ["Ablehnen", /^Ablehnen:/],
+    ["Später", /^Später:/],
+  ])(
+    "US-QS-32 · US-TAU-02 after %s, an answer that is gone for good ends the line with the refusal",
+    async (_label, action) => {
+      server([card(1), card(2)], undefined, [], async (_id, method) =>
+        method === "DELETE"
+          ? response(404, { error: { code: "offer.not_found", text: "x" } })
+          : response(200, { answeredOn: "2026-10-18" }),
+      );
+      open();
+      await answered(action);
+      await press("Rückgängig");
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        errorText("offer.not_found"),
+      );
+      expect(undoButton()).toBeNull();
+    },
+  );
 });

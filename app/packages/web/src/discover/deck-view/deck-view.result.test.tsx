@@ -4,12 +4,14 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
+import { errorText } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { plain } from "@/shared/testing/plain-text";
 import { hasOwnBorder, isPlain } from "@/shared/ui/button.roles";
 import { renderInRouter as render } from "@/shared/testing/render-in-router/render-in-router";
 import {
   API,
+  refusal,
   stackServer,
   suggestion,
   token,
@@ -344,6 +346,25 @@ describe("US-ENT-04 · P-10 a refused Rückgängig keeps the line, so the keeper
     expect(undoButton()).toBeNull();
     expect(text()).toBe("");
   });
+});
+
+describe("US-QS-32 · US-ENT-04 a Rückgängig refused for good ends the line with the refusal (issue 3248)", () => {
+  it.each(["discover.undo_not_last", "discover.undo_changed", "discover.not_a_decision"] as const)(
+    "US-QS-32 · US-ENT-04 after %s the refusal shows, the line and its button are gone and Backspace does nothing",
+    async (code) => {
+      const { server } = await setup(two(), { undo: () => refusal(409, code) });
+      await decide("Wünschen");
+      await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+      expect((await screen.findByRole("alert")).textContent).toBe(errorText(code));
+      expect(undoButton()).toBeNull();
+      expect(text()).toBe("");
+      // The button left with the line: the focus is on the reason, not on the page (SG-BASE-01).
+      expect(document.activeElement).toBe(screen.getByRole("alert"));
+      fireEvent.keyDown(screen.getByRole("alert"), { key: "Backspace" });
+      await act(() => Promise.resolve());
+      expect(server.undos).toHaveLength(1);
+    },
+  );
 });
 
 describe("US-QS-32 · SG-FEED-05 the line reserves no room at any text size", () => {
