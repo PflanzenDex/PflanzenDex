@@ -16,6 +16,8 @@ export interface PhotoOptions {
   readonly size?: PhotoSize;
   /** `false` holds the request back, e.g. until the picture is near the viewport (NFR-12). Default `true`. */
   readonly enabled?: boolean;
+  /** A higher number asks again for a picture that failed ("Erneut versuchen", SG-STATE-03). Default 0. */
+  readonly attempt?: number;
 }
 
 /** An object URL once loaded, an error with its code if not, `null` while loading. */
@@ -164,21 +166,25 @@ export function useStoredPhoto(
   path: string | undefined,
   options: PhotoOptions = {},
 ): Loaded {
-  const { size, enabled = true } = options;
+  const { size, enabled = true, attempt = 0 } = options;
   const url = path && enabled ? address(api, path, size) : null;
-  const [loaded, setLoaded] = useState<{ url: string; value: Loaded } | null>(null);
+  // The answer is kept with the request it answers: its address and the attempt.
+  const request = url && `${attempt} ${url}`;
+  const [loaded, setLoaded] = useState<{ request: string; value: Loaded } | null>(null);
   useEffect(() => {
-    if (!url) return;
+    if (!url || !request) return;
     const entry = acquire(url, token);
     let active = true;
     void entry.answer.then((value) => {
       if (active)
-        setLoaded((prev) => (prev?.url === url && prev.value === value ? prev : { url, value }));
+        setLoaded((prev) =>
+          prev?.request === request && prev.value === value ? prev : { request, value },
+        );
     });
     return () => {
       active = false;
       release(entry);
     };
-  }, [url, token]);
-  return url && loaded?.url === url ? loaded.value : null;
+  }, [url, request, token]);
+  return request && loaded?.request === request ? loaded.value : null;
 }

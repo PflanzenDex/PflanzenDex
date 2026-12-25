@@ -4,7 +4,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { ADD_PLANT_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { FormBar } from "@/shared/ui/form-bar";
 import { errorText } from "@/shared/lib/error-text";
 import {
@@ -116,10 +116,9 @@ function WriteNotes({ write }: { write: ReturnType<typeof useOfferForm>["write"]
         </p>
       )}
       {write.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner variant="error" onDismiss={write.error.dismiss}>
           {errorText(write.error.code)}
-          <RefusalClose error={write.error} />
-        </p>
+        </Banner>
       )}
     </>
   );
@@ -159,9 +158,12 @@ export function OfferForm(props: {
             <p className="text-muted-foreground">{t("offerForm.pick")}</p>
           )}
           {s.preview.status === "error" && (
-            <p role="alert" className="text-destructive">
+            <Banner
+              variant="error"
+              action={{ label: t("offerForm.retry"), onClick: s.preview.retry }}
+            >
               {t("offerForm.previewFailed")}
-            </p>
+            </Banner>
           )}
           {s.fields.specimenId !== "" && <OfferFriendsLine />}
           {s.p && (

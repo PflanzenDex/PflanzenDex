@@ -1,0 +1,6 @@
+{
+  "title": "Fehler klar erkennbar",
+  "line": "Schlägt eine Aktion fehl, steht jetzt ein Hinweis mit Fehlerzeichen da, und wo es hilft, kannst du es erneut versuchen.",
+  "area": "Überall",
+  "kind": "fix"
+}

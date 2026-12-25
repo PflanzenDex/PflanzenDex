@@ -143,6 +143,7 @@ export function LightZoneForm(props: {
     <PlantTask
       title={tx("title")}
       name={card.name}
+      scientific={card.speciesLatinName}
       quiet={tx("quiet", {
         zone: zoneText(card),
         rule: tx(card.status === CUTTING_STATUS ? "quietCutting" : "quietPlant"),

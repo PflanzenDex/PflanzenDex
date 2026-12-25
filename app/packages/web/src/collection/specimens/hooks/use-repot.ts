@@ -14,7 +14,12 @@ const t = texts(table);
 const PLANT_STATUS = "plant" as const;
 
 /** The cutting that is potted or the plant that is repotted (US-BES-04, US-BES-19). */
-export type RepotTarget = { id: string; name: string; status: SpecimenCard["status"] };
+export type RepotTarget = {
+  id: string;
+  name: string;
+  status: SpecimenCard["status"];
+  speciesLatinName?: string | null;
+};
 
 /**
  * State and action for potting a cutting or repotting a plant (US-BES-04, US-BES-19). The form asks for the day first:

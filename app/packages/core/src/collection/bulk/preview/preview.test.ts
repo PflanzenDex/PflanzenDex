@@ -261,7 +261,11 @@ describe("US-BES-18 markers of the import (US-BES-03)", () => {
     expect(asked.rows.map((x) => x.state)).toEqual(["ready", "flagged"]);
     expect(asked.rows[1]?.reasons[0]).toMatchObject({ code: "specimen.markers_missing" });
     expect(asked.markers).toHaveLength(1);
-    expect(asked.markers[0]).toMatchObject({ speciesId: DRACAENA, speciesName: "Bogenhanf" });
+    expect(asked.markers[0]).toMatchObject({
+      speciesId: DRACAENA,
+      speciesName: "Bogenhanf",
+      speciesLatinName: "Dracaena trifasciata",
+    });
     const id = asked.markers[0]?.missing[0]?.id ?? "";
     const answered = await previewRows(csv, { markers: [{ specimenId: id, marker: "c" }] });
     expect(answered.rows.map((x) => x.state)).toEqual(["ready", "ready"]);

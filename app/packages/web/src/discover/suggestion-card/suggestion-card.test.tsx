@@ -111,7 +111,8 @@ describe("US-QS-32 the front of the card shows at most two facts: the light zone
     expect(facts.length).toBeLessThanOrEqual(2);
     expect(facts.map((f) => f.textContent)).toEqual([
       "Lichtzone 3",
-      "★★☆Schwierigkeit 2 von 3Mittel",
+      // The stars are icons and no text; their level is the hidden text.
+      "Schwierigkeit 2 von 3Mittel",
     ]);
   });
 
@@ -132,7 +133,9 @@ describe("US-QS-32 the front of the card shows at most two facts: the light zone
 describe("US-QS-14 difficulty stars have a text alternative", () => {
   it("US-QS-14 hides the stars and reads the level as text, without an aria-label", () => {
     show(suggestion({ difficulty: 2 }));
-    expect(screen.getByText("★★☆").getAttribute("aria-hidden")).toBe("true");
+    for (const star of document.querySelectorAll("svg.lucide-star"))
+      expect(star.closest("[aria-hidden='true']")).not.toBeNull();
+    expect(document.querySelectorAll('svg.lucide-star[fill="currentColor"]')).toHaveLength(2);
     expect(screen.getByText("Schwierigkeit 2 von 3").className).toContain("sr-only");
     expect(document.querySelector("li [aria-label]")).toBeNull();
   });

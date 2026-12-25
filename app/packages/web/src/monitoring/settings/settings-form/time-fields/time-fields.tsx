@@ -8,10 +8,18 @@ import table from "../../../monitoring.de.json";
 
 const ui = texts(table);
 
+/** A refused input and the field it stands at (SG-FORM-05). */
+export type TimeProblem = { readonly field: "quiet" | "days"; readonly text: string };
+
+const QUIET_PROBLEM = "quiet-problem";
+const DAYS_PROBLEM = "measurement-days-problem";
+
 type TimeFieldsProps = {
   sendTime: string;
   quiet: readonly [string, string];
   days: string;
+  /** The refused input of the last try; it is said at its field. */
+  problem: TimeProblem | null;
   on: {
     sendTime: (v: string) => void;
     quiet: (from: string, to: string) => void;
@@ -24,6 +32,8 @@ function QuietHour(props: {
   id: string;
   label: string;
   value: string;
+  /** The quiet hours are refused: the field is marked and points at the complaint below the pair. */
+  refused: boolean;
   onChange: (value: string) => void;
 }) {
   return (
@@ -35,14 +45,27 @@ function QuietHour(props: {
         id={props.id}
         type="time"
         value={props.value}
+        invalid={props.refused}
+        aria-describedby={props.refused ? QUIET_PROBLEM : undefined}
         onChange={(e) => props.onChange(e.target.value)}
       />
     </Stack>
   );
 }
 
+/** The complaint at the field it belongs to; the field keeps its value (SG-FORM-05). */
+function Complaint(props: { id: string; text: string }) {
+  return (
+    <p id={props.id} role="alert" className="m-0 text-sm font-semibold text-destructive">
+      {props.text}
+    </p>
+  );
+}
+
 /** Time of the daily check, quiet hours and the days of an overdue measurement. */
-export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
+export function TimeFields({ sendTime, quiet, days, problem, on }: TimeFieldsProps) {
+  const quietRefused = problem?.field === "quiet";
+  const daysRefused = problem?.field === "days";
   return (
     <>
       <Stack dense>
@@ -67,16 +90,19 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
               id="quiet-from"
               label={ui("fields.from")}
               value={quiet[0]}
+              refused={quietRefused}
               onChange={(from) => on.quiet(from, quiet[1])}
             />
             <QuietHour
               id="quiet-to"
               label={ui("fields.to")}
               value={quiet[1]}
+              refused={quietRefused}
               onChange={(to) => on.quiet(quiet[0], to)}
             />
           </Columns>
           <p className="m-0 text-sm text-muted-foreground">{ui("fields.quietHint")}</p>
+          {quietRefused && <Complaint id={QUIET_PROBLEM} text={problem.text} />}
         </Stack>
       </FieldSet>
       <Stack dense>
@@ -87,8 +113,11 @@ export function TimeFields({ sendTime, quiet, days, on }: TimeFieldsProps) {
           autoComplete="off"
           suffix={ui("fields.daysUnit")}
           value={days}
+          invalid={daysRefused}
+          aria-describedby={daysRefused ? DAYS_PROBLEM : undefined}
           onChange={(e) => on.days(e.target.value)}
         />
+        {daysRefused && <Complaint id={DAYS_PROBLEM} text={problem.text} />}
       </Stack>
     </>
   );

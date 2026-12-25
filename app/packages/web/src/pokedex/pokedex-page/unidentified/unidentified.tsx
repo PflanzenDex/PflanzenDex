@@ -6,13 +6,24 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../pokedex-page.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { plantNameText, SpeciesNameInline } from "@/shared/species-name/species-name";
 
 const ui = texts(table);
 
 /** The Latin name as stored (or "unbekannt"), plus its own next action when the rows do not share one (P-08, P-09). */
 const metaOf = (s: UnidentifiedSpecimen, common: string | null) => {
-  const name = s.latinName ?? ui("uncountedUnknown");
-  return common === null ? `${name} · ${s.nextAction}` : name;
+  const name = s.latinName ? (
+    <SpeciesNameInline scientific={s.latinName} german={null} />
+  ) : (
+    ui("uncountedUnknown")
+  );
+  if (common !== null) return name;
+  return (
+    <>
+      {name}
+      {` · ${s.nextAction}`}
+    </>
+  );
 };
 
 /**
@@ -38,7 +49,7 @@ export function Unidentified(props: { specimens: readonly UnidentifiedSpecimen[]
         renderItem={(s) => (
           <ObjectRow
             to={plantAddress(s.specimenId)}
-            title={s.specimenName}
+            title={plantNameText(s.specimenName, s.latinName)}
             meta={metaOf(s, common)}
           />
         )}

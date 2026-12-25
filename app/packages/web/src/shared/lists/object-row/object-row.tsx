@@ -1,7 +1,7 @@
 import { useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { cn } from "@/shared/lib/utils";
 import { GroupedRow } from "../grouped-list/grouped-list";
-import { OBJECT_TEXT, ROW_ACTION } from "../grouped-list/group-classes";
+import { OBJECT_TEXT, ROW_ACTION } from "../grouped-list/row-classes";
 import { ObjectPlaceholder } from "../object-placeholder/object-placeholder";
 
 // The row of one object (a plant, a species, a wish; US-QS-32, SG-LIST-03): a 56 px square thumbnail, the name on up to two
@@ -107,7 +107,9 @@ export function ObjectRow(props: ObjectRowProps) {
         />
       </div>
       {hasAction && (
-        <div className={cn("flex items-center py-1 pr-3", ROW_ACTION)}>{props.action}</div>
+        <div className={cn("flex items-center py-1 pr-3 flat:pl-2 flat:pr-0", ROW_ACTION)}>
+          {props.action}
+        </div>
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import type { LightLocation } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { refusalText } from "@/shared/lib/error-text";
 import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -21,21 +21,19 @@ function Refusal(props: { error: ApiError; onClose: () => void }) {
   const { error, onClose } = props;
   const dismiss = error.dismiss;
   return (
-    <p role="alert" className="text-sm text-destructive">
+    <Banner
+      variant="error"
+      {...(dismiss
+        ? {
+            onDismiss: () => {
+              dismiss();
+              onClose();
+            },
+          }
+        : {})}
+    >
       {refusalText(error)}
-      <RefusalClose
-        error={
-          dismiss
-            ? {
-                dismiss: () => {
-                  dismiss();
-                  onClose();
-                },
-              }
-            : null
-        }
-      />
-    </p>
+    </Banner>
   );
 }
 

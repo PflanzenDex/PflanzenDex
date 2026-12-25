@@ -14,6 +14,7 @@ import table from "../../../swap.de.json";
 import { MatchCard } from "../match-card/match-card";
 import { AnswerLists } from "./answer-lists/answer-lists";
 import { hasAnswerUndo, type DeckState } from "./deck-state";
+import { noticeText } from "./notice-text";
 import { Empty, UndoButton, type Answer } from "./match-actions/match-actions";
 import { End } from "./deck-end/deck-end";
 import { BelowCard } from "./below-card/below-card";
@@ -74,7 +75,7 @@ function Current(props: CurrentProps) {
       {/* A notice with no way back ("Schon angefragt: …") stands above the card; the one of "Ablehnen" or "Später" lies over it. */}
       {s.notice !== null && !hasAnswerUndo(s) && (
         <p role="status" className="m-0 text-center text-sm">
-          {s.notice}
+          {noticeText(s)}
         </p>
       )}
       {/* The last answer lies over the top of the card and takes no room, so nothing moves (US-TAU-02, SG-FEED-05). */}
@@ -82,7 +83,7 @@ function Current(props: CurrentProps) {
         className="mx-auto max-w-md flex-none"
         line={
           hasAnswerUndo(s) ? (
-            <UndoButton over notice={s.notice} onClick={props.undo} />
+            <UndoButton over notice={noticeText(s)} onClick={props.undo} />
           ) : (
             <ResultLine over open={props.yesOpen} onUndo={props.undo} badge={props.badge} />
           )

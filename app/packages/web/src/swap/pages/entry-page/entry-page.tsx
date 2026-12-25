@@ -30,7 +30,7 @@ export function EntryPage<Data, Entry>(props: {
   find: (data: Data) => Entry | undefined;
   /** The heading while the entry is not there (the kind of entry), and the heading of the entry. */
   kind: string;
-  title: (entry: Entry) => string;
+  title: (entry: Entry) => ReactNode;
   /** The list the chevron leads to; the entry decides when the page may be opened from two lists. */
   back: (entry: Entry | undefined) => string;
   children: (entry: Entry, data: Data) => ReactNode;

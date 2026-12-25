@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HowTo } from "./how-to";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 import { AnnouncerProvider } from "../../../shared/platform/announcer/announcer";
 
 /** The page of the how-to: the announcer is mounted above it, as in the app shell (US-QS-32). */
@@ -59,5 +60,23 @@ describe("US-QS-32 · F-0301 the copy of the address says what happened", () => 
     const button = screen.getByRole("button", { name: "Adresse kopieren" });
     expect(button.compareDocumentPosition(failure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(announced()).toBe("");
+  });
+});
+
+describe("US-QS-32 the how-to in the shared looks", () => {
+  it("US-QS-32 · SG-STATE-03 a refused copy is the error notice with its mark", async () => {
+    stubClipboard(vi.fn(async () => Promise.reject(new Error("denied"))));
+    renderHowTo();
+    fireEvent.click(screen.getByRole("button", { name: "Adresse kopieren" }));
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+  });
+
+  it("US-QS-32 · SG-SHAPE-03 the steps stand in a filled group without an outline, flat on a card surface", () => {
+    renderHowTo();
+    const group = screen.getByRole("list").closest('[class*="bg-card"]');
+    const classes = group?.className.split(" ") ?? [];
+    expect(classes).toContain("not-flat:rounded-card");
+    expect(classes).not.toContain("border-border");
+    expect(classes).not.toContain("border");
   });
 });

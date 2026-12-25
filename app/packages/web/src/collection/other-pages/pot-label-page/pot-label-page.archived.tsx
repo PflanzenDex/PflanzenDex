@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { Specimen } from "@pflanzendex/core";
-import { Banner, RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { entityRun, useInvalidate, useWriteAction, type ApiError } from "@/shared/data";
 import { errorText, refusalText } from "@/shared/lib/error-text";
 import { useSay } from "@/shared/platform/announcer/use-say";
@@ -87,10 +87,9 @@ export function Archived(props: {
           </p>
         ) : null}
         {write.error ? (
-          <p role="alert" className="rounded-lg border border-destructive p-2 text-sm">
+          <Banner variant="error" onDismiss={write.error.dismiss}>
             {errorText(write.error.code)}
-            <RefusalClose error={write.error} />
-          </p>
+          </Banner>
         ) : null}
         <RestoreButton
           busy={write.running}

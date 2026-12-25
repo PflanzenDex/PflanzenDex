@@ -32,24 +32,19 @@ describe("US-BES-10 approved Latin names held twice (read-only notice)", () => {
   });
 
   it("US-BES-10 one name is named with its singular text and cannot be merged yet", () => {
-    render(<DuplicatesNotice duplicates={groups(["Aloe vera"])} />);
-    expect(
-      screen.getByText(
-        "Ein lateinischer Name ist bei mehreren freigegebenen Arten vergeben: Aloe vera.",
-        { exact: false },
-      ),
-    ).toBeTruthy();
+    const { container } = render(<DuplicatesNotice duplicates={groups(["Aloe vera"])} />);
+    expect(container.textContent).toContain(
+      "Ein lateinischer Name ist bei mehreren freigegebenen Arten vergeben: Aloe vera.",
+    );
     expect(screen.getByText(/Diese Arten lassen sich noch nicht zusammenführen/)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("US-BES-10 two names are counted and named", () => {
-    render(<DuplicatesNotice duplicates={groups(NAMES.slice(0, 2))} />);
-    expect(
-      screen.getByText(
-        /^2 lateinische Namen sind bei mehreren freigegebenen Arten vergeben: Aloe vera, Echeveria elegans\./,
-      ),
-    ).toBeTruthy();
+    const { container } = render(<DuplicatesNotice duplicates={groups(NAMES.slice(0, 2))} />);
+    expect(container.textContent).toMatch(
+      /^2 lateinische Namen sind bei mehreren freigegebenen Arten vergeben: Aloe vera, Echeveria elegans\./,
+    );
   });
 
   it("US-BES-10 a list cut at five names says how many are left out (P-10)", () => {
@@ -57,6 +52,13 @@ describe("US-BES-10 approved Latin names held twice (read-only notice)", () => {
     expect(container.textContent).toContain("6 lateinische Namen");
     expect(container.textContent).toContain("Sansevieria cylindrica und 1 weitere");
     expect(container.textContent).not.toContain("Zamia furfuracea");
+  });
+
+  it("US-QS-32 · SG-TYPE-06 the shared Latin names of the notice stand in italics", () => {
+    const { container } = render(<DuplicatesNotice duplicates={groups(NAMES.slice(0, 2))} />);
+    expect([...container.querySelectorAll("i")].map((i) => i.textContent)).toEqual(
+      NAMES.slice(0, 2),
+    );
   });
 
   it("US-BES-10 exactly five names are all named, with no 'weitere'", () => {

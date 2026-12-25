@@ -1,6 +1,7 @@
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { PhotoViewer } from "@/shared/patterns/display/photo-viewer/photo-viewer";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
@@ -25,7 +26,8 @@ export function LargePicture(props: {
   onClose: () => void;
 }) {
   const { access, path, title, sourceLine, opener, onClose } = props;
-  const state = useStoredPhoto(access, path);
+  const [attempt, setAttempt] = useState(0);
+  const state = useStoredPhoto(access, path, { attempt });
   // The picture's loading status holds once shown (US-QS-14, D5, issue 1772); the picture waits for the hold.
   const loading = useHeldLoader(!state);
   const src = !loading && typeof state === "string" ? state : null;
@@ -38,7 +40,15 @@ export function LargePicture(props: {
       onClose={onClose}
       message={
         state && typeof state !== "string" ? (
-          <p role="alert">{errorText(state.code)}</p>
+          // The viewer reads a press on its surface as the start of a swipe and captures the pointer: the press on the
+          // notice stays with the notice, so its button gets the click.
+          <Banner
+            variant="error"
+            onPointerDown={(e) => e.stopPropagation()}
+            action={{ label: t("picture.retry"), onClick: () => setAttempt((n) => n + 1) }}
+          >
+            {errorText(state.code)}
+          </Banner>
         ) : (
           <p role="status">{t("picture.loading")}</p>
         )

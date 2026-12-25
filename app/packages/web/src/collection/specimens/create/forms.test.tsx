@@ -113,6 +113,35 @@ describe("US-BES-03 DS-48 invalid submission of the marker", () => {
   });
 });
 
+describe("US-QS-32 · SG-TYPE-06 a species without a German name stands in italics in the texts of the forms", () => {
+  const latin = "Dracaena trifasciata";
+
+  it("US-QS-32 · SG-TYPE-06 the name line of the create form", async () => {
+    fakeServer([]);
+    render(createPage({ ...species, germanName: null } as unknown as Species));
+    const preview = await screen.findByText(/^Name:/);
+    expect(preview.querySelector("i")?.textContent).toBe(latin);
+  });
+
+  it("US-QS-32 · SG-TYPE-06 the plant and the line 'Wird zu' of the marker form", async () => {
+    const plant = {
+      ...card("e1", "Klammer"),
+      name: `${latin} – Klammer`,
+      speciesName: latin,
+      speciesLatinName: latin,
+    };
+    fakeServer([plant]);
+    render(page());
+    await userEvent.click(await findCardButton(`Kennzeichen ändern: ${plant.name}`));
+    const preview = await screen.findByText(/^Wird zu:/);
+    expect(preview.querySelector("i")?.textContent).toBe(latin);
+    const dialog = screen.getByRole("dialog");
+    expect([...dialog.querySelectorAll("p.font-semibold i")].map((i) => i.textContent)).toEqual([
+      latin,
+    ]);
+  });
+});
+
 describe("US-BES-02 DS-52 skeletons mirror the pages while they load", () => {
   const pending = () =>
     vi.stubGlobal(

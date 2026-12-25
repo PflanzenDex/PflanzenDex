@@ -11,6 +11,7 @@ import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./pot-label-page.de.json";
 import { PotLabelSkeleton } from "./pot-label-page.skeleton";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
 const TOKEN = async () => "tok";
@@ -182,7 +183,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 
-  it("US-BES-17 a refused watering shows the German text of its code, never the raw server text (P-10)", async () => {
+  it("US-BES-17 · US-QS-32 · SG-STATE-03 a refused watering shows the German text of its code under the error mark, never the raw server text (P-10)", async () => {
     server({
       "GET /specimens/e1": () => json(200, specimen()),
       "POST /watering": () =>
@@ -193,6 +194,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     await user.click(await screen.findByRole("button", { name: "Gießen eintragen" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["specimen.archived"]);
+    expect(hasErrorMark(alert)).toBe(true);
     expect(alert.textContent).not.toContain("raw server text");
   });
 
@@ -414,7 +416,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     ).toHaveLength(1);
   });
 
-  it("US-QS-32 a refused restore shows the German text of its code, never the raw server text (P-10)", async () => {
+  it("US-QS-32 · SG-STATE-03 a refused restore shows the German text of its code under the error mark, never the raw server text (P-10)", async () => {
     server({
       "GET /specimens/e1": () =>
         json(200, specimen({ status: "archived", archivedAt: "2026-10-01", archivedReason: "x" })),
@@ -426,6 +428,7 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     await user.click(await screen.findByRole("button", { name: "Pflanze wiederherstellen" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(ERROR_TEXTS["specimen.not_found"]);
+    expect(hasErrorMark(alert)).toBe(true);
     expect(alert.textContent).not.toContain("raw server text");
   });
 

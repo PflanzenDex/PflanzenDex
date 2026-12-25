@@ -19,6 +19,8 @@ const entry = (extra: Record<string, unknown> = {}) => ({
   friend: "Ben",
   direction: "given",
   species: "Echte Aloe",
+  speciesLatin: "Aloe vera",
+  speciesGerman: "Echte Aloe",
   type: "cutting",
   mode: "swap",
   status: "handed_over",
@@ -72,6 +74,8 @@ describe("US-SOZ-13 swap history", () => {
         status: "canceled",
         cause: "friendship_ended",
         species: null,
+        speciesLatin: null,
+        speciesGerman: null,
         friend: null,
       }),
     ]);
@@ -83,9 +87,11 @@ describe("US-SOZ-13 swap history", () => {
     const title = (row: Element) => row.querySelector("[data-row-name]")?.textContent;
     const meta = (row: Element) => plain(row.querySelector("[data-row-meta]")?.textContent);
     expect(title(rows[0] as Element)).toBe("Echte Aloe");
-    expect(meta(rows[0] as Element)).toBe("Übergeben an Ben · 10.10.2026");
-    expect(meta(rows[1] as Element)).toBe("Erhalten von Cleo · 10.10.2026");
-    expect(meta(rows[2] as Element)).toBe("Anfrage von Dora abgelehnt · 10.10.2026");
+    expect(meta(rows[0] as Element)).toBe("Aloe vera · Übergeben an Ben · 10.10.2026");
+    // US-QS-32 · SG-TYPE-08: the German name leads, the scientific name is italic on the meta line.
+    expect(rows[0]?.querySelector("[data-row-meta] i")?.textContent).toBe("Aloe vera");
+    expect(meta(rows[1] as Element)).toBe("Aloe vera · Erhalten von Cleo · 10.10.2026");
+    expect(meta(rows[2] as Element)).toBe("Aloe vera · Anfrage von Dora abgelehnt · 10.10.2026");
     expect(title(rows[3] as Element)).toBe("Art unbekannt");
     expect(meta(rows[3] as Element)).toBe("Tausch mit einem Freund abgebrochen · 10.10.2026");
     for (const row of rows.slice(2))
@@ -162,11 +168,17 @@ describe("US-QS-15 SG-TYPE-05 the line of a history entry breaks only between it
     show();
     const list = await screen.findByRole("grid", { name: "Tauschverlauf" });
     const parts = Array.from(list.querySelectorAll<HTMLElement>("[data-meta-part]"));
-    expect(parts.map((p) => plain(p.textContent))).toEqual(["Übergeben an Ben ·", "10.10.2026"]);
+    expect(parts.map((p) => plain(p.textContent))).toEqual([
+      "Aloe vera ·",
+      "Übergeben an Ben ·",
+      "10.10.2026",
+    ]);
     for (const part of parts)
       expect(part.className.split(" ")).toEqual(
         expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
       );
-    expect(plain(parts[0]?.parentElement?.textContent)).toBe("Übergeben an Ben · 10.10.2026");
+    expect(plain(parts[0]?.parentElement?.textContent)).toBe(
+      "Aloe vera · Übergeben an Ben · 10.10.2026",
+    );
   });
 });

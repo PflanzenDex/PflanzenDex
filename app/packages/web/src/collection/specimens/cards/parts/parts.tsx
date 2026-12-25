@@ -4,6 +4,7 @@ import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { FormSheet } from "@/shared/patterns/responsive/form-sheet/form-sheet";
 import { Banner, type BannerAction } from "@/shared/patterns/states/banner/banner";
 import { cn } from "@/shared/lib/utils";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 
 /**
@@ -86,7 +87,7 @@ export function ErrorNotice({
       variant="error"
       {...(title ? { title } : {})}
       {...(action ? { action } : {})}
-      {...(onDismiss ? { onDismiss } : {})}
+      onDismiss={onDismiss}
     >
       <TextPair>{children}</TextPair>
     </Banner>
@@ -102,6 +103,8 @@ export function ErrorNotice({
 export function PlantTask(props: {
   title: string;
   name: string;
+  /** The scientific name of its species, so a name that is that name stands in italics (SG-TYPE-06). */
+  scientific?: string | null | undefined;
   /** What the write does in one quiet line; a task whose own line says it leaves it out (the marker, #1978). */
   quiet?: ReactNode;
   onClose: () => void;
@@ -118,7 +121,9 @@ export function PlantTask(props: {
     >
       <Stack>
         <TextPair>
-          <p className="m-0 break-words font-semibold">{props.name}</p>
+          <p className="m-0 break-words font-semibold">
+            {plantNameText(props.name, props.scientific)}
+          </p>
           {props.quiet ? <Quiet>{props.quiet}</Quiet> : null}
         </TextPair>
         {props.children}

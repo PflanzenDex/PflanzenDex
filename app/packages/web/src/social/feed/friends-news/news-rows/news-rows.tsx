@@ -2,7 +2,7 @@ import type { Banner, BannerItem } from "@pflanzendex/core";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
-import { speciesText } from "../../friends-banner/friends-banner";
+import { speciesLinesOr } from "@/shared/species-name/species-name.lines";
 import { nameOf } from "../../../parts/request-list/request-list";
 import table from "../../../social.de.json";
 
@@ -59,12 +59,18 @@ export function groupsOf(banner: Banner): SectionGroup<NewsRow>[] {
  */
 export function NewsRowLink({ row }: { row: NewsRow }) {
   const { item } = row;
+  const { title, meta } = speciesLinesOr(
+    t("news.speciesUnknown"),
+    item.speciesLatin,
+    item.speciesGerman,
+    row.friend,
+  );
   return (
     <GroupedRow
       bare
       to={`/friends/${item.friendId}`}
-      title={speciesText(item)}
-      {...(row.friend === null ? {} : { meta: row.friend })}
+      title={title}
+      {...(meta === undefined ? {} : { meta })}
       {...(item.count > 1 ? { trailing: t("news.count", { count: item.count }) } : {})}
     />
   );

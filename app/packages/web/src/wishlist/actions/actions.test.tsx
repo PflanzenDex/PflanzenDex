@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { byTextContent } from "@/shared/testing/by-text-content";
 import { WishlistPage } from "../wishlist-page/wishlist-page";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // US-WUN-05: from the purchase to the plant: "Pflanze anlegen" after "Gekauft" and in the history, the link state, and
 // US-WUN-03 "Wieder offen" on the pages "Gekauft" and "Verworfen" (US-QS-32). The page of a wish and its discard are in
@@ -314,7 +315,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
     expect(screen.getByText(/0 Wünsche sind als gekauft vermerkt\./)).toBeTruthy();
   });
 
-  it("US-WUN-03 a stale page that reopens a wish with a specimen shows the German text of wish.has_specimen, never the raw server text (P-10)", async () => {
+  it("US-WUN-03 · US-QS-32 · SG-STATE-03 a stale page that reopens a wish with a specimen shows the error card with the German text of wish.has_specimen, never the raw server text (P-10)", async () => {
     server({
       ...discardedLayer(),
       refusal: { status: 409, code: "wish.has_specimen" },
@@ -326,6 +327,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Aus diesem Wunsch ist schon eine Pflanze geworden.");
     expect(alert.textContent).not.toContain("roh vom Server");
+    expect(hasErrorMark(alert)).toBe(true);
     expect(screen.getByRole("grid", { name: "Verworfene Wünsche" })).toBeTruthy();
   });
 

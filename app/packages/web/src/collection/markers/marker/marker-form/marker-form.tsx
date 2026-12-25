@@ -12,6 +12,7 @@ import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-
 import { refusalText } from "@/shared/lib/error-text";
 import { useEdited } from "../../../specimens/model/refusal";
 import { markerSchema, type MarkerFields } from "../../../specimens/model/schemas";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./marker-form.de.json";
 const tx = texts(table);
@@ -59,6 +60,8 @@ function useMarkerFields(props: {
 export function MarkerForm(props: {
   name: string;
   speciesName: string | null;
+  /** The scientific name of the species: italic wherever the species name shows it (SG-TYPE-06). */
+  scientific?: string | null | undefined;
   marker: string | null;
   /** Emptying the marker would title two plants with the species name. */
   speciesTaken: boolean;
@@ -73,6 +76,7 @@ export function MarkerForm(props: {
     <PlantTask
       title={tx("title")}
       name={props.name}
+      scientific={props.scientific}
       onClose={props.onCancel}
       asking={props.asking}
       editsStored
@@ -83,7 +87,10 @@ export function MarkerForm(props: {
             {props.speciesName && (
               // One line that says what the plant will be called: secondary text, no frame, no lead above it (#1978, SG-LIST-04).
               <Quiet live className="m-0 break-words">
-                {tx("preview", { name: specimenName(props.speciesName, typed || null) })}
+                {nameInText(
+                  tx("preview", { name: specimenName(props.speciesName, typed || null) }),
+                  namedSpecies(props.scientific, props.speciesName),
+                )}
               </Quiet>
             )}
             <MarkerInput

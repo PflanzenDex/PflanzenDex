@@ -7,5 +7,6 @@
   "propose": "Art vorschlagen",
   "hits": "{count} Treffer, wähle eine Art.",
   "hitsLabel": "Treffer",
-  "failed": "Die Suche hat nicht geklappt. Versuche es noch einmal."
+  "failed": "Die Suche hat nicht geklappt. Versuche es noch einmal.",
+  "retry": "Erneut versuchen"
 }

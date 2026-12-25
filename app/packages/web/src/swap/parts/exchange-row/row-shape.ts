@@ -17,7 +17,7 @@ export function rowShape(row: Element): RowShape {
     metas: row.querySelectorAll("[data-row-meta]").length,
     trailing:
       row.querySelectorAll('span[class*="ml-auto"]').length +
-      row.querySelectorAll('svg[class*="size-[16px]"]').length,
+      row.querySelectorAll("svg.lucide-chevron-right").length,
   };
 }
 

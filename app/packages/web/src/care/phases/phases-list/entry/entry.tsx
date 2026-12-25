@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   phaseStatus,
   type LightLocation,
@@ -12,6 +13,7 @@ import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { PHASE_TEXT, locationText, nextChangeText } from "../../../shared/text";
 import { needsSwitch, switchedText } from "../../phase-groups";
 import table from "../phases-list.de.json";
@@ -60,11 +62,17 @@ function placeBadge(status: PhaseStatus) {
  * the target where the plant has to move (`Soll-Standort` only where it differs, owner rule of issue 1915), otherwise the next
  * change of US-PHA-04 ("heute", "in 5 Tagen (date)", or the date).
  */
-function metaOf(z: PhasesRow, locations: readonly LightLocation[], moves: boolean): string {
+function metaOf(z: PhasesRow, locations: readonly LightLocation[], moves: boolean): ReactNode {
   const second = moves
     ? ui("targetPlace", { place: locationText(locations, z.targetLocationId) })
     : nextChangeText(z.nextChange);
-  return z.marker ? `${z.speciesName} · ${second}` : second;
+  if (!z.marker) return second;
+  return (
+    <>
+      {plantNameText(z.speciesName, z.speciesLatinName)}
+      {` · ${second}`}
+    </>
+  );
 }
 
 /**
@@ -124,7 +132,7 @@ function CompactEntry(props: {
       <ObjectRow
         rootRef={ref}
         src={src}
-        title={z.marker || z.name}
+        title={z.marker || plantNameText(z.name, z.speciesLatinName)}
         meta={metaOf(z, locations, moves)}
         trailing={canSwitch ? undefined : placeBadge(status)}
         action={action}

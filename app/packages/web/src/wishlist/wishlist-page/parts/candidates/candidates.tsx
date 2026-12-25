@@ -9,7 +9,7 @@ import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { germanNameOf } from "@/shared/species-name/species-name";
+import { germanNameOf, namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../wishlist.de.json";
 import { WishRow } from "../../rows/wish-row/wish-row";
@@ -31,7 +31,7 @@ function DiscardedRow(props: { c: Candidate; result: string; onUndo: () => void;
   return (
     <div className="flex min-h-11 items-center px-4 py-3">
       <UndoRow
-        result={props.result}
+        result={nameInText(props.result, namedSpecies(props.c.name, props.c.german))}
         subject={t("undo.subject", {
           name: germanNameOf(props.c.name, props.c.german) ?? props.c.name,
         })}

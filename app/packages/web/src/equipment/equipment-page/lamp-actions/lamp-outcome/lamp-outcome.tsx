@@ -1,4 +1,4 @@
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { errorText } from "@/shared/lib/error-text";
 
 /**
@@ -10,10 +10,9 @@ export function LampOutcome(props: {
   lead?: string;
 }) {
   return props.error ? (
-    <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+    <Banner variant="error" onDismiss={props.error.dismiss}>
       {props.lead ? `${props.lead} ` : null}
       {errorText(props.error.code)}
-      <RefusalClose error={props.error} />
-    </p>
+    </Banner>
   ) : null;
 }

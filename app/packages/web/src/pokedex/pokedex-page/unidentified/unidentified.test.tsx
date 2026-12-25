@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { UnidentifiedSpecimen } from "@pflanzendex/core";
-import { afterEach, describe, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { Unidentified } from "./unidentified";
@@ -40,5 +40,16 @@ describe("US-QS-15 SG-TYPE-05 the meta line of a plant that does not count yet b
     const [first, second] = within(screen.getByRole("grid")).getAllByRole("row");
     expectWholeParts(first as HTMLElement, ["Monstera deliciosa ·", "Art im Katalog wählen."]);
     expectWholeParts(second as HTMLElement, ["Art nicht lesbar ·", "Name prüfen."]);
+  });
+});
+
+describe("US-QS-32 · SG-TYPE-06 a plant that does not count yet", () => {
+  it("US-QS-32 · SG-TYPE-06 the Latin name stands in italics, in the meta line and as the plant's name", () => {
+    show([specimen({ specimenName: "Monstera deliciosa – rot" })]);
+    const row = screen.getByRole("grid");
+    expect([...row.querySelectorAll("i")].map((i) => i.textContent)).toEqual([
+      "Monstera deliciosa",
+      "Monstera deliciosa",
+    ]);
   });
 });

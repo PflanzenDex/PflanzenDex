@@ -6,6 +6,7 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import {
@@ -65,7 +66,8 @@ const plain = (text: string): string => text.replace(/\s+/gu, " ").trim().toLowe
  */
 function speciesRows(card: SpecimenCard): Fact[] {
   const named = card.speciesName === null || !plain(card.name).includes(plain(card.speciesName));
-  return named ? [{ label: t("facts.species"), value: card.speciesName }] : [];
+  const value = card.speciesName && plantNameText(card.speciesName, card.speciesLatinName);
+  return named ? [{ label: t("facts.species"), value }] : [];
 }
 
 /**

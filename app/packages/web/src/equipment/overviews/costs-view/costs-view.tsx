@@ -1,6 +1,6 @@
 import { equipmentCosts, type EquipmentRow } from "@pflanzendex/core";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { UNPRICED_DEVICES_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";

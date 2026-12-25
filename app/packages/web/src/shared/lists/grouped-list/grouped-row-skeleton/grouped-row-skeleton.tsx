@@ -31,7 +31,7 @@ export function GroupedRowSkeleton(props: {
           {body ? <SkeletonLine className="w-3/4" /> : null}
           <SkeletonLine className="w-1/2 text-sm" />
         </span>
-        <Skeleton className="size-[16px] shrink-0 rounded-full" />
+        <Skeleton className="size-[20px] shrink-0 rounded-full" />
       </div>
     </Row>
   ));

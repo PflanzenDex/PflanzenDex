@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadOpenSwapTitles } from "./friend-swaps-api";
+import { loadOpenSwaps } from "./friend-swaps-api";
 
 const friend = (id: string, name: string | null) => ({
   id,
@@ -43,9 +43,13 @@ describe("US-SOZ-03 US-QS-32 F-0261 the open swaps with one friend (the swaps an
       ],
       sent: [side({ swapId: "c", role: "recipient", speciesGerman: null, speciesLatin: null })],
     });
-    expect(await loadOpenSwapTitles("http://api", "tok", "f1", f)).toEqual({
+    expect(await loadOpenSwaps("http://api", "tok", "f1", f)).toEqual({
       ok: true,
-      value: ["Echte Aloe", "Aloe vera", null],
+      value: [
+        { scientific: "Aloe vera", german: "Echte Aloe" },
+        { scientific: "Aloe vera", german: null },
+        { scientific: null, german: null },
+      ],
     });
   });
 
@@ -60,25 +64,25 @@ describe("US-SOZ-03 US-QS-32 F-0261 the open swaps with one friend (the swaps an
         side({ swapId: "g", otherName: null }),
       ],
     });
-    expect(await loadOpenSwapTitles("http://api", "tok", "f1", f)).toEqual({ ok: true, value: [] });
+    expect(await loadOpenSwaps("http://api", "tok", "f1", f)).toEqual({ ok: true, value: [] });
   });
 
   it("US-SOZ-03 P-08 two friends with the same display name cannot be told apart: nothing is named", async () => {
     const f = server([friend("f1", "Anna"), friend("f2", "Anna")], { received: [side()] });
-    expect(await loadOpenSwapTitles("http://api", "tok", "f1", f)).toEqual({ ok: true, value: [] });
+    expect(await loadOpenSwaps("http://api", "tok", "f1", f)).toEqual({ ok: true, value: [] });
   });
 
   it("US-SOZ-03 P-08 a friend without a name or one who is not in the list names nothing", async () => {
     const f = server([friend("f1", null)], { received: [side({ otherName: null })] });
-    expect(await loadOpenSwapTitles("http://api", "tok", "f1", f)).toEqual({ ok: true, value: [] });
-    expect(await loadOpenSwapTitles("http://api", "tok", "f9", f)).toEqual({ ok: true, value: [] });
+    expect(await loadOpenSwaps("http://api", "tok", "f1", f)).toEqual({ ok: true, value: [] });
+    expect(await loadOpenSwaps("http://api", "tok", "f9", f)).toEqual({ ok: true, value: [] });
   });
 
   it.each(["friends", "swaps"] as const)(
     "US-SOZ-03 P-10 a refused read of %s is returned as the refusal, not as an empty list",
     async (refuse) => {
       const f = server([friend("f1", "Anna")], { received: [side()] }, refuse);
-      const r = await loadOpenSwapTitles("http://api", "tok", "f1", f);
+      const r = await loadOpenSwaps("http://api", "tok", "f1", f);
       expect(r.ok).toBe(false);
     },
   );

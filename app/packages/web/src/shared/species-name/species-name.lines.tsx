@@ -59,3 +59,18 @@ export function familyLines(
     scientific: second ? <i className={SCIENTIFIC}>{familyLatin}</i> : undefined,
   };
 }
+
+/**
+ * `speciesLines` for a species whose scientific name may be unknown (a swap side, a friend's offer, the swap history): the
+ * German name, else `unknown`, is then the title, and the meta line holds the `extras` only; nothing is invented (P-08).
+ */
+export function speciesLinesOr(
+  unknown: string,
+  scientific: string | null,
+  german: string | null,
+  ...extras: MetaExtra[]
+): SpeciesLines {
+  if (scientific) return speciesLines(scientific, german, ...extras);
+  const rest = extras.filter((part): part is string => typeof part === "string" && part !== "");
+  return { title: german ?? unknown, meta: rest.length === 0 ? undefined : rest.join(" · ") };
+}

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, type Ref, type RefObject } from "react";
 import { X } from "lucide-react";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
-import { HAIRLINE, ROW_ACTION } from "@/shared/lists/grouped-list/group-classes";
+import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";

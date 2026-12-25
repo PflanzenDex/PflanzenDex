@@ -93,8 +93,27 @@ export function useRequestHold(onOpen?: () => void) {
   return { open: hold.held.length > 0, after };
 }
 
-/** The answer of a take-back: the deck action when it succeeded, else the reason stays visible (P-10). */
+/**
+ * The refusals of "Rückgängig" that are final (issue 3248): the window of a request is over, the request is gone, or the
+ * stored answer is gone. Any other failure (offline, server not reachable) can pass on a second try.
+ */
+const UNDO_CLOSED: ReadonlySet<string> = new Set([
+  "swap.undo_window_closed",
+  "swap.not_found",
+  "offer.not_found",
+]);
+
+/**
+ * The answer of a take-back: the deck action when it succeeded, else the reason stays visible (P-10). A "Rückgängig" that
+ * failed for a reason that is not final keeps its line.
+ */
 export const settled =
   (done: DeckAction) =>
   (r: Response<unknown>): DeckAction =>
-    r.ok ? done : { type: "refused", error: errorText(r.error.code) };
+    r.ok
+      ? done
+      : {
+          type: "refused",
+          error: errorText(r.error.code),
+          keepsUndo: done.type === "undo" && !UNDO_CLOSED.has(r.error.code),
+        };

@@ -20,7 +20,11 @@ import { CatchDateField } from "../../../markers/catch-date/catch-date-field/cat
 import type { CreateFields } from "../../model/schemas";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./create-fields.de.json";
-import { SpeciesNameInline } from "@/shared/species-name/species-name";
+import {
+  nameInText,
+  SpeciesNameInline,
+  type NamedSpecies,
+} from "@/shared/species-name/species-name";
 
 const ui = texts(table);
 
@@ -137,11 +141,18 @@ export function SpeciesLine({ species }: { species: Species }) {
  * The name as it will be saved, updated while the keeper types the marker (DM-BES-03): a plain line, not a framed pseudo-field
  * (F-0194, SG-SHAPE-06).
  */
-export function NamePreview(props: { control: Control<CreateFields>; speciesName: string }) {
+export function NamePreview(props: {
+  control: Control<CreateFields>;
+  speciesName: string;
+  species: NamedSpecies | undefined;
+}) {
   const marker = useWatch({ control: props.control, name: "marker" });
   return (
     <p className="m-0 break-words font-semibold" aria-live="polite">
-      {ui("name", { name: specimenName(props.speciesName, marker.trim() || null) })}
+      {nameInText(
+        ui("name", { name: specimenName(props.speciesName, marker.trim() || null) }),
+        props.species,
+      )}
     </p>
   );
 }

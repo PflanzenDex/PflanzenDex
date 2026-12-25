@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 import { ScrollEntries } from "../scroll-entries";
 import type { EntriesPaging } from "../../paging";
 import { SKELETON_DELAY_MS, STATUS_HOLD_MS } from "@/shared/ui/skeleton.delayed";
@@ -16,6 +17,9 @@ afterEach(() => {
 });
 
 const plants = Array.from({ length: 30 }, (_, i) => `Pflanze ${i + 1}`);
+
+/** The sentence of the retry row: the text of the banner without its mark and its button. */
+const sentenceOf = (text: string) => screen.getByText((_, el) => el?.textContent === text);
 
 function paging(over: Partial<EntriesPaging> = {}): EntriesPaging {
   return {
@@ -256,7 +260,9 @@ describe("US-QS-15 · SG-LIST-01 the retry row of a failed part (P-10)", () => {
     const onMore = vi.fn();
     render(list(plants.slice(0, 8), paging({ failure: "Keine Verbindung.", onMore, total: 30 })));
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toBe("Der Rest konnte nicht geladen werden. Keine Verbindung.");
+    expect(
+      alert.contains(sentenceOf("Der Rest konnte nicht geladen werden. Keine Verbindung.")),
+    ).toBe(true);
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
     expect(screen.getAllByRole("row").length).toBeGreaterThanOrEqual(8);
     expect(screen.getByText("Pflanze 8")).toBeTruthy();
@@ -266,7 +272,15 @@ describe("US-QS-15 · SG-LIST-01 the retry row of a failed part (P-10)", () => {
   it("US-QS-15 · SG-LIST-01 without a known cause the row holds the sentence alone", () => {
     setViewportWidth(360);
     render(list(plants.slice(0, 8), paging({ failure: "" })));
-    expect(screen.getByRole("alert").textContent).toBe("Der Rest konnte nicht geladen werden.");
+    expect(
+      screen.getByRole("alert").contains(sentenceOf("Der Rest konnte nicht geladen werden.")),
+    ).toBe(true);
+  });
+
+  it("US-QS-32 · SG-STATE-03 the retry row is the error banner with its mark, not a red line of its own", () => {
+    setViewportWidth(360);
+    render(list(plants.slice(0, 8), paging({ failure: "" })));
+    expect(hasErrorMark(screen.getByRole("alert"))).toBe(true);
   });
 
   it("US-QS-15 · SG-LIST-01 the button retries once and the sentence stands above it", () => {
@@ -274,12 +288,11 @@ describe("US-QS-15 · SG-LIST-01 the retry row of a failed part (P-10)", () => {
     const onRetry = vi.fn();
     render(list(plants.slice(0, 8), paging({ failure: "", onRetry })));
     const button = screen.getByRole("button", { name: "Erneut versuchen" });
-    const sentence = screen.getByRole("alert");
-    // Stacked: the sentence comes first in a column, so at 200 % text the button never squeezes it (story RetryRowAt200).
-    expect(
-      sentence.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(button.closest("[role='gridcell']")?.className).toContain("flex-col");
+    const sentence = sentenceOf("Der Rest konnte nicht geladen werden.");
+    // Stacked: the sentence comes first, the button below it, so at 200 % text the button never squeezes it (story
+    // RetryRowAt200).
+    expect(sentence.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(button.closest("[role='gridcell']")).not.toBeNull();
     expect(button.closest("[role='row']")?.hasAttribute("data-list-end")).toBe(true);
     fireEvent.click(button);
     expect(onRetry).toHaveBeenCalledTimes(1);

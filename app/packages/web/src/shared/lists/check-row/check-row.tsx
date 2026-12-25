@@ -74,6 +74,14 @@ export const CheckRow = forwardRef<HTMLInputElement, CheckRowProps>(function Che
   if (props.bare === true) return row;
   // The hairline starts where the text starts (SG-SHAPE-08).
   return (
-    <li className={cn("min-w-0", HAIRLINE, props.plain !== true && "before:left-[72px]")}>{row}</li>
+    <li
+      className={cn(
+        "min-w-0",
+        HAIRLINE,
+        props.plain !== true && "before:left-[72px] flat:before:left-[64px]",
+      )}
+    >
+      {row}
+    </li>
   );
 });

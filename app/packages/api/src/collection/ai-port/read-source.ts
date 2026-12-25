@@ -114,7 +114,7 @@ export function collectionReadSourceFor(
     species: (userId, id) => speciesLoad(species, userId, id),
     async speciesNames(userId, ids) {
       const found = await species.findMany(userId, ids);
-      return found.map((s) => s && speciesDisplayName(s));
+      return found.map((s) => s && { name: speciesDisplayName(s), latinName: s.latinName });
     },
     async specimens(userId, timeZone) {
       const [active, archived] = await Promise.all([

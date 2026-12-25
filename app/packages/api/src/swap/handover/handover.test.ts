@@ -42,6 +42,8 @@ const SWAP_HISTORY_ENTRY: KeyShape = {
   friend: true,
   direction: true,
   species: true,
+  speciesLatin: true,
+  speciesGerman: true,
   type: true,
   mode: true,
   status: true,
