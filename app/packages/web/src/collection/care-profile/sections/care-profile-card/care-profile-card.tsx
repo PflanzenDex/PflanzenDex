@@ -84,7 +84,7 @@ export function CareProfileCard(props: {
           <FormRoot id={formId} onSubmit={submit}>
             <FormBarRegion>
               <Stack>
-                <ProfileFields shared={shared} lists={props.lists} name={name} />
+                <ProfileFields shared={shared} lists={props.lists} />
                 {/* "Abbrechen" and the one save: below `md` the bar stays at the top of the form (SG-FORM-02); filled once a value changed (US-QS-32, issue 1969). */}
                 <FormBar
                   formId={formId}
