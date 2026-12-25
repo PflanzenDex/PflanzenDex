@@ -7,6 +7,7 @@ import type { UserManager } from "oidc-client-ts";
 import {
   HISTORY_CAP,
   SIGN_IN_ENTRY_KEY,
+  startDetour,
   startSignIn,
   stepsBack,
   takeSignInEntry,
@@ -88,6 +89,50 @@ describe("US-ACC-01 the sign-in leaves one entry under the app (issue 3215)", ()
     await startSignIn(mgr, ARGS);
     expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
     expect(redirect).toHaveBeenCalledWith({ ...ARGS, redirectMethod: "replace" });
+  });
+});
+
+describe("US-ACC-01 a detour to the sign-in service leaves one entry under the app (issue 3245)", () => {
+  it("US-ACC-01 the switch's logout runs inside a detour: one entry, its number kept, and the redirect is the one given", async () => {
+    const { mgr } = fakeManager();
+    const before = window.history.length;
+    const logout = vi.fn(async () => undefined);
+    await startDetour(mgr, logout);
+    expect(window.history.length).toBe(before + 1);
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBe(String(before + 1));
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it("US-ACC-01 the register's silent check runs inside a detour with replace: the redirect carries its own arguments", async () => {
+    const { mgr, redirect } = fakeManager();
+    await startDetour(mgr, () => mgr.signinRedirect({ prompt: "none", redirectMethod: "replace" }));
+    expect(redirect).toHaveBeenCalledWith({ prompt: "none", redirectMethod: "replace" });
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).not.toBeNull();
+  });
+
+  it("US-ACC-01 a detour that cannot start leaves neither an entry nor a number", async () => {
+    const { mgr } = fakeManager(
+      vi.fn(async () => undefined),
+      vi.fn(async () => {
+        throw new Error("discovery failed");
+      }),
+    );
+    const before = window.history.length;
+    await expect(startDetour(mgr, async () => undefined)).rejects.toThrow("discovery failed");
+    expect(window.history.length).toBe(before);
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+  });
+
+  it("US-ACC-01 a detour whose logout fails takes the entry back and forgets the number", async () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+    const { mgr } = fakeManager();
+    await expect(
+      startDetour(mgr, async () => {
+        throw new Error("logout failed");
+      }),
+    ).rejects.toThrow("logout failed");
+    expect(back).toHaveBeenCalledOnce();
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
   });
 });
 
