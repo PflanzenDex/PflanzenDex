@@ -184,6 +184,14 @@ describe("US-QS-30 the stored data stays until sign-out", () => {
     await waitFor(() => expect(stored()).toBe(0));
   });
 
+  it("US-QS-30 a sign-in without an invitation deletes what an earlier account left", async () => {
+    await loadedBefore("other");
+    answers({ error: { code: "invitation.required" } }, 403);
+    const { result } = start();
+    await waitFor(() => expect(result.current.state.kind).toBe("invitationNeeded"));
+    await waitFor(() => expect(stored()).toBe(0));
+  });
+
   it("US-QS-30 the end of the demo deletes it", async () => {
     await loadedBefore();
     mgr.getUser.mockResolvedValue(demo);

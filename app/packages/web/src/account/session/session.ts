@@ -135,7 +135,9 @@ export function useSession() {
   useEffect(() => {
     shown.current = state;
     // A session that ended, however it did, leaves nothing of the keeper on the device; a sign-in that failed ends none.
-    if (state.kind === "signedOut" && !state.error) void forgetKept();
+    // An account without an invitation has nothing kept, so what an earlier one left goes too (P-05).
+    if ((state.kind === "signedOut" && !state.error) || state.kind === "invitationNeeded")
+      void forgetKept();
   }, [state]);
 
   // The session ended at the sign-in service, so this tab no longer knows of a live one (US-QS-32).
