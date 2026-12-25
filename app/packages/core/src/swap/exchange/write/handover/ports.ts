@@ -3,6 +3,8 @@ import type { OfferMode, OfferType } from "../../../offer";
 /** What `confirm_handover()` answers: the state and what the collection work needs (ADR 0012, US-SOZ-11). */
 export interface HandoverContext {
   readonly outcome: "ok" | "not_found" | "wrong_state" | "already_handed_over" | "friendship_ended";
+  /** The instant the swap was accepted; `null` when there is no swap to confirm. */
+  readonly acceptedAt: string | null;
   /** Both sides have confirmed: this confirmation completes the handover. */
   readonly both: boolean;
   readonly role: "giver" | "recipient" | null;

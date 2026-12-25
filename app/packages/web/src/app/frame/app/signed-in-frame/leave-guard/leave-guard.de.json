@@ -1,0 +1,8 @@
+{
+  "title.signOut": "Ohne Senden abmelden?",
+  "title.everywhere": "Ohne Senden auf allen Geräten abmelden?",
+  "one": "Noch nicht gesendet: {name}. Beim Abmelden geht diese Änderung verloren.",
+  "many": "{n} Änderungen sind noch nicht gesendet: {names}. Beim Abmelden gehen sie verloren.",
+  "confirm.signOut": "Abmelden",
+  "confirm.everywhere": "Überall abmelden"
+}

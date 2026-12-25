@@ -7,7 +7,7 @@ import {
   WRITE_SUCCEEDED,
   newRepeatKey,
   type ApiError,
-  type BufferedRequest,
+  type QueuedRequest,
   type Response,
   type WriteOptions,
 } from "../api";
@@ -113,7 +113,7 @@ export function useWriteAction(
       const key = pick();
       let buffered = false;
       const buffer = announcer
-        ? (request: BufferedRequest) => {
+        ? (request: QueuedRequest) => {
             buffered = true;
             return announcer.buffer({ token, request, success, after });
           }

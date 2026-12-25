@@ -1,6 +1,6 @@
 import type { UserManager } from "oidc-client-ts";
 import { texts } from "../../shared/lib/text-rules/texts";
-import { isDemoUser, keepDemoSession, startDemo } from "../api/demo-api";
+import { dropDemoEntries, isDemoUser, keepDemoSession, startDemo } from "../api/demo-api";
 import table from "../views/views.de.json";
 import type { State } from "./session";
 
@@ -44,5 +44,6 @@ export async function expiredDemo(mgr: UserManager): Promise<State | undefined> 
   const stale = await mgr.getUser();
   if (!stale || !isDemoUser(stale)) return undefined;
   await mgr.removeUser();
+  dropDemoEntries(stale.profile.sub);
   return { kind: "signedOut", hint: t("demo.expired") };
 }

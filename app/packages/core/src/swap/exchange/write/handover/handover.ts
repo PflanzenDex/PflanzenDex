@@ -1,14 +1,16 @@
 import {
   appError,
+  calendarDateField,
   defineOperation,
   failed,
   idField,
-  localToday,
   ok,
   orNull,
   shape,
   textField,
   timeZoneField,
+  recentWriteDay,
+  refusedDate,
   type AppError,
   type Result,
 } from "../../../../kernel";
@@ -22,7 +24,7 @@ import { OFFER_MODE_GIVE_AWAY, OFFER_TYPE_PLANT } from "../../../offer/types";
 import type { Species } from "../../../../catalog";
 import type { HandoverContext, HandoverSteps, HandoverStore } from "./ports";
 import { plan } from "./plan";
-import { forCaller } from "./refusal";
+import { beforeAcceptance, forCaller, REFUSAL, STORE_REFUSAL } from "./refusal";
 
 const MARKER_LIMITS = { min: 1, max: 40 } as const;
 
@@ -41,12 +43,6 @@ export interface HandoverResult {
   /** The specimen the recipient received; set only by the confirmation that completed the handover. */
   readonly receivedSpecimenId?: string | null;
 }
-
-const REFUSAL = {
-  not_found: "swap.not_found",
-  wrong_state: "swap.wrong_state",
-  friendship_ended: "swap.friendship_ended",
-} as const;
 
 type Verdict = { readonly commit: boolean; readonly value: Result<HandoverResult> };
 const refuse = (error: AppError, commit = false): Verdict => ({ commit, value: failed(error) });
@@ -116,20 +112,15 @@ const schema = shape({
   swapId: idField("swapId"),
   timeZone: timeZoneField("timeZone"),
   marker: orNull(textField("marker", MARKER_LIMITS)),
+  date: orNull(calendarDateField("date")),
 });
 
 interface Input {
   swapId: string;
   timeZone: string;
   marker: string | null;
+  date: string | null;
 }
-
-const CODE = {
-  name_taken: "specimen.name_taken",
-  marker_taken: "specimen.marker_taken",
-  species_unknown: "species.not_found",
-  specimen_gone: "specimen.not_found",
-} as const;
 
 /** Everything between the confirmation and the writes: the offered specimen, the species and the naming plan. */
 async function prepare(
@@ -161,6 +152,7 @@ async function confirmed(
     return { commit: false, value: ok({ status: "handed_over", receivedSpecimenId: null }) };
   if (ctx.outcome !== "ok")
     return refuse(appError(REFUSAL[ctx.outcome]), ctx.outcome === "friendship_ended");
+  if (beforeAcceptance(input, ctx.acceptedAt)) return { commit: false, value: refusedDate() };
   // The giver's early confirmation needs no plan; the recipient's own and the completing one do.
   if (ctx.role === "giver" && !ctx.both) return { commit: true, value: ok({ status: "waiting" }) };
   const prepared = await prepare(deps, steps, ctx, userId);
@@ -175,7 +167,8 @@ async function confirmed(
  * giver's specimen is archived ("Getauscht mit <name>" or "Verschenkt an <name>", US-BES-07); a cutting or offshoot leaves
  * the mother plant active, and the swap row keeps the given specimen as its history entry (US-SOZ-11, Q-149). The
  * recipient gets a new specimen of the same species under the naming rule (DM-BES-03; a cutting or offshoot becomes a cutting, US-BES-04;
- * caught date = the local handover date in the confirming person's time zone, NFR-08; location from the recipient's care profile, unknown without one, P-08; private,
+ * caught date = the local handover date in the confirming person's time zone, NFR-08, or the `date` of a waiting
+ * confirmation, never after today, before the acceptance or over 90 days back, US-QS-30; location from the recipient's care profile, unknown without one, P-08; private,
  * no sharing row). Measurements, treatments and location of the giver are not passed on. The recipient names a marker
  * when the naming rule asks for one (assumption, decided by the PO: asked at the recipient's own confirmation; the
  * markers of further existing specimens are not asked here and refuse with `specimen.markers_missing`). If any step
@@ -188,13 +181,17 @@ export const swapHandover = (deps: HandoverDependencies) =>
     name: "swap.handover",
     schema,
     run: async ({ userId }, input) => {
-      const today = localToday(deps.clock(), input.timeZone);
-      const call = { input, userId, today, role: null as HandoverContext["role"] };
+      // A confirmation that waited on a device keeps the day it was made (US-QS-30).
+      const day = recentWriteDay(deps.clock(), input);
+      if (!day.ok) return day;
+      const call = { input, userId, today: day.value, role: null as HandoverContext["role"] };
       const done = await deps.swaps.handover<Result<HandoverResult>>(userId, (steps) =>
         confirmed(deps, steps, call),
       );
       const result =
-        typeof done === "object" && "refused" in done ? failed(appError(CODE[done.refused])) : done;
+        typeof done === "object" && "refused" in done
+          ? failed(appError(STORE_REFUSAL[done.refused]))
+          : done;
       return forCaller(call.role, result);
     },
   });

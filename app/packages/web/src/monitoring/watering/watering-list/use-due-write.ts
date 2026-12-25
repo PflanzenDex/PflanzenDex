@@ -3,16 +3,7 @@ import { useAnnounce } from "@/shared/platform/announcer/context";
 import { isOnline } from "@/shared/platform/browser/network";
 import { useUndo, type Held, type Undo } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
-import {
-  accountKey,
-  appendKey,
-  todayLocal,
-  entityKey,
-  useInvalidate,
-  useWriteAction,
-  type KeyScope,
-  type WriteOptions,
-} from "../../../shared/data";
+import { useInvalidate, useWriteAction, type WriteOptions } from "../../../shared/data";
 import { WATERING_KEY } from "../../api/due-count/due-count";
 import {
   madeEntries,
@@ -21,6 +12,7 @@ import {
   type WateringPlanRow,
 } from "../../api/reminders-api";
 import table from "./watering-list.de.json";
+import { waterAppend, waterKey } from "./water-keys";
 
 const ui = texts(table);
 
@@ -29,26 +21,6 @@ export interface WaterEntry {
   readonly row: WateringPlanRow;
   readonly index: number;
 }
-
-/**
- * The repeat-guard key of a watering write (US-QS-03). One plant is its target, so the water and the undo of that plant
- * are opposite actions on one target; a bulk write belongs to the account.
- */
-const waterKey = (specimenIds: readonly string[], action: string): KeyScope =>
-  specimenIds.length === 1 && specimenIds[0] !== undefined
-    ? entityKey("specimen", specimenIds[0], action)
-    : accountKey(`${action}:${specimenIds.join(",")}`);
-
-/**
- * The key of a watering (US-QS-03): a daily append, named by the local day, so a watering the next day is a write of its
- * own. A bulk watering is an append to several plants: its own target, not the account (set-state).
- */
-const waterAppend = (specimenIds: readonly string[]): KeyScope => {
-  const day = todayLocal();
-  return specimenIds.length === 1 && specimenIds[0] !== undefined
-    ? appendKey("specimen", specimenIds[0], `water:${day}`)
-    : { target: "bulk:watering", action: `${day}:${specimenIds.join(",")}`, adds: true };
-};
 
 const dateOf = (value: unknown): string | null => (value as { date?: string } | null)?.date ?? null;
 const removedOf = (value: unknown): number => (value as { removed?: number } | null)?.removed ?? 0;
@@ -105,11 +77,17 @@ async function sendWater(
   options: WriteOptions,
 ) {
   const { entries, made } = target;
+  const [first] = entries;
+  // What names the write while it waits for the network (US-QS-30).
+  const label =
+    entries.length > 1 || first === undefined
+      ? ui("bulkSubject", { count: entries.length })
+      : ui("undoSubject", { name: plantName(first.row) });
   const r = await markWatered(
     api,
     tok,
     entries.map((e) => e.row.specimenId),
-    options,
+    { ...options, label },
   );
   const date = r.ok && madeEntries(r.value, entries.length) ? dateOf(r.value) : null;
   made.current = date === null ? null : { date };

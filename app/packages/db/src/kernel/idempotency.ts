@@ -7,9 +7,12 @@ export type { Begin, IdempotencyKey };
 
 type Row = { fingerprint: string; result: unknown; done: boolean };
 
+/** How long a key is remembered; a write that waits on a device is sent within 60 days or not at all (US-QS-30). */
+const KEY_DAYS = 90;
+
 /**
  * Repeat guard in PostgreSQL. `begin` is atomic: the primary key (account, operation, key) lets exactly one of
- * concurrent calls through as `new`. Entries older than 24 hours (assumption) count as free.
+ * concurrent calls through as `new`. Entries older than `KEY_DAYS` count as free.
  */
 export class IdempotencyPostgres {
   constructor(private readonly pool: Pool) {}
@@ -17,8 +20,8 @@ export class IdempotencyPostgres {
   async begin(s: IdempotencyKey, fingerprint: string): Promise<Begin> {
     return withAccount(this.pool, s.userId, async (c) => {
       await c.query(
-        `delete from idempotency where operation = $1 and key = $2 and created_at < now() - interval '24 hours'`,
-        [s.operation, s.key],
+        `delete from idempotency where operation = $1 and key = $2 and created_at < now() - make_interval(days => $3)`,
+        [s.operation, s.key, KEY_DAYS],
       );
       const fresh = await c.query(
         `insert into idempotency (account_id, operation, key, fingerprint) values ($1, $2, $3, $4)

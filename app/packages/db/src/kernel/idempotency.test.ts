@@ -74,3 +74,38 @@ describe("US-QS-03 the repeat guard in the database names a conflict", () => {
     expect(await idem.begin(s(anna, key), "b")).toEqual({ kind: "fresh" });
   });
 });
+
+// US-QS-30: a write that waited on a device carries its key for as long as the device keeps the entry (60 days), so the
+// stored answer outlives that with room to spare.
+describe("US-QS-30 the repeat guard keeps a key for 90 days", () => {
+  const age = (key: string, days: number) =>
+    admin.query(
+      "update idempotency set created_at = now() - make_interval(days => $2) where key = $1",
+      [key, days],
+    );
+  const written = async () => {
+    const idem = new IdempotencyPostgres(pool);
+    const key = randomUUID();
+    await idem.begin(s(anna, key), "a");
+    await idem.complete(s(anna, key), { id: 7 });
+    return { idem, key };
+  };
+
+  it("US-QS-30 the same key 30 days later returns the stored answer, so nothing is written twice", async () => {
+    const { idem, key } = await written();
+    await age(key, 30);
+    expect(await idem.begin(s(anna, key), "a")).toEqual({ kind: "repeat", result: { id: 7 } });
+  });
+
+  it("US-QS-30 the same key 89 days later still returns the stored answer", async () => {
+    const { idem, key } = await written();
+    await age(key, 89);
+    expect(await idem.begin(s(anna, key), "a")).toEqual({ kind: "repeat", result: { id: 7 } });
+  });
+
+  it("US-QS-30 a key older than 90 days counts as free", async () => {
+    const { idem, key } = await written();
+    await age(key, 91);
+    expect(await idem.begin(s(anna, key), "a")).toEqual({ kind: "fresh" });
+  });
+});

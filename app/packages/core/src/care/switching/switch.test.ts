@@ -294,3 +294,35 @@ describe("US-PHA-03 confirm the move with a tap", () => {
     expect(await hintsOf()).toEqual(["location_without_zone"]);
   });
 });
+
+describe("US-QS-30 the day a waiting switch was confirmed (care.confirm_switch with date)", () => {
+  const confirmOn = (ids: string[], date: string, now: string) =>
+    execute(
+      phaseSwitchConfirm(deps(now)),
+      { idempotency: idem },
+      {
+        context: { userId: "anna" },
+        input: { specimenIds: ids, timeZone: "UTC", date },
+        idempotencyKey: `k${++counter}`,
+      },
+    );
+
+  it("US-QS-30 the target is that of the phase on the day it was confirmed, not of the day it arrives", async () => {
+    const z = await create("anna", "Zebrina", WINTER, { locationId: COLD });
+    // Confirmed on the last day of October (growth), delivered in December (dormancy).
+    const r = await confirmOn([z.id], "2026-10-31", DECEMBER);
+    expect(r).toMatchObject({ ok: true, value: { specimens: [{ locationId: LIVING }] } });
+  });
+
+  it("US-QS-30 a day after today is refused", async () => {
+    const z = await create("anna", "Zebrina", WINTER, { locationId: LIVING });
+    const r = await confirmOn([z.id], "2026-12-02", DECEMBER);
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+  });
+
+  it("US-QS-30 a day more than 90 days back is refused", async () => {
+    const z = await create("anna", "Zebrina", WINTER, { locationId: LIVING });
+    const r = await confirmOn([z.id], "2026-09-01", DECEMBER);
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+  });
+});

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User, UserManager } from "oidc-client-ts";
 import { setProfileTimeZone, tabAccount } from "../../shared/data";
+import { isOnline } from "../../shared/platform/browser/network";
 import { apiUrl, getAccount, type Account } from "../api/account-api";
 import { here, hereState, newManager, processReturn } from "../api/sign-in-client";
 import { forgetSignInEntry } from "../api/sign-in-history";
 import { expiredDemo } from "./session-demo";
+import { accessToken, retryWhenBack, watchSessionEnd } from "./session-watch";
 import { failureOf } from "./session-failure";
 import { restoredPage } from "./session-restored";
 import { registerReturn, signedOutState, switchReturn } from "./session-returns";
@@ -66,9 +68,13 @@ const recordAccountOf = (user: User) => {
 
 // Without a sign-in in this tab: an expired demo session ends at the welcome page (US-ACC-07); otherwise the one silent check
 // of the tab may pick up a live session (US-ACC-01).
-async function noUser(mgr: UserManager): Promise<State> {
+async function noUser(mgr: UserManager, retrying: boolean): Promise<State> {
   const expired = await expiredDemo(mgr);
   if (expired) return expired;
+  // Without network a kept sign-in whose token ran out cannot be checked (US-QS-30): no redirect and no welcome page, which
+  // would read as a sign-out. The start fails for the network and runs again once it is back.
+  if (!isOnline() && (await mgr.getUser()))
+    return { kind: "error", ...(await failureOf(new TypeError(), retrying)) };
   if (!shouldTrySilently()) return signedOutState();
   // A live session at the sign-in service (app token lost, other port, cleared site data) is picked up
   // without showing a login page (US-ACC-01); without one the service answers `login_required` at once.
@@ -93,7 +99,7 @@ async function loadState(mgr: UserManager, retrying: boolean): Promise<State> {
     if (registering) return registering;
     const switching = await switchReturn(mgr, intent, user);
     if (switching) return switching;
-    if (!user) return noUser(mgr);
+    if (!user) return noUser(mgr, retrying);
     // The sign-in service handed out a token, so its session lives and this tab knows of it (US-QS-32).
     window.sessionStorage.setItem(LIVE, "1");
     // The account this tab loaded: its writes go out only under it, whatever the shared sign-in storage says later (US-QS-07, P-04).
@@ -138,6 +144,12 @@ export function useSession() {
     setState(next);
   }, [manager]);
 
+  // The session ended at the sign-in service, so this tab no longer knows of a live one (US-QS-32).
+  const ended = useCallback(() => {
+    window.sessionStorage.removeItem(LIVE);
+    setState({ kind: "signedOut", hint: t("session.ended") });
+  }, []);
+
   useEffect(() => {
     void load();
     const restored = restoredPage(
@@ -145,35 +157,19 @@ export function useSession() {
       () => void load(),
     );
     window.addEventListener("pageshow", restored);
-    const ended = () => {
-      // The session ended at the sign-in service, so this tab no longer knows of a live one (US-QS-32).
-      window.sessionStorage.removeItem(LIVE);
-      setState({
-        kind: "signedOut",
-        hint: t("session.ended"),
-      });
-    };
-    // A failed library rejects the manager: load tells the person about it, so the listeners do not attach here, and the
-    // rejection is handled instead of left unhandled.
-    const listening = manager.then(
-      (mgr) => {
-        mgr.events.addUserSignedOut(ended);
-        mgr.events.addSilentRenewError(ended);
-        return mgr;
-      },
-      () => null,
+    const unwatch = watchSessionEnd(manager, ended);
+    const unretry = retryWhenBack(
+      () => shown.current.kind,
+      () => void load(),
     );
     return () => {
       window.removeEventListener("pageshow", restored);
-      void listening.then((mgr) => {
-        if (!mgr) return;
-        mgr.events.removeUserSignedOut(ended);
-        mgr.events.removeSilentRenewError(ended);
-      });
+      unwatch();
+      unretry();
     };
-  }, [manager, load]);
+  }, [manager, load, ended]);
 
-  const token = useCallback(async () => (await (await manager).getUser())?.access_token, [manager]);
+  const token = useCallback(() => accessToken(manager, ended), [manager, ended]);
   const actions = useMemo(() => sessionActions(manager, setState, apiUrl(env)), [manager]);
 
   return { state, token, reload: load, ...actions };

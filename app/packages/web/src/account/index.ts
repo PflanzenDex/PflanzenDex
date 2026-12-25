@@ -22,7 +22,7 @@ export const OperatorSectionPage = lazyPage(() =>
 );
 export { AppError, Loading, Welcome } from "./views/views";
 export { apiUrl } from "./api/account-api";
-export { likelySignedIn } from "./api/sign-in-client";
+export { keptSub, likelySignedIn } from "./api/sign-in-client";
 export { useDemoOffered } from "./api/demo-api";
 export type { Account, AccountProfile } from "./api/account-api";
 export { useSession } from "./session/session";

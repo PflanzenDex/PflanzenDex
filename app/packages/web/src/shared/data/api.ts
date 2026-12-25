@@ -144,6 +144,13 @@ export type BufferedRequest = {
 };
 
 /**
+ * What the buffer gets: the request and what only the device needs (US-QS-30). `label` names the waiting entry where the
+ * success text does not; `day` marks an operation that records a calendar day, so a waiting entry keeps the day it was
+ * logged. Neither is sent.
+ */
+export type QueuedRequest = BufferedRequest & { label?: string; day?: boolean };
+
+/**
  * The options of a write API call. `key` is the repeat-guard key of the user action the write belongs to (see
  * `newRepeatKey`) and is required: a write without one would get a key of its own on every send, so a repeat after a
  * lost answer could write twice. `fetchFn` is the transport (tests inject one). `buffer` is set by `useWriteAction` only:
@@ -152,7 +159,10 @@ export type BufferedRequest = {
 export interface WriteOptions {
   readonly fetchFn?: FetchFn | undefined;
   readonly key: string;
-  readonly buffer?: ((request: BufferedRequest) => Promise<Response<unknown>>) | undefined;
+  readonly buffer?: ((request: QueuedRequest) => Promise<Response<unknown>>) | undefined;
+  /** For the buffer only, see `QueuedRequest`. */
+  readonly label?: string | undefined;
+  readonly day?: boolean | undefined;
 }
 
 /**
@@ -168,9 +178,14 @@ export const createWrite =
     const url = `${api}${path}`;
     if (!isOnline()) {
       if (options.buffer)
-        return options.buffer({ method, url, body, key: options.key }) as Promise<
-          Response<unknown, D>
-        >;
+        return options.buffer({
+          method,
+          url,
+          body,
+          key: options.key,
+          ...(options.label === undefined ? {} : { label: options.label }),
+          ...(options.day ? { day: true } : {}),
+        }) as Promise<Response<unknown, D>>;
       return Promise.resolve({ ok: false, error: OFFLINE_WRITE_ERROR as ApiError<D> });
     }
     return call<unknown, D>(options.fetchFn ?? fetch, url, token, {

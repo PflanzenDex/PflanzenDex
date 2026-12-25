@@ -1,6 +1,0 @@
-{
-  "outbox.refused": "Nicht gesendet: {error}",
-  "outbox.many": "{n} Änderungen nachträglich gesendet.",
-  "outbox.one": "Nachträglich gesendet: {text}",
-  "outbox.offline": "Du bist offline. Wird gesendet, sobald du wieder online bist: {text}"
-}

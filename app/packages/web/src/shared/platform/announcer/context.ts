@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Response } from "@/shared/data/api";
-import type { Write } from "./outbox";
+import type { Write } from "../outbox/outbox";
 
 /** The announcer's channel: what a sender calls. Stable for the life of the provider. */
 export type Channel = {

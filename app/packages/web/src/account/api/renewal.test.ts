@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { oidcSettings } from "./account-api";
 import { shareSilentSignin } from "./renewal";
 import { newManager } from "./sign-in-client";
+import { accessToken } from "../session/session-watch";
 
 const AUTHORITY = "https://auth.example.test/realms/pflanzendex";
 const CLIENT_ID = "pflanzendex-web";
@@ -21,7 +22,22 @@ type Realm = {
   lastForm: URLSearchParams | null;
   // Runs before a refusal is sent: a test uses it to let another tab store its user meanwhile.
   beforeRefusal?: () => Promise<void>;
+  // Runs before a new token is sent: a test uses it to let something happen while the renewal is in flight.
+  beforeGrant?: () => Promise<void>;
+  // The answer times in milliseconds, and the grant types in the order they were asked.
+  delay?: { refresh: number; code: number };
+  grants: string[];
 };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// An unsigned ID token of the keeper `sub`: the library reads its claims, the realm's signature is not its part here.
+function idToken(authority: string, sub: string): string {
+  const now = Math.floor(Date.now() / 1000);
+  const part = (value: unknown) => btoa(JSON.stringify(value)).replace(/=+$/, "");
+  const claims = { iss: authority, sub, aud: CLIENT_ID, exp: now + LIFETIME, iat: now };
+  return `${part({ alg: "none" })}.${part(claims)}.x`;
+}
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -30,7 +46,7 @@ const json = (status: number, body: unknown) =>
 // delay, so a renewal that stored its user meanwhile is visible to the refused tab, as on a real network.
 function rotatingRealm(authority = AUTHORITY): Realm {
   const tokenUrl = `${authority}/protocol/openid-connect/token`;
-  const realm: Realm = { calls: 0, live: new Set(["r0"]), issued: 0, lastForm: null };
+  const realm: Realm = { calls: 0, live: new Set(["r0"]), issued: 0, lastForm: null, grants: [] };
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url === `${authority}/.well-known/openid-configuration`)
@@ -42,6 +58,21 @@ function rotatingRealm(authority = AUTHORITY): Realm {
     if (url !== tokenUrl) throw new Error(`unexpected request to ${url}`);
     realm.calls += 1;
     realm.lastForm = new URLSearchParams(String(init?.body));
+    realm.grants.push(realm.lastForm.get("grant_type") ?? "");
+    // The code of a sign-in return: it signs in the keeper "b".
+    if (realm.lastForm.get("grant_type") === "authorization_code") {
+      await sleep(realm.delay?.code ?? 0);
+      return json(200, {
+        access_token: "ab",
+        refresh_token: "rb",
+        id_token: idToken(authority, "b"),
+        token_type: "Bearer",
+        expires_in: LIFETIME,
+        scope: "openid profile email",
+      });
+    }
+    await sleep(realm.delay?.refresh ?? 0);
+    await realm.beforeGrant?.();
     const presented = realm.lastForm.get("refresh_token") ?? "";
     if (!realm.live.delete(presented)) {
       await realm.beforeRefusal?.();
@@ -269,5 +300,86 @@ describe("US-ACC-01 the app's sign-in managers share the renewal (issue 2274)", 
     await vi.waitFor(() => expect(expiring).toEqual({ first: 1, second: 1 }), { timeout: 5000 });
     expect(realm.calls).toBe(1);
     expect(ended).not.toHaveBeenCalled();
+  });
+});
+
+const appAuthority = () =>
+  String(
+    oidcSettings(import.meta.env as Record<string, string | undefined>, window.location.origin)
+      .authority,
+  );
+
+// The address as the sign-in service sends the browser back after another keeper signed in: the state the library holds.
+async function returnOfAnotherKeeper(mgr: UserManager): Promise<void> {
+  const { _client } = mgr as unknown as {
+    _client: { createSigninRequest(args: object): Promise<{ url: string }> };
+  };
+  const { url } = await _client.createSigninRequest({
+    request_type: "si:r",
+    redirect_uri: `${window.location.origin}/`,
+  });
+  window.history.replaceState(null, "", `/?code=c&state=${new URL(url).searchParams.get("state")}`);
+}
+
+const keptSubOf = async (mgr: UserManager) => (await mgr.getUser())?.profile.sub;
+
+describe("US-QS-30 a late renewal never stores over the sign-in that is kept now (P-04)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it.each([
+    ["the code is answered first", { refresh: 40, code: 5 }],
+    ["a renewal would be answered first", { refresh: 5, code: 40 }],
+  ])(
+    "US-QS-30 while a sign-in returns, the start asks for no renewal of the expired sign-in (%s)",
+    async (_name, delay) => {
+      // A fresh module graph: a page processes one return (the once-guard of processReturn lives at module level).
+      vi.resetModules();
+      const { newManager, processReturn } = await import("./sign-in-client");
+      const authority = appAuthority();
+      const realm = rotatingRealm(authority);
+      realm.delay = delay;
+      const mgr = await newManager();
+      tabs.push(mgr);
+      await seed(mgr, -60);
+      await returnOfAnotherKeeper(mgr);
+      const ended = vi.fn();
+      await Promise.all([processReturn(mgr), accessToken(Promise.resolve(mgr), ended)]);
+      expect(await keptSubOf(mgr)).toBe("b");
+      expect(realm.grants).toEqual(["authorization_code"]);
+      expect(ended).not.toHaveBeenCalled();
+    },
+  );
+
+  it("US-QS-30 a renewal answered after another keeper signed in is dropped, the sign-in of that keeper stays", async () => {
+    const realm = rotatingRealm();
+    const store = new InMemoryWebStorage();
+    const mgr = tab(store);
+    const other = tab(store);
+    await seed(mgr, DUE);
+    realm.beforeGrant = () => seed(other, LIFETIME, { sub: "b", refresh: "r9", access: "a9" });
+    const renewed = await mgr.signinSilent();
+    expect(await keptSubOf(mgr)).toBe("b");
+    expect(renewed?.access_token).toBe("a9");
+  });
+
+  it("US-QS-30 a renewal answered before another keeper signs in leaves that sign-in in place", async () => {
+    rotatingRealm();
+    const store = new InMemoryWebStorage();
+    const mgr = tab(store);
+    await seed(mgr, DUE);
+    expect((await mgr.signinSilent())?.access_token).toBe("a1");
+    await seed(tab(store), LIFETIME, { sub: "b", refresh: "r9", access: "a9" });
+    expect(await keptSubOf(mgr)).toBe("b");
+  });
+
+  it("US-QS-30 a renewal answered after a sign-out does not bring the sign-in back", async () => {
+    const realm = rotatingRealm();
+    const store = new InMemoryWebStorage();
+    const mgr = tab(store);
+    const other = tab(store);
+    await seed(mgr, DUE);
+    realm.beforeGrant = () => other.removeUser();
+    await mgr.signinSilent();
+    expect(await mgr.getUser()).toBeNull();
   });
 });

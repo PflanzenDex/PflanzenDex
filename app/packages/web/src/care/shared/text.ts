@@ -30,7 +30,7 @@ export const QUALITY_NAME: Record<Quality, string> = {
   etiolated: ui("quality.etiolated"),
 };
 
-export const measurementText = (m: MeasurementRow): string =>
+export const measurementText = (m: Pick<MeasurementRow, "value" | "date">): string =>
   ui("measure.at", { value: valueText(m.value), date: dateText(m.date) });
 
 export const PHASE_TEXT: Record<CarePhase, string> = {

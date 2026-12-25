@@ -184,3 +184,36 @@ describe("US-QS-32 the reopen says whether it changed the treatment and is atomi
     expect(await treatments.reopen("anna", T1, "2026-10-03")).toMatchObject({ done: false });
   });
 });
+
+describe("US-QS-30 the day a waiting undo was made (treatment.reopen with date)", () => {
+  it("US-QS-30 an undo sent days later still reopens the tick of the day it was made", async () => {
+    Object.assign(treatments.rows.find((t) => t.id === T1) ?? {}, {
+      done: true,
+      doneAt: "2026-10-01",
+    });
+    const r = await reopen({ id: T1, timeZone: "Europe/Berlin", date: "2026-10-01" });
+    expect(r).toMatchObject({ ok: true, value: { changed: true, treatment: { done: false } } });
+  });
+
+  it("US-QS-30 an undo of another day is refused like a late one", async () => {
+    await tick(T1);
+    const r = await reopen({ id: T1, timeZone: "Europe/Berlin", date: "2026-10-02" });
+    expect(r).toMatchObject({ ok: false, error: { code: "treatment.not_reopenable" } });
+  });
+
+  it("US-QS-30 a day after today is refused", async () => {
+    await tick(T1);
+    const r = await reopen({ id: T1, timeZone: "Europe/Berlin", date: "2026-10-04" });
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+  });
+
+  it("US-QS-30 an undo dated more than 90 days back never opens an old record", async () => {
+    Object.assign(treatments.rows.find((t) => t.id === T1) ?? {}, {
+      done: true,
+      doneAt: "2026-07-04",
+    });
+    const r = await reopen({ id: T1, timeZone: "Europe/Berlin", date: "2026-07-04" });
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(treatments.rows.find((t) => t.id === T1)).toMatchObject({ done: true });
+  });
+});

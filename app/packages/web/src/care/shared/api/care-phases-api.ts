@@ -38,7 +38,8 @@ export async function confirmPhaseSwitch(
   options: WriteOptions,
 ): Promise<Response<readonly SwitchedSpecimen[]>> {
   const timeZone = currentTimeZone();
-  const r = await createWrite(api, token, options)("POST", "/care-phases/confirm", {
+  const write = createWrite(api, token, { ...options, day: true });
+  const r = await write("POST", "/care-phases/confirm", {
     specimenIds,
     timeZone,
   });
