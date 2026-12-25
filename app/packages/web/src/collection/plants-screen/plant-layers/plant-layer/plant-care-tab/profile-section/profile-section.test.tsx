@@ -5,6 +5,7 @@ import type { CareProfileEntry, SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../../../../../shared/data";
+import { profileFacts } from "./profile-facts";
 import { ProfileSection } from "./profile-section";
 
 const card = { id: "e1", name: "Aloe", speciesId: "a1" } as SpecimenCard;
@@ -173,5 +174,22 @@ describe("US-QS-32 · #1968 Q-128 the values of the care profile that apply stan
     show([{ ...entry(), speciesId: "other" } as CareProfileEntry]);
     await screen.findByText("Pflegeprofil: unbekannt");
     expect(screen.queryAllByRole("listitem")).toEqual([]);
+  });
+});
+
+describe("US-QS-14 · DS-52 the values of the care profile hold their room while they load", () => {
+  it("US-QS-14 the skeleton stands at once and has as many rows as the loaded facts, in the same group", () => {
+    show([entry()]);
+    // No wait: the first render already draws the rows (DS-57, skeletonAtOnce for a tab the keeper opened).
+    const skeleton = screen.getByRole("status");
+    expect(skeleton.querySelectorAll("li")).toHaveLength(profileFacts(entry(), []).length);
+  });
+
+  it("US-QS-14 the loaded facts take the place of the skeleton row for row", async () => {
+    show([entry()]);
+    const rowsWhileLoading = screen.getByRole("status").querySelectorAll("li").length;
+    await screen.findAllByText("Katalog gilt");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(rowsWhileLoading);
   });
 });

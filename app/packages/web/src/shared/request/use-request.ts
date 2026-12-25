@@ -80,13 +80,16 @@ export function useRequest<T>(props: {
   keepPrevious?: boolean;
   /** A fresh copy is shown without a request: reference data (`REFERENCE_STALE_TIME`, issue 1244), or one key read by several parts of a screen (`SCREEN_STALE_TIME`, issue 1291). */
   staleTime?: number;
+  /** `false`: a view that mounts on a failed read shows that failure, without reading again (US-QS-14, DS-54). */
+  retryOnMount?: boolean;
 }): Request<T> {
-  const { queryKey, token, load, fresh, enabled, keepPrevious, staleTime } = props;
+  const { queryKey, token, load, fresh, enabled, keepPrevious, staleTime, retryOnMount } = props;
   const q = useQuery({
     queryKey,
     ...(fresh ? { gcTime: 0 } : {}),
     ...(enabled === undefined ? {} : { enabled }),
     ...(staleTime === undefined ? {} : { staleTime }),
+    ...(retryOnMount === undefined ? {} : { retryOnMount }),
     ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
     queryFn: requestQueryFn(token, load),
   });

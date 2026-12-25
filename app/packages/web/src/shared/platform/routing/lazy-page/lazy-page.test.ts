@@ -12,14 +12,44 @@ const Window = () => null;
 type WindowModule = { default: typeof Window };
 
 describe("US-QS-07 · DS-08 · P-10 lazyPage requests its chunk again after a failure and shares a pending request", () => {
-  it("US-QS-07 · DS-08 · P-10 after a failed load() the next load() requests the chunk again and resolves to the component", async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-07 · DS-08 · P-10 one request that breaks off is repeated by itself, and load() resolves to the component (issue 3160)", async () => {
+    const loader = vi
+      .fn<() => Promise<WindowModule>>()
+      .mockRejectedValueOnce(new Error("aborted"))
+      .mockResolvedValueOnce({ default: Window });
+    const page = lazyPage(loader);
+    await expect(page.load()).resolves.toBe(Window);
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(page.loaded()).toBe(Window);
+  });
+
+  it("US-QS-07 · DS-08 · P-10 after two failed requests load() fails, and the next load() requests the chunk again", async () => {
+    const loader = vi
+      .fn<() => Promise<WindowModule>>()
+      .mockRejectedValueOnce(new Error("aborted"))
+      .mockRejectedValueOnce(new Error("aborted again"))
+      .mockResolvedValueOnce({ default: Window });
+    const page = lazyPage(loader);
+    await expect(page.load()).rejects.toThrow("aborted again");
+    expect(page.loaded()).toBeNull();
+    expect(loader).toHaveBeenCalledTimes(2);
+    await expect(page.load()).resolves.toBe(Window);
+    expect(loader).toHaveBeenCalledTimes(3);
+  });
+
+  it("US-QS-07 · DS-08 · P-10 without a connection the failure shows at once, and the next load() requests the chunk again", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const loader = vi
       .fn<() => Promise<WindowModule>>()
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce({ default: Window });
     const page = lazyPage(loader);
     await expect(page.load()).rejects.toThrow("offline");
-    expect(page.loaded()).toBeNull();
+    expect(loader).toHaveBeenCalledTimes(1);
     await expect(page.load()).resolves.toBe(Window);
     expect(loader).toHaveBeenCalledTimes(2);
     expect(page.loaded()).toBe(Window);

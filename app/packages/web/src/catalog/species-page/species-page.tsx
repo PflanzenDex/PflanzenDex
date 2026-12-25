@@ -11,7 +11,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { refusalText } from "@/shared/lib/error-text";
 import type { ApiError } from "../../shared/data";
-import { useProfile, useSearch, useSearchText, useSend } from "../species-hooks";
+import { useSearch, useSearchText, useSend, useShownProfile } from "../species-hooks";
 import { useCatalogFilters } from "../search-view/search-filters/search-filters";
 import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
@@ -95,27 +95,25 @@ function CatalogSearch(props: SpeciesPageProps) {
  * the lines of the page then stand in the region under the bar.
  */
 function ProfilePage(props: SpeciesPageProps & { openId: string }) {
-  const profile = useProfile(props.api, props.token, props.openId);
+  const shown = useShownProfile(props.api, props.token, props.openId, props.parts);
   const { onBack, label, parent } = useParentBack(props.tab ?? "discover", "species");
   const fresh = (useLocation().state as Record<string, unknown> | null)?.[PROPOSAL_SAVED] === true;
   const [again, setAgain] = useState<"sent" | "left" | null>(null);
-  const species = profile.status === "ready" ? profile.value : undefined;
+  const { species } = shown;
   const pane = props.embedded === true;
   const notes = <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />;
   return (
     <Stack fill>
       {!pane && notes}
-      {profile.status === "pending" && (
-        <ProfileSkeleton pane={pane} {...(pane ? { notice: notes } : {})} />
-      )}
-      {profile.status === "error" && profile.error && (
-        <ProfileError
-          error={profile.error}
+      {shown.waiting && (
+        <ProfileSkeleton
           pane={pane}
-          notes={notes}
-          label={label}
-          parent={parent}
+          picture={props.profilePicture !== undefined}
+          {...(pane ? { notice: notes } : {})}
         />
+      )}
+      {shown.error && (
+        <ProfileError error={shown.error} pane={pane} notes={notes} label={label} parent={parent} />
       )}
       {species && (
         <>

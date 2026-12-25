@@ -58,14 +58,8 @@ function useScrollToPart(offered: { umtopfen: boolean }) {
 export function CareProfileLayer(props: { card: SpecimenCard; access: PhotoAccess }) {
   return (
     <LayerSheet id={careProfileLayerId(props.card.id)} title={t("profile.layerTitle")}>
-      {/* The profile's own shape while its chunk loads (US-QS-14): the layer does not move when the profile arrives. */}
-      <Suspense
-        fallback={
-          <DelayedSkeleton>
-            <CareProfileSectionSkeleton label={t("profile.loading")} />
-          </DelayedSkeleton>
-        }
-      >
+      {/* The profile's own shape while its chunk loads, at once: the layer is open on purpose and keeps its height (US-QS-14, DS-57). */}
+      <Suspense fallback={<CareProfileSectionSkeleton label={t("profile.loading")} />}>
         <CareProfile
           api={props.access.api}
           token={props.access.token}

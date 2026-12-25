@@ -5,9 +5,11 @@ import {
   useId,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 /** The top bar below `lg` as the place a page's header goes (US-QS-32, SG-HEAD-01); see `AppBarSlotProvider`. */
 export type AppBarSlot = {
@@ -82,4 +84,27 @@ export function useBarClaim(inBar: boolean): boolean {
     return claim(id);
   }, [inBar, id, claim]);
   return bar?.owner === id;
+}
+
+/**
+ * The row of a header inside the bar. React hides a page that waits for its code, but not what the page has put into the bar: its
+ * title would stand there beside the skeleton's for as long as the code loads (issue 3160). The effect ends when the page is
+ * hidden and starts again when it shows, so the row is hidden with its page. The box around the row has no layout of its own.
+ */
+export function BarRow(props: { element: HTMLElement; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = row.current;
+    if (!box) return;
+    box.hidden = false;
+    return () => {
+      box.hidden = true;
+    };
+  }, [props.element]);
+  return createPortal(
+    <div ref={row} className="contents">
+      {props.children}
+    </div>,
+    props.element,
+  );
 }

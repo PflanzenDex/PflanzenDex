@@ -3,7 +3,13 @@ import { wishNameKey, zoneDerive, type Species } from "@pflanzendex/core";
 import { loadZones } from "@/light";
 import { OWNERSHIP_KEY, loadOwnership } from "@/pokedex";
 import { createWish, loadCandidates, type WishInput } from "@/wishlist";
-import { createKey, useFeature, useInvalidate, useWriteAction } from "@/shared/data";
+import {
+  createKey,
+  SCREEN_STALE_TIME,
+  useFeature,
+  useInvalidate,
+  useWriteAction,
+} from "@/shared/data";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
@@ -60,10 +66,13 @@ function useWish(api: string, token: Token, species: Species) {
  */
 function useStanding(api: string, token: Token, species: Species) {
   const wishlist = useFeature("wishlist");
+  // The page read it already (US-QS-14): a fresh copy and a failure are shown as they are, not read again.
   const owned = useRequest({
     queryKey: OWNERSHIP_KEY,
     token,
     load: useCallback((t: string) => loadOwnership(api, t), [api]),
+    staleTime: SCREEN_STALE_TIME,
+    retryOnMount: false,
   });
   const open = useRequest({
     queryKey: OPEN_WISHES_KEY,

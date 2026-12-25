@@ -30,8 +30,9 @@ function controlWraps(bar: HTMLElement): boolean {
  * fits there on one line and no control of the bar wraps its label, else in a row of its own under them (200 % text, 360 px). The state is the `data-title` attribute of
  * the bar, which the classes read, so a change needs no render: the bar is put in the `between` form, measured, and put
  * back to `below` when the title overflows its cell. It measures again whenever the bar, a cell or the title changes size, and
- * whenever the text of the title changes (a title that overflows its cell by a word changes no size). A title that is read to
- * assistive technology only (`silent`) takes no room: it stays `between`, its clipped box is no overflow.
+ * whenever what the bar holds changes: a control that comes in is measured before the next paint, so the title never stands
+ * between for one frame and then drops (US-QS-14), and a title that overflows its cell by a word changes no size. A title that
+ * is read to assistive technology only (`silent`) takes no room: it stays `between`, its clipped box is no overflow.
  */
 export function useTitleFit(
   bar: React.RefObject<HTMLElement | null>,
@@ -53,15 +54,15 @@ export function useTitleFit(
       barElement.dataset.title = overflows || controlWraps(barElement) ? BELOW : BETWEEN;
     };
     fit();
-    const text = typeof MutationObserver === "function" ? new MutationObserver(fit) : null;
-    text?.observe(titleElement, { characterData: true, childList: true, subtree: true });
-    if (typeof ResizeObserver !== "function") return () => text?.disconnect();
+    const content = typeof MutationObserver === "function" ? new MutationObserver(fit) : null;
+    content?.observe(barElement, { characterData: true, childList: true, subtree: true });
+    if (typeof ResizeObserver !== "function") return () => content?.disconnect();
     const observer = new ResizeObserver(fit);
     observer.observe(barElement);
     Array.from(barElement.children).forEach((cell) => observer.observe(cell));
     return () => {
       observer.disconnect();
-      text?.disconnect();
+      content?.disconnect();
     };
   }, [bar, title, silent]);
 }
