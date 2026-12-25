@@ -281,7 +281,7 @@ jobs:
           mkdir -p "$HOME/.ssh"
           chmod 700 "$HOME/.ssh"
           mux_dir="$RUNNER_TEMP/ssh-mux"
-          mkdir -m 700 -p "$mux_dir"
+          mkdir -m 700 "$mux_dir"
           printf '%s\n' 'Host *' '  BatchMode yes' '  ConnectTimeout 30' '  StrictHostKeyChecking accept-new' \
             '  ControlMaster auto' '  ControlPersist 10m' "  ControlPath $mux_dir/%C" >> "$HOME/.ssh/config"
           chmod 600 "$HOME/.ssh/config"
@@ -481,7 +481,7 @@ jobs:
           mkdir -p "$HOME/.ssh"
           chmod 700 "$HOME/.ssh"
           mux_dir="$RUNNER_TEMP/ssh-mux"
-          mkdir -m 700 -p "$mux_dir"
+          mkdir -m 700 "$mux_dir"
           printf '%s\n' 'Host *' '  BatchMode yes' '  ConnectTimeout 30' '  StrictHostKeyChecking accept-new' \
             '  ControlMaster auto' '  ControlPersist 10m' "  ControlPath $mux_dir/%C" >> "$HOME/.ssh/config"
           chmod 600 "$HOME/.ssh/config"

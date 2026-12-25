@@ -337,7 +337,7 @@ test("TE-23 #3219: the host checks run in their own job (check-host) in parallel
 test("TE-23 #3219: the SSH connection is shared by the steps of a job: ControlMaster auto, ControlPersist, the socket in a 0700 runner folder named by hash", () => {
   for (const name of ["deploy", "check-host"]) {
     const block = jobs[name];
-    assert.ok(block.includes('mkdir -m 700 -p "$mux_dir"'), `${name}: the socket folder is 0700`);
+    assert.ok(block.includes('mkdir -m 700 "$mux_dir"'), `${name}: the socket folder is 0700`);
     assert.ok(block.includes('mux_dir="$RUNNER_TEMP/ssh-mux"'), name);
     assert.ok(
       block.includes("'  ControlMaster auto' '  ControlPersist 10m' \"  ControlPath $mux_dir/%C\""),
