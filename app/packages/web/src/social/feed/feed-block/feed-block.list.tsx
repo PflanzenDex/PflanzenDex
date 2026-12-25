@@ -3,7 +3,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { PATHS, friendsPageAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
 import { summaryDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";

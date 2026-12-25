@@ -3,16 +3,8 @@ import { cn } from "@/shared/lib/utils";
 import { RowContent } from "./row-parts/row-parts";
 import { RowElement } from "./row-parts/row-parts.element";
 import { GroupHead } from "./group-head/group-head";
-import {
-  FOCUS,
-  GROUP,
-  HAIRLINE,
-  INTERACTIVE,
-  objectRow,
-  ROW,
-  SURFACE,
-  VALUE_ROW,
-} from "./group-classes";
+import { GROUP, HAIRLINE } from "./group-classes";
+import { FOCUS, INTERACTIVE, objectRow, ROW, SURFACE, VALUE_ROW } from "./row-classes";
 
 // The flat grouped list of the phone look (US-QS-32, SG-SHAPE-03): one rounded group on the page colour, rows separated
 // by a hairline that starts at the text, no shadow (SG-SHAPE-05) and no group inside a group (SG-SHAPE-06). The group

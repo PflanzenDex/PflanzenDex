@@ -5,7 +5,8 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { plain } from "@/shared/testing/plain-text";
-import { OBJECT_GROUP, ROW_GROUP } from "./group-classes";
+import { OBJECT_GROUP } from "./group-classes";
+import { ROW_GROUP } from "./row-classes";
 import { GroupedList, GroupedRow } from "./grouped-list";
 
 afterEach(cleanup);

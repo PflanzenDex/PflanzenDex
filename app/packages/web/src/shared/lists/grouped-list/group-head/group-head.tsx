@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
-import { HEADING_TEXT, ROW_ACTION, STICKY, SURFACE, TOP } from "../group-classes";
+import { HEADING_TEXT, ROW_ACTION, STICKY, SURFACE, TOP } from "../row-classes";
 
 // A long name breaks at a syllable with a hyphen where it is wider than the row, as at 200 % text (DS-63), and never runs sideways.
 const LABEL = "text-base font-semibold text-foreground hyphens-auto [overflow-wrap:anywhere]";

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";

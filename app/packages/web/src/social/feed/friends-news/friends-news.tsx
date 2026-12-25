@@ -4,7 +4,7 @@ import type { Banner } from "@pflanzendex/core";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { NewPlantsAsOf, NewPlantsCloseNote } from "../friends-banner/friends-banner";

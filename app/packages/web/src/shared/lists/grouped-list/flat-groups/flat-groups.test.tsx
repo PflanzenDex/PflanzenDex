@@ -6,7 +6,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { GroupedList, GroupedRow } from "../grouped-list";
-import { CHECK_GROUP, GROUP, OBJECT_GROUP, ROW_GROUP } from "../group-classes";
+import { GROUP, OBJECT_GROUP } from "../group-classes";
+import { CHECK_GROUP, ROW_GROUP } from "../row-classes";
 import { FLAT_GROUPS } from "./flat-groups";
 
 beforeAll(() => {

@@ -4,7 +4,7 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { Avatar } from "@/shared/patterns/display/avatar/avatar";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { summaryDate } from "@/shared/lib/format";
 import { nameOf } from "../request-list/request-list";
