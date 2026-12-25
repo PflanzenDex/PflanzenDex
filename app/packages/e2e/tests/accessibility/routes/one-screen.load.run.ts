@@ -15,6 +15,7 @@ import {
 } from "./one-screen.load.cases";
 import {
   holdReads,
+  insertProbe,
   loadProbe,
   settleLoad,
   shiftDetailProbe,
@@ -165,6 +166,7 @@ export async function heldLoad(t: Target): Promise<HeldLoad> {
     await context.addInitScript(shiftProbe);
     await context.addInitScript(shiftDetailProbe);
     await context.addInitScript(sheetProbe);
+    await context.addInitScript(insertProbe);
     await context.addInitScript(loadProbe, isSheet(t) ? '[role="dialog"]' : "main");
     const hold = await holdReads(context, t.api, t.load.held, t.load.answer);
     trace(name, "context");

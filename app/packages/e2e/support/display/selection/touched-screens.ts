@@ -33,7 +33,7 @@ const IN_SCOPE = [
   ".github/",
 ];
 /** Modules that everything imports and that are no screen home: an importer is touched, the importers of a hub are not. */
-const HUBS: ReadonlySet<string> = new Set(["app", "app/destinations/area-parts"]);
+export const HUBS: ReadonlySet<string> = new Set(["app", "app/destinations/area-parts"]);
 const SOURCE = /\.(ts|tsx|mjs)$/;
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 
@@ -111,7 +111,7 @@ export function importersOf(files: readonly { path: string; text: string }[]): I
 }
 
 /** The import graph of the working tree (CI checks out the head that the run tests): no tests, stories, play functions or declarations. */
-function readImporters(): Importers {
+export function readImporters(): Importers {
   const sources = readdirSync(WEB_SRC_FOLDER, { recursive: true })
     .map(String)
     .filter((f) => SOURCE.test(f) && !/\.(test|stories|play)\.|\.d\.ts$|__snapshots__/.test(f))

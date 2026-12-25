@@ -8,6 +8,7 @@ import {
   unreadableStatusTexts,
 } from "../../../support/display/display";
 import { expect, test } from "../../../support/fixtures";
+import { deferredOn } from "../../../support/deferred";
 
 // US-QS-12: the system settings "reduce motion", forced colors (Windows contrast themes) and the dark scheme.
 
@@ -60,6 +61,10 @@ test.describe("US-QS-12 adaptable display: reduced motion", () => {
 // The two colour settings open every view in a test of its own (issue 3160): the register grows with the app, and one test
 // for all views ran out of its minute. A failure names its view in the test title.
 test.describe("US-QS-12 adaptable display: forced colors", () => {
+  test.skip(
+    !deferredOn("forced-colors"),
+    "forced colors is deferred: run it with E2E_DEFERRED=forced-colors",
+  );
   test.use({ forcedColors: "active" });
   test.skip(({ isMobile }) => isMobile, "Windows contrast themes are a desktop setting");
 

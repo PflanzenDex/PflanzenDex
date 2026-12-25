@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // @ts-expect-error TS7016: clean-ports.checkout.mjs has no declaration file; its exports are typed by E2eGuard below (US-DEV-08).
 import * as guard from "../../tools/workflow/worktree/clean-ports.checkout.mjs";
 import { engineOf, runLimitOf } from "./support/device-check/device.filters";
+// The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (US-QG-02).
+import { GATE_SPECS } from "./support/display/selection/run-specs";
 
 // The checkout check of the e2e ports (US-DEV-08, issue 2390) is plain Node code of the tools. A .d.mts beside it would be an
 // unused file for knip, and config/lint/knip.json is a gate file, so its exports are typed here.
@@ -49,9 +51,6 @@ if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
 // `vite preview`, as users get it: the dev server serves every module on its own and shares the CPU of a CI runner with
 // the tests. The build takes about a second. `make e2e` keeps the dev server.
 const webBuild = process.env["E2E_WEB_BUILD"] === "1";
-/** The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (anchored on the file name). */
-const GATE_SPECS =
-  /(one-screen|merge-shards|touched-screens|selection|offline-shell|a11y-routes(-self-test)?|display-checks\.device(\.self|\.self-checks|\.self-summary|\.self-phone|\.self-engine|\.self-groups)?)\.spec\.ts$/;
 // US-QS-30 (issue 1687): the offline start runs against the production build only (the worker exists there). `make ui-gates SHARD=i/n`
 // sets ONE_SCREEN_SHARD to "i/n": the spec runs in shard 1 only, so one run of the gates has it once. Unset (a local run) it runs;
 // any other shard matches no spec, and Playwright then has nothing to run for that project.
@@ -98,6 +97,8 @@ export default defineConfig({
     ["list"],
     ["./support/device-check/report.ts"], // US-DEV-01 (issue 2504): the summary of a device-check run; idle for the other gates
     ...(inCi ? [["html", { open: "never", outputFolder: "playwright-report" }] as const] : []),
+    // US-QG-06 (issue 2289): the nightly names the specs that fail for the first time, still fail or are green again; it reads this file.
+    ...(inCi ? [["json", { outputFile: "test-results/results.json" }] as const] : []),
     ["./support/display/reporter.ts"], // one-screen gate (issue 1137): merges the results of the workers; idle otherwise
     ["./support/display/a11y/reporter.ts"], // a11y-routes gate (issue 467): same, for its own project
   ],

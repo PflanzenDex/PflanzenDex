@@ -18,6 +18,7 @@ import {
   problemsNow,
   pullOf,
   requiredJobs,
+  rowsOf,
 } from "./verdict/ci-verdict.mjs";
 import { readSnapshot, waitForCi } from "./ci-wait.mjs";
 
@@ -632,6 +633,28 @@ test("US-DEV-13: a failed job the path filter does not require still fails the P
   assert.deepEqual(a.problems, ["e2e: failure"]);
 });
 
+test("US-QG-02 (issue 2289): a failed e2e shard, named e2e (2), is a problem of its job on a pull request into dev that does not require e2e", () => {
+  const s = open(snapOf("pr1476"));
+  const run = s.checkRuns.find((c) => c.name === "e2e" && onRun(42185354551)(c));
+  assert.ok(run, "the fixture holds the e2e check run of the head");
+  const withShards = (second) => ({
+    ...s,
+    checkRuns: [
+      ...s.checkRuns.filter((c) => c.name !== "e2e"),
+      { ...run, name: "e2e (1)", conclusion: "success" },
+      { ...run, name: "e2e (2)", conclusion: second },
+    ],
+  });
+  const red = assess(withShards("failure"));
+  assert.equal(rowOf(red, "e2e").required, false, "e2e is not required on dev for this diff");
+  assert.equal(rowOf(red, "e2e").result, "failure");
+  assert.equal(rowOf(red, "e2e").problem, "e2e: failure");
+  assert.equal(exitCodeOf(red), 1);
+  const rows = rowsOf(withShards("failure").checkRuns, new Set(), new Set(JOBS));
+  assert.equal(rows.find((r) => r.job === "e2e").problem, "e2e: failure");
+  assert.equal(rowOf(assess(withShards("success")), "e2e").problem, null);
+});
+
 test("US-DEV-13: make merge refuses while CI runs, names the failed jobs and passes a green head", () => {
   const running = assess(asOf(open(snapOf("pr1465")), "2026-11-06T07:00:00Z"));
   assert.match(problemsNow(running)[0], /CI is still running .*app-ui.*make ci-wait PR=1465/);
@@ -904,6 +927,7 @@ const ALL_PASSED = {
   APP_TESTS_WEB: "success",
   COVERAGE: "success",
   WEB_MERGE: "success",
+  E2E: "success",
   UI_SHARDS: "success",
   ONE_SCREEN_MERGE: "success",
   A11Y_ROUTES_MERGE: "success",
@@ -944,6 +968,15 @@ test("US-QG-02 (issue 1608): a failed or cancelled test job fails the results jo
     assert.equal(out.status, 1, result);
     assert.match(out.stderr, /test-job=/);
   }
+});
+
+test("US-QG-02 (issue 2289): a failed or cancelled e2e shard fails the results job, and a diff without specs is no failure", () => {
+  for (const result of ["failure", "cancelled"]) {
+    const out = resultsOf({ E2E: result });
+    assert.equal(out.status, 1, result);
+    assert.match(out.stderr, /e2e=/);
+  }
+  assert.equal(resultsOf({ E2E: "skipped" }).status, 0, "no spec of this diff");
 });
 
 test("US-QG-02 (issue 1608): the coverage ratchet fails the results job when both test jobs passed", () => {
