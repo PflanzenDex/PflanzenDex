@@ -197,6 +197,17 @@ describe("US-QS-32 · SG-SHAPE-02 · issue 1889 M3 a title that squeezes a contr
     act(() => observers.forEach((callback) => callback()));
     expect(bar().dataset.title).toBe("between");
   });
+
+  it("US-QS-14 · DS-52 a confirming action that comes into the bar is measured before the next paint, with no change of size", async () => {
+    observersOf();
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(80);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(120);
+    linesOf("Notiz sichern", 2);
+    render(<WithAction action="Notiz sichern" />);
+    // No ResizeObserver call: the title does not wait for the next frame to drop below.
+    await act(async () => undefined);
+    expect(bar().dataset.title).toBe("below");
+  });
 });
 
 describe("US-QS-15 · SG-SHEET-04 · SG-SHAPE-02 · issue 3068 the title row below the bar: the controls do not share fixed halves", () => {

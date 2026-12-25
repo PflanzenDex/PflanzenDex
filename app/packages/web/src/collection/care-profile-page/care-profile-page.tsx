@@ -78,6 +78,8 @@ export function CareProfileSection(props: {
         load={load}
         loadingText={ui("loading")}
         loadingFallback={<CareProfileSectionSkeleton label={ui("loading")} />}
+        // It stands in a sheet only (the species page, the page of a plant): no frame without the skeleton (US-QS-14, DS-57).
+        skeletonAtOnce
       >
         {(data: Data) => (
           <ProfileList

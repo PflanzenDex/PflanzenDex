@@ -73,6 +73,9 @@ export const dormancyFact = (profile: EffectiveProfile): ProfileFact =>
     t("fact.period", { from: monthDayText(d.from), until: monthDayText(d.until) }),
   );
 
+/** How many rows `profileFacts` fills, so the skeleton of a section holds their room before the profile arrives (DS-52). */
+export const PROFILE_FACT_COUNT = 5;
+
 /**
  * The values of the care profile that apply to a plant of the species, as fact rows (issue 1968, Q-128): the target places of
  * both phases, the dormancy period and the watering interval of each phase. Each has its source, "Katalog" or "Eigene

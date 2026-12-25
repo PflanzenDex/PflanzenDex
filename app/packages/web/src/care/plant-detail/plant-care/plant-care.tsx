@@ -18,6 +18,7 @@ import { CHECK_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { NO_OPEN_TREATMENT } from "@/shared/lib/format";
+import { LineSkeleton } from "./line-skeleton/line-skeleton";
 import { OpenRow } from "./open-row/open-row";
 import { usePlanning } from "../../treatments/planning/planning";
 import { PhaseOfPlant } from "../plant-phase/plant-phase";
@@ -27,12 +28,6 @@ import table from "./plant-care.de.json";
 const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 type Specimen = { id: string; name: string };
-
-const Loading = ({ text }: { text: string }) => (
-  <p role="status" className="text-sm text-muted-foreground">
-    {text}
-  </p>
-);
 
 /** The open treatments of this plant with "Abhaken" (US-BEH-02, US-BEH-03). */
 function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Specimen }) {
@@ -49,7 +44,8 @@ function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Spe
         token={token}
         load={load}
         loadingText={ui("openLoading")}
-        loadingStatus={<Loading text={ui("openLoading")} />}
+        loadingFallback={<LineSkeleton label={ui("openLoading")} className="w-1/2 text-base" />}
+        skeletonAtOnce
       >
         {(all: readonly TreatmentListRow[]) => {
           const rows = all.filter((r) => r.specimenId === specimen.id);
@@ -95,7 +91,8 @@ function DoneTreatments(props: { api: string; token: Token; specimenId: string }
       token={token}
       load={load}
       loadingText={ui("doneLoading")}
-      loadingStatus={<Loading text={ui("doneLoading")} />}
+      loadingFallback={<LineSkeleton label={ui("doneLoading")} className="w-1/2 text-sm" />}
+      skeletonAtOnce
     >
       {(rows: readonly TreatmentRow[]) =>
         rows.length === 0 ? (

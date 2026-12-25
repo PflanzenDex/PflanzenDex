@@ -290,6 +290,16 @@ describe("US-QS-23 Pflege", () => {
     );
   });
 
+  it("US-QS-14 · DS-52 the open and done treatments hold one line each while they load, at once", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => {})),
+    );
+    show();
+    const treatments = screen.getByRole("heading", { name: "Behandlungen" }).closest("section");
+    expect(treatments?.querySelectorAll("[data-skeleton-line]")).toHaveLength(2);
+  });
+
   it("US-QS-23 · US-QS-32 SG-TYPE-02 (#1868) a plant without an open treatment says so in body text", async () => {
     server({ ...base, "GET /treatments": () => json(200, { treatments: [] }) });
     show();

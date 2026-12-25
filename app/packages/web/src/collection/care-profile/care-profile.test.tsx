@@ -269,6 +269,14 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
   });
 });
 
+describe("US-QS-14 · DS-52 the sheet of the care profile keeps its height while it loads", () => {
+  it("US-QS-14 the skeleton stands at once, with no frame without it (DS-57: a sheet is opened on purpose)", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    open();
+    expect(screen.getByRole("status").textContent).toContain("Pflegeprofil wird geladen");
+  });
+});
+
 describe("US-BES-09 change my deviation", () => {
   // The fields of the card stand in one scroll list in a layer (US-QS-32, US-QS-15, issue 2418).
   beforeEach(() => {
