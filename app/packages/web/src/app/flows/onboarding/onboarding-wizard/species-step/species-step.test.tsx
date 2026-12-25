@@ -9,6 +9,7 @@ import {
   writeRecentSearches,
 } from "@/shared/platform/browser/recent-searches/recent-searches";
 import { SpeciesStep, type SpeciesLookup } from "./species-step";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 afterEach(cleanup);
 
@@ -188,6 +189,39 @@ describe("US-QS-32 · F-0181 the suggestions of the first plant are rows of one 
     const heading = screen.getByRole("heading", { level: 2, name: "Schritt 1 von 2: Art wählen" });
     expect(heading.className).toContain("sr-only");
     expect(screen.queryByText(/Welche Pflanze/)).toBeNull();
+  });
+});
+
+describe("US-QS-32 · SG-STATE-03 a failed plant search of the first plant", () => {
+  it("US-QS-32 · SG-STATE-03 it is the error notice with its mark, and 'Erneut versuchen' searches the same text again", async () => {
+    const search = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: { code: "server.error" } })
+      .mockResolvedValue({ ok: true, value: [FENSTERBLATT] });
+    const failing: SpeciesLookup = { search, load: vi.fn() };
+    const token = () => Promise.resolve("t");
+    function Searching() {
+      const [text, setText] = useState("");
+      return (
+        <SpeciesStep
+          lookup={failing}
+          api="/api"
+          token={token}
+          text={text}
+          onText={setText}
+          onPick={() => undefined}
+          onCatalog={() => undefined}
+        />
+      );
+    }
+    render(<Searching />);
+    await userEvent.type(screen.getByLabelText("Art"), "Monstera");
+    const alert = await screen.findByRole("alert");
+    expect(hasErrorMark(alert)).toBe(true);
+    await userEvent.click(within(alert).getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByRole("list", { name: "Treffer" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(search).toHaveBeenLastCalledWith("/api", "t", "Monstera");
   });
 });
 

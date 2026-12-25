@@ -1,5 +1,5 @@
 import { forwardRef, useId, useRef, useState } from "react";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { localToday, MAX_PAUSE_DAYS } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { DateField } from "@/shared/ui/input.date-field";
@@ -171,10 +171,9 @@ export function RhythmPauses(props: { api: string; token: Token; pauses: RhythmP
         </Stack>
         <PauseList pauses={pauses} remove={remove} />
         {write.error && write.error.code !== TOO_LONG && (
-          <p role="alert" className="text-destructive">
+          <Banner variant="error" onDismiss={write.error.dismiss}>
             {errorText(write.error.code)}
-            <RefusalClose error={write.error} />
-          </p>
+          </Banner>
         )}
         {write.message && <p role="status">{write.message}</p>}
       </Stack>

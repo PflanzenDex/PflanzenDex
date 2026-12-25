@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
@@ -81,10 +81,9 @@ function WriteNotes(props: Write) {
         </p>
       )}
       {props.error && (
-        <p role="alert" className="m-0 rounded-lg border border-destructive p-3 text-destructive">
+        <Banner variant="error" onDismiss={props.error.dismiss}>
           {errorText(props.error.code)}
-          <RefusalClose error={props.error} />
-        </p>
+        </Banner>
       )}
     </>
   );

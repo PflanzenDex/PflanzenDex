@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from "react";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
@@ -13,9 +14,6 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
-
-const ALERT =
-  "rounded-lg border border-destructive p-3 text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The two answers; no level, rank or title (FR-ONB-08). */
 export const KEEPER_STYLE_CHOICES: readonly {
@@ -66,11 +64,7 @@ export function useSaveStyle(
 
 export function Refusal(props: { error: ApiError | null }) {
   if (!props.error) return null;
-  return (
-    <p role="alert" className={ALERT}>
-      {refusalText(props.error)}
-    </p>
-  );
+  return <Banner variant="error">{refusalText(props.error)}</Banner>;
 }
 
 /** The line under the select (SG-FEED-01): its text, and whether the shared live region said it already (SG-FEED-02). */

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./confirm-alert.de.json";
 
@@ -47,12 +48,13 @@ function useCancelFocus(props: {
  * never "Ja" or "Nein". "Abbrechen" comes first and takes the focus, so Enter on open does no harm; Escape cancels. The
  * confirming verb names the step ("5 Pflanzen teilen"): filled for a step the keeper wants, red and plain for a step that
  * ends something (`destructive`). After a cancel the focus returns to the control that opened the alert, when it is still there.
+ * A refusal of the step stands under the verbs as the shared error form (`Banner`, SG-STATE-03); the verb is the retry.
  */
 export function ConfirmAlert(props: {
   open: boolean;
   title: string;
   /** What follows from the step, in one line. */
-  text: string;
+  text: React.ReactNode;
   /** The verb of the step, with its object where there is one. */
   confirmLabel: string;
   /** The step ends something (a friendship): the verb is red and plain, "Abbrechen" is the filled button. */
@@ -94,11 +96,7 @@ export function ConfirmAlert(props: {
             {props.confirmLabel}
           </Button>
         </div>
-        {props.error ? (
-          <p role="alert" className="m-0 rounded-lg border border-destructive p-3 text-destructive">
-            {props.error}
-          </p>
-        ) : null}
+        {props.error ? <Banner variant="error">{props.error}</Banner> : null}
       </DialogContent>
     </Dialog>
   );

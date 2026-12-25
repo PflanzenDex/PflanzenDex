@@ -139,9 +139,9 @@ describe("US-QS-32 ObjectRow: the whole row is the target, named by its title (S
   it("US-QS-32 an object row shows at most one trailing element: a badge or an action takes the place of the chevron (SG-LIST-03)", () => {
     const { rerender } = render(wrap(<ObjectRow to="/a" title="Clip" />));
     const plain = screen.getByRole("link", { name: "Clip" });
-    // The chevron is 16 px in px, not rem: it does not double with the text size, so the text keeps its room at 200 % (SG-TYPE-05).
-    expect(plain.querySelector("svg[class~='size-[16px]']")).not.toBeNull();
-    expect(plain.querySelector("svg.size-4")).toBeNull();
+    // The chevron is 20 px (SG-ICON-01) in px, not rem: it does not double with the text size, so the text keeps its room.
+    expect(plain.querySelector("svg.lucide-chevron-right[class~='size-[20px]']")).not.toBeNull();
+    expect(plain.querySelector("svg.size-4, svg.size-5")).toBeNull();
 
     rerender(
       wrap(
@@ -149,7 +149,7 @@ describe("US-QS-32 ObjectRow: the whole row is the target, named by its title (S
       ),
     );
     const badged = screen.getByRole("link", { name: "Clip Weicht ab" });
-    expect(badged.querySelector("svg[class~='size-[16px]']")).toBeNull();
+    expect(badged.querySelector("svg.lucide-chevron-right")).toBeNull();
     expect(badged.textContent).toContain("Weicht ab");
   });
 });

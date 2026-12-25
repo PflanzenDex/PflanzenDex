@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AchievementsOverviewSection } from "./overview";
 import { EarnedPage } from "./earned-page/earned-page";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -419,6 +420,26 @@ describe("US-ACH-03 new achievements in the overview", () => {
     });
   });
 
+  it("US-QS-32 · SG-STATE-03 a refused 'Als gesehen markieren' is the error notice with its mark, under the notice", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) =>
+        init?.method === "POST"
+          ? response(500, { error: { code: "internal", text: "x" } })
+          : response(200, withNew(true)),
+      ),
+    );
+    render(
+      <MemoryRouter>
+        <AchievementsOverviewSection api="http://api" token={token} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Als gesehen markieren" }));
+    const alert = await screen.findByRole("alert");
+    expect(hasErrorMark(alert)).toBe(true);
+    expect(screen.getByRole("status").contains(alert)).toBe(false);
+  });
+
   it("US-ACH-03 an achievement that is not new carries no mark and no 'Als gesehen markieren'", async () => {
     servePage(withNew(false), true);
     await screen.findByText("Steckling bewurzelt");
@@ -462,7 +483,7 @@ describe("US-QS-15 the achievement rows are one group", () => {
 
   it("US-QS-15 SG-SHAPE-03 the loading row and the other rows share one group", async () => {
     const group = withRow(() => new Promise<Response>(() => undefined));
-    expect(group.className.split(" ")).toContain("rounded-card");
+    expect(group.className.split(" ")).toContain("not-flat:rounded-card");
     expect(group.contains(await screen.findByRole("status"))).toBe(true);
   });
 

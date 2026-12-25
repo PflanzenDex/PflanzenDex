@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
@@ -77,11 +78,7 @@ export function DeletionAlert(props: {
         }}
       >
         <More />
-        {act.error && (
-          <p role="alert" className="m-0 rounded-lg border border-destructive p-3 text-destructive">
-            {failureText(act.error)}
-          </p>
-        )}
+        {act.error && <Banner variant="error">{failureText(act.error)}</Banner>}
         <ControlRow justify="end">
           <Button
             ref={cancel}

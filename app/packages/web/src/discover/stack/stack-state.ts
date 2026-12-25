@@ -74,10 +74,31 @@ function comeBack(s: StackState, entry: Entry): StackState {
 }
 
 /** The refusal of a write (P-10), counted, so that the same text twice is two refusals. */
-export const withRefusal = (s: StackState, error: ApiError) => ({
+const withRefusal = (s: StackState, error: ApiError) => ({
   error: refusalText(error),
   refusals: s.refusals + 1,
 });
+
+/** The refusals of "Rückgängig" that are final: the decision cannot be taken back any more (US-ENT-04, issue 3248). */
+const UNDO_CLOSED: ReadonlySet<string> = new Set([
+  "discover.undo_not_last",
+  "discover.undo_changed",
+  "discover.not_a_decision",
+]);
+
+/**
+ * "Rückgängig" was refused or got no answer (P-10). A final refusal ends the result line with it, so nothing offers it
+ * again; after another failure (offline, server not reachable) the line stays for another try.
+ */
+export function undoRefused(s: StackState, entry: Entry, error: ApiError): StackState {
+  const next = { ...s, ...withRefusal(s, error) };
+  if (!UNDO_CLOSED.has(error.code)) return next;
+  return {
+    ...next,
+    taken: s.taken?.seq === entry.seq ? null : s.taken,
+    voided: new Set([...s.voided, entry.seq]),
+  };
+}
 
 /**
  * A write was refused or got no answer (P-10): the decision is taken out of the counts and the card comes back with the

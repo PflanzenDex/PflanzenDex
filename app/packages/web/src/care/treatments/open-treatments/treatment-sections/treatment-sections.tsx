@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { TreatmentListRow } from "@pflanzendex/core";
-import { CHECK_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { CHECK_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";

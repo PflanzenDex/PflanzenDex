@@ -3,8 +3,8 @@ import { cn } from "@/shared/lib/utils";
 import { RowContent } from "./row-parts/row-parts";
 import { RowElement } from "./row-parts/row-parts.element";
 import { GroupHead } from "./group-head/group-head";
-import { useGroupClass } from "./flat-groups/flat-groups";
-import { FOCUS, HAIRLINE, INTERACTIVE, objectRow, ROW, SURFACE, VALUE_ROW } from "./group-classes";
+import { GROUP, HAIRLINE } from "./group-classes";
+import { FOCUS, INTERACTIVE, objectRow, ROW, SURFACE, VALUE_ROW } from "./row-classes";
 
 // The flat grouped list of the phone look (US-QS-32, SG-SHAPE-03): one rounded group on the page colour, rows separated
 // by a hairline that starts at the text, no shadow (SG-SHAPE-05) and no group inside a group (SG-SHAPE-06). The group
@@ -50,7 +50,6 @@ export type GroupedListProps = {
 export function GroupedList(props: GroupedListProps) {
   const id = useId();
   const noteId = useId();
-  const group = useGroupClass();
   const head =
     props.label === undefined ? null : (
       <GroupHead
@@ -74,7 +73,7 @@ export function GroupedList(props: GroupedListProps) {
       className={cn("flex min-w-0 flex-col gap-2", props.className)}
     >
       {head}
-      {props.free ? props.children : <ul className={group}>{props.children}</ul>}
+      {props.free ? props.children : <ul className={GROUP}>{props.children}</ul>}
       {props.footer !== undefined && <p className={FOOTER}>{props.footer}</p>}
     </section>
   );

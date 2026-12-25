@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 import { KeeperStyleSection } from "./keeper-style";
 
 const response = (status: number, body: unknown) =>
@@ -227,5 +228,17 @@ describe("US-QS-32 · the settings select keeps its focus while a pick saves", (
     await vi.waitFor(() => expect(select.value).toBe("few"));
     await renderingUpdate();
     expect(document.activeElement).toBe(select);
+  });
+});
+
+describe("US-QS-32 · SG-STATE-03 a refused style change", () => {
+  it("US-QS-32 · SG-STATE-03 is the error notice with its mark", async () => {
+    fakeServer({ style: "few", chosen: true }, () =>
+      response(400, { error: { code: "input.invalid", text: "x" } }),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByRole("combobox"), "many");
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 });

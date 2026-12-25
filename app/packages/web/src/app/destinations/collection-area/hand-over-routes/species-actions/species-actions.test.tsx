@@ -5,6 +5,7 @@ import type { Species } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
 import { SpeciesActions } from "./species-actions";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const species = {
   id: "a1",
@@ -119,7 +120,10 @@ describe("US-BES-05 · US-WUN-01 the actions of the species page (F-0043, Q-143)
     const { sent } = server();
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Wunsch erfassen" }));
-    expect(await screen.findByText("Wunsch „Aloe vera“ gesichert.")).toBeTruthy();
+    // US-QS-32 · SG-TYPE-08: the German name leads, the scientific one in italics.
+    const said = await screen.findByText(/gesichert\.$/);
+    expect(said.textContent).toBe("Wunsch „Echte Aloe (Aloe vera)“ gesichert.");
+    expect(said.querySelector("i")?.textContent).toBe("Aloe vera");
     expect(sent).toEqual([
       { name: "Aloe vera", german: "Echte Aloe", difficulty: 2, targetZoneId: "z2" },
     ]);
@@ -129,11 +133,13 @@ describe("US-BES-05 · US-WUN-01 the actions of the species page (F-0043, Q-143)
     );
   });
 
-  it("US-WUN-01 a refused wish says why and keeps the offer (P-10)", async () => {
+  it("US-WUN-01 · US-QS-32 · SG-STATE-03 a refused wish says why under the error mark and keeps the offer (P-10)", async () => {
     server({ refuse: "wish.name_taken" });
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Wunsch erfassen" }));
-    expect((await screen.findByRole("alert")).textContent).not.toBe("");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).not.toBe("");
+    expect(hasErrorMark(alert)).toBe(true);
     expect(button("Wunsch erfassen")).toBeTruthy();
   });
 

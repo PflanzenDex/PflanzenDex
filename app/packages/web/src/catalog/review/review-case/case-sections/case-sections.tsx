@@ -82,11 +82,7 @@ export function CaseNotes({ entry, now }: { entry: ReviewEntry; now: number }) {
   return (
     <Stack dense align="start">
       <p className="m-0 text-sm text-muted-foreground">{metaParts(line)}</p>
-      {entry.aiCreated && (
-        <Badge variant="warning" className="whitespace-normal">
-          {t("ai")}
-        </Badge>
-      )}
+      {entry.aiCreated && <Badge className="whitespace-normal">{t("ai")}</Badge>}
     </Stack>
   );
 }

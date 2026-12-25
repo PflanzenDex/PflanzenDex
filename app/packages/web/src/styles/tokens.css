@@ -44,6 +44,13 @@
 @custom-variant keyboard-input (:root[data-input="keyboard"] &);
 
 /*
+ * A surface that is a card already (a sheet, a dialog, the card pane of a tablet; SG-SHAPE-06, issues 3239 and 3247) carries
+ * `data-flat-groups` (`FLAT_GROUPS`): a group of rows on it has no surface and no frame of its own, and its rows stand on the
+ * edge of the text. The group classes (`group-classes.ts`) draw the frame `not-flat:` and the edge `flat:`.
+ */
+@custom-variant flat (&:is([data-flat-groups] *));
+
+/*
  * Reduced motion (US-QS-33): the device asks for it, or the keeper chose "Bewegung aus" and the page carries
  * `data-motion="reduced"` (`motion-setting.ts`). Every `motion-reduce:` class follows both.
  */

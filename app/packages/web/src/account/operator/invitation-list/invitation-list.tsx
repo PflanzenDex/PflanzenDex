@@ -6,6 +6,7 @@ import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/sc
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld, useReturnFocus, type Held } from "@/shared/feedback/undo-row/use-undo";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -14,7 +15,6 @@ import { instantText } from "../../api/access-api";
 import type { Token } from "../operator-page/operator-actions";
 import type { OperatorUndo } from "../operator-page/use-operator-undo";
 import table from "./invitation-list.de.json";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { useInvitationPages, type InvitationPages } from "./use-invitation-pages";
 
@@ -106,14 +106,9 @@ function pagingOf(list: InvitationPages): EntriesPaging {
 /** The first page failed: the German text of its code and a way to try again (P-09, P-10). */
 function ListFailure(props: { list: InvitationPages }) {
   return (
-    <Stack dense align="start">
-      <p role="alert" className="m-0 text-destructive">
-        {props.list.error ? errorText(props.list.error.code) : ui("failed")}
-      </p>
-      <Button type="button" variant="plain" size="sm" onClick={props.list.retry}>
-        {ui("retry")}
-      </Button>
-    </Stack>
+    <Banner variant="error" action={{ label: ui("retry"), onClick: props.list.retry }}>
+      {props.list.error ? errorText(props.list.error.code) : ui("failed")}
+    </Banner>
   );
 }
 

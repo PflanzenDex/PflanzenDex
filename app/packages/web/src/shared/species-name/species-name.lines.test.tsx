@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
-import { familyLines, familyOf, speciesLines } from "./species-name.lines";
+import { familyLines, familyOf, speciesLines, speciesLinesOr } from "./species-name.lines";
 
 afterEach(cleanup);
 
@@ -113,5 +113,30 @@ describe("US-POK-09 issue 1985 familyLines: the family where both of its names a
       scientific: undefined,
     });
     expect(familyLines(null, null)).toEqual({ name: null, scientific: undefined });
+  });
+});
+
+describe("US-QS-32 · SG-TYPE-08 speciesLinesOr: a species whose scientific name may be unknown", () => {
+  it("US-QS-32 · SG-TYPE-08 with both names it is the rule of speciesLines, the extras behind the scientific name", () => {
+    const { title, meta } = speciesLinesOr("Art unbekannt", "Aloe vera", "Echte Aloe", "Anna");
+    render(
+      <MemoryRouter>
+        <ObjectRow title={title} meta={meta} onClick={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Echte Aloe").closest("i")).toBeNull();
+    expect(screen.getByText("Aloe vera").tagName).toBe("I");
+    expect(screen.getByRole("button").textContent).toContain("Anna");
+  });
+
+  it("US-QS-32 · SG-TYPE-08 without a scientific name the title is the German name, else the unknown text, and the meta line holds the extras only (P-08)", () => {
+    expect(speciesLinesOr("Art unbekannt", null, "Echte Aloe", "Anna")).toEqual({
+      title: "Echte Aloe",
+      meta: "Anna",
+    });
+    expect(speciesLinesOr("Art unbekannt", null, null)).toEqual({
+      title: "Art unbekannt",
+      meta: undefined,
+    });
   });
 });

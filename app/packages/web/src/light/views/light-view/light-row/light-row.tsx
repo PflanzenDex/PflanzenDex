@@ -1,4 +1,4 @@
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 

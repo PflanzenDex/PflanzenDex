@@ -16,7 +16,10 @@ import { isActive } from "../shared/types";
 
 export interface LightOverviewRow {
   readonly speciesId: string;
+  /** The scientific name (italic in the view, SG-TYPE-06). */
   readonly speciesName: string;
+  /** The German name; `null` = the catalog has none (P-08), absent on a row the web kept from before it. */
+  readonly germanName?: string | null;
   /** `null` = the catalog does not know the lux demand (P-08). */
   readonly lightDemandLux: number | null;
   /** `null` = no recommendation, because the lux demand is unknown. */
@@ -63,6 +66,7 @@ function rowOf(speciesId: string, species: Species, context: RowContext): LightO
   return {
     speciesId,
     speciesName: species.latinName,
+    germanName: species.germanName,
     lightDemandLux: species.lightDemandLux,
     position: recommendPosition(species.lightDemandLux, thresholds),
     zone,

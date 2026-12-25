@@ -9,6 +9,7 @@ import { Subscriptions } from "./subscriptions";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "../../monitoring.de.json";
 import { SubscriptionsSkeleton } from "./subscriptions.skeleton";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -82,4 +83,23 @@ describe("US-QS-14 issue 1697 · the push devices show their shaped skeleton onc
       <SubscriptionsSkeleton label={table["subscriptions.loading"]} />,
       table["subscriptions.loading"],
     ));
+});
+
+describe("US-QS-32 · SG-STATE-03 a refused removal of a browser", () => {
+  it("US-QS-32 · SG-STATE-03 is the error notice with its mark", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) =>
+        init?.method === "DELETE"
+          ? response(500, { error: { code: "internal", text: "x" } })
+          : response(200, { subscriptions: [{ endpoint: "https://push.example/abc" }] }),
+      ),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.click(
+      await screen.findByRole("button", { name: "Browser über push.example abmelden" }),
+    );
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+  });
 });

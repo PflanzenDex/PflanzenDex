@@ -149,7 +149,10 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(document.querySelector("dl")).toBeNull();
     const group = screen.getByText("Behandlung").closest("ul") as HTMLElement;
     expect(within(group).getAllByRole("listitem")).toHaveLength(4);
-    expect(group.className.split(" ")).toEqual(expect.arrayContaining(["rounded-card", "bg-card"]));
+    // A group of the shared part: its own surface on a page, flat on a card (SG-SHAPE-06).
+    expect(group.className.split(" ")).toEqual(
+      expect.arrayContaining(["not-flat:rounded-card", "bg-card"]),
+    );
     expect(factRows()).toEqual([
       ["Behandlung", "Neem in 2 Tg. +1 weitere"],
       ["Art", "Ficus benjamina"],
@@ -319,5 +322,19 @@ describe("US-QS-23 · SG-PHOTO-01 the photo at the top of the plant page is a sm
     });
     shape(await screen.findByRole("button", { name: "Foto von Birkenfeige groß öffnen" }));
     vi.unstubAllGlobals();
+  });
+
+  it("US-QS-32 · SG-TYPE-06 the fact Art of a species without a German name stands in italics", () => {
+    const view = render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, speciesLatinName: "Ficus benjamina" }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const fact = within(view.container).getByText("Ficus benjamina");
+    expect(fact.tagName).toBe("I");
   });
 });

@@ -3,6 +3,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { plantNameText } from "@/shared/species-name/species-name";
 import { CARD_CLASSES, WARNING_CLASSES } from "../../../../shared/notices/notices";
 import { PHASE_TEXT, locationText, nextChangeText } from "../../../../shared/text";
 import { needsSwitch, switchedText } from "../../../phase-groups";
@@ -52,7 +53,7 @@ export function CardEntry(props: {
   return (
     <li className={CARD_CLASSES}>
       <TextPair>
-        <h3 className="font-semibold">{z.name}</h3>
+        <h3 className="font-semibold">{plantNameText(z.name, z.speciesLatinName)}</h3>
         <p>{ui("phaseLine", { phase: PHASE_TEXT[z.phase] })}</p>
         <p>{nextChangeText(z.nextChange)}</p>
         {z.nextChange === null && <p className="font-semibold">{ui("hintReview")}</p>}

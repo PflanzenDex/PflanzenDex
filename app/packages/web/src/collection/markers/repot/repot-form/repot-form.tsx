@@ -85,6 +85,7 @@ function RepotFrame(props: {
     <PlantTask
       title={planted ? t("form.titlePlant") : t("form.titleCutting")}
       name={props.open.name}
+      scientific={props.open.speciesLatinName}
       quiet={planted ? t("form.quietPlant") : t("form.quietCutting")}
       onClose={props.onBack}
       asking={props.asking}

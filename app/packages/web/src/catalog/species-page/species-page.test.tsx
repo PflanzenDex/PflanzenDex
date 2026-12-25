@@ -282,9 +282,12 @@ describe("US-BES-01 Seite Arten", () => {
     const name = screen.getByLabelText(/Lateinischer Name/);
     expect(name.getAttribute("aria-describedby")).toContain(message.id);
     expect(name.getAttribute("aria-invalid")).toBe("true");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Vorhandene Art ansehen: Dracaena trifasciata" }),
-    );
+    // US-QS-32 · SG-TYPE-08: German name first, the scientific one in italics.
+    const existing = screen.getByRole("button", {
+      name: "Vorhandene Art ansehen: Bogenhanf (Dracaena trifasciata)",
+    });
+    expect(existing.querySelector("i")?.textContent).toBe("Dracaena trifasciata");
+    await userEvent.click(existing);
     expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
   });
 

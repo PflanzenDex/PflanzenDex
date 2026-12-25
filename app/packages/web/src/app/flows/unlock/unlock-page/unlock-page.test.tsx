@@ -13,6 +13,7 @@ import { UnlockPage } from "./unlock-page";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./unlock-page.de.json";
 import { UnlockSkeleton } from "./unlock-page.skeleton";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -240,7 +241,7 @@ describe("US-ONB-05 lock page", () => {
     expect(address).toBe("/unlock/swapping");
   });
 
-  it("US-ONB-05 a refused unlock stays visible with the German text of its code (P-10)", async () => {
+  it("US-ONB-05 · US-QS-32 · SG-STATE-03 a refused unlock stays visible under the error mark with the German text of its code (P-10)", async () => {
     server(
       () => [swapping()],
       () =>
@@ -253,6 +254,7 @@ describe("US-ONB-05 lock page", () => {
     await user.click(await screen.findByRole("button", { name: "Jetzt freischalten" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Diese Funktion kennt die App nicht");
+    expect(hasErrorMark(alert)).toBe(true);
     expect(alert.textContent).not.toContain("raw server text");
     expect(screen.getByRole("button", { name: "Jetzt freischalten" })).toBeTruthy();
   });
@@ -461,7 +463,7 @@ describe("US-QS-14 · US-ONB-05 the unlock pages are one card with buttons", () 
     expect(isFilled(start)).toBe(true);
   });
 
-  it("US-QS-14 a failed unlock page is a card too: the alert and the retry button (P-10)", async () => {
+  it("US-QS-14 · US-QS-32 · SG-STATE-03 · SG-STATE-09 a failed unlock page is the error state: its mark and the retry inside the alert (P-10)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async () =>
@@ -470,8 +472,8 @@ describe("US-QS-14 · US-ONB-05 the unlock pages are one card with buttons", () 
     );
     page("/unlock/swapping");
     const alert = await screen.findByRole("alert");
-    const card = alert.closest(".bg-card") as HTMLElement;
-    expect(within(card).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(within(alert).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });
 });
 

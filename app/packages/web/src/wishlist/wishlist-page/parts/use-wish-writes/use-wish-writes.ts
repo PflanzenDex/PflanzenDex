@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { namedSpecies, writtenName, type NamedSpecies } from "@/shared/species-name/species-name";
 import { createKey, useWriteAction } from "../../../../shared/data";
 import { useCandidateWrite } from "../../../actions/actions";
 import { useRepair } from "../../../hints/duplicate-wishes/duplicate-wishes";
@@ -21,6 +22,8 @@ export function useWishWrites(
 ) {
   const write = useWriteAction(token, onWritten);
   const [last, setLast] = useState<Last>("write");
+  // The species the saved line names, so it can set the scientific name in italics (SG-TYPE-06).
+  const [named, setNamed] = useState<NamedSpecies>();
   const candidate = useCandidateWrite(api, token, onWritten, () => setLast("write"));
   const repair = useRepair(api, token, onWritten, () => setLast("repair"));
   const outcome =
@@ -29,18 +32,20 @@ export function useWishWrites(
       : candidate;
   const send = async (input: WishInput): Promise<boolean> => {
     let saved = false;
+    const species = namedSpecies(input.name, input.german);
+    setNamed(species);
     await write.run(
       async (t, opts) => {
         const r = await createWish(api, t, input, opts);
         saved = r.ok;
         return r;
       },
-      ui("wish.saved", { name: input.name }),
+      ui("wish.saved", { name: species ? writtenName(species) : input.name }),
       // A create: the operation only, the wish's fields are the body (US-QS-03).
       createKey("wish", "create"),
     );
     if (saved) setLast("write");
     return saved;
   };
-  return { write, candidate, repair, outcome, send };
+  return { write, named, candidate, repair, outcome, send };
 }

@@ -14,6 +14,7 @@ import { FUNCTION_PURPOSES } from "./function-purposes/function-purposes";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./function-overview.de.json";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // A phone (US-QS-32): the functions are one scrolling list and each function opens as its page (US-QS-17).
 beforeAll(() => setViewportWidth(390));
@@ -51,7 +52,7 @@ const many = allIds.map((id) => entry(id, "open"));
 const LOCKED_IN_FEW = ["friends", "swapping"];
 const few = allIds.map((id) => entry(id, LOCKED_IN_FEW.includes(id) ? "locked" : "open"));
 
-function show(functions: unknown[], status = 200, beside?: React.ReactNode) {
+function show(functions: unknown[], status = 200, beside?: React.ReactNode, refusal?: string) {
   const posts: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -59,7 +60,7 @@ function show(functions: unknown[], status = 200, beside?: React.ReactNode) {
       const u = new URL(String(url));
       if (init?.method === "POST") {
         posts.push(u.pathname);
-        return json(200, {});
+        return refusal ? json(409, { error: { code: refusal } }) : json(200, {});
       }
       return status === 200 ? json(200, { functions }) : json(status, { error: { code: "x.y" } });
     }),
@@ -356,6 +357,15 @@ describe("US-ONB-06 function overview", () => {
     const names = (await rows()).map((r) => r.name);
     expect(names).not.toContain("Jahrestage");
     expect(names).not.toContain("Pflegerhythmus");
+  });
+
+  it("US-QS-32 · SG-STATE-03 a refused unlock on its page is the error card with its mark", async () => {
+    show(few, 200, undefined, "onboarding.unknown_function");
+    const page = await openFunction("Tauschbörse");
+    await userEvent.click(
+      within(page).getByRole("button", { name: "Tauschbörse: Jetzt freischalten" }),
+    );
+    expect(hasErrorMark(await within(page).findByRole("alert"))).toBe(true);
   });
 
   it("US-ONB-06 unlocks with one tap on its page and says what may still be empty", async () => {

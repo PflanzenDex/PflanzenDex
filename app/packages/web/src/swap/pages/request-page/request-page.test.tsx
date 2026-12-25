@@ -554,6 +554,25 @@ describe("US-SOZ-11 the giver's plant goes into the archive; a cutting or offsho
     );
   });
 
+  it("US-QS-32 · SG-TOUCH-02 the way into the archive is a row of a list with a chevron, not a bare link (issue 2295)", async () => {
+    server({
+      received: [
+        side({
+          status: "handed_over",
+          type: "plant",
+          specimenName: "Probe Pflanze A",
+          specimenArchived: true,
+          givenSpecimenId: "g1",
+          handedOverAt: "2026-10-10T10:00:00.000Z",
+        }),
+      ],
+    });
+    show();
+    const link = await screen.findByRole("link", { name: "Im Archiv ansehen" });
+    expect(link.closest("li")).not.toBeNull();
+    expect(link.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+  });
+
   it("US-SOZ-11 US-BES-07 a plant restored from the archive after the handover shows no archive line and no link", async () => {
     server({
       received: [

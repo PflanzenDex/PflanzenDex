@@ -1,6 +1,7 @@
 import type { CreatedInvitation } from "@pflanzendex/core";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/shared/ui/button";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { copyText, shareText } from "@/shared/platform/browser/clipboard";
@@ -48,7 +49,8 @@ export function NewCode(props: { created: CreatedInvitation }) {
     setCopy("idle");
     const ok = await copyText(created.code);
     setCopy(ok ? "copied" : "failed");
-    announce?.(t(ok ? "code.copiedAnnounce" : "code.copyFailed"));
+    // A failed copy is read by the alert of its banner, so only the success is announced.
+    if (ok) announce?.(t("code.copiedAnnounce"));
   };
   // A closed share sheet does nothing; a device without a share sheet, or one that refuses, gets the copy instead.
   const shareCode = async () => {
@@ -82,7 +84,7 @@ export function NewCode(props: { created: CreatedInvitation }) {
             {copy === "copied" ? t("code.copied") : t("code.copy")}
           </Button>
         </ControlRow>
-        {copy === "failed" && <p>{t("code.copyFailed")}</p>}
+        {copy === "failed" && <Banner variant="error">{t("code.copyFailed")}</Banner>}
         <p className="rounded-lg border border-border p-3">
           {t("code.validity", { until: instantText(created.expiresAt) })}
         </p>

@@ -3,6 +3,7 @@ import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { FLAT_GROUPS } from "@/shared/lists/grouped-list/flat-groups/flat-groups";
 import { StatusBarDim } from "@/shared/platform/device/status-bar/status-bar";
 import type { BarState } from "./form-bar.host";
 import { LayerScope } from "./layer-scope";
@@ -22,8 +23,8 @@ export type DialogContentProps = Omit<
 > & {
   /** Required: the accessible name of the dialog (DS-40). */
   title: string;
-  /** Optional description linked via `aria-describedby`. */
-  description?: string;
+  /** Optional description linked via `aria-describedby`; markup only for a name in it (SG-TYPE-06). */
+  description?: React.ReactNode;
   /** Accessible name of the close button. The caller supplies the German wording. */
   closeLabel?: string;
   /**
@@ -133,6 +134,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           <div
             ref={setRegion}
             data-scroll-region=""
+            {...FLAT_GROUPS}
             className="-mx-4 -mb-4 -mt-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-4 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_[data-layer-body]>[data-scroll-region]]:-mt-2 [&_[data-layer-body]>[data-scroll-region]]:pt-2"
           >
             <LayerScope.Provider value>{children}</LayerScope.Provider>

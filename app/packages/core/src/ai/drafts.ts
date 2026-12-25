@@ -33,6 +33,8 @@ export interface AiDraft {
   readonly plantName?: string | null;
   /** Only in the inbox, only for a drafted new plant: the name of its species; `null` = unknown (P-08). */
   readonly speciesName?: string | null;
+  /** With `speciesName`: the scientific name, so a client sets a name that is that name in italics (SG-TYPE-06). */
+  readonly speciesLatinName?: string | null;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */

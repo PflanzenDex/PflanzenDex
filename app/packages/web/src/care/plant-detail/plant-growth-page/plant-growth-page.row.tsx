@@ -4,7 +4,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { cn } from "@/shared/lib/utils";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { ROW } from "@/shared/lists/grouped-list/group-classes";
+import { ROW } from "@/shared/lists/grouped-list/row-classes";
 import { Thumbnail } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import { texts } from "@/shared/lib/text-rules/texts";

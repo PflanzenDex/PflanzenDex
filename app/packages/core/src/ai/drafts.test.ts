@@ -276,7 +276,8 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
     // Only "anna" sees the species (her own proposal), like the species read of the app (P-04).
     speciesNames: async (userId: string, ids: readonly string[]) => {
       speciesAsked.push([...ids].sort());
-      return ids.map((id) => (userId === "anna" && id === SPECIES ? "Bogenhanf" : null));
+      const named = { name: "Bogenhanf", latinName: "Dracaena trifasciata" };
+      return ids.map((id) => (userId === "anna" && id === SPECIES ? named : null));
     },
   };
   const draft = async (
@@ -375,6 +376,9 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
       ].sort(),
     );
     expect(speciesAsked).toEqual([[SPECIMEN, SPECIES].sort()]);
+    // US-QS-32 · SG-TYPE-06: the scientific name comes beside the name, so the inbox can set it in italics.
+    const latin = rows.map((r) => r.speciesLatinName).filter((n) => n !== null);
+    expect(latin).toEqual(["Dracaena trifasciata", "Dracaena trifasciata"]);
   });
 
   it("US-KI-14 issue 3233 P-04 a species the account does not see stays unnamed", async () => {

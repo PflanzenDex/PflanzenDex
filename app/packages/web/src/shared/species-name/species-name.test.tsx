@@ -3,7 +3,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { nameInText, SpeciesName, SpeciesNameInline } from "./species-name";
+import {
+  namedSpecies,
+  nameInText,
+  SpeciesName,
+  SpeciesNameInline,
+  writtenName,
+} from "./species-name";
 
 afterEach(cleanup);
 
@@ -268,5 +274,42 @@ describe("US-QS-32 · SG-TYPE-06 nameInText: a sentence that carries a species n
     );
     expect(container.textContent).toBe("Nichts offen. Ficus fehlt.");
     expect(container.querySelector("i")).toBeNull();
+  });
+});
+
+describe("US-QS-32 · SG-TYPE-06 writtenName and namedSpecies: the name a sentence writes (issue 2175)", () => {
+  it("US-QS-32 · SG-TYPE-06 writtenName is 'German (scientific)', else the scientific name", () => {
+    expect(writtenName({ scientific: "Aloe vera", german: "Echte Aloe" })).toBe(
+      "Echte Aloe (Aloe vera)",
+    );
+    expect(writtenName({ scientific: "Aloe vera", german: null })).toBe("Aloe vera");
+    expect(writtenName({ scientific: "Aloe vera", german: "Aloe vera" })).toBe("Aloe vera");
+  });
+
+  it("US-QS-32 · SG-TYPE-06 namedSpecies is nothing without a scientific name (P-08)", () => {
+    expect(namedSpecies(null, "Echte Aloe")).toBeUndefined();
+    expect(namedSpecies("Aloe vera", null)).toEqual({ scientific: "Aloe vera", german: null });
+  });
+
+  it("US-QS-32 · SG-TYPE-06 a sentence with several names sets each scientific name in italics, the longer one first", () => {
+    const { container } = render(
+      <p>
+        {nameInText("„Ficus lyrata“ und „Ficus“ fehlen.", [
+          { scientific: "Ficus", german: null },
+          { scientific: "Ficus lyrata", german: null },
+        ])}
+      </p>,
+    );
+    expect([...container.querySelectorAll("i")].map((i) => i.textContent)).toEqual([
+      "Ficus lyrata",
+      "Ficus",
+    ]);
+    expect(plain(container.textContent)).toBe("„Ficus lyrata“ und „Ficus“ fehlen.");
+  });
+
+  it("US-QS-32 · SG-TYPE-06 an empty scientific and an empty German name leave the sentence as plain text", () => {
+    const sentence = "Gespeichert.";
+    expect(nameInText(sentence, { scientific: "", german: "" })).toBe(sentence);
+    expect(nameInText(sentence, { scientific: "", german: null })).toBe(sentence);
   });
 });

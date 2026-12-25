@@ -1,6 +1,7 @@
 import type { Reproposal } from "@pflanzendex/core";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { SpeciesNameInline } from "@/shared/species-name/species-name";
 import { FIELD_LABELS, FIELD_ROWS, rowValue } from "../../../shared/proposal-fields";
 import { REASON_LABEL } from "../../../shared/rejection-reason/rejection-reason";
 import { dayOf } from "../../review-text";
@@ -15,7 +16,8 @@ function previousRows(previous: Reproposal["previous"]) {
     const value = rowValue(row, previous);
     return value === null ? [] : [{ id: row.id, label: row.label, value }];
   });
-  return [{ id: "latinName", label: FIELD_LABELS.latinName, value: previous.latinName }, ...rows];
+  const latin = <SpeciesNameInline scientific={previous.latinName} german={null} />;
+  return [{ id: "latinName", label: FIELD_LABELS.latinName, value: latin }, ...rows];
 }
 
 /**

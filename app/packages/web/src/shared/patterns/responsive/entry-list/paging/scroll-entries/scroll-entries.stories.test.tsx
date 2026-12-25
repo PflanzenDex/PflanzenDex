@@ -63,7 +63,8 @@ function layout({ scrollable = true, buttonTop = 48 }: Model = {}) {
       const at = rows.indexOf(this);
       return rect(at * 60 - scrolled, (at + 1) * 60 - scrolled);
     }
-    if (this.tagName === "P" && this.getAttribute("role") === "alert") return rect(0, 40);
+    // The sentence of the retry row: the first block of its error banner.
+    if (this.matches('[role="alert"] > div > div')) return rect(0, 40);
     if (this.tagName === "BUTTON") return rect(buttonTop, buttonTop + 44, 200);
     return rect(0, 0, 0);
   });

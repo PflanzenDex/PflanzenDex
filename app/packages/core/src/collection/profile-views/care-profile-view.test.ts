@@ -171,7 +171,7 @@ describe("US-BES-10 a care profile kept on a merged proposal does not vanish (FR
     expect(entries[0]).toMatchObject({
       speciesId: MERGED,
       speciesName: "Bogenhanf",
-      mergedInto: { speciesId: BOGEN, speciesName: "Bogenhanf" },
+      mergedInto: { speciesId: BOGEN, speciesName: "Bogenhanf", speciesGermanName: "Bogenhanf" },
       notice: { code: "proposal_merged" },
       deviates: true,
     });

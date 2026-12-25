@@ -15,6 +15,7 @@ import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { classesOf, filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 import { WishPage } from "./wish-page";
 
 const FILE = "https://commons.wikimedia.org/wiki/File:Ficus.jpg";
@@ -628,6 +629,27 @@ describe("US-QS-32 · SG-PHOTO-05 the large view of a stored picture is the full
     expect(within(dialog).queryByRole("img")).toBeNull();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("US-QS-32 · SG-STATE-03 the failed full copy is the error notice with its mark, and 'Erneut versuchen' asks again", async () => {
+    let failing = true;
+    const fetchFn = routeFetch(() =>
+      failing
+        ? new Response(JSON.stringify({ error: { code: "wish.image_not_found", text: "raw" } }), {
+            status: 404,
+          })
+        : new Response(new Uint8Array([2])),
+    );
+    render({ c: mockCandidate({ image: image(true) }) });
+    await userEvent.click(await screen.findByRole("button", { name: PICTURE }));
+    const dialog = await screen.findByRole("dialog", { name: DIALOG });
+    const alert = await within(dialog).findByRole("alert");
+    expect(hasErrorMark(alert)).toBe(true);
+    failing = false;
+    await userEvent.click(within(alert).getByRole("button", { name: "Erneut versuchen" }));
+    expect(await within(dialog).findByRole("img", { name: DIALOG })).toBeTruthy();
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(requested(fetchFn).filter((url) => url !== THUMB)).toHaveLength(2);
   });
 
   it("US-QS-32 the source and the license stand under the photo in the viewer (US-WUN-04, CC BY-SA needs the credit)", async () => {

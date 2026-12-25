@@ -319,7 +319,7 @@ describe("FR-WUN-06 #303 · US-QS-32 repair of duplicate wish names on the page 
   });
   const withDuplicates = () =>
     list([candidate(), cafe], {
-      duplicates: [{ id: "w9", name: "Cafe", title: "Cafe" }],
+      duplicates: [{ id: "w9", name: "Cafe", german: null, title: "Cafe" }],
       duplicateHint: HINT,
     });
 

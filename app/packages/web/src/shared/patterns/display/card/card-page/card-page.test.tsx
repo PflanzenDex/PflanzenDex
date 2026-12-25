@@ -141,15 +141,12 @@ describe("US-QS-32 · SG-HEAD-02 issue 2962 a card page in the pane has the titl
 
   it("US-QS-32 · SG-SHAPE-06 issue 3239 a group of the card shows flat rows on the text edge in the pane, not a surface on the card", () => {
     pane({ status: "ready" });
-    const group = body()?.querySelector("ul")?.className ?? "";
-    expect(group).not.toContain("bg-card");
-    expect(group).toContain("[&>li>*]:px-0");
-    expect(group).toContain("[&>li]:before:inset-x-0");
+    expect(body()?.querySelector("ul")?.closest("[data-flat-groups]")).toBe(body());
   });
 
   it("US-QS-32 · SG-SHAPE-03 issue 3239 on a page of its own the group keeps its surface", () => {
     show({ found: true });
-    expect(document.querySelector("ul")?.className).toContain("bg-card");
+    expect(document.querySelector("ul")?.closest("[data-flat-groups]")).toBeNull();
   });
 
   it("US-QS-32 a page of its own has no pane bar", () => {

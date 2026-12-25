@@ -4,6 +4,7 @@ import type { ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Banner } from "@/shared/patterns/states/banner/banner";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import table from "./archived-row.de.json";
 
 const t = texts(table);
@@ -25,7 +26,7 @@ export function ArchivedRow(props: {
     <>
       <div className="flex min-h-11 items-center px-4 py-3">
         <UndoRow
-          result={props.result}
+          result={nameInText(props.result, namedSpecies(props.card.speciesLatinName, null))}
           subject={t("undo.subject", { name: props.card.name })}
           onUndo={props.onUndo}
         />

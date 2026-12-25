@@ -3,7 +3,7 @@ import { check, must } from "@/shared/testing/story-frame/story-play";
 import { CardFacts } from "./card-facts";
 
 // Catalog of the two facts of a card front (US-QS-32). Light and dark come from the theme
-// toolbar. The stars are drawn by a system font (outside the subset of the app font): look at them on the device.
+// toolbar. The stars are lucide icons (SG-ICON-01), filled up to the level.
 const meta = {
   title: "data-display/CardFacts",
   component: CardFacts,
@@ -20,13 +20,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// "Lichtzone 2" and "★★☆ Mittel": the two facts, in this order, and no more.
+// "Lichtzone 2" and two of three stars with "Mittel": the two facts, in this order, and no more.
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const facts = Array.from(canvasElement.querySelectorAll("li"), (li) => li.textContent);
     check(facts.length === 2, "a card shows at most two facts");
     check(facts[0] === "Lichtzone 2", "the light zone comes first");
-    check(must(facts[1], "the difficulty").includes("★★☆"), "the difficulty shows its stars");
+    check(must(facts[1], "the difficulty").includes("Mittel"), "the difficulty names its word");
+    const filled = canvasElement.querySelectorAll('svg.lucide-star[fill="currentColor"]');
+    check(filled.length === 2, "two of the three stars are filled");
   },
 };
 
@@ -41,7 +43,10 @@ export const Unknown: Story = {
     const text = canvasElement.textContent ?? "";
     check(text.includes("Lichtzone unbekannt"), "an unknown light zone says so");
     check(text.includes("Schwierigkeit unbekannt"), "an unknown difficulty says so");
-    check(!/[★☆]/.test(text), "an unknown value shows no star");
+    check(
+      canvasElement.querySelector("svg.lucide-star") === null,
+      "an unknown value shows no star",
+    );
   },
 };
 

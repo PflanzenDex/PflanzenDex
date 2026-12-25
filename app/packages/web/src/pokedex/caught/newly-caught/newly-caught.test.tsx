@@ -5,6 +5,7 @@ import type { CaughtSpecies } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NewlyCaught } from "./newly-caught";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 afterEach(() => {
   cleanup();
@@ -55,6 +56,20 @@ describe("US-POK-12 banner for newly caught species", () => {
     expect(server.posts).toEqual([]);
   });
 
+  it("US-QS-32 · SG-TYPE-08 names a new species with its German name first and the scientific name in italics", async () => {
+    fakeServer([]);
+    show([
+      { species: "Citrus limon", germanName: "Zitrone" } as CaughtSpecies,
+      card("Ficus lyrata"),
+    ]);
+    const banner = await screen.findByRole("status");
+    expect(banner.textContent).toContain("Neu gefangen: Zitrone (Citrus limon), Ficus lyrata");
+    expect([...banner.querySelectorAll("i")].map((i) => i.textContent)).toEqual([
+      "Citrus limon",
+      "Ficus lyrata",
+    ]);
+  });
+
   it("US-POK-12 'Als gesehen markieren' writes the seen state with the shown species and removes the banner", async () => {
     const server = fakeServer(["Aloe vera"]);
     show([card("Aloe vera"), card("Citrus limon")]);
@@ -99,8 +114,14 @@ describe("US-POK-12 banner for newly caught species", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("noch nicht gefangen");
     expect(alert.textContent).not.toContain("raw server text");
+    expect(hasErrorMark(alert)).toBe(true); // SG-STATE-03
     expect(screen.getByRole("button", { name: "Als gesehen markieren" })).toBeTruthy();
-    expect(screen.getByText(/Neu gefangen: Citrus limon/)).toBeTruthy();
+    // The scientific name is italic, so the sentence is one paragraph of several nodes (SG-TYPE-06).
+    expect(
+      screen.getByText(
+        (_, el) => el?.tagName === "P" && /Neu gefangen: Citrus limon/.test(el.textContent ?? ""),
+      ),
+    ).toBeTruthy();
   });
 });
 

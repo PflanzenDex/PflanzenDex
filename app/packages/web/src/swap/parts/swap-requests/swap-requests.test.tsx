@@ -75,8 +75,10 @@ describe("US-SOZ-10 the requests that wait (Anfragen)", () => {
     expect(rows).toHaveLength(2);
     for (const row of rows) expect(rowShape(row)).toEqual(FLAT_ROW);
     expect(title(rows[0] as Element)).toBe("Echte Aloe");
-    expect(meta(rows[0] as Element)).toBe("Anfrage von Ben · Steckling · Tauschen");
-    expect(meta(rows[1] as Element)).toBe("Anfrage an Anna · Steckling · Tauschen");
+    // The scientific name leads the meta line, in italics, under the German title (SG-TYPE-08, issue 2175).
+    expect(meta(rows[0] as Element)).toBe("Aloe vera · Anfrage von Ben · Steckling · Tauschen");
+    expect(meta(rows[1] as Element)).toBe("Aloe vera · Anfrage an Anna · Steckling · Tauschen");
+    expect(within(rows[0] as HTMLElement).getByText("Aloe vera").tagName).toBe("I");
     expect(within(rows[0] as HTMLElement).getByText("Angefragt")).toBeTruthy();
   });
 

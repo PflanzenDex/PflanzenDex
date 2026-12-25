@@ -17,13 +17,14 @@ import {
   type AnswerInput,
 } from "../../api/swaps-api";
 import { SwapCard } from "../../parts/swap-requests/swap-card/swap-card";
-import { isWaiting, PLANT_TYPE, swapTitle } from "../../parts/swap-requests/swap-text";
+import { isWaiting, PLANT_TYPE, swapLines, swapTitle } from "../../parts/swap-requests/swap-text";
 import type { CounterEdit } from "../../parts/swap-requests/requester-actions/requester-actions";
 import { WriteNotice } from "../../parts/write-notice/write-notice";
 import { EntryPage, listAddress } from "../entry-page/entry-page";
 import { counterWrite } from "./counter-write";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { namedSpecies } from "@/shared/species-name/species-name";
 import table from "../../swap.de.json";
 
 const t = texts(table);
@@ -118,7 +119,11 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
   };
   return (
     <Stack>
-      <WriteNotice message={handed || write.message} error={write.error} />
+      <WriteNotice
+        message={handed || write.message}
+        species={namedSpecies(s.speciesLatin, s.speciesGerman)}
+        error={write.error}
+      />
       <SwapCard
         s={s}
         busy={write.running}
@@ -151,7 +156,7 @@ export function RequestPage(props: { api: string; token: Token; swapId: string }
         [...data.received, ...data.sent].find((s) => s.swapId === swapId)
       }
       kind={t("entry.request")}
-      title={swapTitle}
+      title={(s) => swapLines(s).title}
       back={(s) => listAddress(s === undefined || isWaiting(s) ? "requests" : "history")}
     >
       {(s) => <RequestBody s={s} api={api} token={token} onWritten={reload} />}
