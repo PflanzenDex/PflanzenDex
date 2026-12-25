@@ -51,6 +51,8 @@ function fakeServer(
   save: (body: unknown) => Promise<Response> = (b) => response(200, b),
 ) {
   const puts: Put[] = [];
+  // Like the API, a read after a save answers the saved profile.
+  let stored = profile;
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {
@@ -61,9 +63,11 @@ function fakeServer(
       if (init?.method === "PUT") {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
         puts.push({ body, key: (init.headers as Record<string, string>)["Idempotency-Key"] });
-        return save(body);
+        const answer = await save(body);
+        if (answer.ok) stored = body;
+        return answer;
       }
-      return typeof profile === "number" ? response(profile, {}) : response(200, profile);
+      return typeof stored === "number" ? response(stored, {}) : response(200, stored);
     }),
   );
   return puts;

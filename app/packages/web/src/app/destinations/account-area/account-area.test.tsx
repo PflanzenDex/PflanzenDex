@@ -60,6 +60,8 @@ const QUIET: Record<string, unknown> = {
 /** A server for the settings section; `status` is the answer to loading the profile, PUT returns what is sent. */
 function fakeServer(status = 200, calmMode = false) {
   const puts: Record<string, unknown>[] = [];
+  // Like the API, a read after a save answers the saved profile.
+  let stored: unknown = profile;
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {
@@ -100,10 +102,11 @@ function fakeServer(status = 200, calmMode = false) {
       if (init?.method === "PUT") {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
         puts.push(body);
+        stored = body;
         return response(200, body);
       }
       return status === 200
-        ? response(200, profile)
+        ? response(200, stored)
         : response(status, { error: { code: "server.error", text: "x" } });
     }),
   );
