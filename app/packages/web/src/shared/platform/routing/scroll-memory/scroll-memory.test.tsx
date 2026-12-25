@@ -258,3 +258,44 @@ describe("US-QS-14 Back restores the scroll position of a view (issue 1655)", ()
     expect(fresh.scrollTop).toBe(0);
   });
 });
+
+/** Back and Forward of the view, on both pages: the Konto link goes from /today to /account. */
+function Walk() {
+  const navigate = useNavigate();
+  return (
+    <main id="inhalt">
+      <ScrollMemory />
+      <button type="button" onClick={() => void navigate(-1)}>
+        Zurück
+      </button>
+      <button type="button" onClick={() => void navigate(1)}>
+        Vor
+      </button>
+      <Routes>
+        <Route path="/today" element={<Link to="/account">Konto</Link>} />
+        <Route path="/account" element={<p>Konto</p>} />
+      </Routes>
+    </main>
+  );
+}
+
+describe("US-QS-32 · SG-NAV-05 the place of a view survives the scroll that a Back causes (issue 3249)", () => {
+  it("US-QS-32 · SG-NAV-05 a scroll to 0 between a Back and its view is no place of the view left: Forward is at 320 px again", async () => {
+    render(
+      <MemoryRouter initialEntries={["/today"]}>
+        <Walk />
+      </MemoryRouter>,
+    );
+    const scrollTo = scrollable();
+    act(() => screen.getByRole("link", { name: "Konto" }).click());
+    scrollTo(320);
+    // The browser moves the scroll to the entry it goes to before the router shows it (a popstate, then the scroll event).
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    scrollTo(0);
+    act(() => screen.getByRole("button", { name: "Zurück" }).click());
+    await screen.findByRole("link", { name: "Konto" });
+    act(() => screen.getByRole("button", { name: "Vor" }).click());
+    await screen.findByText("Konto", { selector: "p" });
+    await waitFor(() => expect(window.scrollY).toBe(320));
+  });
+});
