@@ -206,4 +206,14 @@ describe("US-QS-30 the day a waiting undo was made (treatment.reopen with date)"
     const r = await reopen({ id: T1, timeZone: "Europe/Berlin", date: "2026-10-04" });
     expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
   });
+
+  it("US-QS-30 an undo dated more than 90 days back never opens an old record", async () => {
+    Object.assign(treatments.rows.find((t) => t.id === T1) ?? {}, {
+      done: true,
+      doneAt: "2026-07-04",
+    });
+    const r = await reopen({ id: T1, timeZone: "Europe/Berlin", date: "2026-07-04" });
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(treatments.rows.find((t) => t.id === T1)).toMatchObject({ done: true });
+  });
 });

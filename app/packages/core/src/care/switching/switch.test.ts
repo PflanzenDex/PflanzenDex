@@ -319,4 +319,10 @@ describe("US-QS-30 the day a waiting switch was confirmed (care.confirm_switch w
     const r = await confirmOn([z.id], "2026-12-02", DECEMBER);
     expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
   });
+
+  it("US-QS-30 a day more than 90 days back is refused", async () => {
+    const z = await create("anna", "Zebrina", WINTER, { locationId: LIVING });
+    const r = await confirmOn([z.id], "2026-09-01", DECEMBER);
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+  });
 });

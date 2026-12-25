@@ -214,4 +214,10 @@ describe("US-QS-30 the day a waiting tick was made (treatment.complete with date
     expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
     expect(treatments.rows.find((t) => t.id === T1)).toMatchObject({ done: false });
   });
+
+  it("US-QS-30 a day more than 90 days back is refused and the treatment stays open", async () => {
+    const r = await tickOn("2026-07-04");
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(treatments.rows.find((t) => t.id === T1)).toMatchObject({ done: false });
+  });
 });

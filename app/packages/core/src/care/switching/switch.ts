@@ -8,7 +8,7 @@ import {
   shape,
   timeZoneField,
   idListField,
-  writeDay,
+  recentWriteDay,
 } from "../../kernel";
 import {
   LOCATE_ERROR,
@@ -68,7 +68,7 @@ export const phaseSwitchConfirm = (deps: SwitchDependencies) =>
     name: "care.confirm_switch",
     schema,
     run: async ({ userId }, input) => {
-      const day = writeDay(deps.clock(), input);
+      const day = recentWriteDay(deps.clock(), input);
       if (!day.ok) return day;
       const rows = await phaseRows(deps, userId, day.value);
       const byId = new Map(rows.map((r) => [r.specimenId, r] as const));

@@ -166,6 +166,13 @@ describe("US-QS-30 the day a waiting write was logged (monitoring.fertilize with
     expect(fertilizing.entries.size).toBe(0);
   });
 
+  it("US-QS-30 a day more than 90 days back is refused and nothing is written", async () => {
+    const { op, fertilizing } = setup();
+    const r = await execute(op, { idempotency }, call("anna", at("2026-08-08")));
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    expect(fertilizing.entries.size).toBe(0);
+  });
+
   it("US-QS-30 a date that is no calendar day is refused", async () => {
     const { op, fertilizing } = setup();
     const r = await execute(op, { idempotency }, call("anna", at("yesterday")));

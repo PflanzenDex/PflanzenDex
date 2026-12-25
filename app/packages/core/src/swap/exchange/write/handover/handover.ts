@@ -9,7 +9,8 @@ import {
   shape,
   textField,
   timeZoneField,
-  writeDay,
+  recentWriteDay,
+  refusedDate,
   type AppError,
   type Result,
 } from "../../../../kernel";
@@ -23,7 +24,7 @@ import { OFFER_MODE_GIVE_AWAY, OFFER_TYPE_PLANT } from "../../../offer/types";
 import type { Species } from "../../../../catalog";
 import type { HandoverContext, HandoverSteps, HandoverStore } from "./ports";
 import { plan } from "./plan";
-import { forCaller, REFUSAL, STORE_REFUSAL } from "./refusal";
+import { beforeAcceptance, forCaller, REFUSAL, STORE_REFUSAL } from "./refusal";
 
 const MARKER_LIMITS = { min: 1, max: 40 } as const;
 
@@ -151,6 +152,7 @@ async function confirmed(
     return { commit: false, value: ok({ status: "handed_over", receivedSpecimenId: null }) };
   if (ctx.outcome !== "ok")
     return refuse(appError(REFUSAL[ctx.outcome]), ctx.outcome === "friendship_ended");
+  if (beforeAcceptance(input, ctx.acceptedAt)) return { commit: false, value: refusedDate() };
   // The giver's early confirmation needs no plan; the recipient's own and the completing one do.
   if (ctx.role === "giver" && !ctx.both) return { commit: true, value: ok({ status: "waiting" }) };
   const prepared = await prepare(deps, steps, ctx, userId);
@@ -166,7 +168,7 @@ async function confirmed(
  * the mother plant active, and the swap row keeps the given specimen as its history entry (US-SOZ-11, Q-149). The
  * recipient gets a new specimen of the same species under the naming rule (DM-BES-03; a cutting or offshoot becomes a cutting, US-BES-04;
  * caught date = the local handover date in the confirming person's time zone, NFR-08, or the `date` of a waiting
- * confirmation, never after today, US-QS-30; location from the recipient's care profile, unknown without one, P-08; private,
+ * confirmation, never after today, before the acceptance or over 90 days back, US-QS-30; location from the recipient's care profile, unknown without one, P-08; private,
  * no sharing row). Measurements, treatments and location of the giver are not passed on. The recipient names a marker
  * when the naming rule asks for one (assumption, decided by the PO: asked at the recipient's own confirmation; the
  * markers of further existing specimens are not asked here and refuse with `specimen.markers_missing`). If any step
@@ -180,7 +182,7 @@ export const swapHandover = (deps: HandoverDependencies) =>
     schema,
     run: async ({ userId }, input) => {
       // A confirmation that waited on a device keeps the day it was made (US-QS-30).
-      const day = writeDay(deps.clock(), input);
+      const day = recentWriteDay(deps.clock(), input);
       if (!day.ok) return day;
       const call = { input, userId, today: day.value, role: null as HandoverContext["role"] };
       const done = await deps.swaps.handover<Result<HandoverResult>>(userId, (steps) =>

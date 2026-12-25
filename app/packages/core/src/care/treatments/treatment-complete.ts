@@ -8,7 +8,7 @@ import {
   orNull,
   shape,
   timeZoneField,
-  writeDay,
+  recentWriteDay,
 } from "../../kernel";
 import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../collection";
 import type { TreatmentRow, TreatmentStore } from "../treatment-data/treatment-types";
@@ -52,7 +52,7 @@ export const treatmentComplete = (deps: CompleteDependencies) =>
       if (!specimen) return failed(appError("treatment.not_found"));
       if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
         return failed(appError("specimen.archived", { data: { specimenId: specimen.id } }));
-      const day = writeDay(deps.clock(), input);
+      const day = recentWriteDay(deps.clock(), input);
       if (!day.ok) return day;
       const done = await deps.treatments.complete(userId, input.id, day.value);
       if (done === "unknown") return failed(appError("treatment.not_found"));

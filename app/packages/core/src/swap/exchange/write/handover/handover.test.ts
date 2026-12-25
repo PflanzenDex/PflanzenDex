@@ -318,4 +318,34 @@ describe("US-QS-30 the day a waiting confirmation of a handover was made", () =>
     expect(errorOf(r)).toBe("input.invalid");
     expect(store.confirmed).toEqual({ giver: false, recipient: false });
   });
+
+  it("US-QS-30 a day more than 90 days back is refused and nothing is confirmed", async () => {
+    store.acceptedAt = "2026-01-01T10:00:00.000Z";
+    const r = await run({ date: "2026-07-11" }, GIVER);
+    expect(errorOf(r)).toBe("input.invalid");
+    expect(store.confirmed).toEqual({ giver: false, recipient: false });
+  });
+
+  it.each([GIVER, RECIPIENT])(
+    "US-QS-30 a day before the swap was accepted is refused on `date` and nothing is confirmed (%s)",
+    async (who) => {
+      // 2026-10-04 22:30 UTC is already 5 October in Berlin (NFR-08).
+      store.acceptedAt = "2026-10-04T22:30:00.000Z";
+      const r = await run({ date: "2026-10-04" }, who);
+      expect(r).toMatchObject({
+        ok: false,
+        error: { code: "input.invalid", details: [{ field: "date" }] },
+      });
+      expect(store.confirmed).toEqual({ giver: false, recipient: false });
+      expect([store.archived, store.created]).toEqual([[], []]);
+    },
+  );
+
+  it("US-QS-30 the acceptance day counts, also for a confirmation older than the other side's", async () => {
+    store.acceptedAt = "2026-10-04T22:30:00.000Z";
+    await run({}, RECIPIENT);
+    const r = await run({ date: "2026-10-05" }, GIVER);
+    expect(r).toMatchObject({ ok: true, value: { status: "handed_over" } });
+    expect(store.created[0]?.values["caughtAt"]).toBe("2026-10-05");
+  });
 });

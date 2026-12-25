@@ -22,6 +22,8 @@ export type HandoverOutcome =
 /** What `confirm_handover()` answers: the state and what the application needs for the collection work. */
 export interface HandoverContext {
   readonly outcome: HandoverOutcome;
+  /** The instant I see the swap as accepted since (`decided_at` of my row); `null` when there is no swap. */
+  readonly acceptedAt: string | null;
   /** Both sides have confirmed: this confirmation completes the handover. */
   readonly both: boolean;
   readonly role: "giver" | "recipient" | null;
@@ -71,7 +73,13 @@ export class HandoverSession {
          from confirm_handover($1, $2)`,
       [swapId, marker],
     );
-    return r.rows[0] as HandoverContext;
+    // The day of the acceptance bounds the date of a confirmation that waited on a device (US-QS-30).
+    const mine = await this.c.query<{ at: string | null }>(
+      `select to_char(decided_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at
+         from swap where swap_id = $1`,
+      [swapId],
+    );
+    return { ...(r.rows[0] as HandoverContext), acceptedAt: mine.rows[0]?.at ?? null };
   }
 
   /** The offered specimen, read as the giver. */

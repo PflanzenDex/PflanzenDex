@@ -39,6 +39,7 @@ export class InMemoryHandover implements HandoverStore {
   status: "accepted" | "handed_over" = "accepted";
   outcome: HandoverContext["outcome"] = "ok";
   refuseReceive: ReceiveRefusal | null = null;
+  acceptedAt: string | null = "2026-10-01T10:00:00.000Z";
   readonly archived: { giver: string; id: string; reason: string; date: string }[] = [];
   readonly created: {
     recipient: string;
@@ -84,6 +85,7 @@ export class InMemoryHandover implements HandoverStore {
       mode: this.sides.mode,
       otherName: role === "giver" ? this.names.recipient : this.names.giver,
       recipientName: this.names.recipient,
+      acceptedAt: this.acceptedAt,
     };
   }
 
