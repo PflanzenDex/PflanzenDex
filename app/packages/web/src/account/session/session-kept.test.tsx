@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeIndexedDb } from "@/shared/testing/indexed-db-mock";
-import { tabAccount } from "@/shared/data";
+import { currentTimeZone, tabAccount } from "@/shared/data";
 
 // The sign-in service is a foreign system: UserManager is replaced, the session logic of the app runs for real.
 const mgr = vi.hoisted(() => {
@@ -200,6 +200,53 @@ describe("US-QS-30 the stored data stays until sign-out", () => {
     const { result } = start();
     await waitFor(() => expect(result.current.state).toHaveProperty("error"));
     await settled();
+    expect(stored()).toBeGreaterThan(0);
+  });
+});
+
+describe("US-QS-30 a tab whose device another account signed in on", () => {
+  const otherAnswer = { ...account, displayName: "Otto", timeZone: "Pacific/Auckland" };
+  const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+  /** The app as it opened without a network, then the network returns with `server` answering. */
+  async function back(server: () => Response, before: () => void = () => undefined) {
+    await loadedBefore();
+    noNetwork();
+    const { result } = await signedIn();
+    vi.mocked(fetch)
+      .mockReset()
+      .mockImplementation(async () => server());
+    before();
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await act(settled);
+    return result;
+  }
+  const keptAsItWas = (result: { current: { state: State } }) => {
+    expect(result.current.state).toMatchObject({ kind: "signedIn", account });
+    expect(currentTimeZone()).not.toBe("Pacific/Auckland");
+  };
+
+  it("US-QS-30 does not ask for the account when the network returns", async () => {
+    const result = await back(
+      () => respond(otherAnswer),
+      () => signIn("other"),
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    keptAsItWas(result);
+  });
+
+  it.each([
+    ["an account", () => respond(otherAnswer)],
+    ["a missing invitation", () => respond({ error: { code: "invitation.required" } }, 403)],
+    ["a refused sign-in", () => respond({}, 401)],
+  ])("US-QS-30 takes nothing from %s answered after the account changed", async (_, answer) => {
+    const result = await back(() => {
+      signIn("other");
+      return answer();
+    });
+    expect(fetch).toHaveBeenCalled();
+    keptAsItWas(result);
     expect(stored()).toBeGreaterThan(0);
   });
 });

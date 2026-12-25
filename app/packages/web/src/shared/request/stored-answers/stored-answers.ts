@@ -8,7 +8,14 @@ import type {
 import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
 import { NETWORK_DOWN, RequestFailure } from "../query-client";
 import { ACCOUNT_SHAPE, shapeOf } from "./families";
-import { ACCOUNT_HASH, clearAnswers, readAnswer, removeAnswer, writeAnswer } from "./store";
+import {
+  ACCOUNT_HASH,
+  clearAnswers,
+  readAnswer,
+  removeAnswer,
+  removeOtherAccounts,
+  writeAnswer,
+} from "./store";
 
 // The last loaded data without a network (US-QS-30): every answer that arrives is kept on the device, and when a request
 // cannot reach the server, the query takes the kept answer and then fails as it would have. The views already know what
@@ -87,11 +94,12 @@ export function installStoredAnswers(client: QueryClient): void {
   });
 }
 
-/** Keeps the signed-in account, so that the app can open without a network. */
+/** Keeps the signed-in account, so that the app can open without a network; what another account left goes (P-05). */
 export function rememberAccount(account: unknown): void {
   closed = false;
   const me = reader();
   if (!me) return;
+  void removeOtherAccounts(me.sub, me.holds);
   const answer = { sub: me.sub, hash: ACCOUNT_HASH, data: account, at: Date.now() };
   void writeAnswer({ ...answer, shape: ACCOUNT_SHAPE }, me.holds);
 }

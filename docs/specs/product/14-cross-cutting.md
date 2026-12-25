@@ -712,6 +712,7 @@ Acceptance criteria:
 - Given I start the app without a network and the device keeps my sign-in and my account answer, then the app opens signed in. Without them, it shows the load error.
 - Given the app keeps data, then only the account that read the data reads it. When the account changes, the app does not keep and does not show an answer that arrives late (P-04).
 - Given I choose "Abmelden", "Auf allen Geräten abmelden" or "Konto wechseln", or the session ends, or the demo ends, then the app deletes the kept data of that account. The waiting entries keep their own rules below.
+- Given another account signs in on the device and there was no sign-out before, when the app opens for it, then the app deletes the kept data of every other account (P-05).
 - Given a new version of the app, when it starts, then the kept data stays. Each family of kept answers has a shape number. When the type of a kept answer changes, the developer raises the number of its family, and the app drops the copies of that family only. A test fails when a kept type changes and the number stays.
 - Given a page cannot show a kept copy, then the app drops that copy and the page shows its offline state. It does not show a blank page (P-10).
 - Given an answer holds a part that failed, then the app does not replace the complete copy with it (P-10).

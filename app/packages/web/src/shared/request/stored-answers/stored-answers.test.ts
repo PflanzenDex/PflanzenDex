@@ -169,6 +169,19 @@ describe("US-QS-30 the last loaded data without a network", () => {
     expect(db.rows().map((r) => r["data"])).toEqual(["mine"]);
   });
 
+  it("US-QS-30 an account deletes what another one left on the device without a sign-out", async () => {
+    const first = await start();
+    await first.read(COLLECTION, "of keeper");
+    first.stored.rememberAccount({ id: "a1" });
+    await settled();
+    expect(db.rows().map((r) => r["sub"])).toEqual(["keeper", "keeper"]);
+    signIn("other");
+    const next = await start();
+    next.stored.rememberAccount({ id: "b1" });
+    await settled();
+    expect(db.rows().map((r) => r["sub"])).toEqual(["other"]);
+  });
+
   it("US-QS-30 does not store an answer that arrives after the account changed", async () => {
     const app = await start();
     let answer!: (value: string) => void;
