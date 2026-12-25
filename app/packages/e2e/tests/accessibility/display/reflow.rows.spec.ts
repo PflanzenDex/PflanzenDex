@@ -6,9 +6,9 @@ import { expect, test } from "../../../support/fixtures";
 import { deferredOn } from "../../../support/deferred";
 
 // US-QS-15 (issue 1903, SG-TYPE-04, SG-TYPE-05): rows and cards of the pages and sheets at 200 % text on the phone widths of the device
-// check (393, 424 and 430 px) and at 360 px, in the style of the FR-BES-23 test of reflow.spec.ts. The reads come from fixtures
+// check (393, 424 and 430 px) and at 360 px, in the style of the FR-BES-23 test of text-200.spec.ts. The reads come from fixtures
 // (like today-layout.spec.ts), so the layout depends on the names and lengths only. The text size is set the way the one-screen
-// gate sets it (`html { font-size: 200% }`). The file is separate because reflow.spec.ts stands at the 200 lines of max-lines.
+// gate sets it (`html { font-size: 200% }`). The file is separate from text-200.spec.ts, which holds the FR-BES-23 and bar-title checks.
 const WIDTHS = [360, 393, 424, 430];
 
 /** Signs in, opens the page or sheet at its address with the reads answered, and sets 200 % text; a phone-width test only. */

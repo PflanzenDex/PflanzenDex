@@ -24,6 +24,9 @@
       "swap"
     ]
   },
+  "tests/accessibility/display/text-200.spec.ts": {
+    "units": ["app", "app/destinations/collection-area", "social", "swap"]
+  },
   "tests/accessibility/display/today-banner.spec.ts": {
     "units": ["app/destinations/today-area", "app/destinations/area-parts", "news"]
   },

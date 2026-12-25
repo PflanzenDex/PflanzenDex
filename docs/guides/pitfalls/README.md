@@ -299,7 +299,7 @@ IDs are never renumbered.
 - **Symptom:** A title that should keep its longest word whole (`min-w-min`, or a flex item's automatic minimum) breaks as "Samm-lung" at 200 % text and the action stays beside it instead of wrapping under it. Unit tests that check the classes pass; a real phone may pass too when its browser has no German hyphenation dictionary.
 - **Cause:** The base layer sets `hyphens: auto` on every h1 (issue 1315). With hyphenation on, the browser counts each syllable as a possible line break, so the min-content width is the widest syllable, not the widest word.
 - **Fix:** Set `hyphens: manual` (`hyphens-manual`) on every title whose minimum must be a whole word (`KEEP_WORD` in `page-header.tsx`); keep `hyphens: auto` only where a word wider than the column may break.
-- **Can it become a gate?** Partly: the e2e check "US-QS-32 bar titles at 200 % text" in `reflow.spec.ts` reads the lines of each word of the bar title; other headings need the same thought when they get a word minimum.
+- **Can it become a gate?** Partly: the e2e check "US-QS-32 bar titles at 200 % text" in `text-200.spec.ts` reads the lines of each word of the bar title; other headings need the same thought when they get a word minimum.
 - **Source:** Issue #2231 (recheck of FX-44 step 1).
 
 ## PF-037 A portal is not hidden with its subtree, so two mounted headers both draw into the top bar
