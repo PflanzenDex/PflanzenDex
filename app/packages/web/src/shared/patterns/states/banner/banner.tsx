@@ -95,7 +95,7 @@ const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
               type="button"
               variant="tinted"
               size="sm"
-              className="mt-2 max-w-full wrap-anywhere"
+              className="mt-2"
               onClick={action.onClick}
             >
               {action.label}
