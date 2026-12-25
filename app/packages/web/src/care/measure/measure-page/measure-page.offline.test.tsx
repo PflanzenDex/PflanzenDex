@@ -170,4 +170,24 @@ describe("US-QS-30 a measurement without a photo waits on the device", () => {
     expect(stored()).toHaveLength(0);
     expect(posts).toHaveLength(0);
   });
+
+  it("US-QS-30 a chosen photo can be removed, and the measurement alone then waits", async () => {
+    await show();
+    await userEvent.click(screen.getByText("Mehr Angaben"));
+    expect(screen.queryByRole("button", { name: "Foto entfernen" })).toBeNull();
+    await userEvent.upload(
+      screen.getByLabelText("Foto wählen"),
+      new File(["x"], "p.jpg", { type: "image/jpeg" }),
+    );
+    await network(false);
+    await userEvent.type(value(), "12,5");
+    await userEvent.click(screen.getByRole("button", { name: "Foto entfernen" }));
+    expect(screen.queryByRole("button", { name: "Foto entfernen" })).toBeNull();
+    expect(said()).toContain("Kein Foto gewählt");
+    expect(document.activeElement).toBe(screen.getByLabelText("Foto wählen"));
+    expect(value().value).toBe("12,5");
+    expect(save().getAttribute("aria-disabled")).not.toBe("true");
+    await userEvent.click(save());
+    await waitFor(() => expect(stored()).toHaveLength(1));
+  });
 });
