@@ -171,13 +171,18 @@ function backToApp(
   return new Promise<never>(() => undefined);
 }
 
-export function processReturn(mgr: UserManager): Promise<User | undefined> {
+// The return that ends a sign-in or a detour reads the count once (issue 3215). A step of a detour (issue 3245) keeps it for the
+// return that ends the detour: its steps back would jump over the detour's own pages. Strict Mode's second call shares this.
+function signinBack(mgr: UserManager, detour: boolean): Promise<User | undefined> {
+  const entry = detour ? undefined : takeSignInEntry();
+  return mgr.signinCallback().then((u) => backToApp(entry, u ?? undefined));
+}
+
+// `detour`: the load is a step of a detour (session.ts reads the intent before this call).
+export function processReturn(mgr: UserManager, detour = false): Promise<User | undefined> {
   const q = new URLSearchParams(window.location.search);
-  // The count that the sign-in left, read and removed on every load (issue 3215). Strict Mode's second call finds none, and
-  // it shares the first call's return, which holds the count it read.
-  const entry = takeSignInEntry();
   if (q.has("code") && q.has("state")) {
-    callback ??= mgr.signinCallback().then((u) => backToApp(entry, u ?? undefined));
+    callback ??= signinBack(mgr, detour);
     return callback.then(
       (user) => {
         restoreAddress(user?.state);

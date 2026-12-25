@@ -7,7 +7,7 @@ import { forgetRecentSearches } from "@/shared/platform/browser/recent-searches/
 import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
-import { startSignIn } from "../api/sign-in-history";
+import { startDetour, startSignIn } from "../api/sign-in-history";
 import { demoActions, endDemoIfKept } from "./session-demo";
 import { LIVE, MARKER, REGISTER, SILENT_TRIED } from "./session-keys";
 import { everywhereSignOutAction } from "./session-everywhere";
@@ -49,6 +49,10 @@ export async function endSession(
   window.sessionStorage.removeItem(LIVE);
   // A demo session has no sign-in at the sign-in service (US-ACC-07): its stored sign-in goes, and the page starts again.
   if (await endDemoIfKept(mgr)) return;
+  // "Konto wechseln" leaves one entry under the address, as a sign-in does (issue 3245): the logout replaces it, so one press
+  // of Back after the return never reaches the logout or the sign-in form of the other account.
+  if (then === "after_switch")
+    return startDetour(mgr, () => mgr.signoutRedirect({ redirectMethod: "replace" }));
   return mgr.signoutRedirect().catch((error: unknown) => {
     restore?.();
     throw error;
@@ -91,13 +95,16 @@ export function sessionActions(
         window.sessionStorage.removeItem(MARKER);
         return startSignIn(mgr, { redirect_uri: here(), state: hereState() });
       }),
-    // "Konto anlegen": a silent check first (prompt=none), registerReturn continues (Keycloak refuses at the end).
+    // "Konto anlegen": a silent check first (prompt=none), registerReturn continues (Keycloak refuses at the end). The check
+    // replaces the entry that startDetour leaves (issue 3245), so the return of the registration goes back past the check.
     register: () =>
       press([MARKER, REGISTER, SILENT_TRIED], t("register.failed"), (mgr) => {
         window.sessionStorage.removeItem(MARKER);
         window.sessionStorage.setItem(REGISTER, "check");
         window.sessionStorage.setItem(SILENT_TRIED, "1");
-        return mgr.signinRedirect({ prompt: "none" });
+        return startDetour(mgr, () =>
+          mgr.signinRedirect({ prompt: "none", redirectMethod: "replace" }),
+        );
       }),
     // "Abmelden" ends the session first: prompt=login does not help while another session lives.
     signOut: () => press([MARKER, LIVE], t("signOut.failed"), (mgr) => endSession(mgr)),

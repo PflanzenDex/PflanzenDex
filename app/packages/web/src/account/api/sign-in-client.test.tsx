@@ -230,7 +230,7 @@ describe("US-ACC-01 the return of a sign-in goes back to the app's entry (issue 
     expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
   });
 
-  it("US-ACC-01 an error return makes no jump, and the number is gone", async () => {
+  it("US-ACC-01 an error return makes no jump, and the number stays for the return that ends the detour (issue 3245)", async () => {
     window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
     setLength(5);
     const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
@@ -243,10 +243,10 @@ describe("US-ACC-01 the return of a sign-in goes back to the app's entry (issue 
     } as unknown as UserManager;
     await expect(read(mgr)).resolves.toBeUndefined();
     expect(go).not.toHaveBeenCalled();
-    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBe("3");
   });
 
-  it("US-ACC-01 a load without a return makes no jump, and it still removes a number that was kept", async () => {
+  it("US-ACC-01 a load without a return makes no jump and keeps the number for the return that ends the detour (issue 3245)", async () => {
     window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
     setLength(5);
     const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
@@ -255,6 +255,24 @@ describe("US-ACC-01 the return of a sign-in goes back to the app's entry (issue 
     await expect(read(mgr)).resolves.toMatchObject({ access_token: "t" });
     expect(signinCallback).not.toHaveBeenCalled();
     expect(go).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBe("3");
+  });
+
+  it("US-ACC-01 a step of a detour keeps the number and makes no jump; the return that ends the detour jumps (issue 3245)", async () => {
+    window.sessionStorage.setItem(SIGN_IN_ENTRY_KEY, "3");
+    setLength(5);
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const step = await freshReturn();
+    const { mgr: stepMgr, signinCallback } = returning();
+    await expect(step(stepMgr, true)).resolves.toMatchObject({ state: "/collection" });
+    expect(signinCallback).toHaveBeenCalledOnce();
+    expect(go).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBe("3");
+    // The return after the detour (its intent is read and gone) finds the number and steps back to the app's entry.
+    const end = await freshReturn();
+    const { mgr: endMgr } = returning();
+    await expect(pending(end(endMgr))).resolves.toBe("pending");
+    expect(go).toHaveBeenCalledWith(-3);
     expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
   });
 });

@@ -42,6 +42,48 @@ test.describe("US-ACC-01 Back after the sign-in", () => {
     await page.goBack();
     await expect(page).toHaveURL("about:blank");
   });
+});
 
-  // "Konto wechseln" has no case here: its return is outside this change.
+// US-ACC-01, issue 3245: "Konto wechseln" and "Konto anlegen" leave one entry under the app as a sign-in does.
+test.describe("US-ACC-01 Back after Konto wechseln and Konto anlegen", () => {
+  test("US-ACC-01 one press of Back after Konto wechseln leaves the app, not the sign-in service (issue 3245)", async ({
+    page,
+    account,
+  }) => {
+    await signIn(page, account);
+    // The tab forgets the sign-in (the welcome page then offers the switch, as after a reload of a live session).
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload();
+    await page.getByRole("button", { name: "Konto wechseln" }).click();
+    await page.getByRole("button", { name: "Abmelden", exact: true }).click();
+    await page.locator("#username").fill(account.email);
+    await page.locator("#password").fill(account.password);
+    await page.locator("#kc-login").click();
+    await expect(page.locator("#inhalt")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL("about:blank");
+  });
+
+  test("US-ACC-01 Back from the registration form of Konto anlegen never reaches the sign-in service (issue 3245)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Konto anlegen" }).click();
+    await expect(page.locator('input[name="email"]')).toBeVisible();
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/realms\//);
+  });
+
+  test("US-ACC-01 Back from the registration form of Konto anlegen with a live session never reaches the sign-in service (issue 3245)", async ({
+    page,
+    account,
+  }) => {
+    await signIn(page, account);
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload();
+    await page.getByRole("button", { name: "Konto anlegen" }).click();
+    await expect(page.locator('input[name="email"]')).toBeVisible();
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/realms\//);
+  });
 });
