@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, MemoryRouter, useLocation } from "react-router";
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, type FeatureStates } from "@/shared/data";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -965,6 +965,34 @@ describe("US-QS-17 · SG-NAV-04 a topic that is read or switches at once is a pa
     fakeServer();
     show("/account/functions/wishlist");
     await waitFor(() => expect(address()).toBe("/account"));
+  });
+
+  it("US-QS-32 · US-QS-17 · SG-NAV-05 an old sheet address leaves no entry of its own: Back leaves the page for where it came from", async () => {
+    fakeServer();
+    const BrowserBack = () => {
+      const navigate = useNavigate();
+      return <button onClick={() => void navigate(-1)}>Browser zurück</button>;
+    };
+    render(
+      <MemoryRouter
+        initialEntries={["/account", "/account/settings?sheet=privacy"]}
+        initialIndex={1}
+      >
+        <Address />
+        <BrowserBack />
+        <AccountArea
+          api="http://api"
+          token={async () => "tok"}
+          account={account}
+          onSignOut={() => undefined}
+          onEverywhereSignOut={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Datenschutz und Empfehlungen" });
+    await userEvent.click(screen.getByText("Browser zurück"));
+    await waitFor(() => expect(address()).toBe("/account"));
+    expect(screen.queryByRole("heading", { name: "Datenschutz und Empfehlungen" })).toBeNull();
   });
 
   it("US-QS-17 · US-QS-08 · SG-NAV-05 a row opens its page, the chevron goes back and the row has the focus again", async () => {
