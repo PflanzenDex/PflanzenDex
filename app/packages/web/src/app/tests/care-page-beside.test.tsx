@@ -18,6 +18,13 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 
 const API = "http://api";
 const token = async () => "tok";
+const TARGETS = {
+  search: "/collection/species",
+  today: "/today",
+  collection: "/collection",
+  species: "/collection/species",
+  wishlist: "/wishlist",
+};
 
 const species = (id: string, germanName: string, latinName: string) => ({
   id,
@@ -131,7 +138,7 @@ async function changed(tab: typeof ENTDECKEN) {
   window.history.replaceState(null, "", tab.species);
   render(
     <TransitionRouter>
-      <ShortcutProvider mode="plain" targets={{}}>
+      <ShortcutProvider mode="plain" targets={TARGETS}>
         <AnnouncerProvider>
           <AccountIdProvider account="a">
             <Routes>{handOverRoutes(API, token, hand)}</Routes>
