@@ -8,6 +8,7 @@ import {
   useStoredPhoto,
   type PhotoAccess,
 } from "./use-stored-photo";
+import { expectStoredPhotos, setStoredPhotos, type PhotoCopies } from "./use-stored-photo.copies";
 
 const access: PhotoAccess = { api: "http://api", token: async () => "tok" };
 const MB = 1024 * 1024;
@@ -283,5 +284,208 @@ describe("US-QS-07 a stale tab downloads no photo under the account of another t
     const { result } = renderHook(() => useStoredPhoto(access, path(702)));
     await waitFor(() => expect(typeof result.current).toBe("string"));
     expect(fetched).toHaveLength(1);
+  });
+});
+
+describe("US-QS-30 the small pictures on the device: a thumb is kept and shown when the server cannot be reached", () => {
+  const USER_KEY = "oidc.user:http://localhost:18081/realms/pflanzendex:pflanzendex-web";
+  const signInAs = (sub: string) =>
+    window.localStorage.setItem(
+      USER_KEY,
+      JSON.stringify({ access_token: `token-of-${sub}`, profile: { sub } }),
+    );
+  const unreachable = () =>
+    vi.fn<typeof fetch>(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+
+  /** The copies of one reader: what it holds, what was asked of it, and whether it still holds the account. */
+  function copiesFor(initial: Record<string, Blob> = {}) {
+    const kept = new Map<string, Blob>(Object.entries(initial));
+    const asked = { read: [] as string[], keep: [] as string[], forget: [] as string[] };
+    let holding = true;
+    const copies: PhotoCopies = {
+      holds: () => holding,
+      read: async (p) => {
+        asked.read.push(p);
+        return holding ? kept.get(p) : undefined;
+      },
+      keep: async (p, blob) => {
+        if (!holding) return;
+        asked.keep.push(p);
+        kept.set(p, blob);
+      },
+      forget: async (prefix) => {
+        asked.forget.push(prefix);
+        for (const p of [...kept.keys()]) if (p.startsWith(prefix)) kept.delete(p);
+      },
+    };
+    return { kept, asked, copies, stop: () => (holding = false) };
+  }
+  const slotWith = (copies: PhotoCopies | undefined) => setStoredPhotos({ begin: () => copies });
+
+  afterEach(() => {
+    setStoredPhotos(undefined);
+    expectStoredPhotos(Promise.resolve());
+    tabAccount.sub = undefined;
+    window.localStorage.clear();
+  });
+
+  /** The lazy stored code is still loading until the test calls `done()`, as in the browser after the first render. */
+  const loadingUntilDone = () => {
+    let done: () => void = () => undefined;
+    expectStoredPhotos(new Promise<void>((resolve) => (done = () => resolve())));
+    return done;
+  };
+
+  it("US-QS-30 a thumb that loads is kept under its path; a full picture is not", async () => {
+    const { copies, kept, asked } = copiesFor();
+    slotWith(copies);
+    const thumb = renderHook(() => useStoredPhoto(access, path(710), { size: "thumb" }));
+    await waitFor(() => expect(typeof thumb.result.current).toBe("string"));
+    const full = renderHook(() => useStoredPhoto(access, path(711)));
+    await waitFor(() => expect(typeof full.result.current).toBe("string"));
+    expect(asked.keep).toEqual([path(710)]);
+    expect([...kept.keys()]).toEqual([path(710)]);
+  });
+
+  it("US-QS-30 a kept thumb is shown when the server cannot be reached, read by its path", async () => {
+    const { copies, asked } = copiesFor({ [path(712)]: picture(20) });
+    slotWith(copies);
+    vi.stubGlobal("fetch", unreachable());
+    const { result } = renderHook(() => useStoredPhoto(access, path(712), { size: "thumb" }));
+    await waitFor(() => expect(typeof result.current).toBe("string"));
+    expect(asked.read).toEqual([path(712)]);
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-30 a full picture the server cannot reach shows the kept thumb of its path, and is not kept in memory under its address", async () => {
+    const { copies } = copiesFor({ [path(713)]: picture(20) });
+    slotWith(copies);
+    const fetchFn = unreachable();
+    vi.stubGlobal("fetch", fetchFn);
+    const first = renderHook(() => useStoredPhoto(access, path(713)));
+    await waitFor(() => expect(typeof first.result.current).toBe("string"));
+    first.unmount();
+    const again = renderHook(() => useStoredPhoto(access, path(713)));
+    await waitFor(() => expect(typeof again.result.current).toBe("string"));
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("US-QS-30 nothing kept and an unreachable server: the photo fails with the error it had before", async () => {
+    const { copies } = copiesFor();
+    slotWith(copies);
+    vi.stubGlobal("fetch", unreachable());
+    const { result } = renderHook(() => useStoredPhoto(access, path(714), { size: "thumb" }));
+    await waitFor(() => expect(result.current).toMatchObject({ code: "network.not_reachable" }));
+  });
+
+  it("US-QS-30 without a device copy (no slot, or no reader) an unreachable photo fails as before", async () => {
+    vi.stubGlobal("fetch", unreachable());
+    const none = renderHook(() => useStoredPhoto(access, path(715), { size: "thumb" }));
+    await waitFor(() =>
+      expect(none.result.current).toMatchObject({ code: "network.not_reachable" }),
+    );
+    slotWith(undefined);
+    const signedOut = renderHook(() => useStoredPhoto(access, path(716), { size: "thumb" }));
+    await waitFor(() =>
+      expect(signedOut.result.current).toMatchObject({ code: "network.not_reachable" }),
+    );
+  });
+
+  it("US-QS-30 a picture asked before the lazy stored code has loaded shows its kept thumb when the server cannot be reached", async () => {
+    const { copies } = copiesFor({ [path(719)]: picture(20) });
+    const done = loadingUntilDone();
+    vi.stubGlobal("fetch", unreachable());
+    const { result } = renderHook(() => useStoredPhoto(access, path(719), { size: "thumb" }));
+    // The request reaches the copies while the lazy code is still loading: the slot is empty then.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    slotWith(copies);
+    done();
+    await waitFor(() => expect(typeof result.current).toBe("string"));
+  });
+
+  it("US-QS-30 a thumb asked before the lazy stored code has loaded is kept once it arrives", async () => {
+    const { copies, asked } = copiesFor();
+    const done = loadingUntilDone();
+    const { result } = renderHook(() => useStoredPhoto(access, path(720), { size: "thumb" }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    slotWith(copies);
+    done();
+    await waitFor(() => expect(typeof result.current).toBe("string"));
+    expect(asked.keep).toEqual([path(720)]);
+  });
+
+  it("US-QS-30 a failed load of the lazy stored code leaves no copies: an unreachable photo fails as before", async () => {
+    expectStoredPhotos(Promise.reject(new Error("the chunk did not load")));
+    vi.stubGlobal("fetch", unreachable());
+    const { result } = renderHook(() => useStoredPhoto(access, path(721), { size: "thumb" }));
+    await waitFor(() => expect(result.current).toMatchObject({ code: "network.not_reachable" }));
+  });
+
+  it("US-QS-30 a 404 removes the kept copy of the picture", async () => {
+    const { copies, kept, asked } = copiesFor({ [path(717)]: picture(20) });
+    slotWith(copies);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        async () =>
+          ({
+            ok: false,
+            status: 404,
+            json: async () => ({
+              error: { code: "measurement.photo_not_found", text: "gone" },
+            }),
+          }) as unknown as Response,
+      ),
+    );
+    const { result } = renderHook(() => useStoredPhoto(access, path(717), { size: "thumb" }));
+    await waitFor(() =>
+      expect(result.current).toMatchObject({ code: "measurement.photo_not_found" }),
+    );
+    expect(asked.forget).toEqual([path(717)]);
+    expect(kept.has(path(717))).toBe(false);
+  });
+
+  it("US-QS-30 forgetPhotos removes the kept copies under the path as well", async () => {
+    const { copies, kept, asked } = copiesFor({ [path(718)]: picture(20) });
+    slotWith(copies);
+    forgetPhotos(access.api, "/specimens/s1/measurements/m718/");
+    await waitFor(() => expect(kept.size).toBe(0));
+    expect(asked.forget).toEqual(["/specimens/s1/measurements/m718/"]);
+  });
+
+  it("US-QS-30 a picture that arrives after sign-out is neither kept nor shown", async () => {
+    const { copies, kept } = copiesFor();
+    slotWith(copies);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => {
+        copies.holds = () => false;
+        return { ok: true, status: 200, blob: async () => picture() } as unknown as Response;
+      }),
+    );
+    const { result } = renderHook(() => useStoredPhoto(access, path(719), { size: "thumb" }));
+    await waitFor(() => expect(result.current).toMatchObject({ code: "network.not_reachable" }));
+    expect(kept.size).toBe(0);
+  });
+
+  it("US-QS-30 a picture that arrives after the account changed is neither kept nor shown", async () => {
+    tabAccount.sub = "A";
+    signInAs("A");
+    const { copies, kept } = copiesFor();
+    slotWith(copies);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => {
+        signInAs("B");
+        return { ok: true, status: 200, blob: async () => picture() } as unknown as Response;
+      }),
+    );
+    const { result } = renderHook(() => useStoredPhoto(access, path(720), { size: "thumb" }));
+    await waitFor(() =>
+      expect(result.current).toMatchObject({ code: "access.account_in_other_tab" }),
+    );
+    expect(kept.size).toBe(0);
   });
 });
