@@ -28,6 +28,8 @@ export interface WateringPlanRow extends WateringPlanned {
   readonly marker: string | null;
   /** The species as the keeper calls it; `null` = the species is not readable (P-08). */
   readonly speciesName: string | null;
+  /** Its scientific name, so the row sets it in italics (SG-TYPE-06); `null` = the species is not readable (P-08). */
+  readonly speciesLatinName: string | null;
   /** The most recent photo of a measurement, `null` = none (the row draws the placeholder, SG-PHOTO-02). */
   readonly photo: { readonly url: string } | null;
 }
@@ -127,15 +129,15 @@ export async function wateringPlanFor(
       planned.map(({ p }) => p.specimenId),
     ),
   ]);
-  const speciesName = new Map(
-    speciesIds.map((id, i) => [id, found[i] ? speciesDisplayName(found[i]) : null] as const),
-  );
+  const names = new Map(speciesIds.map((id, i) => [id, found[i] ?? null] as const));
   return planned.map(({ p, row }) => {
     const photo = views.get(p.specimenId)?.photo ?? null;
+    const own = names.get(row.speciesId) ?? null;
     return {
       ...p,
       marker: row.marker,
-      speciesName: speciesName.get(row.speciesId) ?? null,
+      speciesName: own ? speciesDisplayName(own) : null,
+      speciesLatinName: own?.latinName ?? null,
       photo: photo === null ? null : { url: photo.url },
     };
   });

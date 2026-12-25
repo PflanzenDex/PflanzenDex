@@ -11,6 +11,7 @@ import { exchangeEntryAddress } from "@/shared/patterns/navigation/navigation/fr
 import { ExchangeRow } from "../exchange-row/exchange-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { speciesLinesOr } from "@/shared/species-name/species-name.lines";
 import table from "../../swap.de.json";
 import { SwapHistorySkeleton } from "./swap-history.skeleton";
 
@@ -90,8 +91,12 @@ export function SwapHistory(props: { api: string; token: Token }) {
                 renderItem={(e) => (
                   <ExchangeRow
                     to={exchangeEntryAddress("requests", e.swapId)}
-                    title={e.species ?? t("history.speciesUnknown")}
-                    meta={historyMeta(e)}
+                    {...speciesLinesOr(
+                      t("history.speciesUnknown"),
+                      e.speciesLatin,
+                      e.speciesGerman,
+                      historyMeta(e),
+                    )}
                   />
                 )}
               />

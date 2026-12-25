@@ -576,6 +576,8 @@ describe("US-BES-10 · Q-166 the history of a proposal that was proposed again",
     expect(value("Erneut vorgeschlagen")).toBe("09.10.2026");
     expect(value("Grund der Zurückweisung")).toBe("Quelle fehlt.\nBitte eine Quelle nennen.");
     expect(value(FIELD_LABELS.latinName)).toBe("Echeveria elegance");
+    // US-QS-32 · SG-TYPE-06: the scientific name of the earlier version stands in italics.
+    expect(within(earlier).getByText("Echeveria elegance").tagName).toBe("I");
     expect(value(FIELD_LABELS.germanName)).toBe("Elegante Echeverie");
     expect(value(FIELD_LABELS.etiolationSigns)).toBe("Alte Rosette streckt sich.");
     // The rejected version had no source: it says so (P-08), while the current one names its source.

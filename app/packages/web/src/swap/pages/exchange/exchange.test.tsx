@@ -42,7 +42,8 @@ const offer = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function server(opts: { offers?: unknown[]; preview?: unknown } = {}) {
+function server(opts: { offers?: unknown[]; preview?: unknown; previewFails?: number } = {}) {
+  let previewFails = opts.previewFails ?? 0;
   const state = { offers: opts.offers ?? [], preview: opts.preview ?? preview() };
   const calls: { method: string; path: string; body: unknown }[] = [];
   vi.stubGlobal(
@@ -61,7 +62,13 @@ function server(opts: { offers?: unknown[]; preview?: unknown } = {}) {
         return response(201, offer());
       }
       if (u.pathname === "/offers") return response(200, { offers: state.offers });
-      if (u.pathname === "/offers/preview") return response(200, state.preview);
+      if (u.pathname === "/offers/preview") {
+        if (previewFails > 0) {
+          previewFails -= 1;
+          return response(500, { error: { code: "system.unexpected", text: "raw" } });
+        }
+        return response(200, state.preview);
+      }
       if (u.pathname === "/specimens") return response(200, { specimens: SPECIMENS });
       if (u.pathname === "/swaps/history") return response(200, { entries: [] });
       if (u.pathname === "/swaps") return response(200, { received: [], sent: [] });
@@ -214,6 +221,17 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     const share = await screen.findByRole("button", { name: "Jetzt für Freunde freigeben" });
     expect(isTinted(share)).toBe(true);
     expect(hasOwnBorder(share)).toBe(false);
+  });
+
+  it("US-QS-32 · SG-STATE-03 a preview that cannot be read is the error notice with its mark, and 'Erneut versuchen' reads it", async () => {
+    server({ previewFails: 1 });
+    view("/?sheet=offer");
+    await userEvent.selectOptions(await screen.findByLabelText("Pflanze"), "s1");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Die Angaben zur Pflanze konnten nicht geladen werden.");
+    expect(hasErrorMark(alert)).toBe(true);
+    await userEvent.click(within(alert).getByRole("button", { name: "Erneut versuchen" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("US-SOZ-08 an open treatment needs an explicit confirmation before the offer can be made", async () => {

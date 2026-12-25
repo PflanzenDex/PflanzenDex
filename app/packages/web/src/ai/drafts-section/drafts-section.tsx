@@ -9,7 +9,8 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { adoptDraft, discardDraft, loadDrafts, type AiDraftRow } from "../api/connections-api";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
-import { title } from "./drafts-section.titles";
+import { title, titleSpecies } from "./drafts-section.titles";
+import { nameInText } from "@/shared/species-name/species-name";
 import { DraftsSkeleton } from "./drafts-section.skeleton";
 import { EmptySheet, NEW_TASK_LAYER } from "../clients-section/connect-step/connect-step";
 import { WriteNotes } from "../write-notes/write-notes";
@@ -37,7 +38,7 @@ function Draft(props: {
     <div className="rounded-lg border border-border p-3">
       <Stack dense>
         <MetaLine justify="split" align="baseline">
-          <strong className="break-words">{title(row)}</strong>
+          <strong className="break-words">{nameInText(title(row), titleSpecies(row))}</strong>
           <span>{STATUS_TEXT[row.status]}</span>
         </MetaLine>
         <p className="m-0 text-sm text-muted-foreground">

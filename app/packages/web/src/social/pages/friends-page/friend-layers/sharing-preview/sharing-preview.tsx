@@ -5,7 +5,9 @@ import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { speciesLinesOr, type SpeciesLines } from "@/shared/species-name/species-name.lines";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -39,21 +41,17 @@ export function useSharingPreview(api: string, token: Token) {
 }
 
 /** The specimens of one species, in the order the preview lists them; both names unknown share one group (P-08). */
-type Group = { key: string; label: string; rows: PreviewSpecimen[] };
-
-function speciesLabel(s: PreviewSpecimen): string {
-  if (s.speciesLatin === null && s.speciesGerman === null) return tx("friendCard.unknownSpecies");
-  return [s.speciesGerman, s.speciesLatin].filter((name) => name !== null).join(" · ");
-}
+type Group = { key: string; lines: SpeciesLines; rows: PreviewSpecimen[] };
 
 /** The shared specimens grouped by species as a friend's collection view groups them (US-SOZ-07, PV-7). */
 function groupBySpecies(specimens: readonly PreviewSpecimen[]): Group[] {
   const groups = new Map<string, Group>();
   for (const s of specimens) {
-    const label = speciesLabel(s);
-    const group = groups.get(label) ?? { key: label, label, rows: [] };
+    const key = JSON.stringify([s.speciesLatin, s.speciesGerman]);
+    const lines = speciesLinesOr(tx("friendCard.unknownSpecies"), s.speciesLatin, s.speciesGerman);
+    const group = groups.get(key) ?? { key, lines, rows: [] };
     group.rows.push(s);
-    groups.set(label, group);
+    groups.set(key, group);
   }
   return [...groups.values()];
 }
@@ -96,7 +94,12 @@ function Shared(props: { specimens: readonly PreviewSpecimen[]; access: PhotoAcc
   return (
     <Stack>
       {groupBySpecies(props.specimens).map((group) => (
-        <GroupedList key={group.key} label={group.label} level={4}>
+        <GroupedList
+          key={group.key}
+          label={group.lines.title}
+          secondary={group.lines.meta}
+          level={4}
+        >
           {group.rows.map((s) => (
             <PreviewRow key={s.id} specimen={s} access={props.access} />
           ))}
@@ -168,12 +171,12 @@ export function SharingPreviewCard(props: {
           </DelayedSkeleton>
         )}
         {preview.status === "error" && (
-          <p role="status" className="text-sm">
+          <Banner variant="error">
             <ControlRow as="span">
               {tx("preview.loadFailed")}
               <RetryFailedLoad name={tx("preview.title")} onRetry={preview.retry} />
             </ControlRow>
-          </p>
+          </Banner>
         )}
         {preview.value !== undefined && (
           <>

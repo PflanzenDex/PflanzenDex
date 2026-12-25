@@ -161,9 +161,12 @@ export function OfferForm(props: {
             <p className="text-muted-foreground">{t("offerForm.pick")}</p>
           )}
           {s.preview.status === "error" && (
-            <p role="alert" className="text-destructive">
+            <Banner
+              variant="error"
+              action={{ label: t("offerForm.retry"), onClick: s.preview.retry }}
+            >
               {t("offerForm.previewFailed")}
-            </p>
+            </Banner>
           )}
           {s.fields.specimenId !== "" && <OfferFriendsLine />}
           {s.p && (

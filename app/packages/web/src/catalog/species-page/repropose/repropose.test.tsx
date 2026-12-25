@@ -334,7 +334,8 @@ describe("US-BES-10 · Q-166 'Erneut vorschlagen' opens 'Art vorschlagen' with t
     expect(screen.getByRole("dialog", { name: "Art vorschlagen" })).toBeTruthy();
     await userEvent.click(
       within(dialog).getByRole("button", {
-        name: "Vorhandene Art ansehen: Sansevieria trifasciata",
+        // US-QS-32 · SG-TYPE-08: German name first.
+        name: "Vorhandene Art ansehen: Bogenhanf (Sansevieria trifasciata)",
       }),
     );
     await vi.waitFor(() =>

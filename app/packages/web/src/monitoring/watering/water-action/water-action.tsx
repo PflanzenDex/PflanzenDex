@@ -5,7 +5,7 @@ import { BUSY_LOOK, cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { summaryDate } from "@/shared/lib/format";
 import { refusalText } from "@/shared/lib/error-text";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { todayLocal, type Request } from "../../../shared/data";
 import { useLastWatered } from "./use-last-watered";
 import { useWaterWrite } from "./use-water-write";
@@ -74,10 +74,9 @@ export function WaterAction(props: {
   const lastWatered = useLastWatered(api, token, specimen.id);
   const refusal = restore.error ?? write.error;
   const shown = refusal && (
-    <p role="alert" className="text-sm text-destructive">
+    <Banner variant="error" {...(refusal.dismiss ? { onDismiss: refusal.dismiss } : {})}>
       {refusalText(refusal)}
-      <RefusalClose error={refusal} />
-    </p>
+    </Banner>
   );
   return (
     <>

@@ -164,7 +164,7 @@ describe("US-QS-32 · SG-LIST-01 a list on a phone scrolls instead of paging", (
     const failed = { ...serverPaging(20, onMore), failure: "Konnte nicht geladen werden" };
     render(list(plants.slice(0, 8), failed));
     // The row of US-QS-15 says what failed in its own sentence and names the cause the caller knows after it.
-    expect(screen.getByRole("alert").textContent).toBe(
+    expect(screen.getByRole("alert").textContent).toContain(
       "Der Rest konnte nicht geladen werden. Konnte nicht geladen werden",
     );
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();

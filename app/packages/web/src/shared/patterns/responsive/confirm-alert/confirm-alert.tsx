@@ -54,7 +54,7 @@ export function ConfirmAlert(props: {
   open: boolean;
   title: string;
   /** What follows from the step, in one line. */
-  text: string;
+  text: React.ReactNode;
   /** The verb of the step, with its object where there is one. */
   confirmLabel: string;
   /** The step ends something (a friendship): the verb is red and plain, "Abbrechen" is the filled button. */

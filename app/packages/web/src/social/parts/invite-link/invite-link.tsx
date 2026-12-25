@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from "react";
 import type { CreatedFriendCode } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -98,8 +99,8 @@ export function InviteLink(props: { created: CreatedFriendCode }) {
             {notice === "copied" ? tx("invite.copied") : tx("invite.copy")}
           </Button>
         </ControlRow>
-        {notice === "shareFailed" && <p role="alert">{tx("invite.shareFailed")}</p>}
-        {notice === "copyFailed" && <p role="alert">{tx("invite.copyFailed")}</p>}
+        {notice === "shareFailed" && <Banner variant="error">{tx("invite.shareFailed")}</Banner>}
+        {notice === "copyFailed" && <Banner variant="error">{tx("invite.copyFailed")}</Banner>}
         <p>{tx("invite.valid", { date: validUntil(created.expiresAt) })}</p>
         <p>{tx("invite.nowOnly")}</p>
       </Stack>

@@ -129,6 +129,20 @@ describe("US-BES-17 printing QR pot labels", () => {
     expect(label?.querySelector("svg path")).not.toBeNull();
   });
 
+  it("US-QS-32 · SG-TYPE-06 a label named by the scientific name is set in italics, an own name is not", async () => {
+    server([
+      card({ id: "e1", name: "Aloe vera", speciesLatinName: "Aloe vera" }),
+      card({ id: "e2", name: "Balkon", speciesLatinName: "Aloe vera" }),
+    ]);
+    const user = userEvent.setup();
+    show();
+    await pick(user, /Aloe vera/);
+    await pick(user, /Balkon/);
+    await chooseFormat(user, "A4-Bogen");
+    const italics = labelsOf().map((l) => l.querySelector("i")?.textContent ?? null);
+    expect(italics).toEqual(["Aloe vera", null]);
+  });
+
   it("US-BES-17 a label shows the cultivar when its species has one, and a plant without one has no empty line", async () => {
     server(
       [card({ id: "e1", name: "Aloe vera" }), card({ id: "e2", name: "Hoya", speciesId: "s2" })],

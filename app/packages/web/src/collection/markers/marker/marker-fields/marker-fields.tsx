@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { useWatch, type Control, type FieldValues, type Path } from "react-hook-form";
 import { specimenName } from "@pflanzendex/core";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { namedSpecies, nameInText, type NamedSpecies } from "@/shared/species-name/species-name";
 import { Field } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { Quiet } from "../../../specimens/cards/parts/parts";
@@ -15,7 +17,7 @@ const ui = texts(table);
 export function MarkerInput<T extends FieldValues>(props: {
   control: Control<T>;
   name: Path<T>;
-  label: string;
+  label: ReactNode;
   required?: boolean;
   description?: string;
   example?: string;
@@ -44,13 +46,24 @@ export function MarkerInput<T extends FieldValues>(props: {
 }
 
 /** "Bogenhanf" with the marker the keeper typed, as it will be named (DM-BES-03). */
-function Answer(props: { control: Control<CreateFields>; sibling: Sibling; speciesName: string }) {
+function Answer(props: {
+  control: Control<CreateFields>;
+  sibling: Sibling;
+  speciesName: string;
+  species: NamedSpecies | undefined;
+}) {
   const answers = useWatch({ control: props.control, name: "answers" });
   const answer = (answers[props.sibling.id] ?? "").trim();
   if (!answer) return null;
   return (
     <Quiet live>
-      {ui("answered", { name: props.sibling.name, named: specimenName(props.speciesName, answer) })}
+      {nameInText(
+        ui("answered", {
+          name: props.sibling.name,
+          named: specimenName(props.speciesName, answer),
+        }),
+        props.species,
+      )}
     </Quiet>
   );
 }
@@ -62,9 +75,12 @@ function Answer(props: { control: Control<CreateFields>; sibling: Sibling; speci
 export function MarkerFields(props: {
   control: Control<CreateFields>;
   speciesName: string;
+  scientific?: string | undefined;
   required: boolean;
   missing: readonly Sibling[];
 }) {
+  // A name that is the scientific name stands in italics wherever the fields write it (SG-TYPE-06).
+  const species = namedSpecies(props.scientific, props.speciesName);
   return (
     <>
       <MarkerInput
@@ -81,11 +97,16 @@ export function MarkerFields(props: {
           <MarkerInput
             control={props.control}
             name={`answers.${s.id}`}
-            label={ui("missingLabel", { name: s.name })}
+            label={nameInText(ui("missingLabel", { name: s.name }), species)}
             required
             example="blau"
           />
-          <Answer control={props.control} sibling={s} speciesName={props.speciesName} />
+          <Answer
+            control={props.control}
+            sibling={s}
+            speciesName={props.speciesName}
+            species={species}
+          />
         </TextPair>
       ))}
     </>

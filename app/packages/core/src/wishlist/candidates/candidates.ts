@@ -152,7 +152,12 @@ const DUPLICATE_HINT: NonNullable<CandidateList["duplicateHint"]> = {
     "Benenne jeden dieser Wünsche um oder lösche ihn, wenn du den anderen Wunsch behältst.",
 };
 
-const duplicate = (w: WishRow): DuplicateWish => ({ id: w.id, name: w.name, title: titleOf(w) });
+const duplicate = (w: WishRow): DuplicateWish => ({
+  id: w.id,
+  name: w.name,
+  german: w.german,
+  title: titleOf(w),
+});
 
 /**
  * The open candidates of the account (`status = wishlist`, FR-WUN-02), sorted ascending by the specimen count of their

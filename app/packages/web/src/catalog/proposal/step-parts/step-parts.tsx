@@ -5,6 +5,7 @@ import { Banner } from "@/shared/patterns/states/banner/banner";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../../shared/data";
+import { namedSpecies, nameInText, writtenName } from "@/shared/species-name/species-name";
 import table from "./step-parts.de.json";
 
 const t = texts(table);
@@ -21,12 +22,19 @@ export function StepNotice({ step }: { step: 1 | 2 }) {
   );
 }
 
+/** The label of the way to the species that exists: German name first, the scientific one in italics (SG-TYPE-08). */
+function existingText(species: { latinName: string; germanName: string | null }) {
+  const named = namedSpecies(species.latinName, species.germanName);
+  const name = named ? writtenName(named) : species.latinName;
+  return nameInText(t("existing", { name }), named);
+}
+
 /** What a refusal without a field of its own says, and the way to the species that already exists (P-10). */
 export function RefusalNotice(props: {
   error: ApiError | null;
   namesField: boolean;
   alertRef: RefObject<HTMLDivElement | null>;
-  existing: { id: string; latinName: string } | null;
+  existing: { id: string; latinName: string; germanName: string | null } | null;
   onExisting: (id: string) => void;
 }) {
   const { error, existing } = props;
@@ -46,7 +54,7 @@ export function RefusalNotice(props: {
       {existing && (
         <div className="@md:col-span-2">
           <Button type="button" variant="secondary" onClick={() => props.onExisting(existing.id)}>
-            {t("existing", { name: existing.latinName })}
+            {existingText(existing)}
           </Button>
         </div>
       )}

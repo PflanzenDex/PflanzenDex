@@ -323,4 +323,18 @@ describe("US-QS-23 · SG-PHOTO-01 the photo at the top of the plant page is a sm
     shape(await screen.findByRole("button", { name: "Foto von Birkenfeige groß öffnen" }));
     vi.unstubAllGlobals();
   });
+
+  it("US-QS-32 · SG-TYPE-06 the fact Art of a species without a German name stands in italics", () => {
+    const view = render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, speciesLatinName: "Ficus benjamina" }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const fact = within(view.container).getByText("Ficus benjamina");
+    expect(fact.tagName).toBe("I");
+  });
 });

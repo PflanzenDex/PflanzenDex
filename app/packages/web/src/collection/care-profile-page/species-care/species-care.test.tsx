@@ -35,6 +35,8 @@ const token = async () => "tok";
 const entryOf = (own: Partial<CareProfile>) => ({
   speciesId: "a1",
   speciesName: "Aloe vera",
+  speciesLatinName: "Aloe vera",
+  speciesGermanName: null,
   profile: effectiveProfile({
     species,
     profile: own as CareProfile,
@@ -124,7 +126,12 @@ describe("US-BES-09 the care values of the species page (issue 1985, Q-128)", ()
   const merged = {
     ...entryOf({ wateringGrowthDays: 3 }),
     speciesId: "old",
-    mergedInto: { speciesId: "a1", speciesName: "Aloe vera" },
+    mergedInto: {
+      speciesId: "a1",
+      speciesName: "Aloe vera",
+      speciesLatinName: "Aloe vera",
+      speciesGermanName: null,
+    },
   };
 
   it("US-BES-09 the profile of the species itself applies before one of a species merged into it", async () => {

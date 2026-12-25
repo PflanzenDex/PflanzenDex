@@ -228,6 +228,18 @@ describe("US-MON-05 WL-3 the row of a plant", () => {
     expect(row.querySelector("svg")).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-TYPE-06 a species without a German name stands in italics, as the title and on the meta line", async () => {
+    const latin = { speciesName: "Aloe arborescens", speciesLatinName: "Aloe arborescens" };
+    fakeServer([
+      plant({ ...latin, specimenId: "s5", name: "Aloe arborescens" }),
+      plant({ ...latin, specimenId: "s6", name: "Aloe arborescens", marker: "Ableger" }),
+    ]);
+    show();
+    await screen.findByText("Ableger");
+    const names = screen.getAllByText("Aloe arborescens");
+    expect(names.map((n) => n.tagName)).toEqual(["I", "I"]);
+  });
+
   it("US-MON-05 WL-3 F-0076 the row has exactly one button, no checkbox and no disabled instruction", async () => {
     fakeServer([overdue, today]);
     show();

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { filledIn, hasOwnBorder, isFilled, isPlain } from "@/shared/ui/button.roles";
+import type { PlantFacts } from "../../api/plant-photos-api";
 import table from "../../social.de.json";
 import { plantsLine } from "../shared-fields/shared-fields";
 import { SharingPanel, hasSwitches, sharingChoice } from "./sharing-panel";
@@ -176,9 +177,9 @@ describe("US-QS-32 · Q-147 the rows of the plants: own name, species and place,
     facts: {
       a: { speciesName: "Aloe vera", location: "Fensterbank" },
       b: { speciesName: null, location: null },
-    },
+    } as Record<string, PlantFacts>,
   };
-  const show = (paused = false) =>
+  const show = (paused = false, facts: Record<string, PlantFacts> = {}) =>
     render(
       <MemoryRouter>
         <SharingPanel
@@ -186,7 +187,7 @@ describe("US-QS-32 · Q-147 the rows of the plants: own name, species and place,
           shared={[{ specimenId: "a", photos: false }]}
           busy={false}
           paused={paused}
-          photos={photos}
+          photos={{ ...photos, facts: { ...photos.facts, ...facts } }}
           onSet={vi.fn()}
           onSetPhotos={vi.fn()}
           onSetAll={vi.fn()}
@@ -208,6 +209,12 @@ describe("US-QS-32 · Q-147 the rows of the plants: own name, species and place,
     expect(share.getAttribute("aria-describedby")).toContain(meta.id);
     // What is not known reads "unbekannt", never a guess (P-08).
     expect(screen.getByText(/Standort unbekannt/).textContent).toMatch(/unbekannt/);
+  });
+
+  it("US-QS-32 · SG-TYPE-06 a species without a German name stands in italics, in the name and on the second line", () => {
+    const farn = { speciesName: "Farn", speciesLatinName: "Farn", location: "Bad" };
+    show(false, { b: farn });
+    expect(screen.getAllByText("Farn").map((e) => e.tagName)).toEqual(["I", "I"]);
   });
 
   it("US-QS-32 · F-0373 while Alles privat is on the thumbnails are dimmed and every switch still works", () => {

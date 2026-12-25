@@ -10,6 +10,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import table from "../../../../swap.de.json";
 import { countOf, hasAnswerUndo, laterCards, type DeckAction, type DeckState } from "../deck-state";
+import { noticeText } from "../notice-text";
 import { UndoButton } from "../match-actions/match-actions";
 import { ResultLine } from "../result-line/result-line";
 
@@ -72,7 +73,7 @@ export function End(props: {
     <Stack>
       {s.notice !== null && (
         <p role="status" className="m-0 text-center text-sm">
-          {s.notice}
+          {noticeText(s)}
         </p>
       )}
       <EmptyState

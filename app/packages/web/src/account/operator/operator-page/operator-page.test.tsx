@@ -657,6 +657,7 @@ describe("US-ACC-05 US-QS-32 the new code: one line, share or copy (fixture code
     const { box } = await createCode(true);
     await userEvent.click(within(box).getByRole("button", { name: "Code kopieren" }));
     expect(await within(box).findByText(hand)).toBeTruthy();
+    expect(hasErrorMark(within(box).getByRole("alert"))).toBe(true); // SG-STATE-03
     expect(within(box).queryByRole("button", { name: copied })).toBeNull();
     expect(within(box).getByRole("button", { name: "Code kopieren" })).toBeTruthy();
   });
@@ -1436,7 +1437,7 @@ describe("US-ACC-05 issue 1613 the list reaches every invitation in pages of 20,
     expect(screen.queryByText(/Seite \d+ von \d+/)).toBeNull();
   });
 
-  it("US-ACC-05 a failed first page names the failure in German and offers Erneut versuchen, which loads the list (P-10)", async () => {
+  it("US-ACC-05 · US-QS-32 · SG-STATE-03 a failed first page is the error notice in German and offers Erneut versuchen, which loads the list (P-10)", async () => {
     current = overview({ invitations: [invitation(1)] });
     let failing = true;
     vi.stubGlobal(
@@ -1455,7 +1456,9 @@ describe("US-ACC-05 issue 1613 the list reaches every invitation in pages of 20,
     await open();
     await topic(/^Einladungscodes/);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Darauf hast du keinen Zugriff.");
+    expect(alert.textContent).toContain("Darauf hast du keinen Zugriff.");
+    expect(alert.textContent).not.toContain("RAW SERVER TEXT");
+    expect(hasErrorMark(alert)).toBe(true);
     failing = false;
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(await screen.findByRole("grid", { name: "Einladungen" })).toBeTruthy();

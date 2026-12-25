@@ -165,6 +165,7 @@
   "offerForm.shared": "Freigegeben: Freunde sehen diese Pflanze ab jetzt.",
   "offerForm.pick": "Wähle eine Pflanze, dann siehst du, was Freunde über sie erfahren.",
   "offerForm.previewFailed": "Die Angaben zur Pflanze konnten nicht geladen werden.",
+  "offerForm.retry": "Erneut versuchen",
   "offerForm.submit": "Erstellen",
   "offerForm.submitName": "Angebot erstellen",
   "offerForm.noPlant": "Noch keine Pflanze zum Anbieten.",

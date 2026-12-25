@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LightLocation } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocateControl } from "./locate-control";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // US-PHA-03 (SG-TYPE-05): the location select clips a long name, so the name is told in full beside it; when the field grows
 // wide enough again the line goes. jsdom lays nothing out, so the field and text widths are given here, and the resize is a
@@ -50,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
@@ -74,5 +76,21 @@ describe("US-PHA-03 the chosen location is told in full where the select clips i
     renderControl();
     expect(told()).toHaveLength(0);
     expect(screen.getByRole("combobox")).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · SG-STATE-03 a refused 'Standort setzen'", () => {
+  it("US-QS-32 · SG-STATE-03 shows under the button as the error notice with its mark", async () => {
+    render(
+      <LocateControl
+        specimenName="Bogenhanf"
+        locations={[location]}
+        busy={false}
+        onLocate={() => Promise.resolve({ code: "location.not_found", text: "raw" })}
+        onCreateLocation={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Bogenhanf/ }));
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 });

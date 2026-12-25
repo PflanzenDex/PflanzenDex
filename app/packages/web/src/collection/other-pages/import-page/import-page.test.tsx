@@ -336,6 +336,9 @@ describe("US-BES-18 the import page follows its keeper switch and offers the tem
     expect(await screen.findByText(ERROR_TEXTS["import.too_large"])).toBeTruthy();
     expect(isDisabled(reviewButton())).toBe(true);
     expect(sent).toHaveLength(0);
+    // The message belongs to the file field and stands under it (US-QS-32 · SG-FORM-05).
+    const stack = screen.getByRole("alert").parentElement;
+    expect(stack?.contains(screen.getByLabelText("Datei wählen"))).toBe(true);
   });
 
   it("US-BES-18 a file the browser cannot read says so in the choice with the general text, and nothing is sent", async () => {

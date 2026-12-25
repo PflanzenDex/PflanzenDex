@@ -6,10 +6,15 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import table from "../../../swap.de.json";
 import { PLANT_TYPE, swapTitle } from "../swap-text";
 
 const t = texts(table);
+
+/** A sentence with the plant's name: the scientific name in it is italic where the plant is named by it (SG-TYPE-06). */
+const named = (s: SwapSide, sentence: string) =>
+  nameInText(sentence, namedSpecies(s.speciesLatin, s.speciesGerman));
 
 /**
  * Before the giver confirms a plant: it goes into the archive once the friend confirmed, or with this confirmation when the
@@ -31,9 +36,12 @@ function ArchiveNote({ s }: { s: SwapSide }) {
   return (
     <Stack dense>
       <p className="text-sm">
-        {s.specimenName
-          ? t("handover.archived", { name: s.specimenName })
-          : t("handover.archivedUnnamed")}
+        {named(
+          s,
+          s.specimenName
+            ? t("handover.archived", { name: s.specimenName })
+            : t("handover.archivedUnnamed"),
+        )}
       </p>
       <GroupedList>
         <GroupedRow to={ARCHIVE_PATH} title={t("handover.archiveLink")} />
@@ -76,7 +84,9 @@ export function HandoverBox(props: {
     );
   return (
     <Stack dense>
-      {!recipient && s.type === PLANT_TYPE && <p className="text-sm">{archiveSentence(s)}</p>}
+      {!recipient && s.type === PLANT_TYPE && (
+        <p className="text-sm">{named(s, archiveSentence(s))}</p>
+      )}
       {recipient && props.markerNeeded && (
         // The field shows only for a recipient who holds the species already: the server says so by its refusal (P-03, issue 2005).
         <Stack dense>

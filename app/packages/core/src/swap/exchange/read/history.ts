@@ -13,6 +13,9 @@ export interface HistoryEntry {
   readonly direction: "given" | "received";
   /** German name, else Latin, else `null` = unknown (P-08). */
   readonly species: string | null;
+  /** The two names apart, so a view can set them by one rule (SG-TYPE-08, issue 2175); `null` = unknown (P-08). */
+  readonly speciesLatin: string | null;
+  readonly speciesGerman: string | null;
   readonly type: SwapSide["type"];
   readonly mode: SwapSide["mode"];
   readonly status: SwapSide["status"];
@@ -30,6 +33,8 @@ const entry = (s: SwapSide): HistoryEntry => ({
   friend: s.otherName,
   direction: s.role === "giver" ? "given" : "received",
   species: s.speciesGerman ?? s.speciesLatin,
+  speciesLatin: s.speciesLatin,
+  speciesGerman: s.speciesGerman,
   type: s.type,
   mode: s.mode,
   status: s.status,

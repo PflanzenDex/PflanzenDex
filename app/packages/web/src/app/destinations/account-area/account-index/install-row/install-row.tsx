@@ -2,6 +2,7 @@
 // 1690). It is a row of the group "App", above "Abmelden" (issue 2053). The offer comes from the install store
 // (shared/platform/device/service-worker/install-prompt.ts); nothing shows when the browser offers no installation or the app
 // is installed.
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import {
@@ -24,10 +25,8 @@ export function InstallRow() {
         <GroupedRow onClick={() => void promptInstall()} title={t("install")} />
       )}
       {refused && (
-        <li className="px-4 py-3 text-sm text-muted-foreground">
-          <p role="status" className="m-0">
-            {t("failed")}
-          </p>
+        <li className="px-4 py-3">
+          <Banner variant="error">{t("failed")}</Banner>
         </li>
       )}
     </>

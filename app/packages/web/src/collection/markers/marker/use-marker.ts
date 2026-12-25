@@ -17,6 +17,7 @@ export type MarkTarget = {
   marker: string | null;
   speciesId: string;
   speciesName: string | null;
+  speciesLatinName?: string | null;
 };
 
 /** The write of the marker operation, the one of the form and of its undo (P-03). */

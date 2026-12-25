@@ -4,7 +4,7 @@ import { PATHS, friendsPageAddress } from "@/shared/patterns/navigation/navigati
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
-import { SCIENTIFIC } from "@/shared/species-name/species-name";
+import { speciesLinesOr } from "@/shared/species-name/species-name.lines";
 import { summaryDate } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { currentTimeZone } from "../../../shared/data";
@@ -40,20 +40,14 @@ function dateOf(row: NewsRow, today: string): string | null {
  * chevron says so (SG-TOUCH-02). The row has no hint and no frame of its own (F-0006).
  */
 function NewsRowLink({ row, today }: { row: NewsRow; today: string }) {
-  const title =
-    row.speciesGerman ??
-    (row.speciesLatin === null ? (
-      t("feed.speciesUnknown")
-    ) : (
-      <i className={SCIENTIFIC}>{row.speciesLatin}</i>
-    ));
-  const meta = [
+  const { title, meta } = speciesLinesOr(
+    t("feed.speciesUnknown"),
+    row.speciesLatin,
+    row.speciesGerman,
     nameOf(row.friendName),
     row.type === null ? null : t(TYPE_KEY[row.type]),
     dateOf(row, today),
-  ]
-    .filter((part) => part !== null)
-    .join(" · ");
+  );
   return (
     <GroupedRow
       bare

@@ -15,6 +15,7 @@ import {
   useRepeatKey,
 } from "../../../../../shared/data";
 import { refreshLight } from "../../../../../light";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { usePlaces, type Places } from "./use-places";
 import table from "./where-question.de.json";
@@ -173,17 +174,14 @@ function PlaceChoice(props: WhereProps & { places: Places }) {
         {chosen && chosen.lightZoneId === null && (
           <ZoneChoice name={chosen.name} zones={places.zones} value={zoneId} onChange={setZoneId} />
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <Banner variant="error">{error}</Banner>}
         <StepActions saving={saving} onSave={() => void save()} onLater={() => props.onDone()} />
       </Stack>
     </section>
   );
 }
 
-/**
- * The actions of the step: "Sichern" writes the location (needs the network, US-ONB-02); "Später" writes nothing. The
- * reason stands once below both buttons.
- */
+/** "Sichern" writes the location (needs the network, US-ONB-02), "Später" writes nothing; one reason below both. */
 function StepActions(props: { saving: boolean; onSave: () => void; onLater: () => void }) {
   return (
     <NetworkSlot>

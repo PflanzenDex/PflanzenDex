@@ -348,7 +348,9 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     open();
     await current();
     const section = within(screen.getByRole("region", { name: listName("Später ansehen", 1) }));
-    expect(section.getByText(answerLine("Echte Aloe 1 von Ben1 · 12.10.2026"))).toBeTruthy();
+    expect(
+      section.getByText(answerLine("Echte Aloe 1 (Aloe vera 1) von Ben1 · 12.10.2026")),
+    ).toBeTruthy();
     await userEvent.click(section.getByRole("button", { name: "Diese Karten jetzt ansehen" }));
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
   });
@@ -384,10 +386,12 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     open();
     await current();
     const declined = within(screen.getByRole("region", { name: listName("Abgelehnt", 1) }));
-    expect(declined.getByText(answerLine("Echte Aloe 1 von Ben1 · 12.10.2026"))).toBeTruthy();
+    expect(
+      declined.getByText(answerLine("Echte Aloe 1 (Aloe vera 1) von Ben1 · 12.10.2026")),
+    ).toBeTruthy();
     expect(
       within(screen.getByRole("region", { name: listName("Später ansehen", 1) })).getByText(
-        answerLine("Echte Aloe 3 von Ben3 · 12.10.2026"),
+        answerLine("Echte Aloe 3 (Aloe vera 3) von Ben3 · 12.10.2026"),
       ),
     ).toBeTruthy();
     await userEvent.click(declined.getByRole("button", { name: /^Wieder ansehen/ }));
@@ -1480,7 +1484,9 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
     fail = false;
     await press(/^Aus der Liste entfernen: Echte Aloe 2/);
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect(screen.getByText(answerLine("Echte Aloe 1 von Ben1 · 12.10.2026"))).toBeTruthy();
+    expect(
+      screen.getByText(answerLine("Echte Aloe 1 (Aloe vera 1) von Ben1 · 12.10.2026")),
+    ).toBeTruthy();
   });
 });
 

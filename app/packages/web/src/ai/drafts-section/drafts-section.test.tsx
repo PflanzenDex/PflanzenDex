@@ -217,6 +217,29 @@ describe("US-KI-09 inbox of AI drafts", () => {
     },
   );
 
+  it("US-QS-32 · SG-TYPE-08 a proposed species and a new plant name the species in italics", async () => {
+    fakeServer([
+      row({
+        type: "species",
+        content: { latinName: "Ficus lyrata", germanName: "Geigenfeige" },
+      }),
+      row({
+        id: "d2",
+        type: "create_specimen",
+        speciesName: "Ficus carica",
+        speciesLatinName: "Ficus carica",
+        content: { speciesId: "s1" },
+      }),
+    ]);
+    show();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("Geigenfeige (Ficus lyrata)");
+    expect([...list.querySelectorAll("strong i")].map((i) => i.textContent)).toEqual([
+      "Ficus lyrata",
+      "Ficus carica",
+    ]);
+  });
+
   it("US-KI-09 adopts and discards only open drafts, by the keeper's action", async () => {
     const calls = fakeServer([
       row(),

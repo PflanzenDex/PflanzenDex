@@ -120,7 +120,10 @@ describe("US-BES-05 · US-WUN-01 the actions of the species page (F-0043, Q-143)
     const { sent } = server();
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Wunsch erfassen" }));
-    expect(await screen.findByText("Wunsch „Aloe vera“ gesichert.")).toBeTruthy();
+    // US-QS-32 · SG-TYPE-08: the German name leads, the scientific one in italics.
+    const said = await screen.findByText(/gesichert\.$/);
+    expect(said.textContent).toBe("Wunsch „Echte Aloe (Aloe vera)“ gesichert.");
+    expect(said.querySelector("i")?.textContent).toBe("Aloe vera");
     expect(sent).toEqual([
       { name: "Aloe vera", german: "Echte Aloe", difficulty: 2, targetZoneId: "z2" },
     ]);

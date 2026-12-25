@@ -8,6 +8,7 @@ import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigatio
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { namedSpecies, nameInText, writtenName } from "@/shared/species-name/species-name";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import table from "../../../../swap.de.json";
 
@@ -15,11 +16,17 @@ const t = texts(table);
 const plural = plurals(table);
 
 const germanDate = (d: string) => d.split("-").reverse().join(".");
+const sign = (e: MatchEntry, title: string) =>
+  t("match.sign", { title, name: e.giverName ?? t("match.someone") });
+/** The short name of an offer for the labels of its buttons; the visible line carries both names of the species. */
 const entryName = (e: MatchEntry) =>
-  t("match.sign", {
-    title: e.speciesGerman ?? e.speciesLatin ?? t("swap.speciesUnknown"),
-    name: e.giverName ?? t("match.someone"),
-  });
+  sign(e, e.speciesGerman ?? e.speciesLatin ?? t("swap.speciesUnknown"));
+/** The visible line of an offer: its species by both names, the scientific one in italics (SG-TYPE-06, issue 2175). */
+function entryLine(e: MatchEntry) {
+  const species = namedSpecies(e.speciesLatin, e.speciesGerman);
+  const title = species ? writtenName(species) : t("swap.speciesUnknown");
+  return nameInText(sign(e, title), species);
+}
 
 /** What became of the offer, in words (US-TAU-06): nothing is conveyed by color alone (NFR-13). */
 const STATE_TEXT: Record<Exclude<MatchEntry["state"], "open">, string> = {
@@ -43,7 +50,14 @@ function EntryRow(props: {
   return (
     <li className="border-b border-border py-2 last:border-b-0">
       <TextPair>
-        <span>{metaParts(`${entryName(e)} · ${germanDate(e.answeredOn)}`)}</span>
+        <span>
+          {metaParts(
+            <>
+              {entryLine(e)}
+              {` · ${germanDate(e.answeredOn)}`}
+            </>,
+          )}
+        </span>
         {closed && <span className="text-muted-foreground">{STATE_TEXT[e.state]}</span>}
         {e.state === "requested" && (
           <Button asChild variant="plain" size="touch">

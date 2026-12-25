@@ -276,6 +276,7 @@ describe("US-KI-14 keep the specimens through the AI client", () => {
     const inbox = await call(web(subD), "GET", "/ai/drafts");
     const listed = inbox.body["drafts"].find((x: Json) => x["id"] === created.body["draft"]["id"]);
     expect(listed["speciesName"]).toBe(`Schreibprobe ${tag} dora`);
+    expect(listed["speciesLatinName"]).toContain(tag);
     const adopt = await call(web(subD), "POST", `/ai/drafts/${r.body["draft"]["id"]}/adopt`, {});
     expect(adopt.status).toBe(200);
     expect((await specimen(subD, d.blue["id"]))["marker"]).toBe("gelb");

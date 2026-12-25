@@ -23,8 +23,8 @@ export type DialogContentProps = Omit<
 > & {
   /** Required: the accessible name of the dialog (DS-40). */
   title: string;
-  /** Optional description linked via `aria-describedby`. */
-  description?: string;
+  /** Optional description linked via `aria-describedby`; markup only for a name in it (SG-TYPE-06). */
+  description?: React.ReactNode;
   /** Accessible name of the close button. The caller supplies the German wording. */
   closeLabel?: string;
   /**

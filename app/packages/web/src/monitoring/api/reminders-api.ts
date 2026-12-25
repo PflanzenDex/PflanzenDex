@@ -68,6 +68,8 @@ export interface WateringPlanRow {
   readonly name: string;
   readonly marker: string | null;
   readonly speciesName: string | null;
+  /** The scientific name, italic in the row (SG-TYPE-06); absent on a row the web kept from before it. */
+  readonly speciesLatinName?: string | null;
   readonly photo: { readonly url: string } | null;
   readonly intervalDays: number;
   readonly lastWateredOn: string | null;

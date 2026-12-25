@@ -6,11 +6,10 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { FormBar } from "@/shared/ui/form-bar";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { SpeciesName } from "@/shared/species-name/species-name";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { changesOf, draftOf } from "../../care-profile-draft";
 import type { Lists } from "../care-profile-sections/care-profile-sections";
-import { Quiet } from "../../../specimens/cards/parts/parts";
 import { careProfileSchema, type CareProfileFields } from "../../../specimens/model/schemas";
 import table from "./care-profile-card.de.json";
 import { ProfileFields } from "./profile-fields/profile-fields";
@@ -28,19 +27,19 @@ const DORMANCY_FIELDS = ["fromMonth", "fromDay", "untilMonth", "untilDay"] as co
 function CardHeading({ entry }: { entry: CareProfileEntry }) {
   return (
     <TextPair>
-      <h3 id={`profile-${entry.speciesId}`} className="text-base font-semibold">
-        {entry.speciesName}
-      </h3>
       {/* The count and the mark break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
-      <Quiet>
-        {metaParts(
-          <>
-            {activeText(entry.activeSpecimens)}
-            {entry.deviates && " · "}
-            {entry.deviates && <strong>{ui("deviates")}</strong>}
-          </>,
-        )}
-      </Quiet>
+      <SpeciesName
+        as="h3"
+        id={`profile-${entry.speciesId}`}
+        titleClassName="text-base"
+        scientific={entry.speciesLatinName}
+        german={entry.speciesGermanName}
+        meta={[
+          activeText(entry.activeSpecimens),
+          entry.deviates && " · ",
+          entry.deviates && <strong key="deviates">{ui("deviates")}</strong>,
+        ]}
+      />
     </TextPair>
   );
 }

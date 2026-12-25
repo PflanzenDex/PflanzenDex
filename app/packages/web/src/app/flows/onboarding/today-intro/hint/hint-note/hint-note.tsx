@@ -5,6 +5,7 @@ import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { useFocusNear } from "@/shared/feedback/undo-row/use-focus-near";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   ADD_PLANT_ADDRESS,
@@ -153,9 +154,9 @@ export function HintNote(props: {
         </div>
         <NoteClose onClose={close} />
         {failed && (
-          <p className="m-0 w-full text-sm" role="alert">
+          <Banner variant="error" className="w-full">
             {t("note.failed")}
-          </p>
+          </Banner>
         )}
       </ControlRow>
     </aside>

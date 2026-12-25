@@ -336,7 +336,11 @@ describe("US-QS-32 the phase row carries the plant's own name, its species and i
   it("US-QS-32 a plant without a marker has no own name (marker null); its species name is the German one", async () => {
     const e = await collection(OWNER, [{ speciesId: WINTER, name: "Bogenhanf" }]);
     const r = await phasesOf(e);
-    expect(r.ok && r.value[0]).toMatchObject({ marker: null, speciesName: "Bogenhanf" });
+    expect(r.ok && r.value[0]).toMatchObject({
+      marker: null,
+      speciesName: "Bogenhanf",
+      speciesLatinName: "Dracaena trifasciata",
+    });
   });
 
   it("US-QS-32 the row carries the most recent photo of its plant, and none where there is no photo (P-08)", async () => {

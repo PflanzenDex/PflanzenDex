@@ -42,20 +42,60 @@ export interface NamedSpecies {
   german: string | null;
 }
 
-/**
- * A sentence from a table or from the server that carries a species name as "German (scientific)" or as the scientific name
- * alone (a hint, a notice). The words stay; the name in it is set as `SpeciesNameInline` sets it (SG-TYPE-06, issue 2175).
- */
-export function nameInText(text: string, name: NamedSpecies | undefined): ReactNode {
-  if (!name) return text;
+/** The names of a species as `NamedSpecies`; `undefined` where no scientific name is known (P-08). */
+export function namedSpecies(
+  scientific: string | null | undefined,
+  german: string | null | undefined,
+): NamedSpecies | undefined {
+  return scientific ? { scientific, german: german ?? null } : undefined;
+}
+
+/** The name as a sentence writes it: "German (scientific)", or the scientific name alone (SG-TYPE-08). */
+export function writtenName(name: NamedSpecies): string {
   const german = germanNameOf(name.scientific, name.german);
-  const written = german === null ? name.scientific : `${german} (${name.scientific})`;
-  return text.split(written).map((part, i) => (
-    <Fragment key={i}>
-      {i > 0 ? <SpeciesNameInline scientific={name.scientific} german={name.german} /> : null}
-      {part}
-    </Fragment>
-  ));
+  return german === null ? name.scientific : `${german} (${name.scientific})`;
+}
+
+/**
+ * The text cut at each of the `words` (none empty), the words kept: a word stands at every odd place. Where two start at the
+ * same spot, the one that stands first in `words` is taken.
+ */
+function splitAt(text: string, words: readonly string[]): string[] {
+  const parts: string[] = [];
+  let rest = text;
+  for (;;) {
+    let at = -1;
+    let found = "";
+    for (const word of words) {
+      const i = rest.indexOf(word);
+      if (i >= 0 && (at < 0 || i < at)) [at, found] = [i, word];
+    }
+    if (at < 0) return [...parts, rest];
+    parts.push(rest.slice(0, at), found);
+    rest = rest.slice(at + found.length);
+  }
+}
+
+/**
+ * A sentence from a table or from the server that carries species names as "German (scientific)" or as the scientific name
+ * alone (a hint, a notice). The words stay; each name in it is set as `SpeciesNameInline` sets it (SG-TYPE-06, issue 2175).
+ */
+export function nameInText(
+  text: string,
+  names: NamedSpecies | readonly NamedSpecies[] | undefined,
+): ReactNode {
+  const byWritten = new Map([names ?? []].flat().map((n) => [writtenName(n), n]));
+  if (byWritten.size === 0) return text;
+  // The longer name first, so a name that contains another one is found as a whole.
+  const written = [...byWritten.keys()].sort((a, b) => b.length - a.length);
+  return splitAt(text, written).map((part, i) => {
+    const name = i % 2 === 1 ? byWritten.get(part) : undefined;
+    return (
+      <Fragment key={i}>
+        {name ? <SpeciesNameInline scientific={name.scientific} german={name.german} /> : part}
+      </Fragment>
+    );
+  });
 }
 
 export interface SpeciesNameProps {
@@ -68,7 +108,9 @@ export interface SpeciesNameProps {
   /** Text before the title, e.g. the place in a list ("1. "). */
   lead?: string;
   /** The element of the title: a heading of the card or the page (SG-HEAD-03), a span otherwise. */
-  as?: "h2";
+  as?: "h2" | "h3";
+  /** The id of the title, where a section is labelled by it. */
+  id?: string;
   /** Classes of the title, added to its semibold weight. */
   titleClassName?: string;
   /** Tooltip of the title, e.g. the full German name (US-POK-01); none when `null`. */
@@ -77,13 +119,14 @@ export interface SpeciesNameProps {
 
 /** The name of a species as a title and a meta line; the caller lays both out in its own grid or flow. */
 export function SpeciesName(props: SpeciesNameProps) {
-  const { scientific, lead, as, titleClassName, tooltip, meta } = props;
+  const { scientific, lead, as, id, titleClassName, tooltip, meta } = props;
   const german = germanNameOf(scientific, props.german);
   const Title = as ?? "span";
   const hasMeta = meta !== undefined && meta !== null && meta !== false && meta !== "";
   return (
     <>
       <Title
+        id={id}
         className={cn("hyphens-auto break-words font-semibold", titleClassName)}
         title={tooltip ?? undefined}
       >

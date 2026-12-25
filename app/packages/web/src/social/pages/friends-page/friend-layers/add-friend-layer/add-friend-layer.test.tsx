@@ -15,6 +15,7 @@ import {
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { filledIn } from "@/shared/ui/button.roles";
 import { AddFriendLayer } from "./add-friend-layer";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // US-SOZ-01 IL-1 to IL-8, IL-12 to IL-14: the layer "Freund hinzufügen" with its tabs "Einladen" and "Code eingeben".
 const CODES = [
@@ -242,6 +243,7 @@ describe("US-SOZ-01 IL-3 IL-4 the share sheet", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Link teilen" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Teilen nicht möglich. Kopiere den Link.");
+    expect(hasErrorMark(alert)).toBe(true); // SG-STATE-03
     expect(alert.closest("section")?.getAttribute("aria-label")).toBe("Freund einladen");
     await userEvent.click(screen.getByRole("button", { name: "Link kopieren" }));
     expect(writeText).toHaveBeenCalledWith(LINKS[0]);
@@ -289,6 +291,7 @@ describe("US-SOZ-01 IL-5 copy as the fallback", () => {
     expect(alert.textContent).toBe(
       "Kopieren nicht möglich. Markiere den Link und kopiere ihn von Hand.",
     );
+    expect(hasErrorMark(alert)).toBe(true); // SG-STATE-03
     const link = screen.getByLabelText("Dein Freundeslink") as HTMLInputElement;
     expect(link.value).toBe(LINKS[0]);
     expect(link.readOnly).toBe(true);
@@ -405,6 +408,21 @@ describe("US-SOZ-01 IL-6 IL-8 a kept code from a link fills the field", () => {
     expect(
       within(screen.getByRole("dialog")).queryByRole("button", { name: "Link erstellen" }),
     ).toBeNull();
+  });
+});
+
+describe("US-SOZ-01 · US-QS-32 · SG-STATE-03 a code that cannot be created", () => {
+  it("US-SOZ-01 · US-QS-32 · SG-STATE-03 is the error notice with its mark, and 'Link erstellen' stays", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        response(500, { error: { code: "system.unexpected", text: "raw" } }),
+      ),
+    );
+    show();
+    await create();
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Link erstellen" })).toBeTruthy();
   });
 });
 

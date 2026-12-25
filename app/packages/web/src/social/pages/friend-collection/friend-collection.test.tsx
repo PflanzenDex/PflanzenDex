@@ -386,7 +386,9 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Wunsch erfassen: Aloe vera" }),
     );
-    expect(await screen.findByText("Aloe vera steht jetzt auf deiner Wunschliste.")).toBeTruthy();
+    const added = await screen.findByText(/steht jetzt auf deiner Wunschliste/);
+    expect(added.textContent).toBe("Aloe vera steht jetzt auf deiner Wunschliste.");
+    expect(added.querySelector("i")?.textContent).toBe("Aloe vera");
     expect(
       screen.queryByRole("button", { name: /Wunsch erfassen: Haworthia fasciata/ }),
     ).toBeNull();
@@ -706,6 +708,8 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
         "3\u00a0offene Tausche mit Anna werden abgebrochen: „Echte Aloe“, „Haworthia fasciata“, „Art unbekannt“.",
       ),
     );
+    // US-QS-32 · SG-TYPE-06: a scientific name without a German one stands in italics.
+    expect(within(alert).getByText("Haworthia fasciata").tagName).toBe("I");
   });
 
   it("US-SOZ-03 US-QS-32 F-0261 more than three open swaps: three are named and the rest is counted, so the alert stays short", async () => {

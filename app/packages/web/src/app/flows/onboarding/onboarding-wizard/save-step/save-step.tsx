@@ -15,7 +15,7 @@ import {
   type MarkerSectionProps,
 } from "@/collection";
 import { MoreFields } from "@/shared/ui/form.more-fields";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ZoneField, derivedZone } from "./zone-field/zone-field";
 import table from "./save-step.de.json";
@@ -36,17 +36,16 @@ function FieldSkeleton(props: { className?: string }) {
 /** The refusal of the save as text; a key conflict of the create also offers "Hinweis schließen" (US-QS-03, P-10). */
 function SaveRefusal(props: { text: string; dismiss: (() => void) | undefined }) {
   return (
-    <p role="alert">
+    <Banner variant="error" {...(props.dismiss ? { onDismiss: props.dismiss } : {})}>
       {props.text}
-      <RefusalClose error={{ dismiss: props.dismiss }} />
-    </p>
+    </Banner>
   );
 }
 
 /** The marker section arrives with its own chunk (issue 1638): a block of the field's size meanwhile. */
 function MarkerPart(props: {
   species: Species;
-  marker: Omit<MarkerSectionProps, "speciesId" | "speciesName">;
+  marker: Omit<MarkerSectionProps, "speciesId" | "speciesName" | "scientific">;
 }) {
   const { species, marker } = props;
   return (
@@ -60,6 +59,7 @@ function MarkerPart(props: {
         report={marker.report}
         speciesId={species.id}
         speciesName={speciesDisplayName(species)}
+        scientific={species.latinName}
       />
     </Suspense>
   );

@@ -1,6 +1,6 @@
 import type { CreatedFriendCode } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { refusalText } from "@/shared/lib/error-text";
 import { BUSY_LOOK } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -50,10 +50,12 @@ export function InviteCard(props: {
           </Button>
         </div>
         {props.error && (
-          <p role="alert" className="text-destructive">
+          <Banner
+            variant="error"
+            {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}
+          >
             {refusalText(props.error)}
-            <RefusalClose error={props.error} />
-          </p>
+          </Banner>
         )}
         {created && <InviteLink key={created.id} created={created} />}
       </Stack>
