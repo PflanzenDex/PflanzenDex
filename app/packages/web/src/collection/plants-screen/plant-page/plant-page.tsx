@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
@@ -7,6 +7,7 @@ import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-p
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import {
+  CARE_PROFILE_PAGE,
   labelsAddress,
   PLANT_SUBPAGE_PARAM,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -18,10 +19,9 @@ import { ErrorNotice } from "../../specimens/cards/parts/parts";
 import type { LayerProps, PlantNote } from "../plant-layers/layer-ids";
 import plantLayers from "../plant-layers/plant-layers.de.json";
 import {
-  CareProfileLayer,
+  CareProfilePage,
   RepotSignsPage,
 } from "../plant-layers/plant-layer/plant-care-tab/plant-care-tab";
-import { careProfileLayerId } from "../plant-layers/plant-layer/plant-care-tab/care-profile-layer-id";
 import { NotesPage } from "../plant-layers/plant-layer/plant-notes/plant-notes";
 import { QuickActions } from "../plant-layers/plant-layer/plant-overview/quick-actions/quick-actions";
 import { Slot } from "../plant-layers/plant-layer/plant-layer.slot";
@@ -30,7 +30,7 @@ import table from "./plant-page.de.json";
 import { usePlantRead } from "./use-plant-read";
 import { usePlantTab } from "./use-plant-tab";
 import { useArchiveAction } from "./use-archive-action";
-import { useDropStaleSubPage, useSubpageBack } from "./use-subpage-back";
+import { useDropStaleSubPage, useOldCareSheet, useSubpageBack } from "./use-subpage-back";
 import { HistoryPage } from "./history-page/history-page";
 import { HISTORY_PAGE } from "./history-link/history-link";
 import {
@@ -66,7 +66,6 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
   const { card, note, back } = props;
   const tab = usePlantTab();
   const archive = useArchiveAction(props);
-  const [params] = useSearchParams();
   const print = useLabelPrint(card.id);
   const actions = plantActions(card, props.markUndo, moreItems(card, props, archive.run, print));
   const measure = props.onMeasure;
@@ -113,20 +112,21 @@ function PlantView(props: PlantPageProps & { note: PlantNote; back: Back }) {
           />
         </Stack>
       </PageSections>
-      {params.get("sheet") === careProfileLayerId(card.id) ? (
-        <CareProfileLayer card={card} access={props.photoAccess} />
-      ) : null}
     </FullView>
   );
 }
 
 /** The sub-pages of a plant by `?page=` (SG-NAV-04). "Verlauf" is one too, but needs the care module: `ReadPlant` shows it. */
-const SUB_PAGES = { notes: NotesPage, signs: RepotSignsPage } as const;
+const SUB_PAGES = {
+  notes: NotesPage,
+  signs: RepotSignsPage,
+  [CARE_PROFILE_PAGE]: CareProfilePage,
+} as const;
 type SubPageName = keyof typeof SUB_PAGES;
 const isSubPage = (value: string | null): value is SubPageName =>
   value !== null && Object.hasOwn(SUB_PAGES, value);
 
-/** One sub-page of a plant, the notes or the observations: the page and its chevron, named after the plant (SG-HEAD-04). */
+/** One sub-page of a plant: the page and its chevron, named after the plant (SG-HEAD-04). */
 function SubPage(props: {
   page: SubPageName;
   card: SpecimenCard;
@@ -143,13 +143,14 @@ function ReadPlant(
 ) {
   const { id, cards, back, ...rest } = props;
   const { card, direct } = usePlantRead({ cards, photoAccess: props.photoAccess }, id);
-  const [params] = useSearchParams();
-  const sub = params.get(PLANT_SUBPAGE_PARAM);
+  const oldSheet = useOldCareSheet(id);
+  const sub = useSearchParams()[0].get(PLANT_SUBPAGE_PARAM);
   // The page "Verlauf" is the care module's part. A name that is no page of this plant (not wired, or unknown) shows the plant
   // and leaves the address (US-QS-32, P-10); a plant that cannot be read keeps its address and says why (SG-NAV-09).
   const course = props.slots?.course;
   const shown = isSubPage(sub) || (sub === HISTORY_PAGE && course !== undefined);
   useDropStaleSubPage(card !== undefined && sub !== null && !shown);
+  if (oldSheet) return <Navigate {...oldSheet} replace />;
   if (!card) return <UnreadPlant back={back} direct={direct} />;
   if (isSubPage(sub)) return <SubPage page={sub} card={card} access={props.photoAccess} />;
   if (sub === HISTORY_PAGE && course)
@@ -161,7 +162,7 @@ function ReadPlant(
 }
 
 /**
- * The page of the plant `id` (`/collection/plant/<id>`), or one of its sub-pages: the notes and the observations (`?page=`).
+ * The page of the plant `id` (`/collection/plant/<id>`), or one of its sub-pages (`?page=`).
  * An empty `id` is an address whose id does not decode (`usePlantPageId`): the page says the plant is not there. An id of the
  * archive shows the read-only page of the archived plant (US-QS-32, F-0128), which asks for no card.
  */

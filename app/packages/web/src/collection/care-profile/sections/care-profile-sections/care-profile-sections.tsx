@@ -32,8 +32,6 @@ export const NAME = {
   hints: ui("name.hints"),
 } as const;
 
-type PlaceField = "growth" | "dormancy" | "zone";
-
 export interface Lists {
   readonly locations: readonly LightLocation[];
   readonly zones: readonly LightZone[];
@@ -102,10 +100,9 @@ export function Dormancy(props: Shared) {
   );
 }
 
-/** The locations and the zone of the profile; `fields` shows only some of them (a page of the profile, US-BES-09). */
-export function Places(props: Shared & { lists: Lists; fields?: readonly PlaceField[] }) {
+/** The locations and the zone of the profile; the locations only when I have one (US-BES-09). */
+export function Places(props: Shared & { lists: Lists }) {
   const { entry, control, lists, busy } = props;
-  const shown = (field: PlaceField) => !props.fields || props.fields.includes(field);
   const name = entry.speciesName;
   const p = entry.profile;
   return (
@@ -113,40 +110,36 @@ export function Places(props: Shared & { lists: Lists; fields?: readonly PlaceFi
       {lists.locations.length > 0 &&
         (
           [
-            ["growth", NAME.growth, "growthLocationId", p.growthLocation.own],
-            ["dormancy", NAME.dormancy, "dormancyLocationId", p.dormancyLocation.own],
+            [NAME.growth, "growthLocationId", p.growthLocation.own],
+            [NAME.dormancy, "dormancyLocationId", p.dormancyLocation.own],
           ] as const
-        )
-          .filter(([field]) => shown(field))
-          .map(([, label, key, own]) => (
-            <Row
-              key={key}
+        ).map(([label, key, own]) => (
+          <Row
+            key={key}
+            label={label}
+            species={name}
+            catalog={ui("unknown")}
+            hasOwn={own !== null}
+            busy={busy}
+            onReset={() => props.reset({ [key]: null }, label)}
+          >
+            <Choice
+              control={control}
+              name={key}
               label={label}
               species={name}
-              catalog={ui("unknown")}
-              hasOwn={own !== null}
-              busy={busy}
-              onReset={() => props.reset({ [key]: null }, label)}
-            >
-              <Choice
-                control={control}
-                name={key}
-                label={label}
-                species={name}
-                items={lists.locations}
-              />
-            </Row>
-          ))}
-      {shown("zone") && (
-        <ZoneField
-          entry={entry}
-          control={control}
-          busy={busy}
-          reset={props.reset}
-          zones={lists.zones}
-          label={NAME.zone}
-        />
-      )}
+              items={lists.locations}
+            />
+          </Row>
+        ))}
+      <ZoneField
+        entry={entry}
+        control={control}
+        busy={busy}
+        reset={props.reset}
+        zones={lists.zones}
+        label={NAME.zone}
+      />
     </>
   );
 }

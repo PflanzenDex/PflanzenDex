@@ -1,18 +1,20 @@
 import { useId } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useWatch } from "react-hook-form";
 import type { CareProfileChanges, CareProfileEntry } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { FormBar } from "@/shared/ui/form-bar";
+import { FormBarRegion } from "@/shared/ui/form-bar.page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { SpeciesName } from "@/shared/species-name/species-name";
-import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { Form, FormRoot } from "@/shared/ui/form";
 import { changesOf, draftOf } from "../../care-profile-draft";
 import type { Lists } from "../care-profile-sections/care-profile-sections";
-import { careProfileSchema, type CareProfileFields } from "../../../specimens/model/schemas";
+import type { CareProfileFields } from "../../../specimens/model/schemas";
 import table from "./care-profile-card.de.json";
 import { ProfileFields } from "./profile-fields/profile-fields";
+import { useProfileForm } from "./use-profile-form";
+import { useUnsavedProfile } from "./use-unsaved-profile";
 
 const ui = texts(table);
 
@@ -49,18 +51,22 @@ export function CareProfileCard(props: {
   entry: CareProfileEntry;
   lists: Lists;
   busy: boolean;
+  /** How many writes of the page were refused: a refusal since the last save keeps its input unsaved. */
+  failures: number;
   onSave: Save;
+  onCancel?: (() => void) | undefined;
 }) {
   const { entry, busy } = props;
   const formId = useId();
   const initial = draftOf(entry);
-  const form = useFieldForm<CareProfileFields>({
-    resolver: zodResolver(careProfileSchema),
-    defaultValues: initial,
-  });
+  const form = useProfileForm(initial);
   const draft = useWatch({ control: form.control }) as CareProfileFields;
   const name = entry.speciesName;
   const outcome = changesOf(initial, draft);
+  // A value that differs, complete or not, is unsaved input until a save has taken it (SG-FORM-06).
+  const changed = Boolean(outcome.changes || outcome.problem);
+  const write = { running: busy, failures: props.failures };
+  const handIn = useUnsavedProfile({ draft, stored: initial }, changed, write);
   const reset = (changes: CareProfileChanges, label: string) =>
     props.onSave(changes, ui("resetDone", { label, name }));
   const submit = form.handleSubmit((values) => {
@@ -70,6 +76,7 @@ export function CareProfileCard(props: {
       // `shouldFocus` scrolls the first empty dormancy field into view, so the message is seen (P-10).
       form.setError(first, { type: "problem", message: result.problem }, { shouldFocus: true });
     } else if (result.changes) {
+      handIn();
       props.onSave(result.changes, ui("saved", { name }));
     }
   });
@@ -80,18 +87,21 @@ export function CareProfileCard(props: {
         <CardHeading entry={entry} />
         <Form {...form}>
           <FormRoot id={formId} onSubmit={submit}>
-            <Stack>
-              <ProfileFields shared={shared} lists={props.lists} name={name} />
-              {/* "Abbrechen" and the one save stand after the last field, in the bar of a phone sheet; filled once a value changed (US-QS-32, issue 1969). */}
-              <FormBar
-                formId={formId}
-                confirmName={ui("confirm", { name })}
-                pending={busy}
-                disabled={!(outcome.changes || outcome.problem)}
-              >
-                {ui("save")}
-              </FormBar>
-            </Stack>
+            <FormBarRegion>
+              <Stack>
+                <ProfileFields shared={shared} lists={props.lists} />
+                {/* "Abbrechen" and the one save: below `md` the bar stays at the top of the form (SG-FORM-02); filled once a value changed (US-QS-32, issue 1969). */}
+                <FormBar
+                  formId={formId}
+                  confirmName={ui("confirm", { name })}
+                  pending={busy}
+                  disabled={!changed}
+                  {...(props.onCancel ? { onCancel: props.onCancel } : {})}
+                >
+                  {ui("save")}
+                </FormBar>
+              </Stack>
+            </FormBarRegion>
           </FormRoot>
         </Form>
       </Stack>

@@ -94,7 +94,9 @@ describe("US-LIC-03: light overview view", () => {
     const link = within(items[0] as HTMLElement).getByRole("link", {
       name: "Lichtbedarf eintragen für „Monstera deliciosa“",
     });
-    expect(link.getAttribute("href")).toBe("/collection/species/sp1?sheet=care&field=lichtbedarf");
+    expect(link.getAttribute("href")).toBe(
+      "/collection/species/sp1?page=care-profile&field=lichtbedarf",
+    );
     expect(items[1]?.textContent).not.toContain("Lichtbedarf eintragen");
   });
 

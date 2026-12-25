@@ -6,7 +6,7 @@ import { day } from "../deletion-card/deletion-day";
 import { failureText } from "../deletion-card/use-deletion-action/use-deletion-action";
 import { useDeletion } from "../deletion-card/use-deletion/use-deletion";
 import table from "../deletion-card/deletion-card.de.json";
-import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -26,10 +26,10 @@ export function DeletionNotice(props: { api: string; token: Token }) {
   if (!state?.requested || pathname === accountAddress("data")) return null;
   return (
     <Banner variant="warning" action={{ label: t("withdraw"), onClick: deletion.withdraw }}>
-      <TextPair as="span">
-        {t("pending", { date: day(state.dueAt) })}
-        {act.error && <span role="alert">{failureText(act.error)}</span>}
-      </TextPair>
+      <Stack dense>
+        <span>{t("pending", { date: day(state.dueAt) })}</span>
+        {act.error && <Banner variant="error">{failureText(act.error)}</Banner>}
+      </Stack>
     </Banner>
   );
 }

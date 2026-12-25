@@ -46,6 +46,8 @@ type ProfileProps = {
   notice?: ReactNode;
   /** The catalog picture of the species (US-POK-03), built by another module. */
   picture?: ((species: Species) => ReactNode) | undefined;
+  /** The tab that shows and how another is chosen (`ProfileTabs`). */
+  shownTab?: { value: string; choose: (value: string) => void } | undefined;
 };
 
 /**
@@ -103,7 +105,7 @@ function Actions({ species, onChoose, repropose, parts }: ProfileProps) {
  * The hints of what is missing (P-09) and the facts in their tabs. In the pane they keep their height; on a page of their
  * own they fill the rest of the column (`fill`).
  */
-function Facts({ species, parts, edit, fill }: ProfileProps & { fill?: boolean }) {
+function Facts({ species, parts, edit, shownTab, fill }: ProfileProps & { fill?: boolean }) {
   return (
     <Stack fill={fill === true}>
       {profileHints(species).map((h) => (
@@ -111,7 +113,7 @@ function Facts({ species, parts, edit, fill }: ProfileProps & { fill?: boolean }
           {h.text} {h.nextAction}
         </p>
       ))}
-      <ProfileTabs species={species} parts={parts} edit={edit} />
+      <ProfileTabs species={species} parts={parts} edit={edit} shownTab={shownTab} />
     </Stack>
   );
 }

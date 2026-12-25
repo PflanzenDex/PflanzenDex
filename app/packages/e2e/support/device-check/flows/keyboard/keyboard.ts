@@ -36,8 +36,8 @@ async function sheetHeight(sheet: Locator): Promise<number | null> {
   return (await boxesOf({ sheet })).sheet?.height ?? null;
 }
 
-/** The first field of the sheet takes the focus, as a tap gives it. */
-function focusField(field: Locator): Promise<boolean> {
+/** The first field of the form takes the focus, as a tap gives it. */
+export function focusField(field: Locator): Promise<boolean> {
   return field
     .focus({ timeout: SHORT_MS })
     .then(() => true)
@@ -45,20 +45,24 @@ function focusField(field: Locator): Promise<boolean> {
 }
 
 /** The keyboard opens: the window shrinks. */
-async function openKeyboard(page: Page, full: View): Promise<void> {
+export async function openKeyboard(page: Page, full: View): Promise<void> {
   await page.setViewportSize({
     width: full.width,
     height: Math.round(full.height * (1 - KEYBOARD_SHARE)),
   });
 }
 
-/** Abbrechen, Sichern and the focused field stand in the window that the keyboard leaves. */
-async function judgeAboveKeyboard(ctx: FlowContext, sheet: Locator, field: Locator): Promise<void> {
+/** Abbrechen, Sichern and the focused field of a sheet or a page form stand in the window that the keyboard leaves. */
+export async function judgeAboveKeyboard(
+  ctx: FlowContext,
+  form: Locator,
+  field: Locator,
+): Promise<void> {
   const { page, check } = ctx;
   const view = await windowOf(page);
   const boxes = await boxesOf({
-    cancel: sheet.getByRole("button", { name: "Abbrechen", exact: true }),
-    save: sheet.getByRole("button", { name: /sichern/i }),
+    cancel: form.getByRole("button", { name: "Abbrechen", exact: true }),
+    save: form.getByRole("button", { name: /sichern/i }),
     field,
   });
   check(inViewCheck("keyboard: Abbrechen is in the window above the keyboard", boxes.cancel, view));

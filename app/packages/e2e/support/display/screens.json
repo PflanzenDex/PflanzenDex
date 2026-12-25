@@ -1824,10 +1824,10 @@
   {
     "id": "species-profile-care",
     "tab": "collection",
-    "parent": "/collection/species/*",
+    "parent": "/collection/species/*?tab=care",
     "account": "test2",
     "path": "/collection?view=species",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "steps": [
       {
@@ -1839,12 +1839,11 @@
         "name": "Pflege"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "pflegeprofil"
       }
     ],
     "route": "/collection/species/:id",
-    "layerFile": "catalog/species-page/species-page.tsx",
     "title": "Mein Pflegeprofil"
   },
   {
@@ -1876,7 +1875,7 @@
     "id": "collection-plants-care-profile",
     "account": "test2",
     "path": "/collection?view=plants",
-    "kind": "sheet",
+    "kind": "overview",
     "state": "many",
     "tab": "collection",
     "parent": "/collection/plant/*?tab=pflege",
@@ -1890,11 +1889,10 @@
         "name": "Pflege"
       },
       {
-        "role": "button",
+        "role": "link",
         "name": "Ruhephase eintragen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
     "title": "Pflegeprofil"
   },
   {

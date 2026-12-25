@@ -34,7 +34,7 @@ function Action({ action }: { action: EmptyStateAction }) {
   if (action.to !== undefined)
     return (
       <Button asChild variant="tinted">
-        <Link to={action.to} {...(action.replace ? { replace: true } : {})}>
+        <Link to={action.to} replace={action.replace === true} state={action.state}>
           {action.label}
         </Link>
       </Button>

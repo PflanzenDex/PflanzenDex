@@ -39,7 +39,7 @@ describe("US-LIC-01 the plant card names the next step of an unknown light need 
       screen
         .getByRole("link", { name: "Lichtbedarf eintragen für „Ficus benjamina“" })
         .getAttribute("href"),
-    ).toBe("/collection/species/a1?sheet=care&field=lichtbedarf");
+    ).toBe("/collection/species/a1?page=care-profile&field=lichtbedarf");
   });
 
   it("US-LIC-01: Given a known light need, when the location is shown, then no next step is named", () => {
