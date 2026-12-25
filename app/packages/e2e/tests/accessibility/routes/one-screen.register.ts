@@ -29,7 +29,12 @@ const pageShowing = (shown: number) =>
   ({
     getByText: () => ({ evaluateAll: async () => shown }),
     locator: () => ({ evaluateAll: async () => shown }),
+    // The page is rendered (it has its heading): an absence is judged at once.
+    evaluate: async () => ({ heading: "Seite", back: null }),
   }) as unknown as Page;
+
+// A precondition that is missing is waited for this long only: the fake page never changes.
+const NO_WAIT_MS = 100;
 
 function familyTests(): void {
   test("US-QS-15 the owner decision of 2026-11-23 names the required states: list, deck and sheet; no other kind is enforced", () => {
@@ -151,7 +156,7 @@ function problemTests(): void {
 function expectTests(): void {
   test("US-QS-15 a precondition that is missing is a seed gap, named with the screen and the text", async () => {
     const screen = entry({ id: "wishlist-one", expect: { text: "1 offener Wunsch" } });
-    await expect(checkExpect(pageShowing(0), screen)).rejects.toThrow(
+    await expect(checkExpect(pageShowing(0), screen, NO_WAIT_MS)).rejects.toThrow(
       'seed gap: wishlist-one: the text "1 offener Wunsch" is missing (0 of 1 shown; the state is not in the seed)',
     );
     await expect(checkExpect(pageShowing(1), screen)).resolves.toBeUndefined();
@@ -159,7 +164,7 @@ function expectTests(): void {
 
   test("US-QS-15 a count precondition needs that many matches; an empty state needs its card absent", async () => {
     const friends = entry({ id: "friends-many", expect: { css: "ul li", count: 2 } });
-    await expect(checkExpect(pageShowing(1), friends)).rejects.toThrow("1 of 2 shown");
+    await expect(checkExpect(pageShowing(1), friends, NO_WAIT_MS)).rejects.toThrow("1 of 2 shown");
     const empty = entry({ id: "friends-match", expect: { css: "article", absent: true } });
     await expect(checkExpect(pageShowing(0), empty)).resolves.toBeUndefined();
     await expect(checkExpect(pageShowing(1), empty)).rejects.toThrow(

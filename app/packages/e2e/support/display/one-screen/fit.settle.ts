@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 // The settle before a measure (US-QG-01, issue 2429, E-30; the rule of ADR 0010): split from fit.ts to stay under the file limit.
 // Called by openScreen and by the one-screen and a11y-routes specs; its browser self-test is tests/accessibility/routes/one-screen.settle.ts.
@@ -91,4 +91,26 @@ export async function settleSheet(
   );
   // The sheet slides in (a finite CSS animation) and its data may still load: settle again, as before the first read.
   if (opened) await settle(page);
+}
+
+/**
+ * Returns at once when `ready` holds; else polls it for at most `timeout` and settles again when it came (US-QS-15, issue 3271).
+ * `settle` can return before the page has started its requests (`networkidle` is a one-time load state), so what a check needs is
+ * waited for. What never comes is not raised here: the caller reads the page as it is and judges it.
+ */
+export async function settleWhenShown(
+  page: Page,
+  ready: () => Promise<boolean>,
+  timeout: number,
+): Promise<void> {
+  if (await ready()) return;
+  const came = await expect
+    .poll(ready, { timeout })
+    .toBe(true)
+    .then(
+      () => true,
+      () => false,
+    );
+  // What came late may still load: settle again, as before the first read.
+  if (came) await settle(page);
 }
