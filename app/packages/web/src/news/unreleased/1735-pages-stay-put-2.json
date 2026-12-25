@@ -1,0 +1,6 @@
+{
+  "title": "Seitentitel bleibt an seinem Platz",
+  "line": "Der Titel einer Seite rutscht nach dem Laden nicht mehr in eine eigene Zeile.",
+  "area": "Überall",
+  "kind": "fix"
+}
