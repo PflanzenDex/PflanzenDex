@@ -1,9 +1,10 @@
-import { parsePath, type To } from "react-router";
+import { parsePath, type UNSAFE_NavigationContext } from "react-router";
 
 /**
  * The page that holds unsaved input (SG-FORM-06): which address still shows it, and its question. A link, system Back and a
  * shortcut are caught where they are used. A control that navigates by itself (a row, a switch, a menu entry), from 1024 px
- * also one of the list beside the page, goes through the router's history, so the question stands there.
+ * also one of the list beside the page, goes through the router's navigator, which asks while such a page is there. Only
+ * lazy parts load this, so the first load stays without it (DS-08).
  */
 export type ShownPageGuard = {
   shows: (to: { pathname: string; search: string }) => boolean;
@@ -11,13 +12,35 @@ export type ShownPageGuard = {
   leave: (step: () => void) => void;
 };
 
-let guard: ShownPageGuard | null = null;
+/** The router's navigator: its two ways to another address are the ones that ask. */
+type Navigator = React.ContextType<typeof UNSAFE_NavigationContext>["navigator"];
+
+let shown: ShownPageGuard | null = null;
+const asking = new WeakSet<Navigator>();
+
+/** Puts the question in front of the navigator, once: with no page registered every step is taken at once. */
+function askThrough(navigator: Navigator) {
+  if (asking.has(navigator)) return;
+  asking.add(navigator);
+  const ask =
+    (step: Navigator["push"]): Navigator["push"] =>
+    (to, state, options) => {
+      const path = typeof to === "string" ? parsePath(to) : to;
+      const { pathname = window.location.pathname, search = "" } = path;
+      const go = () => step(to, state, options);
+      if (shown && !shown.shows({ pathname, search })) shown.leave(go);
+      else go();
+    };
+  navigator.push = ask(navigator.push);
+  navigator.replace = ask(navigator.replace);
+}
 
 /** Registers the page until the returned function is called. */
-export function guardShownPage(next: ShownPageGuard): () => void {
-  guard = next;
+export function guardShownPage(navigator: Navigator, page: ShownPageGuard): () => void {
+  askThrough(navigator);
+  shown = page;
   return () => {
-    if (guard === next) guard = null;
+    if (shown === page) shown = null;
   };
 }
 
@@ -26,23 +49,6 @@ export function guardShownPage(next: ShownPageGuard): () => void {
  * the answer as a whole, so nothing of it happens when the keeper stays.
  */
 export function leaveShownPage(step: () => void): void {
-  if (guard) guard.leave(step);
+  if (shown) shown.leave(step);
   else step();
-}
-
-type Step = (to: To, state?: unknown) => void;
-
-/** The router's history with the question in front of every step to an address that no longer shows the page. */
-export function askBeforeLeaving<H extends { push: Step; replace: Step }>(history: H): H {
-  const asking =
-    (step: Step): Step =>
-    (to, state) => {
-      const path = typeof to === "string" ? parsePath(to) : to;
-      const { pathname = window.location.pathname, search = "" } = path;
-      if (guard && !guard.shows({ pathname, search })) guard.leave(() => step(to, state));
-      else step(to, state);
-    };
-  history.push = asking(history.push);
-  history.replace = asking(history.replace);
-  return history;
 }

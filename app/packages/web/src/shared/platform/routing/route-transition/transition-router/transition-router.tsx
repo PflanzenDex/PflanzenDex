@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from "react-router";
-import { askBeforeLeaving } from "../../leave-gate/leave-gate";
 
 // The transition logic loads after the shell is painted instead of with it (DS-08); until then a view change is plain.
 const load = () => import("../view-transitions").then((m) => m.createTransitions());
@@ -17,12 +16,11 @@ const load = () => import("../view-transitions").then((m) => m.createTransitions
  * below a tab slides in and out again on Back, a switch between tabs cuts, and a photo viewer grows from its thumbnail.
  * It behaves like `BrowserRouter` (history, transition state) and only wraps the update in a view transition where
  * the browser has one and the person has not asked for less motion. It hands the action and the step of the history to
- * the transition logic, which picks the direction. Focus and announcements stay with `RouteFocus`. A step that would leave a
- * page with unsaved input asks first (`askBeforeLeaving`).
+ * the transition logic, which picks the direction. Focus and announcements stay with `RouteFocus`.
  */
 export function TransitionRouter({ children }: { children: ReactNode }) {
   const history = useRef<ReturnType<typeof createBrowserHistory>>(null);
-  history.current ??= askBeforeLeaving(createBrowserHistory({ v5Compat: true }));
+  history.current ??= createBrowserHistory({ v5Compat: true });
   const h = history.current;
   const [state, setState] = useState({ action: h.action, location: h.location });
   const shown = useRef(state.location);

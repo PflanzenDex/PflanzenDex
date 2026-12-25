@@ -1,4 +1,5 @@
 import * as React from "react";
+import { UNSAFE_NavigationContext as NavigationContext } from "react-router";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { guardShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
 import { isPlainClick } from "@/shared/platform/routing/tab-stack/tab-stack";
@@ -86,17 +87,18 @@ function useLinkGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) =
 }
 
 /**
- * A control that navigates by itself with changed input, one of the list beside the page too: the router's history asks
- * (`askBeforeLeaving`), and a discard takes its step.
+ * A control that navigates by itself with changed input, one of the list beside the page too: the router's navigator asks
+ * (`guardShownPage`), and a discard takes its step.
  */
 function useControlGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) => void) {
+  const { navigator } = React.useContext(NavigationContext);
   React.useEffect(
     () =>
-      guardShownPage({
+      guardShownPage(navigator, {
         shows: (to) => shows({ pathname: window.location.pathname, name: pageName() }, to),
         leave: (step) => (dirty.current ? ask(step) : step()),
       }),
-    [dirty, ask],
+    [navigator, dirty, ask],
   );
 }
 
