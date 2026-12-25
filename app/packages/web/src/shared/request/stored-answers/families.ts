@@ -37,8 +37,15 @@ export const STORED: Readonly<Record<string, number>> = {
 /** The shape number of the account record, which the start without a network reads. */
 export const ACCOUNT_SHAPE = 1;
 
+/**
+ * A read for a notice of a moment, inside a family that is stored. It draws nothing on most pages: kept, it would put the
+ * day of a stored copy above a page that shows none.
+ */
+const MOMENTARY = "achievements/news";
+
 /** The entry of `STORED` that covers `key`, or `undefined` for a key that is not stored. */
 export function familyOf(key: QueryKey): string | undefined {
+  if (key.join("/") === MOMENTARY) return undefined;
   for (let parts = 1; parts <= 3; parts++) {
     const name = key.slice(0, parts).join("/");
     if (Object.hasOwn(STORED, name)) return name;

@@ -161,6 +161,14 @@ describe("US-QS-30 the last loaded data without a network", () => {
     expect(record()["data"]).toEqual(whole);
   });
 
+  it("US-QS-30 does not keep the notice of a new achievement: it would date a page that shows nothing kept", async () => {
+    const app = await start();
+    await app.read(["achievements", "news"], "fresh");
+    await app.read(["achievements", "overview"], "mine");
+    await settled();
+    expect(db.rows().map((r) => r["data"])).toEqual(["mine"]);
+  });
+
   it("US-QS-30 does not store an answer that arrives after the account changed", async () => {
     const app = await start();
     let answer!: (value: string) => void;

@@ -11,7 +11,6 @@
       "queries": {
         "achievements/anniversaries": "4e8932877b5b",
         "achievements/index": "37f7058cb9dc",
-        "achievements/news": "322d005c994c",
         "achievements/overview": "37f7058cb9dc",
         "achievements/rhythm": "fa66ec5e4400",
         "achievements/settings": "94335cde89df",
@@ -192,6 +191,7 @@
     "account/operator/introduction",
     "account/operator/invitations",
     "account/operator/overview",
+    "achievements/news",
     "ai/connections",
     "ai/connections/index",
     "ai/drafts",
