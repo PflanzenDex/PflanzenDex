@@ -70,7 +70,7 @@ case "$1" in
       up)
         tags7 >> "$state/up"
         listed "$IMAGE_TAG_API" "$FAKE_FAIL_UP" && { echo "up failed" >&2; exit 1; }
-        for svc in $FAKE_RECREATE; do echo "cid-$svc-$RANDOM" > "$state/ids/$svc"; done
+        if [ -z "$FAKE_RECREATE_TAG" ] || listed "$IMAGE_TAG_API" "$FAKE_RECREATE_TAG"; then for svc in $FAKE_RECREATE; do echo "cid-$svc-$RANDOM" > "$state/ids/$svc"; done; fi
         exit 0 ;;
       run)
         tags7 >> "$state/run"
@@ -230,6 +230,7 @@ function run(args, { env = {}, images, containers, dir = newRunDir() } = {}) {
       FAKE_EXEC_FAIL: "",
       FAKE_IN_USE: "",
       FAKE_RECREATE: "",
+      FAKE_RECREATE_TAG: "",
       REMOTE_SMOKE_CMD: join(bin, "smoke"),
       MIN_FREE_MB: "",
       DEPLOY_ENV_FILE: "",
@@ -957,6 +958,19 @@ test("TE-23 smoke with REALM_CHECKED=yes (passed by the workflow after a skipped
   const read = run(["smoke", SHA_NEW], { images: stackRefs(NEWTAGS), env: { REALM_CHECKED: "" } });
   assert.equal(read.status, 0, read.stderr);
   assert.ok(read.calls.includes(REALM_CHECK), read.calls.join("\n"));
+});
+
+test("TE-23 a rollback in the same process whose jobs phase recreates keycloak reads the realm back: the flag of the first pass does not skip it", () => {
+  // The first pass finds keycloak and the realm unchanged (the flag is set), its smoke fails, the rollback recreates keycloak.
+  const r = run(["deploy", SHA_NEW], {
+    containers: OLD_RUN,
+    env: { FAKE_FAIL_SMOKE: version(NEW), FAKE_RECREATE: "keycloak", FAKE_RECREATE_TAG: OLD },
+  });
+  assert.equal(r.status, 1, r.stderr);
+  assert.ok(r.stderr.includes("ROLLBACK ok"), r.stderr);
+  assert.equal(r.calls.filter((c) => c === REALM_CHECK).length, 2, r.calls.join("\n"));
+  assert.ok(r.stdout.includes("== realm settings read back (US-QS-32, #2881) =="), r.stdout);
+  assert.ok(!r.stdout.includes("no second read back"), r.stdout);
 });
 
 test("TE-21 #2855 jobs alone whose keycloak-mcp job fails names the job and exits 1", () => {

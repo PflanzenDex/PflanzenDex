@@ -543,6 +543,9 @@ check_realm_settings() {
 # protection, #758; idempotent after the admin handover), the MCP job, then the realm settings job (US-QS-32, #2881).
 jobs_phase() {
   local after recreated=yes
+  # A flag from an earlier jobs run of this process (the rollback of `all` runs this phase again) must not skip the realm
+  # read back of smoke: this run decides it again (TE-23, #3219).
+  unset REALM_CHECKED
   if [ -n "${KEYCLOAK_BEFORE+x}" ]; then
     after="$(docker compose ps -q keycloak)" || return 1
     if [ "$after" = "${KEYCLOAK_BEFORE}" ]; then recreated=no; fi
