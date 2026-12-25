@@ -22,7 +22,8 @@ export function DiscoverModeSkeleton({ view }: { view: DiscoverView }) {
 }
 
 /**
- * The body of "Entdecken" below its title (issue 2243): the switch and the mode's body, after the delay (DS-57). The route's
+ * The body of "Entdecken" below its title (issue 2243): the switch and the mode's body, after the delay (DS-57). The
+ * switch block has the height of the loaded switch and the gap under it is that of `SammlungHeader` (issue 2252). The route's
  * fallback and the start frame draw this body; it imports no header and no link, so the start chunk can carry it. The skeleton
  * of the catalog is a file of this folder, not an export of `@/catalog`: a barrel that the start frame reaches puts the lazy
  * pages of its module into the first load (DS-08; the barrel of `@/social` measured about 10 kB, issue 2243).
@@ -30,8 +31,8 @@ export function DiscoverModeSkeleton({ view }: { view: DiscoverView }) {
 export function DiscoverBody({ view }: { view: DiscoverView }) {
   return (
     <DelayedSkeleton>
-      <Stack>
-        <Skeleton className="h-11 w-full rounded-pill" />
+      <Stack dense>
+        <Skeleton className="h-[52px] w-full rounded-pill" />
         <DiscoverModeSkeleton view={view} />
       </Stack>
     </DelayedSkeleton>

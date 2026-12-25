@@ -3,7 +3,6 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { DiscoverView } from "./discover-view";
 import { DiscoverBody } from "./discover-body/discover-body";
 import table from "./discover-area.de.json";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -15,11 +14,12 @@ const t = texts(table);
 export function DiscoverRouteSkeleton({ view }: { view: DiscoverView }) {
   return (
     <div className="mx-auto w-full min-w-0 max-w-180">
-      <Stack dense>
-        {/* The title is the page's header: in the top bar below lg, where the page puts it (issue 2230). */}
+      {/* The title is the page's header: in the top bar below lg, where the page puts it (issue 2230). Nothing stands
+          between it and the switch, as `SammlungHeader` lays the page out (issue 2252). */}
+      <div data-title-row="" className="lg:pb-2">
         <PageHeader large fallback title={t("page.title")} />
-        <DiscoverBody view={view} />
-      </Stack>
+      </div>
+      <DiscoverBody view={view} />
     </div>
   );
 }

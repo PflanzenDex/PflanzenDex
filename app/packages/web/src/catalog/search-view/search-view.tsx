@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import type { SpeciesHit } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { cn } from "@/shared/lib/utils";
 import { RecentSearches, useRememberSearch } from "@/shared/lists/recent-searches/recent-searches";
 import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
@@ -38,14 +39,21 @@ function NoMatch(props: { onClear: () => void }) {
   );
 }
 
-/** The heading of the search and the proposal opener beside it; the opener goes below the heading when there is no room (issue 1019). */
+/**
+ * The heading of the search and the proposal opener beside it; the opener goes below the heading when there is no room
+ * (issue 1019). The heading line is 44 px high with and without the opener, so the field keeps its place when the hits
+ * arrive (issue 2252).
+ */
 function SearchTitle(props: { Heading: "h1" | "h2"; hasHits: boolean }) {
   const { Heading } = props;
   return (
     <ControlRow justify="split">
       <Heading
         id="search-title"
-        className={Heading === "h1" ? "text-xl font-semibold" : "text-base font-semibold"}
+        className={cn(
+          "flex min-h-11 items-center font-semibold",
+          Heading === "h1" ? "text-xl" : "text-base",
+        )}
       >
         {t("title")}
       </Heading>

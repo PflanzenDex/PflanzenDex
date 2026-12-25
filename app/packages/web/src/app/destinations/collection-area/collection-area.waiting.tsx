@@ -7,13 +7,13 @@ import {
   useLightReferenceBack,
   useReadPage,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { CollectionModeSkeleton, WaitingBar } from "./collection-area.skeleton";
-import table from "./collection-area.de.json";
-
-const t = texts(table);
+import { ManageWaiting, WaitingBar } from "./collection-area.skeleton";
+import {
+  CollectionModeSkeleton,
+  EQUIPMENT_LOADING,
+} from "./collection-mode-body/collection-mode-body";
 
 type Shape = ComponentProps<typeof CollectionModeSkeleton>["shape"];
 
@@ -32,10 +32,19 @@ function ReadPageWaiting({ page, shape }: { page: ReadPage; shape: Shape }) {
         <CollectionModeSkeleton shape={shape} />
       ) : (
         <DelayedSkeleton>
-          <EquipmentPageSkeleton label={t("loading.equipment")} page="part" />
+          <EquipmentPageSkeleton label={EQUIPMENT_LOADING} page="part" />
         </DelayedSkeleton>
       )}
     </Stack>
+  );
+}
+
+/** A mode until its code is there: its skeleton, the management of locations with its header (its area has none, issue 2252). */
+function ModeWaiting({ shape }: { shape: Shape }) {
+  return shape.managing ? (
+    <ManageWaiting shape={shape} />
+  ) : (
+    <CollectionModeSkeleton shape={shape} />
   );
 }
 
@@ -49,7 +58,7 @@ export function Waiting(props: {
     <>
       <WaitingBar report={props.report} />
       {page === null ? (
-        <CollectionModeSkeleton shape={props.shape} />
+        <ModeWaiting shape={props.shape} />
       ) : (
         <ReadPageWaiting page={page} shape={props.shape} />
       )}
