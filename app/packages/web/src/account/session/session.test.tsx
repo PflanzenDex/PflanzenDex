@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { ERROR_TEXTS } from "@pflanzendex/core";
 import { createWrite, entityKey, tabAccount, useWriteAction } from "../../shared/data";
 
@@ -46,7 +46,9 @@ import {
   keptFriendCode,
 } from "@/shared/platform/browser/friend-link";
 import { useSession } from "./session";
+import { page as reloadPage } from "./session-demo";
 import { SIGN_IN_ENTRY_KEY } from "../api/sign-in-history";
+import { DEMO_ISSUER } from "../api/demo-api";
 
 const account = {
   id: "1",
@@ -324,6 +326,43 @@ describe("US-ACC-01 session", () => {
     expect(atRedirect).toEqual({ register: "after_switch", marker: null, live: null, silent: "1" });
   });
 
+  it("US-ACC-01 Konto wechseln leaves one entry under the address and its logout replaces it, and the count of the entry is kept (issue 3245)", async () => {
+    window.sessionStorage.setItem("pflanzendex.live_session", "1");
+    mgr.getUser.mockResolvedValue(null);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ kind: "signedOut", canSwitch: true }),
+    );
+    window.sessionStorage.removeItem("pflanzendex.silent_tried");
+    const before = window.history.length;
+    let countAtLogout: string | null = null;
+    mgr.signoutRedirect.mockImplementationOnce(async () => {
+      countAtLogout = window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY);
+    });
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(mgr.signoutRedirect).toHaveBeenCalledWith({ redirectMethod: "replace" });
+    expect(window.history.length).toBe(before + 1);
+    expect(countAtLogout).toBe(String(before + 1));
+  });
+
+  it("US-ACC-01 Konto wechseln whose logout cannot start takes the entry back and keeps no count (issue 3245)", async () => {
+    window.sessionStorage.setItem("pflanzendex.live_session", "1");
+    mgr.getUser.mockResolvedValue(null);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ kind: "signedOut", canSwitch: true }),
+    );
+    window.sessionStorage.removeItem("pflanzendex.silent_tried");
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+    mgr.signoutRedirect.mockRejectedValueOnce(new Error("discovery failed"));
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(back).toHaveBeenCalledOnce());
+    expect(window.sessionStorage.getItem(SIGN_IN_ENTRY_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem("pflanzendex.live_session")).toBe("1");
+    back.mockRestore();
+  });
+
   it("sign in and register start the detour via the sign-in service; register checks the session first (prompt=none)", async () => {
     mgr.getUser.mockResolvedValue(null);
     window.sessionStorage.setItem("pflanzendex.signed_out", "1");
@@ -339,7 +378,12 @@ describe("US-ACC-01 session", () => {
     );
     expect(window.sessionStorage.getItem("pflanzendex.signed_out")).toBeNull();
     act(() => result.current.register());
-    await waitFor(() => expect(mgr.signinRedirect).toHaveBeenLastCalledWith({ prompt: "none" }));
+    await waitFor(() =>
+      expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
+        prompt: "none",
+        redirectMethod: "replace",
+      }),
+    );
   });
 
   it("US-ACC-01 Konto anlegen without a live session: the silent check comes back empty and the registration opens at once, no sign-out", async () => {
@@ -348,7 +392,12 @@ describe("US-ACC-01 session", () => {
     const first = renderHook(() => session());
     await waitFor(() => expect(first.result.current.state.kind).toBe("signedOut"));
     act(() => first.result.current.register());
-    await waitFor(() => expect(mgr.signinRedirect).toHaveBeenLastCalledWith({ prompt: "none" }));
+    await waitFor(() =>
+      expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
+        prompt: "none",
+        redirectMethod: "replace",
+      }),
+    );
     cleanup();
     // The silent check returns from the sign-in service without a session.
     window.history.replaceState({}, "", "/?error=login_required&state=abc");
@@ -364,7 +413,12 @@ describe("US-ACC-01 session", () => {
     const first = renderHook(() => session());
     await waitFor(() => expect(first.result.current.state.kind).toBe("signedOut"));
     act(() => first.result.current.register());
-    await waitFor(() => expect(mgr.signinRedirect).toHaveBeenLastCalledWith({ prompt: "none" }));
+    await waitFor(() =>
+      expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
+        prompt: "none",
+        redirectMethod: "replace",
+      }),
+    );
     cleanup();
     // The silent check returns with a code: the sign-in service still holds the session of the other person.
     window.history.replaceState({}, "", "/?code=abc&state=xyz");
@@ -1038,7 +1092,10 @@ describe("US-ACC-01 Abmelden and Konto wechseln on a failure", () => {
     );
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
     expect(mgr.signinRedirect).toHaveBeenCalledOnce();
-    expect(mgr.signinRedirect).not.toHaveBeenCalledWith({ prompt: "none" });
+    expect(mgr.signinRedirect).not.toHaveBeenCalledWith({
+      prompt: "none",
+      redirectMethod: "replace",
+    });
   });
 });
 
@@ -1084,6 +1141,53 @@ describe("US-ACC-01 Anmelden and Konto anlegen when the sign-in service cannot b
       expect(result.current.state).toEqual({ kind: "signedOut", error: SIGN_IN_FAILED }),
     );
     expect(window.sessionStorage.getItem(MARKER)).toBeNull();
+  });
+
+  it("US-ACC-01 Anmelden clears the intent of a detour that was left (Konto wechseln, then Back): its return is a plain sign-in (issue 3246)", async () => {
+    mgr.getUser.mockResolvedValue(null);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
+    // The intent of the abandoned detour is still in the tab: Back from the logout page left it (the first load read its own).
+    window.sessionStorage.setItem(REGISTER, "after_switch");
+    act(() => result.current.signIn());
+    await waitFor(() => expect(mgr.signinRedirect).toHaveBeenCalled());
+    expect(window.sessionStorage.getItem(REGISTER)).toBeNull();
+  });
+
+  it("US-ACC-01 a failed Anmelden gives the intent of a detour back, as the other keys of the press (issue 3246)", async () => {
+    mgr.getUser.mockResolvedValue(null);
+    mgr.signinRedirect.mockRejectedValueOnce(new Error("discovery failed"));
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
+    window.sessionStorage.setItem(REGISTER, "after_switch");
+    act(() => result.current.signIn());
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ kind: "signedOut", error: SIGN_IN_FAILED }),
+    );
+    expect(window.sessionStorage.getItem(REGISTER)).toBe("after_switch");
+  });
+
+  it("US-ACC-01 Abmelden clears the intent of a detour that was left (Konto wechseln, then Back): the logout return reads none (issue 3246)", async () => {
+    mgr.getUser.mockResolvedValue(null);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
+    window.sessionStorage.setItem(REGISTER, "after_switch");
+    act(() => result.current.signOut());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
+    expect(window.sessionStorage.getItem(REGISTER)).toBeNull();
+  });
+
+  it("US-ACC-01 a failed Abmelden gives the intent of a detour back, as the other keys of the press (issue 3246)", async () => {
+    mgr.getUser.mockResolvedValue(null);
+    mgr.signoutRedirect.mockRejectedValueOnce(new Error("unreachable"));
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
+    window.sessionStorage.setItem(REGISTER, "after_switch");
+    act(() => result.current.signOut());
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ kind: "signedOut", error: SIGN_OUT_FAILED }),
+    );
+    expect(window.sessionStorage.getItem(REGISTER)).toBe("after_switch");
   });
 
   it("US-ACC-01 Anmelden can be tried again: the next press calls the sign-in again, and its success leaves no error", async () => {
@@ -1175,7 +1279,12 @@ describe("US-ACC-01 Anmelden and Konto anlegen when the sign-in service cannot b
     act(() => result.current.signIn());
     await settle();
     act(() => result.current.register());
-    await waitFor(() => expect(mgr.signinRedirect).toHaveBeenLastCalledWith({ prompt: "none" }));
+    await waitFor(() =>
+      expect(mgr.signinRedirect).toHaveBeenLastCalledWith({
+        prompt: "none",
+        redirectMethod: "replace",
+      }),
+    );
     expect(window.sessionStorage.getItem(REGISTER)).toBe("check");
   });
 
@@ -1500,7 +1609,9 @@ describe("US-BES-17 the sign-in returns to the address that asked for it (#1619)
     act(() => result.current.register());
     // Strict: the register check carries no return address at all, not even an undefined one.
     await waitFor(() =>
-      expect(mgr.signinRedirect.mock.lastCall).toStrictEqual([{ prompt: "none" }]),
+      expect(mgr.signinRedirect.mock.lastCall).toStrictEqual([
+        { prompt: "none", redirectMethod: "replace" },
+      ]),
     );
   });
 
@@ -1753,6 +1864,15 @@ describe("US-QS-07 · the session records the account the tab loaded (P-04)", ()
 // US-ACC-01, issue 3215: a page that comes back from the back/forward cache shows what it showed when it left. Back from the
 // sign-in service may bring back the welcome page while a sign-in is kept on this device; that page loads again.
 describe("US-ACC-01 a page restored from the back/forward cache (issue 3215)", () => {
+  // The page's own reload is replaced (session-demo.ts): a restored page that must load again reloads, and the test sees it.
+  let reload: MockInstance<() => void>;
+  beforeEach(() => {
+    reload = vi.spyOn(reloadPage, "reload").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    reload.mockRestore();
+    document.documentElement.style.visibility = "";
+  });
   const restore = (persisted: boolean) => {
     act(() => {
       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
@@ -1784,14 +1904,19 @@ describe("US-ACC-01 a page restored from the back/forward cache (issue 3215)", (
     await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
   });
 
-  it("US-ACC-01 the loading picture stays when a page comes back from the cache and no sign-in is kept", async () => {
-    mgr.getUser.mockReturnValueOnce(new Promise(() => undefined));
+  it("US-ACC-01 the loading picture loads again when it comes back from the cache, also with no sign-in kept, and never hangs (issue 3246)", async () => {
+    // The tab's one silent attempt was used up by the redirect that left this page loading (a second one would not follow).
+    window.sessionStorage.setItem("pflanzendex.silent_tried", "1");
+    mgr.getUser.mockReturnValueOnce(new Promise(() => undefined)).mockResolvedValue(null);
     const { result } = renderHook(() => useSession());
-    await waitFor(() => expect(mgr.getUser).toHaveBeenCalled());
+    await waitFor(() => expect(mgr.getUser).toHaveBeenCalledTimes(1));
+    expect(result.current.state).toEqual({ kind: "loading" });
+    // A load reads the sign-in more than once (processReturn, expiredDemo): the count only has to grow.
     const calls = mgr.getUser.mock.calls.length;
     restore(true);
-    expect(mgr.getUser.mock.calls.length).toBe(calls);
-    expect(result.current.state).toEqual({ kind: "loading" });
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "signedOut" }));
+    expect(mgr.getUser.mock.calls.length).toBeGreaterThan(calls);
+    expect(mgr.signinRedirect).not.toHaveBeenCalled();
   });
 
   it("US-ACC-01 a restored page forgets the count that a sign-in left, and a page that is not restored keeps it", async () => {
@@ -1815,5 +1940,73 @@ describe("US-ACC-01 a page restored from the back/forward cache (issue 3215)", (
     restore(true);
     expect(mgr.getUser.mock.calls.length).toBe(loads);
     expect(result.current.state.kind).toBe("signedIn");
+  });
+
+  it("US-ACC-01 a restored signed-in page whose kept sign-in is gone hides its content and loads again (issue 3246)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    window.localStorage.removeItem(KEEPER_KEY);
+    restore(true);
+    // Hidden before the reload: nothing of the old account is readable until the page has loaded again (P-04, P-05).
+    expect(document.documentElement.style.visibility).toBe("hidden");
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("US-ACC-01 a restored signed-in page of another account than the kept one loads again (issue 3246)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    window.localStorage.setItem(
+      KEEPER_KEY,
+      JSON.stringify({
+        access_token: "tok-other",
+        profile: { sub: "other" },
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+      }),
+    );
+    restore(true);
+    expect(document.documentElement.style.visibility).toBe("hidden");
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("US-ACC-01 a restored signed-in page of the same account stays and does not load again (issue 3246)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue(keeper);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    restore(true);
+    expect(reload).not.toHaveBeenCalled();
+    expect(document.documentElement.style.visibility).toBe("");
+    expect(result.current.state.kind).toBe("signedIn");
+  });
+
+  it("US-ACC-01 a restored page of a demo session stays: the kept demo sign-in is the tab's account (issue 3246, US-ACC-07)", async () => {
+    const demo = {
+      access_token: "tok-demo",
+      expired: false,
+      profile: { iss: DEMO_ISSUER, sub: "demo-keeper" },
+    };
+    window.localStorage.setItem(
+      KEEPER_KEY,
+      JSON.stringify({ ...demo, expires_at: Math.floor(Date.now() / 1000) + 3600 }),
+    );
+    mgr.getUser.mockResolvedValue(demo);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    restore(true);
+    expect(reload).not.toHaveBeenCalled();
+    expect(result.current.state.kind).toBe("signedIn");
+  });
+
+  it("US-ACC-01 a restored page of a tab whose sign-in names no account loads again, fail closed (issue 3246, P-04)", async () => {
+    keptUntil(3600);
+    mgr.getUser.mockResolvedValue({ access_token: "tok-x", expired: false });
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    restore(true);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

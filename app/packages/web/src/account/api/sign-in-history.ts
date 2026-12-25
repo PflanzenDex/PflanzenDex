@@ -11,11 +11,12 @@ export const HISTORY_CAP = 50;
 export const SIGN_IN_ENTRY_KEY = "pflanzendex.sign_in_entry";
 
 /**
- * Starts a sign-in with one entry under the app's address. The metadata of the sign-in service loads first, so an
- * unreachable service leaves no entry behind. A redirect that fails takes the entry back and forgets the count, so Back
- * after the failure is as before (the keeper stays where the sign-in began).
+ * Starts a detour to the sign-in service with one entry under the app's address (issue 3215 for the sign-in, issue 3245 for
+ * the switch and the registration). The metadata of the service loads first, so an unreachable service leaves no entry
+ * behind. The redirect replaces the copy. A redirect that fails takes the entry back and forgets the count, so Back after
+ * the failure is as before (the keeper stays where the detour began).
  */
-export async function startSignIn(mgr: UserManager, args: SigninRedirectArgs): Promise<void> {
+export async function startDetour(mgr: UserManager, redirect: () => Promise<void>): Promise<void> {
   await mgr.metadataService.getMetadata();
   const storage = window.sessionStorage;
   window.history.pushState(window.history.state, "", window.location.href);
@@ -23,12 +24,17 @@ export async function startSignIn(mgr: UserManager, args: SigninRedirectArgs): P
   if (window.history.length < HISTORY_CAP)
     storage.setItem(SIGN_IN_ENTRY_KEY, String(window.history.length));
   try {
-    await mgr.signinRedirect({ ...args, redirectMethod: "replace" });
+    await redirect();
   } catch (error) {
     storage.removeItem(SIGN_IN_ENTRY_KEY);
     window.history.back();
     throw error;
   }
+}
+
+/** Starts a sign-in with one entry under the app's address (startDetour): the redirect replaces the copy. */
+export function startSignIn(mgr: UserManager, args: SigninRedirectArgs): Promise<void> {
+  return startDetour(mgr, () => mgr.signinRedirect({ ...args, redirectMethod: "replace" }));
 }
 
 /** The count the sign-in left, read and removed: each load reads it once, so a later load never meets a stale count. */
