@@ -84,7 +84,8 @@ async function fixtureBanner(page: Page): Promise<void> {
 async function unlockFriends(page: Page): Promise<void> {
   await openView(page, "/unlock/friends");
   await page.getByRole("button", { name: "Jetzt freischalten" }).click();
-  await expect(page).toHaveURL(/\/friends/);
+  // The lock page itself is `/unlock/friends`: only the path `/friends` says that the unlock is saved (issue 2289).
+  await expect(page).toHaveURL((url) => url.pathname === "/friends");
 }
 
 type Box = { top: number; bottom: number; height: number };
