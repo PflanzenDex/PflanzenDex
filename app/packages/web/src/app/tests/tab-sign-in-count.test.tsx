@@ -11,7 +11,7 @@ import { ReselectLink } from "@/shared/patterns/navigation/navigation/reselect-l
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
-import { ScrollMemory } from "../scroll-memory/scroll-memory";
+import { ScrollMemory } from "@/shared/platform/routing/scroll-memory/scroll-memory";
 
 await import("@/shared/platform/routing/route-transition/view-transitions");
 
