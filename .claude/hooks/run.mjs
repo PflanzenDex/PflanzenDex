@@ -540,6 +540,12 @@ function bashGateVerdict(command, where = {}) {
       gatePaths,
       readScript,
       linkedWorktrees: where.linked ?? [],
+      // The checkouts of the repository (main and linked worktrees): a script outside them may be passed unread (issue 3151).
+      checkouts: where.main ? [where.main, ...(where.linked ?? [])] : null,
+      // The main checkout itself: `make ds-snapshots` asks there and passes in a linked worktree (owner decision 2026-12-25).
+      mainCheckout: where.main ?? null,
+      // The rules of judgeCommand for the text of a script that the command writes and runs (issue 3151).
+      judgeWritten: (text) => judgeCommand(text, where),
       // The branch is read only for a command that names a merge (issue 3095).
       mainOnDev:
         where.main &&
@@ -840,7 +846,9 @@ const handlers = {
         source: "guard-bash",
         ...requester(),
       });
-    if (gate && (!verdict || (gate.decision === "deny" && verdict.decision !== "deny")))
+    // The stricter answer wins (US-QG-07, issue 3151): a gate ask beats an allow of judgeCommand, an equal ask keeps the reason of judgeCommand.
+    const STRICTNESS = { allow: 0, ask: 1, deny: 2 };
+    if (gate && (!verdict || STRICTNESS[gate.decision] > STRICTNESS[verdict.decision]))
       preToolUse(gate.decision, gate.reason);
     else if (verdict) preToolUse(verdict.decision, verdict.reason);
   },

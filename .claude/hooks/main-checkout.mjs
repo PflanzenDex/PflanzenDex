@@ -9,6 +9,7 @@
 
 import path from "node:path";
 import { ParseError, tokenize } from "./shell-words.mjs";
+import { makeCommand } from "./make-heavy.mjs";
 
 // A heredoc body is text, not a command (the same rule as stripText in rules.mjs).
 const HEREDOC = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\n|$)/g;
@@ -186,6 +187,12 @@ function simpleCommand(words, entry, ctx) {
     case "eval":
       // `eval` runs in the current shell, so its cd stays.
       return judgeText(args.map((w) => w.value).join(" "), entry, ctx);
+    case "make": {
+      // The RUN of `make heavy` runs in the folder make is in (issue 3151), judged like a `sh -c` that runs there.
+      const make = makeCommand(words);
+      if (make) judgeMakeRuns(make, entry, ctx);
+      return { ok: entry, fail: entry };
+    }
     default:
       if (SHELLS.has(name)) {
         const c = args.findIndex((w) => w.value === "-c");
@@ -193,6 +200,15 @@ function simpleCommand(words, entry, ctx) {
       }
       return { ok: entry, fail: entry };
   }
+}
+
+// The RUN words of `make heavy` run in the folder make is in: `make -C <folder>` moves it, as `cd` would (issue 3151). An
+// option or folder the hook cannot read leaves the folder unknown (null), which the guard refuses for git reset and clean.
+function judgeMakeRuns(make, entry, ctx) {
+  let folders = make.unknownFolder ? new Set([null]) : entry;
+  if (!make.unknownFolder)
+    for (const dir of make.dirs) folders = changeDirectory([dir], folders, ctx).ok;
+  for (const run of make.runs) judgeText(run.value, folders, ctx);
 }
 
 // A command or a subshell `( ... )`. A subshell's cd does not leave it.

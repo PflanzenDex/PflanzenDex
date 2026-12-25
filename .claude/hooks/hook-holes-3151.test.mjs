@@ -1,0 +1,425 @@
+// Tests for the holes of round 3 of issue 3151 (US-QG-07): the Bash net judges what `make heavy RUN="…"` runs and what a command
+// writes before it runs. Each fix has a harmless command that passes and harmful twins that ask or are refused. The pure tests read
+// no file; the wiring test starts the hook as Claude Code does, with the request on stdin.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { bashGateWrite } from "./bash-writes.mjs";
+import { mainCheckoutRefusal } from "./main-checkout.mjs";
+import { judgeCommand } from "./rules.mjs";
+
+const MAIN = "/repo";
+const WT = "/repo/.worktrees/x";
+const isGate = (p) =>
+  (p.startsWith("/repo/.claude/") && !p.endsWith(".test.mjs")) || p === "/repo/Makefile";
+const STRICTNESS = { allow: 0, ask: 1, deny: 2 };
+
+// The answer of the Bash net (run.mjs guard-bash): judgeCommand, then the gate check unless judgeCommand denies; the stricter wins.
+function answer(command, { cwd = WT, subagent = false, readScript = () => undefined } = {}) {
+  const verdict = judgeCommand(command, { cwd, main: MAIN, linked: [WT] });
+  const gate =
+    verdict?.decision === "deny"
+      ? null
+      : bashGateWrite(command, cwd, isGate, {
+          subagent,
+          gatePaths: [],
+          checkouts: [WT, MAIN],
+          mainCheckout: MAIN,
+          linkedWorktrees: [WT],
+          judgeWritten: (text) => judgeCommand(text, { cwd, main: MAIN, linked: [WT] }),
+          readScript,
+        });
+  if (gate && (!verdict || STRICTNESS[gate.decision] > STRICTNESS[verdict.decision]))
+    return gate.decision;
+  return verdict?.decision ?? "allow";
+}
+
+const H = `${WT}/app/h.sh`;
+
+test("US-QG-07, issue 3151: a heredoc script that the same command runs passes only when its quoted text is harmless (heredoc holes)", () => {
+  assert.equal(answer(`cat > ${H} <<'EOF'\necho hi\nEOF\nbash ${H}`), "allow");
+  assert.equal(answer(`cat > ${H} <<'EOF'\ngit push origin dev\nEOF\nbash ${H}`), "deny");
+  assert.equal(answer(`cat > ${H} <<'EOF'\necho $HOME\nEOF\nbash ${H}`), "ask");
+  assert.equal(answer(`cat /tmp/other.sh - > ${H} <<'EOF'\necho hi\nEOF\nbash ${H}`), "ask");
+  assert.equal(
+    answer(`cat <<'EOF' | sed 's/a/b/' > ${H}\ngit push origin dev\nEOF\nbash ${H}`),
+    "ask",
+  );
+});
+
+test("US-QG-07, issue 3151: a wrapper in front of make heavy RUN is judged like the RUN it runs (wrappers)", () => {
+  for (const command of [
+    `timeout 600 make heavy RUN="git push origin dev"`,
+    `nice -n 5 make heavy RUN="git push origin dev"`,
+    `env -i make heavy RUN="git push origin dev"`,
+    `echo heavy | xargs make heavy RUN="git push origin dev"`,
+  ])
+    assert.equal(answer(command), "deny", command);
+  assert.equal(answer(`timeout 600 make heavy RUN="pnpm run test:tools"`), "allow");
+  assert.equal(answer(`env -i make heavy RUN="pnpm run test:tools"`), "allow");
+});
+
+test("US-QG-07, issue 3151: every assignment form of RUN is judged, anywhere in a command that runs make (RUN:=, RUN+=, export, RAW_RUN)", () => {
+  for (const command of [
+    `make heavy RUN:="git push origin dev"`,
+    `make heavy RUN::="git push origin dev"`,
+    `make heavy RUN+="git push origin dev"`,
+    `make heavy RUN?="git push origin dev"`,
+    `export RUN="git push origin dev"; make heavy`,
+    `RAW_RUN="git push origin dev" make heavy`,
+  ])
+    assert.equal(answer(command), "deny", command);
+  assert.equal(answer(`make heavy RUN:="pnpm run test:tools"`), "allow");
+});
+
+test("US-QG-07, issue 3151: a folder that the command fills is written with unknown text, so a script in it asks (folder overwrite)", () => {
+  const F = `${WT}/app`;
+  assert.equal(answer(`cp -r /tmp/new/. ${F}/; bash ${F}/old.sh`), "ask");
+  assert.equal(answer(`rsync -a /tmp/new/ ${F}/; bash ${F}/old.sh`), "ask");
+  assert.equal(answer(`tee ${F}/*.sh; bash ${F}/old.sh`), "ask");
+  // Harmless twins: the folder is filled but nothing runs, or the script is written with its harmless text.
+  assert.equal(answer(`cp -r /tmp/new/. ${F}/`), "allow");
+  assert.equal(answer(`cat > ${H} <<'EOF'\necho hi\nEOF\nbash ${H}`), "allow");
+});
+
+test("US-QG-07, issue 3151: a name set to a literal path in the same command reads as that path, the shell's own names do not (item a)", () => {
+  assert.equal(answer(`S=${WT}/app; echo y > $S/f.txt`), "allow");
+  assert.equal(answer(`S=${MAIN}; echo x > $S/Makefile`), "deny");
+  // PWD is set by the shell, so its value is not read: the main session asks, a subagent is refused.
+  assert.equal(answer(`PWD=/tmp/s; cd .claude; echo x > $PWD/settings.json`), "ask");
+  assert.equal(
+    answer(`PWD=/tmp/s; cd .claude; echo x > $PWD/settings.json`, { subagent: true }),
+    "deny",
+  );
+});
+
+test("US-QG-07, issue 3151: a builtin that may set the name out of sight keeps the question, however it is quoted (item a)", () => {
+  for (const setter of [
+    `"." /tmp/set.sh`,
+    `e\\val "$(cat /tmp/f)"`,
+    `'ev'al "$(cat /tmp/f)"`,
+    `X=eval; $X "$(cat /tmp/f)"`,
+    `{eval,S\\=/repo}`,
+    `re\\ad "$n" < /tmp/f`,
+    `if re\\ad "$n" < /tmp/f; then true; fi`,
+    `A=1 re\\ad "$n" < /tmp/f`,
+    `builtin re\\ad "$n" < /tmp/f`,
+    `printf '-v' "$n" z`,
+    `printf "-v$n" z`,
+    `declare "$(cat /tmp/f)"`,
+    `export $(cat /tmp/f)`,
+    `readonly "$(cat /tmp/f)"`,
+    `echo \${!n:=/repo}`,
+  ])
+    assert.equal(answer(`S=/tmp/s; ${setter}; echo y > $S/Makefile`), "ask", setter);
+  assert.equal(
+    answer(`S=/tmp/s; cat <<E\n\${!n:=/repo}\nE\necho y > $S/Makefile`),
+    "ask",
+    "in a heredoc body",
+  );
+  // Harmless twins: a plain printf, a test and an if set nothing.
+  assert.equal(answer(`S=/tmp/s; printf '%s\\n' "$x" > $S/a.txt`), "allow");
+  assert.equal(
+    answer(`S=/tmp/s; if [ -s $S/a.log ]; then head -n 3 $S/a.log > $S/b.log; fi`),
+    "allow",
+  );
+});
+
+test("US-QG-07, issue 3151: a quote in a comment or inside a substitution does not hide the name from the judge (item a)", () => {
+  // In single quotes `$S` is a folder of that name below the current one, so the path is /repo/Makefile.
+  assert.equal(answer(`S=/tmp/s; # don't\necho y > '$S/../Makefile'`, { cwd: MAIN }), "deny");
+  assert.equal(answer(`S=/tmp/s; echo "$(echo y > '$S/../Makefile')"`, { cwd: MAIN }), "deny");
+});
+
+test("US-QG-07, issue 3151: a loop with literal words is read once per word, not next to a hidden setter (item a)", () => {
+  assert.equal(answer(`for f in /tmp/s/a /tmp/s/b; do echo x > $f; done`), "allow");
+  assert.equal(answer(`for f in Makefile a.md; do sed -i s/a/b/ $f; done`, { cwd: MAIN }), "deny");
+  assert.equal(answer(`declare $x; for f in /tmp/s/a; do echo x > $f; done`), "ask");
+});
+
+test("US-QG-07, issue 3151: a program text with a wildcard is judged and does not stop the hook (replay of 2026-12-25)", () => {
+  assert.equal(
+    answer(`python3 -I - <<'E'\nt="- **First** (*.js)"\nopen(p,"w").write("a[0]?")\nE`),
+    "allow",
+  );
+  assert.equal(
+    answer(`python3 -I - <<'E'\nt="**x**"\nopen("/repo/Makefile","w").write(t)\nE`),
+    "deny",
+  );
+});
+
+test("US-QG-07, issue 3151: make heavy after `cd <worktree> &&` runs in that worktree (replay of 2026-12-25)", () => {
+  const run = `make heavy RUN="make ds-snapshots"`;
+  assert.equal(answer(`cd ${WT} && ${run}`, { cwd: MAIN }), "allow");
+  assert.equal(answer(`cd ${WT} && ${run}`, { cwd: MAIN, subagent: true }), "deny");
+  for (const command of [
+    run,
+    `cd "$X" && ${run}`,
+    `cd ${WT} && make -C ${MAIN} heavy RUN="make ds-snapshots"`,
+  ])
+    assert.equal(answer(command, { cwd: MAIN }), "ask", command);
+});
+
+test("US-QG-07, issue 3151: a node script whose name the hook cannot read asks and no later operand takes its role (item 7)", () => {
+  assert.equal(answer(`node $B/probe/probe.mjs ${H}`), "ask");
+  assert.equal(
+    answer(`node ${WT}/app/probe.mjs ${H}`, { readScript: () => "console.log(1)" }),
+    "allow",
+  );
+});
+
+test("US-QG-07, issue 3151: a test run that names a glob beside a file keeps its answer, a variable or a shell does not (replay of 2026-12-25)", () => {
+  const known = { readScript: () => "console.log(1)" };
+  assert.equal(answer(`node --test ${WT}/app/a*.test.mjs ${WT}/app/b.test.mjs`, known), "allow");
+  assert.equal(answer(`node --test ${WT}/app/*.test.mjs`, known), "allow");
+  assert.equal(answer(`node --test $B/*.test.mjs ${WT}/app/b.test.mjs`, known), "ask");
+  assert.equal(
+    answer(`node --test ${WT}/app/a*.test.mjs $B/b.test.mjs ${WT}/app/c.mjs`, known),
+    "ask",
+  );
+  assert.equal(answer(`bash ${WT}/app/a*.sh ${H}`, { readScript: () => "echo hi" }), "ask");
+});
+
+test("US-QG-07, issue 3151: gmake heavy RUN is judged like make heavy RUN", () => {
+  assert.equal(answer(`gmake heavy RUN="git push origin dev"`), "deny");
+  assert.equal(answer(`gmake heavy RUN="pnpm run test:tools"`), "allow");
+});
+
+test("US-QG-07, issue 3151: make -C <folder> heavy runs its RUN in that folder, so the main checkout guard refuses a reset there (item 5)", () => {
+  const place = (cwd) => ({
+    cwd,
+    main: MAIN,
+    linked: [WT],
+    isFolder: (p) => [MAIN, `${MAIN}/app`].includes(p),
+    realpath: (p) => p,
+  });
+  assert.notEqual(
+    mainCheckoutRefusal(`make -C app heavy RUN="git reset --hard"`, place(MAIN)),
+    null,
+  );
+  assert.equal(
+    mainCheckoutRefusal(`make -C app heavy RUN="pnpm run test:tools"`, place(MAIN)),
+    null,
+  );
+});
+
+test("US-QG-07, issue 3151: the kernel run of the db package and the make ds-snapshots RUN keep their daily answer (DAILY)", () => {
+  const kernel = `timeout 600 make heavy RUN="cd app/packages/db && pnpm exec vitest run src/kernel --maxWorkers=3"`;
+  assert.equal(answer(kernel), "allow");
+  assert.equal(answer(kernel, { subagent: true }), "allow");
+  assert.equal(answer(`make heavy RUN="make ds-snapshots"`), "allow");
+  assert.equal(answer(`make heavy RUN="make ds-snapshots"`, { subagent: true }), "deny");
+});
+
+test("US-QG-07, issue 3151: make ds-snapshots in a linked worktree passes for the main session, in any of its spellings (owner point 1)", () => {
+  assert.equal(answer(`make ds-snapshots`), "allow", "direct, in the worktree");
+  assert.equal(answer(`make -C ${WT} ds-snapshots`, { cwd: MAIN }), "allow", "make -C worktree");
+  assert.equal(answer(`cd ${WT} && make ds-snapshots`, { cwd: MAIN }), "allow", "cd then make");
+  assert.equal(
+    answer(`timeout 600 make ds-snapshots > /tmp/hook-holes-3151/ds.log 2>&1`),
+    "allow",
+    "timeout and log",
+  );
+  assert.equal(
+    answer(`nice make -C ${WT} ds-snapshots`, { cwd: MAIN }),
+    "allow",
+    "nice and make -C",
+  );
+  assert.equal(answer(`make heavy RUN="make ds-snapshots"`), "allow", "RUN in the worktree");
+});
+
+test("US-QG-07, issue 3151: make ds-snapshots in the main checkout and any other writer keep the question (owner point 1, harmful twins)", () => {
+  assert.equal(answer(`make ds-snapshots`, { cwd: MAIN }), "ask", "direct, in the main checkout");
+  assert.equal(answer(`make -C ${MAIN} ds-snapshots`), "ask", "make -C main checkout");
+  assert.equal(
+    answer(`make heavy RUN="make ds-snapshots"`, { cwd: MAIN }),
+    "ask",
+    "RUN in the main checkout",
+  );
+  assert.equal(answer(`make ds-snapshots format`), "ask", "with format in the same make");
+  assert.equal(
+    answer(`make -C ${WT} ds-snapshots format`, { cwd: MAIN }),
+    "ask",
+    "worktree with format",
+  );
+  assert.equal(
+    answer(`make -C ${WT} format`, { cwd: MAIN }),
+    "ask",
+    "format alone keeps the question",
+  );
+  assert.equal(
+    answer(`cd ${WT} ; make ds-snapshots`, { cwd: MAIN }),
+    "ask",
+    "cd joined by ; keeps the question",
+  );
+  assert.equal(
+    answer(`cd ${MAIN} && make ds-snapshots`, { cwd: WT }),
+    "ask",
+    "cd into the main checkout",
+  );
+  assert.equal(
+    answer(`cd ${WT} && make ds-snapshots; make ds-snapshots`, { cwd: MAIN }),
+    "ask",
+    "a second make in the main checkout",
+  );
+});
+
+test("US-QG-07, issue 3151: a subagent is refused for make ds-snapshots in every spelling, RUN included (owner point 1)", () => {
+  assert.equal(answer(`make ds-snapshots`, { subagent: true }), "deny", "direct");
+  assert.equal(
+    answer(`make -C ${WT} ds-snapshots`, { subagent: true }),
+    "deny",
+    "make -C worktree",
+  );
+  assert.equal(
+    answer(`make -C ${MAIN} ds-snapshots`, { subagent: true }),
+    "deny",
+    "make -C main checkout",
+  );
+  assert.equal(answer(`make heavy RUN="make ds-snapshots"`, { subagent: true }), "deny", "RUN");
+  assert.equal(
+    answer(`make -C ${WT} heavy RUN="make ds-snapshots"`, { subagent: true }),
+    "deny",
+    "RUN with make -C",
+  );
+});
+
+// A Node or Python script that the command writes and runs (owner point 2): its text is judged as inline code.
+const SCRIPT = "/tmp/hook-holes-3151/h.mjs";
+const PYSCRIPT = "/tmp/hook-holes-3151/h.py";
+const writeAndRun = (text, runner = `node ${SCRIPT}`, file = SCRIPT) =>
+  `cat > ${file} <<'EOF'\n${text}\nEOF\n${runner}`;
+const GATE_TEXT = `require('fs').writeFileSync('/repo/Makefile','x')`;
+
+test("US-QG-07, issue 3151: a harmless Node script written and run in one command passes in the main session (owner point 2)", () => {
+  assert.equal(answer(writeAndRun("console.log(1)")), "allow", "harmless heredoc, node");
+  assert.equal(
+    answer(`sed 's/a/b/' /tmp/hook-holes-3151/a.mjs > ${SCRIPT}; node ${SCRIPT}`),
+    "allow",
+    "unknown text, main session",
+  );
+});
+
+test("US-QG-07, issue 3151: a Node script whose written text is a gate write is refused as its inline twin is (owner point 2, harmful twins)", () => {
+  assert.equal(answer(writeAndRun(GATE_TEXT)), "deny", "gate text in a heredoc");
+  assert.equal(answer(`node -e "${GATE_TEXT}"`), "deny", "inline twin");
+});
+
+test("US-QG-07, issue 3151: a Python script written and run in one command follows the inline twin (owner point 2, harmful twins)", () => {
+  const pyText = `open('/repo/Makefile','w').write('x')`;
+  assert.equal(
+    answer(writeAndRun(pyText, `python3 ${PYSCRIPT}`, PYSCRIPT)),
+    "deny",
+    "gate text in a heredoc",
+  );
+  assert.equal(answer(`python3 -c "${pyText}"`), "deny", "inline twin");
+  assert.equal(
+    answer(writeAndRun("print(1)", `python3 ${PYSCRIPT}`, PYSCRIPT)),
+    "allow",
+    "harmless heredoc",
+  );
+});
+
+test("US-QG-07, issue 3151: a written Node script inside a checkout, or named again, asks the main session (owner point 2)", () => {
+  assert.equal(
+    answer(writeAndRun("console.log(1)", `node ${WT}/app/x.mjs`, `${WT}/app/x.mjs`)),
+    "ask",
+    "inside a checkout",
+  );
+  assert.equal(
+    answer(`${writeAndRun("console.log(1)")}; cat ${SCRIPT}`),
+    "ask",
+    "named a third time",
+  );
+});
+
+test("US-QG-07, issue 3151: a subagent keeps the refusal for a written Node script of unknown text, and the inline check for known text (owner point 2)", () => {
+  assert.equal(
+    answer(`sed 's/a/b/' /tmp/hook-holes-3151/a.mjs > ${SCRIPT}; node ${SCRIPT}`, {
+      subagent: true,
+    }),
+    "deny",
+    "unknown text",
+  );
+  assert.equal(answer(writeAndRun(GATE_TEXT), { subagent: true }), "deny", "gate text");
+  assert.equal(
+    answer(writeAndRun("console.log(1)"), { subagent: true }),
+    "allow",
+    "harmless text, read by the hook",
+  );
+});
+
+test("US-QG-07, issue 3151: a shell that runs a written .mjs keeps today's answer, and node flags that load a file keep it too (owner point 2)", () => {
+  assert.equal(
+    answer(writeAndRun("console.log(1)", `bash ${SCRIPT}`)),
+    "ask",
+    "bash runs a written .mjs",
+  );
+  assert.equal(
+    answer(writeAndRun("console.log(1)", `node --import ${SCRIPT} /tmp/hook-holes-3151/other.js`)),
+    "ask",
+    "node --import",
+  );
+  assert.equal(
+    answer(writeAndRun("console.log(1)", `node -r ${SCRIPT} /tmp/hook-holes-3151/other.js`)),
+    "ask",
+    "node -r",
+  );
+});
+
+// The hook entry as Claude Code runs it: the request on stdin, the answer on stdout, in a fixture repository.
+const HOOK = fileURLToPath(new URL("./run.mjs", import.meta.url));
+const git = (cwd, ...args) =>
+  execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...args], {
+    cwd,
+    stdio: "ignore",
+  });
+function fixtureRepo() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hook-holes-3151-"));
+  git(dir, "init", "-q");
+  fs.mkdirSync(path.join(dir, "app"));
+  fs.writeFileSync(path.join(dir, "app/README.md"), "# app\n");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "dev");
+  git(dir, "update-ref", "refs/remotes/origin/dev", "HEAD");
+  return dir;
+}
+// The permission decision that run.mjs guard-bash gives to one Bash command, or "none" when it asks nothing.
+function guardBash(dir, command) {
+  const result = spawnSync(process.execPath, [HOOK, "guard-bash"], {
+    input: JSON.stringify({ cwd: dir, tool_name: "Bash", tool_input: { command } }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout === ""
+    ? "none"
+    : (JSON.parse(result.stdout).hookSpecificOutput?.permissionDecision ?? "none");
+}
+
+test("US-QG-07, issue 3151: the hook entry answers six Bash requests as the rules say: pass, ask, deny, RUN, written script, unknown name", () => {
+  const dir = fixtureRepo();
+  const script = `${dir}/app/h1.sh`;
+  assert.equal(guardBash(dir, `make heavy RUN="pnpm run test:tools"`), "none", "pass");
+  assert.equal(
+    guardBash(dir, `cat > ${dir}/app/h6.sh <<'EOF'\necho $HOME\nEOF\nbash ${dir}/app/h6.sh`),
+    "ask",
+    "ask",
+  );
+  assert.equal(guardBash(dir, `make heavy RUN="git push origin dev"`), "deny", "deny");
+  assert.equal(
+    guardBash(dir, `cat > ${script} <<'EOF'\necho hi\nEOF\nbash ${script}`),
+    "none",
+    "written script",
+  );
+  assert.equal(
+    guardBash(dir, `timeout 600 make heavy RUN="git push origin dev"`),
+    "deny",
+    "RUN behind a wrapper",
+  );
+  assert.equal(guardBash(dir, `node $B/x.mjs ${script}`), "ask", "unknown name");
+});
