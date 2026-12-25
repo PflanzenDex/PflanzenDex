@@ -609,6 +609,10 @@ test("US-QG-07, issue 3151: a write that may not happen does not hide the script
     assert.equal(answer(command, disk("sed -i s/a/b/ /repo/Makefile")), "deny", command);
     assert.notEqual(answer(command, disk(null)), "allow", `${command} (unreadable)`);
   }
+  // `>>` keeps the old text.
+  const append = "echo 'echo hi' >> /tmp/old.sh; bash /tmp/old.sh";
+  assert.equal(answer(append, disk("sed -i s/a/b/ /repo/Makefile")), "deny", append);
+  assert.equal(answer(append, disk("echo hi")), "ask", append);
   // A write that certainly happens replaces the old text.
   for (const command of [
     "echo 'echo hi' > /tmp/old.sh; bash /tmp/old.sh",

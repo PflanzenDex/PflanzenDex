@@ -600,7 +600,8 @@ function judgeScriptText(name, file, ctx, depth) {
     const judged = written && writtenEarlier(name, file, abs, ctx, depth);
     // The write may not happen (`false && echo … > x.sh; bash x.sh`): the shell then runs the text on disk, so it is judged too.
     const unsure = ctx.maybeWritten.has(abs) || !writesForSure(ctx.raw);
-    const disk = judged && runsFile(name) && unsure ? ctx.readScript(abs) : undefined;
+    // So is the text a write leaves in place (`>>`): it asks below, and a refusal of the old text still counts.
+    const disk = written && runsFile(name) && (unsure || !judged) ? ctx.readScript(abs) : undefined;
     if (typeof disk === "string") judgeScript(disk, ctx, depth + 1);
     // A text on disk that cannot be read (null) has no answer: it asks below.
     if (judged && disk !== null) {
