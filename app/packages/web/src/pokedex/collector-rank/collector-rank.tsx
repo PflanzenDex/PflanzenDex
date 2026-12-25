@@ -95,6 +95,9 @@ export function CollectorRank(props: { caught: number; tree?: TreeTotals | null 
  * "Sammlerkarten", whose row leads to the cards with their number. The rank itself can still change once the tree arrives,
  * because it comes from the tree's count of species, and the number of cards is that count; without the tree the row has no
  * number (P-08). Species that do not count yet are named on the row of the rank, so they do not vanish (P-10).
+ *
+ * The row of the rank is as high as two lines with and without that line: the loading picture cannot know whether it
+ * comes, so the rows under it would move (SG-STATE-02, issue 3272).
  */
 export function TopicRows(props: { caught: number; uncounted: number; tree?: TreeTotals | null }) {
   const p = collectorProgress(props.caught, props.tree ?? null);
@@ -107,10 +110,13 @@ export function TopicRows(props: { caught: number; uncounted: number; tree?: Tre
         to={PROGRESS_PATH}
         linkState={pushedState()}
         title={
-          <>
-            {rankText(p.rank)} {/* The row says what it opens for screen readers (US-QS-32). */}
-            <span className="sr-only">{ui("rowOpens")}</span>
-          </>
+          // Without the second line the name takes the room of both and stands in its middle.
+          <span className={props.uncounted === 0 ? "flex min-h-12 items-center" : undefined}>
+            <span>
+              {rankText(p.rank)} {/* The row says what it opens for screen readers (US-QS-32). */}
+              <span className="sr-only">{ui("rowOpens")}</span>
+            </span>
+          </span>
         }
         meta={props.uncounted === 0 ? undefined : uncounted}
       />

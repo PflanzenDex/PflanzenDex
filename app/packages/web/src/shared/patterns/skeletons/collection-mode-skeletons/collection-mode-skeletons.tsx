@@ -77,7 +77,7 @@ export function PokedexPageSkeleton({ label }: { label: string }) {
     <SkeletonGroup label={label} className="min-w-0">
       <Stack dense>
         <div data-skeleton="rank">
-          <GroupedRowSkeleton rows={2} dense plain />
+          <GroupedRowSkeleton rows={2} dense plain roomForMeta />
         </div>
         <ControlRow nowrap align="bottom">
           <Skeleton className="h-11 min-w-0 flex-1" />
