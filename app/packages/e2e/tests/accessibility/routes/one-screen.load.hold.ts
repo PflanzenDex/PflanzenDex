@@ -21,13 +21,44 @@ export function sheetProbe() {
   }).observe(document, { childList: true, subtree: true });
 }
 
+// Runs in every document before the app and before loadProbe: notes the time of each skeleton box when it joins the document, on the
+// page clock (issue 3263). The observer of loadProbe reads the time only after the task of the insert, and React can start the timer
+// of the quiet line inside that task. A subtree that mounts detached (a sheet's body) is noted when it joins; innerHTML is the observer's.
+export function insertProbe() {
+  const boxAt = new WeakMap<Element, number>();
+  (window as unknown as { __boxAt?: WeakMap<Element, number> }).__boxAt = boxAt;
+  const note = (node: Node) => {
+    if (!(node instanceof Element) || !node.isConnected) return;
+    const now = performance.now();
+    for (const box of [node, ...node.querySelectorAll("[data-skeleton-line]")])
+      if (box.matches("[data-skeleton-line]") && !boxAt.has(box)) boxAt.set(box, now);
+  };
+  const { appendChild, insertBefore } = Node.prototype;
+  Node.prototype.appendChild = function <T extends Node>(this: Node, child: T): T {
+    const result = appendChild.call(this, child) as T;
+    note(child);
+    return result;
+  };
+  Node.prototype.insertBefore = function <T extends Node>(
+    this: Node,
+    child: T,
+    ref: Node | null,
+  ): T {
+    const result = insertBefore.call(this, child, ref) as T;
+    note(child);
+    return result;
+  };
+}
+
 // Runs in every document before the app: notes when the skeleton of the view first stood in the document (`root` is the dialog of a
 // sheet or the `main` of a page), when the box of its quiet line mounted and when the line came, on the page clock. The time is
 // read from the page, so a slow sampling by the test does not decide whether the line came after 1 s.
 export function loadProbe(root: string) {
   const at: { skeleton?: number; box?: number; line?: number } = {};
   (window as unknown as { __loadAt?: typeof at }).__loadAt = at;
-  const seen = new Map<Element, number>();
+  const boxAt =
+    (window as unknown as { __boxAt?: WeakMap<Element, number> }).__boxAt ??
+    new WeakMap<Element, number>();
   const log: unknown[] = [];
   (window as unknown as { __loadLog?: unknown[] }).__loadLog = log;
   const chain = (el: Element | null) => {
@@ -55,11 +86,11 @@ export function loadProbe(root: string) {
     if (at.skeleton === undefined && document.querySelector(`${root} [role=status] .animate-pulse`))
       at.skeleton = now;
     for (const box of document.querySelectorAll(`${root} [data-skeleton-line]`))
-      if (!seen.has(box)) seen.set(box, now);
+      if (!boxAt.has(box)) boxAt.set(box, now);
     const line = document.querySelector(`${root} [data-loading-line]`);
     if (at.line === undefined && line) {
       at.line = now;
-      const box = seen.get(line.closest("[data-skeleton-line]") ?? line);
+      const box = boxAt.get(line.closest("[data-skeleton-line]") ?? line);
       if (box !== undefined) at.box = box;
     }
   }).observe(document, { childList: true, subtree: true });

@@ -1,5 +1,6 @@
 import type { Screen } from "../../../support/display/one-screen/register";
 import { loadSelfTests, loadTests } from "./one-screen.load";
+import { loadProbeSelfTests } from "./one-screen.load.probe.self";
 import { navigationTests } from "./one-screen.navigation";
 import { navigationSelfTests } from "./one-screen.navigation.self";
 import { shiftJudgeSelfTests, shiftSelfTests, shiftTests } from "./one-screen.shift";
@@ -15,6 +16,7 @@ export function laterChecks(screens: readonly Screen[], api: string, write: bool
   shiftJudgeSelfTests();
   shiftTests(screens, api, write);
   loadSelfTests();
+  loadProbeSelfTests();
   loadTests(screens, api);
   navigationSelfTests();
   navigationTests(screens, api, write);
