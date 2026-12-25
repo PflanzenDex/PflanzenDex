@@ -33,15 +33,19 @@ export function say(text: string, stays: boolean): void {
   if (!stays) hide = setTimeout(() => announce?.("", null), RESULT_MS);
 }
 
-/** The text of the entries of an account that still wait, empty when none is named. */
-export function waitingText(sub: string | undefined): string {
+/**
+ * The text of the entries of an account that still wait, empty when none is named. `retries`: the app sends them again by
+ * itself while the server does not answer; a view without delivery says instead when they go out.
+ */
+export function waitingText(sub: string | undefined, retries = true): string {
   const waiting = sub === undefined ? [] : list(sub).filter((e) => !e.refused && e.label);
   const [first] = waiting;
   if (!first) return "";
   const names = listNames(waiting.map((e) => e.label));
   const values = { n: waiting.length, text: bare(first.label), names };
   const key = waiting.length > 1 ? "Many" : "";
-  const main = ui(isOnline() ? `waiting${key}` : `offline${key}`, values);
+  const unsent = retries ? "waiting" : "held";
+  const main = ui(isOnline() ? `${unsent}${key}` : `offline${key}`, values);
   return waiting.every((e) => isKept(e.id)) ? main : `${main} ${ui("keepOpen")}`;
 }
 

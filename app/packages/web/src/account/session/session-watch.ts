@@ -27,6 +27,15 @@ export function watchSessionEnd(manager: Promise<UserManager>, ended: () => void
   };
 }
 
+/** A start that failed runs again when the network returns, so what waits on the device is sent (US-QS-30). */
+export function retryWhenBack(kind: () => string, load: () => void): () => void {
+  const back = () => {
+    if (kind() === "error") load();
+  };
+  window.addEventListener("online", back);
+  return () => window.removeEventListener("online", back);
+}
+
 /**
  * The access token of the kept sign-in. One that ran out while the network was away is renewed silently when it is asked for
  * (US-QS-30): a renewal that reaches nothing keeps the old token and the session, a refused one ends it.

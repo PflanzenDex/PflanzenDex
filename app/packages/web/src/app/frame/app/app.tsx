@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import {
   AppError,
   Loading,
@@ -11,7 +11,11 @@ import {
   type State,
 } from "../../../account";
 import { useClearOnSignOut } from "../../../shared/data";
-import { RouteBoundary } from "@/shared/platform/routing/route-boundary/route-boundary";
+import {
+  ChunkErrorBoundary,
+  RouteBoundary,
+} from "@/shared/platform/routing/route-boundary/route-boundary";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import { pageTitle } from "@/shared/patterns/navigation/nav-item";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -31,6 +35,13 @@ const loadToday = () => import("@/app/destinations/today-area/today-area");
  */
 const SignedInFrame = lazyPage(() =>
   import("./signed-in-frame/signed-in-frame").then((m) => ({ default: m.SignedInFrame })),
+);
+
+/** What waits on the device, named where a start failed (US-QS-30): its own chunk, which the worker holds for a start without network. */
+const WaitingNotice = lazyPage(() =>
+  import("@/shared/platform/outbox/waiting-notice/waiting-notice").then((m) => ({
+    default: m.WaitingNotice,
+  })),
 );
 
 const api = apiUrl(import.meta.env as Record<string, string | undefined>);
@@ -60,14 +71,32 @@ function motionOf(z: State) {
   return z.kind === "loading" ? undefined : "device";
 }
 
+/** A failed load of the account, with what still waits on this device above it (US-QS-30, P-10). */
+function LoadError(props: { text: string; reloadPage?: boolean | undefined; session: Session }) {
+  return (
+    <div className="w-full max-w-md">
+      <Stack state>
+        <ChunkErrorBoundary resetKey="waiting-notice" errorView={() => null}>
+          <Suspense fallback={null}>
+            <WaitingNotice />
+          </Suspense>
+        </ChunkErrorBoundary>
+        <AppError
+          text={props.text}
+          reloadPage={props.reloadPage}
+          onReload={() => void props.session.reload()}
+        />
+      </Stack>
+    </div>
+  );
+}
+
 /** What shows before there is an account to work with: loading, an error, the invitation code (the welcome page has its own frame). */
 function EntryStates({ state: z, session: s }: { state: State; session: Session }) {
   return (
     <>
       {z.kind === "loading" && <Loading />}
-      {z.kind === "error" && (
-        <AppError text={z.text} reloadPage={z.reloadPage} onReload={() => void s.reload()} />
-      )}
+      {z.kind === "error" && <LoadError text={z.text} reloadPage={z.reloadPage} session={s} />}
       {z.kind === "invitationNeeded" && (
         <RouteBoundary resetKey="invitation">
           <InvitationPage
@@ -132,7 +161,7 @@ export function App() {
   if (z.kind === "loading" && likelySignedIn()) return <StartFrame />;
   // A keeper who was signed in on this device sees a failed account load inside both bars, where the page would be (F-0059, Q03).
   if (z.kind === "error" && !z.reloadPage && likelySignedIn())
-    return <StartFrame body={<AppError text={z.text} onReload={() => void s.reload()} />} />;
+    return <StartFrame body={<LoadError text={z.text} session={s} />} />;
   if (z.kind !== "signedIn")
     return (
       <main className="flex min-h-dvh flex-col items-center px-4 py-6 md:pt-20">

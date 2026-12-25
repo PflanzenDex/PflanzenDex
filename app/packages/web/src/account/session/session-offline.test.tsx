@@ -10,6 +10,7 @@ const mgr = vi.hoisted(() => {
     getUser: vi.fn(),
     signinSilent: vi.fn<() => Promise<unknown>>(),
     signoutRedirect: vi.fn<() => Promise<void>>(),
+    signinRedirect: vi.fn<(options: unknown) => Promise<void>>(),
   };
 });
 vi.mock("oidc-client-ts", () => ({
@@ -26,6 +27,7 @@ vi.mock("oidc-client-ts", () => ({
     removeUser = vi.fn(async () => undefined);
     signinSilent = mgr.signinSilent;
     signoutRedirect = mgr.signoutRedirect;
+    signinRedirect = mgr.signinRedirect;
     metadataService = { getMetadata: vi.fn(async () => ({})) };
   },
 }));
@@ -117,6 +119,50 @@ describe("US-QS-30 the session without a network", () => {
       await expect(result.current.token()).resolves.toBeUndefined();
     });
     expect(result.current.state).toMatchObject({ kind: "signedOut" });
+  });
+});
+
+const networkBack = () => {
+  online(true);
+  act(() => void window.dispatchEvent(new Event("online")));
+};
+
+describe("US-QS-30 a start without network", () => {
+  beforeEach(() => {
+    mgr.signinRedirect.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("US-QS-30 runs again by itself once the network returns", async () => {
+    online(false);
+    vi.mocked(fetch).mockRejectedValueOnce(networkDown);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("error"));
+    networkBack();
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+  });
+
+  it("US-QS-30 with a kept sign-in whose token ran out it is no sign-out, and the sign-in is checked once the network returns", async () => {
+    window.sessionStorage.clear();
+    online(false);
+    mgr.getUser.mockResolvedValue(expired);
+    const { result } = renderHook(() => useSession());
+    await waitFor(() => expect(result.current.state.kind).toBe("error"));
+    expect(result.current.state).toHaveProperty(
+      "text",
+      expect.stringContaining("Keine Verbindung"),
+    );
+    expect(mgr.signinRedirect).not.toHaveBeenCalled();
+    networkBack();
+    await waitFor(() => expect(mgr.signinRedirect).toHaveBeenCalledTimes(1));
+    expect(mgr.signinRedirect.mock.calls[0]?.[0]).toMatchObject({ prompt: "none" });
+  });
+
+  it("US-QS-30 a signed-in app is not started again when the network returns", async () => {
+    const { result } = await signedIn();
+    const loads = vi.mocked(fetch).mock.calls.length;
+    networkBack();
+    expect(result.current.state.kind).toBe("signedIn");
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(loads);
   });
 });
 

@@ -8,6 +8,8 @@
   "offlineMany": "Du bist offline. {n} Änderungen werden gesendet, sobald du wieder online bist: {names}.",
   "waiting": "Noch nicht gesendet. Die App versucht es erneut: {text}.",
   "waitingMany": "{n} Änderungen sind noch nicht gesendet. Die App versucht es erneut: {names}.",
+  "held": "Noch nicht gesendet: {text}. Wird gesendet, sobald die App wieder verbunden ist.",
+  "heldMany": "{n} Änderungen sind noch nicht gesendet: {names}. Sie werden gesendet, sobald die App wieder verbunden ist.",
   "names.more": "{names} und {n} weitere",
   "keepOpen": "Auf diesem Gerät lässt sich nicht alles speichern. Lass die App geöffnet, bis alles gesendet ist."
 }
