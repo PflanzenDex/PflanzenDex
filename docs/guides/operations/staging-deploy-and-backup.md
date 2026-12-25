@@ -479,7 +479,7 @@ Checked on 2026-10-20 with Keycloak 26.8.0 in a local container: the script turn
 
 ## Deploying with GitHub Actions (TE-19)
 
-Ticket TE-19 (#749), images and runner-side deploy since TE-21 (#2832). The workflow `.github/workflows/deploy.yml` ("Deploy") deploys a ref to the environment `test` or `prod`. It runs **only when started by hand** (Actions, "Deploy", "Run workflow"); nothing deploys as a side effect of a merge (E-14).
+Ticket TE-19 (#749), images and runner-side deploy since TE-21 (#2832). The workflow `.github/workflows/deploy.yml` ("Deploy") deploys a ref to the environment `test` or `prod`. It runs **by hand** (Actions, "Deploy", "Run workflow"). For the environment `test` it also runs by itself after a marked merge into `dev` (TE-23, ADR 0022, which changes E-14 for the test environment only: `prod` never deploys because of a merge).
 
 ```text
 Run workflow (environment, ref, task) -> target job on the runner: guard (ref, prod rules, host secret)
@@ -591,6 +591,24 @@ The test host runs the stack from interim local images (`pflanzendex-api:latest`
 ### Deploy by hand
 
 Actions, "Deploy", "Run workflow": choose the workflow's branch (`main` for prod), the environment, the task and optionally a `ref`. There is no rollback button. An earlier commit is deployed as a new deploy: the build job builds each image whose content tag GHCR does not have yet and reuses the others, so an unchanged image is not built again. An automatic rollback goes to the tag set that ran before the failed deploy, not to the commit you chose.
+
+### Automatic deploy of dev to test (TE-23)
+
+The caller `.github/workflows/deploy-test.yml` ("Deploy the test environment after a marked merge") runs on every push to `dev` and calls `deploy.yml` with the environment `test`, the ref `dev` and the task `deploy`. It never deploys `prod`. Its `decide` step reads the pull request that brought the commit into `dev` and writes the reason to the run summary:
+
+- `[skip-deploy]` in the title or the body: no deploy. It wins over the next rule.
+- `[deploy-test]` in the title or the body: deploy, also without a news fragment.
+- Otherwise: deploy when the pull request is a `feat` or `fix` that adds a news fragment (the rule of the changelog check).
+
+Rules of the automatic run:
+
+- One automatic run waits behind a running deploy at a time: a newer waiting run replaces an older one (GitHub's rule for a pending run), so the newest commit of `dev` goes out. A run whose commit is older than the deployed commit skips and changes nothing on the host; the run summary says so.
+- A branch deployed by hand is replaced by the next marked merge into `dev`.
+- A deploy with a migration among the commits since the deployed one (`app/packages/db/migrations/`), or with no record yet, backs up the database first: the dump is written into a temporary folder on the runner, copied to the host's volume `pflanzendex_backups` and checked by size, and the newest three dumps of each kind are kept. A failed backup stops the run before anything on the host changes.
+- The deployed commit is written to the host's volume `pflanzendex_deploystate` (file `deployed-commit`) after the smoke test succeeds. A failed deploy restores the old version (rollback), leaves the record as it was, and the run is red; no issue is opened.
+- After a green deploy of `dev`, the run comments once per commit on the issues that the merged pull requests close or reference with a keyword, with the date, the time and the version. The comment carries a hidden marker of the commit, so a rerun adds nothing.
+
+To turn the automatic deploy off, disable the caller (Actions, "Deploy the test environment after a marked merge", menu, "Disable workflow", or `gh workflow disable deploy-test.yml`), or put `[skip-deploy]` in the pull request. To pause the deploy by hand, see the next section.
 
 ### Pause deploys
 
