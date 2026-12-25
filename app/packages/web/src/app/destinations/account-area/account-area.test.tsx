@@ -874,7 +874,11 @@ const TOPIC_PAGES = [
   ["/account/settings/control", "Bedienung", "Einstellungen"],
   ["/account/achievements/earned", "Erfolge", "Erfolge und Rückblick"],
   ["/account/achievements/rhythm", "Pflegerhythmus", "Erfolge und Rückblick"],
-  ["/account/achievements/year", "Jahresrückblick", "Erfolge und Rückblick"],
+  [
+    "/account/achievements/year",
+    `Jahresrückblick ${new Date().getFullYear()}`,
+    "Erfolge und Rückblick",
+  ],
   ["/account/reminders/inbox", "Posteingang", "Erinnerungen"],
   ["/account/ai-clients/howto", "So verbindest du einen KI-Client", "KI-Clients"],
   ["/account/ai-clients/clients", "Verbundene KI-Clients", "KI-Clients"],

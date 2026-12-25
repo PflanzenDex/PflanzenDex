@@ -78,10 +78,20 @@ function AchievementsParts(props: { api: string; token: Token }) {
   );
 }
 
+type OnTitle = (title: string | undefined) => void;
+
 /** The page of one achievement topic (US-QS-17, US-ACH-08): it says itself when the quiet mode is on. */
-function AchievementTopic({ topic, ...p }: { topic: string; api: string; token: Token }) {
+function AchievementTopic({
+  topic,
+  ...p
+}: {
+  topic: string;
+  api: string;
+  token: Token;
+  onTitle: OnTitle | undefined;
+}) {
   if (topic === "rhythm") return <CareRhythmPage api={p.api} token={p.token} />;
-  if (topic === "year") return <YearInReviewPage api={p.api} token={p.token} />;
+  if (topic === "year") return <YearInReviewPage api={p.api} token={p.token} onTitle={p.onTitle} />;
   return <EarnedPage api={p.api} token={p.token} />;
 }
 
@@ -94,6 +104,8 @@ export type SectionProps = {
   overview?: ReactNode;
   /** The topic of the address `/account/<section>/<topic>`: the page of one topic of the section (US-QS-17). */
   topic?: string | undefined;
+  /** A topic page with more in its title than its name (the year in review) says it here. */
+  onTitle?: OnTitle;
 };
 
 /**
@@ -136,7 +148,7 @@ export function SectionContent({ section, ...p }: SectionProps & { section: Acco
       return <SettingsContent api={p.api} token={p.token} topic={p.topic} />;
     case "achievements":
       return p.topic ? (
-        <AchievementTopic topic={p.topic} api={p.api} token={p.token} />
+        <AchievementTopic topic={p.topic} api={p.api} token={p.token} onTitle={p.onTitle} />
       ) : (
         <AchievementsParts api={p.api} token={p.token} />
       );

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import { claimTitle } from "@/shared/platform/routing/route-focus/view-start";
@@ -124,6 +124,8 @@ export function TopicView(props: SectionProps & { page: AccountPage }) {
   useSectionStart(id, name, false);
   useClaimedTitle(page.section === "functions" ? name : undefined);
   const back = useSectionBack(page.section, info?.title ?? "");
+  // The year in review carries its year (US-ACH-07); focus and announcement keep the name, so paging moves neither.
+  const [own, setOwn] = useState<string>();
   if (!info) return null;
   return (
     <div className={VIEW}>
@@ -131,9 +133,9 @@ export function TopicView(props: SectionProps & { page: AccountPage }) {
         anchor={anchor}
         title={name}
         skeleton={<AccountSectionSkeleton section={page.section} label={info.loading} topic />}
-        heading={<PageHeader headingId={id} title={name} back={back} />}
+        heading={<PageHeader headingId={id} title={own ?? name} back={back} />}
       >
-        <SectionContent {...rest} section={page.section} topic={page.topic} />
+        <SectionContent {...rest} section={page.section} topic={page.topic} onTitle={setOwn} />
       </AreaSection>
     </div>
   );

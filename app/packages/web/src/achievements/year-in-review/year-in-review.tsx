@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { AccountTopicRow } from "@/shared/patterns/navigation/account-topic-row/account-topic-row";
@@ -20,6 +20,7 @@ import table from "./year-in-review.de.json";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
+type OnTitle = ((title: string | undefined) => void) | undefined;
 
 function Photo(props: { api: string; token: Token; url: string; photo: YearPhoto; label: string }) {
   const state = useStoredPhoto({ api: props.api, token: props.token }, props.url);
@@ -130,7 +131,6 @@ function YearPager(props: {
         {t("previous")}
       </Button>
       <span className="min-w-0 grow basis-0 text-center text-sm text-muted-foreground">
-        <span className="text-foreground">{year}</span>{" "}
         {refreshing && (
           <DelayedSkeleton>
             <span role="status">{t("refreshing")}</span>
@@ -150,13 +150,12 @@ function YearPager(props: {
 }
 
 /**
- * The page of the year in review (US-ACH-07, US-QS-17): counted facts of one calendar year from the own data, the counting
- * rules once, the largest healthy growth and two photos. Unknown stays "unbekannt" (P-08), an empty year says what would
- * fill it (P-09). No percentage, no "besser als letztes Jahr", no comparison (FR-ACH-04); private (P-05). A failed read has
- * its retry and the quiet mode says why nothing is shown (US-ACH-08, P-10).
+ * The page of the year in review (US-ACH-07, US-QS-17), titled with the year it shows (`onTitle`): counted facts from the
+ * own data, the counting rules once, the largest healthy growth, two photos. Unknown stays "unbekannt" (P-08), an empty
+ * year says what would fill it (P-09), nothing compares (FR-ACH-04, P-05), failure and quiet mode say why (P-10).
  */
-export function YearInReviewPage(props: { api: string; token: Token }) {
-  const { api, token } = props;
+export function YearInReviewPage(props: { api: string; token: Token; onTitle?: OnTitle }) {
+  const { api, token, onTitle } = props;
   const [year, setYear] = useState<number | null>(null);
   const load = useCallback((t: string) => loadYear(api, t, year), [api, year]);
   const r = useRequest({
@@ -167,6 +166,11 @@ export function YearInReviewPage(props: { api: string; token: Token }) {
   });
   const v = r.value;
   const refreshing = useHeldLoader(r.placeholder);
+  const shown = v && !v.calmMode && v.counts ? v.year : new Date().getFullYear();
+  useEffect(() => {
+    onTitle?.(t("heading", { year: shown }));
+    return () => onTitle?.(undefined);
+  }, [shown, onTitle]);
   if (v?.calmMode) return <CalmNote />;
   const broken = v !== undefined && !v.counts;
   return (

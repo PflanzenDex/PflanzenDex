@@ -7,8 +7,14 @@ import { createQueryClient } from "../../shared/data";
 import { YearInReviewPage } from "./year-in-review";
 import { hasOwnBorder, isPlain } from "@/shared/ui/button.roles";
 
+const onTitle = vi.fn<(title: string | undefined) => void>();
+/** The title the page hands to its heading (US-ACH-07): the year it shows. */
+const title = () => onTitle.mock.lastCall?.[0];
+const titled = (year: number) => `Jahresrückblick ${year}`;
+
 afterEach(() => {
   cleanup();
+  onTitle.mockClear();
   vi.unstubAllGlobals();
 });
 const token = async () => "tok";
@@ -47,7 +53,7 @@ function show(body: unknown, status = 200) {
   render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={["/account/achievements/year"]}>
-        <YearInReviewPage api="http://api" token={token} />
+        <YearInReviewPage api="http://api" token={token} onTitle={onTitle} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -55,11 +61,11 @@ function show(body: unknown, status = 200) {
 }
 
 describe("US-ACH-07 year in review", () => {
-  it("US-ACH-07 · US-QS-17 shows one row per counted fact with the number, no rating; the pager names the year", async () => {
+  it("US-ACH-07 · US-QS-17 shows one row per counted fact with the number, no rating; the page is titled with the year", async () => {
     show(answer());
-    // The year is there once the pager stands; the loading picture carries the same titles.
+    // The pager stands once the year is there; the loading picture carries the same titles.
     await screen.findByRole("button", { name: "Vorjahr" });
-    expect(screen.getByText(String(thisYear))).toBeTruthy();
+    expect(title()).toBe(titled(thisYear));
     const rows = screen.getByText("Arten gefangen").closest("ul");
     expect(
       within(rows as HTMLElement)
@@ -79,9 +85,10 @@ describe("US-ACH-07 year in review", () => {
     for (const row of screen.getAllByRole("listitem")) {
       expect(row.textContent).not.toMatch(/[()[\]]/);
     }
-    // The name is the heading of the page (the frame of "Konto"), the year stands once: in the pager.
+    // The name with its year is the heading of the page (the frame of "Konto"), so nothing in the body repeats it.
     expect(screen.queryByRole("heading")).toBeNull();
-    expect(screen.getAllByText(String(thisYear))).toHaveLength(1);
+    expect(screen.queryByText(String(thisYear))).toBeNull();
+    expect(title()).toBe(titled(thisYear));
   });
 
   it('US-ACH-07 · issue 2020 · the counting rules stand once behind "So wird gezählt"', async () => {
@@ -149,22 +156,22 @@ describe("US-ACH-07 year in review", () => {
     render(
       <QueryClientProvider client={createQueryClient()}>
         <MemoryRouter initialEntries={["/account/achievements/year"]}>
-          <YearInReviewPage api="http://api" token={token} />
+          <YearInReviewPage api="http://api" token={token} onTitle={onTitle} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
     await waitFor(() => expect(asked).toHaveLength(1));
     asked[0]?.answer(answer());
     expect(await screen.findByRole("button", { name: "Vorjahr" })).toBeTruthy();
-    expect(screen.getByText(String(thisYear))).toBeTruthy();
+    expect(title()).toBe(titled(thisYear));
     fireEvent.click(screen.getByRole("button", { name: "Vorjahr" }));
     await waitFor(() => expect(asked).toHaveLength(2));
     expect(asked[1]?.year).toBe(String(thisYear - 1));
     // The old year stays on screen, and the status says that the new one is on its way.
     expect((await screen.findByRole("status")).textContent).toBe("Wird geladen …");
-    expect(screen.getByText(String(thisYear))).toBeTruthy();
+    expect(title()).toBe(titled(thisYear));
     asked[1]?.answer(answer({ year: thisYear - 1 }));
-    expect(await screen.findByText(String(thisYear - 1))).toBeTruthy();
+    await waitFor(() => expect(title()).toBe(titled(thisYear - 1)));
     // The refreshing status holds for the hold after the new year arrived (US-QS-14, D5, issue 1772).
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
@@ -191,7 +198,7 @@ describe("US-ACH-07 year in review", () => {
 describe("US-QS-32 · SG-BTN-01 the year in review: no outline button (FX-39 sweep 4)", () => {
   it("US-QS-32 · SG-BTN-01 'Vorjahr' and 'Folgejahr' are plain navigation buttons without a border", async () => {
     show(answer({ year: thisYear - 1 }));
-    await screen.findByText(String(thisYear - 1));
+    await waitFor(() => expect(title()).toBe(titled(thisYear - 1)));
     for (const name of ["Vorjahr", "Folgejahr"]) {
       const nav = screen.getByRole("button", { name });
       expect(isPlain(nav), name).toBe(true);
