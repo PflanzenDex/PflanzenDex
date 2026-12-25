@@ -4,6 +4,7 @@ import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DeletionRow } from "../deletion-card/deletion-card";
 import { useDeletion } from "../deletion-card/use-deletion/use-deletion";
+import { failureText } from "../deletion-card/use-deletion-action/use-deletion-action";
 import { ExportCard } from "../export-card/export-card";
 import table from "./privacy-section.de.json";
 
@@ -38,6 +39,10 @@ export function PrivacySection(props: { api: string; token: Token }) {
           <GroupedRow key={fact} title={t(`facts.${fact}.title`)} meta={t(`facts.${fact}.meta`)} />
         ))}
       </GroupedList>
+      {/* A refused withdrawal of the row, at the list it belongs to (P-10); a refused request stays in its alert. */}
+      {deletion.state?.requested && deletion.act.error && (
+        <Banner variant="error">{failureText(deletion.act.error)}</Banner>
+      )}
       <GroupedList label={t("actions.label")}>
         <ExportCard {...props} />
         <DeletionRow deletion={deletion} />
