@@ -75,10 +75,7 @@ function WishNotice(props: {
         </p>
       )}
       {props.error && (
-        <Banner
-          variant="error"
-          {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}
-        >
+        <Banner variant="error" onDismiss={props.error.dismiss}>
           {errorText(props.error.code)}
         </Banner>
       )}

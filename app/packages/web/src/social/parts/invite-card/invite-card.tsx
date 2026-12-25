@@ -50,10 +50,7 @@ export function InviteCard(props: {
           </Button>
         </div>
         {props.error && (
-          <Banner
-            variant="error"
-            {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}
-          >
+          <Banner variant="error" onDismiss={props.error.dismiss}>
             {refusalText(props.error)}
           </Banner>
         )}

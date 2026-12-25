@@ -116,10 +116,7 @@ function WriteNotes({ write }: { write: ReturnType<typeof useOfferForm>["write"]
         </p>
       )}
       {write.error && (
-        <Banner
-          variant="error"
-          {...(write.error.dismiss ? { onDismiss: write.error.dismiss } : {})}
-        >
+        <Banner variant="error" onDismiss={write.error.dismiss}>
           {errorText(write.error.code)}
         </Banner>
       )}

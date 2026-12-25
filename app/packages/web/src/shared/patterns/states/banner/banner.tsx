@@ -48,7 +48,7 @@ export type BannerProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title"> &
     title?: string;
     action?: BannerAction;
     /** Shows a close button; the banner stays until the caller takes it away (P-10). */
-    onDismiss?: () => void;
+    onDismiss?: (() => void) | undefined;
     /** Accessible name of the close button (German default). */
     dismissLabel?: string;
   };

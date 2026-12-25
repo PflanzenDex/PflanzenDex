@@ -110,7 +110,7 @@ function ReasonField(props: { value: string; onChange: (value: string) => void }
 /** The refusal of the last write, at the controls (SG-FEED-01, P-10): the German text of its code. */
 function Refusal({ error }: { error: ApiError }) {
   return (
-    <Banner variant="error" {...(error.dismiss ? { onDismiss: error.dismiss } : {})}>
+    <Banner variant="error" onDismiss={error.dismiss}>
       {refusalText(error)}
     </Banner>
   );

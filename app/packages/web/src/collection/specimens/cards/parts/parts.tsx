@@ -87,7 +87,7 @@ export function ErrorNotice({
       variant="error"
       {...(title ? { title } : {})}
       {...(action ? { action } : {})}
-      {...(onDismiss ? { onDismiss } : {})}
+      onDismiss={onDismiss}
     >
       <TextPair>{children}</TextPair>
     </Banner>

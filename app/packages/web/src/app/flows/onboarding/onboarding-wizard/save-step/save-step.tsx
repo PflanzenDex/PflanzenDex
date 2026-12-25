@@ -36,7 +36,7 @@ function FieldSkeleton(props: { className?: string }) {
 /** The refusal of the save as text; a key conflict of the create also offers "Hinweis schließen" (US-QS-03, P-10). */
 function SaveRefusal(props: { text: string; dismiss: (() => void) | undefined }) {
   return (
-    <Banner variant="error" {...(props.dismiss ? { onDismiss: props.dismiss } : {})}>
+    <Banner variant="error" onDismiss={props.dismiss}>
       {props.text}
     </Banner>
   );

@@ -13,10 +13,7 @@ export function LayerNotice({ notice, scope }: { notice: Notice | null; scope: S
         </p>
       )}
       {notice.error && (
-        <Banner
-          variant="error"
-          {...(notice.error.dismiss ? { onDismiss: notice.error.dismiss } : {})}
-        >
+        <Banner variant="error" onDismiss={notice.error.dismiss}>
           {refusalText(notice.error)}
         </Banner>
       )}

@@ -91,7 +91,7 @@ export function ReopenButton(props: {
 
 export function Alert({ error }: { error: ApiError }) {
   return (
-    <Banner variant="error" {...(error.dismiss ? { onDismiss: error.dismiss } : {})}>
+    <Banner variant="error" onDismiss={error.dismiss}>
       {errorText(error.code)}
     </Banner>
   );

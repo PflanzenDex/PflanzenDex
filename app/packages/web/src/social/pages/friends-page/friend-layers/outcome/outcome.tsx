@@ -13,7 +13,7 @@ export function Outcome(props: { message: string | null; error: ApiError | null 
         </p>
       )}
       {error && (
-        <Banner variant="error" {...(error.dismiss ? { onDismiss: error.dismiss } : {})}>
+        <Banner variant="error" onDismiss={error.dismiss}>
           {error.code === SIGN_IN.code ? SIGN_IN.text : errorText(error.code)}
         </Banner>
       )}

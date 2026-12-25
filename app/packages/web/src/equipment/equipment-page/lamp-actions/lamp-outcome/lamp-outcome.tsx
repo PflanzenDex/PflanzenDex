@@ -10,7 +10,7 @@ export function LampOutcome(props: {
   lead?: string;
 }) {
   return props.error ? (
-    <Banner variant="error" {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}>
+    <Banner variant="error" onDismiss={props.error.dismiss}>
       {props.lead ? `${props.lead} ` : null}
       {errorText(props.error.code)}
     </Banner>

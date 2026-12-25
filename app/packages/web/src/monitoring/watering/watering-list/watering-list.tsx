@@ -75,7 +75,7 @@ function NothingToWater() {
 /** The refusal of a write stays below the list with the way to dismiss it (P-10, SG-FEED-02). */
 function Refusal(props: { error: ApiError }) {
   return (
-    <Banner variant="error" {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}>
+    <Banner variant="error" onDismiss={props.error.dismiss}>
       {props.error.text}
     </Banner>
   );

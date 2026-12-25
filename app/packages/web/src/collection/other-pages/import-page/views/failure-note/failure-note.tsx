@@ -14,7 +14,7 @@ export function FailureNote(props: { error: ApiError; onRetry: () => void }) {
     <Banner
       variant="error"
       action={{ label: ui("retry"), onClick: props.onRetry }}
-      {...(props.error.dismiss ? { onDismiss: props.error.dismiss } : {})}
+      onDismiss={props.error.dismiss}
     >
       <TextPair>
         <p className="m-0">{refusalText(props.error)}</p>

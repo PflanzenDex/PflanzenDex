@@ -52,7 +52,7 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
       />
       <p className="m-0 text-sm text-muted-foreground">{t("help")}</p>
       {error && (
-        <Banner variant="error" {...(error.dismiss ? { onDismiss: error.dismiss } : {})}>
+        <Banner variant="error" onDismiss={error.dismiss}>
           {refusalText(error)}
         </Banner>
       )}

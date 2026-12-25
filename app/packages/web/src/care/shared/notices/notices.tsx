@@ -36,7 +36,7 @@ export function RefusalAlert(props: {
       tabIndex={-1}
       ref={ref}
       {...(action ? { action } : {})}
-      {...(dismiss ? { onDismiss: dismiss } : {})}
+      onDismiss={dismiss}
     >
       {note ? (
         <Stack dense>

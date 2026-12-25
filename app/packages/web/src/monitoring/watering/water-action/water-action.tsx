@@ -74,7 +74,7 @@ export function WaterAction(props: {
   const lastWatered = useLastWatered(api, token, specimen.id);
   const refusal = restore.error ?? write.error;
   const shown = refusal && (
-    <Banner variant="error" {...(refusal.dismiss ? { onDismiss: refusal.dismiss } : {})}>
+    <Banner variant="error" onDismiss={refusal.dismiss}>
       {refusalText(refusal)}
     </Banner>
   );

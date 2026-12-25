@@ -48,11 +48,7 @@ function WriteNotes(props: { message: string | null; error: Refusal | null }) {
         </p>
       )}
       {error && (
-        <Banner
-          variant="error"
-          className="text-left"
-          {...(error.dismiss ? { onDismiss: error.dismiss } : {})}
-        >
+        <Banner variant="error" className="text-left" onDismiss={error.dismiss}>
           {refusalText(error)}
         </Banner>
       )}

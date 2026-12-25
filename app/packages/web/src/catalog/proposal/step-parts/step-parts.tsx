@@ -46,7 +46,7 @@ export function RefusalNotice(props: {
           tabIndex={-1}
           ref={props.alertRef}
           className="@md:col-span-2"
-          {...(error.dismiss ? { onDismiss: error.dismiss } : {})}
+          onDismiss={error.dismiss}
         >
           {refusalText(error)}
         </Banner>

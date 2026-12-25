@@ -76,6 +76,15 @@ describe("Banner (US-QS-07, DS-56)", () => {
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
+  it("US-QS-32 · SG-STATE-03 an onDismiss that is undefined (no held key) draws no close button", () => {
+    render(
+      <Banner variant="error" onDismiss={undefined}>
+        Text
+      </Banner>,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("US-QS-07 · DS-36 forwards ref, native props and puts caller classes last", () => {
     const ref = createRef<HTMLDivElement>();
     render(<Banner ref={ref} className="mx-auto" data-testid="b" />);
