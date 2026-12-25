@@ -8,7 +8,6 @@ import {
   failed,
   idField,
   isId,
-  localToday,
   ok,
   orNull,
   shape,
@@ -49,7 +48,7 @@ export const monitoringFertilize = (deps: FertilizedDependencies) =>
         return failed(appError("specimen.not_found", { data: { specimenId: input.specimenId } }));
       if (!isActive(specimen))
         return failed(appError("specimen.archived", { data: { specimenId: input.specimenId } }));
-      const day = writeDay(localToday(deps.clock(), input.timeZone), input.date);
+      const day = writeDay(deps.clock(), input);
       if (!day.ok) return day;
       const date = day.value;
       const { created } = await deps.fertilizing.record(userId, [

@@ -4,7 +4,6 @@ import {
   defineOperation,
   failed,
   idField,
-  localToday,
   ok,
   orNull,
   shape,
@@ -181,7 +180,7 @@ export const swapHandover = (deps: HandoverDependencies) =>
     schema,
     run: async ({ userId }, input) => {
       // A confirmation that waited on a device keeps the day it was made (US-QS-30).
-      const day = writeDay(localToday(deps.clock(), input.timeZone), input.date);
+      const day = writeDay(deps.clock(), input);
       if (!day.ok) return day;
       const call = { input, userId, today: day.value, role: null as HandoverContext["role"] };
       const done = await deps.swaps.handover<Result<HandoverResult>>(userId, (steps) =>

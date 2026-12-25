@@ -4,7 +4,6 @@ import {
   calendarDateField,
   failed,
   ok,
-  localToday,
   orNull,
   shape,
   timeZoneField,
@@ -69,7 +68,7 @@ export const phaseSwitchConfirm = (deps: SwitchDependencies) =>
     name: "care.confirm_switch",
     schema,
     run: async ({ userId }, input) => {
-      const day = writeDay(localToday(deps.clock(), input.timeZone), input.date);
+      const day = writeDay(deps.clock(), input);
       if (!day.ok) return day;
       const rows = await phaseRows(deps, userId, day.value);
       const byId = new Map(rows.map((r) => [r.specimenId, r] as const));

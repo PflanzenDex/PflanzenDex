@@ -9,7 +9,6 @@ import {
   defineOperation,
   failed,
   idListField,
-  localToday,
   ok,
   orNull,
   shape,
@@ -154,7 +153,7 @@ export const monitoringWater = (deps: WateredDependencies) =>
     name: "monitoring.water",
     schema,
     run: async ({ userId }, input) => {
-      const day = writeDay(localToday(deps.clock(), input.timeZone), input.date);
+      const day = writeDay(deps.clock(), input);
       if (!day.ok) return day;
       const known = new Map((await deps.specimens.list(userId)).map((s) => [s.id, s] as const));
       const ids = [...new Set(input.specimenIds)];

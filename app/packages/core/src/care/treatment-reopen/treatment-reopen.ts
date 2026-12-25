@@ -6,7 +6,6 @@ import {
   defineOperation,
   failed,
   idField,
-  localToday,
   ok,
   orNull,
   shape,
@@ -48,7 +47,7 @@ export const treatmentReopen = (deps: ReopenDependencies) =>
       if (!specimen) return failed(appError("treatment.not_found"));
       if (!isActive(specimen))
         return failed(appError("specimen.archived", { data: { specimenId: specimen.id } }));
-      const day = writeDay(localToday(deps.clock(), input.timeZone), input.date);
+      const day = writeDay(deps.clock(), input);
       if (!day.ok) return day;
       if (!found.done) return ok<CompleteResult>({ treatment: found, changed: false });
       if (found.doneAt !== day.value)
