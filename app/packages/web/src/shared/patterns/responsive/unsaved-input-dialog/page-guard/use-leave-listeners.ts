@@ -1,0 +1,89 @@
+import * as React from "react";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { isPlainClick } from "@/shared/platform/routing/tab-stack/tab-stack";
+
+/** The position of a history entry, as the router numbers it; `null` for an entry it did not write. */
+export function historyIndex(state: unknown): number | null {
+  const idx = (state as { idx?: unknown } | null)?.idx;
+  return typeof idx === "number" ? idx : null;
+}
+
+/** The guarded page as the history holds it. */
+type Page = { index: number; pathname: string; name: string | null };
+
+const pageName = () => new URLSearchParams(window.location.search).get(PLANT_SUBPAGE_PARAM);
+
+/** Whether the address still shows the page: a sheet above it has its own entry and does not leave it. */
+const shows = (page: Page) =>
+  window.location.pathname === page.pathname && pageName() === page.name;
+
+/** The link of a click that would leave the page in this tab, or `null`. */
+function leavingLink(target: EventTarget | null): HTMLAnchorElement | null {
+  const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
+  if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download"))
+    return null;
+  const here = window.location;
+  const same =
+    link.origin === here.origin && link.pathname === here.pathname && link.search === here.search;
+  return same ? null : link;
+}
+
+/**
+ * System Back (and Forward) off the page with changed input: the browser has moved already, so the step is taken back before
+ * the router sees it (capture, the same way its own blocker does), the question comes up on the page, and a discard takes
+ * the step again.
+ */
+function useStepGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) => void) {
+  const page = React.useRef<Page | null>(null);
+  const returning = React.useRef<number | null>(null);
+  React.useLayoutEffect(() => {
+    const index = historyIndex(window.history.state);
+    if (returning.current === null && index !== null)
+      page.current = { index, pathname: window.location.pathname, name: pageName() };
+  });
+  React.useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      const at = page.current;
+      const landed = historyIndex(event.state);
+      if (!at || landed === null) return;
+      const delta = returning.current;
+      if (delta !== null && landed === at.index) {
+        event.stopImmediatePropagation();
+        returning.current = null;
+        ask(() => window.history.go(delta));
+        return;
+      }
+      if (!dirty.current || shows(at)) return;
+      event.stopImmediatePropagation();
+      returning.current = landed - at.index;
+      window.history.go(at.index - landed);
+    };
+    window.addEventListener("popstate", onPop, { capture: true });
+    return () => window.removeEventListener("popstate", onPop, { capture: true });
+  }, [dirty, ask]);
+}
+
+/** A tap on a link, a tab of the bar included, with changed input: it asks first, and a discard follows the link. */
+function useLinkGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) => void) {
+  React.useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!dirty.current || event.defaultPrevented || !isPlainClick(event)) return;
+      const link = leavingLink(event.target);
+      if (!link) return;
+      event.preventDefault();
+      event.stopPropagation();
+      ask(() => link.click());
+    };
+    document.addEventListener("click", onClick, { capture: true });
+    return () => document.removeEventListener("click", onClick, { capture: true });
+  }, [dirty, ask]);
+}
+
+/** The ways out of a page that it does not offer itself: system Back and a link. */
+export function useLeaveListeners(
+  dirty: React.RefObject<boolean>,
+  ask: (next: () => void) => void,
+) {
+  useStepGuard(dirty, ask);
+  useLinkGuard(dirty, ask);
+}

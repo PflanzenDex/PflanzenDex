@@ -14,6 +14,7 @@ import type { Lists } from "../care-profile-sections/care-profile-sections";
 import { careProfileSchema, type CareProfileFields } from "../../../specimens/model/schemas";
 import table from "./care-profile-card.de.json";
 import { ProfileFields } from "./profile-fields/profile-fields";
+import { useUnsavedProfile } from "./use-unsaved-profile";
 
 const ui = texts(table);
 
@@ -50,6 +51,8 @@ export function CareProfileCard(props: {
   entry: CareProfileEntry;
   lists: Lists;
   busy: boolean;
+  /** How many writes of the page were refused: a refusal since the last save keeps its input unsaved. */
+  failures: number;
   onSave: Save;
   onCancel?: (() => void) | undefined;
 }) {
@@ -63,6 +66,9 @@ export function CareProfileCard(props: {
   const draft = useWatch({ control: form.control }) as CareProfileFields;
   const name = entry.speciesName;
   const outcome = changesOf(initial, draft);
+  // A value that differs, complete or not, is unsaved input until a save has taken it (SG-FORM-06).
+  const changed = Boolean(outcome.changes || outcome.problem);
+  const handIn = useUnsavedProfile(draft, changed, { running: busy, failures: props.failures });
   const reset = (changes: CareProfileChanges, label: string) =>
     props.onSave(changes, ui("resetDone", { label, name }));
   const submit = form.handleSubmit((values) => {
@@ -72,6 +78,7 @@ export function CareProfileCard(props: {
       // `shouldFocus` scrolls the first empty dormancy field into view, so the message is seen (P-10).
       form.setError(first, { type: "problem", message: result.problem }, { shouldFocus: true });
     } else if (result.changes) {
+      handIn();
       props.onSave(result.changes, ui("saved", { name }));
     }
   });
@@ -90,7 +97,7 @@ export function CareProfileCard(props: {
                   formId={formId}
                   confirmName={ui("confirm", { name })}
                   pending={busy}
-                  disabled={!(outcome.changes || outcome.problem)}
+                  disabled={!changed}
                   {...(props.onCancel ? { onCancel: props.onCancel } : {})}
                 >
                   {ui("save")}

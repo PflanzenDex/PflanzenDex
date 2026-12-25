@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { PageGuard } from "@/shared/patterns/responsive/unsaved-input-dialog/page-guard/page-guard";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { refusalText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
@@ -58,19 +60,31 @@ export function CareProfilePage(props: {
   access: PhotoAccess;
   back: { label: string; onBack: () => void };
 }) {
+  // The plant on the tab the address names: the page below a direct link.
+  const below = new URLSearchParams(useLocation().search);
+  below.delete(PLANT_SUBPAGE_PARAM);
   return (
-    // The plant's name is the first line under the title (SG-HEAD-01, US-QS-32).
-    <FullView title={t("profile.title")} subject={props.card.name} back={props.back}>
-      {/* The profile's own shape while its chunk loads, at once: the keeper opened the page (US-QS-14, DS-57). */}
-      <Suspense fallback={<CareProfileSectionSkeleton label={t("profile.loading")} />}>
-        <CareProfile
-          api={props.access.api}
-          token={props.access.token}
-          speciesId={props.card.speciesId}
-          onCancel={props.back.onBack}
-        />
-      </Suspense>
-    </FullView>
+    // Changed input asks before it is left (SG-FORM-06).
+    <PageGuard onBack={props.back.onBack} parentSearch={`?${below.toString()}`}>
+      {(onBack) => (
+        // The plant's name is the first line under the title (SG-HEAD-01, US-QS-32).
+        <FullView
+          title={t("profile.title")}
+          subject={props.card.name}
+          back={{ label: props.back.label, onBack }}
+        >
+          {/* The profile's own shape while its chunk loads, at once: the keeper opened the page (US-QS-14, DS-57). */}
+          <Suspense fallback={<CareProfileSectionSkeleton label={t("profile.loading")} />}>
+            <CareProfile
+              api={props.access.api}
+              token={props.access.token}
+              speciesId={props.card.speciesId}
+              onCancel={onBack}
+            />
+          </Suspense>
+        </FullView>
+      )}
+    </PageGuard>
   );
 }
 

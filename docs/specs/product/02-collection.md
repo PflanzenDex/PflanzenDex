@@ -165,6 +165,7 @@ Acceptance criteria:
 - The target location per phase is **selected** from my locations, never typed freely (FR-PHA-03). The light zone is derived from the lux demand (FR-BES-10) and can be overridden with one of my zones. Dormancy from/until is overridable (e.g. outdoor location). Watering intervals per phase see US-MON-05.
 - "Reset to catalog" per field. Without deviation the catalog applies; an empty care profile is valid.
 - The care profile is private (P-05) and never part of a sharing setting (US-SOZ-04).
+- Given changed input on the page of my care profile, of a species or of a plant, when I leave by the chevron, "Abbrechen", system Back or a link (a tab included), then "Eingabe verwerfen?" asks first, and "Weiter bearbeiten" keeps the input. With nothing changed the page closes at once, and "Sichern" asks nothing (SG-FORM-06).
 - If the catalog changes a value that I have not overridden, I see a hint (FR-BES-12).
 - Given the species page, then "Pflege" shows the care values that apply, each marked "Katalog" or "Eigene Angabe" (Q-128), a value nobody knows as a row "unbekannt", and "Pflegeprofil bearbeiten" opens the care profile of the species as a page of its own with the chevron back to the species (US-QS-32, issue 1855); while nothing is known one line says "Für diese Art ist noch keine Pflege bekannt." with that action (issue 1985).
 

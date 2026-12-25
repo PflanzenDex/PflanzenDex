@@ -6,6 +6,7 @@ import { careProfileLink } from "@/shared/patterns/navigation/care-profile-link/
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { belowIs, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { PANE_CARD } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
+import { PageGuard } from "@/shared/patterns/responsive/unsaved-input-dialog/page-guard/page-guard";
 import { germanNameOf } from "@/shared/species-name/species-name";
 import { PROFILE_PAGE } from "../../profile-view/profile-card";
 import { useShownProfile } from "../../species-hooks";
@@ -62,6 +63,7 @@ export function CarePage(props: CarePageProps) {
     ? (germanNameOf(species.latinName, species.germanName) ?? species.latinName)
     : null;
   const back = useSpeciesBack(name);
+  const { search } = useLocation();
   const pane = props.embedded === true;
   if (shown.error)
     return (
@@ -75,17 +77,24 @@ export function CarePage(props: CarePageProps) {
         />
       </div>
     );
-  // No line of its own for the species: the form names it in its first heading, and one name stands once.
-  const content = props.section(props.openId, back.onBack);
-  if (pane)
-    return (
-      <CardPane title={t("care.title")} back={back} actions={undefined}>
+  // No line of its own for the species: the form names it in its first heading, and one name stands once. The chevron and
+  // "Abbrechen" of the form take the guarded step (SG-FORM-06).
+  const view = (onBack: () => void) => {
+    const content = props.section(props.openId, onBack);
+    const step = { label: back.label, onBack };
+    return pane ? (
+      <CardPane title={t("care.title")} back={step} actions={undefined}>
         {content}
       </CardPane>
+    ) : (
+      <FullView title={t("care.title")} back={step}>
+        {content}
+      </FullView>
     );
+  };
   return (
-    <FullView title={t("care.title")} back={back}>
-      {content}
-    </FullView>
+    <PageGuard onBack={back.onBack} parentSearch={belowCarePage(search)}>
+      {view}
+    </PageGuard>
   );
 }

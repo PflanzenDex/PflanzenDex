@@ -27,7 +27,7 @@ export interface ProfileData {
 /** The section body: what was saved or refused, the hint to create a location first, and the card of the species. */
 export function ProfileList(props: {
   data: ProfileData;
-  write: { running: boolean; message: string | null; error: ApiError | null };
+  write: { running: boolean; message: string | null; error: ApiError | null; failures: number };
   onSave: (speciesId: string, changes: CareProfileChanges, success: string) => void;
   /** "Abbrechen" of the form: the way out of the page. */
   onCancel?: (() => void) | undefined;
@@ -60,6 +60,7 @@ export function ProfileList(props: {
                   entry={entry}
                   lists={data}
                   busy={write.running}
+                  failures={write.failures}
                   onSave={(changes, success) => props.onSave(entry.speciesId, changes, success)}
                   onCancel={props.onCancel}
                 />
