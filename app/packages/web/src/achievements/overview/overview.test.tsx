@@ -2,24 +2,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AchievementsOverviewSection } from "./overview";
+import { EarnedPage } from "./earned-page/earned-page";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
-
-beforeAll(() => {
-  // jsdom has no matchMedia; a wide screen shows the layer as a centred dialog over the list (US-QS-15, SG-SHEET-02).
-  window.matchMedia = ((query: string) => ({
-    matches: true,
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-    onchange: null,
-  })) as unknown as typeof window.matchMedia;
-});
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -40,22 +26,29 @@ const step = (key: string, specimenName: string | null = null) => ({
   specimenName,
 });
 
-/** The overview at an address: the layer "Erfolge" is open by default (US-QS-15), inline texts show at any address. */
-function serve(body: unknown, at = "/?sheet=earned", firstPlantNote?: ReactNode) {
+const fetching = (body: unknown) =>
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async () => response(200, body)),
   );
-  // The section sits in the frame of the account area (US-QS-15); the open layer is a dialog, so the notice of the page is behind it.
+
+/** The overview as the section page of "Erfolge und Rückblick" draws it: the notices and the row of its topic (US-QS-17). */
+function serve(body: unknown, firstPlantNote?: ReactNode) {
+  fetching(body);
   render(
-    <MemoryRouter initialEntries={[at]}>
-      <LayerHost>
-        <AchievementsOverviewSection
-          api="http://api"
-          token={token}
-          firstPlantNote={firstPlantNote}
-        />
-      </LayerHost>
+    <MemoryRouter>
+      <AchievementsOverviewSection api="http://api" token={token} firstPlantNote={firstPlantNote} />
+    </MemoryRouter>,
+  );
+}
+
+/** The page "Erfolge" with the groups (US-QS-17); `notices` draws the section above it, as a wide window does. */
+function servePage(body: unknown, notices = false) {
+  fetching(body);
+  render(
+    <MemoryRouter>
+      {notices && <AchievementsOverviewSection api="http://api" token={token} />}
+      <EarnedPage api="http://api" token={token} />
     </MemoryRouter>,
   );
 }
@@ -68,7 +61,7 @@ const empty = (group: string) => ({ group, earned: [], open: [] });
 
 describe("US-ACH-02 achievements overview", () => {
   it("US-ACH-02 earned ones show name, date and specimen, open ones the next step and what is missing", async () => {
-    serve({
+    servePage({
       calmMode: false,
       earnedCount: 1,
       newCount: 0,
@@ -112,7 +105,7 @@ describe("US-ACH-02 achievements overview", () => {
   });
 
   it("US-ACH-02 earned and open achievements stand in separate sections Erreicht and Noch offen", async () => {
-    serve({
+    servePage({
       calmMode: false,
       earnedCount: 1,
       newCount: 0,
@@ -136,16 +129,16 @@ describe("US-ACH-02 achievements overview", () => {
     expect(within(open).queryByText("Steckling bewurzelt")).toBeNull();
     // Earned comes first (the order of the server), open follows.
     expect(earned.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The state is one level below the heading of its group, which is one below the layer's title (SG-HEAD-03).
-    expect(screen.getByRole("heading", { level: 3, name: "Pflege · 1 von 2" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 4, name: "Erreicht" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 4, name: "Noch offen" })).toBeTruthy();
+    // The state is one level below the heading of its group, which is one below the page's title (SG-HEAD-03).
+    expect(screen.getByRole("heading", { level: 2, name: "Pflege · 1 von 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Erreicht" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Noch offen" })).toBeTruthy();
     // The icon of a section heading is a decoration; the text names the state.
-    expect(earned.querySelector("h4 svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(earned.querySelector("h3 svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("US-ACH-02 the group heading counts earned of all, e.g. Pflege · 2 von 3", async () => {
-    serve({
+    servePage({
       calmMode: false,
       earnedCount: 2,
       newCount: 0,
@@ -177,7 +170,7 @@ describe("US-ACH-02 achievements overview", () => {
     });
     // Every group has its section with the same count in its heading (SG-LIST-08).
     for (const name of ["Pflege · 2 von 3", "Wachstum · 0 von 2", "Tauschen · 0 von 1"])
-      expect(await screen.findByRole("heading", { level: 3, name })).toBeTruthy();
+      expect(await screen.findByRole("heading", { level: 2, name })).toBeTruthy();
     // No chips stand above the sections (SG-LIST-06, issue 2784): the groups are headings, not buttons.
     expect(screen.queryByRole("group", { name: "Zur Gruppe springen" })).toBeNull();
     expect(screen.queryByRole("button", { name: /\d+ von \d+/ })).toBeNull();
@@ -185,7 +178,7 @@ describe("US-ACH-02 achievements overview", () => {
 
   it("US-ACH-02 a new account's group heading reads 0 von 3 and shows no section Erreicht, only the open ones", async () => {
     const open = (ids: string[]) => ids.map((id) => item(id, { nextStep: step(`${id}.next`) }));
-    serve({
+    servePage({
       calmMode: false,
       earnedCount: 0,
       newCount: 0,
@@ -206,7 +199,7 @@ describe("US-ACH-02 achievements overview", () => {
       ],
     });
     // The heading carries the fact (SG-LIST-07): no empty "Erreicht" section, no line that repeats the count.
-    expect(await screen.findByRole("heading", { level: 3, name: "Pflege · 0 von 3" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Pflege · 0 von 3" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: /Erreicht/ })).toBeNull();
     expect(screen.queryByRole("heading", { name: /Erreicht/ })).toBeNull();
     expect(
@@ -217,7 +210,7 @@ describe("US-ACH-02 achievements overview", () => {
   });
 
   it("US-ACH-02 a group with everything earned shows no section Noch offen, only Erreicht", async () => {
-    serve({
+    servePage({
       calmMode: false,
       earnedCount: 1,
       newCount: 0,
@@ -238,7 +231,7 @@ describe("US-ACH-02 achievements overview", () => {
   });
 
   it("US-ACH-02 the group Sammeln links to the Pokédex and shows no achievements of its own", async () => {
-    serve({ calmMode: false, earnedCount: 0, firstStep: null, groups: [empty("collecting")] });
+    servePage({ calmMode: false, earnedCount: 0, firstStep: null, groups: [empty("collecting")] });
     expect((await screen.findByRole("link", { name: "Pokédex" })).getAttribute("href")).toBe(
       "/collection?view=species",
     );
@@ -253,7 +246,6 @@ describe("US-ACH-02 achievements overview", () => {
         firstStep: step("first-measurement-photo.next"),
         groups: [empty("care")],
       },
-      "/",
       <p>Notiz zur ersten Pflanze</p>,
     );
     const row = await screen.findByRole("link", {
@@ -279,7 +271,6 @@ describe("US-ACH-02 achievements overview", () => {
           },
         ],
       },
-      "/",
       <p>Notiz zur ersten Pflanze</p>,
     );
     expect(await screen.findByText("Notiz zur ersten Pflanze")).toBeTruthy();
@@ -288,7 +279,7 @@ describe("US-ACH-02 achievements overview", () => {
   });
 
   it("US-QS-32 issue 2018 the plant of an earned achievement opens that plant's own page, the whole row is the target", async () => {
-    serve({
+    servePage({
       calmMode: false,
       earnedCount: 2,
       newCount: 0,
@@ -321,7 +312,7 @@ describe("US-ACH-02 achievements overview", () => {
   });
 
   it("US-QS-32 issue 2018 an account without a plant reads Du hast noch keine Pflanze. under the rest phase, and one noun for the treatment", async () => {
-    serve({
+    servePage({
       calmMode: false,
       earnedCount: 0,
       newCount: 0,
@@ -356,9 +347,28 @@ describe("US-ACH-02 achievements overview", () => {
   });
 
   it("US-ACH-02 no percentage, no score, no comparison with others is shown", async () => {
-    serve({ calmMode: false, earnedCount: 0, firstStep: null, groups: [empty("care")] });
+    servePage({ calmMode: false, earnedCount: 0, firstStep: null, groups: [empty("care")] });
     await screen.findByRole("heading", { name: /^Pflege/ });
     expect(document.body.textContent).not.toMatch(/%|Punkte|Rang \d|seltener/);
+  });
+
+  it("US-QS-17 the row Erfolge leads to its page and names the count", async () => {
+    serve({
+      calmMode: false,
+      earnedCount: 1,
+      newCount: 0,
+      firstStep: null,
+      groups: [{ group: "care", earned: [item("cutting-rooted")], open: [] }],
+    });
+    const row = await screen.findByRole("link", { name: /^Erfolge/ });
+    expect(row.getAttribute("href")).toBe("/account/achievements/earned");
+    expect(row.textContent).toContain("1 erreicht");
+  });
+
+  it("US-ACH-08 · US-QS-17 in calm mode the page says why nothing is shown and leads to the switch", async () => {
+    servePage({ calmMode: true });
+    const link = await screen.findByRole("link", { name: "Zu den Einstellungen" });
+    expect(link.getAttribute("href")).toBe("/account/settings");
   });
 
   it("US-ACH-08 in calm mode nothing of the overview is shown", async () => {
@@ -395,11 +405,10 @@ describe("US-ACH-03 new achievements in the overview", () => {
   });
 
   it("US-ACH-03 marks a new achievement with text and 'Als gesehen markieren' writes the seen state with its id", async () => {
-    serve(withNew(true));
+    servePage(withNew(true), true);
     expect((await screen.findAllByText(/\(neu\)/)).length).toBe(1);
     expect(screen.getByText(/1 neuer Erfolg/)).toBeTruthy();
-    // The notice sits on the page behind the open dialog: inert and hidden from the tree, so the click goes straight to it.
-    fireEvent.click(screen.getByRole("button", { name: "Als gesehen markieren", hidden: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Als gesehen markieren" }));
     await waitFor(() => {
       const post = vi
         .mocked(fetch)
@@ -411,12 +420,10 @@ describe("US-ACH-03 new achievements in the overview", () => {
   });
 
   it("US-ACH-03 an achievement that is not new carries no mark and no 'Als gesehen markieren'", async () => {
-    serve(withNew(false));
+    servePage(withNew(false), true);
     await screen.findByText("Steckling bewurzelt");
     expect(screen.queryByText(/\(neu\)/)).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Als gesehen markieren", hidden: true }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Als gesehen markieren" })).toBeNull();
   });
 });
 
@@ -445,11 +452,9 @@ describe("US-QS-15 the achievement rows are one group", () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>(answer));
     render(
       <MemoryRouter>
-        <LayerHost>
-          <AchievementsOverviewSection api="http://api" token={token}>
-            <button type="button">Weitere Zeile</button>
-          </AchievementsOverviewSection>
-        </LayerHost>
+        <AchievementsOverviewSection api="http://api" token={token}>
+          <button type="button">Weitere Zeile</button>
+        </AchievementsOverviewSection>
       </MemoryRouter>,
     );
     return screen.getByRole("button", { name: "Weitere Zeile" }).parentElement as HTMLElement;

@@ -38,6 +38,7 @@ const PAGES: [string, string, Record<string, unknown>][] = [
   ["Geräte", "/collection/devices", pushedState()],
   ["Gerät", "/collection/devices/d1", pushedFrom("/collection/devices")],
   ["Prüfliste", "/review", pushedState()],
+  ["Datenschutz", "/account/settings/privacy", pushedFrom("/account")],
   ["Sperre", "/unlock/soz", pushedState({ [LOCK_ORIGIN]: "/collection" })],
 ];
 
@@ -302,6 +303,18 @@ describe("US-QS-32 · SG-NAV-02 issue 3216 the other destinations", () => {
     await reaches("/today", 0);
     await tap("Konto");
     await reaches("/review", 2);
+    back();
+    await reaches("/account", 1);
+  });
+
+  it("US-QS-17 · US-QS-32 Konto brings back the topic page that was open on it", async () => {
+    start("/today");
+    await tap("Konto");
+    await tap("Datenschutz");
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Konto");
+    await reaches("/account/settings/privacy", 2);
     back();
     await reaches("/account", 1);
   });

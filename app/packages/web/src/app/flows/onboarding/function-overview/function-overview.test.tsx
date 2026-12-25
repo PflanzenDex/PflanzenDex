@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { UNLOCK_FUNCTIONS } from "@pflanzendex/core";
@@ -14,10 +14,8 @@ import { FUNCTION_PURPOSES } from "./function-purposes/function-purposes";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./function-overview.de.json";
 import { FunctionOverviewSkeleton } from "./function-overview.skeleton";
-import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { UNKNOWN_SHEET_CAP_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
 
-// A phone (US-QS-32): the functions are one scrolling list and each function opens as a layer.
+// A phone (US-QS-32): the functions are one scrolling list and each function opens as its page (US-QS-17).
 beforeAll(() => setViewportWidth(390));
 
 const json = (status: number, body: unknown) =>
@@ -67,7 +65,7 @@ function show(functions: unknown[], status = 200, beside?: React.ReactNode) {
     }),
   );
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/account/functions"]}>
       <UnlocksProvider api="http://api.test" token={async () => "tok"}>
         <FunctionOverview api="http://api.test" token={async () => "tok"} />
         {beside}
@@ -81,21 +79,24 @@ function show(functions: unknown[], status = 200, beside?: React.ReactNode) {
 async function rows(): Promise<{ name: string; state: string }[]> {
   const list = await screen.findByRole("grid", { name: "Funktionen" });
   return within(list)
-    .getAllByRole("button")
+    .getAllByRole("link")
     .map((b) => ({
       name: b.querySelector(".font-semibold")?.textContent ?? "",
       state: b.querySelector(".text-muted-foreground")?.textContent ?? "",
     }));
 }
 
-/** Opens the layer of one function: the row is chosen by its name. */
-async function openFunction(name: string) {
+/** Opens the page of one function (the row is chosen by its name) and returns what the page holds. */
+async function openFunction(name: string): Promise<HTMLElement> {
   const list = await screen.findByRole("grid", { name: "Funktionen" });
   const row = within(list)
-    .queryAllByRole("button")
+    .queryAllByRole("link")
     .find((b) => b.querySelector(".font-semibold")?.textContent === name);
   if (!row) throw new Error(`no row ${name}`);
   await userEvent.click(row);
+  const id = allIds.find((i) => nameOf(i) === name) ?? "";
+  const purpose = String(FUNCTION_PURPOSES[id as keyof typeof FUNCTION_PURPOSES]);
+  return (await screen.findByText(purpose)).parentElement as HTMLElement;
 }
 
 afterEach(() => {
@@ -114,7 +115,7 @@ function showKept(functions: unknown[], reads: Record<string, unknown>) {
     }),
   );
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/account/functions"]}>
       <UnlocksProvider api="http://api.test" token={async () => "tok"}>
         <FunctionOverview api="http://api.test" token={async () => "tok"} />
       </UnlocksProvider>
@@ -214,13 +215,13 @@ describe("US-ONB-06 function overview", () => {
     const list = await screen.findByRole("grid", { name: "Funktionen" });
     expect(list.className).toContain("[&>li]:bg-card");
     expect(list.className).toContain("[&>li+li]:before:bg-border");
-    for (const row of within(list).getAllByRole("button")) {
+    for (const row of within(list).getAllByRole("link")) {
       expect(row.className).toContain("rounded-none");
       expect(row.className).not.toContain("border-border");
     }
   });
 
-  it("US-ONB-06 lists every function in registry order with its state; its layer has purpose, way and link", async () => {
+  it("US-ONB-06 lists every function in registry order with its state; its page has purpose, way and link", async () => {
     show(few);
     const list = await rows();
     expect(list.map((r) => r.name)).toEqual(
@@ -228,13 +229,10 @@ describe("US-ONB-06 function overview", () => {
     );
     expect(list.find((r) => r.name === "Tauschbörse")?.state).toBe("Jetzt freischaltbar");
     expect(list.find((r) => r.name === "Heute")?.state).toBe("Aktiv");
-    await openFunction("Tauschbörse");
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText(/Öffnet sich von selbst: lege noch 3 Pflanzen an/),
-    ).toBeTruthy();
-    expect(within(dialog).getByText(FUNCTION_PURPOSES["swapping"] ?? "")).toBeTruthy();
-    const look = within(dialog).getByRole("link", { name: "Tauschbörse ansehen" });
+    const page = await openFunction("Tauschbörse");
+    expect(within(page).getByText(/Öffnet sich von selbst: lege noch 3 Pflanzen an/)).toBeTruthy();
+    expect(within(page).getByText(FUNCTION_PURPOSES["swapping"] ?? "")).toBeTruthy();
+    const look = within(page).getByRole("link", { name: "Tauschbörse ansehen" });
     expect(look.textContent).toBe("Tauschbörse ansehen");
     expect(look.getAttribute("href")).toBe("/unlock/swapping");
   });
@@ -243,7 +241,7 @@ describe("US-ONB-06 function overview", () => {
     show(few);
     const list = await screen.findByRole("grid", { name: "Funktionen" });
     const texts = within(list)
-      .getAllByRole("button")
+      .getAllByRole("link")
       .map((b) => b.textContent);
     const states = (await rows()).map((r) => r.state);
     expect(texts).toEqual(
@@ -256,26 +254,24 @@ describe("US-ONB-06 function overview", () => {
 
   it("US-QS-32 · F-0298 the link of an open function names the function: Heute öffnen", async () => {
     show(few);
-    await openFunction("Heute");
-    const dialog = await screen.findByRole("dialog");
-    const open = within(dialog).getByRole("link", { name: "Heute öffnen" });
+    const page = await openFunction("Heute");
+    const open = within(page).getByRole("link", { name: "Heute öffnen" });
     expect(open.textContent).toBe("Heute öffnen");
-    expect(within(dialog).queryByRole("link", { name: "Öffnen" })).toBeNull();
+    expect(within(page).queryByRole("link", { name: "Öffnen" })).toBeNull();
   });
 
   it.each(allIds)(
-    "US-QS-32 · F-0298 the layer of %s ends with its action: a button style, labelled with the function, no underlined link",
+    "US-QS-32 · F-0298 the page of %s ends with its action: a button style, labelled with the function, no underlined link",
     async (id) => {
       show(few);
       const name = nameOf(id);
-      await openFunction(name);
-      const dialog = await screen.findByRole("dialog");
+      const page = await openFunction(name);
       const locked = LOCKED_IN_FEW.includes(id);
       const label = locked ? `${name} ansehen` : `${name} öffnen`;
-      const action = within(dialog).getByRole("link", { name: label });
+      const action = within(page).getByRole("link", { name: label });
       expect(action.textContent).toBe(label);
-      // The last control of the layer's body is this one action (SG-COPY-02): object and verb, never a bare "Öffnen".
-      const links = within(dialog).getAllByRole("link");
+      // The last control of the page is this one action (SG-COPY-02): object and verb, never a bare "Öffnen".
+      const links = within(page).getAllByRole("link");
       expect(links[links.length - 1]).toBe(action);
       // One of the three button styles (SG-BTN-01): plain, green text; the link look (underline) is not an action look.
       expect(action.className).toContain("text-primary");
@@ -340,7 +336,7 @@ describe("US-ONB-06 function overview", () => {
       }),
     );
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/account/functions"]}>
         <UnlocksProvider api="http://api.test" token={async () => "tok"}>
           <FunctionOverview api="http://api.test" token={async () => "tok"} />
         </UnlocksProvider>
@@ -362,12 +358,11 @@ describe("US-ONB-06 function overview", () => {
     expect(names).not.toContain("Pflegerhythmus");
   });
 
-  it("US-ONB-06 unlocks with one tap in its layer and says what may still be empty", async () => {
+  it("US-ONB-06 unlocks with one tap on its page and says what may still be empty", async () => {
     const posts = show(few);
-    await openFunction("Tauschbörse");
-    const dialog = await screen.findByRole("dialog");
+    const page = await openFunction("Tauschbörse");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Tauschbörse: Jetzt freischalten" }),
+      within(page).getByRole("button", { name: "Tauschbörse: Jetzt freischalten" }),
     );
     expect(posts).toEqual(["/onboarding/unlocks/swapping"]);
     expect(
@@ -381,26 +376,48 @@ describe("US-ONB-06 function overview", () => {
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
   });
 
-  it("US-QS-32 a failed load leaves the address of a function alone: the failure shows, no notice beside it", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+  it("US-QS-17 · P-10 a failed load leaves the address of a function alone: the failure shows on it with a retry", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(() => json(500, { error: { code: "x.y" } })),
     );
     render(
-      <MemoryRouter initialEntries={["/konto?sheet=function-wishlist"]}>
-        <LayerHost>
-          <UnlocksProvider api="http://api.test" token={async () => "tok"}>
-            <FunctionOverview api="http://api.test" token={async () => "tok"} />
-          </UnlocksProvider>
-        </LayerHost>
+      <MemoryRouter initialEntries={["/account/functions/wishlist"]}>
+        <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+          <FunctionOverview api="http://api.test" token={async () => "tok"} />
+          <Path />
+        </UnlocksProvider>
       </MemoryRouter>,
     );
-    await screen.findByRole("alert");
-    await act(async () => void vi.advanceTimersByTime(UNKNOWN_SHEET_CAP_MS + 50));
-    expect(screen.queryByText("Diese Ansicht gibt es nicht")).toBeNull();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    expect(path).toBe("/account/functions/wishlist");
+  });
+
+  it("US-QS-17 · P-10 the address of a function the list does not hold leads to the list", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => json(200, { functions: many })),
+    );
+    render(
+      <MemoryRouter initialEntries={["/account/functions/nothing"]}>
+        <UnlocksProvider api="http://api.test" token={async () => "tok"}>
+          <FunctionOverview api="http://api.test" token={async () => "tok"} />
+          <Path />
+        </UnlocksProvider>
+      </MemoryRouter>,
+    );
+    await vi.waitFor(() => expect(path).toBe("/account/functions"));
+    expect(await screen.findByRole("grid", { name: "Funktionen" })).toBeTruthy();
   });
 });
+
+/** The path the router shows. */
+let path = "";
+function Path() {
+  path = useLocation().pathname;
+  return null;
+}
 
 describe("US-ONB-06 registry test (FR-ONB-02, P-06)", () => {
   it("US-ONB-06 every navigation function has an entry in the overview", () => {
@@ -444,7 +461,7 @@ function showWrites(functions: unknown[]) {
     }),
   );
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/account/functions"]}>
       <UnlocksProvider api="http://api.test" token={async () => "tok"}>
         <FunctionOverview api="http://api.test" token={async () => "tok"} />
       </UnlocksProvider>
@@ -462,23 +479,21 @@ describe("US-ONB-09 keeper switches in Was die App kann", () => {
     expect(list.find((r) => r.name === "Wunschliste")?.state).not.toBe("Noch gesperrt");
   });
 
-  it("US-ONB-09 its layer has the switch to turn it on again, and no link to a function that is off", async () => {
+  it("US-ONB-09 its page has the switch to turn it on again, and no link to a function that is off", async () => {
     showWrites(few.map((e) => (e.id === "wishlist" ? keeperOff("wishlist", "wishlist") : e)));
-    await openFunction("Wunschliste");
-    const dialog = await screen.findByRole("dialog");
-    const box = within(dialog).getByRole("checkbox", { name: "Eingeschaltet" }) as HTMLInputElement;
+    const page = await openFunction("Wunschliste");
+    const box = within(page).getByRole("checkbox", { name: "Eingeschaltet" }) as HTMLInputElement;
     expect(box.checked).toBe(false);
-    expect(within(dialog).queryByRole("link", { name: /Wunschliste/ })).toBeNull();
-    expect(within(dialog).queryByRole("button", { name: /Jetzt freischalten/ })).toBeNull();
+    expect(within(page).queryByRole("link", { name: /Wunschliste/ })).toBeNull();
+    expect(within(page).queryByRole("button", { name: /Jetzt freischalten/ })).toBeNull();
   });
 
   it("US-ONB-09 turning the switch on sends PUT with enabled true and the time zone, and shows the change", async () => {
     const writes = showWrites(
       few.map((e) => (e.id === "wishlist" ? keeperOff("wishlist", "wishlist") : e)),
     );
-    await openFunction("Wunschliste");
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Eingeschaltet" }));
+    const page = await openFunction("Wunschliste");
+    await userEvent.click(within(page).getByRole("checkbox", { name: "Eingeschaltet" }));
     await screen.findByText("Wunschliste ist eingeschaltet.");
     expect(writes).toEqual([
       {
@@ -493,9 +508,8 @@ describe("US-ONB-09 keeper switches in Was die App kann", () => {
     const writes = showWrites(
       many.map((e) => (e.id === "wishlist" ? { ...e, keeperSwitch: "wishlist" } : e)),
     );
-    await openFunction("Wunschliste");
-    const dialog = await screen.findByRole("dialog");
-    const box = within(dialog).getByRole("checkbox", { name: "Eingeschaltet" }) as HTMLInputElement;
+    const page = await openFunction("Wunschliste");
+    const box = within(page).getByRole("checkbox", { name: "Eingeschaltet" }) as HTMLInputElement;
     expect(box.checked).toBe(true);
     await userEvent.click(box);
     await screen.findByText(/Wunschliste ist ausgeschaltet\. Deine Daten bleiben erhalten\./);
@@ -508,24 +522,22 @@ describe("US-ONB-09 keeper switches in Was die App kann", () => {
 
   it("US-ONB-09 · US-QS-32 a core function has no switch and its one sentence names that function alone (F-0299)", async () => {
     showWrites(many);
-    await openFunction("Sammlung");
-    const dialog = await screen.findByRole("dialog");
+    const page = await openFunction("Sammlung");
     expect(
-      within(dialog).getByText("Sammlung gehört zum Kern der App und bleibt immer an."),
+      within(page).getByText("Sammlung gehört zum Kern der App und bleibt immer an."),
     ).toBeTruthy();
-    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    expect(within(page).queryByRole("checkbox")).toBeNull();
   });
 });
 
-describe("US-QS-32 · SG-COPY-03 · P-12 the core note of a layer names its own function (F-0299)", () => {
+describe("US-QS-32 · SG-COPY-03 · P-12 the core note of a page names its own function (F-0299)", () => {
   it.each(allIds)(
-    "US-ONB-09 · US-QS-32 the core note of the layer of %s names that function and no other, in one sentence",
+    "US-ONB-09 · US-QS-32 the core note of the page of %s names that function and no other, in one sentence",
     async (id) => {
       showWrites(many);
       const name = nameOf(id);
-      await openFunction(name);
-      const dialog = await screen.findByRole("dialog");
-      const note = within(dialog).getByText(/gehört zum Kern der App/);
+      const page = await openFunction(name);
+      const note = within(page).getByText(/gehört zum Kern der App/);
       expect(note.textContent).toBe(`${name} gehört zum Kern der App und bleibt immer an.`);
       const rest = (note.textContent ?? "").replace(name, "");
       const others = Object.values(FUNCTION_NAMES).filter((n) => n !== name && rest.includes(n));
@@ -544,7 +556,7 @@ function showFeatures(functions: unknown[], features: Record<string, boolean>) {
     vi.fn<typeof fetch>(async () => json(200, { functions })),
   );
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/account/functions"]}>
       <FeaturesProvider features={features}>
         <UnlocksProvider api="http://api.test" token={async () => "tok"}>
           <FunctionOverview api="http://api.test" token={async () => "tok"} />
@@ -568,22 +580,21 @@ describe("US-QS-32 · SG-NAV-01 the operator switched social off: Freunde is lis
     expect(screen.queryByText(/Alles ist offen/)).toBeNull();
   });
 
-  it("US-QS-32 · P-09 its layer says in one sentence that the operator switched it off for everyone and that the keeper cannot switch it on; no switch, no link, no unlock button", async () => {
+  it("US-QS-32 · P-09 its page says in one sentence that the operator switched it off for everyone and that the keeper cannot switch it on; no switch, no link, no unlock button", async () => {
     showFeatures(withoutSocial, { social: false });
-    await openFunction("Freunde");
-    const dialog = await screen.findByRole("dialog");
+    const page = await openFunction("Freunde");
     expect(
-      within(dialog).getByText(
+      within(page).getByText(
         "Der Betreiber hat die Funktion für alle ausgeschaltet, darum kannst du sie nicht einschalten.",
       ),
     ).toBeTruthy();
     expect(FUNCTION_PURPOSES.friends).toBeTruthy();
-    expect(within(dialog).getByText(String(FUNCTION_PURPOSES.friends))).toBeTruthy();
-    expect(within(dialog).queryByRole("checkbox")).toBeNull();
-    expect(within(dialog).queryByRole("link")).toBeNull();
-    expect(within(dialog).queryByRole("button", { name: /freischalten/ })).toBeNull();
+    expect(within(page).getByText(String(FUNCTION_PURPOSES.friends))).toBeTruthy();
+    expect(within(page).queryByRole("checkbox")).toBeNull();
+    expect(within(page).queryByRole("link")).toBeNull();
+    expect(within(page).queryByRole("button", { name: /freischalten/ })).toBeNull();
     // It is not the sentence of a core function: Freunde does not "belong to the core".
-    expect(within(dialog).queryByText(/Kern der App/)).toBeNull();
+    expect(within(page).queryByText(/Kern der App/)).toBeNull();
   });
 
   it("US-QS-32 a keeper's switch is unchanged: Freunde keeper_off has its switch and not the sentence of the operator", async () => {
@@ -591,10 +602,9 @@ describe("US-QS-32 · SG-NAV-01 the operator switched social off: Freunde is lis
       many.map((e) => (e.id === "friends" ? keeperOff("friends", "friends") : e)),
       { social: false },
     );
-    await openFunction("Freunde");
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("checkbox", { name: "Eingeschaltet" })).toBeTruthy();
-    expect(within(dialog).queryByText(/Der Betreiber hat/)).toBeNull();
+    const page = await openFunction("Freunde");
+    expect(within(page).getByRole("checkbox", { name: "Eingeschaltet" })).toBeTruthy();
+    expect(within(page).queryByText(/Der Betreiber hat/)).toBeNull();
   });
 
   it("US-QS-32 while social is on, or where the account says nothing, Freunde is not added: the API's list is the list (FR-ONB-03)", async () => {
@@ -632,14 +642,13 @@ function EntryState() {
 }
 
 describe("US-QS-32 the way from a function to its lock page (issue 1949, Q-161)", () => {
-  it("US-QS-32 the link to the lock page names the address of the layer it stands in", async () => {
+  it("US-QS-32 the link to the lock page names the address of the page it stands on", async () => {
     show(few, 200, <EntryState />);
-    await openFunction("Tauschbörse");
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("link", { name: "Tauschbörse ansehen" }));
+    const page = await openFunction("Tauschbörse");
+    await userEvent.click(within(page).getByRole("link", { name: "Tauschbörse ansehen" }));
     const state = entryState as { pagePushed?: boolean; lockOrigin?: string };
     expect(state.pagePushed).toBe(true);
-    expect(state.lockOrigin).toMatch(/^\/\?.*swapping/);
+    expect(state.lockOrigin).toBe("/account/functions/swapping");
   });
 });
 
@@ -651,14 +660,13 @@ describe("US-ONB-06 · FR-ONB-04 the overview calls no usable part locked (F-009
   );
 
   it.each(usable)(
-    "US-ONB-06 · FR-ONB-04 %s reads Aktiv while the registry stages it: its layer opens it, with no Freischalten",
+    "US-ONB-06 · FR-ONB-04 %s reads Aktiv while the registry stages it: its page opens it, with no Freischalten",
     async (id) => {
       show(staged);
       expect((await rows()).find((r) => r.name === nameOf(id))?.state).toBe("Aktiv");
-      await openFunction(nameOf(id));
-      const layer = await screen.findByRole("dialog");
-      expect(within(layer).queryByRole("button", { name: /freischalten/i })).toBeNull();
-      expect(within(layer).getByRole("link", { name: `${nameOf(id)} öffnen` })).toBeTruthy();
+      const page = await openFunction(nameOf(id));
+      expect(within(page).queryByRole("button", { name: /freischalten/i })).toBeNull();
+      expect(within(page).getByRole("link", { name: `${nameOf(id)} öffnen` })).toBeTruthy();
     },
   );
 

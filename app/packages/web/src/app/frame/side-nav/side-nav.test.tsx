@@ -104,7 +104,7 @@ describe("US-QS-32 the sidebar lists the five tabs and nothing else (SG-NAV-01, 
     for (const nav of bars()) {
       const link = nav.getByRole("link", { name: /^Freunde/ });
       expect(link.textContent).toContain("Aus");
-      expect(link.getAttribute("href")).toBe("/account/functions?sheet=fn-friends");
+      expect(link.getAttribute("href")).toBe("/account/functions/friends");
       expect(nav.getAllByRole("link")).toHaveLength(6);
     }
   });
