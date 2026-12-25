@@ -9,7 +9,7 @@ import {
   uniqueLatin,
 } from "../support/fixtures";
 import { saveNewPlant } from "../support/new-plant";
-import { servePictures, storedPictures } from "../support/small-photos";
+import { servePictures, picturesAfterSignOut, storedPictures } from "../support/small-photos";
 
 // US-QS-30 · The installed app starts without network (issue 1687). The worker answers a navigation that the network fails for
 // with the app shell of the running build, so the app opens instead of Chrome's offline page. The worker is part of the
@@ -194,7 +194,6 @@ test.describe("US-QS-30 a small picture of an own plant stays on the device", ()
     pictures.serving = true;
     await context.setOffline(false);
     await page.getByRole("link", { name: "Konto", exact: true }).click();
-    await page.getByRole("button", { name: "Abmelden", exact: true }).click();
-    await expect.poll(() => storedPictures(page)).toBe(0);
+    expect(await picturesAfterSignOut(page)).toBe(0);
   });
 });

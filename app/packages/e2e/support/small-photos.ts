@@ -1,7 +1,7 @@
 // The small pictures of the keeper's own plants in the e2e stack, which has no image store (US-QS-30). The card list names a
 // picture for each plant, and the thumbnail (`size=thumb`) of that picture is answered here. With `serving` false both
 // requests fail as they do offline, so a picture that shows then comes from the device's copy.
-import type { BrowserContext, Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 /** A 1 x 1 lossy WebP: the tests only look that a picture is shown, so any decodable picture does. */
 const WEBP = Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=", "base64");
@@ -63,3 +63,15 @@ export const storedPictures = (page: Page) =>
         };
       }),
   );
+
+/**
+ * Signs out on the page "Konto" and counts once the sign-out has landed back in the app: on the way the page navigates, and
+ * the database of another origin (the sign-in service) is empty anyway.
+ */
+export async function picturesAfterSignOut(page: Page): Promise<number> {
+  const app = new URL(page.url()).origin;
+  await page.getByRole("button", { name: "Abmelden", exact: true }).click();
+  await expect(page.getByText("Du bist abgemeldet.")).toBeVisible();
+  expect(new URL(page.url()).origin).toBe(app);
+  return storedPictures(page);
+}
