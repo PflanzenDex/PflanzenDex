@@ -537,7 +537,6 @@ const LISTING_FILES = new Set(["-fprint", "-fprint0", "-fls", "-fprintf"]);
 const EXCLUDES_ENV = new Set([".env*", ".*"]);
 // git subcommands that show no file content, so a .env name among their paths is no read.
 const READ_FREE_GIT = new Set(["check-ignore", "ls-files", "status"]);
-const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const INLINE_CODE = /^-[a-zA-Z]*c[a-zA-Z]*$/; // bash -c, -lc, -ec
 const MAX_DEPTH = 8;
 
@@ -907,11 +906,11 @@ function judgeSimple(cmd, pipeText, depth) {
   if (cmd.redirs.some(wordNames)) return ENV_READ_REASON;
   const words = cmd.words;
   // The wrappers, their options and values, and the assignments before the command come from wrappers.mjs, the table that the
-  // make RUN uses too (issue 3151). A name among the assignments is read by the shell (`X=.env cmd`).
+  // make RUN uses too (issue 3151). A name among the words in front of the command is refused: an assignment (`X=.env cmd`) and the
+  // file of a wrapper, read (`xargs -a .env echo`) or written (`strace -o .env ls`, `script .env`), also attached (`-a.env`).
   const argv = unwrapWords(words).words;
-  if (
-    words.slice(0, words.length - argv.length).some((w) => ASSIGNMENT.test(w.value) && wordNames(w))
-  )
+  const skipped = words.slice(0, words.length - argv.length);
+  if (skipped.some((w) => wordNames(w) || (w.value.startsWith("-") && wordInText(w))))
     return ENV_READ_REASON;
   const [head, ...args] = argv;
   if (!head) return null;
@@ -1070,12 +1069,16 @@ export function judgeCommand(rawCommand, where = {}) {
 const MAX_NESTED_RUNS = 8;
 function heavyRunVerdict(rawCommand, where) {
   const depth = where.depth ?? 0;
-  let lists;
-  try {
-    lists = simpleWordLists(rawCommand);
-  } catch {
-    // A text that cannot be read shows no RUN to the hook, as for a direct command: the other checks answer it.
-    return null;
+  // A heredoc body is text (a note that names a make command, an apostrophe that would end the reading), unless a shell runs it.
+  const { text: command, bodies } = splitHeredocs(rawCommand);
+  const code = bodies.filter((b) => codeKind(b.line) === "shell").map((b) => b.body);
+  const lists = [];
+  for (const part of [command, ...code]) {
+    try {
+      lists.push(...simpleWordLists(part));
+    } catch {
+      // A text that cannot be read shows no RUN to the hook, as for a direct command: the other checks answer it.
+    }
   }
   let found = null;
   // Every RUN of the command, in any assignment form and wherever it is set (issue 3151, round 3). The rules read the text alone, so

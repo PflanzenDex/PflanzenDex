@@ -54,6 +54,7 @@ const unknownReason = (what) =>
 const gitLabel = (subcommand) => (subcommand === "clean" ? "git clean" : "git reset --hard");
 
 const union = (a, b) => new Set([...a, ...b]);
+const MAX_FOLDERS = 64;
 
 // The place as the judgement reads it. Folders are resolved with `realpath`. What is not known gives the safe answer:
 // no folder exists, and with no main checkout known every reset or clean is refused.
@@ -94,6 +95,9 @@ function folderOf(word, base) {
 // makes the cd possibly fail, and then the shell stays where it was. A relative folder seen from the main checkout
 // counts as unknown: it is refused rather than resolved, because a false refusal costs little.
 function changeDirectory(args, entry, ctx) {
+  // Every cd that may fail doubles the folders the shell may be in. Above the limit the folder counts as unknown, which refuses a
+  // reset or clean, so a long chain does not outlast the time the hook has (issue 3151, review 2).
+  if (entry.size > MAX_FOLDERS) return { ok: new Set([null]), fail: new Set([null]) };
   const targets = args.filter((w) => w.value !== "--" && !/^-[LPe@]+$/.test(w.value));
   if (targets.length !== 1 || targets[0].value === "-") return { ok: new Set([null]), fail: entry };
   const [target] = targets;

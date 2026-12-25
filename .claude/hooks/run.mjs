@@ -549,8 +549,9 @@ function bashGateVerdict(command, where = {}) {
       checkouts: where.main ? [where.main, ...(where.linked ?? [])] : null,
       // The main checkout itself: `make ds-snapshots` asks there and passes in a linked worktree (owner decision 2026-12-25).
       mainCheckout: where.main ?? null,
-      // The rules of judgeCommand for the text of a script that the command writes and runs (issue 3151).
-      judgeWritten: (text) => judgeCommand(text, where),
+      // The rules of judgeCommand for the text of a script that the command writes and runs, in the folder it runs in (null: unknown;
+      // issue 3151).
+      judgeWritten: (text, cwd) => judgeCommand(text, { ...where, cwd }),
       // The branch is read only for a command that names a merge (issue 3095).
       mainOnDev:
         where.main &&

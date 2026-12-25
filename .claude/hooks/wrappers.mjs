@@ -49,7 +49,8 @@ export const ONE_OPERAND_WRAPPERS = new Set(["flock", "script"]);
 export const VALUED_WRAPPER_OPTIONS = {
   sudo: new Set(["-u", "-g", "-C", "-h", "-p", "-r", "-t", "-U"]),
   doas: new Set(["-u", "-C"]),
-  timeout: new Set(["-s", "-k"]),
+  exec: new Set(["-a"]),
+  timeout: new Set(["-s", "-k", "--signal", "--kill-after"]),
   nice: new Set(["-n"]),
   ionice: new Set(["-c", "-n", "-p", "-P", "-u"]),
   stdbuf: new Set(["-i", "-o", "-e"]),

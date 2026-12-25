@@ -415,10 +415,9 @@ function recordWritten(word, ctx) {
     recordFolderWritten({ value: folder, dynamic: false, subst: [] }, ctx);
   }
   if (word.dynamic) return;
-  for (const base of ctx.bases) {
-    const abs = pathFrom(base, word.value);
+  // One write counts once for a path, in how many folders the shell may be (`cd /tmp && echo … > /tmp/x.sh`).
+  for (const abs of new Set([...ctx.bases].map((base) => pathFrom(base, word.value))))
     if (abs !== null) ctx.written.set(abs, (ctx.written.get(abs) ?? 0) + 1);
-  }
 }
 
 // A folder that a command fills (cp -r, rsync -a, a glob): every file below it is written with unknown text. The key ends in `/`,
@@ -514,11 +513,16 @@ function writtenEarlier(name, file, abs, ctx, depth) {
   // The text is judged as the commands it is: the gate writes here, and the rules of judgeCommand through the callback (fail
   // closed without it), as a direct command would be (issue 3151).
   if (text === null || typeof ctx.judgeWritten !== "function") return false;
-  const verdict = ctx.judgeWritten(text);
-  if (verdict && verdict.decision !== "allow") ctx.found.push(verdict);
+  // The script runs in the folder the shell is in then, not where the command starts (`cd <main checkout>; bash /tmp/x.sh`). Too many
+  // possible folders count as an unknown one (null), which gets the strictest answer.
+  for (const base of ctx.bases.size > MAX_SCRIPT_FOLDERS ? [null] : ctx.bases) {
+    const verdict = ctx.judgeWritten(text, base);
+    if (verdict && verdict.decision !== "allow") ctx.found.push(verdict);
+  }
   judgeScript(text, ctx, depth + 1);
   return true;
 }
+const MAX_SCRIPT_FOLDERS = 32;
 
 // A Node or Python script that an earlier part of the command writes outside every checkout (issue 3151, owner decision 2026-12-25).
 // A certain text (certainText) gets the check of inline code (`node -e`). A text the hook never read passes in the main session, as
@@ -560,6 +564,18 @@ function judgeProgramText(name, text, ctx, evalFlag, herestring = null) {
 // True when an earlier part of the command writes this path, or fills a folder above it (issue 3151).
 const writtenHere = (abs, ctx) => ctx.written.has(abs) || writtenFolderAbove(abs, ctx);
 
+// True when every command in front of a run certainly ran: a plain sequence (`a; b`, lines) or a pure `&&` chain, which stops at the
+// first failure. The raw text is read, quoted code and heredoc bodies too: any other operator, a compound command, a nested shell or
+// make counts as unsure, which only means that the script on disk is judged as well (issue 3151).
+const MAY_SKIP =
+  /[|()`]|(?:^|\s)-\w*c(?=\s)|\b(?:if|then|else|elif|for|while|until|case|select|function|g?make|eval|exec|exit|return|break|continue|trap|set)\b/;
+function writesForSure(raw) {
+  const text = raw.replace(/\d*>&\d+/g, " ");
+  if (MAY_SKIP.test(text)) return false;
+  if (!text.includes("&")) return true;
+  return !/[;\n]/.test(text) && !text.replaceAll("&&", " ").includes("&");
+}
+
 // The script file of a shell or an interpreter, judged in every folder the shell may be in (`echo … > x.sh; cd d; bash x.sh` runs
 // d/x.sh when it exists): by the text the command writes there, else by the text on disk. A shell's text is judged as commands; an
 // interpreter's file on disk is left to the fingerprint layer. False when no folder gives a text the hook can judge.
@@ -568,9 +584,21 @@ function judgeScriptText(name, file, ctx, depth) {
     [...ctx.bases].filter((base) => base !== null).map((base) => pathFrom(base, file.value)),
   );
   let found = false;
+  // A command that writes the script and may then be in a folder the hook cannot read (`echo … > x.sh; cd $D; bash x.sh`) may run
+  // another file of that name, so the text it writes does not answer for the run: the caller asks besides what the loop finds.
+  const elsewhere =
+    ctx.bases.has(null) &&
+    !path.isAbsolute(file.value) &&
+    [...places].some((abs) => writtenHere(abs, ctx));
   for (const abs of places) {
     const written = writtenHere(abs, ctx);
-    if (written && writtenEarlier(name, file, abs, ctx, depth)) {
+    const judged = written && writtenEarlier(name, file, abs, ctx, depth);
+    // The write may not happen (`false && echo … > x.sh; bash x.sh`): the shell then runs the text on disk, so it is judged too.
+    if (written && runsFile(name) && !writesForSure(ctx.raw)) {
+      const disk = ctx.readScript(abs);
+      if (typeof disk === "string") judgeScript(disk, ctx, depth + 1);
+    }
+    if (judged) {
       found = true;
       continue;
     }
@@ -591,7 +619,7 @@ function judgeScriptText(name, file, ctx, depth) {
       found = true;
     }
   }
-  return found;
+  return found && !elsewhere;
 }
 
 // Outside every checkout: the main checkout and the linked worktrees. Unknown checkouts (null) are no proof of outside.
@@ -663,8 +691,13 @@ function changeFolder(args, ctx) {
     ctx.bases.add(null);
     return;
   }
-  for (const base of [...ctx.bases]) ctx.bases.add(pathFrom(base, target.value));
+  // Every relative cd doubles the folders the shell may be in. Above the limit the rest is one unknown folder, so a long chain asks
+  // and does not outlast the time the hook has.
+  const moved = new Set([...ctx.bases].map((base) => pathFrom(base, target.value)));
+  if (ctx.bases.size + moved.size > MAX_FOLDERS) ctx.bases.add(null);
+  else for (const base of moved) ctx.bases.add(base);
 }
+const MAX_FOLDERS = 64;
 
 // A word that the command does not know (the input of xargs, the {} of find): its target is unclear, never a known path.
 const dynamicWord = (value) => ({ value, dynamic: true, subst: [], unclear: true });

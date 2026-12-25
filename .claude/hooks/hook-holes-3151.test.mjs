@@ -30,7 +30,8 @@ function answer(command, { cwd = WT, subagent = false, readScript = () => undefi
           checkouts: [WT, MAIN],
           mainCheckout: MAIN,
           linkedWorktrees: [WT],
-          judgeWritten: (text) => judgeCommand(text, { cwd, main: MAIN, linked: [WT] }),
+          judgeWritten: (text, folder) =>
+            judgeCommand(text, { cwd: folder, main: MAIN, linked: [WT] }),
           readScript,
         });
   if (gate && (!verdict || STRICTNESS[gate.decision] > STRICTNESS[verdict.decision]))
@@ -545,4 +546,83 @@ test("US-QG-07, issue 3151: the hook entry knows the checkout for make ds-snapsh
   const script = `${NODIR}/x.mjs`;
   const command = `cat > ${script} <<'EOF'\nconsole.log(\`\${1}\`)\nEOF\nnode ${script}`;
   assert.equal(guardBash(linked, command), "none", "a Node script outside the checkouts");
+});
+
+test("US-QG-07, issue 2354: a secret file that a wrapper reads or writes itself is refused (issue 3151, review 2)", () => {
+  for (const command of [
+    "xargs -a .env echo",
+    "xargs -a.env echo",
+    "xargs --arg-file .env cat",
+    "xargs --arg-file=.env cat",
+    "xargs -a app/.env.local -n1 echo",
+    "flock .env ls",
+    "strace -o .env ls",
+    "script .env",
+  ])
+    assert.equal(answer(command), "deny", command);
+  assert.equal(answer("xargs -a /tmp/list.txt -n1 echo"), "allow");
+  assert.equal(answer("flock /tmp/x.lock ls"), "allow");
+});
+
+test("US-QG-07, issue 3151: a written script is judged in the folder it runs in (review 2)", () => {
+  const write = "echo 'git reset --hard' > /tmp/x9.sh";
+  assert.equal(answer(`${write}; cd ${MAIN}; bash /tmp/x9.sh`), "deny", "in the main checkout");
+  assert.equal(answer(`${write}; cd $D; bash /tmp/x9.sh`), "deny", "in an unknown folder");
+  assert.equal(answer(`${write}; bash /tmp/x9.sh`), answer("git reset --hard"), "in a worktree");
+  assert.equal(answer(`echo 'echo hi' > /tmp/x9.sh; cd ${MAIN}; bash /tmp/x9.sh`), "allow");
+});
+
+test("US-QG-07, issue 3151: a relative script that runs in an unknown folder asks, though the command writes that name (review 2)", () => {
+  for (const folder of ["$D", "-", "~/x", '"$(pwd)/sub"'])
+    assert.equal(answer(`echo 'echo hi' > x9.sh; cd ${folder}; bash x9.sh`), "ask", folder);
+  assert.equal(answer("echo 'echo hi' > x9.sh; bash x9.sh"), "allow");
+  const harmful = "echo 'sed -i s/a/b/ /repo/Makefile' > x9.sh; cd $D; bash x9.sh";
+  assert.equal(answer(harmful), "deny", "the known folder still refuses");
+});
+
+test("US-QG-07, issue 3151: a write that may not happen does not hide the script on disk (review 2)", () => {
+  const disk = (text) => ({ readScript: (p) => (p === "/tmp/old.sh" ? text : undefined) });
+  for (const command of [
+    "false && echo 'echo hi' > /tmp/old.sh; bash /tmp/old.sh",
+    "mkdir /tmp && echo 'echo hi' > /tmp/old.sh; bash /tmp/old.sh",
+    "echo 'echo hi' > /tmp/old.sh & bash /tmp/old.sh",
+    "if false\nthen\ncat > /tmp/old.sh <<'EOF'\necho hi\nEOF\nfi\nbash /tmp/old.sh",
+  ]) {
+    assert.equal(answer(command, disk("git stash")), "ask", command);
+    assert.equal(answer(command, disk("sed -i s/a/b/ /repo/Makefile")), "deny", command);
+    assert.equal(answer(command, disk("echo old")), "allow", command);
+  }
+  for (const command of [
+    `bash -c "false && echo 'echo hi' > /tmp/old.sh; bash /tmp/old.sh"`,
+    `make heavy RUN="false && echo 'echo hi' > /tmp/old.sh; bash /tmp/old.sh"`,
+    "true || echo 'echo hi' > /tmp/old.sh && bash /tmp/old.sh",
+  ])
+    assert.notEqual(answer(command, disk("git stash")), "allow", command);
+  // A write that certainly happens replaces the old text.
+  for (const command of [
+    "echo 'echo hi' > /tmp/old.sh; bash /tmp/old.sh",
+    "cd /tmp && echo 'echo hi' > /tmp/old.sh && bash /tmp/old.sh 2>&1",
+  ])
+    assert.equal(answer(command, disk("git stash")), "allow", command);
+});
+
+test("US-QG-07, issue 3151: a long chain of relative cds is answered in time (review 2)", () => {
+  const chain = Array.from({ length: 40 }, (_, i) => `cd d${i}; make heavy RUN="x${i}"`).join("; ");
+  const start = Date.now();
+  assert.equal(answer(chain), "allow");
+  const fromMain = answer(`${chain}; echo y > Makefile`, { cwd: MAIN });
+  assert.equal(fromMain, "deny", "the known folders stay known");
+  assert.equal(answer(`${chain}; echo y > Make$X`), "ask");
+  assert.equal(answer(`${chain}; git reset --hard`), "deny", "an unknown folder");
+  // Without the limit the folders double with every cd, and the check outlasts the time of the hook.
+  assert.ok(Date.now() - start < 5000, `${Date.now() - start} ms`);
+});
+
+test("US-QG-07, issue 3151: a heredoc body neither hides a make RUN nor counts as one (review 2)", () => {
+  const push = 'make heavy RUN="git push --force"';
+  assert.equal(answer(`${push}; cat <<EOT\ndon't\nEOT`), "deny", "an apostrophe in a body");
+  assert.equal(answer(`bash <<'EOT'\n${push}\nEOT`), "deny", "a body that a shell runs");
+  assert.equal(answer(`cat > /tmp/n.md <<'EOT'\n${push}\nEOT`), "allow", "a note");
+  assert.equal(answer(`exec -a x ${push}`), "deny", "exec -a");
+  assert.equal(answer(`timeout --signal KILL 5 ${push}`), "deny", "timeout --signal");
 });
