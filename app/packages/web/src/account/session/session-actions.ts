@@ -8,6 +8,7 @@ import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/rest
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
 import { startDetour, startSignIn } from "../api/sign-in-history";
+import { whenLeft } from "@/shared/platform/outbox/leaving";
 import { demoActions, endDemoIfKept } from "./session-demo";
 import { LIVE, MARKER, REGISTER, SILENT_TRIED } from "./session-keys";
 import { everywhereSignOutAction } from "./session-everywhere";
@@ -49,15 +50,18 @@ export async function endSession(
   if (!then) window.sessionStorage.removeItem(REGISTER);
   // The session ends here, so this tab no longer knows of a live one.
   window.sessionStorage.removeItem(LIVE);
-  // A demo session has no sign-in at the sign-in service (US-ACC-07): its stored sign-in goes, and the page starts again.
-  if (await endDemoIfKept(mgr)) return;
-  // "Konto wechseln" leaves one entry under the address, as a sign-in does (issue 3245): the logout replaces it, so one press
-  // of Back after the return never reaches the logout or the sign-in form of the other account.
-  if (then === "after_switch")
-    return startDetour(mgr, () => mgr.signoutRedirect({ redirectMethod: "replace" }));
-  return mgr.signoutRedirect().catch((error: unknown) => {
-    restore?.();
-    throw error;
+  // What the sign-out dialog named goes only once this has happened (US-QS-30).
+  await whenLeft(async () => {
+    // A demo session has no sign-in at the sign-in service (US-ACC-07): its stored sign-in goes, and the page starts again.
+    if (await endDemoIfKept(mgr)) return;
+    // "Konto wechseln" leaves one entry under the address, as a sign-in does (issue 3245): the logout replaces it, so one
+    // press of Back after the return never reaches the logout or the sign-in form of the other account.
+    if (then === "after_switch")
+      return startDetour(mgr, () => mgr.signoutRedirect({ redirectMethod: "replace" }));
+    return mgr.signoutRedirect().catch((error: unknown) => {
+      restore?.();
+      throw error;
+    });
   });
 }
 

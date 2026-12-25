@@ -24,6 +24,7 @@ import { UnlocksProvider, isShownLocked, lockMark, useUnlocks } from "@/app/flow
 import { SignedInFeatures } from "@/app/flows/unlock/model/keeper-switches/keeper-switches";
 import { StartPageSkeleton } from "../start-frame/start-frame";
 import { FrameColumn } from "./frame-column/frame-column";
+import { useLeaveGuard } from "./leave-guard/leave-guard";
 
 /** The route table is its own chunk: the sign-in screens do not carry it (DS-08, US-QS-14). */
 const AppRoutes = lazyPage(() => import("@/app/routes").then((m) => ({ default: m.AppRoutes })));
@@ -122,6 +123,8 @@ export function SignedInFrame({
   const { pathname } = useLocation();
   // The place of this keeper for the next cold start (SG-SYS-02, US-QS-32).
   usePlaceMemory(account.id);
+  // Signing out with entries that still wait asks first (US-QS-30).
+  const guard = useLeaveGuard(s);
   return (
     <UnlocksProvider api={api} token={s.token}>
       <SignedInFeatures features={account.features}>
@@ -148,7 +151,7 @@ export function SignedInFrame({
             <RouteBoundary resetKey={pathname} fallback={<StartPageSkeleton />}>
               <AppRoutes
                 api={api}
-                session={s}
+                session={guard.session}
                 account={account}
                 {...(error ? { error } : {})}
                 {...(everywhereError ? { everywhereError } : {})}
@@ -158,6 +161,7 @@ export function SignedInFrame({
               />
             </RouteBoundary>
           </FrameColumn>
+          {guard.dialog}
         </SignedInShell>
       </SignedInFeatures>
     </UnlocksProvider>

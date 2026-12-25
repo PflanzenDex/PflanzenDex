@@ -9,6 +9,7 @@ const mgr = vi.hoisted(() => {
     handler,
     getUser: vi.fn(),
     signinSilent: vi.fn<() => Promise<unknown>>(),
+    signoutRedirect: vi.fn<() => Promise<void>>(),
   };
 });
 vi.mock("oidc-client-ts", () => ({
@@ -24,10 +25,12 @@ vi.mock("oidc-client-ts", () => ({
     getUser = mgr.getUser;
     removeUser = vi.fn(async () => undefined);
     signinSilent = mgr.signinSilent;
+    signoutRedirect = mgr.signoutRedirect;
     metadataService = { getMetadata: vi.fn(async () => ({})) };
   },
 }));
 
+import { leaving } from "@/shared/platform/outbox/leaving";
 import { useSession } from "./session";
 
 const account = { id: "1", email: "lena@example.test", displayName: "Lena" };
@@ -114,5 +117,50 @@ describe("US-QS-30 the session without a network", () => {
       await expect(result.current.token()).resolves.toBeUndefined();
     });
     expect(result.current.state).toMatchObject({ kind: "signedOut" });
+  });
+});
+
+describe("US-QS-30 signing out drops what waits only once the session has left", () => {
+  const dropped = vi.fn();
+  beforeEach(() => {
+    dropped.mockReset();
+    mgr.signoutRedirect.mockReset().mockResolvedValue(undefined);
+    // The stored sign-in of the keeper, so the tab's account check lets the request out (US-QS-07).
+    window.localStorage.setItem(
+      "oidc.user:http://auth/realm:pflanzendex-web",
+      JSON.stringify(keeper),
+    );
+    leaving.drop = dropped;
+  });
+  afterEach(() => window.localStorage.clear());
+
+  it("US-QS-30 a sign-out drops them", async () => {
+    const { result } = await signedIn();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(dropped).toHaveBeenCalledTimes(1));
+  });
+
+  it("US-QS-30 a sign-out that fails keeps them", async () => {
+    mgr.signoutRedirect.mockRejectedValue(networkDown);
+    const { result } = await signedIn();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(result.current.state).toHaveProperty("error"));
+    expect(dropped).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-30 signing out everywhere drops them", async () => {
+    const { result } = await signedIn();
+    await act(() => result.current.everywhereSignOut());
+    expect(result.current.state.kind).toBe("signedOut");
+    expect(dropped).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-30 a failed sign-out everywhere keeps them, and a later plain return does not take them", async () => {
+    const { result } = await signedIn();
+    vi.mocked(fetch).mockRejectedValue(networkDown);
+    await act(() => result.current.everywhereSignOut());
+    expect(result.current.state.kind).toBe("signedIn");
+    expect(dropped).not.toHaveBeenCalled();
+    expect(leaving.drop).toBeUndefined();
   });
 });

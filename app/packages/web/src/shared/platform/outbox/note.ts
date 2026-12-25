@@ -16,6 +16,13 @@ const NAMED = 3;
 /** A label without its closing full stop, for a sentence that goes on or brings its own. */
 export const bare = (label: string): string => label.replace(/\.+$/, "");
 
+/** The names of several entries: the first ones spelled out, the rest counted. */
+export function listNames(labels: readonly string[]): string {
+  const named = labels.slice(0, NAMED).map(bare).join(", ");
+  const rest = labels.length - NAMED;
+  return rest > 0 ? ui("names.more", { names: named, n: rest }) : named;
+}
+
 let hide: ReturnType<typeof setTimeout> | undefined;
 let waitingSaid = "";
 
@@ -31,14 +38,8 @@ export function waitingText(sub: string | undefined): string {
   const waiting = sub === undefined ? [] : list(sub).filter((e) => !e.refused && e.label);
   const [first] = waiting;
   if (!first) return "";
-  const names = waiting.slice(0, NAMED).map((e) => bare(e.label));
-  const named = names.join(", ");
-  const rest = waiting.length - names.length;
-  const values = {
-    n: waiting.length,
-    text: bare(first.label),
-    names: rest > 0 ? ui("names.more", { names: named, n: rest }) : named,
-  };
+  const names = listNames(waiting.map((e) => e.label));
+  const values = { n: waiting.length, text: bare(first.label), names };
   const key = waiting.length > 1 ? "Many" : "";
   const main = ui(isOnline() ? `waiting${key}` : `offline${key}`, values);
   return waiting.every((e) => isKept(e.id)) ? main : `${main} ${ui("keepOpen")}`;

@@ -15,6 +15,7 @@ import { forgetRecentSearches } from "@/shared/platform/browser/recent-searches/
 import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { texts } from "../../shared/lib/text-rules/texts";
+import { leaving, whenLeft } from "@/shared/platform/outbox/leaving";
 import table from "../views/views.de.json";
 import type { State } from "./session";
 import { LIVE } from "./session-keys";
@@ -98,11 +99,13 @@ export function everywhereSignOutAction(
       if (!user) return showError(t("everywhere.failed"));
       const r = await endEverywhere(api, user.access_token);
       if (!r.ok) return showError(everywhereText(r.error));
-      await leaveEverywhere(mgr);
+      await whenLeft(() => leaveEverywhere(mgr));
       setState({ kind: "signedOut", hint: t("everywhere.done") });
     } catch {
       showError(t("everywhere.failed"));
     } finally {
+      // A press that did not get through leaves nothing to drop for a later sign-out (US-QS-30).
+      leaving.drop = undefined;
       everywhereRunning = false;
     }
   };

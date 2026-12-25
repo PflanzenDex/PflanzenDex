@@ -44,5 +44,11 @@ export async function expiredDemo(mgr: UserManager): Promise<State | undefined> 
   const stale = await mgr.getUser();
   if (!stale || !isDemoUser(stale)) return undefined;
   await mgr.removeUser();
+  // The demo ends with its account, so what waited for it goes (US-QS-30). The store is loaded here only (DS-08).
+  const sub = stale.profile.sub;
+  void import("../../shared/platform/outbox/store").then(
+    (m) => m.dropAll(sub),
+    () => undefined,
+  );
   return { kind: "signedOut", hint: t("demo.expired") };
 }
