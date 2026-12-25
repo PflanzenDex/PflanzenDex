@@ -44,7 +44,7 @@
     "principles": "node tools/check/docs/check-principles.mjs",
     "principles-review": "node tools/check/docs/check-principles-review.mjs",
     "test": "turbo run test --cache-dir=.cache/turbo && pnpm run test:tools",
-    "test:tools": "node --test \"tools/**/*.test.mjs\" \"../.claude/hooks/*.test.mjs\" \"../tools/lighthouse/**/*.test.mjs\" \"../tools/lint/*.test.mjs\" \"../tools/measure/*.test.mjs\" \"../tools/repo/*.test.mjs\" \"../tools/release/*.test.mjs\"",
+    "test:tools": "node --import tsx --test \"tools/**/*.test.mjs\" \"../.claude/hooks/*.test.mjs\" \"../tools/lighthouse/**/*.test.mjs\" \"../tools/lint/*.test.mjs\" \"../tools/measure/*.test.mjs\" \"../tools/repo/*.test.mjs\" \"../tools/release/*.test.mjs\"",
     "coverage": "pnpm --filter \"./packages/*\" --if-present run test --coverage && pnpm run test:tools && node tools/check/quality/coverage/check-coverage-ratchet.mjs",
     "build": "turbo run build --cache-dir=.cache/turbo",
     "gates": "node tools/check/quality/gates/run-gates.mjs",
