@@ -11,6 +11,7 @@ export {
   AnniversaryPage,
   AnniversaryTile,
 } from "./anniversaries/anniversary-tile/anniversary-tile";
-export { CareRhythmSection } from "./care-rhythm/care-rhythm";
-export { YearInReviewSection } from "./year-in-review/year-in-review";
+export { CareRhythmPage, CareRhythmSection } from "./care-rhythm/care-rhythm";
+export { YearInReviewPage, YearInReviewSection } from "./year-in-review/year-in-review";
+export { EarnedPage } from "./overview/earned-page/earned-page";
 export { loadAchievementSettings, loadAchievements } from "./achievements-api";

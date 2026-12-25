@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
-import { CareRhythmSection } from "./care-rhythm";
+import { CareRhythmPage, CareRhythmSection } from "./care-rhythm";
 import { classesOf, hasOwnBorder, isFilled } from "@/shared/ui/button.roles";
 
 afterEach(() => {
@@ -25,8 +26,13 @@ const answer = (over: object = {}) => ({
   ...over,
 });
 
-/** The section with one of its layers open by its address: "Pflegerhythmus" (`rhythm`) or "Urlaub eintragen" (`pause`). */
-function show(status: number, body: unknown, at = "/?sheet=rhythm") {
+/** `Part` over a server that answers every read of the rhythm with `body`. */
+function mount(
+  status: number,
+  body: unknown,
+  Part: (props: { api: string; token: typeof token }) => ReactNode,
+  at = "/",
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
@@ -37,11 +43,16 @@ function show(status: number, body: unknown, at = "/?sheet=rhythm") {
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={[at]}>
-        <CareRhythmSection api="http://api" token={token} />
+        <Part api="http://api" token={token} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
+
+/** The page "Pflegerhythmus" (US-QS-17). */
+const show = (status: number, body: unknown) => mount(status, body, CareRhythmPage);
+/** The two rows of the Konto section: "Pflegerhythmus" to its page and "Urlaub eintragen" with its sheet. */
+const showRows = (status: number, body: unknown) => mount(status, body, CareRhythmSection);
 
 describe("US-ACH-04 care rhythm", () => {
   it("US-ACH-04 shows the current run, the longest run and the weeks as text, not by colour alone", async () => {
@@ -68,14 +79,40 @@ describe("US-ACH-04 care rhythm", () => {
     expect(document.body.textContent).not.toMatch(/Aktueller Rhythmus/);
   });
 
-  it("US-ACH-08 calm mode and a read error show nothing", async () => {
+  it("US-ACH-08 calm mode and a read error show no rows", async () => {
     for (const [status, body] of [
       [200, { calmMode: true }],
       [500, { error: { code: "internal" } }],
     ] as const) {
-      const view = show(status, body);
+      const view = showRows(status, body);
       await waitFor(() => expect(fetch).toHaveBeenCalled());
       expect(view.container.textContent).toBe("");
+      cleanup();
+    }
+  });
+
+  it("US-QS-17 the row 'Pflegerhythmus' leads to its page and carries the run", async () => {
+    showRows(200, answer());
+    const row = await screen.findByRole("link", { name: /^Pflegerhythmus/ });
+    expect(row.getAttribute("href")).toBe("/account/achievements/rhythm");
+    expect(row.textContent).toContain("2 Wochen");
+    expect(screen.queryByRole("list", { name: "Die letzten 12 Wochen" })).toBeNull();
+  });
+
+  it("US-QS-17 · US-ACH-08 the page says that the quiet mode is on and where to change it (P-09)", async () => {
+    show(200, { calmMode: true });
+    expect(await screen.findByRole("heading", { name: "Der Ruhemodus ist an" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Zu den Einstellungen" });
+    expect(link.getAttribute("href")).toBe("/account/settings");
+  });
+
+  it("US-QS-17 a failed read or an answer without weeks shows 'Erneut versuchen' on the page (P-10)", async () => {
+    for (const [status, body] of [
+      [500, { error: { code: "internal" } }],
+      [200, { calmMode: false }],
+    ] as const) {
+      show(status, body);
+      expect(await screen.findByRole("button", { name: /Erneut versuchen/ })).toBeTruthy();
       cleanup();
     }
   });
@@ -220,8 +257,8 @@ describe("US-ACH-04 explicit pause", () => {
   });
 });
 
-describe("US-QS-15 the rhythm beside a pane (issue 1640)", () => {
-  it("US-QS-15 the twelve weeks take twelve columns from the width of their layer, not the window: six beside a pane", async () => {
+describe("US-QS-15 the rhythm beside the list (issue 1640)", () => {
+  it("US-QS-15 the twelve weeks take twelve columns from the width of their page, not the window: six beside the list", async () => {
     show(200, answer());
     const list = await screen.findByRole("list", { name: "Die letzten 12 Wochen" });
     expect(list.parentElement?.className.split(" ")).toContain("@container");
@@ -282,7 +319,7 @@ describe("US-QS-32 · SG-ICON-01 the weeks are lucide icons with a legend, no gl
 describe("US-QS-32 · SG-BTN-01 the rhythm pauses: no outline button (FX-39 sweep 4)", () => {
   it("US-QS-32 · SG-BTN-01 'Urlaub vom … entfernen' is a red plain button of its row, 'Urlaub eintragen' stays the one filled button", async () => {
     const pause = { id: "p1", from: "2026-07-01", until: "2026-07-14" };
-    show(200, answer({ pauses: [pause] }), "/?sheet=pause");
+    mount(200, answer({ pauses: [pause] }), CareRhythmSection, "/?sheet=pause");
     const remove = await screen.findByRole("button", { name: /Urlaub vom 01.07.2026 entfernen/ });
     expect(classesOf(remove)).toContain("text-destructive");
     expect(isFilled(remove)).toBe(false);

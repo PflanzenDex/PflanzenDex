@@ -28,11 +28,6 @@ export type AccountSection =
 export const accountAddress = (section: AccountSection) =>
   `${PATHS.account}/${section.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`;
 
-/** The layer of one function in "Was die App kann" is `?sheet=fn-<id>` (US-ONB-06); the overview and the tab "Freunde" use it. */
-export const functionLayerId = (id: string) => `fn-${id}`;
-export const functionLayerAddress = (id: string) =>
-  `${accountAddress("functions")}?sheet=${functionLayerId(id)}`;
-
 /**
  * The ID that the path of a pushed page names after its base (`/collection/plant/<id>`), decoded. `null` for any other path,
  * for no id and for an id that does not decode (a broken `%` escape): the page then shows its state for no object, never a raw

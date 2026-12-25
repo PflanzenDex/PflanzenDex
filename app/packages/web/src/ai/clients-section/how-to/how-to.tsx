@@ -34,7 +34,6 @@ export function HowTo({ address }: { address: string }) {
   return (
     <div className="rounded-lg border border-border p-3">
       <Stack dense>
-        <strong>{ui("howTo.title")}</strong>
         <TextList kind="numbered">
           <li>
             {ui("howTo.add")} <code className="break-all">{address}</code>

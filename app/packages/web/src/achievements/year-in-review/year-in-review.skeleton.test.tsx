@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
-import { YearInReviewSection } from "./year-in-review";
+import { YearInReviewPage } from "./year-in-review";
 import { YearSkeleton } from "./year-in-review.skeleton";
 
 afterEach(() => {
@@ -56,8 +56,8 @@ describe("US-QS-14 · DS-52 · issue 1734 the year in review loads in the shape 
     );
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={["/?sheet=year"]}>
-          <YearInReviewSection api="http://api" token={async () => "tok"} />
+        <MemoryRouter initialEntries={["/account/achievements/year"]}>
+          <YearInReviewPage api="http://api" token={async () => "tok"} />
         </MemoryRouter>
       </QueryClientProvider>,
     );

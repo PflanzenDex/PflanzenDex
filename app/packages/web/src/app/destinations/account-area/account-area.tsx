@@ -1,36 +1,33 @@
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { ReactNode } from "react";
-import { Navigate, useLocation, useSearchParams } from "react-router";
+import { Navigate, useLocation, useSearchParams, type To } from "react-router";
 import { useFeature } from "@/shared/data";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
-import { AreaSection } from "@/app/destinations/area-parts/area-section/area-section";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import {
   largeTitleRow,
   largeTitleStyle,
   largeTitleText,
 } from "@/shared/patterns/navigation/nav-item";
-import { ShortcutHelpButton } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
-import { headingId } from "@/app/destinations/area-parts/area-section/use-section-anchor";
 import { PROFILE_LAYER, type Account } from "@/account";
 import { PATHS, type AccountSection } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  accountPageOf,
+  legacyTopicAddress,
+} from "@/shared/patterns/navigation/navigation/account-address";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { AccountIndex } from "./account-index/account-index";
 import table from "./account-area.de.json";
-import { AccountSectionSkeleton } from "./account-area.skeleton";
 import {
   ACCOUNT_SECTIONS,
   movedSectionOf,
-  SECTIONS,
   indexClass,
   isOff,
   sectionOf,
 } from "./account-model/account-model";
-import { SectionContent } from "./account-sections/account-sections";
+import { SectionView, TopicView } from "./section-view/section-view";
 import { useReturnFocus } from "./account-model/use-return-focus";
-import { useSectionStart } from "./account-model/use-section-start";
-import { ProfileEdit } from "./profile-edit/profile-edit";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const t = texts(table);
@@ -53,56 +50,37 @@ type Props = {
 };
 
 /**
- * What sits beside the title: the help entry of the keyboard shortcuts in the row the way back already takes
- * (US-QS-11), and "Bearbeiten" that opens the form of the profile in its layer (issue 2014).
+ * The old address of a layer that is a page now (US-QS-17): the form of the profile was a layer of Einstellungen (issue
+ * 2014), a topic that only reads or switches was a layer of its section (issue 1855). The rest of the search stays.
  */
-function actionOf(section: AccountSection): { action?: ReactNode } {
-  if (section === "functions") return { action: <ShortcutHelpButton /> };
-  if (section === "profile") return { action: <ProfileEdit /> };
-  return {};
+function movedLayerOf(open: AccountSection, params: URLSearchParams): To | null {
+  const sheet = params.get("sheet");
+  if (open === "settings" && sheet === PROFILE_LAYER)
+    return `${PATHS.account}/${ACCOUNT_SECTIONS.profile}?sheet=${PROFILE_LAYER}`;
+  const pathname = legacyTopicAddress(open, sheet);
+  if (pathname === null) return null;
+  const rest = new URLSearchParams(params);
+  rest.delete("sheet");
+  return { pathname, search: rest.toString() };
 }
 
 /**
- * One section as a view of its own (US-QS-17): its name is the main heading and gets the focus, "Konto" leads back.
- * `byDefault` is Einstellungen opened by itself beside the index on a wide screen: nobody chose it, so it takes no
- * focus, is not announced and has no way back (the index is beside it).
+ * Where an address leads on, or `null` when it is shown as it is: the old address of a layer to its page (not from a page),
+ * a former anchor to its section (US-QS-14), an unknown address or a section that is off (`away`) to the index.
  */
-function SectionView(props: Props & { section: AccountSection; byDefault?: boolean }) {
-  const { byDefault = false, ...rest } = props;
-  const info = SECTIONS.find((s) => s.key === rest.section);
-  const id = headingId(ACCOUNT_SECTIONS[rest.section]);
-  useSectionStart(id, info?.title, byDefault);
-  if (!info) return null;
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <AreaSection
-        anchor={ACCOUNT_SECTIONS[rest.section]}
-        title={info.title}
-        skeleton={<AccountSectionSkeleton section={rest.section} label={info.loading} />}
-        heading={
-          // The section's name is the one h1, "Zurück zu Konto" its way back (issue 1031). Like every sub-page, below `lg` both
-          // stand in the top bar, never the brand (SG-HEAD-01, SG-HEAD-02, SG-HEAD-04; owner decision 2026-12-17, issue 1910).
-          <PageHeader
-            headingId={id}
-            title={info.title}
-            {...actionOf(rest.section)}
-            {...(byDefault
-              ? {}
-              : {
-                  back: {
-                    label: t("back"),
-                    to: PATHS.account,
-                    state: { keepFocus: true },
-                    className: "xl:hidden",
-                  },
-                })}
-          />
-        }
-      >
-        <SectionContent {...rest} />
-      </AreaSection>
-    </div>
-  );
+function redirectOf(at: {
+  pathname: string;
+  hash: string;
+  open: AccountSection | undefined;
+  onPage: boolean;
+  params: URLSearchParams;
+  away: boolean;
+}): To | null {
+  const layer = at.onPage || at.open === undefined ? null : movedLayerOf(at.open, at.params);
+  if (layer) return layer;
+  const moved = movedSectionOf(at.pathname, at.hash);
+  if (moved) return `${PATHS.account}/${ACCOUNT_SECTIONS[moved]}`;
+  return at.away ? PATHS.account : null;
 }
 
 /** The page title: "Konto" is the h1 of the index; beside a section it is a paragraph, shown from 1280 px or 1024 px. */
@@ -121,8 +99,9 @@ function KontoTitle(props: { open: AccountSection | undefined; byDefault: boolea
 
 /**
  * The destination "Konto" (US-QS-17): an index of its sections like the settings app of a phone. `/account` shows the
- * index, `/account/<section>` the section as a view of its own with one main heading; on a wide screen (1280 px) the
- * index stands beside the open section. Back to the index puts the focus on the row the keeper came from. Former
+ * index, `/account/<section>` the section as a view of its own with one main heading, `/account/<section>/<topic>` the page
+ * of one topic that only reads or switches (the old `?sheet=` address leads there); on a wide screen (1280 px) the index
+ * stands beside the open view. Back to the index puts the focus on the row the keeper came from. Former
  * anchors (`/account#erfolge`) lead to the matching section; unknown segments and sections that are off lead to the
  * index. The old address of "Einstellungen" leads to its section (US-QS-14). Invitations to friends belong to
  * "Freunde" (US-SOZ), not to the account, so there is no section for them.
@@ -130,10 +109,11 @@ function KontoTitle(props: { open: AccountSection | undefined; byDefault: boolea
 export function AccountArea(props: Props) {
   const { pathname, hash } = useLocation();
   const section = sectionOf(pathname);
+  const page = accountPageOf(pathname);
   const ai = useFeature("ai");
   // The keeper's switch of the achievements (US-ONB-09): off, the section and its row are gone.
   const achievements = useFeature("achievement_views");
-  const sheet = useSearchParams()[0].get("sheet");
+  const [params] = useSearchParams();
   const isLg = useIsLg();
   // The section the keeper chose. From 1024 px an address without one shows Einstellungen in the pane beside the index,
   // so no pane stays empty (US-QS-17, #1027); below 1024 px the index is the page.
@@ -142,18 +122,9 @@ export function AccountArea(props: Props) {
   const open = chosen ?? (byDefault ? "settings" : undefined);
   useReturnFocus(chosen);
 
-  // The form of the profile was a layer of Einstellungen: the old address leads to the page that holds it now (issue 2014).
-  if (open === "settings" && sheet === PROFILE_LAYER)
-    return (
-      <Navigate
-        to={`${PATHS.account}/${ACCOUNT_SECTIONS.profile}?sheet=${PROFILE_LAYER}`}
-        replace
-      />
-    );
-  const moved = movedSectionOf(pathname, hash);
-  if (moved) return <Navigate to={`${PATHS.account}/${ACCOUNT_SECTIONS[moved]}`} replace />;
-  if (section === "unknown" || isOff(open, ai, achievements, props.overview !== undefined))
-    return <Navigate to={PATHS.account} replace />;
+  const away = section === "unknown" || isOff(open, ai, achievements, props.overview !== undefined);
+  const to = redirectOf({ pathname, hash, open, onPage: page !== null, params, away });
+  if (to !== null) return <Navigate to={to} replace />;
 
   // Konto is one scroll view like every page (US-QS-17, SG-LIST-02): the page scrolls, and only the sheets inside it scroll.
   return (
@@ -177,7 +148,11 @@ export function AccountArea(props: Props) {
           </div>
           {open !== undefined ? (
             <LayerHost className="min-h-0 min-w-0 flex-1">
-              <SectionView {...props} section={open} byDefault={byDefault} />
+              {page ? (
+                <TopicView key={pathname} {...props} page={page} />
+              ) : (
+                <SectionView {...props} section={open} byDefault={byDefault} />
+              )}
             </LayerHost>
           ) : null}
         </PageSections>

@@ -1,13 +1,23 @@
 import type { ReactNode } from "react";
-import { Link, useLocation, useNavigate, type LinkProps } from "react-router";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  type LinkProps,
+  type NavigateFunction,
+} from "react-router";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
 import { RESULT_SAID } from "@/shared/platform/routing/route-focus/quiet-steps";
 import {
+  chainOf,
   keepPlace,
   pageLastShown,
   placeOf,
+  recordPlace,
   RESUME_PLACE,
+  saved,
+  type PageNode,
 } from "@/shared/platform/routing/scroll-memory/tab-places";
 import {
   ABOVE_HOME,
@@ -75,7 +85,8 @@ function broughtBack(state: unknown, start: string): Record<string, unknown> {
 
 /**
  * The switch to a destination that is not current (SG-NAV-02, issue 3216): its start page with the mode, filter and place it
- * had, and on it the page that was shown last above it (a plant, the devices), unless that page was closed. A destination
+ * had, and on it the pages that were shown last above it, in their order (a plant, the devices; the stack of SG-NAV-05, issue
+ * 3249), unless the page on top was closed. A destination
  * that is switched off leads where it can be switched on and brings nothing back.
  */
 function useResumeTab(): (item: NavItem) => void {
@@ -83,19 +94,48 @@ function useResumeTab(): (item: NavItem) => void {
   const navigate = useNavigate();
   return (item) => {
     if (item.leadsTo) return switchTab(item.leadsTo);
-    const page = pageLastShown((path, state) => isCurrent(barAddress(path, state), item));
+    const belongs = (path: string, state: unknown) => isCurrent(barAddress(path, state), item);
+    const page = pageLastShown(belongs);
     const place = placeOf(item.href);
     const reopen =
       page && page.pathname !== item.href
         ? () => {
             keepPlace(item.href);
-            const state = broughtBack(page.state, item.href);
-            void navigate(page.pathname + page.search, { state });
+            recordHere(item.href);
+            reopenChain(navigate, chainOf(page, item.href, belongs), item.href);
           }
         : undefined;
     const start = item.href + (place?.search ?? "");
     switchTab(start, place?.scrolled ? { [RESUME_PLACE]: true } : {}, reopen);
   };
+}
+
+/**
+ * Records the entry the history shows now as a place of `pathname`: the start page of a tab is pushed and the pages on top of it
+ * follow in the same step, so the browser never renders it and the chain needs its node here (US-QS-32, issue 3249).
+ */
+function recordHere(pathname: string): void {
+  const entry = window.history.state as { key?: unknown; idx?: unknown; usr?: unknown } | null;
+  if (typeof entry?.key !== "string") return;
+  const idx = typeof entry.idx === "number" ? entry.idx : undefined;
+  recordPlace(pathname, { search: window.location.search, state: entry.usr, key: entry.key, idx });
+}
+
+/**
+ * Pushes the pages of a chain on top of the start page, the lowest first (US-QS-32, SG-NAV-05, issue 3249): each brings the page
+ * below it as its way back, and each entry gets the offsets of the entry it was copied from, by that entry's key.
+ */
+function reopenChain(navigate: NavigateFunction, chain: PageNode[], start: string): void {
+  const lowestFirst = [...chain].reverse();
+  lowestFirst.forEach((node, n) => {
+    void navigate(node.pathname + node.search, {
+      state: broughtBack(node.state, lowestFirst[n - 1]?.pathname ?? start),
+    });
+    recordHere(node.pathname);
+    const offsets = saved.get(node.key);
+    const key = (window.history.state as { key?: unknown } | null)?.key;
+    if (offsets && typeof key === "string") saved.set(key, offsets);
+  });
 }
 
 /**
@@ -105,8 +145,8 @@ function useResumeTab(): (item: NavItem) => void {
  * the link (the state `keepFocus`, RouteFocus moves nothing). Other destinations and modified clicks follow the link. The
  * address is the destination's `href` (`leadsTo` while it is switched off); `onClick` runs first, as on a link. A tab that is chosen
  * takes the place directly above "Heute" in the history, so Back at its start page goes to "Heute" (`useTabSwitch`, SG-NAV-05);
- * one that was shown before comes back at the address and the scroll position it was left at, with the page that was open
- * above it (`useResumeTab`, SG-NAV-02).
+ * one that was shown before comes back at the address and the scroll position it was left at, with the pages that were open
+ * above it, each with its own Back (`useResumeTab`, SG-NAV-02, SG-NAV-05, issue 3249).
  * The destination is current on its own pages and on
  * the addresses it also holds (`isCurrent`): "Konto" on "Prüfliste" and "Betreiber" (SG-NAV-01); the link then says so with
  * `aria-current` and to its class and children. Shared by the bottom bar and the side navigation.

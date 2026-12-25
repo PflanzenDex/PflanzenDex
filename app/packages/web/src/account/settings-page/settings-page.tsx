@@ -1,15 +1,27 @@
 import { useCallback, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LayerHost, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { CalmModeSection } from "../../achievements";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadProfile, type AccountProfile } from "../api/account-api";
-import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import {
+  ACCOUNT_TOPICS,
+  accountTopicLink,
+  accountTopicTitle,
+} from "@/shared/patterns/navigation/navigation/account-address";
+import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { SettingsRow } from "./groups/settings-row/settings-row";
 import { SettingsPageSkeleton } from "./settings-page.skeleton";
 import { SETTINGS_LAYER } from "../index";
-import { useSettingsLayers, type SettingsLayer } from "./use-settings-layers/use-settings-layers";
+import {
+  SettingsTopic,
+  useSettingsRows,
+  type SettingsLayer,
+  type SettingsTopicName,
+} from "./use-settings-layers/use-settings-layers";
 import table from "./settings-page.de.json";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
@@ -17,39 +29,51 @@ const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-/** The layers of the groups, in the order of their rows; the sheet register reads the ids from this list (SR-2). */
-const LAYER_IDS = [
-  SETTINGS_LAYER.notifications,
-  SETTINGS_LAYER.privacy,
-  SETTINGS_LAYER.style,
-  SETTINGS_LAYER.control,
-  SETTINGS_LAYER.wishlist,
-  SETTINGS_LAYER.light,
-] as const;
+/** The layers of the groups that are filled in; the sheet register reads the ids from this list (SR-2). */
+const LAYER_IDS = [SETTINGS_LAYER.wishlist, SETTINGS_LAYER.light] as const;
 
 const row = (l: SettingsLayer) => (
   <SettingsRow key={l.id} id={l.id} title={l.title} value={l.value} />
 );
 
+/** The row of a topic that opens as a page (SG-NAV-04): its name and current value. */
+function TopicRow({ topic, value }: { topic: SettingsTopicName; value: ReactNode }) {
+  const { pathname } = useLocation();
+  const link = accountTopicLink("settings", topic, pathname);
+  return (
+    <GroupedRow
+      id={link.id}
+      to={link.to}
+      linkState={link.state}
+      title={accountTopicTitle(topic)}
+      meta={value}
+    />
+  );
+}
+
 /**
  * Three flat groups, 24 px apart (SG-SHAPE-07, US-QS-32): what reaches the keeper, how the app treats them, and the values
- * the keeper enters. A setting that applies at once and is one switch is a row of the list, not a topic in a layer
- * (SG-CTRL-02): the calm mode. The choices "Tastenkürzel" and "Bewegung" share the layer "Bedienung" (owner decision
- * 2026-11-28, DS-58). `after` is a last group of the host, for example the way to the locations.
+ * the keeper enters. A setting that applies at once and is one switch is a row of the list (SG-CTRL-02): the calm mode. The
+ * choices "Tastenkürzel" and "Bewegung" share the page "Bedienung" (owner decision 2026-11-28, DS-58). Topics that switch
+ * at once are pages; the two groups that are filled in and saved are layers (issue 1855). `after` is a last group of the
+ * host, for example the way to the locations.
  */
 function Groups(props: { api: string; token: Token; profile: AccountProfile; after?: ReactNode }) {
-  const layers = useSettingsLayers(props.api, props.token, props.profile);
+  const { values, layers } = useSettingsRows(props.api, props.token, props.profile);
+  const topicRow = (topic: SettingsTopicName) => (
+    <TopicRow key={topic} topic={topic} value={values[topic]} />
+  );
   return (
     <>
       <PageSections>
         <GroupedList>
-          {row(layers.notifications)}
-          {row(layers.privacy)}
+          {topicRow("notifications")}
+          {topicRow("privacy")}
         </GroupedList>
         <GroupedList>
-          {row(layers.style)}
+          {topicRow("style")}
           <CalmModeSection api={props.api} token={props.token} />
-          {row(layers.control)}
+          {topicRow("control")}
         </GroupedList>
         <GroupedList>
           {row(layers.wishlist)}
@@ -67,20 +91,22 @@ function Groups(props: { api: string; token: Token; profile: AccountProfile; aft
 }
 
 /**
- * The settings (US-ACC-02) as three grouped lists of rows with their current values (US-QS-17, US-QS-32): each topic opens
- * as a layer (`?sheet=<group>`). Switches save at once; Wunschliste and Licht have their own "Sichern". The profile is a
- * page of its own (`ProfilePage`, issue 2014). With `host` (a section of "Konto", US-QS-14) the page has no title of its
- * own: the bar names the section (issue 2231). `after` is a group that follows the settings, for example the way to the
- * locations.
+ * The settings (US-ACC-02) as three grouped lists of rows with their current values (US-QS-17, US-QS-32): a topic that only
+ * switches opens as a page (`/account/settings/<topic>`, `topic`), Wunschliste and Licht open as layers (`?sheet=<group>`)
+ * with their own "Sichern". The profile is a page of its own (`ProfilePage`, issue 2014). With `host` (a section of
+ * "Konto", US-QS-14) the page has no title of its own: the bar names the section (issue 2231). `after` is a group that
+ * follows the settings, for example the way to the locations.
  */
 export function SettingsPage(props: {
   api: string;
   token: Token;
+  topic?: string | undefined;
   host?: boolean;
   after?: ReactNode;
 }) {
   const load = useCallback((t: string) => loadProfile(props.api, t), [props.api]);
   const loading = ui("loading");
+  const topic = ACCOUNT_TOPICS.settings.find((name) => name === props.topic);
   return (
     // The layers beside the list, not inside it (US-QS-15).
     // A hosted page sits in the frame of "Konto", which has a given height: from 1024 px the host may be lower than its content
@@ -96,16 +122,28 @@ export function SettingsPage(props: {
           token={props.token}
           load={load}
           loadingText={loading}
-          loadingFallback={<SettingsPageSkeleton label={loading} />}
+          loadingFallback={
+            topic ? (
+              <SkeletonGroup label={loading} className="min-w-0">
+                <Skeleton className="h-40 w-full rounded-card" />
+              </SkeletonGroup>
+            ) : (
+              <SettingsPageSkeleton label={loading} />
+            )
+          }
         >
-          {(profile) => (
-            <Groups
-              api={props.api}
-              token={props.token}
-              profile={profile}
-              {...(props.after === undefined ? {} : { after: props.after })}
-            />
-          )}
+          {(profile) =>
+            topic ? (
+              <SettingsTopic api={props.api} token={props.token} profile={profile} topic={topic} />
+            ) : (
+              <Groups
+                api={props.api}
+                token={props.token}
+                profile={profile}
+                {...(props.after === undefined ? {} : { after: props.after })}
+              />
+            )
+          }
         </LoadFrame>
       </PageSections>
     </LayerHost>

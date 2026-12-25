@@ -107,6 +107,8 @@ export function ScrollMemory() {
   const current = useRef(key);
   const shownPath = useRef(pathname);
   const shownIdx = useRef<number | undefined>(undefined);
+  // When a Back or Forward started (`popstate`): the browser puts the scroll of the entry it goes to before the view changes.
+  const poppedAt = useRef(0);
   const account = useAccountId();
 
   // What the tabs remember goes with the shell and with the account (P-05).
@@ -115,6 +117,7 @@ export function ScrollMemory() {
   // Back to a lower entry with another path closes the page on screen. Capture: before the router shows the other one.
   useEffect(() => {
     const onBack = () => {
+      poppedAt.current = Date.now();
       const idx = (window.history.state as { idx?: unknown } | null)?.idx;
       const back = typeof idx === "number" && idx < (shownIdx.current ?? 0);
       // A walk of a tab switch passes entries and closes nothing.
@@ -131,6 +134,8 @@ export function ScrollMemory() {
     // navigation that never completes (a blocked one) cannot stop the record of the view (US-QS-32, SG-NAV-02).
     let mismatchSince = 0;
     const record = () => {
+      // A Back or Forward puts the scroll of its entry before the view on screen changes: that is the view left, not a place.
+      if (poppedAt.current !== 0 && Date.now() - poppedAt.current < NAVIGATION_HOLD_MS) return;
       const address = (window.history.state as { key?: unknown } | null)?.key;
       if (typeof address === "string" && address !== current.current) {
         const now = Date.now();
@@ -149,16 +154,19 @@ export function ScrollMemory() {
   // arrive, so they are recorded for the new entry and never overwrite the one that was left.
   useLayoutEffect(() => {
     current.current = key;
+    poppedAt.current = 0;
     // A tab is chosen from another page. A later step on the same page carries the history state along and resumes nothing.
     const arrived = shownPath.current !== pathname;
     shownPath.current = pathname;
     const entry = window.history.state as { key?: unknown; idx?: unknown } | null;
     shownIdx.current = (entry?.key ?? "default") === key ? Number(entry?.idx) : undefined;
     const resumed = arrived && (state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
-    const before = resumed ? offsetsAt(pathname) : undefined;
+    // A page a tab brings back has its offsets in its own entry (copied from the entry it was left in, US-QS-32 issue 3249).
+    const before = resumed ? (saved.get(key) ?? offsetsAt(pathname)) : undefined;
     const target = type === "POP" ? saved.get(key) : before;
     // The entry a tab walks back over on its way to another path is no place of anyone.
-    if ((walkingTo() ?? pathname) === pathname) recordPlace(pathname, { search, state, key });
+    if ((walkingTo() ?? pathname) === pathname)
+      recordPlace(pathname, { search, state, key, idx: shownIdx.current });
     // An entry knows its place from its arrival on, so a view that is left before it is scrolled has one too.
     if (target) saved.set(key, target);
     else if (!saved.has(key)) saved.set(key, read());

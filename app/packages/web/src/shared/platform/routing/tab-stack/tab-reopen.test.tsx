@@ -37,20 +37,32 @@ const PAGES: [string, string, Record<string, unknown>][] = [
   ["Foto groß", PLANT, pushedState({ [PHOTO_VIEWER_STATE]: "1" })],
   ["Geräte", "/collection/devices", pushedState()],
   ["Gerät", "/collection/devices/d1", pushedFrom("/collection/devices")],
+  ["Verlauf", `${PLANT}?page=verlauf`, pushedState()],
   ["Prüfliste", "/review", pushedState()],
+  ["Prüffall", "/review/c1", pushedState()],
+  ["Einstellungen", "/account/settings", {}],
+  ["Datenschutz", "/account/settings/privacy", pushedFrom("/account/settings")],
   ["Sperre", "/unlock/soz", pushedState({ [LOCK_ORIGIN]: "/collection" })],
 ];
+
+/** The chevrons of a section of "Konto" and of one of its topics. */
+const KONTO_PARENTS: Record<string, { label: string; to: string }> = {
+  "/account/settings": { label: "Zu Konto", to: "/account" },
+  "/account/settings/privacy": { label: "Zu den Einstellungen", to: "/account/settings" },
+};
 
 /** The page at the address: what it shows, and its chevron. */
 function Page({ gone }: { gone: boolean }) {
   const { pathname, search, state } = useLocation();
   const viewer = (state as Record<string, unknown> | null)?.[PHOTO_VIEWER_STATE] !== undefined;
   const parent =
-    pathname === PLANT
-      ? { label: "Zur Liste", to: "/collection?view=plants" }
-      : pathname === "/collection/devices/d1"
-        ? { label: "Zu den Geräten", to: "/collection/devices" }
-        : undefined;
+    pathname === PLANT && search === "?page=verlauf"
+      ? { label: "Zur Pflanze", to: PLANT }
+      : pathname === PLANT
+        ? { label: "Zur Liste", to: "/collection?view=plants" }
+        : pathname === "/collection/devices/d1"
+          ? { label: "Zu den Geräten", to: "/collection/devices" }
+          : KONTO_PARENTS[pathname];
   return (
     <>
       <p data-testid="where">{pathname + search}</p>
@@ -306,6 +318,29 @@ describe("US-QS-32 · SG-NAV-02 issue 3216 the other destinations", () => {
     await reaches("/account", 1);
   });
 
+  it.each([
+    ["system Back", () => back(), () => back()],
+    ["the chevron", () => tap("Zu den Einstellungen"), () => tap("Zu Konto")],
+  ])(
+    "US-QS-17 · US-QS-32 Konto brings back a topic page with its section below, and %s goes down both",
+    async (_way, toSection, toKonto) => {
+      start("/today");
+      await tap("Konto");
+      await tap("Einstellungen");
+      await tap("Datenschutz");
+      await tap("Heute");
+      await reaches("/today", 0);
+      await tap("Konto");
+      await reaches("/account/settings/privacy", 3);
+      await toSection();
+      await reaches("/account/settings", 2);
+      await toKonto();
+      await reaches("/account", 1);
+      back();
+      await reaches("/today", 0);
+    },
+  );
+
   it("US-QS-32 · SG-NAV-06 a lock view is brought back on the tab it was opened from", async () => {
     start("/today");
     await tap("Sammlung");
@@ -323,19 +358,217 @@ describe("US-QS-32 · SG-NAV-02 issue 3216 the other destinations", () => {
     await tap("Entdecken");
     await reaches("/account/functions", 1);
   });
+});
 
-  it("US-QS-32 · SG-NAV-05 the chevron of a page two levels down leads to the page it names, Back to the list", async () => {
-    start("/today");
+const DEVICE = "/collection/devices/d1";
+const DEVICES = "/collection/devices";
+const VERLAUF = `${PLANT}?page=verlauf`;
+
+/** The device d1 is open above the device list, and the tab is left for "Heute". */
+async function leftTheDevice() {
+  start("/today");
+  await tap("Sammlung");
+  await tap("Geräte");
+  await tap("Gerät");
+  await reaches(DEVICE, 3);
+  await tap("Heute");
+  await reaches("/today", 0);
+}
+
+/** A reload keeps the history entries and the page on screen; what the page load knew about the tabs is gone. */
+function reload() {
+  cleanup();
+  render(
+    <TransitionRouter>
+      <Shell />
+    </TransitionRouter>,
+  );
+}
+
+describe("US-QS-32 · SG-NAV-05 issue 3249 a tab brings back every page of its stack", () => {
+  it("US-QS-32 · SG-NAV-05 the chevron of a page two levels down steps back to the list, and on to Heute", async () => {
+    await leftTheDevice();
     await tap("Sammlung");
-    await tap("Geräte");
-    await tap("Gerät");
+    await reaches(DEVICE, 3);
+    await tap("Zu den Geräten");
+    await reaches(DEVICES, 2);
+    back();
+    await reaches("/collection", 1);
+    back();
+    await reaches("/today", 0);
+  });
+
+  it("US-QS-32 · SG-NAV-05 system Back goes down the same stack, to the start and on to Heute", async () => {
+    await leftTheDevice();
+    await tap("Sammlung");
+    await reaches(DEVICE, 3);
+    back();
+    await reaches(DEVICES, 2);
+    back();
+    await reaches("/collection", 1);
+    back();
+    await reaches("/today", 0);
+  });
+
+  it("US-QS-32 · SG-NAV-05 the stack comes back when two other tabs are chosen in between", async () => {
+    await leftTheDevice();
+    await tap("Konto");
+    await tap("Prüfliste");
+    await reaches("/review", 2);
     await tap("Heute");
     await reaches("/today", 0);
     await tap("Sammlung");
-    await reaches("/collection/devices/d1", 2);
-    await tap("Zu den Geräten");
-    await reaches("/collection/devices", 2);
+    await reaches(DEVICE, 3);
     back();
+    await reaches(DEVICES, 2);
+  });
+
+  it("US-QS-32 · SG-NAV-05 a tab left and reopened twice keeps the same entries", async () => {
+    await leftTheDevice();
+    await tap("Sammlung");
+    await reaches(DEVICE, 3);
+    const length = window.history.length;
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches(DEVICE, 3);
+    expect(window.history.length).toBe(length);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches(DEVICE, 3);
+    back();
+    await reaches(DEVICES, 2);
+  });
+
+  it("US-QS-32 · SG-NAV-05 a page of the stack that was left with Back is not brought back", async () => {
+    await leftTheDevice();
+    await tap("Sammlung");
+    await reaches(DEVICE, 3);
+    back();
+    await reaches(DEVICES, 2);
+    back();
+    await reaches("/collection", 1);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches("/collection", 1);
+  });
+
+  it("US-QS-32 · SG-NAV-05 a Verlauf is a page of its own: the chevron goes down one entry, the tab then opens the list", async () => {
+    start("/today");
+    await tap("Sammlung");
+    await tap("Pflanze");
+    await tap("Verlauf");
+    await reaches(VERLAUF, 3);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches(VERLAUF, 3);
+    await tap("Zur Pflanze");
+    await reaches(PLANT, 2);
+    await tap("Zur Liste");
+    await reaches("/collection", 1);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches("/collection", 1);
+    back();
+    await reaches("/today", 0);
+  });
+
+  it("US-QS-32 · SG-NAV-05 a Verlauf is a page of its own: Back goes down one entry at a time", async () => {
+    start("/today");
+    await tap("Sammlung");
+    await tap("Pflanze");
+    await tap("Verlauf");
+    await reaches(VERLAUF, 3);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches(VERLAUF, 3);
+    back();
+    await reaches(PLANT, 2);
+    back();
+    await reaches("/collection", 1);
+    back();
+    await reaches("/today", 0);
+  });
+
+  it("US-QS-32 · SG-NAV-02 a case of the Prüfliste comes back on Konto, and Back goes down to Konto's start", async () => {
+    start("/today");
+    await tap("Konto");
+    await tap("Prüfliste");
+    await tap("Prüffall");
+    await reaches("/review/c1", 3);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Konto");
+    await reaches("/review/c1", 3);
+    back();
+    await reaches("/review", 2);
+    back();
+    await reaches("/account", 1);
+    back();
+    await reaches("/today", 0);
+  });
+
+  it("US-QS-32 · SG-NAV-02 each page of the stack comes back at its own place", async () => {
+    start("/today");
+    await tap("Sammlung");
+    scrollPage(50);
+    await tap("Pflanze");
+    scrollPage(200);
+    await tap("Verlauf");
+    scrollPage(340);
+    await tap("Heute");
+    await reaches("/today", 0);
+    scrollPage(0);
+    await tap("Sammlung");
+    await reaches(VERLAUF, 3);
+    await waitFor(() => expect(window.scrollY).toBe(340));
+    back();
+    await reaches(PLANT, 2);
+    await waitFor(() => expect(window.scrollY).toBe(200));
+    back();
+    await reaches("/collection", 1);
+    await waitFor(() => expect(window.scrollY).toBe(50));
+  });
+
+  it("US-QS-32 after a reload the tab brings back the page on screen alone, as before the stack was known", async () => {
+    await leftTheDevice();
+    await tap("Sammlung");
+    await reaches(DEVICE, 3);
+    reload();
+    await reaches(DEVICE, 3);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches(DEVICE, 2);
+    await tap("Zu den Geräten");
+    await reaches(DEVICES, 2);
+  });
+});
+
+describe("US-QS-32 · P-05 issue 3249 the stack of a tab does not outlive the account", () => {
+  it("US-QS-32 · P-05 no page of the stack is brought back for another account", async () => {
+    await leftTheDevice();
+    await press("Konto wechseln");
+    await tap("Sammlung");
+    await reaches("/collection", 1);
+    await tap("Pflanze");
+    await reaches(PLANT, 2);
+    await tap("Heute");
+    await reaches("/today", 0);
+    await tap("Sammlung");
+    await reaches(PLANT, 2);
+  });
+
+  it("US-QS-32 · P-05 no page of the stack is brought back after a sign-out", async () => {
+    await leftTheDevice();
+    await press("Abmelden");
+    await press("Anmelden");
+    await tap("Sammlung");
     await reaches("/collection", 1);
   });
 });

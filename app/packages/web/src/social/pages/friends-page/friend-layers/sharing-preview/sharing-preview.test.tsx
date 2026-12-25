@@ -198,7 +198,7 @@ describe("US-SOZ-04 PV-7 the preview 'So sehen Freunde dich'", () => {
     show();
     expect(await screen.findByText("Alles privat ist an: Freunde sehen nichts.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zu den Einstellungen" }).getAttribute("href")).toBe(
-      "/account/settings?sheet=privacy",
+      "/account/settings/privacy",
     );
     expect(screen.queryByText(/Du teilst noch nichts/)).toBeNull();
   });

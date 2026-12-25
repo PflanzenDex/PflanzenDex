@@ -3,5 +3,6 @@
   "index.loading": "Konto wird geladen …",
   "index.retry": "Erneut versuchen",
   "back": "Zurück zu Konto",
+  "back.section": "Zurück zu {section}",
   "edit": "Bearbeiten"
 }

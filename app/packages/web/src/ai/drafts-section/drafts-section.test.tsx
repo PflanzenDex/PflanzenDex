@@ -63,7 +63,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     fakeServer([]);
     const user = userEvent.setup();
     show();
-    const line = await screen.findByRole("heading", { level: 3, name: "Noch keine Entwürfe" });
+    const line = await screen.findByRole("heading", { level: 2, name: "Noch keine Entwürfe" });
     const box = line.parentElement as HTMLElement;
     expect(within(box).getByText("Hier erscheinen die Ergebnisse deiner Aufträge.")).toBeTruthy();
     expect(

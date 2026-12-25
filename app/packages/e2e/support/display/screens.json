@@ -1425,6 +1425,16 @@
     "title": "Erinnerungen"
   },
   {
+    "id": "account-reminders-inbox",
+    "account": "test2",
+    "path": "/account/reminders/inbox",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/reminders",
+    "title": "Posteingang"
+  },
+  {
     "id": "account-ai-clients",
     "account": "test2",
     "path": "/account/ai-clients",
@@ -1433,6 +1443,56 @@
     "tab": "account",
     "parent": "/account",
     "title": "KI-Clients"
+  },
+  {
+    "id": "account-ai-clients-howto",
+    "account": "test2",
+    "path": "/account/ai-clients/howto",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "So verbindest du einen KI-Client"
+  },
+  {
+    "id": "account-ai-clients-clients",
+    "account": "test2",
+    "path": "/account/ai-clients/clients",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Verbundene KI-Clients"
+  },
+  {
+    "id": "account-ai-clients-tasks",
+    "account": "test2",
+    "path": "/account/ai-clients/tasks",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Aufträge"
+  },
+  {
+    "id": "account-ai-clients-drafts",
+    "account": "test2",
+    "path": "/account/ai-clients/drafts",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Entwürfe"
+  },
+  {
+    "id": "account-ai-clients-log",
+    "account": "test2",
+    "path": "/account/ai-clients/log",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Protokoll"
   },
   {
     "id": "account-profile-sheet",
@@ -1446,47 +1506,43 @@
     "title": "Profil: Bearbeiten"
   },
   {
-    "id": "account-settings-sheet-notifications",
+    "id": "account-settings-notifications",
     "account": "test2",
-    "path": "/account/settings?sheet=notifications",
-    "kind": "sheet",
+    "path": "/account/settings/notifications",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/settings",
-    "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Benachrichtigungen"
   },
   {
-    "id": "account-settings-sheet-privacy",
+    "id": "account-settings-privacy",
     "account": "test2",
-    "path": "/account/settings?sheet=privacy",
-    "kind": "sheet",
+    "path": "/account/settings/privacy",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/settings",
-    "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Datenschutz und Empfehlungen"
   },
   {
-    "id": "account-settings-sheet-style",
+    "id": "account-settings-style",
     "account": "test2",
-    "path": "/account/settings?sheet=style",
-    "kind": "sheet",
+    "path": "/account/settings/style",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/settings",
-    "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Wie nutzt du die App?"
   },
   {
-    "id": "account-settings-sheet-control",
+    "id": "account-settings-control",
     "account": "test2",
-    "path": "/account/settings?sheet=control",
-    "kind": "sheet",
+    "path": "/account/settings/control",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/settings",
-    "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Bedienung"
   },
   {
@@ -1730,34 +1786,31 @@
   {
     "id": "account-achievements-earned",
     "account": "test2",
-    "path": "/account/achievements?sheet=earned",
-    "kind": "sheet",
+    "path": "/account/achievements/earned",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/achievements",
-    "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Erfolge"
   },
   {
     "id": "account-achievements-rhythm",
     "account": "test2",
-    "path": "/account/achievements?sheet=rhythm",
-    "kind": "sheet",
+    "path": "/account/achievements/rhythm",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/achievements",
-    "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Pflegerhythmus"
   },
   {
     "id": "account-achievements-year",
     "account": "test2",
-    "path": "/account/achievements?sheet=year",
-    "kind": "sheet",
+    "path": "/account/achievements/year",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/achievements",
-    "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
     "title": "Jahresrückblick"
   },
   {
@@ -1772,20 +1825,14 @@
     "title": "Urlaub eintragen"
   },
   {
-    "id": "account-functions-fn-today",
+    "id": "account-functions-today",
     "account": "test2",
-    "path": "/account/functions",
-    "kind": "sheet",
+    "path": "/account/functions/today",
+    "route": "/account/functions/:id",
+    "kind": "overview",
     "state": "many",
     "tab": "account",
     "parent": "/account/functions",
-    "steps": [
-      {
-        "role": "button",
-        "re": "^Heute"
-      }
-    ],
-    "layerFile": "app/flows/onboarding/function-overview/function-layer/function-layer.tsx",
     "title": "Funktion: Heute"
   },
   {

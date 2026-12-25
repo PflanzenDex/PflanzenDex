@@ -8,7 +8,7 @@ import {
   accountAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { FUNCTION_PURPOSES } from "../../../onboarding/function-overview/function-layer/function-purposes";
+import { FUNCTION_PURPOSES } from "../../../onboarding/function-overview/function-purposes/function-purposes";
 import type { UnlockEntry } from "../../model/unlock-api";
 import {
   functionAddress,

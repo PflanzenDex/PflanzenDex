@@ -73,7 +73,7 @@ async function switchOff(ctx: FlowContext): Promise<void> {
   await settle(page);
   for (const keeper of KEEPERS) {
     const off = await setKeeper(page, keeper, false);
-    check(boolCheck(`switch: "${keeper.layer}" is switched off`, off.ok, off.ok ? "off" : off.why));
+    check(boolCheck(`switch: "${keeper.label}" is switched off`, off.ok, off.ok ? "off" : off.why));
   }
   await settle(page);
   const kept = await shownWithin(
@@ -139,7 +139,7 @@ export default defineFlow({
           const on = await setKeeper(page, keeper, true);
           check(
             boolCheck(
-              `restore: "${keeper.layer}" is switched on again`,
+              `restore: "${keeper.label}" is switched on again`,
               on.ok,
               on.ok ? "on" : on.why,
             ),
