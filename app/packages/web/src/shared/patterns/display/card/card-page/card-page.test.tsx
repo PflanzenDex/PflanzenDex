@@ -123,7 +123,7 @@ describe("US-QS-32 · SG-HEAD-02 issue 2962 a card page in the pane has the titl
       expect(bar().contains(title)).toBe(true);
       const controls = bar().querySelectorAll("a, button");
       expect(controls).toHaveLength(1);
-      expect(controls[0]?.getAttribute("aria-label")).toBe("Zurück zur Sammlung");
+      expect(controls[0]?.getAttribute("aria-label")).toBe("Zurück zu Sammlerkarten");
       expect(bar().nextElementSibling).toBe(body());
       expect(body()?.textContent).not.toContain("Echte Aloe");
       expect(screen.queryByRole("heading", { level: 1 })).toBeNull();

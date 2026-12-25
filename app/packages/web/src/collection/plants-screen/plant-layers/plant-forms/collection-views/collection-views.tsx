@@ -99,13 +99,7 @@ export function Views(p: {
   const { data, props, form } = p;
   return (
     <>
-      <List
-        data={data}
-        plants={p.plants}
-        actions={p.actions}
-        props={props}
-        formOpen={form.kind !== null || hasOpenForm(p.actions)}
-      />
+      <List data={data} plants={p.plants} actions={p.actions} props={props} />
       {hasOpenForm(p.actions) ? (
         <FormGuard form={form}>
           <OpenForm actions={p.actions} form={form} />
@@ -118,19 +112,13 @@ export function Views(p: {
 const hasOpenForm = (a: ListActions): boolean =>
   Boolean(a.potted.open || a.marked.open || a.caught.open || a.zoned.open);
 
-function List(p: {
-  data: Loaded;
-  plants: CardPages;
-  actions: ListActions;
-  props: Props;
-  formOpen: boolean;
-}) {
+function List(p: { data: Loaded; plants: CardPages; actions: ListActions; props: Props }) {
   const { data, plants } = p;
   const { api, token } = p.props;
   const { handlers } = useListActions(api, token, p.actions, plants.cards);
   // The address names the plant whose page shows in place of the list (FX-41.2).
   const plantId = usePlantPageId();
-  // ... or the list of the plants behind a row of the sheet "Lichtzonen" (US-LIC-05), or the archive (US-BES-07), each of which
+  // ... or the list of the plants behind a row of the page "Lichtzonen" (US-LIC-05), or the archive (US-BES-07), each of which
   // shows in place of the plants.
   const zoneList = useZoneList();
   const archiveShown = useLocation().pathname === ARCHIVE_PATH;
@@ -160,7 +148,6 @@ function List(p: {
         {...(p.props.host?.onActions ? { onBarActions: p.props.host.onActions } : {})}
         photoAccess={{ api, token }}
         {...(p.props.groupBy ? { groupBy: p.props.groupBy } : {})}
-        formOpen={p.formOpen}
         {...(plantId !== null ? { plantId } : {})}
         slots={p.props.plantSlots}
         locations={data.locations}

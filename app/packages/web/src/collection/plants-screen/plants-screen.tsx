@@ -36,8 +36,6 @@ type Props = LayerProps & {
   plants: CardPages;
   /** The counts over all plants (US-BES-06): the empty state, the total and the groups come from them. */
   summary: SpecimenSummary;
-  /** A form of a plant is open above the list (US-QS-32). The list holds no layer of its own, so it reads nothing from it. */
-  formOpen?: boolean;
   /** The plant whose page the address names (`/collection/plant/<id>`, FX-41.2): it shows in place of the list. */
   plantId?: string;
 };

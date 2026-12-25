@@ -22,6 +22,7 @@ import {
   SPECIES_MODE_ADDRESS,
   SUGGESTIONS_ADDRESS,
   WISHLIST_MODE_ADDRESS,
+  ZONES_PATH,
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
 import { BELOW, PAGE_PUSHED, pushedState } from "./pushed-page.state";
@@ -187,10 +188,11 @@ export function usePlaceBack(label: string, address: string) {
   };
 }
 
-/** The chevrons to one fixed place: "Sammlung" (its species or its plants), "Standorte und Lichtzonen", "Heute", "Konto" (US-QS-32, US-QS-18, SG-HEAD-04). */
+/** The chevrons to one fixed place: "Sammlung" (its species or its plants), a page of the Sammlung, "Heute", "Konto" (US-QS-32, US-QS-18, SG-HEAD-04). */
 export const useSpeciesModeBack = () => usePlaceBack(t("back.collection"), SPECIES_MODE_ADDRESS);
 export const usePlantsBack = () => usePlaceBack(t("back.collection"), PLANTS_MODE_ADDRESS);
 export const useProgressBack = () => usePlaceBack(t("back.progress"), PROGRESS_PATH);
+export const useZonesBack = () => usePlaceBack(t("back.zones"), ZONES_PATH);
 export const useDevicesBack = () => usePlaceBack(t("back.collection"), EQUIPMENT_MODE_ADDRESS);
 export const useLightReferenceBack = () => usePlaceBack(t("back.locations"), MANAGE_ADDRESS);
 export const useTodayBack = () => usePlaceBack(t("back.today"), PATHS.today);

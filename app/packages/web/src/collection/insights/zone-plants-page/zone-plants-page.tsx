@@ -15,7 +15,7 @@ import {
   plantAddress,
   plantLocationAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import { pushedState, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { pushedState, useZonesBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import table from "./zone-plants-page.de.json";
 
 const t = texts(table);
@@ -62,13 +62,12 @@ function PlantRow({ plant, uncounted }: { plant: Entry; uncounted: boolean }) {
 
 /**
  * The plants behind one row of the page "Lichtzonen" as a page of the Sammlung (US-LIC-05, US-QS-32, SG-NAV-04): the name of
- * the zone as its heading, the chevron back to the plants, one row per plant. Every plant opens its page; a plant that no
+ * the zone as its heading, the chevron back to "Lichtzonen", one row per plant. Every plant opens its page; a plant that no
  * zone counts says why and opens the place where its zone is set (P-09, P-10). A list that names no zone, or no plant any
  * more, keeps its address and says so (SG-NAV-09).
  */
 export function ZonePlantsPage({ id, distribution }: { id: string; distribution: Distribution }) {
-  const parent = useParentBack("collection", "plant");
-  const back = { label: parent.label, onBack: parent.onBack };
+  const back = useZonesBack();
   const listing = listingOf(distribution, id);
   if (!listing)
     return (
