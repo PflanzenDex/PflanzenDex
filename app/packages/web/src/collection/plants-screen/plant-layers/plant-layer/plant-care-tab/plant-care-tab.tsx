@@ -8,6 +8,7 @@ import { PageSections } from "@/shared/patterns/layout/page-sections/page-sectio
 import { PageGuard } from "@/shared/patterns/responsive/unsaved-input-dialog/page-guard/page-guard";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { refusalText } from "@/shared/lib/error-text";
+import { germanNameOf } from "@/shared/species-name/species-name";
 import { Button } from "@/shared/ui/button";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { ErrorNotice } from "../../../../specimens/cards/parts/parts";
@@ -52,6 +53,16 @@ function useScrollToPart(offered: { umtopfen: boolean }) {
 }
 
 /**
+ * The name line under the title: the plant's own name. A plant without one is named like its species, which heads the card
+ * below, so the line is left out.
+ */
+function ownName(card: SpecimenCard): string | undefined {
+  const latin = card.speciesLatinName;
+  const heading = latin && (germanNameOf(latin, card.speciesGermanName ?? null) ?? latin);
+  return card.name === heading ? undefined : card.name;
+}
+
+/**
  * The page "Pflegeprofil" of one plant (US-BES-09, US-QS-23, US-QS-32, SG-SHEET-01): the own care profile of its species with
  * the existing editor. Its chevron and "Abbrechen" go back to the plant, which shows as it was.
  */
@@ -67,10 +78,10 @@ export function CareProfilePage(props: {
     // Changed input asks before it is left (SG-FORM-06).
     <PageGuard onBack={props.back.onBack} parentSearch={`?${below.toString()}`}>
       {(onBack) => (
-        // The plant's name is the first line under the title (SG-HEAD-01, US-QS-32).
+        // The plant's own name is the first line under the title (SG-HEAD-01, US-QS-32).
         <FullView
           title={t("profile.title")}
-          subject={props.card.name}
+          subject={ownName(props.card)}
           back={{ label: props.back.label, onBack }}
         >
           {/* The profile's own shape while its chunk loads, at once: the keeper opened the page (US-QS-14, DS-57). */}

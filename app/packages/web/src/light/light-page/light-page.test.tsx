@@ -246,6 +246,16 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect(post?.key).toBeTruthy();
   });
 
+  it("US-LIC-05 · SG-SHEET-10 · issue 3272 the sheet of a new zone is titled 'Lichtzone', which fits its bar; the '+' keeps its name", async () => {
+    fakeServer({ zones: [zone] });
+    render(<LightPage api="http://api" token={async () => "tok"} />);
+    await screen.findByRole("button", { name: /^Zone 2\b/ });
+    await pressFirst("Neue Lichtzone");
+    const sheet = await screen.findByRole("dialog", { name: "Lichtzone" });
+    expect(await within(sheet).findByRole("button", { name: "Lichtzone anlegen" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Neue Lichtzone" })).toBeNull();
+  });
+
   it("US-QS-32 · SG-BTN-01 the '+' of a list is a tinted icon button without a border, and the page has no filled button (FX-39 sweep 3)", async () => {
     fakeServer({ zones: [zone], locations: [location] });
     const { container } = render(<LightPage api="http://api" token={async () => "tok"} />);
