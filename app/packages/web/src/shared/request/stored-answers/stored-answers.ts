@@ -33,6 +33,13 @@ function reader(): { sub: string; holds: () => boolean } | undefined {
 const unreachable = (error: unknown) =>
   error instanceof RequestFailure && error.error.code === NETWORK_DOWN;
 
+const failed = (part: unknown) =>
+  typeof part === "object" && part !== null && "error" in part && "ok" in part && part.ok === false;
+
+/** A view may show one failed part next to the rest. Such an answer is no copy to keep: the last complete one stays. */
+const partial = (data: unknown) =>
+  typeof data === "object" && data !== null && Object.values(data).some(failed);
+
 async function restore(query: Query, sub: string, holds: () => boolean): Promise<void> {
   const hash = query.queryHash;
   const copy = await readAnswer(sub, hash);
@@ -54,7 +61,7 @@ async function persist<T>(
   try {
     const data = await queryFn(context);
     const answer = { sub: me.sub, hash: query.queryHash, data, at: Date.now(), shape };
-    void writeAnswer(answer, me.holds);
+    if (!partial(data)) void writeAnswer(answer, me.holds);
     return data;
   } catch (error) {
     if (unreachable(error) && query.state.data === undefined)

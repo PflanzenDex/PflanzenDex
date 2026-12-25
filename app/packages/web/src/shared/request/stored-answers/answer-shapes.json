@@ -1,0 +1,225 @@
+{
+  "wrappers": [
+    "shared/patterns/states/request-state/load-frame/load-frame.tsx",
+    "shared/request/shared-load.ts",
+    "shared/request/use-request.ts",
+    "swap/pages/entry-page/entry-page.tsx"
+  ],
+  "families": {
+    "achievements": {
+      "shape": 1,
+      "queries": {
+        "achievements/anniversaries": "4e8932877b5b",
+        "achievements/index": "37f7058cb9dc",
+        "achievements/news": "322d005c994c",
+        "achievements/overview": "37f7058cb9dc",
+        "achievements/rhythm": "fa66ec5e4400",
+        "achievements/settings": "94335cde89df",
+        "achievements/year": "c1027f486cbf"
+      }
+    },
+    "care": {
+      "shape": 1,
+      "queries": {
+        "care/leaves": "e781e79ed5d1",
+        "care/measurements": "da05290f9879",
+        "care/phases": "0d43bab6a5fa",
+        "care/phases/plant": "4f67145a80c0",
+        "care/treatments/done": "d86697bacc87",
+        "care/treatments/history": "40df58d988a1",
+        "care/treatments/open": "a7d482b9d918",
+        "care/treatments/specimens": "cc67eb068290"
+      }
+    },
+    "onboarding/style": {
+      "shape": 1,
+      "queries": {
+        "onboarding/style": "151080376079"
+      }
+    },
+    "account/profile": {
+      "shape": 1,
+      "queries": {
+        "account/profile": "e5dd16b39363"
+      }
+    },
+    "catalog/species": {
+      "shape": 1,
+      "queries": {
+        "catalog/species": "b0f6f5b7b21f"
+      }
+    },
+    "pokedex": {
+      "shape": 1,
+      "queries": {
+        "pokedex/cards": "3d75b604a215",
+        "pokedex/ownership": "d0e1c47daf5f",
+        "pokedex/picture": "4e1b3bd7c58e",
+        "pokedex/seen": "41c2e7c32951",
+        "pokedex/tree": "a4c4f85b7983"
+      }
+    },
+    "light": {
+      "shape": 1,
+      "queries": {
+        "light/locations": "9c02f0fc8d9f",
+        "light/page": "58fbc94999f8",
+        "light/reference": "c608312f92b9",
+        "light/zones": "92eff52c2fab"
+      }
+    },
+    "collection": {
+      "shape": 1,
+      "queries": {
+        "collection/care-profile": "8307551a8af6",
+        "collection/care-profile/facts": "c0232a2f7cf5",
+        "collection/care-profile/species": "f038d15094d3",
+        "collection/hints": "ed39858e5bc2",
+        "collection/hints/plants": "327f19228bda",
+        "collection/overview": "1d042cb83b26",
+        "collection/overview/card": "b2473714ee2f",
+        "collection/overview/cards": "10b762b13ac8",
+        "collection/overview/repot-plan": "4738dfecb894",
+        "collection/overview/siblings": "ab551ddf3d9c",
+        "collection/species-plant": "10b762b13ac8"
+      }
+    },
+    "specimen-notes": {
+      "shape": 1,
+      "queries": {
+        "specimen-notes": "38ea7efbf8df"
+      }
+    },
+    "monitoring/watering": {
+      "shape": 1,
+      "queries": {
+        "monitoring/watering": "d12758d86906",
+        "monitoring/watering/due": "269529034c78",
+        "monitoring/watering/last": "391ab80721b3"
+      }
+    },
+    "monitoring/inbox": {
+      "shape": 1,
+      "queries": {
+        "monitoring/inbox": "975c65f91530"
+      }
+    },
+    "monitoring/settings": {
+      "shape": 1,
+      "queries": {
+        "monitoring/settings": "756f5d18ec26"
+      }
+    },
+    "monitoring/fertilizing": {
+      "shape": 1,
+      "queries": {
+        "monitoring/fertilizing": "29690e427678"
+      }
+    },
+    "monitoring/reminder-settings": {
+      "shape": 1,
+      "queries": {
+        "monitoring/reminder-settings": "756f5d18ec26"
+      }
+    },
+    "label": {
+      "shape": 1,
+      "queries": {
+        "label/specimen": "74495514c9d0"
+      }
+    },
+    "labels": {
+      "shape": 1,
+      "queries": {
+        "labels/cultivars": "16a0e2e8040e"
+      }
+    },
+    "wishlist": {
+      "shape": 1,
+      "queries": {
+        "wishlist/candidates": "1838c351692b",
+        "wishlist/open": "98a9fcaef922",
+        "wishlist/visible-to-friends": "301149e7cb9e"
+      }
+    },
+    "onboarding/hints": {
+      "shape": 1,
+      "queries": {
+        "onboarding/hints": "4839bef16230"
+      }
+    },
+    "today": {
+      "shape": 1,
+      "queries": {
+        "today/intro-counts": "2145e993050a",
+        "today/list": "f165ac6cf8d8"
+      }
+    },
+    "onboarding/unlocks": {
+      "shape": 1,
+      "queries": {
+        "onboarding/unlocks": "f593593fa945"
+      }
+    },
+    "onboarding/kept/wishlist": {
+      "shape": 1,
+      "queries": {
+        "onboarding/kept/wishlist": "12886f9d0005"
+      }
+    },
+    "onboarding/kept/equipment": {
+      "shape": 1,
+      "queries": {
+        "onboarding/kept/equipment": "12886f9d0005"
+      }
+    },
+    "equipment": {
+      "shape": 1,
+      "queries": {
+        "equipment/list": "a4c9015c67d9"
+      }
+    },
+    "account": {
+      "shape": 1,
+      "queries": {
+        "account": "67a0ae2c7297"
+      }
+    }
+  },
+  "notStored": [
+    "account/deletion",
+    "account/operator/deletions",
+    "account/operator/introduction",
+    "account/operator/invitations",
+    "account/operator/overview",
+    "ai/connections",
+    "ai/connections/index",
+    "ai/drafts",
+    "ai/log",
+    "ai/tasks",
+    "catalog/review",
+    "catalog/review/decided",
+    "catalog/search",
+    "discover/card",
+    "monitoring/subscriptions",
+    "onboarding/kept/friends",
+    "social/banner",
+    "social/feed",
+    "social/friend-collection",
+    "social/friend-equipment",
+    "social/friend-open-swaps",
+    "social/friends/lists",
+    "social/friends/page",
+    "social/friends/sharing-preview",
+    "social/plant-photos",
+    "social/requests-notice",
+    "swap/counter-choices",
+    "swap/friend-offers",
+    "swap/history",
+    "swap/match",
+    "swap/offer-photos",
+    "swap/offers",
+    "swap/preview",
+    "swap/swaps"
+  ]
+}

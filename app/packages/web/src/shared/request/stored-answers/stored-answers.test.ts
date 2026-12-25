@@ -151,6 +151,16 @@ describe("US-QS-30 the last loaded data without a network", () => {
     expect((await signedOut.offline(COLLECTION))?.data).toBeUndefined();
   });
 
+  it("US-QS-30 an answer with a part that failed does not replace the complete one", async () => {
+    const app = await start();
+    const whole = { overview: { ok: true, value: 1 } };
+    await app.read(COLLECTION, whole);
+    await settled();
+    await app.read(COLLECTION, { overview: { ok: false, error: { code: "x", text: "no" } } });
+    await settled();
+    expect(record()["data"]).toEqual(whole);
+  });
+
   it("US-QS-30 does not store an answer that arrives after the account changed", async () => {
     const app = await start();
     let answer!: (value: string) => void;
@@ -217,9 +227,9 @@ describe("US-QS-30 the last loaded data without a network", () => {
     await first.read(COLLECTION, "old shape");
     await settled();
     // The answer of the collection as an app with an older shape number had stored it.
-    const old = record("old shape");
-    const shape = (old["shape"] as number) - 1;
-    await first.store.writeAnswer({ ...(old as never), shape }, () => true);
+    type Stored = Parameters<typeof first.store.writeAnswer>[0];
+    const old = record("old shape") as unknown as Stored;
+    await first.store.writeAnswer({ ...old, shape: old.shape - 1 }, () => true);
 
     const next = await start();
     expect((await next.offline(COLLECTION))?.data).toBeUndefined();
