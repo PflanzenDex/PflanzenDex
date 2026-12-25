@@ -24,6 +24,7 @@
   "picture.alt": "Bild von {title}",
   "picture.open": "Bild von {title} groß anzeigen",
   "picture.loading": "Bild wird geladen …",
+  "picture.retry": "Erneut versuchen",
   "picture.source": "Quelle: {source}",
   "picture.license": "Lizenz: {license}",
   "pick.label": "Art suchen",

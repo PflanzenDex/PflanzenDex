@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { refusalText } from "@/shared/lib/error-text";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
@@ -110,10 +110,9 @@ function ReasonField(props: { value: string; onChange: (value: string) => void }
 /** The refusal of the last write, at the controls (SG-FEED-01, P-10): the German text of its code. */
 function Refusal({ error }: { error: ApiError }) {
   return (
-    <div role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">
-      <p className="m-0">{refusalText(error)}</p>
-      <RefusalClose error={error} />
-    </div>
+    <Banner variant="error" onDismiss={error.dismiss}>
+      {refusalText(error)}
+    </Banner>
   );
 }
 

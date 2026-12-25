@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Drawer } from "vaul";
 import { cn } from "@/shared/lib/utils";
+import { FLAT_GROUPS } from "@/shared/lists/grouped-list/flat-groups/flat-groups";
 import { StatusBarDim } from "@/shared/platform/device/status-bar/status-bar";
 import { LayerScope } from "./layer-scope";
 import type { BarState } from "./form-bar.host";
@@ -109,6 +110,7 @@ function SheetBody(props: { children: React.ReactNode; ref: React.Ref<HTMLDivEle
       ref={props.ref}
       data-sheet-body=""
       data-scroll-region=""
+      {...FLAT_GROUPS}
       className="overflow-y-auto overscroll-contain p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring has-[[data-layer-body]]:flex has-[[data-layer-body]]:min-h-0 has-[[data-layer-body]]:flex-1 has-[[data-layer-body]]:flex-col"
     >
       <LayerScope.Provider value>{props.children}</LayerScope.Provider>

@@ -51,6 +51,7 @@ function OpenForm(p: { actions: ListActions; form: FormAddress }): ReactNode {
       <MarkerForm
         name={marked.open.name}
         speciesName={marked.open.speciesName}
+        scientific={marked.open.speciesLatinName}
         marker={marked.open.marker}
         speciesTaken={marked.speciesTaken}
         onSend={marked.send}

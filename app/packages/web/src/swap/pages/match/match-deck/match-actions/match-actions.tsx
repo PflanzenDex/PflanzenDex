@@ -1,4 +1,5 @@
 import { MATCH_ANSWERS, type EmptyReason, type MatchCard as Card } from "@pflanzendex/core";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import {
@@ -131,7 +132,7 @@ export function UndoButton(props: {
   onClick: () => void;
   over?: boolean;
   /** The notice of the answer, shown with the button over the card. */
-  notice?: string | null;
+  notice?: ReactNode;
 }) {
   if (props.over !== true) {
     return (

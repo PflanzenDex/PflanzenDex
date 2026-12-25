@@ -63,7 +63,7 @@ describe("US-KI-12 every other area through the AI client", () => {
       items: [{ name: "P1" }, { name: "P2" }],
       total: 3,
       nextOffset: 2,
-      dataFields: ["items[].name"],
+      dataFields: ["items[].name", "items[].speciesName", "items[].speciesLatinName"],
     });
     expect(deps.queries[0]).toMatchObject({ timeZone: "Europe/Berlin", connectionId: uuid(77) });
   });
@@ -98,6 +98,49 @@ describe("US-KI-12 every other area through the AI client", () => {
       const r = await aiAreaRead(name)(deps, call("anna", input));
       const fields = r.ok ? (r.value as { dataFields: string[] }).dataFields : [];
       expect(fields).toEqual(expect.arrayContaining(names.map((f) => `items[].${f}`)));
+    }
+  });
+
+  it("US-KI-12 issue 1985 the species names beside a plant, a wish and a light row are named as data (FR-KI-07)", async () => {
+    const zone = { timeZone: "Europe/Berlin" };
+    const reads = [
+      [
+        "list_care_phases",
+        zone,
+        { phases: [] },
+        ["items[].speciesName", "items[].speciesLatinName"],
+      ],
+      [
+        "list_care_profiles",
+        {},
+        { entries: [] },
+        [
+          "items[].speciesGermanName",
+          "items[].speciesLatinName",
+          "items[].mergedInto.speciesName",
+          "items[].mergedInto.speciesGermanName",
+          "items[].mergedInto.speciesLatinName",
+        ],
+      ],
+      [
+        "get_light_distribution",
+        {},
+        { overview: { rows: [] } },
+        ["overview.rows[].speciesName", "overview.rows[].germanName"],
+      ],
+      [
+        "list_wish_candidates",
+        {},
+        { candidates: [], duplicates: [] },
+        ["duplicates[].name", "duplicates[].german", "duplicates[].title"],
+      ],
+    ] as const;
+    for (const [name, input, value, names] of reads) {
+      const deps = fakes();
+      (deps.areas as Record<string, unknown>)[name] = async () => ok(value);
+      const r = await aiAreaRead(name)(deps, call("anna", input));
+      const fields = r.ok ? (r.value as { dataFields: string[] }).dataFields : [];
+      expect(fields).toEqual(expect.arrayContaining([...names]));
     }
   });
 

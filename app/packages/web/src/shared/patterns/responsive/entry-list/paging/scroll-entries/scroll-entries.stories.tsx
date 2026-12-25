@@ -155,7 +155,8 @@ const rectOf = (element: Element) => element.getBoundingClientRect();
 
 /** Waits for the retry row of the story and returns its sentence, its row and its button. */
 async function retryRow(canvas: HTMLElement) {
-  const find = () => canvas.querySelector<HTMLElement>('[role="alert"]');
+  // The text of the error banner: its first block, above the button.
+  const find = () => canvas.querySelector<HTMLElement>('[role="alert"] > div > div');
   await waitUntil(() => find() !== null, "the retry row shows");
   const sentence = find();
   const row = sentence?.closest("li");

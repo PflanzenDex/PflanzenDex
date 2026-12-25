@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import type { Held } from "@/shared/feedback/undo-row/use-undo";
@@ -6,6 +6,7 @@ import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { plantNameText } from "@/shared/species-name/species-name";
 import type { WateringPlanRow } from "../../../../api/reminders-api";
 import { plantName } from "../../use-due-write";
 import table from "../../watering-list.de.json";
@@ -18,7 +19,7 @@ const plural = plurals(table);
  * the species is not lost), then the last watering and the interval. The parts are separated by " · " so a long line breaks
  * between them, never inside one (SG-TYPE-05). A plant never watered says so; the catch date is no watering (P-08).
  */
-export function metaOf(row: WateringPlanRow): string {
+export function metaOf(row: WateringPlanRow): ReactNode {
   const since =
     row.lastWateredOn === null
       ? ui("since.never")
@@ -26,8 +27,14 @@ export function metaOf(row: WateringPlanRow): string {
         ? ui("since.today")
         : plural.counted("since.days", row.daysSince);
   const interval = plural.counted("interval", row.intervalDays);
-  const species = row.marker !== null && row.speciesName !== null ? [row.speciesName] : [];
-  return [...species, since, interval].join(" · ");
+  const tail = `${since} · ${interval}`;
+  if (row.marker === null || row.speciesName === null) return tail;
+  return (
+    <>
+      {plantNameText(row.speciesName, row.speciesLatinName)}
+      {` · ${tail}`}
+    </>
+  );
 }
 
 /** The result line of a write of several plants: it stands where the first of them stood (WL-6). */
@@ -106,7 +113,7 @@ export function WateringRow(props: {
     <ObjectRow
       rootRef={ref}
       src={src}
-      title={name}
+      title={plantNameText(name, row.speciesLatinName)}
       meta={metaOf(row)}
       action={
         held ? (

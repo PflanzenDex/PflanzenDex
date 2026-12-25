@@ -800,7 +800,9 @@ describe("US-QS-15 Erfolge beside a pane (issue 1640)", () => {
     fakeServer();
     show("/account/achievements");
     const row = await screen.findByRole("link", { name: /^Erfolge(?! und)/ });
-    const group = row.closest(".rounded-card") as HTMLElement;
+    // The pane beside the index is no card itself, so the group keeps its card surface there (`not-flat:`, SG-SHAPE-06).
+    const group = row.closest(String.raw`.not-flat\:rounded-card`) as HTMLElement;
+    expect(group.closest("[data-flat-groups]")).toBeNull();
     const year = screen.getByRole("link", { name: /^Jahresrückblick/ });
     expect(group.contains(year)).toBe(true);
     expect(row.closest(".grid")).toBeNull();

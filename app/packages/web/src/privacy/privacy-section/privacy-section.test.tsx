@@ -11,6 +11,7 @@ import {
 import { restockKey } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PrivacySection } from "./privacy-section";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 beforeAll(() => {
   // jsdom has no matchMedia; a wide screen shows the layers as panes (US-QS-15), a dialog would hide the rest.
@@ -403,5 +404,38 @@ describe("US-ENT-13 the recent searches and the account deletion", () => {
     await confirmDeletion();
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(readRecentSearches("acc-1")).toEqual(["Aloe"]);
+  });
+});
+
+describe("US-QS-32 · SG-STATE-03 a refusal in the privacy sheets", () => {
+  it("US-QS-32 · SG-STATE-03 a refused download is the error notice with its mark", async () => {
+    stubDownload();
+    fakeServer();
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      new URL(String(url)).pathname === "/account/export"
+        ? json(502, { error: { code: "media.storage_unavailable", text: "x" } })
+        : json(200, { requested: false }),
+    );
+    show();
+    await userEvent.click(await exportRow());
+    await userEvent.click(await screen.findByRole("button", { name: "Daten herunterladen" }));
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+  });
+
+  it("US-QS-32 · SG-STATE-03 a refused deletion is the error notice with its mark, inside the alert", async () => {
+    fakeServer();
+    show();
+    vi.mocked(fetch).mockImplementation(async (_url, init) =>
+      init?.method === "POST"
+        ? json(400, { error: { code: "input.invalid", text: "x" } })
+        : json(200, { requested: false }),
+    );
+    await userEvent.click(await deleteRow());
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Konto in 7\sTagen löschen$/ }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(hasErrorMark(alert)).toBe(true);
+    expect(screen.getByRole("alertdialog").contains(alert)).toBe(true);
   });
 });

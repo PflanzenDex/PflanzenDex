@@ -7,7 +7,12 @@ type FetchFn = typeof fetch;
 const PHOTO_PAGE_SIZE = 200;
 
 /** What a row of "Was Freunde sehen" tells of a plant besides its name: the species and the place, `null` = unknown (P-08). */
-export type PlantFacts = { readonly speciesName: string | null; readonly location: string | null };
+export type PlantFacts = {
+  readonly speciesName: string | null;
+  /** The scientific name, italic where it is the name shown (SG-TYPE-06); absent on a card from before it. */
+  readonly speciesLatinName?: string | null;
+  readonly location: string | null;
+};
 
 /**
  * The keeper's own cards for the rows of "Was Freunde sehen": the private address of the latest photo of each plant that has
@@ -42,7 +47,8 @@ export async function loadPlantPhotos(
     if (!page.ok) return page;
     for (const card of page.value.cards) {
       if (card.photo) photos[card.id] = card.photo.url;
-      facts[card.id] = { speciesName: card.speciesName, location: card.location };
+      const { speciesName, speciesLatinName = null, location } = card;
+      facts[card.id] = { speciesName, speciesLatinName, location };
     }
     after = page.value.next ?? undefined;
   } while (after !== undefined);

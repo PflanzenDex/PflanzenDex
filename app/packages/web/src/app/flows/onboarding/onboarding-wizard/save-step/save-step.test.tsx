@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { answerCardRead } from "../../../../../collection/specimens/tests/cards-fake";
 import { OnboardingWizard } from "../onboarding-wizard";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -307,7 +308,7 @@ describe("US-QS-03 · P-10 a key conflict of the first plant can be dismissed", 
     expect(keys[1]).not.toBe(keys[0]);
   });
 
-  it("US-QS-03 a refusal that is no key conflict shows its text without Hinweis schließen", async () => {
+  it("US-QS-03 · SG-STATE-03 a refusal that is no key conflict is the error notice with its mark, without Hinweis schließen", async () => {
     connection(true);
     server();
     createRefusals = ["server.error"];
@@ -317,6 +318,7 @@ describe("US-QS-03 · P-10 a key conflict of the first plant can be dismissed", 
     await userEvent.click(saveButton());
     const note = await screen.findByRole("alert");
     expect(note.textContent?.length).toBeGreaterThan(0);
+    expect(hasErrorMark(note)).toBe(true);
     expect(within(note).queryByRole("button", { name: "Hinweis schließen" })).toBeNull();
   });
 });

@@ -73,6 +73,8 @@ describe("US-SOZ-13 the swap history", () => {
       direction: "given",
       friend: "Ben",
       species: "Echte Aloe",
+      speciesLatin: "Aloe vera",
+      speciesGerman: "Echte Aloe",
       status: "handed_over",
       date: "2026-10-10T10:00:00.000Z",
     });

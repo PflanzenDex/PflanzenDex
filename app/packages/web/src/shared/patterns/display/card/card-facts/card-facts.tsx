@@ -1,20 +1,24 @@
 import type { ReactNode } from "react";
+import { Star } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./card-facts.de.json";
 
 const t = texts(table);
 
-const stars = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
-
 /**
- * Difficulty as stars with a text alternative every screen reader exposes (US-QS-14, WCAG 1.1.1): the stars are
- * hidden from assistive technology, the visually hidden `label` is read instead of an aria-label on a plain element.
+ * Difficulty as three lucide stars, filled up to the level, with a text alternative every screen reader exposes
+ * (US-QS-14, WCAG 1.1.1, SG-ICON-01): the stars are hidden from assistive technology, the visually hidden `label` is read
+ * instead of an aria-label on a plain element. Each star is 1 em, so it grows with the text of its chip or row.
  */
 export function DifficultyStars(props: { level: number; label: string }) {
   return (
     <>
-      <span aria-hidden="true">{stars(props.level)}</span>
+      <span aria-hidden="true" className="inline-flex align-[-0.125em]">
+        {[1, 2, 3].map((n) => (
+          <Star key={n} className="size-[1em]" fill={n <= props.level ? "currentColor" : "none"} />
+        ))}
+      </span>
       <span className="sr-only">{props.label}</span>
     </>
   );
@@ -40,7 +44,7 @@ export function FactList(props: { children: ReactNode }) {
 const WORD = { 1: "difficultyEasy", 2: "difficultyMedium", 3: "difficultyHard" } as const;
 
 /**
- * "★★☆ Mittel" for a level of 1 to 3: the stars, their text alternative and the word every keeper sees.
+ * The stars and "Mittel" for a level of 1 to 3: the stars, their text alternative and the word every keeper sees.
  */
 export function Difficulty({ level }: { level: number }) {
   const word = t(WORD[level as 1 | 2 | 3]);
@@ -55,7 +59,7 @@ export function Difficulty({ level }: { level: number }) {
 
 /**
  * The two facts of a card front, the ones that decide the swipe (US-QS-32): the light zone
- * as "Lichtzone N", then the difficulty as "★★☆ Mittel". "Lichtzone N" is the form of a card, where no label stands beside
+ * as "Lichtzone N", then the difficulty as its stars and "Mittel". "Lichtzone N" is the form of a card, where no label stands beside
  * the value; elsewhere a zone reads "Zone <n>" (SG-FMT-04). An unknown value says "unbekannt" and never shows a star or a
  * number (P-08).
  */

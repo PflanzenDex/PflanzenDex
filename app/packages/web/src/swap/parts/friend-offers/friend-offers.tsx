@@ -19,6 +19,7 @@ import { ExchangeRow } from "../exchange-row/exchange-row";
 import { MODE_TEXT, TYPE_TEXT } from "../offer-form/health-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { speciesLinesOr } from "@/shared/species-name/species-name.lines";
 import table from "../../swap.de.json";
 import { FriendOffersSkeleton } from "./friend-offers.skeleton";
 import { Filters } from "./filters/filters";
@@ -27,9 +28,13 @@ const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-/** The species of an offer as its row and its page name it: German name, else the scientific name, else "unbekannt" (P-08). */
+/** The species of an offer as a sentence names it: German name, else the scientific name, else "unbekannt" (P-08). */
 export const offerTitle = (o: ExchangeOffer): string =>
   o.speciesGerman ?? o.speciesLatin ?? t("card.unknownSpecies");
+
+/** The title and the meta line of an offer's species, as its row and its page show them (SG-TYPE-08, issue 2175). */
+export const offerLines = (o: ExchangeOffer, ...extras: string[]) =>
+  speciesLinesOr(t("card.unknownSpecies"), o.speciesLatin, o.speciesGerman, ...extras);
 
 /**
  * The one reason the offer concerns the keeper (issue 2050): "Auf deiner Wunschliste" implies "Fehlt dir", so it stands alone; the
@@ -64,8 +69,7 @@ function Offers(props: { data: FriendOffersData }) {
       renderItem={(o) => (
         <ExchangeRow
           to={exchangeEntryAddress("friend-offers", o.offerId)}
-          title={offerTitle(o)}
-          meta={friendOfferMeta(o)}
+          {...offerLines(o, friendOfferMeta(o))}
           trailing={
             o.requested ? <Badge variant="outline">{t("friends.requested")}</Badge> : undefined
           }

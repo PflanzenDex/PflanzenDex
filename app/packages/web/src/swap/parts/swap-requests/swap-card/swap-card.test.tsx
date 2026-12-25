@@ -38,11 +38,12 @@ const show = (extra: Record<string, unknown> = {}) =>
   render(<SwapCard s={side(extra)} busy={false} onAnswer={vi.fn()} onHandover={vi.fn()} />);
 
 describe("US-QS-32 #2050 · SG-LIST-01 the body of a request's page is dense enough for a phone", () => {
-  it("US-QS-32 #2050 the page's heading names the plant, so the body starts with the state and does not repeat the species", () => {
+  it("US-QS-32 #2050 · SG-TYPE-08 the page's heading names the species, so the body does not repeat it and adds only its scientific name once", () => {
     show();
     expect(screen.getByText("Angefragt")).toBeTruthy();
     expect(screen.queryByText(/Echte Aloe/)).toBeNull();
-    expect(screen.queryByText(/Aloe vera/)).toBeNull();
+    // The scientific name stands below the German heading of the page (issue 2175).
+    expect(screen.getAllByText("Aloe vera")).toHaveLength(1);
   });
 
   it("US-QS-32 · SG-LIST-01 the answer buttons are 44 px touch targets (SG-TOUCH-01), not 48 px, and the first two stay next to each other", () => {

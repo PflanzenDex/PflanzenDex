@@ -42,10 +42,16 @@ async function withSpeciesNames(source: DraftNameSource, userId: string, drafts:
   // Stored content is not trusted: only ids reach the database.
   const ids = [...new Set(held.filter(isId))];
   const read = ids.length ? await source.speciesNames(userId, ids) : [];
-  const names = new Map<unknown, string | null>(ids.map((id, i) => [id, read[i] ?? null]));
-  return drafts.map((d) =>
-    d.type === CREATE_WRITE ? { ...d, speciesName: names.get(speciesIdOf(d)) ?? null } : d,
-  );
+  const names = new Map<unknown, (typeof read)[number]>(ids.map((id, i) => [id, read[i] ?? null]));
+  return drafts.map((d) => {
+    if (d.type !== CREATE_WRITE) return d;
+    const species = names.get(speciesIdOf(d));
+    return {
+      ...d,
+      speciesName: species?.name ?? null,
+      speciesLatinName: species?.latinName ?? null,
+    };
+  });
 }
 
 /**

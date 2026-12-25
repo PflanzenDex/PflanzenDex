@@ -1,7 +1,9 @@
-import { localToday, type Banner, type BannerItem } from "@pflanzendex/core";
+import { localToday, type Banner as FriendNews, type BannerItem } from "@pflanzendex/core";
 import { summaryDate } from "@/shared/lib/format";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import { currentTimeZone } from "../../../shared/data";
 import { useNewPlants, type Token } from "./use-new-plants";
 import { useMarkRead, useMarkReadOnClose } from "./use-mark-read";
@@ -12,16 +14,15 @@ import table from "../../social.de.json";
 
 const t = texts(table);
 
-export const speciesText = (i: BannerItem) =>
+const speciesText = (i: BannerItem) =>
   i.speciesGerman ?? i.speciesLatin ?? t("news.speciesUnknown");
-export const itemText = (i: BannerItem) =>
-  `${nameOf(i.friendName)}: ${i.count} × ${speciesText(i)}`;
+const itemText = (i: BannerItem) => `${nameOf(i.friendName)}: ${i.count} × ${speciesText(i)}`;
 
 /**
  * The headline of what is new (US-SOZ-06): "Freunde haben N neue Pflanzen: …". The banner shows it only with news; the
  * layer on "Heute" writes its own line when only read plants are left.
  */
-export function NewPlantsHeadline(props: { news: Banner }) {
+export function NewPlantsHeadline(props: { news: FriendNews }) {
   const { news } = props;
   return (
     <p>
@@ -30,7 +31,10 @@ export function NewPlantsHeadline(props: { news: Banner }) {
           ? t("news.headline.one")
           : t("news.headline.other", { count: news.count })}
       </strong>{" "}
-      {news.items.map(itemText).join(", ")}
+      {nameInText(
+        news.items.map(itemText).join(", "),
+        news.items.flatMap((i) => namedSpecies(i.speciesLatin, i.speciesGerman) ?? []),
+      )}
     </p>
   );
 }
@@ -39,7 +43,7 @@ export function NewPlantsHeadline(props: { news: Banner }) {
  * "Stand" of a copy (US-QS-32, FR-SOZ-03): only for a copy older than today, in calendar days of the keeper's zone; without
  * a network it always shows, with the note about the missing connection, so an old copy stays recognizable.
  */
-export function NewPlantsAsOf(props: { news: Banner; offline: boolean }) {
+export function NewPlantsAsOf(props: { news: FriendNews; offline: boolean }) {
   const { news, offline } = props;
   const zone = currentTimeZone();
   const copyDay = localToday(new Date(news.asOf), zone);
@@ -58,7 +62,7 @@ export function NewPlantsAsOf(props: { news: Banner; offline: boolean }) {
  * mark). Only while a mark can happen: there is something new and a connection (P-10: a line that promises a mark that is not
  * sent would lie).
  */
-export function NewPlantsCloseNote(props: { news: Banner; offline: boolean }) {
+export function NewPlantsCloseNote(props: { news: FriendNews; offline: boolean }) {
   if (props.news.count === 0 || props.offline) return null;
   return <p className="text-sm text-muted-foreground">{t("news.closeNote")}</p>;
 }
@@ -80,9 +84,9 @@ function NewPlantsBanner(props: { api: string; token: Token; quiet?: boolean }) 
   useMarkReadOnClose(mark, true, banner, offline);
   if (status === "error")
     return props.quiet ? null : (
-      <p role="status" className="rounded-lg border border-border p-3 text-sm">
+      <Banner variant="error" action={{ label: t("news.retry"), onClick: reload }}>
         {t("news.loadFailed")}
-      </p>
+      </Banner>
     );
   return (
     <>

@@ -26,6 +26,8 @@ export function useSpeciesHits(lookup: SpeciesLookup, api: string, token: Token,
     hits: readonly SpeciesHit[];
     failed: boolean;
   }>({ term: "", hits: [], failed: false });
+  // "Erneut versuchen" after a failed search asks the same text again (SG-STATE-03).
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const term = text.trim();
     if (!term) return;
@@ -42,9 +44,10 @@ export function useSpeciesHits(lookup: SpeciesLookup, api: string, token: Token,
       current = false;
       clearTimeout(timer);
     };
-  }, [lookup, api, token, text]);
+  }, [lookup, api, token, text, attempt]);
   const term = text.trim();
   return {
+    retry: () => setAttempt((n) => n + 1),
     hits: term ? state.hits : [],
     failed: term ? state.failed : false,
     answered: term !== "" && state.term === term,

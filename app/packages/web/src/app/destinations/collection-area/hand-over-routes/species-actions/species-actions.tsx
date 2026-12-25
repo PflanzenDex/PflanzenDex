@@ -8,7 +8,13 @@ import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import {
+  namedSpecies,
+  nameInText,
+  writtenName,
+  type NamedSpecies,
+} from "@/shared/species-name/species-name";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { useRequest } from "@/shared/request/use-request";
 import { Button } from "@/shared/ui/button";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
@@ -38,13 +44,14 @@ async function wishFor(api: string, token: string, species: Species): Promise<Wi
 /** "Wunsch erfassen": one tap records the wish for this species (FR-WUN-01, US-QS-03). */
 function useWish(api: string, token: Token, species: Species) {
   const write = useWriteAction(token, useInvalidate(WISH_KEY));
+  const named = namedSpecies(species.latinName, species.germanName);
   const wish = () =>
     void write.run(
       async (t, options) => createWish(api, t, await wishFor(api, t, species), options),
-      ui("wish.saved", { name: species.latinName }),
+      ui("wish.saved", { name: named ? writtenName(named) : species.latinName }),
       createKey("wish", "create"),
     );
-  return { write, wish };
+  return { write, wish, named };
 }
 
 /**
@@ -75,20 +82,25 @@ function useStanding(api: string, token: Token, species: Species) {
   };
 }
 
-/** The line that says what became of the wish: saved, or why not (P-10, SG-FEED-01). */
-function WishOutcome({ write }: { write: ReturnType<typeof useWriteAction> }) {
+/** The line that says what became of the wish: saved, or why not (P-10, SG-FEED-01). The species by both names. */
+function WishOutcome({
+  write,
+  named,
+}: {
+  write: ReturnType<typeof useWriteAction>;
+  named: NamedSpecies | undefined;
+}) {
   return (
     <>
       {write.message && (
         <p role="status" className="rounded-lg border border-border p-3">
-          {write.message}
+          {nameInText(write.message, named)}
         </p>
       )}
       {write.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner variant="error" onDismiss={write.error.dismiss}>
           {errorText(write.error.code)}
-          <RefusalClose error={write.error} />
-        </p>
+        </Banner>
       )}
     </>
   );
@@ -108,7 +120,7 @@ export function SpeciesActions(props: {
 }) {
   const { api, token, species, onAdd } = props;
   const { wishlist, pending, caught, wished } = useStanding(api, token, species);
-  const { write, wish } = useWish(api, token, species);
+  const { write, wish, named } = useWish(api, token, species);
   const add = useRef<HTMLButtonElement>(null);
   const offer = wishlist && !caught && !wished;
   // The pressed "Wunsch erfassen" leaves once the wish stands: the focus goes on to the action that stays (NFR-13).
@@ -147,7 +159,7 @@ export function SpeciesActions(props: {
           {ui(caught ? "add.more" : "add.plant")}
         </Button>
       </ControlRow>
-      <WishOutcome write={write} />
+      <WishOutcome write={write} named={named} />
     </Stack>
   );
 }

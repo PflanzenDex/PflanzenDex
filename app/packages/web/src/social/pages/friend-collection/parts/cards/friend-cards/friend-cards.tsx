@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import type { FriendCard as Card } from "@pflanzendex/core";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -9,6 +9,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { friendsPageAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { namedSpecies, nameInText, writtenName } from "@/shared/species-name/species-name";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { createKey, useWriteAction } from "../../../../../../shared/data";
 import { addToWishlist } from "../../../../../api/friends-api";
@@ -50,23 +51,33 @@ function Next(props: { total: number; shown: number; filter: Filter; name: strin
   return null;
 }
 
+/** The species of a card as sentences name it: none where its scientific name is unknown (P-08). */
+const speciesOf = (card: Card) => namedSpecies(card.speciesLatin, card.speciesGerman) ?? [];
+
+/** The message of a wish: the species of the card by its written name, "German (scientific)" (SG-TYPE-08). */
+function wishAdded(card: Card): string {
+  const named = namedSpecies(card.speciesLatin, card.speciesGerman);
+  return tx("friendCollection.wishAdded", { name: named ? writtenName(named) : "" });
+}
+
 /** The outcome of a wish that is put on the wishlist (US-SOZ-07): what changed, or the refusal (P-10). */
 function WishNotice(props: {
   message: string | null;
+  /** The cards of the list: their species are the names that the message can carry. */
+  cards: readonly Card[];
   error: { code: string; dismiss?: (() => void) | undefined } | null;
 }) {
   return (
     <>
       {props.message && (
         <p role="status" className="rounded-lg border border-border p-3">
-          {props.message}
+          {nameInText(props.message, props.cards.flatMap(speciesOf))}
         </p>
       )}
       {props.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner variant="error" onDismiss={props.error.dismiss}>
           {errorText(props.error.code)}
-          <RefusalClose error={props.error} />
-        </p>
+        </Banner>
       )}
     </>
   );
@@ -107,7 +118,7 @@ export function FriendCards(props: {
         value={filter}
         onChange={setFilter}
       />
-      <WishNotice message={wish.message} error={wish.error} />
+      <WishNotice message={wish.message} cards={props.cards} error={wish.error} />
       <Next total={props.cards.length} shown={shown.length} filter={filter} name={props.name} />
       {shown.length > 0 && (
         <ScrollEntries
@@ -126,7 +137,7 @@ export function FriendCards(props: {
               onWish={(card) =>
                 void wish.run(
                   (t, opts) => addToWishlist(props.api, t, card.speciesLatin ?? "", opts),
-                  tx("friendCollection.wishAdded", { name: card.speciesLatin ?? "" }),
+                  wishAdded(card),
                   // A create (a wish is added from a friend's card): the operation only, the species is the body (US-QS-03).
                   createKey("wish", "add"),
                 )

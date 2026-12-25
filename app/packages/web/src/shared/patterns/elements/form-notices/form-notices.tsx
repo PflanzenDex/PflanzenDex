@@ -32,7 +32,7 @@ export function FormNotices(props: {
           tabIndex={-1}
           ref={props.alertRef}
           {...(props.onRetry ? { action: { label: t("retry"), onClick: props.onRetry } } : {})}
-          {...(props.onDismiss ? { onDismiss: props.onDismiss } : {})}
+          onDismiss={props.onDismiss}
         >
           {props.alertText}
         </Banner>

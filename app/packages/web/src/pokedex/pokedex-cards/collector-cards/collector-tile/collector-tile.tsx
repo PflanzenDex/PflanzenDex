@@ -6,8 +6,8 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { GALLERY_TILE } from "@/shared/patterns/layout/columns/gallery-classes";
 import { pushedPageLink, useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
-import { FOCUS } from "@/shared/lists/grouped-list/group-classes";
-import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
+import { FOCUS } from "@/shared/lists/grouped-list/row-classes";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
@@ -46,7 +46,7 @@ function NumberLine({ card }: { card: Card }) {
 export function CollectorTile({ card: c, current }: { card: Card; current: boolean }) {
   const openPage = useOpenPage();
   const caught = c.state === "caught";
-  const german = germanNameOf(c.species, c.germanName);
+  const name = speciesLines(c.species, c.germanName);
   return (
     <Link
       id={cardTileId(c.species)}
@@ -71,9 +71,10 @@ export function CollectorTile({ card: c, current }: { card: Card; current: boole
         />
         <TextPair>
           <NumberLine card={c} />
-          <span className="hyphens-auto break-words text-sm font-semibold">
-            {german ?? <i className={SCIENTIFIC}>{c.species}</i>}
-          </span>
+          <span className="hyphens-auto break-words text-sm font-semibold">{name.title}</span>
+          {name.meta ? (
+            <span className="break-words text-sm text-muted-foreground">{name.meta}</span>
+          ) : null}
         </TextPair>
       </Stack>
     </Link>

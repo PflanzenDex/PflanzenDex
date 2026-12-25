@@ -113,7 +113,7 @@ describe("US-POK-01 · US-QS-32 the collector cards are a page with a grid of sm
     ]);
     // The drawing of an uncaught tile carries line breaks: only the words count.
     expect(links().map((l) => plain(l.textContent).replace(/\s+/g, " ").trim())).toEqual([
-      "#001, gefangenBirkenfeige",
+      "#001, gefangenBirkenfeigeFicus benjamina",
       "#002 · noch nicht gefangenFicus lyrata",
       "#003, gefangenAloe vera",
     ]);

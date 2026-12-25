@@ -27,7 +27,7 @@ describe("US-QS-15 · SG-STATE-02 the loading row of a group", () => {
     expect(group.className).toBe(GROUP);
     expect(group.querySelectorAll("li")).toHaveLength(1);
     expect(group.querySelectorAll("[data-skeleton-line]")).toHaveLength(2);
-    expect(group.querySelector(".rounded-full")?.className).toContain("size-[16px]");
+    expect(group.querySelector(".rounded-full")?.className).toContain("size-[20px]");
   });
 
   it("US-QS-15 · a plain row has the title line only, and a dense row the 8 px of a dense GroupedRow", () => {

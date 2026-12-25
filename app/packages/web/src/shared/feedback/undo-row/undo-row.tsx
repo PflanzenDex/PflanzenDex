@@ -69,7 +69,8 @@ export function UndoButton(props: {
  * change is a text, reduced motion needs nothing more.
  */
 export function UndoRow(props: {
-  result: string;
+  /** The sentence of the result; a node where a species name in it is set in italics (SG-TYPE-06). */
+  result: ReactNode;
   /** What the undo is about, for the name of the button ("Gießen bei Aloe"). */
   subject: string;
   onUndo?: (() => void) | undefined;

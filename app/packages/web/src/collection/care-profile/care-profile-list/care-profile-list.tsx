@@ -13,6 +13,7 @@ import { KeptProfileCard } from "../sections/kept-profile-card/kept-profile-card
 import { NextAction, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import table from "./care-profile-list.de.json";
 
 const ui = texts(table);
@@ -30,9 +31,12 @@ export function ProfileList(props: {
   onSave: (speciesId: string, changes: CareProfileChanges, success: string) => void;
 }) {
   const { data, write } = props;
+  const names = data.entries.flatMap(
+    (e) => namedSpecies(e.speciesLatinName, e.speciesGermanName) ?? [],
+  );
   return (
     <Stack>
-      {write.message && <Status>{write.message}</Status>}
+      {write.message && <Status>{nameInText(write.message, names)}</Status>}
       {write.error && (
         <ErrorNotice onDismiss={write.error.dismiss}>
           <p>{refusalText(write.error)}</p>

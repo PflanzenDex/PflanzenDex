@@ -172,6 +172,13 @@ describe("US-QS-32 the phase row is the plant row: its own name, its species, on
     expect(h).not.toContain("· Bogenhanf");
   });
 
+  it("US-QS-32 · SG-TYPE-06 a species without a German name stands in italics, as the title and on the meta line", () => {
+    const latin = { speciesName: "Aloe arborescens", speciesLatinName: "Aloe arborescens" };
+    expect(onlyRow({ ...latin, name: "Aloe arborescens" })).toMatch(/<i[^>]*>Aloe arborescens</);
+    const own = onlyRow({ ...latin, name: "Aloe arborescens – Ableger", marker: "Ableger" });
+    expect(own).toMatch(/<i[^>]*>Aloe arborescens</);
+  });
+
   it("US-QS-32 the phase row says 'Pflegephase' and never 'Soll-Phase' (SG-COPY-03)", () => {
     expect(onlyRow({})).not.toContain("Soll-Phase");
   });

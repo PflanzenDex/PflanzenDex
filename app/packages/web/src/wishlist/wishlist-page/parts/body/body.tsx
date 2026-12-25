@@ -10,6 +10,7 @@ import { useWishWrites } from "../use-wish-writes/use-wish-writes";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
 import { ReportCounts, type HistoryCounts } from "../bar-actions/bar-actions";
+import { nameInText } from "@/shared/species-name/species-name";
 
 /** What the bar names: a discarded wish still fills its row until the undo window ends (SG-FEED-03). */
 const countsOf = (data: Wishlist, held: readonly Held<Candidate>[]): HistoryCounts => ({
@@ -38,7 +39,7 @@ type BodyProps = {
 export function Body(props: BodyProps) {
   const { data, api, token, pushed, onCreateSpecimen } = props;
   const writes = useWishWrites(api, token, props.onWritten);
-  const { write, candidate, outcome, send } = writes;
+  const { write, named, candidate, outcome, send } = writes;
   const access = { api, token };
   const outcomeNode = (
     <WriteOutcome
@@ -67,7 +68,7 @@ export function Body(props: BodyProps) {
       {counts}
       {write.message ? (
         <p role="status" className="rounded-lg border border-border p-3">
-          {write.message}
+          {nameInText(write.message, named)}
         </p>
       ) : null}
       {outcomeNode}

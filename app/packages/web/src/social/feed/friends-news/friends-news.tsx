@@ -4,7 +4,8 @@ import type { Banner } from "@pflanzendex/core";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
+import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { NewPlantsAsOf, NewPlantsCloseNote } from "../friends-banner/friends-banner";
@@ -92,8 +93,9 @@ export function FriendsNewsPage(props: { api: string; token: Token }) {
   if (status === "pending") return <FriendsNewsSkeleton rows={PAGE_SIZE} />;
   if (status === "error")
     return (
-      <EmptySection
-        text={t("news.loadFailed")}
+      <EmptyState
+        variant="error"
+        title={t("news.loadFailed")}
         action={{ label: t("news.retry"), onClick: reload }}
       />
     );

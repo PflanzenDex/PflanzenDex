@@ -17,7 +17,8 @@ const SIZE: Record<PrintLabelFormat, string> = {
 export function PrintLabel(props: {
   format: PrintLabelFormat;
   code: (className: string) => ReactNode;
-  title: string;
+  /** The name; a part of it may stand in italics (a scientific name, SG-TYPE-06). */
+  title: ReactNode;
   subtitle?: string | null;
 }) {
   return (

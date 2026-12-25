@@ -57,6 +57,10 @@ describe("US-QS-32 · US-WUN-01 recording a wish", () => {
     expect(await screen.findByRole("link", { name: /Efeutute/ })).toBeTruthy();
     expect(screen.queryByText("Korbmarante")).toBeNull();
     await waitFor(() => expect(screen.queryByLabelText("Art suchen")).toBeNull());
+    // US-QS-32 · SG-TYPE-08: the saved line leads with the German name, the scientific one in italics.
+    const saved = await screen.findByText(/gesichert\.$/);
+    expect(saved.textContent).toBe("Wunsch „Efeutute (Epipremnum aureum)“ gesichert.");
+    expect(saved.querySelector("i")?.textContent).toBe("Epipremnum aureum");
   });
 
   it("US-QS-32 · F-0171 an empty send is said at 'Art suchen' and nothing is sent", async () => {

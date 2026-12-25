@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import type { MeasurementRow } from "@pflanzendex/core";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadMeasurementView } from "../../shared/api/measurements-api";

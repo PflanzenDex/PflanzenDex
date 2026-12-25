@@ -122,7 +122,9 @@ describe("US-QS-32 · F-0161 a wish is one object row", () => {
   it("US-QS-32 · FR-WUN-06 a wish with a duplicate name says so in its meta line", async () => {
     fakeServer(
       list([candidate()], {
-        duplicates: [{ id: "w1", name: "Calathea orbifolia", title: "Korbmarante" }],
+        duplicates: [
+          { id: "w1", name: "Calathea orbifolia", german: "Korbmarante", title: "Korbmarante" },
+        ],
         duplicateHint: { text: "Doppelt.", nextAction: "Benenne um." },
       }),
     );

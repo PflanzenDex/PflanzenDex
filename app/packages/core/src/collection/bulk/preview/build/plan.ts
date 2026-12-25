@@ -12,6 +12,8 @@ import { judgeMarkers, displayName, type ExistingMarkers, type Reason } from "..
 export interface MarkerRequest {
   readonly speciesId: string;
   readonly speciesName: string;
+  /** The scientific name, so a client can set a name that is that name in italics (SG-TYPE-06). */
+  readonly speciesLatinName?: string;
   readonly missing: readonly { readonly id: string; readonly name: string }[];
 }
 
@@ -83,8 +85,13 @@ const needsAnswers = (group: Group): boolean =>
 function requestOf(group: Group): MarkerRequest | null {
   if (!needsAnswers(group)) return null;
   const sample = group.rows[0]?.match;
-  const speciesName = sample?.kind === "ready" ? displayName(sample.species) : "";
-  return { speciesId: group.speciesId, speciesName, missing: group.existing.unmarked };
+  const species = sample?.kind === "ready" ? sample.species : null;
+  return {
+    speciesId: group.speciesId,
+    speciesName: species ? displayName(species) : "",
+    ...(species ? { speciesLatinName: species.latinName } : {}),
+    missing: group.existing.unmarked,
+  };
 }
 
 /** The answers may name only specimens that the file asks for; anything else is refused, not dropped (P-10). */

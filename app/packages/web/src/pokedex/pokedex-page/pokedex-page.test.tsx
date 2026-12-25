@@ -309,7 +309,11 @@ describe("US-POK-12 newly caught species on the page", () => {
     });
     vi.stubGlobal("fetch", fetchFn);
     view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("Neu gefangen: Opuntia microdasys")).toBeTruthy();
+    // The scientific name inside the sentence is italic (SG-TYPE-06), so the sentence is one paragraph of several nodes.
+    const news = await screen.findByText(
+      (_, el) => el?.tagName === "P" && el.textContent === "Neu gefangen: Opuntia microdasys",
+    );
+    expect(within(news).getByText("Opuntia microdasys").tagName).toBe("I");
   });
 
   it("US-POK-12 a failing seen state does not break the page and shows no banner", async () => {

@@ -369,6 +369,9 @@ describe("US-QS-18 · US-SOZ-06 the new plants of friends are a tile on Heute (i
     render(<Today at="/today/news" />);
     await page();
     expect(await screen.findByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    // A failed view is the error state with its own mark, not the empty state (SG-STATE-03).
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
     expect(screen.getByLabelText("Adresse").textContent).toBe("/today/news");
   });
 

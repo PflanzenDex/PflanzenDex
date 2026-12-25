@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { FlatGroups } from "@/shared/lists/grouped-list/flat-groups/flat-groups";
+import { FLAT_GROUPS } from "@/shared/lists/grouped-list/flat-groups/flat-groups";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
@@ -82,10 +82,8 @@ function CardPane(props: {
             {...(props.actions ? { actions: props.actions } : {})}
           />
         </div>
-        <PaneRegion data-pane-body="" className={PANE_BODY}>
-          <FlatGroups>
-            <Stack>{props.children}</Stack>
-          </FlatGroups>
+        <PaneRegion data-pane-body="" {...FLAT_GROUPS} className={PANE_BODY}>
+          <Stack>{props.children}</Stack>
         </PaneRegion>
       </section>
     </div>

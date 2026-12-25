@@ -300,12 +300,15 @@ describe("US-QS-15 SG-TYPE-05 the line under a row breaks only between its parts
     );
     render(view());
     const rows = await screen.findAllByRole("link", { name: /Haworthie|Aloe/ });
+    // The species is titled by its German name, so its scientific name leads the meta line (SG-TYPE-08).
     expectWholeParts(rows[0] as HTMLElement, [
+      "Haworthia fasciata ·",
       /^Anna ·$/,
       "Neue Art gefangen ·",
       /^vor \d+ Tagen$|^\d\d\.\d\d\.\d{4}$/,
     ]);
     expectWholeParts(rows[1] as HTMLElement, [
+      "Aloe vera ·",
       "Name unbekannt ·",
       "Neuer Steckling ·",
       "Datum unbekannt",

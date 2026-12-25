@@ -6,6 +6,7 @@ import { Label } from "@/shared/ui/label";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey, useWriteAction, type Response } from "../../../shared/data";
 import { removeDuplicateWish, renameWish } from "../../wishlist-api";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import table from "../../wishlist.de.json";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -87,7 +88,9 @@ function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
   return (
     <Stack dense>
       <Stack dense>
-        <Label htmlFor={field}>{t("dup.field", { title: w.title })}</Label>
+        <Label htmlFor={field}>
+          {nameInText(t("dup.field", { title: w.title }), namedSpecies(w.name, w.german))}
+        </Label>
         <Input
           id={field}
           value={name}

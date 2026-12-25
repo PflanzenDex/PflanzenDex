@@ -14,6 +14,7 @@ import {
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { TodayIntro } from "./today-intro";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 /** The one note of Heute (US-ONB-07): its text as the keeper reads it, the link phrase included. */
 const FUNCTION_NOTE = "Neu unter „Was die App kann“.";
@@ -398,7 +399,7 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(screen.queryByLabelText("Art")).toBeNull();
   });
 
-  it("US-ONB-01 · P-10 an end of the guide that is not stored is shown with a retry, and the retry stores it: the guide does not come back unannounced (#1803)", async () => {
+  it("US-ONB-01 · US-QS-32 · SG-STATE-03 · P-10 an end of the guide that is not stored is shown in the error card with a retry, and the retry stores it: the guide does not come back unannounced (#1803)", async () => {
     const w = world({ failedDismissals: 1 });
     fakeServer(w);
     view();
@@ -409,6 +410,7 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     const notice = await screen.findByRole("alert");
     expect(notice.textContent).toContain("nicht gesichert");
     expect(notice.textContent).toContain("nicht erreichbar");
+    expect(hasErrorMark(notice)).toBe(true);
     // the retry sends the end again; once it is stored the notice goes away
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
@@ -426,8 +428,8 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     fakeServer(world({ failedDismissals: 1 }));
     view();
     await skipGuide();
-    const box = (await screen.findByRole("alert")).closest("div.rounded-xl");
-    const classes = box?.className.split(" ") ?? [];
+    const box = await screen.findByRole("alert");
+    const classes = box.className.split(" ");
     expect(classes).toContain("border");
     expect(classes).toContain("p-[calc(--spacing(3)-1px)]");
     expect(classes.filter((c) => /^p[xy]-/.test(c))).toEqual([]);

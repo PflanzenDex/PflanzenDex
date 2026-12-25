@@ -48,7 +48,7 @@ describe("FR-WUN-06 #303 the list names open wishes that share a name", () => {
   it("FR-WUN-06 #303 lists the open key-less wishes with a hint that says what to do", async () => {
     const l = await list();
     expect(l.duplicates.map((d) => d.id)).toEqual([CAFE_DUP]);
-    expect(l.duplicates[0]).toMatchObject({ name: "Cafe", title: "Cafe" });
+    expect(l.duplicates[0]).toMatchObject({ name: "Cafe", german: null, title: "Cafe" });
     expect(l.duplicateHint?.text).toContain("heißen gleich");
     expect(l.duplicateHint?.nextAction).toMatch(/benenne.*um/i);
   });

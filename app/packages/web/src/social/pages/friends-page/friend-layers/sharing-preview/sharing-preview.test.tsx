@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PreviewSpecimen, SharingPreview as Preview } from "../../../../api/friends-api";
 import { FRIENDS_KEY } from "../../../friends-subpage/friends-subpage";
 import { PREVIEW_KEY, SharingPreview } from "./sharing-preview";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -167,7 +168,9 @@ describe("US-SOZ-04 PV-7 the preview 'So sehen Freunde dich'", () => {
     );
     expect(within(card).getByText("Vorschau")).toBeTruthy();
     const groups = within(card).getAllByRole("heading", { level: 4 });
-    expect(groups.map(read)).toEqual(["Zebra-Haworthie · Haworthia fasciata", "Art unbekannt"]);
+    // US-QS-32 · SG-TYPE-08: the German name is the heading, the scientific name stands below it in italics.
+    expect(groups.map(read)).toEqual(["Zebra-Haworthie", "Art unbekannt"]);
+    expect(within(card).getByText("Haworthia fasciata").tagName).toBe("I");
     const rows = within(card).getAllByRole("listitem");
     expect(rows.map(read)).toEqual([
       "Zebra – M1 Gefangen am 01.05.2026 · Foto nicht geteilt",
@@ -224,6 +227,7 @@ describe("US-SOZ-04 PV-7 the preview 'So sehen Freunde dich'", () => {
     expect(
       await within(card).findByText(/Die Vorschau konnte gerade nicht geladen werden/),
     ).toBeTruthy();
+    expect(hasErrorMark(within(card).getByRole("alert"))).toBe(true); // SG-STATE-03
     await userEvent.click(
       within(card).getByRole("button", { name: "Erneut versuchen: So sehen Freunde dich" }),
     );

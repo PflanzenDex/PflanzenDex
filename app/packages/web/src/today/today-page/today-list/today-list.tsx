@@ -2,7 +2,7 @@ import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { summaryDate } from "@/shared/lib/format";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";

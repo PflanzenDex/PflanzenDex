@@ -50,7 +50,7 @@ export interface StackState {
   readonly back: ReadonlyMap<string, number>;
   /** Decisions the server has confirmed; a host can tell a new one from it. */
   readonly confirmed: number;
-  /** The decisions whose write was refused: their result line ends. */
+  /** The decisions whose write was refused, or whose "Rückgängig" was refused for good: their result line ends. */
   readonly voided: ReadonlySet<number>;
   /** The decision "Rückgängig" has just taken back. */
   readonly undoneSeq: number | null;

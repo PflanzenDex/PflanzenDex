@@ -1,5 +1,6 @@
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { errorText } from "@/shared/lib/error-text";
+import { nameInText, type NamedSpecies } from "@/shared/species-name/species-name";
 
 /**
  * The outcome of a write on a page of the exchange: what happened, or the refusal by its code (P-10). A page whose result
@@ -7,20 +8,21 @@ import { errorText } from "@/shared/lib/error-text";
  */
 export function WriteNotice(props: {
   message?: string | null;
+  /** The species the message names, so its scientific name is set in italics (SG-TYPE-06). */
+  species?: NamedSpecies | undefined;
   error: { code: string; dismiss?: (() => void) | undefined } | null;
 }) {
   return (
     <>
       {props.message && (
         <p role="status" className="rounded-lg border border-border p-3">
-          {props.message}
+          {nameInText(props.message, props.species)}
         </p>
       )}
       {props.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner variant="error" onDismiss={props.error.dismiss}>
           {errorText(props.error.code)}
-          <RefusalClose error={props.error} />
-        </p>
+        </Banner>
       )}
     </>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { zoneLabel, type Candidate, type ZoneStock } from "@pflanzendex/core";
-import { HAIRLINE, ROW } from "@/shared/lists/grouped-list/group-classes";
+import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { ROW } from "@/shared/lists/grouped-list/row-classes";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Select } from "@/shared/ui/select";

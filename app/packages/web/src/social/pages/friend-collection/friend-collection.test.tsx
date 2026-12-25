@@ -21,6 +21,7 @@ import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { collectionTitle, FriendCollectionPage } from "./friend-collection";
 import { FriendEquipmentPage } from "./friend-equipment/friend-equipment.page";
 import { sharedFieldsText } from "../../parts/shared-fields/shared-fields";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 /**
  * The word of each whitelisted field the friend's collection rows show (QG-D2, P-05). A new field in `SharedSpecimen`
@@ -385,12 +386,36 @@ describe("US-SOZ-07 a friend's shared collection", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Wunsch erfassen: Aloe vera" }),
     );
-    expect(await screen.findByText("Aloe vera steht jetzt auf deiner Wunschliste.")).toBeTruthy();
+    const added = await screen.findByText(/steht jetzt auf deiner Wunschliste/);
+    expect(added.textContent).toBe("Aloe vera steht jetzt auf deiner Wunschliste.");
+    expect(added.querySelector("i")?.textContent).toBe("Aloe vera");
     expect(
       screen.queryByRole("button", { name: /Wunsch erfassen: Haworthia fasciata/ }),
     ).toBeNull();
     const post = fetchFn.mock.calls.find(([, i]) => i?.method === "POST");
     expect(String(post?.[0])).toBe("http://api/wishes");
+  });
+
+  it("US-SOZ-07 · US-QS-32 · SG-STATE-03 a refused wish is the error card with its mark (P-10)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_u, init) =>
+        init?.method === "POST"
+          ? response(409, { error: { code: "wish.name_taken", text: "x" } })
+          : String(_u).includes("/equipment/friends/")
+            ? response(200, NO_DEVICES)
+            : response(200, { friend: { name: "Anna" }, cards: CARDS }),
+      ),
+    );
+    render(
+      <MemoryRouter>
+        <FriendCollectionPage api="http://api" token={token} friendId="f1" />
+      </MemoryRouter>,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Wunsch erfassen: Aloe vera" }),
+    );
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 
   it("US-EQU-12 shows the devices a friend shares with type, model, light level and the note, and nothing else", async () => {
@@ -683,6 +708,8 @@ describe("US-QS-32 · SG-SHEET-05 ending a friendship is in the menu of the frie
         "3\u00a0offene Tausche mit Anna werden abgebrochen: „Echte Aloe“, „Haworthia fasciata“, „Art unbekannt“.",
       ),
     );
+    // US-QS-32 · SG-TYPE-06: a scientific name without a German one stands in italics.
+    expect(within(alert).getByText("Haworthia fasciata").tagName).toBe("I");
   });
 
   it("US-SOZ-03 US-QS-32 F-0261 more than three open swaps: three are named and the rest is counted, so the alert stays short", async () => {

@@ -1,5 +1,5 @@
 import { REMINDER_LIMITS, type ReminderOccasion, type ReminderSettings } from "@pflanzendex/core";
-import { RefusalClose } from "@/shared/patterns/states/banner/banner";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormBar } from "@/shared/ui/form-bar";
@@ -9,7 +9,7 @@ import { accountKey, useInvalidate, useWriteAction } from "../../../shared/data"
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadReminderSettings, saveReminderSettings } from "../../api/reminders-api";
 import { PauseRows, withPause, type Paused } from "../pause-rows/pause-rows";
-import { TimeFields } from "./time-fields/time-fields";
+import { TimeFields, type TimeProblem } from "./time-fields/time-fields";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../monitoring.de.json";
 import { SettingsFormSkeleton } from "./settings-form.skeleton";
@@ -26,26 +26,17 @@ const TIMES_FORM = "reminder-times-form";
 /** The id of the form of "Erinnerungen aussetzen". */
 const PAUSES_FORM = "reminder-pauses-form";
 
-/** A complaint about the input that the server would refuse too, in words that name the fix (P-09); `null` when fine. */
-function complaint(quietFrom: string, quietTo: string, days: string): string | null {
-  if ((quietFrom === "") !== (quietTo === "")) return ui("times.quietPair");
+/**
+ * A complaint about the input that the server would refuse too: the field it stands at (SG-FORM-05) and words that name the
+ * fix (P-09); `null` when fine.
+ */
+function complaint(quietFrom: string, quietTo: string, days: string): TimeProblem | null {
+  if ((quietFrom === "") !== (quietTo === ""))
+    return { field: "quiet", text: ui("times.quietPair") };
   if (!/^\d+$/.test(days) || Number(days) < min || Number(days) > max)
-    return ui("times.daysProblem", { min, max });
+    return { field: "days", text: ui("times.daysProblem", { min, max }) };
   return null;
 }
-
-const Alert = ({
-  text,
-  error,
-}: {
-  text: string;
-  error?: { dismiss?: (() => void) | undefined } | null;
-}) => (
-  <p role="alert" className="rounded-lg border border-destructive p-3">
-    {text}
-    <RefusalClose error={error ?? null} />
-  </p>
-);
 
 /** Saves the whole settings: the fields of this form change, the others keep the stored value (US-MON-08). */
 function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }) {
@@ -56,7 +47,7 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
     saved.quietTo ?? "",
   ]);
   const [days, setDays] = useState(String(saved.measurementDays));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<TimeProblem | null>(null);
   const write = useWriteAction(props.token, useInvalidate(KEY));
 
   const submit = (e: FormEvent) => {
@@ -86,10 +77,14 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
           sendTime={sendTime}
           quiet={quiet}
           days={days}
+          problem={problem}
           on={{ sendTime: setSendTime, quiet: (f, t) => setQuiet([f, t]), days: setDays }}
         />
-        {problem !== null && <Alert text={problem} />}
-        {write.error && <Alert text={write.error.text} error={write.error} />}
+        {write.error && (
+          <Banner variant="error" onDismiss={write.error.dismiss}>
+            {write.error.text}
+          </Banner>
+        )}
         {write.message && (
           <p role="status" className="rounded-lg border border-border p-3">
             {write.message}
@@ -131,7 +126,11 @@ function PausesForm(props: { api: string; token: Token; saved: ReminderSettings 
     <FormRoot id={PAUSES_FORM} aria-label={ui("pauses.form")} onSubmit={submit} className="min-w-0">
       <Stack>
         <PauseRows paused={paused} onChange={pause} />
-        {write.error && <Alert text={write.error.text} error={write.error} />}
+        {write.error && (
+          <Banner variant="error" onDismiss={write.error.dismiss}>
+            {write.error.text}
+          </Banner>
+        )}
         {write.message && (
           <p role="status" className="rounded-lg border border-border p-3">
             {write.message}

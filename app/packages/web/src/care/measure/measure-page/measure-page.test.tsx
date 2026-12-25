@@ -10,6 +10,7 @@ import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import type { GrowthMoments } from "@/achievements";
 import { MeasurePage } from "./measure-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 /** The growth moments the page reads; a test sets them before it saves (US-ACH-05, issue 1644). */
 const growth = vi.hoisted(() => ({ moments: null as GrowthMoments | null }));
@@ -645,6 +646,7 @@ describe("US-WAC-05 photo in the form", () => {
     const alert = await refusalAlert();
     expect(alert.textContent).toContain("Die Messung ist gesichert, das Foto nicht.");
     expect(alert.textContent).toContain(ERROR_TEXTS["media.type_unsupported"]);
+    expect(hasErrorMark(alert)).toBe(true); // SG-STATE-03
     expect(alert.textContent).not.toContain("raw server text");
     expect(screen.queryAllByText(/Gesichert/)).toHaveLength(0);
   });

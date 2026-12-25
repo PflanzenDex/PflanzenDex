@@ -11,6 +11,7 @@ import { ImportPage } from "./import-page";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { TEMPLATE_HEADER } from "./import-api";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // US-BES-18 (FR-BES-26): the import page through what the keeper sees. A fake server answers the preview the way the API
 // does with the fixes it is sent, and the confirmation with what the test chose.
@@ -335,6 +336,9 @@ describe("US-BES-18 the import page follows its keeper switch and offers the tem
     expect(await screen.findByText(ERROR_TEXTS["import.too_large"])).toBeTruthy();
     expect(isDisabled(reviewButton())).toBe(true);
     expect(sent).toHaveLength(0);
+    // The message belongs to the file field and stands under it (US-QS-32 · SG-FORM-05).
+    const stack = screen.getByRole("alert").parentElement;
+    expect(stack?.contains(screen.getByLabelText("Datei wählen"))).toBe(true);
   });
 
   it("US-BES-18 a file the browser cannot read says so in the choice with the general text, and nothing is sent", async () => {
@@ -821,14 +825,14 @@ describe("US-BES-18 the import is one filled action that says what is missing", 
 });
 
 describe("US-BES-18 a failed request keeps the state and offers a retry", () => {
-  it("US-BES-18 a failed preview keeps the file and offers a retry that shows the preview", async () => {
+  it("US-BES-18 · US-QS-32 · SG-STATE-03 a failed preview keeps the file and its error card offers a retry that shows the preview", async () => {
     const sent = server({ previewFails: 1 });
     show();
     const u = user();
     await u.upload(screen.getByLabelText("Datei wählen"), fileOf(CSV));
     await waitFor(() => expect(isDisabled(reviewButton())).toBe(false));
     await u.click(reviewButton());
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
     expect(screen.getByText(/Es wurde nichts gespeichert/)).toBeTruthy();
     expect(isDisabled(reviewButton())).toBe(false);
     await u.click(screen.getByRole("button", { name: "Erneut versuchen" }));

@@ -3,6 +3,7 @@ import { MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
+import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
 
 const ui = texts(table);
@@ -76,6 +77,18 @@ const changeTitle = (d: AiDraftRow) => {
   return judged ? `${what}, ${judged}` : what;
 };
 
+/** The species the content of a draft names by its scientific name; a proposed species by its German name too. */
+const contentSpecies = (d: AiDraftRow) => {
+  const c = (d.content ?? {}) as { latinName?: unknown; germanName?: unknown; species?: unknown };
+  const latin = c.latinName ?? c.species;
+  const german = d.type === "species" && typeof c.germanName === "string" ? c.germanName : null;
+  return typeof latin === "string" ? namedSpecies(latin, german) : undefined;
+};
+
+/** The species a title names, so the scientific name in it stands in italics (SG-TYPE-06, issue 2175). */
+export const titleSpecies = (d: AiDraftRow) =>
+  d.speciesName === undefined ? contentSpecies(d) : namedSpecies(d.speciesLatinName, d.speciesName);
+
 /** Any other draft names what its content names: the entry, the decided species or the judged quality. */
 const contentTitle = (d: AiDraftRow) => {
   const content = d.content as {
@@ -88,8 +101,11 @@ const contentTitle = (d: AiDraftRow) => {
   const decided = content?.species
     ? `${String(content.species)} (${DECISION_TEXT[String(content.decision)] ?? ""})`
     : undefined;
-  const label =
-    content?.name ?? content?.latinName ?? decided ?? QUALITY_TEXT[String(content?.quality)];
+  // A proposed species is named as a species is: "German (scientific)" (SG-TYPE-08).
+  const proposed = d.type === "species" ? contentSpecies(d) : undefined;
+  const label = proposed
+    ? writtenName(proposed)
+    : (content?.name ?? content?.latinName ?? decided ?? QUALITY_TEXT[String(content?.quality)]);
   const name = typeof label === "string" ? label : "";
   return `${TYPE_TEXT[d.type] ?? d.type}${name ? `: ${name}` : ""}`;
 };

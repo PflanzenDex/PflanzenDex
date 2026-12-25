@@ -46,13 +46,20 @@ describe("US-QS-15 SG-TYPE-05 the line of an answered offer breaks only between 
       screen.getByRole("heading", { name: /Später ansehen/ }).closest("section") as HTMLElement,
     ).getByRole("listitem");
     const parts = Array.from(item.querySelectorAll<HTMLElement>("[data-meta-part]"));
-    expect(parts.map((p) => plain(p.textContent))).toEqual(["Echte Aloe von Ben ·", "12.10.2026"]);
+    expect(parts.map((p) => plain(p.textContent))).toEqual([
+      "Echte Aloe (Aloe vera) von Ben ·",
+      "12.10.2026",
+    ]);
     for (const part of parts)
       expect(part.className.split(" ")).toEqual(
         expect.arrayContaining(["inline-block", "max-w-full", "align-top"]),
       );
     // The text is the one of the line before the split (WCAG 2.5.3).
-    expect(plain(parts[0]?.parentElement?.textContent)).toBe("Echte Aloe von Ben · 12.10.2026");
+    expect(plain(parts[0]?.parentElement?.textContent)).toBe(
+      "Echte Aloe (Aloe vera) von Ben · 12.10.2026",
+    );
+    // US-QS-32 · SG-TYPE-06: the scientific name in italics, the German name upright.
+    expect(within(item).getByText("Aloe vera").tagName).toBe("I");
   });
 
   it("US-QS-15 the line of a declined offer is split the same way", () => {
@@ -65,6 +72,11 @@ describe("US-QS-15 SG-TYPE-05 the line of an answered offer breaks only between 
       "Aloe vera von einem Freund ·",
       "12.10.2026",
     ]);
+    expect(within(item).getByText("Aloe vera").tagName).toBe("I");
+    // The button keeps the short name of the offer.
+    expect(
+      within(item).getByRole("button", { name: /: Aloe vera von einem Freund$/ }),
+    ).toBeTruthy();
   });
 });
 
