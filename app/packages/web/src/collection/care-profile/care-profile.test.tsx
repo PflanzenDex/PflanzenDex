@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { LayerScope } from "@/shared/ui/layer-scope";
 import type { CareProfileEntry, Layered } from "@pflanzendex/core";
 import { CareProfileSection } from "../care-profile-page/care-profile-page";
 import { loadCareProfiles, saveCareProfile } from "./care-profile-api";
+import { SETTLE_MS } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/use-scroll-overflow";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -86,17 +86,8 @@ const sent = (fetchFn: ReturnType<typeof fakeServer>) =>
 const withRouter = (ui: ReactNode, at = "/") => (
   <MemoryRouter initialEntries={[at]}>{ui}</MemoryRouter>
 );
-/** In a sheet, a dialog or a pane (`LayerScope`) the fields stand in one list as on a page: a layer never pages (US-QS-15, SG-LIST-01, issue 2418). */
-let inLayer = false;
 const open = (at = "/") =>
-  render(
-    withRouter(
-      <LayerScope.Provider value={inLayer}>
-        <CareProfileSection api="http://api" token={token} speciesId="s1" />
-      </LayerScope.Provider>,
-      at,
-    ),
-  );
+  render(withRouter(<CareProfileSection api="http://api" token={token} speciesId="s1" />, at));
 /** What a save or a reset says. */
 const SAVED = /Pflegeprofil für|gilt wieder nach Katalog/;
 
@@ -146,15 +137,8 @@ describe("US-BES-09 client of the care profile API", () => {
 });
 
 describe("US-BES-09 the care profile page shows the catalog value and my deviation side by side", () => {
-  // The fields of the card stand in one scroll list in a layer (US-QS-32, US-QS-15, issue 2418).
-  beforeEach(() => {
-    setViewportWidth(1024);
-    inLayer = true;
-  });
-  afterEach(() => {
-    setViewportWidth(360);
-    inLayer = false;
-  });
+  beforeEach(() => setViewportWidth(1024));
+  afterEach(() => setViewportWidth(360));
 
   it("US-LIC-01 · P-09 an unknown lux need names Lichtbedarf eintragen, which moves the focus to the zone choice", async () => {
     fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
@@ -168,14 +152,14 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
 
   it("US-LIC-05 · F-0131 the link 'Lichtbedarf eintragen' of another view lands on the zone choice: it has the focus at once", async () => {
     fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
-    open("/collection/species/s1?sheet=care&field=lichtbedarf");
+    open("/collection/species/s1?page=care-profile&field=lichtbedarf");
     const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
     expect(document.activeElement).toBe(zoneChoice);
   });
 
   it("US-LIC-05 without the landing in the address the focus stays where it is, also for an unknown light need", async () => {
     fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
-    open("/collection/species/s1?sheet=care");
+    open("/collection/species/s1?page=care-profile");
     const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
     expect(document.activeElement).not.toBe(zoneChoice);
   });
@@ -281,6 +265,37 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
   });
 });
 
+describe("US-BES-09 · US-QS-15 the care form is a form and no list", () => {
+  it("US-BES-09 · US-QS-15 · SG-LIST-01 a form longer than the screen ends with its fields: no 'Das waren alle n', no grid", async () => {
+    // jsdom has no layout: every box ends far below the screen, so a list would be longer than it.
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe() {
+          this.callback();
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      bottom: 5000,
+    } as DOMRect);
+    fakeServer({ entries: [entry()] });
+    open();
+    expect(await screen.findByLabelText("Lichtzone für „Bogenhanf“")).toBeTruthy();
+    // The measure of a list settles before an end marker shows (SG-STATE-02).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS + 60));
+    });
+    expect(screen.queryByText(/^Das waren alle/)).toBeNull();
+    expect(screen.queryByRole("grid")).toBeNull();
+    vi.restoreAllMocks();
+  });
+});
+
 describe("US-QS-14 · DS-52 the sheet of the care profile keeps its height while it loads", () => {
   it("US-QS-14 the skeleton stands at once, with no frame without it (DS-57: a sheet is opened on purpose)", () => {
     vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
@@ -290,15 +305,8 @@ describe("US-QS-14 · DS-52 the sheet of the care profile keeps its height while
 });
 
 describe("US-BES-09 change my deviation", () => {
-  // The fields of the card stand in one scroll list in a layer (US-QS-32, US-QS-15, issue 2418).
-  beforeEach(() => {
-    setViewportWidth(1024);
-    inLayer = true;
-  });
-  afterEach(() => {
-    setViewportWidth(360);
-    inLayer = false;
-  });
+  beforeEach(() => setViewportWidth(1024));
+  afterEach(() => setViewportWidth(360));
 
   it("US-BES-09 choosing a location and saving sends only the changed field and says what changed", async () => {
     const state = {
@@ -666,6 +674,61 @@ describe("US-BES-09 change my deviation", () => {
     finish(new Response("{}", { status: 200 }));
     await screen.findByText(SAVED);
     expect(puts(fetchFn)).toHaveLength(1);
+  });
+});
+
+describe("US-BES-09 'Auf Katalog zurücksetzen' keeps what I typed elsewhere (SG-FORM-06)", () => {
+  /** A profile with an own zone and an own interval, on a server that takes each write over. */
+  async function openOwn(change: Partial<CareProfileEntry["profile"]>) {
+    const zone = { catalog: "z3", own: "z2", effective: "z2", source: "profile" } as const;
+    const days = { catalog: null, own: 7, effective: 7, source: "profile" } as const;
+    const state = {
+      entries: [entry({ lightZone: zone, wateringGrowthDays: days }, true)],
+      save: () => {
+        state.entries = [entry({ lightZone: zone, wateringGrowthDays: days, ...change }, true)];
+        return response(200, {});
+      },
+    };
+    const fetchFn = fakeServer(state);
+    open();
+    await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    return fetchFn;
+  }
+  const field = (name: string) =>
+    screen.getByLabelText<HTMLInputElement>(`${name} für „Bogenhanf“`);
+  const hints = () => field("Eigene Hinweise");
+  const growth = () => field("Gießintervall Wachstumsphase");
+  const resetOf = (label: string) =>
+    userEvent.click(
+      screen.getByRole("button", { name: `Auf Katalog zurücksetzen: ${label} (Bogenhanf)` }),
+    );
+
+  it("US-BES-09 the other fields keep their typed input, and 'Sichern' still sends it", async () => {
+    const fetchFn = await openOwn({
+      lightZone: { catalog: "z3", own: null, effective: "z3", source: "catalog" },
+    });
+    await userEvent.type(hints(), "Mag es hell");
+    await userEvent.clear(growth());
+    await userEvent.type(growth(), "9");
+    await resetOf("Lichtzone");
+    await screen.findByText(SAVED);
+    await vi.waitFor(() => expect(field("Lichtzone").value).toBe(""));
+    expect(hints().value).toBe("Mag es hell");
+    expect(growth().value).toBe("9");
+    await userEvent.click(screen.getByRole("button", { name: "Sichern: Bogenhanf" }));
+    await vi.waitFor(() => expect(puts(fetchFn)).toHaveLength(2));
+    expect(sent(fetchFn)[1]).toEqual({ wateringGrowthDays: 9, ownHints: "Mag es hell" });
+  });
+
+  it("US-BES-09 the reset field shows the catalog, also over what I had typed in it", async () => {
+    await openOwn({ wateringGrowthDays: none() });
+    await userEvent.clear(growth());
+    await userEvent.type(growth(), "9");
+    await resetOf("Gießintervall Wachstumsphase");
+    await screen.findByText(SAVED);
+    await vi.waitFor(() => expect(growth().value).toBe(""));
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Sichern: Bogenhanf" });
+    expect(save.disabled).toBe(true);
   });
 });
 

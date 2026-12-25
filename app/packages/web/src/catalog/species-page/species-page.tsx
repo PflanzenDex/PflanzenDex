@@ -1,10 +1,6 @@
 import { useState } from "react";
-import { useLocation } from "react-router";
-import {
-  LayerOpener,
-  LayerSheet,
-  useLayer,
-} from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { Navigate, useLocation } from "react-router";
+import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useOpenPage, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -20,6 +16,9 @@ import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
 import { PANE_CARD } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import { PROFILE_PAGE } from "../profile-view/profile-card";
 import { ProfileError } from "./profile-error/profile-error";
+import { careSheetSearch, isCarePage } from "./care-page/care-address";
+import { CareOpener, CarePage } from "./care-page/care-page";
+import { useSpeciesTab } from "./use-species-tab";
 import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
 import type { SpeciesPageProps } from "./species-page.props";
 import table from "./species-page.de.json";
@@ -28,8 +27,6 @@ const t = texts(table);
 
 /** The layer with the proposal form (`?sheet=propose`, US-QS-21). */
 const PROPOSE_LAYER = "propose";
-/** The layer with my care profile of the species (`?sheet=care`, US-BES-09, US-QS-21). */
-const CARE_LAYER = "care";
 /** History state of the page that a saved proposal opened: it says so in one line, until the keeper leaves the page (US-QS-32). */
 const PROPOSAL_SAVED = "proposalSaved";
 
@@ -99,6 +96,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   const { onBack, label, parent } = useParentBack(props.tab ?? "discover", "species");
   const fresh = (useLocation().state as Record<string, unknown> | null)?.[PROPOSAL_SAVED] === true;
   const [again, setAgain] = useState<"sent" | "left" | null>(null);
+  const shownTab = useSpeciesTab();
   const { species } = shown;
   const pane = props.embedded === true;
   const notes = <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />;
@@ -124,10 +122,9 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             embedded={props.embedded}
             picture={props.profilePicture}
             parts={props.parts}
+            shownTab={shownTab}
             {...(pane ? { notice: notes } : {})}
-            edit={
-              props.profileSection && <LayerOpener id={CARE_LAYER}>{t("care.opener")}</LayerOpener>
-            }
+            edit={props.profileSection && <CareOpener />}
           />
           <ReproposeLayer
             api={props.api}
@@ -137,14 +134,27 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             onSaved={() => setAgain("sent")}
             onLeft={() => setAgain("left")}
           />
-          {props.profileSection && (
-            <LayerSheet id={CARE_LAYER} title={t("care.layer")}>
-              {props.profileSection(species)}
-            </LayerSheet>
-          )}
         </>
       )}
     </Stack>
+  );
+}
+
+/**
+ * An address that names a species: its page, or above it the page of my care profile (`?page=`). The address of the former
+ * sheet leads there (US-QS-32, Q-98).
+ */
+function NamedSpecies(props: SpeciesPageProps & { openId: string }) {
+  const { search, state } = useLocation();
+  const careSheet = careSheetSearch(search);
+  if (careSheet !== null) return <Navigate to={{ search: careSheet }} state={state} replace />;
+  const section = props.profileSection;
+  if (section && isCarePage(search)) return <CarePage {...props} section={section} />;
+  // The profile in the side pane is a card without padding: its title bar and its region carry their own (DS-59).
+  return (
+    <div className={props.embedded === true ? PANE_CARD : PROFILE_PAGE}>
+      <ProfilePage {...props} />
+    </div>
   );
 }
 
@@ -154,15 +164,10 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
  * does not know `collection`).
  */
 export function SpeciesPage(props: SpeciesPageProps) {
-  // The profile in the side pane is a card without padding: its title bar and its region carry their own (US-QS-32, DS-59).
-  const pane = props.embedded === true && Boolean(props.openId);
+  if (props.openId) return <NamedSpecies {...props} openId={props.openId} />;
   return (
-    <div className={pane ? PANE_CARD : PROFILE_PAGE}>
-      {props.openId ? (
-        <ProfilePage {...props} openId={props.openId} />
-      ) : (
-        <CatalogSearch {...props} />
-      )}
+    <div className={PROFILE_PAGE}>
+      <CatalogSearch {...props} />
     </div>
   );
 }

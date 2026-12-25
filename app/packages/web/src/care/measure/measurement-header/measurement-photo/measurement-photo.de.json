@@ -2,6 +2,8 @@
   "loading": "Foto wird geladen …",
   "alt": "Foto der Messung vom {date}",
   "saved": "Gesichert: {measurement}.",
+  "queued": "Messung von „{name}“ eingetragen ({measurement}).",
+  "queuedStatus": "{measurement} wird gesendet, sobald du wieder online bist.",
   "photoSaving": "Foto wird gesichert …",
   "savedPhotoFailed": "Die Messung ist gesichert, das Foto nicht. {reason}",
   "problem.type": "Wähle ein Foto als JPEG, PNG oder WebP.",

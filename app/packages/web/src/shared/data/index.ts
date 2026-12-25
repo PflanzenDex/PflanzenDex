@@ -8,7 +8,7 @@ export {
   tabAccount,
   tabRefusal,
 } from "./api";
-export type { Response, ApiError, Write, WriteOptions } from "./api";
+export type { Response, ApiError, Write, WriteOptions, QueuedRequest } from "./api";
 export {
   REFERENCE_STALE_TIME,
   SCREEN_STALE_TIME,
@@ -41,6 +41,7 @@ export {
   forgetRepeatKeys,
   releaseRepeatKey,
   runRepeat,
+  useHeldKeys,
   useRepeatKey,
   type KeyScope,
 } from "./write-action/repeat-key";

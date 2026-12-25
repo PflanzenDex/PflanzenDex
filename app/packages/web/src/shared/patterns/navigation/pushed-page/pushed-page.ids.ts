@@ -1,4 +1,5 @@
 import { matchPath, useLocation } from "react-router";
+import { withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import {
   cardIdOfPath,
   COLLECTION_DEVICE_BASE,
@@ -7,6 +8,7 @@ import {
   COLLECTION_WISH_BASE,
   deviceIdOfPath,
   isCardPath,
+  PLANT_SUBPAGE_PARAM,
   plantIdOfPath,
   readPageOf,
   type ReadPage,
@@ -59,4 +61,15 @@ export function useReadPage(): ReadPage | null {
 export function useCardPageId(): string | null {
   const { pathname } = useLocation();
   return cardIdOfPath(pathname) ?? (isCardPath(pathname) ? "" : null);
+}
+
+/**
+ * The parts of the list in an address, as a page that opens beside the list keeps them (US-QS-32): neither the layer nor the
+ * page above the one that was shown, so a row opens the page of its object.
+ */
+export function listParts(search: string): string {
+  const params = new URLSearchParams(withoutLayer(search));
+  params.delete(PLANT_SUBPAGE_PARAM);
+  const text = params.toString();
+  return text ? `?${text}` : "";
 }

@@ -20,6 +20,8 @@
   "lastMeasured": "Letzte Messung: {value} {when}",
   "neverMeasured": "Letzte Messung: noch keine",
   "watered": "Heute als gegossen eingetragen.",
+  "queued.water": "Gießen bei „{name}“.",
+  "queued.fertilize": "Düngen bei „{name}“.",
   "toPlant": "Zur Pflanze",
   "toCollection": "Zur Sammlung",
   "restored": "Pflanze ist wiederhergestellt."

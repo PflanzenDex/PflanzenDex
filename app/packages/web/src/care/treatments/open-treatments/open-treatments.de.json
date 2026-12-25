@@ -4,6 +4,7 @@
   "doneSaid": "„{name}“: „{reason}“ als erledigt eingetragen.",
   "undoSubject": "{reason} bei {name}",
   "restored": "Rückgängig gemacht.",
+  "reopenSaid": "„{name}“: „{reason}“ wieder offen.",
   "alreadyDone": "„{name}“: „{reason}“ war schon erledigt.",
   "list": "Offene Behandlungen",
   "section.overdue": "Überfällig",

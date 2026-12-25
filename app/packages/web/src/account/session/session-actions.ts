@@ -8,6 +8,7 @@ import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/rest
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { here, hereState } from "../api/sign-in-client";
 import { startDetour, startSignIn } from "../api/sign-in-history";
+import { takeDrop, whenLeft } from "@/shared/platform/outbox/leaving";
 import { demoActions, endDemoIfKept } from "./session-demo";
 import { LIVE, MARKER, REGISTER, SILENT_TRIED } from "./session-keys";
 import { everywhereSignOutAction } from "./session-everywhere";
@@ -31,6 +32,7 @@ export function shouldTrySilently(): boolean {
 export async function endSession(
   mgr: UserManager,
   then?: "after_logout" | "after_switch",
+  drop?: () => void,
 ): Promise<void> {
   // Sign-out and account switch end the session: the repeat-guard keys (US-QS-03), the place of the next start (SG-SYS-02),
   // the cards kept for the suggestion stack (US-ENT-01), the recent searches (US-ENT-13) and the lines of the restock card
@@ -49,16 +51,19 @@ export async function endSession(
   if (!then) window.sessionStorage.removeItem(REGISTER);
   // The session ends here, so this tab no longer knows of a live one.
   window.sessionStorage.removeItem(LIVE);
-  // A demo session has no sign-in at the sign-in service (US-ACC-07): its stored sign-in goes, and the page starts again.
-  if (await endDemoIfKept(mgr)) return;
-  // "Konto wechseln" leaves one entry under the address, as a sign-in does (issue 3245): the logout replaces it, so one press
-  // of Back after the return never reaches the logout or the sign-in form of the other account.
-  if (then === "after_switch")
-    return startDetour(mgr, () => mgr.signoutRedirect({ redirectMethod: "replace" }));
-  return mgr.signoutRedirect().catch((error: unknown) => {
-    restore?.();
-    throw error;
-  });
+  // What the sign-out dialog named goes only once this has happened (US-QS-30).
+  await whenLeft(async () => {
+    // A demo session has no sign-in at the sign-in service (US-ACC-07): its stored sign-in goes, and the page starts again.
+    if (await endDemoIfKept(mgr)) return;
+    // "Konto wechseln" leaves one entry under the address, as a sign-in does (issue 3245): the logout replaces it, so one
+    // press of Back after the return never reaches the logout or the sign-in form of the other account.
+    if (then === "after_switch")
+      return startDetour(mgr, () => mgr.signoutRedirect({ redirectMethod: "replace" }));
+    return mgr.signoutRedirect().catch((error: unknown) => {
+      restore?.();
+      throw error;
+    });
+  }, drop);
 }
 
 // "Konto wechseln" ends the session first, and its return opens the sign-in form for the other account (owner decision
@@ -112,7 +117,12 @@ export function sessionActions(
         );
       }),
     // "Abmelden" ends the session first: prompt=login does not help while another session lives.
-    signOut: () => press([MARKER, LIVE, REGISTER], t("signOut.failed"), (mgr) => endSession(mgr)),
+    signOut: () => {
+      const drop = takeDrop();
+      press([MARKER, LIVE, REGISTER], t("signOut.failed"), (mgr) =>
+        endSession(mgr, undefined, drop),
+      );
+    },
     switchAccount: () =>
       press([MARKER, LIVE, REGISTER, SILENT_TRIED], t("signOut.failed"), endForSwitch),
     ...demoActions(press, api, MARKER),

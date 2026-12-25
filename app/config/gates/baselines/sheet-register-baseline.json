@@ -1,17 +1,4 @@
 {
-  "maxEntries": 2,
-  "entries": [
-    {
-      "kind": "layer",
-      "id": "care",
-      "file": "packages/web/src/catalog/species-page/species-page.tsx",
-      "step": "unassigned"
-    },
-    {
-      "kind": "layer",
-      "id": "profil-*",
-      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
-      "step": "plant page"
-    }
-  ]
+  "maxEntries": 0,
+  "entries": []
 }

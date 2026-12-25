@@ -31,6 +31,8 @@ export const zoneListAddress = (zoneId: string): string =>
   `${PLANTS_MODE_ADDRESS}&${ZONE_LIST_PARAM}=${encodeURIComponent(zoneId)}`;
 /** The query parameter that turns the page of a plant into one of its own sub-pages: `?page=notes`, `?page=signs` or `?page=verlauf`. */
 export const PLANT_SUBPAGE_PARAM = "page";
+/** The sub-page with the keeper's care profile, `?page=care-profile`, under a plant and under a species (US-BES-09, US-QS-32). */
+export const CARE_PROFILE_PAGE = "care-profile";
 /** The query parameter of the tab on the page of a plant (US-QS-23, FX-41.2). */
 export const PLANT_TAB_PARAM = "tab";
 /**
@@ -71,7 +73,7 @@ export function legacyPlantAddress(pathname: string, search: string): string | n
   params.delete("view");
   if (kind === "notes" || kind === "signs") params.set(PLANT_SUBPAGE_PARAM, kind);
   if (kind === "profil") {
-    params.set("sheet", `profil-${id}`);
+    params.set(PLANT_SUBPAGE_PARAM, CARE_PROFILE_PAGE);
     params.set(PLANT_TAB_PARAM, "pflege");
   }
   const rest = params.toString();

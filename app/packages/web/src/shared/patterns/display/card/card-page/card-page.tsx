@@ -59,9 +59,10 @@ type CardPageProps = {
 /**
  * The card page in the side pane (US-QS-32, DS-59, SG-HEAD-02, issue 2962): the shape of every page there, the card with the
  * title bar (the way back and the name) over the one region that scrolls (`pane-classes`). A grouped list of the card shows
- * flat rows there, because the pane is already a card (SG-SHAPE-06, issue 3239).
+ * flat rows there, because the pane is already a card (SG-SHAPE-06, issue 3239). The page of my care profile of a species
+ * takes the same shape (US-BES-09).
  */
-function CardPane(props: {
+export function CardPane(props: {
   title: ReactNode;
   back: { label: string; onBack: () => void };
   actions: PageActions | undefined;

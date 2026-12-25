@@ -8,10 +8,10 @@ import { useSpeciesModeBack } from "@/shared/patterns/navigation/pushed-page/pus
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { SCREEN_STALE_TIME, useRequest } from "../../../shared/data";
 import { loadOwnership, OWNERSHIP_KEY } from "../../caught/ownership-api";
-import { Unidentified } from "../../pokedex-page/unidentified/unidentified";
 import { ProgressDetail } from "../collector-rank";
 import { loadTree, TREE_KEY } from "../tree-api";
 import { ProgressSkeleton } from "./progress-page.skeleton";
+import { Unidentified } from "./unidentified/unidentified";
 import table from "./progress-page.de.json";
 
 const ui = texts(table);

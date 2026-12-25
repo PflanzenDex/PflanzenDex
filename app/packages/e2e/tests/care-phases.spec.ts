@@ -27,25 +27,23 @@ const ZONE = "Europe/Berlin";
 async function openCareProfile(page: Page, plant: string): Promise<void> {
   await openPlant(page, plant);
   await page.getByRole("tab", { name: "Pflege" }).click();
-  await page.getByRole("button", { name: "Pflegeprofil bearbeiten" }).click();
+  await page.getByRole("link", { name: "Pflegeprofil bearbeiten" }).click();
 }
 
 /**
- * Closes the editor of a species' profile, opened from the tab "Pflege" of the plant's page. Escape closes a layer only
- * while the focus is inside it, and the save leaves the focus on the disabled button: so the focus moves to the title of
- * the editor first. The page stays as it was, and the focus returns to the opener (US-QS-23).
+ * Leaves the page of a species' profile with its chevron, back to the plant it was opened from: on the tab "Pflege", with
+ * the focus on the opener (US-QS-23). The plant carries the name of its species here.
  */
 async function closeCareProfile(page: Page, species: string): Promise<void> {
-  await page.getByRole("heading", { level: 2, name: "Pflegeprofil", exact: true }).focus();
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: `Zurück zu ${species}` }).click();
   await expect(page.getByRole("button", { name: `Sichern: ${species}` })).toBeHidden();
   await expect(page.getByRole("tab", { name: "Pflege" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("button", { name: "Pflegeprofil bearbeiten" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Pflegeprofil bearbeiten" })).toBeFocused();
 }
 
 /**
  * Sets the target location of the dormancy phase and, when given, the dormancy period in the editor of the care profile
- * (US-BES-09, FR-PHA-02). The fields are one scrolling list in the layer, with no pages (US-QS-15, issue 2418); the save is in its bar.
+ * (US-BES-09, FR-PHA-02). The fields are one scrolling list on the page, not split into steps (US-QS-15, issue 2418); the save is in the form's bar.
  */
 async function setProfile(
   page: Page,
@@ -71,6 +69,18 @@ async function setProfile(
   await page.getByRole("button", { name: `Sichern: ${species}` }).click();
   await expect(page.getByText(`Pflegeprofil für „${species}“ gesichert.`)).toBeVisible();
   await closeCareProfile(page, species);
+}
+
+/** A shortcut off the changed page form asks first, and a discard follows the key (US-BES-09, US-QS-11, SG-FORM-06). */
+async function expectShortcutAsks(page: Page, species: string): Promise<void> {
+  await openCareProfile(page, species);
+  const target = page.getByRole("combobox", { name: `Soll-Standort Ruhephase für „${species}“` });
+  await target.selectOption({ label: "Fensterbank" });
+  // The focus leaves the field first: a key typed into a field is no shortcut.
+  await page.getByRole("heading", { level: 1, name: "Pflegeprofil" }).click();
+  await page.keyboard.press("h");
+  await page.getByRole("button", { name: "Eingabe verwerfen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heute" })).toBeVisible();
 }
 
 /** Archives a plant from its menu "Mehr" in one tap (US-BES-07, issue 2436): no form, the row of the plant says it in its place with its undo. */
@@ -173,6 +183,7 @@ test.describe("US-PHA-01 Pflegephasen mit Pflanzen", () => {
     // The target location per phase is chosen in the care profile of the species (US-BES-09, FR-PHA-02).
     await setProfile(page, ruhe, { target: "Keller" });
     await setProfile(page, profil, { target: "Keller", dormancy });
+    await expectShortcutAsks(page, ruhe);
 
     // A cutting of the growth species and a plant of the first species that is archived again: neither is listed.
     await chooseSpecies(page, wachs);

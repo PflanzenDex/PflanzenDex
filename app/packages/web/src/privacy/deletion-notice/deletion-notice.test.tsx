@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeletionNotice } from "./deletion-notice";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const token = async () => "tok";
 const json = (status: number, body: unknown) =>
@@ -18,7 +19,7 @@ const REQUESTED: Deletion = {
   dueAt: "2026-11-21T10:00:00Z",
 };
 
-function server(initial: Deletion, failRead = false) {
+function server(initial: Deletion, failRead = false, failWithdraw = false) {
   let state = initial;
   const calls: string[] = [];
   vi.stubGlobal(
@@ -27,6 +28,8 @@ function server(initial: Deletion, failRead = false) {
       const method = init?.method ?? "GET";
       calls.push(`${method} ${new URL(String(url)).pathname}`);
       if (method === "DELETE") {
+        if (failWithdraw)
+          return json(500, { error: { code: "system.database_unavailable", text: "x" } });
         state = { requested: false };
         return json(200, state);
       }
@@ -66,6 +69,17 @@ describe("US-ACC-04 · Q-153 the notice of a requested deletion", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Löschung zurücknehmen" }));
     await waitFor(() => expect(calls).toContain("DELETE /account/deletion"));
     await waitFor(() => expect(screen.queryByText(/Dein Konto wird am/)).toBeNull());
+  });
+
+  it("US-ACC-04 · SG-STATE-03 a failed withdrawal shows an error notice with its mark in the banner", async () => {
+    server(REQUESTED, false, true);
+    show("/today");
+    await userEvent.click(await screen.findByRole("button", { name: "Löschung zurücknehmen" }));
+    const alert = await screen.findByRole("alert");
+    expect(hasErrorMark(alert)).toBe(true);
+    // P-10: nothing is shown as done, the request and its way back stay.
+    expect(screen.getByText(/Dein Konto wird am/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Löschung zurücknehmen" })).toBeTruthy();
   });
 
   it("US-ACC-04 draws nothing while no deletion is requested", async () => {

@@ -422,6 +422,27 @@ describe("US-QS-32 · SG-STATE-03 a refusal in the privacy sheets", () => {
     expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
 
+  it("US-ACC-04 · P-10 a refused withdrawal from the row is the error notice with its mark, and the date stays", async () => {
+    fakeServer();
+    vi.mocked(fetch).mockImplementation(async (_url, init) =>
+      init?.method === "DELETE"
+        ? json(400, { error: { code: "input.invalid", text: "x" } })
+        : json(200, {
+            requested: true,
+            requestedAt: "2026-10-16T10:00:00Z",
+            dueAt: "2026-10-23T10:00:00Z",
+          }),
+    );
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: /^Löschung zurücknehmen/ }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/Eingabe/);
+    expect(hasErrorMark(alert)).toBe(true);
+    expect(screen.queryByText(/Die Löschung ist zurückgenommen/)).toBeNull();
+    const row = screen.getByRole("button", { name: /^Löschung zurücknehmen/ });
+    expect(row.textContent).toContain("Dein Konto wird am 23. Oktober 2026 gelöscht.");
+  });
+
   it("US-QS-32 · SG-STATE-03 a refused deletion is the error notice with its mark, inside the alert", async () => {
     fakeServer();
     show();

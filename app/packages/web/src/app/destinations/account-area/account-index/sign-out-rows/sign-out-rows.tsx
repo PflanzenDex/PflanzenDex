@@ -19,8 +19,8 @@ type Props = {
 
 /**
  * The last group of the index, alone at the end (Q-48, Q-154, issue 2053): "Abmelden" signs out at once and "Auf allen
- * Geräten abmelden" is the second row with one line on what it also signs out. No dialog asks first (SG-SHEET-04): a dialog is
- * for unsent changes only, which no device buffer holds yet. Both rows are red and carry no chevron, because they open nothing
+ * Geräten abmelden" is the second row with one line on what it also signs out. No dialog asks first (SG-SHEET-04), except
+ * when entries still wait to be sent (US-QS-30, `leave-guard`). Both rows are red and carry no chevron, because they open nothing
  * (SG-COLOR-04, SG-TOUCH-02). A failure shows above the group in the one error tone and offers its retry in place.
  */
 export function SignOutRows(props: Props) {

@@ -89,8 +89,8 @@ function Fields(props: {
  * first invalid field; a refusal of the server stays visible with the text of its code and keeps the input (P-10).
  */
 export function MeasureForm(props: FormProps) {
-  const { form, today, submit, refusal, close, offer, keep, photoField, photoOpen } =
-    useMeasureForm(props);
+  const state = useMeasureForm(props);
+  const { form, today, submit, refusal, close, offer, keep, photoField, photoOpen } = state;
   return (
     <Form {...form}>
       <FormRoot id={FORM_ID} aria-label={t("form")} onSubmit={submit}>
@@ -112,6 +112,7 @@ export function MeasureForm(props: FormProps) {
             formId={FORM_ID}
             saving={form.formState.isSubmitting}
             photoStatus={props.photoStatus ?? null}
+            withPhoto={state.withPhoto}
           />
         </Stack>
       </FormRoot>

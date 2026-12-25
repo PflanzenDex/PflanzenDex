@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { Link, useLocation } from "react-router";
 import type { CareProfileEntry, LightLocation, SpecimenCard } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
@@ -8,12 +9,12 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Quiet } from "../../../../../specimens/cards/parts/parts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { careProfileLink } from "@/shared/patterns/navigation/care-profile-link/care-profile-link";
+import { Button } from "@/shared/ui/button";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { useQueryClient } from "../../../../../../shared/data";
 import { sharedLocations } from "../../../../../../light";
 import { loadCareProfiles } from "../../../../../care-profile/care-profile-api";
-import { careProfileLayerId } from "../care-profile-layer-id";
 import table from "../plant-care-tab.de.json";
 import { ProfileFactRows } from "./profile-fact-rows/profile-fact-rows";
 import { PROFILE_FACT_COUNT, profileFacts } from "./profile-facts";
@@ -73,17 +74,20 @@ function ProfileFacts(props: { card: SpecimenCard; access: PhotoAccess }) {
 
 /**
  * The section "Pflegeprofil" of the tab "Pflege" (US-BES-09, issue 1968): the values that apply to this plant as fact rows, and the
- * button that opens the own care profile of the species in its sheet, where the editor loads (a layer loads its data only while it
- * is open, US-QS-22). The short line under them says whom the profile applies to (P-05).
+ * link that pushes the page of the own care profile of the species, where the editor loads. The short line under them says whom the
+ * profile applies to (P-05).
  */
 export function ProfileSection(props: { card: SpecimenCard; access: PhotoAccess }) {
   const { card } = props;
+  const { pathname, search } = useLocation();
   return (
     <GroupedList free label={t("profile.title")} level={2} footer={t("profile.hint")}>
       <Stack dense>
         <ProfileFacts card={card} access={props.access} />
         <ControlRow>
-          <LayerOpener id={careProfileLayerId(card.id)}>{t("profile.open")}</LayerOpener>
+          <Button asChild variant="tinted">
+            <Link {...careProfileLink(pathname, search)}>{t("profile.open")}</Link>
+          </Button>
         </ControlRow>
       </Stack>
     </GroupedList>

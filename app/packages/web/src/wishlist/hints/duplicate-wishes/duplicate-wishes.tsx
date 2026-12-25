@@ -28,7 +28,10 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
     rename: (w: DuplicateWish, name: string) => {
       onRun();
       void write.run(
-        async (tok, opts) => finish(await renameWish(api, tok, { wishId: w.id, name }, opts)),
+        async (tok, opts) => {
+          const label = t("queued.rename", { name });
+          return finish(await renameWish(api, tok, { wishId: w.id, name }, { ...opts, label }));
+        },
         "",
         // Set-state with a typed name (free text): the operation only, the name is the body (US-QS-03).
         entityKey("wish", w.id, "rename"),
@@ -37,7 +40,10 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
     remove: (w: DuplicateWish) => {
       onRun();
       void write.run(
-        async (tok, opts) => finish(await removeDuplicateWish(api, tok, w.id, opts)),
+        async (tok, opts) => {
+          const label = t("queued.remove", { name: w.title });
+          return finish(await removeDuplicateWish(api, tok, w.id, { ...opts, label }));
+        },
         "",
         entityKey("wish", w.id, "remove"),
       );

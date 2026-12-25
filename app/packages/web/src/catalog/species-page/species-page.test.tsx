@@ -370,35 +370,122 @@ describe("US-POK-09 open a species profile from outside", () => {
   });
 });
 
-describe("US-QS-14 · US-BES-09 a section of another module below the profile", () => {
+describe("US-BES-09 · US-QS-32 my care profile is a page under the species (SG-SHEET-01, SG-NAV-04)", () => {
+  /** What the app wires below the page: the id of the species and the way out of its form. */
+  const section = (id: string, onCancel: () => void) => (
+    <button type="button" onClick={onCancel}>{`Profilformular ${id}`}</button>
+  );
+  const careTab = async () => userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
   /** "Pflegeprofil bearbeiten" stands on the tab "Pflege" (issue 1985). */
-  const editButton = async () => {
-    await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
-    return screen.findByRole("button", { name: "Pflegeprofil bearbeiten" });
+  const opener = async () => {
+    await careTab();
+    return screen.findByRole("link", { name: "Pflegeprofil bearbeiten" });
   };
+  const address = () => screen.getByTestId("address").textContent;
+  const carePage = () => screen.findByRole("heading", { level: 1, name: "Mein Pflegeprofil" });
+  const back = () => screen.getByRole("button", { name: "Zurück zu Bogenhanf" });
 
-  it("US-QS-14 the section the app hands over opens as a layer from the care part of the species page, with the species", async () => {
+  it("US-BES-09 'Pflegeprofil bearbeiten' pushes a page with its one h1 and the section of the species, no dialog", async () => {
+    fakeServer();
+    render(page({ openId: "a1", profileSection: section }));
+    expect(screen.queryByText("Profilformular a1")).toBeNull();
+    await userEvent.click(await opener());
+    expect(await carePage()).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Profilformular a1" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(address()).toBe("/discover/species/a1?tab=care&page=care-profile PUSH");
+  });
+
+  it("US-QS-32 the chevron names the species and leads one entry back to its tab 'Pflege' (SG-HEAD-04, SG-NAV-05)", async () => {
+    fakeServer();
+    render(page({ openId: "a1", profileSection: section }));
+    await userEvent.click(await opener());
+    await carePage();
+    await userEvent.click(await screen.findByRole("button", { name: "Zurück zu Bogenhanf" }));
+    expect((await screen.findByRole("tab", { name: "Pflege" })).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(address()).toBe("/discover/species/a1?tab=care POP");
+  });
+
+  it("US-QS-32 'Abbrechen' of the form is the same way back as the chevron", async () => {
+    fakeServer();
+    render(page({ openId: "a1", profileSection: section }));
+    await userEvent.click(await opener());
+    await userEvent.click(await screen.findByRole("button", { name: "Profilformular a1" }));
+    expect(address()).toBe("/discover/species/a1?tab=care POP");
+  });
+
+  it("US-QS-32 a direct link goes back by replacing the page with the species on the tab 'Pflege'", async () => {
     fakeServer();
     render(
-      page({
-        openId: "a1",
-        profileSection: (s) => <h2>{`Mein Pflegeprofil von ${s.germanName}`}</h2>,
+      pageAt(["/collection/species/a1?page=care-profile&field=lichtbedarf"], {
+        profileSection: section,
       }),
     );
-    // The section is one layer away, so the profile stays on one screen (US-QS-21).
-    expect(screen.queryByRole("heading", { name: "Mein Pflegeprofil von Bogenhanf" })).toBeNull();
-    await userEvent.click(await editButton());
-    expect(
-      await screen.findByRole("heading", { name: "Mein Pflegeprofil von Bogenhanf" }),
-    ).toBeTruthy();
+    await carePage();
+    await screen.findByRole("button", { name: "Zurück zu Bogenhanf" });
+    await userEvent.click(back());
+    expect(address()).toBe("/collection/species/a1?tab=care REPLACE");
+  });
+
+  it("US-QS-32 Q-98 the old address ?sheet=care leads to the page by replace and keeps the other parameters", async () => {
+    fakeServer();
+    render(
+      pageAt(["/discover/species/a1?sheet=care&field=lichtbedarf"], {
+        profileSection: section,
+      }),
+    );
+    expect(await carePage()).toBeTruthy();
+    expect(address()).toBe(
+      "/discover/species/a1?field=lichtbedarf&page=care-profile&tab=care REPLACE",
+    );
+  });
+
+  it("US-QS-32 the chosen tab of the species stays in the address and replaces its entry (SG-NAV-05)", async () => {
+    fakeServer();
+    render(page({ openId: "a1" }));
+    await userEvent.click(await screen.findByRole("tab", { name: "Herkunft" }));
+    expect(address()).toBe("/discover/species/a1?tab=origin REPLACE");
+    await userEvent.click(screen.getByRole("tab", { name: "Steckbrief" }));
+    expect(address()).toBe("/discover/species/a1 REPLACE");
+  });
+
+  it("US-BES-09 DS-59 beside its list the page has the pane's title bar and an h2", async () => {
+    setViewportWidth(1280);
+    fakeServer();
+    render(
+      pageAt(["/collection/species/a1?page=care-profile"], {
+        embedded: true,
+        profileSection: section,
+      }),
+    );
+    const heading = await screen.findByRole("heading", { level: 2, name: "Mein Pflegeprofil" });
+    expect(heading.closest("[data-pane-bar]")).not.toBeNull();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("P-10 a species that cannot be read says so on the page, with the way back to the list", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        response(404, { error: { code: "species.not_found", text: "x" } }),
+      ),
+    );
+    render(pageAt(["/discover/species/a1?page=care-profile"], { profileSection: section }));
+    expect(await screen.findByText("Die Art konnte nicht geladen werden")).toBeTruthy();
+    expect(screen.queryByText("Profilformular a1")).toBeNull();
+    expect(screen.getByRole("link", { name: "Zurück zu Entdecken" })).toBeTruthy();
   });
 
   it("NFR-13 the opener of my care profile grows with its label: a minimum height instead of a fixed one (issue 1217)", async () => {
     fakeServer();
     render(page({ openId: "a1", profileSection: () => null }));
-    const opener = await editButton();
-    expect(opener.className).toContain("min-h-[44px]");
-    expect(opener.className).not.toMatch(/(^| )h-\d/);
+    const link = await opener();
+    expect(link.className).toContain("min-h-[44px]");
+    expect(link.className).not.toMatch(/(^| )h-\d/);
   });
 
   it("US-QS-15 SG-SHAPE-08 no card around the profile on a page of its own: no card surface and no padding of its own above its tabs, so the content starts at the page margin (issue 3071)", async () => {

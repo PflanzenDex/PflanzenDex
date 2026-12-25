@@ -406,7 +406,7 @@ describe("US-QS-23 the other tabs", () => {
     expect(await screen.findByText("Verlauf der Messungen")).toBeTruthy();
   });
 
-  it("US-QS-32 · #1968 · Q11 Pflege is one scrolling tab: the treatments first, then the section Pflegeprofil with the button to its sheet, and no second segmented control", async () => {
+  it("US-QS-32 · #1968 · Q11 Pflege is one scrolling tab: the treatments first, then the section Pflegeprofil with the link to its page, and no second segmented control", async () => {
     setViewportWidth(360);
     show([card()], {}, `${PLANT}?tab=pflege`);
     const panel = await screen.findByRole("tabpanel");
@@ -415,27 +415,41 @@ describe("US-QS-23 the other tabs", () => {
     expect(within(panel).queryByRole("group", { name: "Teile der Pflege" })).toBeNull();
     for (const name of ["Behandlungen", "Pflegeprofil", "Umtopfen"])
       expect(within(panel).queryByRole("button", { name, pressed: true })).toBeNull();
-    // The profile's button opens its sheet; the tab and its address stay as they are.
-    await userEvent.click(within(panel).getByRole("button", { name: "Pflegeprofil bearbeiten" }));
-    expect(address()).toBe(`${PLANT}?tab=pflege&sheet=profil-e1`);
+    // The profile's link pushes its page; the tab stays in the address below it.
+    await userEvent.click(within(panel).getByRole("link", { name: "Pflegeprofil bearbeiten" }));
+    expect(address()).toBe(`${PLANT}?tab=pflege&page=care-profile`);
+    expect(step()).toBe("PUSH");
   });
 
-  it("US-BES-09 · US-QS-32 the care profile is a sheet over the page: Back returns to the page on the same tab", async () => {
+  it("US-BES-09 · US-QS-32 the care profile is a page under the plant: title, the plant's name, no dialog, and the chevron returns to the tab Pflege (SG-SHEET-01, SG-NAV-04)", async () => {
     setViewportWidth(360);
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => Response.json({ entries: [], locations: [], zones: [] })),
     );
     show([card()], {}, `${PLANT}?tab=pflege&teil=profil`);
-    await userEvent.click(await screen.findByRole("button", { name: "Pflegeprofil bearbeiten" }));
-    const sheet = await screen.findByRole("dialog", { name: "Pflegeprofil" });
-    expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil&sheet=profil-e1`);
-    expect(await within(sheet).findByText("Du hast noch keine Pflanze dieser Art")).toBeTruthy();
-    act(() => screen.getByText("Browser zurück").click());
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await userEvent.click(await screen.findByRole("link", { name: "Pflegeprofil bearbeiten" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Pflegeprofil" })).toBeTruthy();
+    expect(screen.getByText("Aloe", { selector: "p.line-clamp-2" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(await screen.findByText("Du hast noch keine Pflanze dieser Art")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zu Aloe" }));
     expect(screen.getByRole("tab", { name: "Pflege", selected: true })).toBeTruthy();
     expect(address()).toBe(`${PLANT}?tab=pflege&teil=profil`);
-    vi.unstubAllGlobals();
+    expect(step()).toBe("POP");
+  });
+
+  it("US-QS-32 Q-98 the old address ?sheet=profil-<id> of a plant leads to the page by replace and keeps the other parameters", async () => {
+    setViewportWidth(360);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ entries: [], locations: [], zones: [] })),
+    );
+    show([card()], {}, `${PLANT}?sheet=profil-e1&field=lichtbedarf`);
+    expect(await screen.findByRole("heading", { level: 1, name: "Pflegeprofil" })).toBeTruthy();
+    expect(address()).toBe(`${PLANT}?field=lichtbedarf&page=care-profile&tab=pflege`);
+    expect(step()).toBe("REPLACE");
   });
 
   it("US-QS-23 Standort shows location and zone with its source and the actions to change them", async () => {

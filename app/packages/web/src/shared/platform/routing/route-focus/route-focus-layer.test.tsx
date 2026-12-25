@@ -66,3 +66,31 @@ describe("US-BES-10 · SG-FORM-05 · US-QS-09 a view change that opens a layer",
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Zweite Seite" }));
   });
 });
+
+describe("US-LIC-05 · US-QS-32 · F-0131 a view change that lands on a field", () => {
+  it("US-LIC-05 · F-0131 keeps the focus on the field the view put it on: the heading of the new page does not take it, also when the field is there at once", async () => {
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <main id="inhalt" tabIndex={-1}>
+            <RouteFocus titleOf={(path) => (path === "/b" ? "Zweite Seite" : "Erste Seite")} />
+            <Routes>
+              <Route path="/" element={<Link to="/b?sheet=x">Öffnen</Link>} />
+              <Route
+                path="/b"
+                element={
+                  <>
+                    <h1>Zweite Seite</h1>
+                    <input aria-label="Lichtzone" data-landed="" ref={(el) => el?.focus()} />
+                  </>
+                }
+              />
+            </Routes>
+          </main>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await open();
+    expect(document.activeElement).toBe(screen.getByLabelText("Lichtzone"));
+  });
+});

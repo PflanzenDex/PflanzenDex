@@ -12,9 +12,10 @@ import {
 } from "@/shared/data";
 import { tabAccount } from "@/shared/data/api";
 import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
-import { AnnouncerProvider } from "./announcer";
-import { useAnnounce } from "./context";
+import { AnnouncerProvider } from "../announcer/announcer";
+import { useAnnounce } from "../announcer/context";
 import { bufferWrite, deliverBuffered } from "./outbox";
+import { RefusedNotices } from "./refused-notices/refused-notices";
 
 // The device is signed in as account A for every test; the account tests change it (US-QS-07).
 beforeEach(() => signInAs("A"));
@@ -57,6 +58,9 @@ function NoteLine() {
 const visible = (text: string) =>
   screen.getAllByText(text).filter((el) => !el.closest("[aria-live]"));
 /** What a screen reader is told (a repeated message carries a trailing no-break space). */
+/** The text on screen that matches, without the live region that keeps the last message said. */
+const onScreen = (text: RegExp) =>
+  screen.queryAllByText(text).filter((el) => !el.closest("[aria-live]"));
 const heard = () => region()?.textContent?.replace(/ $/, "");
 const buffered = () => waitFor(() => expect(heard()).toMatch(/^Du bist offline/));
 const region = () => document.querySelector<HTMLElement>("[aria-live=polite]");
@@ -103,6 +107,7 @@ const shell = (send: WriteSend, after = vi.fn(), token?: () => Promise<string | 
   render(
     <AnnouncerProvider>
       <NoteLine />
+      <RefusedNotices />
       <Page send={send} after={after} token={token} />
     </AnnouncerProvider>,
   );
@@ -159,7 +164,7 @@ describe("US-QS-10 · offline writes are announced and visible as text (4.1.3, P
     await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
   });
 
-  it("US-QS-10 a refused delivery stays visible with the text of its code and is announced (P-10)", async () => {
+  it("US-QS-10 · US-QS-30 a refused delivery stays visible with the entry's name and the text of its code (P-10)", async () => {
     online(false);
     serverWith(refusedWith("access.denied"));
     shell(measure(9));
@@ -167,10 +172,12 @@ describe("US-QS-10 · offline writes are announced and visible as text (4.1.3, P
     await buffered();
     online(true);
     act(() => void window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(heard()).toMatch(/^Nicht gesendet: /));
-    expect(visible(heard() ?? "")).toHaveLength(1);
-    expect(heard()).toContain("Darauf hast du keinen Zugriff.");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Nicht gesendet: Gesichert: Monstera. Darauf hast du keinen Zugriff.",
+    );
     expect(screen.queryByText(/raw/)).toBeNull();
+    expect(onScreen(/Du bist offline/)).toEqual([]);
   });
 
   it("US-QS-10 still without a network the delivery waits and the write stays buffered", async () => {
@@ -622,12 +629,8 @@ function TwoWrites(props: { send: WriteSend }) {
 }
 const rowOf = (target: string): KeyScope => ({ target, action: "save" });
 
-const ACCOUNT_CHANGED =
-  "Die Änderung gehört zu einem Konto, das nicht mehr angemeldet ist. Melde dich mit diesem Konto an und wiederhole sie.";
-const refusedNote = `Nicht gesendet: ${ACCOUNT_CHANGED}`;
-
-describe("US-QS-07 · a buffered write is sent only under the account it was made under (P-04)", () => {
-  it("US-QS-07 buffered under account A, the device is signed in as B before delivery: nothing is sent, no token is read, the refusal is visible and announced, the write is dropped", async () => {
+describe("US-QS-07 · US-QS-30 a buffered write is sent only under the account it was made under (P-04)", () => {
+  it("US-QS-07 buffered under account A, the device is signed in as B before delivery: nothing is sent, no token is read, and the entry waits for A", async () => {
     online(false);
     const fetchFn = serverWith(ok());
     const after = vi.fn();
@@ -637,17 +640,19 @@ describe("US-QS-07 · a buffered write is sent only under the account it was mad
     await buffered();
     signInAs("B");
     online(true);
-    act(() => void window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(heard()).toBe(refusedNote));
-    expect(visible(refusedNote)).toHaveLength(1);
+    await act(() => deliverBuffered());
     expect(fetchFn).not.toHaveBeenCalled();
     expect(tokenOf).not.toHaveBeenCalled();
-    expect(after).toHaveBeenCalledTimes(1);
-    await deliverBuffered();
-    expect(fetchFn).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
+    // Another account reads nothing about the entry (P-04, P-05).
+    expect(onScreen(/Du bist offline/)).toEqual([]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    signInAs("A");
+    await act(() => deliverBuffered());
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
-  it("US-QS-07 buffered under account A, no account is signed in at delivery: nothing is sent and the refusal is visible and announced", async () => {
+  it("US-QS-07 buffered under account A, no account is signed in at delivery: nothing is sent and the entry stays for A", async () => {
     online(false);
     const fetchFn = serverWith(ok());
     shell(measure(9), vi.fn(), sessionToken);
@@ -655,10 +660,11 @@ describe("US-QS-07 · a buffered write is sent only under the account it was mad
     await buffered();
     signInAs(null);
     online(true);
-    act(() => void window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(heard()).toBe(refusedNote));
-    expect(visible(refusedNote)).toHaveLength(1);
+    await act(() => deliverBuffered());
     expect(fetchFn).not.toHaveBeenCalled();
+    signInAs("A");
+    await act(() => deliverBuffered());
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("US-QS-07 buffered under account A, the device is still signed in as A: delivered once, with the token of A", async () => {
@@ -675,27 +681,27 @@ describe("US-QS-07 · a buffered write is sent only under the account it was mad
     expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer token-of-A");
   });
 
-  it("US-QS-07 two writes refused for the same reason: the text is said once in the note", async () => {
+  it("US-QS-30 two writes the server refuses are each named (P-10)", async () => {
     online(false);
-    const fetchFn = serverWith(ok());
+    serverWith(refusedWith("access.denied"), refusedWith("access.denied"));
     render(
       <AnnouncerProvider>
-        <NoteLine />
+        <RefusedNotices />
         <TwoWrites send={measure(9)} />
       </AnnouncerProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Erste" }));
     await userEvent.click(screen.getByRole("button", { name: "Zweite" }));
-    await buffered();
-    signInAs("B");
     online(true);
-    act(() => void window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(heard()).toBe(refusedNote));
-    expect(visible(refusedNote)).toHaveLength(1);
-    expect(fetchFn).not.toHaveBeenCalled();
+    await act(() => deliverBuffered());
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.map((a) => a.textContent)).toEqual([
+      expect.stringContaining("Gesichert: Monstera."),
+      expect.stringContaining("Gesichert: Aloe."),
+    ]);
   });
 
-  it("US-QS-07 two kept users of different accounts on the device count as no account: a buffered write is refused, not sent", async () => {
+  it("US-QS-07 two kept users of different accounts on the device count as no account: the write is refused, not kept or sent", async () => {
     online(false);
     const fetchFn = serverWith(ok());
     window.localStorage.setItem(
@@ -704,11 +710,13 @@ describe("US-QS-07 · a buffered write is sent only under the account it was mad
     );
     shell(measure(9), vi.fn(), sessionToken);
     await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
-    await buffered();
+    await waitFor(() => expect(heard()).toMatch(/^Nicht gesendet: /));
     online(true);
-    act(() => void window.dispatchEvent(new Event("online")));
-    await waitFor(() => expect(heard()).toBe(refusedNote));
+    await act(() => deliverBuffered());
     expect(fetchFn).not.toHaveBeenCalled();
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("pflanzendex.outbox:"))).toEqual(
+      [],
+    );
   });
 });
 

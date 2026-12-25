@@ -3,14 +3,16 @@
 // planned date, interval or reminder. Only the keeper's own plants are read or written (P-04, P-05).
 import {
   appError,
+  calendarDateField,
   defineOperation,
   failed,
   idField,
   isId,
-  localToday,
   ok,
+  orNull,
   shape,
   timeZoneField,
+  recentWriteDay,
   type Result,
 } from "../../kernel";
 import { isActive, type SpecimenStore } from "../../collection";
@@ -26,13 +28,15 @@ export interface FertilizedDependencies {
 const schema = shape({
   specimenId: idField("specimenId"),
   timeZone: timeZoneField("timeZone"),
+  date: orNull(calendarDateField("date")),
 });
 
 /**
- * "Gedüngt" (US-MON-09): logs fertilizing for one specimen on today's local date in `timeZone` (NFR-08). An unknown or
+ * "Gedüngt" (US-MON-09): logs fertilizing for one specimen on today's local date in `timeZone` (NFR-08), or on `date`,
+ * the day a write that waited on a device was logged, never after today (US-QS-30). An unknown or
  * foreign specimen is `specimen.not_found` (the same answer for both, P-05), an archived one `specimen.archived`; nothing
- * is written then. The same specimen on the same day, or the same call repeated, writes one entry (US-QS-03). The date is
- * always today: a past day is not an entry the app accepts yet.
+ * is written then. The same specimen on the same day, or the same call repeated, writes one entry (US-QS-03). The app
+ * offers no past day: only a waiting write carries one.
  */
 export const monitoringFertilize = (deps: FertilizedDependencies) =>
   defineOperation({
@@ -44,7 +48,9 @@ export const monitoringFertilize = (deps: FertilizedDependencies) =>
         return failed(appError("specimen.not_found", { data: { specimenId: input.specimenId } }));
       if (!isActive(specimen))
         return failed(appError("specimen.archived", { data: { specimenId: input.specimenId } }));
-      const date = localToday(deps.clock(), input.timeZone);
+      const day = recentWriteDay(deps.clock(), input);
+      if (!day.ok) return day;
+      const date = day.value;
       const { created } = await deps.fertilizing.record(userId, [
         { specimenId: specimen.id, date },
       ]);
