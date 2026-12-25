@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/use-layer.unsaved";
 
 /**
@@ -20,6 +20,10 @@ export function useUnsavedProfile(
   const stored = JSON.stringify(form.stored);
   if (sent && sent.stored !== stored) setSent(null);
   const saved = sent?.draft === draft && sent.failures === write.failures && !write.running;
-  useUnsavedInput(changed && !saved);
+  // The form takes new stored values in an effect (`useProfileForm`): in the render that first has them the draft is still
+  // the old one, so a clean form would report unsaved input, and a direct link would get a history entry for it.
+  const [takenIn, setTakenIn] = useState(stored);
+  useEffect(() => setTakenIn(stored), [stored]);
+  useUnsavedInput(takenIn === stored && changed && !saved);
   return () => setSent({ draft, stored, failures: write.failures });
 }

@@ -12,21 +12,25 @@ export function historyIndex(state: unknown): number | null {
 /** The guarded page as the history holds it. */
 type Page = { index: number; pathname: string; name: string | null };
 
-const pageName = () => new URLSearchParams(window.location.search).get(PLANT_SUBPAGE_PARAM);
+const pageName = (search = window.location.search) =>
+  new URLSearchParams(search).get(PLANT_SUBPAGE_PARAM);
 
-/** Whether the address still shows the page: a sheet above it has its own entry and does not leave it. */
-const shows = (page: Page) =>
-  window.location.pathname === page.pathname && pageName() === page.name;
+/**
+ * Whether the address `to` still shows the page: a sheet above it, or anything else in the search, does not leave it, so the
+ * form stays with its input and no step to such an address asks.
+ */
+const shows = (
+  page: Pick<Page, "pathname" | "name">,
+  to: { pathname: string; search: string } = window.location,
+) => to.pathname === page.pathname && pageName(to.search) === page.name;
 
 /** The link of a click that would leave the page in this tab, or `null`. */
 function leavingLink(target: EventTarget | null): HTMLAnchorElement | null {
   const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
   if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download"))
     return null;
-  const here = window.location;
-  const same =
-    link.origin === here.origin && link.pathname === here.pathname && link.search === here.search;
-  return same ? null : link;
+  const here = { pathname: window.location.pathname, name: pageName() };
+  return link.origin === window.location.origin && shows(here, link) ? null : link;
 }
 
 /**

@@ -13,6 +13,7 @@ import { useSubpageBack } from "@/collection/plants-screen/plant-page/use-subpag
 import { AccountIdProvider } from "@/shared/data/client/account-id/account-id";
 import { careProfileLink } from "@/shared/patterns/navigation/care-profile-link/care-profile-link";
 import { ReselectLink } from "@/shared/patterns/navigation/navigation/reselect-link/reselect-link";
+import { historyIndex } from "@/shared/patterns/responsive/unsaved-input-dialog/page-guard/use-leave-listeners";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ShortcutProvider } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
@@ -74,10 +75,10 @@ const entry = (hints: string | null): CareProfileEntry => ({
 
 /**
  * Fake server: the species, the own care profile and its lists; a save keeps the hints. `refuse` answers the save with a
- * refusal; `slow` never answers the reread after a save.
+ * refusal; `slow` never answers the reread after a save; `hints` is the own hint it starts with.
  */
-function fakeServer(how: { refuse?: boolean; slow?: boolean } = {}) {
-  let hints: string | null = null;
+function fakeServer(how: { refuse?: boolean; slow?: boolean; hints?: string } = {}) {
+  let hints: string | null = how.hints ?? null;
   const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   vi.stubGlobal(
     "fetch",
@@ -131,6 +132,12 @@ function PlantRoute() {
   return <CareProfilePage card={card} access={{ api: API, token }} back={back} />;
 }
 
+/** A link of the page that keeps it shown: only the search changes, as for a sheet above it. */
+function StayingLink() {
+  const { pathname, search } = useLocation();
+  return <Link to={{ pathname, search: `${search}&sheet=about` }}>Blatt über der Seite</Link>;
+}
+
 const HOME = { href: "/today", label: "Heute", icon: null };
 const TARGETS = {
   search: "/collection/species",
@@ -150,6 +157,7 @@ const app = () =>
             <ReselectLink item={HOME} className={() => ""}>
               Heute
             </ReselectLink>
+            <StayingLink />
             <Routes>
               <Route path="/today" element={<p>Heutige Aufgaben</p>} />
               <Route path="/collection/species/:pageId" element={<SpeciesRoute />} />
@@ -276,6 +284,28 @@ describe.each(PAGES)("US-BES-09 · SG-FORM-06 the care profile page of $of", (pa
     await shortcut("/");
     expect(await question()).toBeTruthy();
     expect(where()).toBe(page.at);
+  });
+
+  it("US-BES-09 · SG-FORM-06 a link that keeps the page shown asks nothing, and the input stays guarded", async () => {
+    await open(page);
+    await type();
+    await userEvent.click(screen.getByRole("link", { name: "Blatt über der Seite" }));
+    await arrived(`${page.at}&sheet=about`);
+    noQuestion();
+    expect((await hints()).value).toBe("Nicht zu nass");
+    await userEvent.click(screen.getByRole("link", { name: "Heute" }));
+    await question();
+  });
+
+  it("US-BES-09 · SG-FORM-06 'Auf Katalog zurücksetzen' leaves a clean form without unsaved input: a direct link gets no entry", async () => {
+    fakeServer({ hints: "Alt" });
+    window.history.replaceState(null, "", page.at);
+    app();
+    await waitFor(async () => expect((await hints()).value).toBe("Alt"));
+    await press("Auf Katalog zurücksetzen: Eigene Hinweise (Bogenhanf)");
+    await waitFor(async () => expect((await hints()).value).toBe(""));
+    expect(historyIndex(window.history.state)).toBe(0);
+    noQuestion();
   });
 
   it("US-BES-09 · SG-FORM-06 input taken back leaves at once", async () => {
