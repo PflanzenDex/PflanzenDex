@@ -14,7 +14,7 @@ A release needs a green `nightly-a11y` on the `dev` head that it merges. The blo
 
 1. Dispatch the nightly on `dev` and wait for it: `gh workflow run nightly.yml --ref dev`. The job `nightly-a11y` sets the status on the head it tested, so a run on any other head does not count.
 2. Check the head before the release pull request merges: `node app/tools/workflow/a11y-nightly/release-check.mjs <dev head sha>` (the sha is checked for its form; the output names the state). Red: fix the finding on `dev`, then dispatch again. Missing or pending: dispatch again and wait.
-3. The warning run `nightly-a11y-report` never blocks a release. Its counts (forced colors, reduced motion) go to the rolling issue labelled `a11y-nightly`; read them, and record new findings in the baseline work of their own issue.
+3. The warning run `nightly-a11y-report` never blocks a release. Its count (reduced motion) goes to the rolling issue labelled `a11y-nightly`; read them, and record new findings in the baseline work of their own issue.
 
 Hotfix: a hotfix merge into `main` has one parent, so `release-check` prints that it has no release merge to compare and passes without a status. The pull request of the hotfix names this in its description; the owner decides whether the fix needs a nightly run on the `dev` head it came from first.
 

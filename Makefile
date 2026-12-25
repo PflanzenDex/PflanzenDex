@@ -585,7 +585,7 @@ e2e-compare: ## CI only (US-QG-06, issue 2289): the nightly report of the browse
 	@test -n "$$E2E_CURRENT" || { echo "make e2e-compare: E2E_CURRENT names the shard reports of this run" >&2; exit 2; }
 	@node $(APP)/tools/workflow/e2e-nightly/compare.mjs --current-dir "$$E2E_CURRENT" $${E2E_TOTAL:+--current-total "$$E2E_TOTAL"} $${E2E_PREVIOUS:+--previous-dir "$$E2E_PREVIOUS"} $${E2E_COMMITS:+--commits "$$E2E_COMMITS"}
 
-a11y-warning-report: ## CI only (US-QG-02, issue 2666): the rolling issue a11y-nightly gets the counts of the warning tier (WARN_DIR: the three results files; RUN_URL: the link of the run; GH_TOKEN and GH_REPO); report only, never fails the job
+a11y-warning-report: ## CI only (US-QG-02, issue 2666): the rolling issue a11y-nightly gets the counts of the warning tier (WARN_DIR: the folder of the results file; RUN_URL: the link of the run; GH_TOKEN and GH_REPO); report only, never fails the job
 	@node $(APP)/tools/workflow/a11y-nightly/report.mjs publish
 
 release: ## Version, tag and GitHub release from the commits (CI on main only, US-DEV-06); first refuses unless the last nightly-a11y of the dev head is green (US-QG-02, issue 2666)
