@@ -1,7 +1,7 @@
 import { matchPath } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
-import table from "./account-address.de.json";
+import table from "./navigation.de.json";
 import { PATHS, accountAddress, type AccountSection } from "./paths";
 
 const ui = texts(table);

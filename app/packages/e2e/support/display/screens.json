@@ -1435,16 +1435,6 @@
     "title": "Posteingang"
   },
   {
-    "id": "account-reminders-devices",
-    "account": "test2",
-    "path": "/account/reminders/devices",
-    "kind": "overview",
-    "state": "many",
-    "tab": "account",
-    "parent": "/account/reminders",
-    "title": "Push-Geräte"
-  },
-  {
     "id": "account-ai-clients",
     "account": "test2",
     "path": "/account/ai-clients",

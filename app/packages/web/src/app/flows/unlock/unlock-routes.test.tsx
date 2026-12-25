@@ -318,7 +318,7 @@ describe("US-ONB-05 · FR-ONB-04 the sections of Konto carry no lock row (F-0099
       await screen.findByRole("region", { name: title }, { timeout: 5000 });
       await screen.findByText("states there");
       // The part of the section is a lazy chunk: the rows would be drawn together with it.
-      if (part) await screen.findByRole("button", { name: part }, { timeout: 5000 });
+      if (part) await screen.findByRole("link", { name: part }, { timeout: 5000 });
       await new Promise((resolve) => setTimeout(resolve, 200));
       expect(screen.queryByText("Noch gesperrt")).toBeNull();
       expect(
