@@ -169,6 +169,26 @@ test("NFR-15 restore.sh without DEPLOY_ENV_FILE loads the .env of the deploy fol
   assert.equal(restoreOwnerRole({}), "from-host-env");
 });
 
+test("TE-23 (#3219) AC 4: a failed sign-in database probe stops the backup, it does not read as a missing sign-in database", () => {
+  // The probe's psql fails (connection lost): the old code took that for "no sign-in database" and exited 0 with the app dump alone.
+  const failingProbe = join(stubDir, "pg-exec-probe-fails");
+  writeFileSync(
+    failingProbe,
+    `#!/usr/bin/env bash
+case "$*" in
+  *pg_dump*) printf 'PGDMP fake dump' ;;
+  *pg_restore*) cat > /dev/null ;;
+  *psql*) cat > /dev/null; exit 1 ;;
+esac
+`,
+  );
+  chmodSync(failingProbe, 0o755);
+  const dir = join(tempDir("backup-"), "backups");
+  const r = run({ BACKUP_DIR: dir, HOME: tmpdir(), PG_EXEC: failingProbe });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /cannot ask the database whether the sign-in database exists/);
+});
+
 test("TE-03 git ignores the old backup folder and any dump (#760)", () => {
   const paths = ["app/config/deploy/backups/pflanzendex-x.dump", "keycloak-x.dump"];
   const r = spawnSync("git", ["check-ignore", "--no-index", ...paths], {
