@@ -11,10 +11,11 @@ const ui = texts(table);
 /**
  * Banner looks (US-QS-07, DS-34). Colour only supports the meaning: every variant has an icon and text (DS-38). The padding
  * is 12 px with the border inside it (SG-SHAPE-08), so its content stands where the content of a borderless group stands:
- * 11 px of padding and the 1 px border.
+ * 11 px of padding and the 1 px border. The icon and the gap after it are px, so at 200 % text they leave the room to the
+ * words and to the button of the action (issue 2355).
  */
 const bannerVariants = cva(
-  "flex min-w-0 items-start gap-3 rounded-card border p-[calc(--spacing(3)-1px)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "flex min-w-0 items-start gap-[12px] rounded-card border p-[calc(--spacing(3)-1px)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
   {
     variants: {
       variant: {
@@ -83,7 +84,7 @@ const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
       >
         <Icon
           aria-hidden="true"
-          className={cn("mt-0.5 size-5 shrink-0", kind === "error" && "text-destructive")}
+          className={cn("mt-0.5 size-[20px] shrink-0", kind === "error" && "text-destructive")}
         />
         <div className="min-w-0 flex-1 break-words">
           {title ? <p className="font-semibold">{title}</p> : null}
@@ -94,7 +95,7 @@ const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
               type="button"
               variant="tinted"
               size="sm"
-              className="mt-2"
+              className="mt-2 max-w-full wrap-anywhere"
               onClick={action.onClick}
             >
               {action.label}
