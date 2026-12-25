@@ -312,7 +312,8 @@ describe("US-ACC-01 App", () => {
     mgr.getUser.mockResolvedValue(null);
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: "Konto wechseln" }));
-    expect(mgr.signoutRedirect).toHaveBeenCalledOnce();
+    // What the device kept goes first (US-QS-30), then the session ends.
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
     expect(mgr.signinRedirect).not.toHaveBeenCalled();
   });
 

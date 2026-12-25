@@ -21,6 +21,13 @@ export { LIVE, MARKER, REGISTER, SILENT_TRIED } from "./session-keys";
 
 const t = texts(table);
 
+/** Deletes what the app kept on the device to work without a network (US-QS-30). */
+export const forgetKept = () =>
+  import("./session-kept").then(
+    (k) => k.forget(),
+    () => undefined,
+  );
+
 // Once per tab, never after an explicit sign-out and never while the address still carries a result of the detour.
 export function shouldTrySilently(): boolean {
   const q = new URLSearchParams(window.location.search);
@@ -51,6 +58,8 @@ export async function endSession(
   if (!then) window.sessionStorage.removeItem(REGISTER);
   // The session ends here, so this tab no longer knows of a live one.
   window.sessionStorage.removeItem(LIVE);
+  // Deleted before the app is left: after the redirect nothing runs (US-QS-30).
+  await forgetKept();
   // What the sign-out dialog named goes only once this has happened (US-QS-30).
   await whenLeft(async () => {
     // A demo session has no sign-in at the sign-in service (US-ACC-07): its stored sign-in goes, and the page starts again.

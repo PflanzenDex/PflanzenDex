@@ -12,7 +12,15 @@ import { restoredPage } from "./session-restored";
 import { registerReturn, signedOutState, switchReturn } from "./session-returns";
 import { texts } from "../../shared/lib/text-rules/texts";
 import table from "../views/views.de.json";
-import { LIVE, REGISTER, SILENT_TRIED, sessionActions, shouldTrySilently } from "./session-actions";
+import {
+  LIVE,
+  REGISTER,
+  SILENT_TRIED,
+  forgetKept,
+  sessionActions,
+  shouldTrySilently,
+} from "./session-actions";
+import { NETWORK_DOWN } from "@/shared/request/query-client";
 
 export type State =
   | { kind: "loading" }
@@ -126,7 +134,17 @@ export function useSession() {
   const failed = useRef(false); // the last load failed: a retry that fails again says so (US-QS-32)
   useEffect(() => {
     shown.current = state;
+    // A session that ended, however it did, leaves nothing of the keeper on the device; a sign-in that failed ends none.
+    // An account without an invitation has nothing kept, so what an earlier one left goes too (P-05).
+    if ((state.kind === "signedOut" && !state.error) || state.kind === "invitationNeeded")
+      void forgetKept();
   }, [state]);
+
+  // The session ended at the sign-in service, so this tab no longer knows of a live one (US-QS-32).
+  const ended = useCallback(() => {
+    window.sessionStorage.removeItem(LIVE);
+    setState({ kind: "signedOut", hint: t("session.ended") });
+  }, []);
 
   const load = useCallback(async () => {
     const retrying = failed.current;
@@ -139,16 +157,18 @@ export function useSession() {
       setState({ kind: "error", text: t("library.failed"), reloadPage: true });
       return;
     }
-    const next = await loadState(mgr, retrying);
+    let next = await loadState(mgr, retrying);
+    // Without a network the app opens with the account kept on this device, when there is one (US-QS-30).
+    if (next.kind === "error" && next.code === NETWORK_DOWN) {
+      const kept = await import("./session-kept").then(
+        (k) => k.keptStart({ api: apiUrl(env), manager, ended, setState }),
+        () => undefined,
+      );
+      next = kept ?? next;
+    }
     failed.current = next.kind === "error";
     setState(next);
-  }, [manager]);
-
-  // The session ended at the sign-in service, so this tab no longer knows of a live one (US-QS-32).
-  const ended = useCallback(() => {
-    window.sessionStorage.removeItem(LIVE);
-    setState({ kind: "signedOut", hint: t("session.ended") });
-  }, []);
+  }, [manager, ended]);
 
   useEffect(() => {
     void load();

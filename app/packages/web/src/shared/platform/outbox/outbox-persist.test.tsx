@@ -536,3 +536,44 @@ describe("US-QS-30: a server that does not answer is tried again by itself", () 
     expect(await passed(3_600_000)).toBe(2);
   });
 });
+
+describe("US-QS-30: after a restart the same press does not log twice", () => {
+  it("US-QS-30 keeps one entry for the same write again, and both presses get its answer", async () => {
+    const first = await open();
+    void tap(first, water("k1", ["a"]));
+    const second = await open();
+    const again = tap(second, water("k2", ["a"]));
+    expect(stored()).toHaveLength(1);
+    online(true);
+    connect(second);
+    await expect(again).resolves.toMatchObject({ ok: true });
+    expect(sent.map((request) => request.key)).toEqual(["k1"]);
+  });
+
+  it("US-QS-30 keeps a write that differs from the last one, also when an earlier one is equal", async () => {
+    const app = await open();
+    void tap(app, water("k1", ["a"]));
+    void tap(app, water("k2", ["b"]));
+    // What waits in between may have undone the first, so this one is logged again.
+    void tap(app, water("k3", ["a"]));
+    expect(stored()).toHaveLength(3);
+  });
+
+  it("US-QS-30 keeps both of two equal writes that log no day, as two new items", async () => {
+    const app = await open();
+    const item = { path: "/equipment", body: { name: "Topf" } };
+    void tap(app, { key: "k1", ...item });
+    void tap(app, { key: "k2", ...item });
+    expect(stored()).toHaveLength(2);
+  });
+
+  it("US-QS-30 keeps the same write of another day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-01T12:00:00Z"));
+    const app = await open();
+    void tap(app, water("k1", ["a"]));
+    vi.setSystemTime(new Date("2026-03-02T12:00:00Z"));
+    void tap(app, water("k2", ["a"]));
+    expect(stored()).toHaveLength(2);
+  });
+});
