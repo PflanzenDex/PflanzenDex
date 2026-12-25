@@ -84,7 +84,7 @@ export function decide({ title, body = "", changes, readFile }) {
 
 /**
  * The order of one run against the deployed commit (FR-QG-14: an automatic run never replaces a newer deployed commit with an older
- * one; a deploy that brings a migration backs up the database first, AC 4).
+ * one; a deploy that brings a migration is marked for a backup, AC 4; the backup line of the summary says which environment takes it).
  * `compare` is the compare API of recorded...sha; `recordedOnDev` says the recorded commit lies on dev (a branch deployed by hand does
  * not count, AC 7: the next marked merge replaces it).
  * @returns {{skip: boolean, migrate: boolean, reason: string}}
@@ -94,7 +94,7 @@ export function orderVerdict({ recorded, sha, automatic, compare, recordedOnDev 
     return {
       skip: false,
       migrate: true,
-      reason: "no deployed commit is recorded on this host: the database is backed up first",
+      reason: "no deployed commit is recorded on this host, so the deploy counts as a migration",
     };
   if (automatic && compare.status === "behind" && recordedOnDev)
     return {
@@ -109,8 +109,8 @@ export function orderVerdict({ recorded, sha, automatic, compare, recordedOnDev 
     skip: false,
     migrate,
     reason: migrate
-      ? "the deploy changes the migrations or their inputs (Keycloak, db-init): the database is backed up first"
-      : "no change under the migrations or their inputs: no backup is needed",
+      ? "the deploy changes the migrations or their inputs (Keycloak, db-init)"
+      : "no change under the migrations or their inputs",
   };
 }
 

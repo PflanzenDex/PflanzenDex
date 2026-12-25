@@ -269,6 +269,34 @@ test("TE-23 (#3219) AC 4: a change outside the migrations folder needs no backup
   assert.equal(verdict.migrate, false);
 });
 
+test("TE-23 (#3219) AC 4: the verdict reasons do not promise a backup, so a prod deploy is not told it gets one", () => {
+  const noRecord = orderVerdict({
+    recorded: "",
+    sha: "s",
+    automatic: false,
+    compare: { status: "ahead", files: [] },
+    recordedOnDev: false,
+  });
+  const migration = orderVerdict({
+    recorded: "r",
+    sha: "s",
+    automatic: true,
+    compare: { status: "ahead", files: [{ filename: "app/packages/db/migrations/0036_new.sql" }] },
+    recordedOnDev: true,
+  });
+  const plain = orderVerdict({
+    recorded: "r",
+    sha: "s",
+    automatic: true,
+    compare: { status: "ahead", files: [{ filename: "app/packages/web/src/x.ts" }] },
+    recordedOnDev: true,
+  });
+  assert.equal(noRecord.migrate, true);
+  assert.equal(migration.migrate, true);
+  for (const reason of [noRecord.reason, migration.reason, plain.reason])
+    assert.doesNotMatch(reason, /backup|backed up/);
+});
+
 test("TE-23 (#3219) AC 4: a compare list at its file limit asks for a backup, the conservative side", () => {
   const files = Array.from({ length: 300 }, (_, i) => ({ filename: `app/x${i}.ts` }));
   assert.equal(
