@@ -219,7 +219,7 @@ How it fits together:
 
 ### First start
 
-Start the deploy: Actions, "Deploy", environment `test`, ref `dev`, task `deploy`. The first deploy onto the existing test host is the cutover; read "Cutover of the test host (TE-21)" first.
+Start the deploy: Actions, "Deploy", on the branch `dev`, environment `test`, ref `dev`, task `deploy`. The first deploy onto the existing test host is the cutover; read "Cutover of the test host (TE-21)" first.
 
 The first start of an empty volume takes a few minutes (image pulls, then Keycloak builds its optimized runtime and imports the realm, about 30 to 60 seconds). Check on the host (replace the hostnames; the `Host` header and `X-Forwarded-Proto` imitate the upstream proxy):
 
@@ -362,7 +362,7 @@ Store the output as the secret `MAIL_UI_HASH`. The hash contains `$`. The workfl
 
 ### First start and verify
 
-Start the deploy: Actions, "Deploy", environment `test`, ref `dev`, task `deploy` (on the existing host, see "Cutover of the test host (TE-21)"). Then read the Funnel log of the nodes on the host:
+Start the deploy: Actions, "Deploy", on the branch `dev`, environment `test`, ref `dev`, task `deploy` (on the existing host, see "Cutover of the test host (TE-21)"). Then read the Funnel log of the nodes on the host:
 
 ```bash
 docker logs pflanzendex-ts-app-1 2>&1 | tail     # "Funnel on: https://..."
@@ -408,7 +408,7 @@ Before the deploy:
 2. **Admin console, Settings, Keys:** generate an auth key with the settings of "One-time Tailscale steps", step 4 (reusable, pre-approved, not ephemeral, tag `tag:pflanzendex-funnel`, expiry 1 day).
 3. Store the key as the GitHub secret of the environment: `gh secret set TS_AUTHKEY --env test` (paste the key when asked). The Deploy workflow sends the secret with the other settings of the run (`TS_AUTHKEY secret` in `.github/deploy-env-allowlist.txt`) while the secret exists.
 
-Run "Deploy" for `test` (ref `dev` or a release commit, task `deploy`). Then:
+Run "Deploy" from the branch `dev` for `test` (ref `dev` or a release commit, task `deploy`). Then:
 
 4. Read the Funnel log of both nodes (`docker logs pflanzendex-ts-app-1 2>&1 | tail`, `docker logs pflanzendex-ts-auth-1 2>&1 | tail`). Each reports `Funnel on: https://` with its expected name, without a number. In the admin console, Machines: both nodes carry the tag, and their key expiry is disabled. Then run the checks of "First start and verify" from outside. The first sign-in of each node fetches a new certificate.
 5. Check that the containers use the new volumes: `docker inspect -f '{{range .Mounts}}{{.Name}} {{end}}' pflanzendex-ts-app-1 pflanzendex-ts-auth-1` lists `pflanzendex_tsstate2-app` and `pflanzendex_tsstate2-auth`.
@@ -479,7 +479,7 @@ Checked on 2026-10-20 with Keycloak 26.8.0 in a local container: the script turn
 
 ## Deploying with GitHub Actions (TE-19)
 
-Ticket TE-19 (#749), images and runner-side deploy since TE-21 (#2832). The workflow `.github/workflows/deploy.yml` ("Deploy") deploys a ref to the environment `test` or `prod`. It runs **by hand** (Actions, "Deploy", "Run workflow"). For the environment `test` it also runs by itself after a marked merge into `dev` (TE-23, ADR 0022, which changes E-14 for the test environment only: `prod` never deploys because of a merge).
+Ticket TE-19 (#749), images and runner-side deploy since TE-21 (#2832). The workflow `.github/workflows/deploy.yml` ("Deploy") deploys a ref to the environment `test` or `prod`. It runs **by hand** (Actions, "Deploy", "Run workflow"). For the environment `test` it also runs by itself after a marked merge into `dev` (TE-23, ADR 0022, which changes E-14 for the test environment only: `prod` never deploys because of a merge). A test run by hand starts from the branch `dev`: the GitHub environment `test` allows only that branch, so the run is `gh workflow run deploy.yml --ref dev -f environment=test -f ref=<branch>`, and `ref` names what to deploy. A change to `deploy.yml` itself can therefore be tried on the test host only after it is on `dev`.
 
 ```text
 Run workflow (environment, ref, task) -> target job on the runner: guard (ref, prod rules, host secret)
@@ -496,16 +496,16 @@ TE-23 (#3219) splits the first deploy into these jobs so the host checks and the
 
 ### Rules per environment
 
-| Environment | Allowed refs                                                       | Version                                                |
-| ----------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
-| `test`      | any branch, tag or commit of this repository                       | snapshots allowed (`git describe` = `vX.Y.Z-N-g<sha>`) |
-| `prod`      | only a commit on `main` that carries a stable release tag `vX.Y.Z` | non-snapshot only                                      |
+| Environment | Allowed refs                                                                      | Version                                                |
+| ----------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `test`      | any branch, tag or commit of this repository as `ref` (the run starts from `dev`) | snapshots allowed (`git describe` = `vX.Y.Z-N-g<sha>`) |
+| `prod`      | only a commit on `main` that carries a stable release tag `vX.Y.Z`                | non-snapshot only                                      |
 
 - **Snapshot** means every state that is not exactly a release (ADR 0002: releases are the tags `vX.Y.Z` that semantic-release creates on `main`; the workflow shows the version as `git describe --tags --always`, so anything after a tag reads `vX.Y.Z-N-g<sha>`). **Non-snapshot** means: the resolved commit has a tag matching `^vX.Y.Z$` (digits only, no pre-release suffix) and is an ancestor of `origin/main`. The seed tag `v0.0.0` is not a release.
 - The guard runs on the runner right after checkout (full history and tags), before the tailnet join and before any contact with the host. It resolves the ref to a full SHA, checks the rule above and the configuration, and fails with a clear message, for example `prod refused: <sha> is a snapshot, not a stable release tag (vX.Y.Z) on main.` or `The host secret of the environment prod is not set`.
-- `ref` defaults to the branch the workflow is run from. For `prod` run the workflow from `main` and enter the release tag (for example `v0.4.0`) as `ref`.
+- `ref` defaults to the branch the workflow is run from. For `test` that is `dev` (the only branch the environment allows), so a test run names another branch, tag or commit as `ref`. For `prod` run the workflow from `main` and enter the release tag (for example `v0.4.0`) as `ref`.
 - Only people with write access can start workflows; forks cannot. The host never receives a branch name: the images are pulled by their content tags from GHCR, and the host has no checkout.
-- One deploy per environment at a time: the concurrency group `deploy-<environment>` sits on the deploy job only (TE-23), so the plan, check-host and build jobs of a second run are not held back by a running deploy. A running deploy is never cancelled. A run that waits for the group starts after the running deploy and is not replaced by a newer run yet; that is the open item of TE-23 PR 2 (an older queued run can deploy an older commit after a newer one).
+- One deploy per environment at a time: the concurrency group `deploy-<environment>` sits on the deploy job only (TE-23), so the plan, check-host and build jobs of a second run are not held back by a running deploy. A running deploy is never cancelled. A run that waits for the group starts after the running deploy. An automatic run (push to `dev`) whose commit is older than the deployed one is skipped and the run summary says so (TE-23, FR-QG-14), so a queued older run never replaces a newer commit. A run by hand is not skipped: an older commit deployed by hand is deliberate.
 
 ### One-time setup (owner)
 
@@ -548,7 +548,7 @@ Nothing below goes into the repo: hostnames, tailnet name and secrets stay with 
 
 4. **OAuth client** (Tailscale admin console, Settings, OAuth clients): scope "Auth Keys" with write access, tag `tag:ci` only. One client for both environments, or one per environment (then the prod client can be revoked on its own).
 5. **GitHub environments** (repository Settings, Environments). Both use the same names, set per environment. **Secrets:** `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` and `DEPLOY_HOST` (`<host>`, a MagicDNS name; a secret, so the host name stays out of the public run logs). Plus the settings of "Settings from the GitHub environment". There is no `DEPLOY_REPO_PATH` any more: the host has no checkout.
-   - `test`: "Deployment branches and tags" set to **all branches** (no restriction), because the test environment may deploy from any branch. Its secrets are still out of reach for fork pull requests: nothing on `pull_request` uses the environment, forks cannot dispatch workflows, and environment secrets are never given to fork runs.
+   - `test`: "Deployment branches and tags" set to the branch **`dev` only** (owner setting, 2026-12-26; ADR 0022). Every test run starts from `dev`: the automatic one after a marked merge, and a run by hand with `--ref dev` (see the start of this section). The `ref` input still names any branch, tag or commit to deploy. Its secrets are out of reach for fork pull requests: nothing on `pull_request` uses the environment, forks cannot dispatch workflows, and environment secrets are never given to fork runs.
    - `prod`: "Deployment branches and tags" limited to the branch `main` and the tag pattern `v*`; optionally add required reviewers so every prod deploy waits for an approval.
 6. **Settings complete:** every name the environment needs is set (see "Settings from the GitHub environment"). Compose defaults cover the rest. A missing required name (for example `DB_OWNER_PASSWORD`, `openssl rand -hex 24`, #910) stops `docker compose` with a `... is missing` message, and the run fails.
 7. **Check:** run "Deploy" for `test` with `dev`, then try `prod` with a branch and with `main` (both must be refused by the guard before the tailnet join), and later with a release tag.
@@ -574,7 +574,7 @@ To rotate one of these on purpose:
 
 1. Change it where it lives: `\password` in `psql` as the cluster user (`docker exec -it pflanzendex-db-1 psql -U <cluster user> -d postgres`); the Keycloak admin console over the SSH tunnel for the admin user and SMTP; the MinIO root credentials (not tried on the test host; read the MinIO documentation first).
 2. `gh secret set <NAME> --env test` with the new value (paste it when asked, so it stays out of the shell history).
-3. Run "Deploy" with task `deploy` for `test`.
+3. Run "Deploy" from the branch `dev` with task `deploy` for `test`.
 
 ### Cutover of the test host (TE-21)
 
@@ -582,15 +582,15 @@ The test host runs the stack from interim local images (`pflanzendex-api:latest`
 
 1. Set the GitHub secrets and variables of `test` to the values that the host's `.env` holds today. Compare the names with `.github/deploy-env-allowlist.txt` first. Read the values in the owner's terminal and set them with `gh secret set <NAME> --env test` or `gh variable set <NAME> --env test`. Do not write them into a file or into a chat. The values of `POSTGRES_*`, `MINIO_ROOT_PASSWORD`, `KEYCLOAK_*` and `DB_OWNER_PASSWORD` must match what the volumes were created with: a different value breaks the stack (see "Rotating a password"). A missing value is left out, and compose then uses its default.
 2. The volumes `pflanzendex_dbdata`, `pflanzendex_caddydata` and `pflanzendex_objectdata` are reused unchanged. The Funnel nodes use the new volumes `pflanzendex_tsstate2-app` and `pflanzendex_tsstate2-auth` (#2872); if this cutover runs after #2872, both nodes register again (see "Re-registration of the Funnel nodes (#2872)"). The workflow does not remove any volume.
-3. Run "Deploy" for `test` with the ref `dev` (or a release commit) and task `deploy`. The first deploy has no previous GHCR version: a failure cannot roll back to the interim images. The run ends red, with `ERROR: no previous GHCR version` in the rollback step, and the stack stays as it is. Fix forward: read the log, fix the cause, run again.
+3. Run "Deploy" from the branch `dev` for `test` with the ref `dev` (or a release commit) and task `deploy`. The first deploy has no previous GHCR version: a failure cannot roll back to the interim images. The run ends red, with `ERROR: no previous GHCR version` in the rollback step, and the stack stays as it is. Fix forward: read the log, fix the cause, run again.
 4. After the first green deploy, the `prune` phase of `remote-deploy.sh` removes the five interim images by exact name, only those that exist and are not in use (`docker image inspect` first). The homelab session then removes the interim checkout at `/srv/pflanzendex/repo`. No other change on the host is needed.
-5. No backup is taken before this deploy (see "Backup").
+5. The host has no deploy record yet, so the order check of TE-23 asks for a backup of the app and the sign-in database before the migration (see "Automatic deploy of dev to test (TE-23)").
 
 **GHCR visibility.** The packages of the organisation default to public. The owner checks each package once after its first push (`pflanzendex-api`, `pflanzendex-web-test`, `pflanzendex-proxy`, `pflanzendex-proxy-mail`, `pflanzendex-keycloak`, `pflanzendex-db-init`, `pflanzendex-tailscale`): visibility public, so the host pulls without a login. A private package makes the host's pull fail with an authentication error.
 
 ### Deploy by hand
 
-Actions, "Deploy", "Run workflow": choose the workflow's branch (`main` for prod), the environment, the task and optionally a `ref`. There is no rollback button. An earlier commit is deployed as a new deploy: the build job builds each image whose content tag GHCR does not have yet and reuses the others, so an unchanged image is not built again. An automatic rollback goes to the tag set that ran before the failed deploy, not to the commit you chose.
+Actions, "Deploy", "Run workflow": choose the workflow's branch (`dev` for test, `main` for prod; the environment `test` allows only `dev`), the environment, the task and optionally a `ref`. A change to `deploy.yml` itself is tried on the test host only after it is on `dev`. There is no rollback button. An earlier commit is deployed as a new deploy: the build job builds each image whose content tag GHCR does not have yet and reuses the others, so an unchanged image is not built again. An automatic rollback goes to the tag set that ran before the failed deploy, not to the commit you chose.
 
 ### Automatic deploy of dev to test (TE-23)
 
@@ -604,9 +604,9 @@ Rules of the automatic run:
 
 - One automatic run waits behind a running deploy at a time: a newer waiting run replaces an older one (GitHub's rule for a pending run), so the newest commit of `dev` goes out. A run whose commit is older than the deployed commit skips and changes nothing on the host; the run summary says so.
 - A branch deployed by hand is replaced by the next marked merge into `dev`.
-- A deploy with a migration among the commits since the deployed one (`app/packages/db/migrations/`), or with no record yet, backs up the database first: the dump is written into a temporary folder on the runner, copied to the host's volume `pflanzendex_backups` and checked by size, and the newest three dumps of each kind are kept. A failed backup stops the run before anything on the host changes.
+- A deploy with a migration among the commits since the deployed one (`app/packages/db/migrations/`, or a change under `app/config/deploy/docker/keycloak/` or `app/config/deploy/docker/db-init/`), or with no record yet, backs up the app and the sign-in database first, before the reset and before the migration. The dumps are written into a temporary folder on the runner, copied to the host's volume `pflanzendex_backups` under temporary names, and renamed only after the size and the sha256 match the runner's copy; the newest three of each kind are kept, and the host copies are readable by the owner only. A run needs exactly one dump of each kind; any other result stops the run before anything on the host changes. The backup is taken for the test environment only: for `prod`, the run summary says to take the backup by the release checklist.
 - The deployed commit is written to the host's volume `pflanzendex_deploystate` (file `deployed-commit`) after the smoke test succeeds. A failed deploy restores the old version (rollback), leaves the record as it was, and the run is red; no issue is opened.
-- After a green deploy of `dev`, the run comments once per commit on the issues that the merged pull requests close or reference with a keyword, with the date, the time and the version. The comment carries a hidden marker of the commit, so a rerun adds nothing.
+- After a green deploy of `dev`, the run comments once per commit on the issues that the merged pull requests close or reference with a keyword, with the date, the time and the version. The comment carries a hidden marker of the commit, so a rerun adds nothing. At most 20 issues get a comment per deploy; the run summary and a warning name the issues left out. Markers and issue keywords inside HTML comments (the pull request template's hidden comments) are not read.
 
 To turn the automatic deploy off, disable the caller (Actions, "Deploy the test environment after a marked merge", menu, "Disable workflow", or `gh workflow disable deploy-test.yml`), or put `[skip-deploy]` in the pull request. To pause the deploy by hand, see the next section.
 
@@ -663,7 +663,7 @@ The migration role is the owner role. A separate runtime role is not possible ye
 
 A reset rebuilds the database of the test host from `app/packages/db/migrations/0001_baseline.sql`. The migrations 0001 to 0120 are deleted from the repository; git history keeps them. The reset loses the app data on the test host. No backup is needed, because no production data exists. The volume `${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata` stays. It also holds the sign-in service's database (`KEYCLOAK_DB_NAME`, default `keycloak`), so only the app database (`POSTGRES_DB`) is dropped and created again. The steps follow the normal deploy path. Nothing here is run from the devbox.
 
-The Deploy workflow runs steps 2 and 3 in one go: Actions, "Deploy", environment `test`, task `reset-db`, the ref from step 1. It refuses `prod`. Steps 2 and 3 below are what it runs, for a reset by hand.
+The Deploy workflow runs steps 2 and 3 in one go: Actions, "Deploy", on the branch `dev`, environment `test`, task `reset-db`, the ref from step 1. It refuses `prod`. Steps 2 and 3 below are what it runs, for a reset by hand.
 
 1. The owner gives the go. The ref to deploy is the commit on `dev` that holds `0001_baseline.sql`.
 2. From a machine that reaches the host's daemon (`DOCKER_HOST=ssh://deploy@<host>`, the Tailscale SSH path of the workflow): stop the `api` (it holds connections to the app database), then drop and create the app database as the cluster user. The role and database names (`POSTGRES_USER`, `POSTGRES_DB`) are read inside the `db` container from its own environment. The sign-in database and all roles stay.
@@ -674,7 +674,7 @@ The Deploy workflow runs steps 2 and 3 in one go: Actions, "Deploy", environment
      -c "drop database \"$POSTGRES_DB\" with (force)" -c "create database \"$POSTGRES_DB\""'
    ```
 
-3. Actions, "Deploy", environment `test`, the ref from step 1. The deploy runs `db-roles` (the owner role becomes the owner of the new, empty database), `migrate` applies `0001_baseline.sql` as the owner, and the API starts. The deploy does not seed demo data and needs no workflow input.
+3. Actions, "Deploy", on the branch `dev`, environment `test`, the ref from step 1. The deploy runs `db-roles` (the owner role becomes the owner of the new, empty database), `migrate` applies `0001_baseline.sql` as the owner, and the API starts. The deploy does not seed demo data and needs no workflow input.
 4. Check: `docker logs pflanzendex-migrate-1 2>&1` ends with `Applied: 0001_baseline.sql`; the two queries of item 4 of the checklist above give `pflanzendex_owner|f|f` and `0`; `docker ps` shows `pflanzendex-api-1` healthy and `pflanzendex-keycloak-1` unchanged; `GET /health` answers `{"status":"ok"}` (section "Health check").
 
 These steps follow the reset-db task of `remote-deploy.sh` and the compose files. They have not been run on a host yet; the first reset checks them.
@@ -796,7 +796,7 @@ None of this is done or made up:
 - **Backup to a second location:** decide the target for `BACKUP_REMOTE` (second machine, external storage) and how the copy is encrypted. Photos are not in `make backup`, which dumps only the databases. The test environment's store (`docker-compose.store.yml`) is covered only by a backup of the whole host or of its Docker volume, crash-consistent (see "Object store of the test environment"). The backup of the photos on the target host is open (TE-05, US-WAC-06). Since TE-21 no backup runs on the host and the workflow takes none; the prod host brings its own decision.
 - **Monitoring and alerts:** `/health` now reports database and job queue (see "Health check"); an external monitor that polls it and alerts, and a check of the backup age, are not set up yet (DEV-09, #172).
 - **Image pins:** base images are pinned by digest where the Dockerfiles name them (`docker/*/Dockerfile`); Dependabot (FR-QG-15) keeps the pins current. The arm64 manifests of the upstream digests (Keycloak, PostgreSQL, Mailpit, MinIO) are not checked by hand.
-- **Migrations:** applied by the deploy itself (see above, #201). The deploy does not back up the database (TE-21 removed the backup step from the deploy); the test host holds no production data, and the production backup is open (see the backup item above).
+- **Migrations:** applied by the deploy itself (see above, #201). Since TE-23 the test deploy backs up the app and the sign-in database before a migration (see "Automatic deploy of dev to test (TE-23)"), and before the reset in the same run; a reset-db run without a migration takes no backup. The deploy of `prod` does not back up; its backup is taken by the release checklist. The test host holds no production data; the production backup is open (see the backup item above).
 - **Sign-in service:** now in the stack (see "Test environment behind a reverse proxy"). The admin, master realm and management paths are blocked in `proxy.Caddyfile`. Still open for production: a real SMTP server (`SMTP_*`), a realm review for production (the file is shared with the test environment), Keycloak's own security updates, and the invitation phase on a public deployment (`invitation-phase.md`, #301).
 - **Test environment on the real host:** not yet run on the target LXC container behind the real upstream proxy; the figures above come from a development machine. The browser sign-in flow (redirect, PKCE, token refresh) was not repeated by hand here; the pieces (redirect address, issuer, key fetch, mail link) were each checked.
 - **Confirmation:** `restore.sh` over the production database now expects `CONFIRM=yes` (was `CONFIRM=ja` before the tooling was translated).
