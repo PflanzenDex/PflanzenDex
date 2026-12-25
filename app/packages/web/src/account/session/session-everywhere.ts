@@ -15,7 +15,7 @@ import { forgetRecentSearches } from "@/shared/platform/browser/recent-searches/
 import { forgetRestockLines } from "@/shared/platform/browser/restock-lines/restock-lines";
 import { forgetPlace } from "@/shared/platform/routing/place-memory/place-store";
 import { texts } from "../../shared/lib/text-rules/texts";
-import { leaving, whenLeft } from "@/shared/platform/outbox/leaving";
+import { takeDrop, whenLeft } from "@/shared/platform/outbox/leaving";
 import table from "../views/views.de.json";
 import type { State } from "./session";
 import { LIVE } from "./session-keys";
@@ -87,6 +87,7 @@ export function everywhereSignOutAction(
   // "Auf allen Geräten abmelden" (US-ACC-01, issue 2065): the API ends every session first. The local sign-in is removed
   // only after that succeeded; a failure keeps the dialog open with the text of its code, so the keeper can press again.
   return async () => {
+    const drop = takeDrop();
     if (everywhereRunning) return;
     everywhereRunning = true;
     setState((z) => withBusy(withEverywhereError(withError(z, undefined), undefined), true));
@@ -99,13 +100,11 @@ export function everywhereSignOutAction(
       if (!user) return showError(t("everywhere.failed"));
       const r = await endEverywhere(api, user.access_token);
       if (!r.ok) return showError(everywhereText(r.error));
-      await whenLeft(() => leaveEverywhere(mgr));
+      await whenLeft(() => leaveEverywhere(mgr), drop);
       setState({ kind: "signedOut", hint: t("everywhere.done") });
     } catch {
       showError(t("everywhere.failed"));
     } finally {
-      // A press that did not get through leaves nothing to drop for a later sign-out (US-QS-30).
-      leaving.drop = undefined;
       everywhereRunning = false;
     }
   };

@@ -88,6 +88,17 @@ export const isDemoUser = (user: { profile?: { iss?: unknown } }): boolean =>
   user.profile?.iss === DEMO_ISSUER;
 
 /**
+ * The demo ends with its account, so what waited for it on this device goes (US-QS-30). The store is loaded here only,
+ * never with the entry chunk (DS-08).
+ */
+export function dropDemoEntries(sub: string): void {
+  void import("../../shared/platform/outbox/store").then(
+    (m) => m.dropAll(sub),
+    () => undefined,
+  );
+}
+
+/**
  * Wraps the renewal of a sign-in manager (US-ACC-07): a stored demo session is not renewed at the sign-in service. The
  * demo sign-in goes from this device and the renewal fails, so the session ends like any other ended session.
  */
@@ -99,6 +110,7 @@ export function refuseDemoRenewal(
     const stored = await mgr.getUser();
     if (stored && isDemoUser(stored)) {
       await mgr.removeUser();
+      dropDemoEntries(stored.profile.sub);
       throw new Error("demo_session_ends");
     }
     return renew(args);

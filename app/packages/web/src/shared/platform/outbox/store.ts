@@ -22,8 +22,8 @@ export type Entry = {
 export type Stored = Entry & { id: string };
 
 export const PREFIX = "pflanzendex.outbox:";
-/** Fields of a body that are never written to the device (invitation codes, tokens). */
-const SECRET_FIELDS = ["code", "token", "secret"];
+/** Fields of a body that are never written to the device (invitation codes, tokens, a push endpoint). */
+const SECRET_FIELDS = ["code", "token", "secret", "endpoint"];
 
 const memory = new Map<string, Entry>();
 const listeners = new Set<() => void>();

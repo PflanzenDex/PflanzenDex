@@ -98,6 +98,24 @@ describe("demo account (US-ACC-07)", () => {
     expect(mgr.removeUser).toHaveBeenCalledOnce();
   });
 
+  it("US-QS-30 a demo that ends in an open tab drops what waited for it, and nothing of another account", async () => {
+    window.localStorage.clear();
+    const item = JSON.stringify({ v: 1, at: 1, request: { url: "/a", method: "POST", key: "k" } });
+    window.localStorage.setItem("pflanzendex.outbox:demo-anna:k", item);
+    window.localStorage.setItem("pflanzendex.outbox:other:k", item);
+    const mgr = {
+      getUser: vi.fn(async () => ({ profile: { iss: DEMO_ISSUER, sub: "demo-anna" } })),
+      removeUser: vi.fn(async () => undefined),
+    };
+    const wrapped = refuseDemoRenewal(mgr as unknown as UserManager, vi.fn());
+    await expect(wrapped()).rejects.toThrow("demo_session_ends");
+    await vi.waitFor(() => {
+      expect(window.localStorage.getItem("pflanzendex.outbox:demo-anna:k")).toBeNull();
+    });
+    expect(window.localStorage.getItem("pflanzendex.outbox:other:k")).not.toBeNull();
+    window.localStorage.clear();
+  });
+
   it("US-ACC-07 a Keycloak sign-in keeps its renewal unchanged", async () => {
     const mgr = {
       getUser: vi.fn(async () => ({ profile: { iss: "http://auth/realm" } })),

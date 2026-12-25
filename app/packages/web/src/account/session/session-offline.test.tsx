@@ -209,4 +209,33 @@ describe("US-QS-30 signing out drops what waits only once the session has left",
     expect(dropped).not.toHaveBeenCalled();
     expect(leaving.drop).toBeUndefined();
   });
+
+  it("US-QS-30 a failed sign-out leaves nothing for a later action", async () => {
+    mgr.signoutRedirect.mockRejectedValue(networkDown);
+    const { result } = await signedIn();
+    act(() => result.current.signOut());
+    await waitFor(() => expect(result.current.state).toHaveProperty("error"));
+    expect(leaving.drop).toBeUndefined();
+  });
+
+  it("US-QS-30 a sign-out press ignored during a switch of accounts leaves nothing, and the switch drops nothing", async () => {
+    leaving.drop = undefined;
+    mgr.signoutRedirect.mockReturnValue(new Promise<void>(() => undefined));
+    const { result } = await signedIn();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalled());
+    leaving.drop = dropped;
+    act(() => result.current.signOut());
+    expect(leaving.drop).toBeUndefined();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(dropped).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-30 a switch of accounts never drops what waits, also with something left in the slot", async () => {
+    const { result } = await signedIn();
+    act(() => result.current.switchAccount());
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalled());
+    window.dispatchEvent(new Event("pagehide"));
+    expect(dropped).not.toHaveBeenCalled();
+  });
 });

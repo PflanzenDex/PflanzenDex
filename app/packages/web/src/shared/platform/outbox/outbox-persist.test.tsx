@@ -294,15 +294,18 @@ describe("US-QS-30: storage that cannot keep an entry", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it.each(["code", "token", "secret"])("never stores a body with a %s field", async (field) => {
-    const app = await open();
-    void tap(app, { key: "k1", path: "/a", body: { [field]: "XYZ-SECRET" } });
-    expect(JSON.stringify({ ...localStorage })).not.toContain("XYZ-SECRET");
-    expect(note()).toContain("Lass die App geöffnet");
-    online(true);
-    await app.deliverBuffered();
-    expect(sent[0]?.body).toEqual({ [field]: "XYZ-SECRET" });
-  });
+  it.each(["code", "token", "secret", "endpoint"])(
+    "never stores a body with a %s field",
+    async (field) => {
+      const app = await open();
+      void tap(app, { key: "k1", path: "/a", body: { [field]: "XYZ-SECRET" } });
+      expect(JSON.stringify({ ...localStorage })).not.toContain("XYZ-SECRET");
+      expect(note()).toContain("Lass die App geöffnet");
+      online(true);
+      await app.deliverBuffered();
+      expect(sent[0]?.body).toEqual({ [field]: "XYZ-SECRET" });
+    },
+  );
 });
 
 describe("US-QS-30: two tabs", () => {
@@ -426,5 +429,110 @@ describe("US-QS-30: taking back a waiting entry", () => {
       "Nicht gesendet: Rückgängig gemacht.",
     );
     expect(sent.map((s) => s.key)).toEqual(["w", "u"]);
+  });
+});
+
+describe("US-QS-30: an entry that went away meanwhile stays away (P-04, P-10)", () => {
+  const gone = () => localStorage.removeItem(`${PREFIX}A:k1`);
+  const one: Tap = { key: "k1", path: "/a", label: "Monstera gegossen." };
+
+  it("neither sends nor writes back an entry taken away while the token is fetched", async () => {
+    const first = await open();
+    void tap(first, one);
+    online(true);
+    const app = await open();
+    const delivered = connect(app, async () => {
+      gone();
+      return "fresh-token";
+    });
+    await app.deliverBuffered();
+    expect(sent).toEqual([]);
+    expect(stored()).toEqual([]);
+    expect(delivered).not.toHaveBeenCalled();
+    expect(note()).not.toContain("gesendet:");
+  });
+
+  it("does not write back an entry dropped while its request is refused", async () => {
+    const first = await open();
+    void tap(first, one);
+    online(true);
+    serve(() => {
+      gone();
+      return refuse(400, "input.invalid");
+    });
+    const app = await open();
+    connect(app);
+    await app.deliverBuffered();
+    expect(sent).toHaveLength(1);
+    expect(stored()).toEqual([]);
+  });
+
+  it("does not tell a waiting hook it succeeded when a sign-out in another tab dropped its entry", async () => {
+    const app = await open();
+    const result = tap(app, one);
+    localStorage.removeItem(USER);
+    gone();
+    window.dispatchEvent(new StorageEvent("storage", { key: `${PREFIX}A:k1` }));
+    await expect(result).resolves.toMatchObject({
+      ok: false,
+      error: { code: "access.not_signed_in" },
+    });
+  });
+
+  it("tells a waiting hook it succeeded when another tab sent its entry", async () => {
+    const app = await open();
+    const result = tap(app, one);
+    gone();
+    window.dispatchEvent(new StorageEvent("storage", { key: `${PREFIX}A:k1` }));
+    await expect(result).resolves.toMatchObject({ ok: true });
+  });
+});
+
+describe("US-QS-30: a server that does not answer is tried again by itself", () => {
+  const passed = async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    return sent.length;
+  };
+
+  it("tries again after a short while, then less often, until the entry is sent", async () => {
+    const first = await open();
+    void tap(first, { key: "k1", path: "/a" });
+    online(true);
+    serve((_, nth) => (nth < 4 ? refuse(503, "system.database_unavailable") : ok()));
+    const app = await open();
+    vi.useFakeTimers();
+    connect(app);
+    expect(await passed(0)).toBe(1);
+    expect(await passed(4_999)).toBe(1);
+    expect(await passed(1)).toBe(2);
+    expect(await passed(14_999)).toBe(2);
+    expect(await passed(1)).toBe(3);
+    expect(await passed(60_000)).toBe(4);
+    expect(stored()).toEqual([]);
+    expect(await passed(3_600_000)).toBe(4);
+  });
+
+  it("does not try on its own without a network, and not after the buffer is closed", async () => {
+    const first = await open();
+    void tap(first, { key: "k1", path: "/a" });
+    online(true);
+    serve(() => {
+      throw new TypeError("lost");
+    });
+    const app = await open();
+    vi.useFakeTimers();
+    connect(app);
+    expect(await passed(0)).toBe(1);
+    online(false);
+    expect(await passed(3_600_000)).toBe(1);
+    online(true);
+    // The page is called directly: the event would reach the listeners of the page before, which this test leaves open.
+    void app.deliverBuffered();
+    expect(await passed(0)).toBe(2);
+    const closed = app.resetOutbox();
+    await passed(10);
+    await closed;
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await passed(3_600_000)).toBe(2);
   });
 });
