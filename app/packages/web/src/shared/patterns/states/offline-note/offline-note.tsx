@@ -1,6 +1,6 @@
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { useOnline } from "@/shared/platform/browser/network";
-import { useNetworkNeeds } from "@/shared/platform/browser/network-need/network-need";
+import { useNetworkNeeds } from "@/shared/platform/browser/network-need/network-need.scope";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { Banner } from "../banner/banner";
