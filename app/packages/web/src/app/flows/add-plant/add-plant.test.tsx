@@ -636,7 +636,7 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     expect(screen.getByText("Mehr Angaben").closest("summary")).not.toBeNull();
   });
 
-  it("US-QS-32 · F-0068 · Q-118 step 1 asks no question above the field (its heading is for the screen reader), step 2 has a 16 px section label under the title of the sheet", async () => {
+  it("US-QS-32 · F-0068 · Q-118 step 1 asks no question above the field and step 2 has no label under the step line: both headings are for the screen reader", async () => {
     server();
     view();
     const section = (heading: HTMLElement) => heading.className.split(/\s+/);
@@ -645,7 +645,22 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     expect(screen.queryByText("Welche Pflanze?")).toBeNull();
     await toSave();
     const save = await screen.findByRole("heading", { level: 2, name: /Schritt 2 von 2/ });
-    expect(section(save)).toEqual(expect.arrayContaining(["text-base", "font-semibold"]));
+    expect(section(save)).toContain("sr-only");
+  });
+
+  it("US-QS-32 step 2 shows 'Pflanze sichern' once, in the step line, and keeps one heading that takes the focus", async () => {
+    server();
+    view();
+    await toSave();
+    const heading = await screen.findByRole("heading", {
+      name: "Schritt 2 von 2: Pflanze sichern",
+    });
+    expect(screen.getAllByRole("heading", { name: /Pflanze sichern/ })).toEqual([heading]);
+    expect(document.activeElement).toBe(heading);
+    const shown = screen
+      .getAllByText(/Pflanze sichern/)
+      .filter((el) => !el.closest(".sr-only, button"));
+    expect(shown.map((el) => el.textContent)).toEqual(["Schritt 2 von 2: Pflanze sichern"]);
   });
 });
 

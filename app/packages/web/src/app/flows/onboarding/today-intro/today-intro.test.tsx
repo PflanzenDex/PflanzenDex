@@ -274,6 +274,22 @@ describe("US-ONB-01 start with the first plant on Heute", () => {
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
 
+  it("US-QS-32 · US-ONB-01 step 2 shows 'Pflanze sichern' once, in the step line, and keeps one heading that takes the focus", async () => {
+    fakeServer(world());
+    view();
+    await pickSpecies();
+    const heading = await screen.findByRole("heading", {
+      name: "Schritt 2 von 2: Pflanze sichern",
+    });
+    expect(screen.getAllByRole("heading", { name: /Pflanze sichern/ })).toEqual([heading]);
+    expect(document.activeElement).toBe(heading);
+    // The button "Pflanze sichern" is the action, not a name of the step.
+    const shown = screen
+      .getAllByText(/Pflanze sichern/)
+      .filter((el) => !el.closest(".sr-only, button"));
+    expect(shown.map((el) => el.textContent)).toEqual(["Schritt 2 von 2: Pflanze sichern"]);
+  });
+
   it("US-ONB-01 · Q-119 picking a species prefills the light need from the species as a value to change, behind 'Mehr Angaben'", async () => {
     fakeServer(world());
     view();
