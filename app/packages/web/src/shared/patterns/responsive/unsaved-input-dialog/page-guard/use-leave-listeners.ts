@@ -54,19 +54,20 @@ function useStepGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) =
         const at = page.current;
         const landed = historyIndex(window.history.state);
         if (!at || landed === null) return false;
-        // A push or a replace is the app's own (`useControlGuard` asks for it). One that keeps the page shown moves its
-        // entry at once: a Back can come before React has drawn the page that a direct link stacked (issue 3276).
-        if (action !== "POP") {
-          if (returning.current === null && shows(at)) at.index = landed;
-          return false;
-        }
         const delta = returning.current;
-        if (delta !== null && landed === at.index) {
+        if (action === "POP" && delta !== null && landed === at.index) {
           returning.current = null;
           ask(() => window.history.go(delta));
           return true;
         }
-        if (!dirty.current || shows(at)) return false;
+        // A step that keeps the page shown (a push or a replace of the app's own, a Back that closes a sheet above it) moves
+        // its entry at once: the next Back can come before React has drawn it, as after a direct link (issue 3276).
+        if (shows(at)) {
+          if (delta === null) at.index = landed;
+          return false;
+        }
+        // A push or a replace that leaves is asked for by `useControlGuard`.
+        if (action !== "POP" || !dirty.current) return false;
         returning.current = landed - at.index;
         window.history.go(at.index - landed);
         return true;

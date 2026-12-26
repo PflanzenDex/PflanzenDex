@@ -361,6 +361,27 @@ describe.each(PAGES)("US-BES-09 · SG-FORM-06 the care profile page of $of", (pa
     await question();
   });
 
+  it("US-QS-32 · SG-FORM-06 a Back that closes a sheet and one right after it ask on the page", async () => {
+    await open(page);
+    await type();
+    await userEvent.click(screen.getByRole("link", { name: "Blatt über der Seite" }));
+    await arrived(`${page.at}&sheet=about`);
+    // Two Backs before React draws: `act` holds the render back.
+    await act(async () => {
+      for (let back = 0; back < 2; back += 1) {
+        const popped = new Promise((done) =>
+          window.addEventListener("popstate", done, { once: true }),
+        );
+        window.history.back();
+        await popped;
+      }
+    });
+    await question();
+    await arrived(page.at);
+    await press("Eingabe verwerfen");
+    await arrived(page.below);
+  });
+
   it("US-BES-09 · SG-FORM-06 'Auf Katalog zurücksetzen' leaves a clean form without unsaved input: a direct link gets no entry", async () => {
     fakeServer({ hints: "Alt" });
     window.history.replaceState(null, "", page.at);

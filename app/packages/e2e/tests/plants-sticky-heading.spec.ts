@@ -29,7 +29,8 @@ async function headingBelowTopBar(page: Page): Promise<{ stuck: boolean; gap: nu
 /** The heading is stuck, and it touches the bar. */
 async function expectHeadingAtTopBar(page: Page): Promise<void> {
   await expect.poll(async () => (await headingBelowTopBar(page)).stuck).toBe(true);
-  expect((await headingBelowTopBar(page)).gap).toBeLessThan(0.5);
+  // Neither a slot above the heading nor a heading that slid under the bar.
+  expect(Math.abs((await headingBelowTopBar(page)).gap)).toBeLessThan(0.5);
 }
 
 const scrolled = (page: Page) => page.evaluate(() => window.scrollY);
