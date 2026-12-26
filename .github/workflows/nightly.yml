@@ -432,7 +432,8 @@ jobs:
   # US-QG-06 (owner decision 2026-11-09): this job opens no pull request. It names each red job of the run, the CI job that a
   # quarantine would take and the ready command; an agent runs `make quarantine` on a branch, and the owner merges that pull
   # request, because the list grows. The issue is R1 and P1: making the gate deterministic is what ends the quarantine.
-  # A job that runs into its time limit ends `cancelled`, and `failure()` alone does not see it (issue 3286).
+  # A job that runs into its time limit ends `cancelled`, and `failure()` alone does not see it (issue 3286). A run that a person
+  # cancels is reported too: one comment too many is better than a condition that could stay silent on a time limit (P-10).
   report:
     needs: [suite, e2e, lighthouse-signed, lighthouse, nightly-a11y, perf, image-scan]
     if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
