@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 import * as guard from "../../tools/workflow/worktree/clean-ports.checkout.mjs";
 import { engineOf, runLimitOf } from "./support/device-check/device.filters";
 // The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (US-QG-02).
+import { openSharedSignIns } from "./support/display/one-screen/sign-in.shared";
 import { GATE_SPECS, uiGateSpecs } from "./support/display/selection/run-specs";
 
 // The checkout check of the e2e ports (US-DEV-08, issue 2390) is plain Node code of the tools. A .d.mts beside it would be an
@@ -39,6 +40,7 @@ const API_PORT = String(ports.api);
 const WEB = `http://localhost:${WEB_PORT}`;
 const API = `http://localhost:${API_PORT}`;
 const inCi = Boolean(process.env["CI"]);
+openSharedSignIns();
 // US-DEV-01 (issue 2504): one run folder per `make device-check` run, set before the workers start (they inherit it).
 if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
   const started = new Date().toISOString().replace(/[:.]/g, "-");
@@ -184,7 +186,7 @@ export default defineConfig({
     },
     {
       command: webBuild
-        ? `pnpm --filter @pflanzendex/web run build && pnpm --filter @pflanzendex/web exec vite preview --port ${WEB_PORT} --strictPort`
+        ? `pnpm --filter @pflanzendex/web run build && node tools/workflow/gate-run/web-preview.mjs ${WEB_PORT}`
         : `pnpm --filter @pflanzendex/web run dev --port ${WEB_PORT} --strictPort`,
       cwd: "../..",
       env: serverEnv({ VITE_API_URL: API }),
