@@ -18,10 +18,11 @@ import type { SpecimenOperations } from "./specimen-operations";
  * specimen (US-LIC-02, US-BES-04) is set or cleared through `specimen.set_light_zone` the same way; a zone of another
  * account is `light_zone.not_found`. The undo of a location delete (US-LIC-05) gives the new location back to the
  * archived plants that lost the old one, through `specimen.reattach_location`; it is mounted beside the plant routes
- * and names no plant in its path.
+ * and names no plant in its path. The undo of a bulk move (US-QS-32) puts several plants back at once, each to its earlier
+ * location or to none, through `specimen.restore_locations`: all or nothing.
  */
 export function locationRoutes(pool: Pool, ops: SpecimenOperations): Hono<AuthEnv> {
-  const { setLocation, setLightZone, reattachLocation } = ops;
+  const { setLocation, setLightZone, reattachLocation, restoreLocations } = ops;
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   routes.post("/specimens/:id/location", async (c) =>
@@ -31,6 +32,9 @@ export function locationRoutes(pool: Pool, ops: SpecimenOperations): Hono<AuthEn
   );
   routes.post("/specimens/reattach-location", async (c) =>
     write(c, deps, reattachLocation, { input: await body(c) }),
+  );
+  routes.post("/specimens/restore-locations", async (c) =>
+    write(c, deps, restoreLocations, { input: await body(c) }),
   );
   routes.post("/specimens/:id/light-zone", async (c) =>
     write(c, deps, setLightZone, {

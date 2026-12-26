@@ -306,3 +306,66 @@ describe("US-LIC-05 archived plants do not block a location delete (owner decisi
     expect((await locationOf(anna, gone.id)).locationId).toBeNull();
   });
 });
+
+describe("US-QS-32 put plants back to their earlier locations in the database", () => {
+  const placeOf = async (account: string, id: string) =>
+    (await specimens.find(account, id))?.locationId;
+
+  it("US-QS-32: each plant gets its earlier location back, or none, in one call", async () => {
+    const [a, b] = [await location(anna, "Zurueck-A"), await location(anna, "Zurueck-B")];
+    const [x, y] = [
+      await specimen(anna, "Zurueck Eins", b),
+      await specimen(anna, "Zurueck Zwei", b),
+    ];
+    const r = rows(
+      await specimens.setLocations(anna, [
+        { specimenId: x.id, locationId: a },
+        { specimenId: y.id, locationId: null },
+      ]),
+    );
+    expect(r.map((z) => [z.id, z.locationId])).toEqual([
+      [x.id, a],
+      [y.id, null],
+    ]);
+    expect([await placeOf(anna, x.id), await placeOf(anna, y.id)]).toEqual([a, null]);
+  });
+
+  it.each(["archived", "deleted location", "location of another account"])(
+    "US-QS-32: one refused plant (%s) restores none",
+    async (refusal) => {
+      const [a, b] = [
+        await location(anna, `Alt-${refusal}`),
+        await location(anna, `Neu-${refusal}`),
+      ];
+      const first = await specimen(anna, `Erste ${refusal}`, b);
+      const second = await specimen(anna, `Zweite ${refusal}`, b);
+      let target = a;
+      if (refusal === "archived")
+        await specimens.archive(anna, second.id, "eingegangen", "2026-10-03");
+      if (refusal === "deleted location") {
+        target = await location(anna, "Kurz-da");
+        await locations.remove(anna, target);
+      }
+      if (refusal === "location of another account") target = await location(ben, "Bens Ziel");
+      const r = await specimens.setLocations(anna, [
+        { specimenId: first.id, locationId: null },
+        { specimenId: second.id, locationId: target },
+      ]);
+      expect(r).toBe(refusal === "archived" ? "archived" : "location_unknown");
+      expect([await placeOf(anna, first.id), await placeOf(anna, second.id)]).toEqual([b, b]);
+    },
+  );
+
+  it("US-QS-32, P-04: a plant of another account refuses the call, and neither account changes", async () => {
+    const [mine, theirs] = [await location(anna, "Meins"), await location(ben, "Seins")];
+    const z = await specimen(anna, "Meine Pflanze", mine);
+    const bens = await specimen(ben, "Seine Pflanze", theirs);
+    const r = await specimens.setLocations(anna, [
+      { specimenId: z.id, locationId: null },
+      { specimenId: bens.id, locationId: null },
+    ]);
+    expect(r).toBe("specimen_unknown");
+    expect(await placeOf(anna, z.id)).toBe(mine);
+    expect(await placeOf(ben, bens.id)).toBe(theirs);
+  });
+});

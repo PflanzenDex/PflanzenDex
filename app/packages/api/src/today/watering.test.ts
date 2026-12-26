@@ -164,11 +164,14 @@ describe("US-MON-05 watering by interval", () => {
       specimenIds: [plant],
       timeZone: "Europe/Berlin",
     });
-    expect(first).toMatchObject({ status: 200, body: { date: "2026-10-10", created: 1 } });
+    expect(first).toMatchObject({
+      status: 200,
+      body: { date: "2026-10-10", created: 1, createdSpecimenIds: [plant] },
+    });
     expect(
       (await call(subA, "POST", "/watering", { specimenIds: [plant], timeZone: "Europe/Berlin" }))
-        .body["created"],
-    ).toBe(0);
+        .body,
+    ).toMatchObject({ created: 0, createdSpecimenIds: [] });
     expect(await due()).toEqual([]);
     at("2026-10-16");
     expect(await due()).toEqual([]);
@@ -207,6 +210,24 @@ describe("US-MON-05 watering by interval", () => {
 });
 
 describe("US-QS-32 undo of Gegossen (POST /watering/unwater)", () => {
+  it("US-QS-32 the answer names the plants with a new entry, so the undo takes back exactly those", async () => {
+    at("2026-11-20");
+    const zone = { timeZone: "Europe/Berlin" };
+    await call(subA, "POST", "/watering", { specimenIds: [plant], ...zone });
+    const both = await call(subA, "POST", "/watering", {
+      specimenIds: [plant, noInterval],
+      ...zone,
+    });
+    expect(both.body).toMatchObject({ created: 1, createdSpecimenIds: [noInterval] });
+    const undone = await call(subA, "POST", "/watering/unwater", {
+      specimenIds: both.body["createdSpecimenIds"],
+      ...zone,
+    });
+    expect(undone.body).toMatchObject({ removed: 1 });
+    const earlier = await call(subA, "GET", `/specimens/${plant}/watering`);
+    expect(earlier.body["lastWateredOn"]).toBe("2026-11-20");
+  });
+
   it("US-QS-32 without token: 401", async () => {
     expect((await call(null, "POST", "/watering/unwater", {})).status).toBe(401);
   });

@@ -262,6 +262,38 @@ describe("US-MON-05 log 'watered'", () => {
   });
 });
 
+const P1 = "00000000-0000-4000-8000-000000000001";
+const P2 = "00000000-0000-4000-8000-000000000002";
+describe("US-QS-32 the answer names the plants whose entry the write made (createdSpecimenIds)", () => {
+  const water = (op: ReturnType<typeof setup>["op"], specimenIds: string[]) =>
+    execute(op, { idempotency }, call("anna", { specimenIds, timeZone: "Europe/Berlin" }));
+
+  it("US-QS-32: only the new entries are named, in the order of the request, each plant once", async () => {
+    const { op } = setup();
+    const first = await water(op, [P1]);
+    expect(first.ok && first.value).toEqual({
+      date: "2026-10-11",
+      specimens: [P1],
+      created: 1,
+      createdSpecimenIds: [P1],
+    });
+    const both = await water(op, [P2, P1, P2]);
+    expect(both.ok && both.value).toEqual({
+      date: "2026-10-11",
+      specimens: [P2, P1],
+      created: 1,
+      createdSpecimenIds: [P2],
+    });
+  });
+
+  it("US-QS-32: a write that makes no entry names none", async () => {
+    const { op } = setup();
+    await water(op, [P1, P2]);
+    const again = await water(op, [P1, P2]);
+    expect(again).toMatchObject({ ok: true, value: { created: 0, createdSpecimenIds: [] } });
+  });
+});
+
 const S1 = "00000000-0000-4000-8000-000000000001";
 const S2 = "00000000-0000-4000-8000-000000000002";
 // The setup's clock is 2026-10-10 23:30 UTC: 11 October in Berlin, still 10 October in UTC and in Los Angeles is 16:30.

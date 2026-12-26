@@ -10,15 +10,15 @@ class Refused extends Error {
 }
 
 /**
- * All or nothing in one transaction (US-PHA-03): sets the location of each active specimen. A specimen that is
- * unknown, foreign (invisible to the row rule) or archived undoes the whole call; a location of another account
- * violates the composite foreign key (account_id, location_id). Setting the location a specimen already has just
- * writes the same value again.
+ * All or nothing in one transaction (US-PHA-03): sets the location of each active specimen, or none (`null`, US-QS-32).
+ * A specimen that is unknown, foreign (invisible to the row rule) or archived undoes the whole call; a location of
+ * another account violates the composite foreign key (account_id, location_id). Setting the location a specimen
+ * already has just writes the same value again.
  */
 export async function setLocations(
   pool: Pool,
   userId: string,
-  assignments: readonly { readonly specimenId: string; readonly locationId: string }[],
+  assignments: readonly { readonly specimenId: string; readonly locationId: string | null }[],
 ): Promise<readonly SpecimenRow[] | "specimen_unknown" | "archived" | "location_unknown"> {
   try {
     return await withAccount(pool, userId, async (c) => {

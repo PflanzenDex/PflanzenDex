@@ -161,9 +161,9 @@ export interface WateringStore {
   lastWatered(userId: string, specimenIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   /**
    * Writes the manual entries of one call in one transaction. One entry per specimen and day: a repeat creates
-   * nothing new. Returns how many entries are new.
+   * nothing new. Returns the specimens of the entries that are new (US-QS-32), each once.
    */
-  record(userId: string, entries: readonly WateringEntry[]): Promise<{ readonly created: number }>;
+  record(userId: string, entries: readonly WateringEntry[]): Promise<readonly string[]>;
   /** Removes the manual entries of the given days (the undo of "Gegossen", US-QS-32); a day without one is no error. */
   unrecord(userId: string, entries: readonly WateringEntry[]): Promise<{ removed: number }>;
 }

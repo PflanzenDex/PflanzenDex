@@ -170,7 +170,7 @@ export class InMemorySpecimens implements SpecimenStore, NotesStore {
     const rows = await Promise.all(assignments.map((a) => this.find(userId, a.specimenId)));
     if (rows.includes(null)) return "specimen_unknown" as const;
     if (rows.some((z) => z?.status === "archived")) return "archived" as const;
-    const known = (id: string) => this.locations[userId]?.includes(id);
+    const known = (id: string | null) => id === null || this.locations[userId]?.includes(id);
     if (!assignments.every((a) => known(a.locationId))) return "location_unknown" as const;
     const set = (a: LocationAssignment) =>
       this.replace(userId, a.specimenId, { locationId: a.locationId }) as SpecimenRow;

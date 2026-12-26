@@ -160,6 +160,20 @@ export const madeEntries = (value: unknown, count: number): boolean =>
   (value as { created?: unknown } | null)?.created === count;
 
 /**
+ * The plants among `specimenIds` whose entry a write made, the ones its undo may take back (US-QS-32): the answer names them
+ * (`createdSpecimenIds`). An answer without that field (a stored answer from before it) names none, so it is all or none, as
+ * `madeEntries` says.
+ */
+export const createdEntries = (
+  value: unknown,
+  specimenIds: readonly string[],
+): readonly string[] => {
+  const named = (value as { createdSpecimenIds?: unknown } | null)?.createdSpecimenIds;
+  if (Array.isArray(named)) return specimenIds.filter((id) => named.includes(id));
+  return madeEntries(value, specimenIds.length) ? specimenIds : [];
+};
+
+/**
  * The undo of "Gegossen" (US-QS-32): takes the entries of the given plants of `date` back through `monitoring.unwater`. `date`
  * is the day the write used (its response), so an undo after midnight still means that day (NFR-08). The answer says how many
  * entries were removed (`removed`, 0 when they are gone already). The repeat-guard key is the caller's (`options.key`, US-QS-03).

@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../kernel";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
-import { specimenReattachLocation, specimenSetLightZone, specimenSetLocation } from "../index";
+import {
+  MAX_RESTORED,
+  specimenReattachLocation,
+  specimenRestoreLocations,
+  specimenSetLightZone,
+  specimenSetLocation,
+} from "../index";
 import { InMemorySpecimens } from "../shared/test-helpers";
 import { ReattachStub } from "./reattach-stub";
 
@@ -297,5 +303,110 @@ describe("US-LIC-05 give the location back to the plants that a delete released"
       error: { code: "input.invalid" },
     });
     expect(specimens.writes).toBe(0);
+  });
+});
+
+const restore = (
+  assignments: unknown,
+  opt: { context?: { userId: string | null }; key?: string } = {},
+) =>
+  execute(
+    specimenRestoreLocations({ specimens }),
+    { idempotency: idem },
+    {
+      context: opt.context ?? anna,
+      input: { assignments },
+      idempotencyKey: opt.key ?? `k${++counter}`,
+    },
+  );
+
+const back = (specimenId: string, locationId: string | null) => ({ specimenId, locationId });
+const locationOf = async (userId: string, id: string) =>
+  (await specimens.find(userId, id))?.locationId;
+const UNKNOWN = "99999999-9999-4999-8999-999999999999";
+
+describe("US-QS-32 put plants back where they stood (specimen.restore_locations)", () => {
+  it("US-QS-32: each plant gets its own earlier location back, or none, and nothing else changes", async () => {
+    const a = await create("anna", "Bogenhanf", { locationId: LOC_B });
+    const b = await create("anna", "Hoya", { locationId: LOC_B, status: "cutting" });
+    const r = await restore([back(a.id, LOC_A), back(b.id, null)]);
+    expect(r.ok && r.value).toEqual({
+      specimens: [
+        { ...a, locationId: LOC_A },
+        { ...b, locationId: null },
+      ],
+    });
+    expect([await locationOf("anna", a.id), await locationOf("anna", b.id)]).toEqual([LOC_A, null]);
+  });
+
+  it.each([
+    ["a plant archived meanwhile", "specimen.archived"],
+    ["a plant of another account (P-04)", "specimen.not_found"],
+    ["an unknown plant", "specimen.not_found"],
+    ["a location of another account (P-04)", "location.not_found"],
+    ["a location that is gone", "location.not_found"],
+  ])("US-QS-32: %s restores none of the plants (%s)", async (label, code) => {
+    const first = await create("anna", "Bogenhanf", { locationId: LOC_B });
+    const second = await create("anna", "Hoya", { locationId: LOC_B });
+    if (label.startsWith("a plant archived"))
+      await specimens.archive("anna", second.id, "eingegangen", "2026-10-01");
+    const foreign = await create("ben", "Bens Pflanze", { locationId: LOC_BEN });
+    const bad: Record<string, ReturnType<typeof back>> = {
+      "a plant archived meanwhile": back(second.id, LOC_A),
+      "a plant of another account (P-04)": back(foreign.id, LOC_A),
+      "an unknown plant": back(UNKNOWN, LOC_A),
+      "a location of another account (P-04)": back(second.id, LOC_BEN),
+      "a location that is gone": back(second.id, UNKNOWN),
+    };
+    const before = specimens.writes;
+    const r = await restore([back(first.id, null), bad[label]]);
+    expect(!r.ok && r.error.code).toBe(code);
+    expect(specimens.writes).toBe(before);
+    expect(await locationOf("anna", first.id)).toBe(LOC_B);
+    expect(await locationOf("ben", foreign.id)).toBe(LOC_BEN);
+  });
+
+  it("US-QS-32: at most 100 plants and at least one, each plant once, else input.invalid and no write", async () => {
+    const z = await create("anna", "Bogenhanf", { locationId: LOC_B });
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        back(`${String(i).padStart(8, "0")}-0000-4000-8000-000000000000`, null),
+      );
+    const bad: unknown[] = [
+      [],
+      many(MAX_RESTORED + 1),
+      [back(z.id, LOC_A), back(z.id.toUpperCase(), null)],
+      [{ specimenId: z.id }],
+      [{ specimenId: z.id, locationId: "Fensterbank" }],
+      [{ specimenId: "Bogenhanf", locationId: null }],
+      [null],
+      "alle",
+      undefined,
+    ];
+    const before = specimens.writes;
+    for (const assignments of bad)
+      expect(await restore(assignments)).toMatchObject({
+        ok: false,
+        error: { code: "input.invalid", details: [{ field: "assignments" }] },
+      });
+    expect(specimens.writes).toBe(before);
+    // A full list passes the check: the store then answers (here: the plants do not exist).
+    const full = await restore(many(MAX_RESTORED));
+    expect(!full.ok && full.error.code).toBe("specimen.not_found");
+  });
+
+  it("US-QS-32, US-QS-03: the same key twice writes once and answers the same", async () => {
+    const z = await create("anna", "Bogenhanf", { locationId: LOC_B });
+    const first = await restore([back(z.id, null)], { key: "undo" });
+    const writes = specimens.writes;
+    expect(await restore([back(z.id, null)], { key: "undo" })).toEqual(first);
+    expect(specimens.writes).toBe(writes);
+  });
+
+  it("US-QS-32: without a sign-in nothing is written", async () => {
+    const z = await create("anna", "Bogenhanf", { locationId: LOC_B });
+    const r = await restore([back(z.id, null)], { context: { userId: null } });
+    expect(!r.ok && r.error.code).toBe("access.not_signed_in");
+    expect(await locationOf("anna", z.id)).toBe(LOC_B);
   });
 });

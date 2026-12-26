@@ -146,7 +146,8 @@ const schema = shape({
  * sent as `date`; a later day than today in `timeZone` is refused (`input.invalid` on `date`), an earlier one is logged on
  * that day. All or nothing: an unknown or foreign specimen (`specimen.not_found`) or an archived one (`specimen.archived`)
  * stops the whole step and names it. The same specimen twice, or the same call repeated, writes one entry per day
- * (US-QS-03). A watering entered for an earlier day does not move `lastWatered` back (the latest entry counts).
+ * (US-QS-03); `createdSpecimenIds` names the plants whose entry this call made, so an undo takes back exactly those
+ * (US-QS-32). A watering entered for an earlier day does not move `lastWatered` back (the latest entry counts).
  */
 export const monitoringWater = (deps: WateredDependencies) =>
   defineOperation({
@@ -164,11 +165,13 @@ export const monitoringWater = (deps: WateredDependencies) =>
           return failed(appError("specimen.archived", { data: { specimenId: id } }));
       }
       const date = day.value;
-      const { created } = await deps.watering.record(
+      const recorded = await deps.watering.record(
         userId,
         ids.map((specimenId) => ({ specimenId, date })),
       );
-      return ok({ date, specimens: ids, created });
+      const made = new Set(recorded);
+      const createdSpecimenIds = ids.filter((id) => made.has(id));
+      return ok({ date, specimens: ids, created: createdSpecimenIds.length, createdSpecimenIds });
     },
   });
 

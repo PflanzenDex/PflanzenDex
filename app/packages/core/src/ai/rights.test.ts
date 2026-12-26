@@ -49,6 +49,11 @@ describe("US-KI-07 rights are ascending scopes", () => {
       expect(mayCall("write", name)).toBe(false);
   });
 
+  it("US-QS-32 the undo of a bulk move is not released: no entry in the rights list, so no right reaches it", () => {
+    expect(AI_OPERATION_CLASSES["specimen.restore_locations"]).toBeUndefined();
+    for (const right of AI_RIGHTS) expect(mayCall(right, "specimen.restore_locations")).toBe(false);
+  });
+
   it("FR-KI-22 every operation of a human-only call is of class never, so no right reaches it", () => {
     for (const operation of new Set(Object.values(NOT_RELEASED_CALLS))) {
       expect(AI_OPERATION_CLASSES[operation]).toBe("never");

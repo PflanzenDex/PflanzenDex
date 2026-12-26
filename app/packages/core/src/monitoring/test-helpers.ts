@@ -144,9 +144,13 @@ export class InMemoryWatering implements WateringStore {
   }
 
   async record(userId: string, entries: readonly WateringEntry[]) {
-    const before = this.entries.size;
-    for (const e of entries) this.entries.add(`${userId}|${e.specimenId}|${e.date}`);
-    return { created: this.entries.size - before };
+    const made: string[] = [];
+    for (const e of entries) {
+      const key = `${userId}|${e.specimenId}|${e.date}`;
+      if (!this.entries.has(key)) made.push(e.specimenId);
+      this.entries.add(key);
+    }
+    return made;
   }
 
   async unrecord(userId: string, entries: readonly WateringEntry[]) {

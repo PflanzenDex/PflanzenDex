@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { ERROR_TEXTS } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { CarePhasesPage } from "./care-phases-page";
 import { confirmPhaseSwitch } from "../../shared/api/care-phases-api";
 
@@ -53,9 +54,9 @@ function keyCheck(requests: Map<string, string>, init: RequestInit | undefined, 
 function fakeServer(state: {
   phases: ReturnType<typeof row>[];
   confirm: (body: { specimenIds: string[]; timeZone: string }) => Promise<Response>;
-  /** The location writes of the undo, in the order they arrived (US-QS-32). */
-  moves?: { specimenId: string; locationId: string }[];
-  /** A plant whose location write is refused (US-QS-32, a failed undo). */
+  /** The assignments of the undo, in the order they arrived (US-QS-32). */
+  moves?: { specimenId: string; locationId: string | null }[];
+  /** A plant whose presence refuses the undo as a whole (US-QS-32, a failed undo). */
   failLocationFor?: string;
 }) {
   const requests = new Map<string, string>();
@@ -68,16 +69,18 @@ function fakeServer(state: {
       return response(200, { phases: state.phases });
     if (path === "/care-phases/confirm")
       return state.confirm(JSON.parse(String(init?.body)) as never);
-    if (/^\/specimens\/[^/]+\/location$/.test(path) && init?.method === "POST") {
-      const specimenId = path.split("/")[2] ?? "";
-      const locationId = (JSON.parse(String(init.body)) as { locationId: string }).locationId;
-      if (state.failLocationFor === specimenId)
+    if (path === "/specimens/restore-locations" && init?.method === "POST") {
+      const { assignments } = JSON.parse(String(init.body)) as {
+        assignments: { specimenId: string; locationId: string | null }[];
+      };
+      if (assignments.some((m) => m.specimenId === state.failLocationFor))
         return response(409, { error: { code: "specimen.archived", text: "raw" } });
-      state.moves?.push({ specimenId, locationId });
-      state.phases = state.phases.map((p) =>
-        p.specimenId === specimenId ? { ...p, locationId } : p,
-      );
-      return response(200, { id: specimenId, locationId });
+      state.moves?.push(...assignments);
+      state.phases = state.phases.map((p) => {
+        const back = assignments.find((m) => m.specimenId === p.specimenId);
+        return back ? { ...p, locationId: back.locationId } : p;
+      });
+      return response(200, { specimens: [] });
     }
     return response(404, {});
   });
@@ -194,15 +197,23 @@ describe("US-PHA-03 'Umstellen' on the page of the care phases", () => {
       },
     };
     const fetchFn = fakeServer(state);
-    render(<CarePhasesPage api="http://api" token={token} />);
+    render(
+      <AnnouncerProvider>
+        <CarePhasesPage api="http://api" token={token} />
+      </AnnouncerProvider>,
+    );
     const all = await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" });
     expect(screen.queryByRole("button", { name: /Alle 1 nach/ })).toBeNull();
     await userEvent.click(all);
     await vi.waitFor(() => expect(posts(fetchFn)).toHaveLength(1));
     expect(sent(fetchFn).specimenIds).toEqual(["e1", "e2"]);
-    expect((await screen.findByRole("status")).textContent).toContain(
-      "2 Pflanzen stehen jetzt am Standort „Kühler Flur“.",
-    );
+    // The result is announced, and the group stays with its undo, also for Aloe that had no location (US-QS-32).
+    expect(
+      await screen.findByText("2 Pflanzen stehen jetzt am Standort „Kühler Flur“."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Rückgängig: 2 Pflanzen nach Kühler Flur" }),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Alle 2 nach/ })).toBeNull();
   });
 
@@ -266,7 +277,7 @@ describe("US-QS-32 the bulk move 'Alle n nach … umstellen' can be undone in pl
         state.phases = state.phases.map((p) => ({ ...p, locationId: p.targetLocationId }));
         return response(200, { specimens: [] });
       },
-      moves: [] as { specimenId: string; locationId: string }[],
+      moves: [] as { specimenId: string; locationId: string | null }[],
     };
     fakeServer(state);
     render(<CarePhasesPage api="http://api" token={token} />);
@@ -282,14 +293,14 @@ describe("US-QS-32 the bulk move 'Alle n nach … umstellen' can be undone in pl
     expect(screen.queryByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" })).toBeNull();
   });
 
-  it("US-QS-32 the bulk undo restores each plant's own earlier location with the location write, and the group button returns", async () => {
+  it("US-QS-32 the bulk undo restores each plant's own earlier location with one write, and the group button returns", async () => {
     const state = {
       phases: [row("e1", "Bogenhanf", "s1", "s2"), row("e3", "Efeu", "s9", "s2")],
       confirm: async () => {
         state.phases = state.phases.map((p) => ({ ...p, locationId: p.targetLocationId }));
         return response(200, { specimens: [] });
       },
-      moves: [] as { specimenId: string; locationId: string }[],
+      moves: [] as { specimenId: string; locationId: string | null }[],
     };
     fakeServer(state);
     render(<CarePhasesPage api="http://api" token={token} />);
@@ -305,6 +316,30 @@ describe("US-QS-32 the bulk move 'Alle n nach … umstellen' can be undone in pl
       { specimenId: "e3", locationId: "s9" },
     ]);
     expect(screen.getByRole("status").textContent).toBe("Rückgängig gemacht.");
+  });
+
+  it("US-QS-32 a moved plant that had no location gets none back: the undo is offered and sends null", async () => {
+    const state = {
+      phases: [row("e1", "Bogenhanf", null, "s2"), row("e3", "Efeu", "s9", "s2")],
+      confirm: async () => {
+        state.phases = state.phases.map((p) => ({ ...p, locationId: p.targetLocationId }));
+        return response(200, { specimens: [] });
+      },
+      moves: [] as { specimenId: string; locationId: string | null }[],
+    };
+    fakeServer(state);
+    render(<CarePhasesPage api="http://api" token={token} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Rückgängig: 2 Pflanzen nach Kühler Flur" }),
+    );
+    await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" });
+    expect(state.moves).toEqual([
+      { specimenId: "e1", locationId: null },
+      { specimenId: "e3", locationId: "s9" },
+    ]);
   });
 
   it("US-QS-32 after the 8 s the held rows let go: the group is shown as moved and no undo is left", async () => {
@@ -334,15 +369,15 @@ describe("US-QS-32 the bulk move 'Alle n nach … umstellen' can be undone in pl
   });
 });
 
-describe("US-QS-03 · US-QS-32 the bulk undo of two plants sends every plant under a key of its own", () => {
-  it("US-QS-03 · US-QS-32 the key-enforcing server applies both moves: no plant after the first is refused as a key conflict", async () => {
+describe("US-QS-03 · US-QS-32 the bulk undo is one write with one key", () => {
+  it("US-QS-03 · US-QS-32 all moves go in one request under one repeat-guard key, not one request per plant", async () => {
     const state = {
       phases: [row("e1", "Bogenhanf", "s1", "s2"), row("e3", "Efeu", "s9", "s2")],
       confirm: async () => {
         state.phases = state.phases.map((p) => ({ ...p, locationId: p.targetLocationId }));
         return response(200, { specimens: [] });
       },
-      moves: [] as { specimenId: string; locationId: string }[],
+      moves: [] as { specimenId: string; locationId: string | null }[],
     };
     const fetchFn = fakeServer(state);
     render(<CarePhasesPage api="http://api" token={token} />);
@@ -353,25 +388,24 @@ describe("US-QS-03 · US-QS-32 the bulk undo of two plants sends every plant und
       await screen.findByRole("button", { name: "Rückgängig: 2 Pflanzen nach Kühler Flur" }),
     );
     await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" });
-    const moveKeys = fetchFn.mock.calls
-      .filter(([url]) => /\/specimens\/[^/]+\/location$/.test(new URL(String(url)).pathname))
-      .map(([, init]) => (init?.headers as Record<string, string>)["Idempotency-Key"]);
-    expect(moveKeys).toHaveLength(2);
-    expect(new Set(moveKeys).size).toBe(2);
-    expect(state.moves).toHaveLength(2);
+    const undoCalls = fetchFn.mock.calls.filter(([url]) =>
+      /\/specimens\/(restore-locations|[^/]+\/location)$/.test(new URL(String(url)).pathname),
+    );
+    expect(undoCalls).toHaveLength(1);
+    expect((undoCalls[0]?.[1]?.headers as Record<string, string>)["Idempotency-Key"]).toBeTruthy();
     expect(screen.queryByText(/Dieser Schlüssel/)).toBeNull();
   });
 });
 
 describe("US-QS-32 a failed bulk undo releases its rows and keeps the refusal", () => {
-  it("US-QS-32 the held rows let go, the list shows the reloaded state and the refusal stays on the page", async () => {
+  it("US-QS-32 one refused plant restores none: the held rows let go and the refusal stays on the page", async () => {
     const state = {
       phases: [row("e1", "Bogenhanf", "s1", "s2"), row("e3", "Efeu", "s9", "s2")],
       confirm: async () => {
         state.phases = state.phases.map((p) => ({ ...p, locationId: p.targetLocationId }));
         return response(200, { specimens: [] });
       },
-      moves: [] as { specimenId: string; locationId: string }[],
+      moves: [] as { specimenId: string; locationId: string | null }[],
       failLocationFor: "e3",
     };
     fakeServer(state);
@@ -384,6 +418,6 @@ describe("US-QS-32 a failed bulk undo releases its rows and keeps the refusal", 
     );
     expect(await screen.findByText(/Diese Pflanze ist archiviert/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Rückgängig: 2 Pflanzen/ })).toBeNull();
-    expect(state.moves).toEqual([{ specimenId: "e1", locationId: "s1" }]);
+    expect(state.moves).toEqual([]);
   });
 });

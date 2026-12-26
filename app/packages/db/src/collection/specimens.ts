@@ -156,7 +156,7 @@ export class SpecimenPostgres {
   /** All or nothing in one transaction (US-PHA-03); see `setLocations` in `specimen-locations.ts`. */
   async setLocations(
     userId: string,
-    assignments: readonly { readonly specimenId: string; readonly locationId: string }[],
+    assignments: readonly { readonly specimenId: string; readonly locationId: string | null }[],
   ): Promise<readonly SpecimenRow[] | "specimen_unknown" | "archived" | "location_unknown"> {
     return setLocations(this.pool, userId, assignments);
   }

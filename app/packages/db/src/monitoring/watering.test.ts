@@ -46,17 +46,25 @@ afterAll(async () => {
 
 describe("US-MON-05 watering log in the database", () => {
   it("US-MON-05 records a date and answers the latest one per specimen as plain text", async () => {
-    expect(await log.record(anna, [{ specimenId: annas, date: "2026-10-03" }])).toEqual({
-      created: 1,
-    });
+    expect(await log.record(anna, [{ specimenId: annas, date: "2026-10-03" }])).toEqual([annas]);
     await log.record(anna, [{ specimenId: annas, date: "2026-10-08" }]);
     expect(await log.lastWatered(anna, [annas])).toEqual(new Map([[annas, "2026-10-08"]]));
   });
 
   it("US-MON-05 a repeat on the same day writes nothing new (US-QS-03)", async () => {
-    expect(await log.record(anna, [{ specimenId: annas, date: "2026-10-08" }])).toEqual({
-      created: 0,
-    });
+    expect(await log.record(anna, [{ specimenId: annas, date: "2026-10-08" }])).toEqual([]);
+  });
+
+  it("US-QS-32 record names the specimens of the new entries only, each once", async () => {
+    const [u, v] = [await specimen(anna, "Neu eins"), await specimen(anna, "Neu zwei")];
+    await log.record(anna, [{ specimenId: u, date: "2026-10-06" }]);
+    const r = await log.record(anna, [
+      { specimenId: u, date: "2026-10-06" },
+      { specimenId: v, date: "2026-10-06" },
+      { specimenId: v, date: "2026-10-06" },
+    ]);
+    expect(r).toEqual([v]);
+    expect(await log.record(anna, [])).toEqual([]);
   });
 
   it("US-MON-05 a specimen never watered is absent", async () => {

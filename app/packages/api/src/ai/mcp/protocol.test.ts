@@ -293,6 +293,8 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
       body: { specimens: ["blau"], timeZone: "Europe/Berlin" },
       idempotencyKey: "k",
     });
+    // US-QS-32: the description names the field of the answer that lists the new entries.
+    expect(water.description).toContain("createdSpecimenIds");
   });
 
   it("FR-KI-22 no human-only name is a tool, and the decided names are in the map of human-only names", () => {

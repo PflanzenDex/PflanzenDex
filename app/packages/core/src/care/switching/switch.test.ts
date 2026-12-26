@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../kernel";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import { InMemoryLight } from "../../light/test-helpers";
-import { specimenHints } from "../../collection";
+import { MAX_RESTORED, specimenHints } from "../../collection";
 import { InMemorySpecimens, SpeciesStub, testSpecies } from "../../collection/shared/test-helpers";
-import { carePhasesList, phaseSwitchConfirm } from "../index";
+import { carePhasesList, MAX_SWITCH, phaseSwitchConfirm } from "../index";
 import { InMemoryCareProfiles } from "../../collection/care-profile/care-profile-test-helpers";
 import { PhaseLocationStub } from "../shared/test-helpers";
 
@@ -324,5 +324,11 @@ describe("US-QS-30 the day a waiting switch was confirmed (care.confirm_switch w
     const z = await create("anna", "Zebrina", WINTER, { locationId: LIVING });
     const r = await confirmOn([z.id], "2026-09-01", DECEMBER);
     expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+  });
+});
+
+describe("US-QS-32 every bulk switch can be undone in one call", () => {
+  it("US-QS-32: the restore takes at least as many plants as one switch moves", () => {
+    expect(MAX_RESTORED).toBeGreaterThanOrEqual(MAX_SWITCH);
   });
 });
