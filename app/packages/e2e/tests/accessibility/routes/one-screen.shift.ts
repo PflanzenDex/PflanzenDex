@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { WEB, signInState, test } from "../../../support/display/one-screen/sign-in";
+import { NO_RENEWAL_MS, WEB, test } from "../../../support/display/one-screen/sign-in";
 import { coldLoad, type StorageState } from "../../../support/display/one-screen/fit.shift";
 import {
   SHIFT_SIZES,
@@ -29,11 +29,11 @@ const sizeOf = (name: string): Size => SHIFT_SIZES.find((s) => s.name === name) 
 export function shiftTests(screens: readonly Screen[], api: string, write: boolean): void {
   test.describe("US-QS-14 layout shift on a cold load (DS-52)", () => {
     for (const screen of screens) {
-      test(`US-QS-14 layout shift: ${screen.id}`, async ({ browser }) => {
-        // Its own sign-in, never the shared state of the worker: a refresh of the shared session rotates the refresh token,
-        // and a context that still holds the old one gets a 400 on its refresh and loses the list (the plant-care finding).
-        const storageState: StorageState | undefined =
-          screen.account === "anon" ? undefined : await signInState(browser, screen.account);
+      test(`US-QS-14 layout shift: ${screen.id}`, async ({ browser, states }) => {
+        // A young sign-in only: a refresh of the shared session rotates the refresh token, and a context that still holds
+        // the old one gets a 400 on its refresh and loses the list (the plant-care finding). Within NO_RENEWAL_MS no
+        // context refreshes before the test ends.
+        const storageState: StorageState | undefined = await states(screen.account, NO_RENEWAL_MS);
         const results: ShiftResult[] = [];
         for (const size of SHIFT_SIZES) {
           const load = await coldLoad(browser, { storageState, size, base: WEB, api, screen });
