@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from "react-router";
+import type { HeldHistory } from "../../leave-gate/leave-gate";
 
 // The transition logic loads after the shell is painted instead of with it (DS-08); until then a view change is plain.
 const load = () => import("../view-transitions").then((m) => m.createTransitions());
@@ -43,6 +44,8 @@ export function TransitionRouter({ children }: { children: ReactNode }) {
   useLayoutEffect(
     () =>
       h.listen((next) => {
+        // A page with unsaved input keeps a Back or Forward off the screen and asks first (`holdShownStep`, SG-FORM-06).
+        if ((h as HeldHistory).holds?.(next.action)) return;
         latest.current = next;
         const apply = () => startTransition(() => setState(latest.current));
         const how = { action: next.action, delta: next.delta };

@@ -1,10 +1,10 @@
 import { parsePath, type UNSAFE_NavigationContext } from "react-router";
 
 /**
- * The page that holds unsaved input (SG-FORM-06): which address still shows it, and its question. A link, system Back and a
- * shortcut are caught where they are used. A control that navigates by itself (a row, a switch, a menu entry), from 1024 px
- * also one of the list beside the page, goes through the router's navigator, which asks while such a page is there. Only
- * lazy parts load this, so the first load stays without it (DS-08).
+ * The page that holds unsaved input (SG-FORM-06): which address still shows it, and its question. A link and a shortcut are
+ * caught where they are used, system Back is held by the router (`holdShownStep`). A control that navigates by itself (a
+ * row, a switch, a menu entry), from 1024 px also one of the list beside the page, goes through the router's navigator,
+ * which asks while such a page is there. Only lazy parts load this, so the first load stays without it (DS-08).
  */
 export type ShownPageGuard = {
   shows: (to: { pathname: string; search: string }) => boolean;
@@ -41,6 +41,23 @@ export function guardShownPage(navigator: Navigator, page: ShownPageGuard): () =
   shown = page;
   return () => {
     if (shown === page) shown = null;
+  };
+}
+
+/**
+ * The history of `TransitionRouter` asks `holds` for each change of the address before it shows it: true keeps the view on
+ * screen. System Back and Forward need this way, not a `popstate` listener of the page: Chromium calls the listeners of
+ * `window` in the order they were added, capture or not, so the router's runs first, React commits before the next one, and
+ * the page's listener is gone before its turn (issue 3276).
+ */
+export type HeldHistory = { holds?: ((action: string) => boolean) | undefined };
+
+/** Registers `holds` until the returned function is called. */
+export function holdShownStep(navigator: object, holds: (action: string) => boolean): () => void {
+  const history = navigator as HeldHistory;
+  history.holds = holds;
+  return () => {
+    if (history.holds === holds) history.holds = undefined;
   };
 }
 

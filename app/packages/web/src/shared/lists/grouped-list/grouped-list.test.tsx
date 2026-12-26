@@ -433,8 +433,9 @@ describe("US-QS-15 · SG-LIST-06 a section of a long grouped list: sticky label,
     const classes = (page?.className ?? "").split(/\s+/);
     // The title row writes its height as `--title-clearance` (SammlungHeader); the top bar writes `--header-clearance`.
     expect(classes).toContain("top-[var(--title-clearance,0px)]");
+    // Below the bar itself, without the focus ring room of `--header-clearance`: rows showed in it (issue 3276).
     expect(classes).toContain(
-      "tall-window:top-[calc(var(--header-clearance,0px)+var(--title-clearance,0px))]",
+      "tall-window:top-[calc(max(0px,var(--header-clearance,0px)-8px)+var(--title-clearance,0px))]",
     );
     expect(classes).not.toContain("top-0");
     // A layer has no title row of the page: its label sticks to the top of the layer's own region.

@@ -56,8 +56,12 @@ export const VALUE_ROW = "@container";
  */
 export const STICKY = "sticky z-10 py-1 group-data-[sticky=off]/sections:static";
 export const SURFACE = { page: "bg-background", layer: "bg-card" } as const;
-/** Where the heading sticks: a page below its bars, a layer at the top of its own region. */
+/**
+ * Where the heading sticks: a page below its bars, a layer at the top of its own region. `--header-clearance` is the top bar
+ * and 8 px of room for a focus ring (the shell's `FOCUS_RING_ROOM`); a stuck heading touches the bar, or the rows show
+ * in that room (issue 3276). Without a bar the variable is 0, so `max` keeps the heading at the top.
+ */
 export const TOP = {
-  page: "top-[var(--title-clearance,0px)] tall-window:top-[calc(var(--header-clearance,0px)+var(--title-clearance,0px))]",
+  page: "top-[var(--title-clearance,0px)] tall-window:top-[calc(max(0px,var(--header-clearance,0px)-8px)+var(--title-clearance,0px))]",
   layer: "top-0",
 } as const;
