@@ -1,6 +1,6 @@
 {
   "title": "Freundeslink nur mit Verbindung",
-  "line": "Ohne Netz ist „Link erstellen“ jetzt inaktiv und sagt, warum. Beim Messen mit Foto steht dabei, wie die Messung trotzdem später gesendet wird.",
+  "line": "Ohne Netz ist „Link erstellen“ jetzt inaktiv und sagt, warum.",
   "area": "Überall",
   "kind": "fix"
 }
