@@ -3,6 +3,7 @@ import { createRef, useState } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { UndoRow } from "./undo-row";
 
 afterEach(() => {
@@ -348,5 +349,19 @@ describe("US-QS-30 an undo that writes at once", () => {
     render(<UndoRow result="Gegossen" subject="Ficus" onUndo={onUndo} />);
     await userEvent.click(screen.getByRole("button", { name: "Rückgängig: Ficus" }));
     expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-30 · inside a group the reason stands once, the group's line, not a second one in the row", () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    render(
+      <NetworkSlot>
+        <UndoRow result="Entfernt" subject="Code" onUndo={() => undefined} needsNetwork />
+      </NetworkSlot>,
+    );
+    const reasons = screen.getAllByText("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(reasons).toHaveLength(1);
+    const undo = screen.getByRole("button", { name: "Rückgängig: Code" });
+    expect(undo.getAttribute("aria-disabled")).toBe("true");
+    expect(undo.getAttribute("aria-describedby")).toBe(reasons[0]?.id);
   });
 });

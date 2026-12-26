@@ -14,7 +14,12 @@ import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
-import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
 
 const token = async () => "tok";
 const json = (status: number, body: unknown) =>
@@ -1614,5 +1619,19 @@ describe("US-QS-30 operator actions that write at once are inactive offline", ()
     expect(writes()).toEqual([]);
     const reasons = buttons.map((b) => b.getAttribute("aria-describedby"));
     expect(new Set(reasons).size).toBe(1);
+  });
+
+  it("US-QS-30 · a list with only closed codes shows no reason line of its own offline", async () => {
+    current = overview({ invitations: [{ ...record("a"), status: "expired" as const }] });
+    serve();
+    await open();
+    await topic(/^Einladungscodes/);
+    await screen.findByRole("grid", { name: "Einladungen" });
+    goOffline();
+    // The switch and the form keep their lines; a line that no control names would be the list's.
+    const described = [...document.querySelectorAll("[aria-describedby]")];
+    const named = described.flatMap((el) => (el.getAttribute("aria-describedby") ?? "").split(" "));
+    const lines = screen.getAllByText(OFFLINE_REASON);
+    expect(lines.filter((line) => !named.includes(line.id))).toEqual([]);
   });
 });

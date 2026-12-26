@@ -141,9 +141,11 @@ export function InvitationList(props: {
     );
   if (list.status === "error" && items.length === 0) return <ListFailure list={list} />;
   if (items.length === 0) return <EmptySection text={ui("none")} />;
+  // Only an open code and a withdrawn one with its undo write; a list of closed codes has no line.
+  const writes = held.length > 0 || items.some((i) => i.status === "open");
   return (
     // One reason line for every open code (US-QS-30).
-    <NetworkSlot>
+    <NetworkSlot reason={writes ? undefined : null}>
       <ScrollEntries
         items={items}
         pageSize={INVITATION_PAGE.size}

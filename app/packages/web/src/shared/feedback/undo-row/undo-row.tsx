@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "@/shared/ui/button";
-import { NetworkSlot } from "@/shared/ui/button.network-gate";
+import { NetworkSlot, useInNetworkSlot } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { mergeRefs } from "@/shared/lib/utils";
 import { useFocusNear } from "./use-focus-near";
@@ -90,6 +90,8 @@ export function UndoRow(props: {
   needsNetwork?: boolean | undefined;
 }) {
   const undo = useRef<HTMLButtonElement>(null);
+  // Inside a group's slot the reason stands once below the group, so the row opens none of its own (US-QS-30).
+  const grouped = useInNetworkSlot();
   const { from, keepFocus } = props;
   // The focus is moved once, when the row mounts as the undo row (the control it came from is gone by then). A layout
   // effect, so the focus is on the undo in the commit that removes that control, not a frame later.
@@ -123,7 +125,11 @@ export function UndoRow(props: {
       {button && (
         <>
           {" "}
-          {props.needsNetwork ? <NetworkSlot className="basis-full">{button}</NetworkSlot> : button}
+          {props.needsNetwork && !grouped ? (
+            <NetworkSlot className="basis-full">{button}</NetworkSlot>
+          ) : (
+            button
+          )}
         </>
       )}
     </p>

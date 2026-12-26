@@ -40,6 +40,9 @@ export function NetworkReason(props: {
 /** The id of the reason line of the enclosing `NetworkSlot`, `null` outside one. */
 const SlotContext = React.createContext<string | null>(null);
 
+/** A `NetworkSlot` stands around this place: a part that would open a slot of its own leaves the line to it. */
+export const useInNetworkSlot = (): boolean => React.useContext(SlotContext) !== null;
+
 /**
  * A group of controls that write at once (US-QS-30): the reason stands once below the group, never between its buttons,
  * and every control of the group names it. The line is only rendered while the device is offline.

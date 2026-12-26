@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError, LightZone, Response, ZoneUser } from "../../shared/light-api/light-api";
 import { useDeleteWithFocus } from "../../shared/ui/delete-with-focus/use-delete-with-focus";
@@ -55,26 +54,23 @@ function ZoneSheet(props: {
           return f;
         }}
       />
-      {/* A delete writes at once: the offline reason stands right under the button (US-QS-30). */}
-      <Stack dense>
-        <Button
-          type="button"
-          variant="destructive-plain"
-          disabled={inUse}
-          needsNetwork
-          aria-describedby={inUse ? reason : undefined}
-          className="disabled:text-muted-foreground"
-          onClick={() => {
-            setError(null);
-            void props.onDelete().then((f) => {
-              setError(f);
-              if (!f) close();
-            });
-          }}
-        >
-          {t("zoneLayer.delete")}
-        </Button>
-      </Stack>
+      <Button
+        type="button"
+        variant="destructive-plain"
+        disabled={inUse}
+        needsNetwork
+        aria-describedby={inUse ? reason : undefined}
+        className="disabled:text-muted-foreground"
+        onClick={() => {
+          setError(null);
+          void props.onDelete().then((f) => {
+            setError(f);
+            if (!f) close();
+          });
+        }}
+      >
+        {t("zoneLayer.delete")}
+      </Button>
       {inUse && <UsedBy id={reason} users={users} zone={zone} variant="info" />}
       {error && (
         <InView>
