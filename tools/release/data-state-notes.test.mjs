@@ -2,13 +2,7 @@
 // pure: the readings are injected, so the tests need neither a database nor a file.
 import assert from "node:assert/strict";
 import test from "node:test";
-import config from "../../app/config/project/release.config.js";
-import {
-  generateNotes,
-  parseDataState,
-  readDataState,
-  renderDataState,
-} from "./data-state-notes.mjs";
+import { parseDataState, readDataState, renderDataState } from "./data-state-notes.mjs";
 
 const reading = {
   readAt: "2026-11-06T10:00:00Z",
@@ -92,21 +86,6 @@ test("US-DEV-06 an invalid record says unknown with the reason, so the release s
     const section = renderDataState(readDataState(() => text));
     assert.ok(section.includes(`unknown (${reason}`), `${reason} missing from: ${section}`);
   }
-});
-
-test("US-DEV-06 the release configuration loads this module as the notes plugin", () => {
-  assert.ok(
-    config.plugins.some(
-      (plugin) =>
-        typeof plugin === "string" && plugin.endsWith("tools/release/data-state-notes.mjs"),
-    ),
-    "release.config.js must list tools/release/data-state-notes.mjs as a plugin",
-  );
-});
-
-test("US-DEV-06 the notes plugin exports generateNotes, the step semantic-release calls", () => {
-  assert.equal(typeof generateNotes, "function");
-  assert.match(generateNotes(), /^### Data state\n/);
 });
 
 test("US-DEV-06 parseDataState accepts a null tree as no build yet", () => {

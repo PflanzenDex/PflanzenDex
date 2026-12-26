@@ -7,6 +7,13 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  # By hand, only to add the GitHub release that a failed run left out after it had pushed the tag (issue 3294).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag on main that has no GitHub release, for example v0.4.0"
+        required: true
+        type: string
 
 concurrency:
   group: release
@@ -41,4 +48,22 @@ jobs:
       - run: GITHUB_REF=refs/heads/main make release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+
+  # Issue 3294: creates no version and no tag. The code comes from `dev`, because the commit of the tag has the code that failed.
+  missing-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # GitHub release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
+      - run: make missing-release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
