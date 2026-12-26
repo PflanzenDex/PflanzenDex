@@ -24,13 +24,15 @@ export function NetworkReason(props: {
   id: string;
   visible?: boolean | undefined;
   className?: string | undefined;
+  /** The reason in the caller's words, where the keeper has a way out; the general one by default. */
+  reason?: string | undefined;
 }) {
   return (
     <span
       id={props.id}
       className={cn(reasonLook({ visible: props.visible !== false }), props.className)}
     >
-      {offlineReason}
+      {props.reason ?? offlineReason}
     </span>
   );
 }
@@ -47,14 +49,21 @@ export function NetworkSlot(props: {
   /** `false`: the line is read by assistive technology only (a sticky bar without room); the visible reason is the frame's note. */
   visible?: boolean | undefined;
   className?: string | undefined;
+  /** As `NetworkReason`; `null`: nothing in the slot needs the network, so there is no line. */
+  reason?: string | null | undefined;
 }) {
   const id = React.useId();
   const online = useOnline();
   return (
     <SlotContext.Provider value={id}>
       {props.children}
-      {online ? null : (
-        <NetworkReason id={id} visible={props.visible} className={props.className} />
+      {online || props.reason === null ? null : (
+        <NetworkReason
+          id={id}
+          visible={props.visible}
+          className={props.className}
+          reason={props.reason}
+        />
       )}
     </SlotContext.Provider>
   );

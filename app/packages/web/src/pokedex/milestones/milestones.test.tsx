@@ -58,6 +58,16 @@ describe("US-POK-11 milestones with an instruction for action", () => {
     expect(links(complete)[0]?.querySelector("i")?.textContent).toBe("A b");
   });
 
+  it("US-POK-11 · SG-SHAPE-07 · issue 3272 the count, the bar and the task stand apart, as on the progress card", () => {
+    view(<Milestones caught={[caught("A a", "2026-01-02")]} tree={tree} />);
+    const bar = within(open("Kakteen: Vollständig")).getByRole("progressbar");
+    const block = bar.parentElement as HTMLElement;
+    expect(block.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["flex", "flex-col", "gap-1"]),
+    );
+    expect(block.children).toHaveLength(3);
+  });
+
   it("US-POK-11 a level that needs fewer species than are missing says how many of which are left", () => {
     view(<Milestones caught={[caught("A a", "2026-01-02")]} tree={tree} />);
     const connoisseur = open("Kakteen: Kenner");

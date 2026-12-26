@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { setSpecimenPhotos } from "./friends-api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createFriendCode, setSpecimenPhotos } from "./friends-api";
 
 describe("US-SOZ-14 SP-2 the photo switch client", () => {
   it("US-SOZ-14 SP-2 sends the photo choice alone to the photo route, with the key of its action", async () => {
@@ -35,5 +35,19 @@ describe("US-SOZ-14 SP-2 the photo switch client", () => {
         { fetchFn: f, key: "k2" },
       ),
     ).toEqual({ ok: false, error });
+  });
+});
+
+describe("US-QS-30 a friend code is only made with a connection", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("US-QS-30 offline, the creation is refused at once and never handed to the buffer", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    const fetchFn = vi.fn<typeof fetch>();
+    const buffer = vi.fn();
+    const r = await createFriendCode("http://api", "tok", { fetchFn, key: "k1", buffer });
+    expect(r.ok).toBe(false);
+    expect(buffer).not.toHaveBeenCalled();
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });

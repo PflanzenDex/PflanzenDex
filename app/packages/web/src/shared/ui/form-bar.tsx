@@ -25,7 +25,7 @@ export type { FormBarProps };
  */
 function useStatusText(props: FormBarProps): string | null | undefined {
   const online = useOnline();
-  return props.needsNetwork && !online ? offlineReason : props.status;
+  return props.needsNetwork && !online ? (props.networkReason ?? offlineReason) : props.status;
 }
 
 /**

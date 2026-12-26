@@ -91,6 +91,16 @@ describe("US-QS-22 the rows above the species lead to their pages (US-QS-32, #16
     ).toBeTruthy();
   });
 
+  it("US-QS-22 · SG-STATE-02 · issue 3272 the rank row keeps the room of the uncounted line, so nothing under it moves", () => {
+    rows(<TopicRows caught={3} uncounted={0} />);
+    const name = screen.getByRole("link", { name: "Keimling – Fortschritt" });
+    expect(name.querySelector(".min-h-12")?.textContent).toBe("Keimling – Fortschritt");
+    cleanup();
+    rows(<TopicRows caught={3} uncounted={1} />);
+    // With the line the row has its two lines of its own: no room is added on top.
+    expect(screen.getByRole("link", { name: /1 Pflanze/ }).querySelector(".min-h-12")).toBeNull();
+  });
+
   it("US-QS-22 the row Sammlerkarten leads to the cards and carries the number of the cards", () => {
     rows(
       <TopicRows

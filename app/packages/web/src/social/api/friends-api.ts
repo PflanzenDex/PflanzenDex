@@ -49,13 +49,17 @@ export async function loadFriends(
   };
 }
 
-/** A new friend code (US-SOZ-01); the answer carries it exactly once. */
+/**
+ * A new friend code (US-SOZ-01); the answer carries it exactly once. A buffered write would lose that answer, so the creation
+ * is never kept on the device: without a connection it is refused at once (US-QS-30).
+ */
 export async function createFriendCode(
   api: string,
   token: string,
   options: WriteOptions,
 ): Promise<Response<CreatedFriendCode>> {
-  const r = await createWrite(api, token, options)("POST", "/friends/invitations", {});
+  const write = createWrite(api, token, { ...options, buffer: undefined });
+  const r = await write("POST", "/friends/invitations", {});
   return r.ok ? { ok: true, value: r.value as CreatedFriendCode } : r;
 }
 

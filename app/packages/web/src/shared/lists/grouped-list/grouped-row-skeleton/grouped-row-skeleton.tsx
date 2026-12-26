@@ -14,7 +14,8 @@ import { GROUP, HAIRLINE } from "../group-classes";
  * `body` is for the rows that open a layer with a sentence under the name (`LayerOpenRow`): a third line between the two, the
  * lines with no distance, as that row has them. `bare` draws only the rows, for a group that the caller draws itself
  * (`LayerPartGroup`). `plain` is for a row with a title only ("Meilensteine"), `dense` for rows with 8 px above and below, as
- * `GroupedRow` has them.
+ * `GroupedRow` has them. `roomForMeta` is for a first row whose meta line may or may not come (the rank row of the species):
+ * it draws the title only, in the height of two lines, as that row is loaded.
  */
 export function GroupedRowSkeleton(props: {
   rows?: number;
@@ -23,9 +24,10 @@ export function GroupedRowSkeleton(props: {
   bare?: boolean;
   plain?: boolean;
   dense?: boolean;
+  roomForMeta?: boolean;
 }) {
   const { rows = 1, loadingLine = false, body = false, bare = false } = props;
-  const { plain = false, dense = false } = props;
+  const { plain = false, dense = false, roomForMeta = false } = props;
   const Row = bare ? "div" : "li";
   const list = Array.from({ length: rows }, (_, i) => (
     <Row key={i} className={HAIRLINE}>
@@ -35,7 +37,13 @@ export function GroupedRowSkeleton(props: {
           dense && "py-2",
         )}
       >
-        <span className={cn("flex min-w-0 flex-1 flex-col", body ? "gap-0" : "gap-1")}>
+        <span
+          className={cn(
+            "flex min-w-0 flex-1 flex-col",
+            body ? "gap-0" : "gap-1",
+            roomForMeta && i === 0 && "min-h-12 justify-center",
+          )}
+        >
           <SkeletonLine loadingLine={loadingLine && i === 0} className="w-1/4" />
           {body ? <SkeletonLine className="w-3/4" /> : null}
           {plain ? null : <SkeletonLine className="w-1/2 text-sm" />}

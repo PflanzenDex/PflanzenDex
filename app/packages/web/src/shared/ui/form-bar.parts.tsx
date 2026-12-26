@@ -34,6 +34,8 @@ export type FormBarProps = {
   busy?: boolean;
   /** The action writes at once and cannot wait for the network (US-QS-30). */
   needsNetwork?: boolean;
+  /** The reason of `needsNetwork` in the form's words, where the keeper has a way out; the general one by default. */
+  networkReason?: string | undefined;
   /**
    * The way out of a page form: the same as Back. Inside a sheet or dialog the container's close is used, so the
    * layer's guard still asks for typed input ("Eingabe verwerfen?"). Without either, no "Abbrechen" is drawn.
@@ -83,7 +85,7 @@ export function ConfirmButton(props: FormBarProps) {
   };
   const inactive = props.inactive === true;
   return (
-    <NetworkSlot visible={false}>
+    <NetworkSlot visible={false} reason={props.needsNetwork ? props.networkReason : null}>
       <Button
         {...confirm}
         data-form-bar=""

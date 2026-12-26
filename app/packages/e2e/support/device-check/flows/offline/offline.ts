@@ -10,6 +10,8 @@ import type { FlowContext } from "../../flow";
 // are reached inside the app. The browser is online again at the end of every flow (finally).
 
 const SHORT_MS = 10_000;
+/** The end of the offline reason of a control (`shared/ui/button.de.json`), the one line a sheet with such a control shows. */
+const REASON = "Das geht erst wieder mit Verbindung.";
 
 /** The full note at the top of the content: its title (the top banner, "Du bist offline"). */
 export function topNoteOf(ctx: FlowContext) {
@@ -52,6 +54,34 @@ export async function topNoteAbove(
           boxes.note,
           boxes.heading,
         ),
+  );
+}
+
+/**
+ * Judges the reason of a sheet or layer whose form writes at once: it is shown under the title of the layer, and the two do
+ * not overlap. Such a layer carries no offline note: the line under its bar is its one offline sentence (SG-BTN-05).
+ */
+export async function layerReasonUnder(ctx: FlowContext, layerName: string): Promise<void> {
+  const { page, check } = ctx;
+  const layer = layerOf(page, layerName);
+  // By its role: the bar keeps a second copy of the reason for assistive technology, which is no line that anyone sees.
+  const reason = layer.getByRole("status").filter({ hasText: REASON });
+  await reason.waitFor({ timeout: SHORT_MS }).catch(() => undefined);
+  const shown = await reason.isVisible().catch(() => false);
+  check(
+    boolCheck(
+      `${layerName}: the offline reason is shown in the layer`,
+      shown,
+      shown ? "shown" : "not shown",
+    ),
+  );
+  const boxes = await boxesOf({ title: layer.getByRole("heading").first(), reason });
+  check(
+    aboveCheck(
+      `${layerName}: the offline reason sits under the layer title, no overlap`,
+      boxes.title,
+      boxes.reason,
+    ),
   );
 }
 

@@ -3,6 +3,7 @@ import { openScreen, settle } from "../../one-screen/fit";
 import type { Screen } from "../../one-screen/register";
 import { pageFacts } from "./facts.page";
 import type { Moves } from "./facts.types";
+import { HEADING_ONLY, settleRendered } from "./facts.wait";
 
 // Browser side of the navigation check (US-QS-32, issue 2748): the ways out of a page, tried as the keeper tries them: the back
 // chevron of a page opened by its address, Back of the browser after the page was opened from its parent inside the app, the same
@@ -37,6 +38,7 @@ async function arrive(page: Page, door: Door): Promise<boolean> {
   if (parent.includes("*")) return false;
   await page.goto(base + parent);
   await settle(page);
+  await settleRendered(page, HEADING_ONLY);
   const sheet = new URL(base + at).searchParams.get("sheet");
   const opener = sheet ? page.locator(`[id="${sheet}-opener"]`) : page.locator(`a[href="${at}"]`);
   if ((await opener.count()) === 0) return false;
@@ -64,6 +66,7 @@ async function chevronMove(context: BrowserContext, door: Door, moves: Moves): P
   try {
     await page.goto(door.base + door.at);
     await settle(page);
+    await settleRendered(page, { bar: false, chevron: true });
     const facts = await pageFacts(page);
     if (!facts.back) return;
     moves.label = facts.back.label;
@@ -74,6 +77,7 @@ async function chevronMove(context: BrowserContext, door: Door, moves: Moves): P
     await settle(page);
     moves.chevron = addressOf(page);
     // A parent that is a sheet (the layer of a plant) is titled by its dialog, a page by its heading.
+    await settleRendered(page, HEADING_ONLY);
     const landed = await pageFacts(page);
     moves.parentTitle = landed.dialogs[0]?.title ?? landed.heading;
   } finally {

@@ -4,13 +4,14 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "../../wishlist.de.json";
 import { CreateSpecimenButton, ReopenButton, type WishToPlant } from "../../actions/actions";
 import { HistoryRow } from "../history-row/history-row";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 
 const t = texts(table);
+const plural = plurals(table);
 
 /**
  * The bought wishes (US-WUN-03, Q-109): they left the candidate list but are kept, so a purchase never disappears silently
@@ -52,7 +53,7 @@ export function BoughtList(props: {
   return (
     <>
       <p className="m-0 text-sm text-muted-foreground">
-        {bought.hint.text} {t("sub.boughtNext")}
+        {bought.hint.text} {plural.word("sub.boughtNext", bought.bought.length)}
       </p>
       <ScrollEntries
         items={bought.bought}
