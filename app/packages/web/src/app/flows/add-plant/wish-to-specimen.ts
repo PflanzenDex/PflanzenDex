@@ -1,9 +1,15 @@
+import { entityKey, useRepeatKey } from "@/shared/data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import { loadSpecies, searchSpecies } from "../../../catalog";
 import { linkWishSpecimen, type PathNotice as Notice, type WishToPlant } from "../../../wishlist";
-import { PATHS, PROFILE_BASE } from "../../../shared/patterns/navigation/navigation/navigation";
+import { PATHS, plantAddress } from "../../../shared/patterns/navigation/navigation/navigation";
+import { pushedPageKindOf } from "../../../shared/patterns/navigation/pushed-page/pushed-page";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./add-plant.de.json";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -21,35 +27,47 @@ async function speciesOf(api: string, token: Token, wish: WishToPlant): Promise<
   return full.ok ? full.value : null;
 }
 
-const NOT_IN_CATALOG = (w: WishToPlant) =>
-  `„${w.title}“ ist noch nicht im Katalog. Suche die Art unter ihrem Namen oder schlage sie vor; danach legst du die Pflanze an und der Wunsch wird verknüpft.`;
+const NOT_IN_CATALOG = (w: WishToPlant) => ui("notInCatalog", { title: w.title });
+/** The wish a line names, so its scientific name is italic there too (SG-TYPE-06, issue 2175). */
+const nameOf = (w: WishToPlant) => ({ scientific: w.name, german: w.german });
 
 /** The German texts of all error codes are a big table: it loads with the first failure, not with the shell (DS-08). */
 async function failureText(w: WishToPlant, code: string | undefined): Promise<string> {
   const { errorText } = await import("@/shared/lib/error-text");
-  return `Die Pflanze ist angelegt, aber die Verknüpfung mit dem Wunsch „${w.title}“ hat nicht geklappt. ${errorText(code)}`;
+  return ui("linkFailed", { title: w.title, error: errorText(code) });
 }
 
 /** Links the wish to its new specimen and says what happened; a failure offers a retry (P-10). */
 function useLink(api: string, token: Token, setNotice: (n: Notice) => void) {
+  const keys = useRepeatKey();
   const link = useCallback(
     async (w: WishToPlant, specimen: Specimen): Promise<void> => {
       const t = await token();
       const r = t
-        ? await linkWishSpecimen(api, t, { wishId: w.id, specimenId: specimen.id })
+        ? await keys.run(
+            (key) => linkWishSpecimen(api, t, { wishId: w.id, specimenId: specimen.id }, { key }),
+            entityKey("wish", w.id, `link:${specimen.id}`),
+          )
         : null;
       setNotice(
         r?.ok
-          ? { kind: "status", text: r.value.hint.text, path: PATHS.collection }
+          ? {
+              kind: "status",
+              text: r.value.hint.text,
+              name: nameOf(w),
+              path: plantAddress(specimen.id),
+            }
           : {
               kind: "alert",
               text: await failureText(w, r?.error.code),
-              path: PATHS.collection,
+              name: nameOf(w),
+              // The new plant opens as its page, so the result stands there (FX-41.2).
+              path: plantAddress(specimen.id),
               retry: () => void link(w, specimen),
             },
       );
     },
-    [api, token, setNotice],
+    [api, token, setNotice, keys],
   );
   return link;
 }
@@ -75,7 +93,8 @@ export function useWishToSpecimen(
 
   // Leaving the way drops the link and a notice of another page; the effect runs on address changes only.
   useEffect(() => {
-    const onTheWay = pathname === PATHS.discover || pathname.startsWith(`${PROFILE_BASE}/`);
+    // A pushed page of any kind (a species, a plant) is on the way of a wish.
+    const onTheWay = pathname === PATHS.discover || pushedPageKindOf(pathname) !== null;
     if (!onTheWay && pathname !== PATHS.collection) {
       current.current = null;
       setWish(null);
@@ -91,7 +110,12 @@ export function useWishToSpecimen(
       const species = await speciesOf(api, token, w);
       if (current.current !== w.id) return;
       if (species) return choose(species);
-      setNotice({ kind: "status", text: NOT_IN_CATALOG(w), path: PATHS.discover });
+      setNotice({
+        kind: "status",
+        text: NOT_IN_CATALOG(w),
+        name: nameOf(w),
+        path: PATHS.discover,
+      });
       toTheCatalog();
     },
     [api, token, choose, toTheCatalog],
@@ -137,6 +161,9 @@ export function useWishHandOver(api: string, token: Token, base: Base) {
         way.created(specimen);
       },
       startFromWish: (w: WishToPlant) => void way.start(w),
+      /** The bought wish on its way to the specimen, and the way to drop its link; the create sheet shows them (US-WUN-05). */
+      wish: way.wish,
+      dropWish: way.drop,
       ...(way.wish ? { searchStart: way.wish.name } : {}),
     },
     notes: { wish: way.wish, notice: way.notice, pathname, onDrop: way.drop },

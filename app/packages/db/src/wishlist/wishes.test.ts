@@ -46,7 +46,13 @@ const IMAGE = {
 };
 
 async function zone(account: string, name: string): Promise<string> {
-  const z = await zones.create(account, { name, luxCeiling: 15000, ppfd: null, sortOrder: null });
+  const z = await zones.create(account, {
+    name,
+    luxCeiling: 15000,
+    ppfd: null,
+    sortOrder: null,
+    daylight: false,
+  });
   if (typeof z === "string") throw new Error(z);
   return z.id;
 }
@@ -129,6 +135,46 @@ describe("US-WUN-01 wishes in the database", () => {
     expect(await wishes.create(anna, values({ name: "Cafe\u0301 PFLANZE" }))).toBe("name_taken");
     expect(await wishes.create(ben, values({ name: "Cafe Pflanze" }))).toMatchObject({
       name: "Cafe Pflanze",
+    });
+  });
+
+  it("FR-WUN-06 US-WUN-01 a new open wish may reuse the name of a discarded wish", async () => {
+    const old = await wishes.create(anna, values({ name: "Monstera deliciosa" }));
+    if (typeof old === "string") throw new Error(old);
+    await wishes.discard(anna, old.id);
+    expect(await wishes.create(anna, values({ name: "Monstera deliciosa" }))).toMatchObject({
+      name: "Monstera deliciosa",
+      status: "wishlist",
+    });
+    expect((await wishes.discarded(anna)).map((w) => w.id)).toContain(old.id);
+  });
+
+  it("FR-WUN-06 US-WUN-01 a new open wish may reuse the name of a bought wish, also folded (case, diacritics)", async () => {
+    const old = await wishes.create(anna, values({ name: "Zamioculcas Café" }));
+    if (typeof old === "string") throw new Error(old);
+    await wishes.buy(anna, old.id);
+    expect(await wishes.create(anna, values({ name: "ZAMIOCULCAS Cafe" }))).toMatchObject({
+      name: "ZAMIOCULCAS Cafe",
+      status: "wishlist",
+    });
+    expect((await wishes.bought(anna)).map((w) => w.id)).toContain(old.id);
+  });
+
+  it("FR-WUN-06 US-WUN-01 two open wishes with one name still fail, also when an earlier one was discarded", async () => {
+    const first = await wishes.create(anna, values({ name: "Kakteen Mix" }));
+    if (typeof first === "string") throw new Error(first);
+    await wishes.discard(anna, first.id);
+    const second = await wishes.create(anna, values({ name: "Kakteen Mix" }));
+    expect(typeof second).toBe("object");
+    expect(await wishes.create(anna, values({ name: "kakteen mix" }))).toBe("name_taken");
+  });
+
+  it("FR-WUN-06 P-04 US-WUN-01 another account's open wish does not block the name", async () => {
+    expect(await wishes.create(anna, values({ name: "Mandevilla Tenant" }))).toMatchObject({
+      name: "Mandevilla Tenant",
+    });
+    expect(await wishes.create(ben, values({ name: "Mandevilla Tenant" }))).toMatchObject({
+      name: "Mandevilla Tenant",
     });
   });
 
@@ -342,6 +388,163 @@ describe("US-WUN-05 from purchase to plant in the database", () => {
     expect(await wishes.discard(anna, randomUUID())).toBe("not_found");
     expect((await wishes.discarded(anna)).map((x) => x.id)).not.toContain(theirs.id);
     expect((await wishes.open(ben)).map((x) => x.id)).toContain(theirs.id);
+  });
+});
+
+describe("US-WUN-03 'Wieder offen' in the database", () => {
+  const open = async (account: string, name: string) => {
+    const w = await wishes.create(
+      account,
+      values({ name, german: `${name} deutsch`, difficulty: 2 }),
+    );
+    if (typeof w === "string") throw new Error(w);
+    return w;
+  };
+
+  it("US-WUN-03 a discarded wish becomes open again, leaves 'Verworfen' and keeps all its other fields", async () => {
+    const w = await open(anna, "Verworfen und zurück");
+    await wishes.discard(anna, w.id);
+    const r = await wishes.reopen(anna, w.id);
+    expect(r).toEqual({ changed: true, wish: { ...w, status: "wishlist" } });
+    expect((await wishes.discarded(anna)).map((x) => x.id)).not.toContain(w.id);
+    expect((await wishes.open(anna)).map((x) => x.id)).toContain(w.id);
+  });
+
+  it("US-WUN-03 a bought wish without a specimen becomes open again and leaves 'Gekauft'", async () => {
+    const w = await open(anna, "Gekauft und zurück");
+    await wishes.buy(anna, w.id);
+    expect(await wishes.reopen(anna, w.id)).toMatchObject({
+      changed: true,
+      wish: { id: w.id, status: "wishlist", specimenId: null },
+    });
+    expect((await wishes.bought(anna)).map((x) => x.id)).not.toContain(w.id);
+    expect((await wishes.open(anna)).map((x) => x.id)).toContain(w.id);
+  });
+
+  it("US-WUN-03 a bought wish with a specimen is has_specimen and stays bought and linked", async () => {
+    const w = await open(anna, "Gekauft mit Pflanze");
+    await wishes.buy(anna, w.id);
+    const specimen = await createFixtureSpecimen(pool, anna, "Pflanze zum Wunsch");
+    await wishes.link(anna, w.id, specimen);
+    expect(await wishes.reopen(anna, w.id)).toBe("has_specimen");
+    expect((await wishes.bought(anna)).find((x) => x.id === w.id)).toMatchObject({
+      status: "bought",
+      specimenId: specimen,
+    });
+  });
+
+  it("US-WUN-03 an open wish answers changed false and is written no more than before; two calls at once give one change", async () => {
+    const w = await open(anna, "Schon offen");
+    expect(await wishes.reopen(anna, w.id)).toMatchObject({ changed: false });
+    await wishes.discard(anna, w.id);
+    const both = await Promise.all([wishes.reopen(anna, w.id), wishes.reopen(anna, w.id)]);
+    expect(both.map((r) => typeof r !== "string" && r.changed).sort()).toEqual([false, true]);
+    expect((await wishes.find(anna, w.id))?.status).toBe("wishlist");
+  });
+
+  it("FR-WUN-06 US-WUN-03 a discarded wish whose name an open wish holds again is name_taken and changes nothing", async () => {
+    const old = await open(anna, "Name schon belegt");
+    await wishes.discard(anna, old.id);
+    const holder = await open(anna, "Name schon belegt");
+    expect(await wishes.reopen(anna, old.id)).toBe("name_taken");
+    expect((await wishes.find(anna, old.id))?.status).toBe("discarded");
+    expect((await wishes.find(anna, holder.id))?.status).toBe("wishlist");
+  });
+
+  it("FR-WUN-06 US-WUN-03 a bought wish whose name an open wish holds (folded) is name_taken too", async () => {
+    const old = await open(anna, "Gekauft Café");
+    await wishes.buy(anna, old.id);
+    await open(anna, "GEKAUFT CAFE");
+    expect(await wishes.reopen(anna, old.id)).toBe("name_taken");
+    expect((await wishes.bought(anna)).map((x) => x.id)).toContain(old.id);
+  });
+
+  it("FR-WUN-06 P-04 US-WUN-03 another account's open wish does not block a reopen", async () => {
+    const mine = await open(anna, "Eigener Verworfener");
+    await wishes.discard(anna, mine.id);
+    await open(ben, "Eigener Verworfener");
+    expect(await wishes.reopen(anna, mine.id)).toMatchObject({
+      changed: true,
+      wish: { status: "wishlist" },
+    });
+  });
+
+  it("US-WUN-03 a wish of another account or an unknown id is not_found and stays as it was (P-04)", async () => {
+    const theirs = await open(ben, "Bens verworfener Wunsch");
+    await wishes.discard(ben, theirs.id);
+    expect(await wishes.reopen(anna, theirs.id)).toBe("not_found");
+    expect(await wishes.reopen(anna, randomUUID())).toBe("not_found");
+    expect((await wishes.discarded(ben)).map((x) => x.id)).toContain(theirs.id);
+    expect((await wishes.open(anna)).map((x) => x.id)).not.toContain(theirs.id);
+    // Later tests read Ben's list of discarded wishes: leave none behind.
+    await admin.query("delete from wish where id = $1", [theirs.id]);
+  });
+});
+
+describe("US-WUN-01 the target zone of a wish changes in the database", () => {
+  const open = async (account: string, name: string, targetZoneId: string | null) => {
+    const w = await wishes.create(
+      account,
+      values({ name, german: `${name} deutsch`, targetZoneId }),
+    );
+    if (typeof w === "string") throw new Error(w);
+    return w;
+  };
+
+  it("US-WUN-01 an open wish gets another zone, or none, and keeps all its other fields (P-10)", async () => {
+    const other = await zone(anna, "Lampe 4");
+    const w = await open(anna, "Zonenwechsel", zoneAnna);
+    expect(await wishes.setZone(anna, w.id, other)).toEqual({
+      changed: true,
+      wish: { ...w, targetZoneId: other },
+    });
+    expect(await wishes.setZone(anna, w.id, null)).toEqual({
+      changed: true,
+      wish: { ...w, targetZoneId: null },
+    });
+    expect((await wishes.find(anna, w.id))?.targetZoneId).toBeNull();
+    expect((await wishes.open(anna)).map((x) => x.id)).toContain(w.id);
+  });
+
+  it("US-WUN-01 the zone it has already answers changed false; two equal calls at once give one change", async () => {
+    const other = await zone(anna, "Lampe 5");
+    const w = await open(anna, "Zone schon gesetzt", zoneAnna);
+    expect(await wishes.setZone(anna, w.id, zoneAnna)).toMatchObject({ changed: false });
+    const both = await Promise.all([
+      wishes.setZone(anna, w.id, other),
+      wishes.setZone(anna, w.id, other),
+    ]);
+    expect(both.map((r) => typeof r !== "string" && r.changed).sort()).toEqual([false, true]);
+  });
+
+  it("US-WUN-01 a bought or discarded wish is not_open and keeps its zone", async () => {
+    const bought = await open(anna, "Gekauft Zone", zoneAnna);
+    await wishes.buy(anna, bought.id);
+    const discarded = await open(anna, "Verworfen Zone", zoneAnna);
+    await wishes.discard(anna, discarded.id);
+    expect(await wishes.setZone(anna, bought.id, null)).toBe("not_open");
+    expect(await wishes.setZone(anna, discarded.id, null)).toBe("not_open");
+    expect((await wishes.find(anna, bought.id))?.targetZoneId).toBe(zoneAnna);
+    expect((await wishes.find(anna, discarded.id))?.targetZoneId).toBe(zoneAnna);
+  });
+
+  it("US-WUN-01 an unknown zone, or a zone of another account, is zone_unknown and the zone stays (P-04)", async () => {
+    const w = await open(anna, "Fremde Zone", zoneAnna);
+    expect(await wishes.setZone(anna, w.id, randomUUID())).toBe("zone_unknown");
+    expect(await wishes.setZone(anna, w.id, zoneBen)).toBe("zone_unknown");
+    expect((await wishes.find(anna, w.id))?.targetZoneId).toBe(zoneAnna);
+    const none = await open(anna, "Ohne Zone", null);
+    expect(await wishes.setZone(anna, none.id, zoneBen)).toBe("zone_unknown");
+    expect((await wishes.find(anna, none.id))?.targetZoneId).toBeNull();
+  });
+
+  it("US-WUN-01 a wish of another account or an unknown id is not_found and stays as it was (P-04)", async () => {
+    const theirs = await open(ben, "Bens Zonenwunsch", zoneBen);
+    expect(await wishes.setZone(anna, theirs.id, null)).toBe("not_found");
+    expect(await wishes.setZone(anna, theirs.id, zoneAnna)).toBe("not_found");
+    expect(await wishes.setZone(anna, randomUUID(), null)).toBe("not_found");
+    expect((await wishes.find(ben, theirs.id))?.targetZoneId).toBe(zoneBen);
+    await admin.query("delete from wish where id = $1", [theirs.id]);
   });
 });
 
@@ -559,6 +762,19 @@ describe("US-ENT-04 the last Discover decision in the database", () => {
       decision: null,
     });
     expect(await decisions().decisionOf(ben, keyOf("Undo Beta"))).toBeNull();
+  });
+
+  it("FR-WUN-06 US-ENT-04 decisionOf returns the wish that carries the mark, also when an older open manual wish shares its name", async () => {
+    expect(await wishes.create(anna, values({ name: "Geteilter Name" }))).toMatchObject({
+      status: "wishlist",
+    });
+    expect(await decision("Geteilter Name", "no", "discarded")).toMatchObject({
+      status: "discarded",
+    });
+    expect(await decisions().decisionOf(anna, keyOf("Geteilter Name"))).toMatchObject({
+      source: "discover",
+      decision: "no",
+    });
   });
 
   it("US-ENT-04 takeBackDecision removes only the marked wish, and only while its status is the one the decision gave", async () => {

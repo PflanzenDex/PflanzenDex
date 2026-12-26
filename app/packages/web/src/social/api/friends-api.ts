@@ -5,10 +5,11 @@ import type {
   FriendRequest,
   OpenRequests,
   SharedDevice,
+  SharedSpecimen,
   SharingRow,
   SpecimenRow,
 } from "@pflanzendex/core";
-import { call, createWrite, type Response } from "../../shared/data";
+import { call, createWrite, type Response, type WriteOptions } from "../../shared/data";
 
 type FetchFn = typeof fetch;
 
@@ -48,13 +49,17 @@ export async function loadFriends(
   };
 }
 
-/** A new friend code (US-SOZ-01); the answer carries it exactly once. */
+/**
+ * A new friend code (US-SOZ-01); the answer carries it exactly once. A buffered write would lose that answer, so the creation
+ * is never kept on the device: without a connection it is refused at once (US-QS-30).
+ */
 export async function createFriendCode(
   api: string,
   token: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<CreatedFriendCode>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/friends/invitations", {});
+  const write = createWrite(api, token, { ...options, buffer: undefined });
+  const r = await write("POST", "/friends/invitations", {});
   return r.ok ? { ok: true, value: r.value as CreatedFriendCode } : r;
 }
 
@@ -63,9 +68,9 @@ export async function sendFriendRequest(
   api: string,
   token: string,
   code: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<FriendRequest>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/friends/requests", { code });
+  const r = await createWrite(api, token, options)("POST", "/friends/requests", { code });
   return r.ok ? { ok: true, value: r.value as FriendRequest } : r;
 }
 
@@ -74,9 +79,9 @@ export async function answerFriendRequest(
   api: string,
   token: string,
   target: { requestId: string; decision: "accept" | "decline" },
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<{ status: "confirmed" | "declined" }>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/friends/requests/${encodeURIComponent(target.requestId)}/answer`,
     { decision: target.decision },
@@ -84,14 +89,29 @@ export async function answerFriendRequest(
   return r.ok ? { ok: true, value: r.value as { status: "confirmed" | "declined" } } : r;
 }
 
+/** Takes back a request I sent while it is open, on both sides (US-SOZ-02 SR-1); the receiver sees nothing of it. */
+export async function withdrawFriendRequest(
+  api: string,
+  token: string,
+  requestId: string,
+  options: WriteOptions,
+): Promise<Response<{ status: "withdrawn" }>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/friends/requests/${encodeURIComponent(requestId)}/withdraw`,
+    {},
+  );
+  return r.ok ? { ok: true, value: r.value as { status: "withdrawn" } } : r;
+}
+
 /** Ends a friendship on both sides at once (US-SOZ-03). */
 export async function endFriendship(
   api: string,
   token: string,
   friendId: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<{ status: "ended" }>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/friends/${encodeURIComponent(friendId)}/end`,
     {},
@@ -99,34 +119,28 @@ export async function endFriendship(
   return r.ok ? { ok: true, value: r.value as { status: "ended" } } : r;
 }
 
-/** Shares or withdraws one specimen (US-SOZ-04); private is the default. */
-export async function setSpecimenSharing(
-  api: string,
-  token: string,
-  target: { specimenId: string; share: boolean },
-  fetchFn: FetchFn = fetch,
-): Promise<Response<{ share: "private" | "friends" }>> {
-  const r = await createWrite(api, token, fetchFn)(
-    "PUT",
-    `/sharing/specimens/${encodeURIComponent(target.specimenId)}`,
-    { share: target.share ? "friends" : "private" },
-  );
-  return r.ok ? { ok: true, value: r.value as { share: "private" | "friends" } } : r;
+// The sharing writes live in `sharing-api.ts`; the re-export keeps the import path of the page (US-SOZ-04, US-SOZ-14).
+export { setSpecimenPhotos, setSpecimenSharing, setSpeciesSharing } from "./sharing-api";
+
+/**
+ * What a friend sees of a shared specimen; the repot day reaches friends as a feed event, not here (US-SOZ-04 PV-2), and the
+ * id of the species belongs to the card of the collection only (US-SOZ-07).
+ */
+export type PreviewSpecimen = Omit<SharedSpecimen, "repottedAt" | "speciesId">;
+
+/** "So sehen Freunde dich" (US-SOZ-04 PV-1 to PV-10): what friends see of the keeper; `everythingPrivate` suspends all of it. */
+export interface SharingPreview {
+  readonly everythingPrivate: boolean;
+  readonly specimens: readonly PreviewSpecimen[];
 }
 
-/** Shares or withdraws every active specimen of a species (US-SOZ-04); the answer says how many were touched. */
-export async function setSpeciesSharing(
+/** The preview of the caller's own account; it takes no account id (PV-10). */
+export function loadSharingPreview(
   api: string,
   token: string,
-  target: { speciesId: string; share: boolean },
   fetchFn: FetchFn = fetch,
-): Promise<Response<{ changed: number }>> {
-  const r = await createWrite(api, token, fetchFn)(
-    "PUT",
-    `/sharing/species/${encodeURIComponent(target.speciesId)}`,
-    { share: target.share ? "friends" : "private" },
-  );
-  return r.ok ? { ok: true, value: r.value as { changed: number } } : r;
+): Promise<Response<SharingPreview>> {
+  return call(fetchFn, `${api}/sharing/preview`, token);
 }
 
 /** The shared collection of one friend as cards, with "you have it" (US-SOZ-07); `friendId` is the friendship id. */
@@ -144,9 +158,9 @@ export async function addToWishlist(
   api: string,
   token: string,
   latinName: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<unknown>> {
-  return createWrite(api, token, fetchFn)("POST", "/wishes", { name: latinName });
+  return createWrite(api, token, options)("POST", "/wishes", { name: latinName });
 }
 
 /** The devices of one friend (US-EQU-12); `friendId` is the friendship id. Only the whitelist, only what the friend shares. */

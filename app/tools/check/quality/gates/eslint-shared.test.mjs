@@ -13,6 +13,7 @@ import {
   inDirs,
   rulesDigest,
   sharedFindings,
+  splitPass,
 } from "./eslint-shared.mjs";
 import { METRIC_RULES } from "./check-baseline.mjs";
 import { RULES as CONSTANT_RULES } from "../../code/constants/check-constants.mjs";
@@ -26,7 +27,7 @@ const CHECKS = {
 };
 const RULES = [...METRIC_RULES, ...Object.values(CONSTANT_RULES), UI_TEXT_RULE];
 
-// Runs one check as `npm run <check>` does, with the shared pass named by `resultsFile` (no ESLint run inside).
+// Runs one check as `pnpm run <check>` does, with the shared pass named by `resultsFile` (no ESLint run inside).
 function runCheck(name, resultsFile) {
   return spawnSync(process.execPath, [CHECKS[name]], {
     cwd: APP_DIR,
@@ -143,7 +144,7 @@ describe("US-QG-01 shared ESLint pass", () => {
 // rule filter of the shared pass, the lint config, core's source and config/gates. The web source is not one of them.
 const KEYED_FILES = {
   "eslint.config.js": "export default [];\n",
-  "package-lock.json": "{}\n",
+  "pnpm-lock.yaml": "{}\n",
   "tools/check/code/rule.mjs": "export const rule = 1;\n",
   "tools/check/quality/gates/filter.mjs": "export const filter = 1;\n",
   "config/lint/layout.config.mjs": "export default {};\n",
@@ -349,5 +350,90 @@ describe("US-QG-01 ESLint cache key and file", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// Issue 2921: one ESLint pass gives the findings of the three checks and the verdict of `lint`.
+const msg = (ruleId, severity = 2, line = 1) => ({
+  ruleId,
+  message: "m",
+  line,
+  column: 1,
+  severity,
+});
+const SHARED = ["complexity", "ui-text/no-literal-text"];
+const HOOKS = "react-hooks/exhaustive-deps";
+
+describe("US-QG-01 one ESLint pass for lint and the checks (issue 2921)", () => {
+  it("US-QG-01: the shared-rule messages go to the checks, never to the lint verdict", () => {
+    const pass = splitPass(
+      [{ file: "a.ts", messages: [msg("complexity"), msg("ui-text/no-literal-text")] }],
+      {
+        sharedRules: SHARED,
+        suppressions: {},
+      },
+    );
+    assert.deepEqual(pass.shared, [
+      { file: "a.ts", messages: [msg("complexity"), msg("ui-text/no-literal-text")] },
+    ]);
+    assert.deepEqual(pass.failures, []);
+  });
+
+  it("US-QG-01: an error of another rule and a parse error fail; a warning does not", () => {
+    const pass = splitPass(
+      [{ file: "a.ts", messages: [msg("no-unused-vars"), msg(null), msg("max-lines", 1)] }],
+      { sharedRules: SHARED, suppressions: {} },
+    );
+    assert.deepEqual(
+      pass.failures.map((m) => m.ruleId),
+      ["no-unused-vars", null],
+    );
+    assert.deepEqual(
+      pass.warnings.map((m) => m.ruleId),
+      ["max-lines"],
+    );
+    assert.deepEqual(pass.shared, []);
+  });
+
+  it("US-QG-01: a suppression covers a rule up to its count, as eslint --suppressions-location does", () => {
+    const suppressions = { "a.ts": { [HOOKS]: { count: 2 } } };
+    const within = splitPass([{ file: "a.ts", messages: [msg(HOOKS), msg(HOOKS, 2, 2)] }], {
+      sharedRules: SHARED,
+      suppressions,
+    });
+    assert.deepEqual(within.failures, []);
+    assert.deepEqual(within.unused, []);
+    const over = splitPass(
+      [{ file: "a.ts", messages: [msg(HOOKS), msg(HOOKS, 2, 2), msg(HOOKS, 2, 3)] }],
+      { sharedRules: SHARED, suppressions },
+    );
+    assert.equal(over.failures.length, 3);
+  });
+
+  it("US-QG-01: a suppression that no error uses any more fails as unused", () => {
+    const suppressions = { "a.ts": { [HOOKS]: { count: 2 }, "no-console": { count: 1 } } };
+    const pass = splitPass([{ file: "a.ts", messages: [msg(HOOKS)] }], {
+      sharedRules: SHARED,
+      suppressions,
+    });
+    assert.deepEqual(pass.failures, []);
+    assert.deepEqual(pass.unused, [
+      { file: "a.ts", rule: HOOKS, count: 1 },
+      { file: "a.ts", rule: "no-console", count: 1 },
+    ]);
+  });
+
+  it("US-QG-01: a clean file still has its unused suppressions found; a file the pass did not lint has none", () => {
+    const clean = splitPass([{ file: "a.ts", messages: [] }], {
+      sharedRules: SHARED,
+      suppressions: { "a.ts": { [HOOKS]: { count: 1 } } },
+    });
+    assert.deepEqual(clean.unused, [{ file: "a.ts", rule: HOOKS, count: 1 }]);
+    const pass = splitPass([{ file: "b.ts", messages: [msg("no-unused-vars")] }], {
+      sharedRules: SHARED,
+      suppressions: { "a.ts": { [HOOKS]: { count: 1 } } },
+    });
+    assert.equal(pass.failures.length, 1);
+    assert.deepEqual(pass.unused, []);
   });
 });

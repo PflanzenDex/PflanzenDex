@@ -1,10 +1,14 @@
 // Criteria of the group "care" (US-ACH-01). Pure functions over the keeper's own facts (FR-ACH-01).
 import type { Criterion, Earned, AchievementSpecimenFact } from "../types";
+import { YEAR_DIGITS } from "../../kernel";
 
 const earliest = (events: readonly Earned[]): Earned | null =>
   events.reduce<Earned | null>((a, e) => (a === null || e.earnedOn < a.earnedOn ? e : a), null);
 
-/** Treatment completed: every date of a course ticked off; earned on the day the last one was ticked (US-BEH-03). */
+/**
+ * Treatment completed: every date of a course ticked off, a single treatment being a course of one date (owner answer
+ * RR-Q2); earned on the day the last one was ticked (US-BEH-03).
+ */
 export const treatmentCompleted: Criterion = (facts) => {
   const done: Earned[] = [];
   let next: { specimenId: string; open: number } | null = null;
@@ -39,7 +43,11 @@ function lastedDormancy(s: AchievementSpecimenFact, today: string): string | nul
   const limit = s.archivedOn && s.archivedOn < today ? s.archivedOn : today;
   const { from, until } = s.dormancy;
   const wraps = from > until;
-  for (let y = Number(s.caughtOn.slice(0, 4)); y <= Number(limit.slice(0, 4)); y++) {
+  for (
+    let y = Number(s.caughtOn.slice(0, YEAR_DIGITS));
+    y <= Number(limit.slice(0, YEAR_DIGITS));
+    y++
+  ) {
     const start = `${y}-${from}`;
     const end = `${wraps ? y + 1 : y}-${until}`;
     if (start >= s.caughtOn && end <= limit) return end;
@@ -56,6 +64,8 @@ export const throughDormancy: Criterion = (facts, today) => {
     }),
   );
   if (first) return { earned: first };
+  // No plant at all: the gap is the plant, not a catch date nobody could have entered (US-QS-32, issue 2018).
+  if (facts.specimens.length === 0) return { open: { missing: "no_specimen", specimenId: null } };
   if (!facts.specimens.some((s) => s.caughtOn)) {
     return { open: { missing: "no_catch_date", specimenId: null } };
   }

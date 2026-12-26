@@ -22,7 +22,9 @@ const OWNED = SEED_SPECIES.filter((_, i) => i % 4 !== 0);
 
 export const BEN_SPECIMENS: readonly SpecimenDef[] = [
   ...OWNED.map((row, i): SpecimenDef => {
-    const spots = BY_LEVEL[row[6]] ?? BY_LEVEL[3] ?? [];
+    // `row[6]` is not part of SeedRow (five fields), so every plant falls back to level 3, as it always did. Kept as it
+    // is: changing it would move the demo data that the performance baselines measure.
+    const spots = BY_LEVEL[(row as readonly unknown[])[6] as number] ?? BY_LEVEL[3] ?? [];
     return {
       latin: row[0],
       location: spots[i % spots.length] ?? "Schlafzimmer",

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "sword-leaves": a clump of stiff upright blades. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path transform="translate(258 402) rotate(2) scale(1 1.01)" d="M-14 0C-28 -80 -22 -190 0 -300C22 -190 28 -80 14 0Z"/>
+  <path transform="translate(234 402) rotate(-13) scale(1 0.84)" d="M-14 0C-28 -80 -22 -190 0 -300C22 -190 28 -80 14 0Z"/>
+  <path transform="translate(282 402) rotate(16) scale(1 0.74)" d="M-14 0C-28 -80 -22 -190 0 -300C22 -190 28 -80 14 0Z"/>
+  <path transform="translate(210 402) rotate(-29) scale(1 0.58)" d="M-14 0C-28 -80 -22 -190 0 -300C22 -190 28 -80 14 0Z"/>
+  <path transform="translate(306 402) rotate(32) scale(1 0.5)" d="M-14 0C-28 -80 -22 -190 0 -300C22 -190 28 -80 14 0Z"/>
+</svg>

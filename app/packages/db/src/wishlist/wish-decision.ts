@@ -12,11 +12,16 @@ import type { DecisionStore, DiscoverDecision, WishSource, WishStatus } from "@p
 export class DecisionsPostgres implements DecisionStore {
   constructor(private readonly pool: Pool) {}
 
-  /** The wish of the name key with its source and its mark as the last Yes or No; `null` when there is none. */
+  /**
+   * The wish of the name key with its source and its mark as the last Yes or No; `null` when there is none. A discarded
+   * or bought wish releases its name (FR-WUN-06), so an open manual wish may share the key: the wish that carries the
+   * mark comes first.
+   */
   async decisionOf(userId: string, nameKey: string): Promise<DiscoverDecision | null> {
     const r = await withAccount(this.pool, userId, (c) =>
       c.query<WishRow & { source: WishSource; lastDecision: "yes" | "no" | null }>(
-        `select ${COLUMNS}, source, last_decision as "lastDecision" from wish where name_key = $1 and type = 'plant'`,
+        `select ${COLUMNS}, source, last_decision as "lastDecision" from wish where name_key = $1 and type = 'plant'
+         order by (last_decision is not null) desc, created_at, id`,
         [nameKey],
       ),
     );

@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
 import { LogSection } from "./log-section";
-import { expectOneLoadingStatus } from "@/shared/ui/display/skeleton/loading-contract";
+import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "../ai.de.json";
 import { LogSkeleton } from "./log-section.skeleton";
 
@@ -28,9 +28,14 @@ afterEach(() => {
 });
 
 describe("US-KI-10 log of AI actions", () => {
-  it("US-KI-10 says when nothing happened", async () => {
+  it("US-KI-10 FX-81 says what the log holds (reads and changes) and offers no action", async () => {
     show([]);
-    expect(await screen.findByText("Dein KI-Client hat noch nichts getan.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Noch nichts geschehen. Hier steht, was dein KI-Client in deinem Konto liest und ändert.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("US-KI-10 lists operation, effect, client and time", async () => {
@@ -43,7 +48,7 @@ describe("US-KI-10 log of AI actions", () => {
         createdAt: "2026-10-10T08:00:00.000Z",
       },
     ]);
-    const list = await screen.findByRole("list", { name: "KI-Protokoll" });
+    const list = await screen.findByRole("grid", { name: "KI-Protokoll" });
     expect(list.textContent).toContain("propose_draft");
     expect(list.textContent).toContain("draft: wish");
     expect(list.textContent).toContain("Claude");

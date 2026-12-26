@@ -2,7 +2,7 @@
 // account was created, when its first specimen was created), aggregated, no tracking of individuals and no event log.
 // All thresholds are starting values (assumptions, decided by the PO, P-08); a figure with too few accounts behind it is
 // unknown and says why, never a number that would point at a single person.
-import { appError, failed, ok, type Result } from "../../kernel";
+import { appError, failed, ok, PERCENT, type Result } from "../../kernel";
 import { isOperator, type AccessStore } from "../access";
 import { FIRST_PLANT_STEPS } from "../onboarding";
 
@@ -73,7 +73,7 @@ function medianFigure(raw: IntroductionRaw): IntroductionFigure {
 
 function withoutPlantFigure(raw: IntroductionRaw): IntroductionFigure {
   if (!enough(raw.settled) || raw.settledWithoutPlant === null) return TOO_FEW;
-  const percent = Math.round((raw.settledWithoutPlant / raw.settled) * 100);
+  const percent = Math.round((raw.settledWithoutPlant / raw.settled) * PERCENT);
   return {
     known: true,
     value: percent,

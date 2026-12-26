@@ -3,6 +3,8 @@
 
 export const ACHIEVEMENT_GROUPS = ["care", "growth", "swapping", "collecting"] as const;
 export type AchievementGroup = (typeof ACHIEVEMENT_GROUPS)[number];
+/** The group of the achievements about the collection: what the keeper has gathered. */
+export const ACHIEVEMENT_GROUP_COLLECTING = "collecting";
 
 /** Stable keys of the starting set (US-ACH-01, assumption, revisable). Ids are never reused. */
 export const ACHIEVEMENT_IDS = [
@@ -22,6 +24,7 @@ export type MissingData =
   | "too_few_measurements"
   | "no_treatment"
   | "no_catch_date"
+  | "no_specimen"
   | "no_dormancy_period";
 
 /** Starting values (assumptions): 4 measurements and 12 months for "healthy for a year" (US-ACH-01). */

@@ -1,0 +1,11 @@
+{
+  "sammlung.view.plants": "Pflanzen",
+  "sammlung.view.species": "Arten",
+  "sammlung.view.wishlist": "Wünsche",
+  "sammlung.view.equipment": "Geräte",
+  "sammlung.sort.name": "Name",
+  "sammlung.sort.difficulty": "Schwierigkeit",
+  "sammlung.group.all": "Alle",
+  "sammlung.group.phase": "Nach Pflegephase",
+  "sammlung.group.location": "Nach Standort"
+}

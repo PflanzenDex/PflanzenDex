@@ -1,4 +1,18 @@
 {
-  "tile.label": "Jubiläen",
-  "layer.title": "Jubiläen"
+  "tile.label.one": "Jubiläum",
+  "tile.label.other": "Jubiläen",
+  "layer.title": "Jubiläen",
+  "page.loading": "Jubiläen werden geladen …",
+  "page.empty": "Gerade gibt es kein Jubiläum.",
+  "page.toToday": "Zu Heute",
+  "time.halfYear": "ein halbes Jahr",
+  "time.year": "1 Jahr",
+  "time.years": "{years} Jahre",
+  "entry.sentence": "„{name}“ ist {time} bei dir.",
+  "entry.meta": "Jubiläum · Seit dem {date}.",
+  "photos": "Fotos",
+  "photo.first": "Erstes Foto",
+  "photo.latest": "Neuestes Foto",
+  "photo.alt": "{label} vom {date}",
+  "photo.caption": "{label}, {date}"
 }

@@ -1,4 +1,4 @@
-// `npm run gates` (US-QG-01): runs the gate steps of gate-steps.mjs in parallel, at most GATE_PARALLEL_LIMIT at a time.
+// `pnpm run gates` (US-QG-01): runs the gate steps of gate-steps.mjs in parallel, at most GATE_PARALLEL_LIMIT at a time.
 // Every step runs, also after a failure. A step's output is buffered and printed whole when the step ends, so lines of
 // different steps never interleave. At the end every failed step is named with the command that re-runs it. A run in
 // which every step passed is recorded for its exact content (issue 1608), and the same content skips the steps next time.
@@ -6,10 +6,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ESLINT_SHARED, GATE_PARALLEL_LIMIT, GATE_STEPS, runGateSteps } from "./gate-steps.mjs";
 import { RESULTS_ENV } from "./eslint-shared.mjs";
+import { SCOPE_CHANGED, git, scopeForRun, wantsScope } from "./changed-scope.mjs";
+import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const APP_DIR = fileURLToPath(new URL("../../../../", import.meta.url));
 const DEFAULT_CACHE_DIR = path.join(APP_DIR, ".cache", "gates");
@@ -50,7 +52,7 @@ export function formatBlock(result) {
   return `--- ${result.name}: ${result.ok ? "ok" : "FAILED"} in ${result.seconds.toFixed(1)} s\n${body}`;
 }
 
-const rerunCommand = (name) => (name === ESLINT_SHARED ? "npm run gates" : `npm run ${name}`);
+const rerunCommand = (name) => (name === ESLINT_SHARED ? "pnpm run gates" : `pnpm run ${name}`);
 
 // The last lines of a run: the step count and every failed step with the command that re-runs it.
 export function summarize(results, seconds) {
@@ -60,18 +62,6 @@ export function summarize(results, seconds) {
     (result) => `  FAILED ${result.name}: re-run: ${rerunCommand(result.name)}`,
   );
   return `${[head, ...lines].join("\n")}\n`;
-}
-
-// Git in cwd, without the variables of an outer hook (a hook sets GIT_DIR and GIT_INDEX_FILE). Throws unless `strict`
-// is false.
-function git(cwd, args, extra = {}, strict = true) {
-  const dropped = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"];
-  const base = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !dropped.includes(name)),
-  );
-  const out = spawnSync("git", args, { cwd, encoding: "utf8", env: { ...base, ...extra } });
-  if (out.status !== 0 && strict) throw new Error(`git ${args.join(" ")}: ${out.stderr.trim()}`);
-  return out.stdout.trim();
 }
 
 // The tree of the working copy (issue 1608): committed, uncommitted and untracked files that are not ignored. `git add -A`
@@ -99,8 +89,9 @@ function placeOf(appDir) {
 }
 
 // The key of the content a green result stands for (issue 1608): the tree of the working copy, the commit of origin/dev
-// ("" when missing), the lock stamp, the Node version and DUPLICATES_BASE. It throws when one part cannot be read.
-function contentKey(appDir, env, place) {
+// ("" when missing), the lock stamp, the Node version and DUPLICATES_BASE. A run in the pre-push scope (issue 2919) adds
+// the scope, so its green result never skips a full run. It throws when one part cannot be read.
+function contentKey(appDir, env, place, scoped = wantsScope(env)) {
   const dev = git(appDir, ["rev-parse", "-q", "--verify", "origin/dev"], {}, false);
   const stamp = fs.readFileSync(path.join(appDir, "node_modules", ".setup-lock-hash"), "utf8");
   const parts = [
@@ -110,6 +101,7 @@ function contentKey(appDir, env, place) {
     process.version,
     env.DUPLICATES_BASE ?? "",
   ];
+  if (scoped) parts.push(SCOPE_CHANGED);
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 
@@ -132,7 +124,12 @@ function greenStart({ appDir, env, write }) {
   try {
     start.place = placeOf(appDir);
     start.key = contentKey(appDir, env, start.place);
-    if (env.FRESH === undefined) start.passedAt = storedPass(start.place.file, start.key);
+    if (env.FRESH === undefined) {
+      start.passedAt = storedPass(start.place.file, start.key);
+      // A full green result of the same content also covers the pre-push scope (issue 2919).
+      if (start.passedAt === null && wantsScope(env))
+        start.passedAt = storedPass(start.place.file, contentKey(appDir, env, start.place, false));
+    }
   } catch (error) {
     write(`gates: the green result is not used (${firstLine(error)})\n`);
   }
@@ -163,12 +160,15 @@ export async function runGates({
   cacheDir = DEFAULT_CACHE_DIR,
   appDir = APP_DIR,
   gateEnv = process.env,
+  scopeRun = git,
 } = {}) {
   const start = greenStart({ appDir, env: gateEnv, write });
   if (start?.passedAt) {
     write(`gates: skipped, this exact content passed at ${start.passedAt} (FRESH=1 runs them)\n`);
     return 0;
   }
+  // The pre-push scope (issue 2919): format:check on the changed files only, when GATES_SCOPE=changed.
+  steps = scopeForRun(steps, { env: gateEnv, top: start?.place?.top, run: scopeRun, write });
   fs.mkdirSync(cacheDir, { recursive: true });
   const sharedFile = path.join(cacheDir, `eslint-shared-${process.pid}.json`);
   fs.rmSync(sharedFile, { force: true });
@@ -192,6 +192,6 @@ export async function runGates({
   return passed ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   process.exitCode = await runGates();
 }

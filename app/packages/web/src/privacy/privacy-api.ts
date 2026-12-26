@@ -1,4 +1,13 @@
-import { call, createWrite, type ApiError, type Response } from "../shared/data";
+import {
+  call,
+  createWrite,
+  tabRefusal,
+  type ApiError,
+  type Response,
+  type WriteOptions,
+} from "../shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
+import requestTable from "@/shared/request/request.de.json";
 
 type FetchFn = typeof fetch;
 
@@ -13,34 +22,38 @@ export const loadDeletion = (api: string, token: string, fetchFn: FetchFn = fetc
 export async function requestDeletion(
   api: string,
   token: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<DeletionState>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/account/deletion", { confirm: true });
+  const r = await createWrite(api, token, options)("POST", "/account/deletion", { confirm: true });
   return r.ok ? { ok: true, value: r.value as DeletionState } : r;
 }
 
 export async function cancelDeletion(
   api: string,
   token: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<DeletionState>> {
-  const r = await createWrite(api, token, fetchFn)("DELETE", "/account/deletion");
+  const r = await createWrite(api, token, options)("DELETE", "/account/deletion");
   return r.ok ? { ok: true, value: r.value as DeletionState } : r;
 }
 
-export type ExportFile = { blob: Blob; missingPhotos: number };
+export type ExportFile = { blob: Blob; missingPhotos: number; photos: number };
 
 const UNREACHABLE: ApiError = {
   code: "network.not_reachable",
-  text: "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
+  text: texts(requestTable)("unreachable"),
 };
 
-/** Fetches the ZIP archive with all own data (US-ACC-04); the count of photos the store no longer holds comes along. */
+/** Fetches the ZIP archive with all own data (US-ACC-04); the count of photos in it and of those the store no longer holds comes along. */
 export async function fetchExport(
   api: string,
   token: string,
   fetchFn: FetchFn = fetch,
 ): Promise<Response<ExportFile>> {
+  // The archive holds all own data: a tab that loaded another account than the one signed in on the device asks for none
+  // (US-QS-07, P-04, P-05).
+  const refused = await tabRefusal();
+  if (refused) return { ok: false, error: refused };
   try {
     const res = await fetchFn(`${api}/account/export`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -54,6 +67,7 @@ export async function fetchExport(
       value: {
         blob: await res.blob(),
         missingPhotos: Number(res.headers.get("x-missing-photos") ?? 0) || 0,
+        photos: Number(res.headers.get("x-photo-count") ?? 0) || 0,
       },
     };
   } catch {

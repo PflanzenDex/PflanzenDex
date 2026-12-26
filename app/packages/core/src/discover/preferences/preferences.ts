@@ -1,7 +1,7 @@
 // Preferences (US-ENT-05): derived live from the own wishes on every deck and never stored (NFR-04, P-01). Every wish
 // with the status wishlist or bought counts as "yes", every discarded one as "no", whatever its source: a wish from AI
 // research or entered by hand was adopted deliberately. Only the own decisions count (FR-ENT-07, P-05).
-import type { CollectorCard } from "../../pokedex";
+import { familyName, type CollectorCard } from "../../pokedex";
 import { wishNameKey } from "../../wishlist";
 
 /** Names of the own wishes: yes = open and bought wishes, no = discarded wishes. */
@@ -11,9 +11,9 @@ export interface Decisions {
 }
 
 /** The attributes the factor looks at: those the catalog carries (DM-ENT-01 attributes join as soon as it has them). */
-type Attribute = "family" | "genus" | "lightZone" | "difficulty";
+export type Attribute = "family" | "genus" | "lightZone" | "difficulty";
 
-interface Count {
+export interface Count {
   yes: number;
   no: number;
 }
@@ -58,7 +58,8 @@ export function tallyOf(cards: readonly CollectorCard[], decisions: Decisions): 
   return tally;
 }
 
-const countOf = (tally: Tally, attribute: Attribute, value: string | number | null): Count =>
+/** The yes and no decisions of one attribute value; an unknown value counts none (FR-ENT-04). */
+export const countOf = (tally: Tally, attribute: Attribute, value: string | number | null): Count =>
   (value === null ? undefined : tally.get(keyOf(attribute, value))) ?? { yes: 0, no: 0 };
 
 /**
@@ -82,6 +83,6 @@ export function preferenceReason(tally: Tally, card: CollectorCard): string | nu
     return `Du hast ${genus.yes} ${genus.yes === 1 ? "Art" : "Arten"} der Gattung ${card.genus} auf der Wunschliste.`;
   const family = countOf(tally, "family", card.family);
   if (card.family !== null && family.yes > family.no)
-    return `Du hast ${family.yes} ${family.yes === 1 ? "Art" : "Arten"} der Familie ${card.family} auf der Wunschliste.`;
+    return `Du hast ${family.yes} ${family.yes === 1 ? "Art" : "Arten"} der Familie ${familyName(card.familyGerman, card.family)} auf der Wunschliste.`;
   return null;
 }

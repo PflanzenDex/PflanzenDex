@@ -11,54 +11,43 @@ const AREA = "app/destinations";
 const COLLECTION = `${AREA}/collection-area/collection-area.tsx`;
 const DISCOVER = `${AREA}/discover-area/discover-area.tsx`;
 const TODAY = `${AREA}/today-area/today-area.tsx`;
-const PROFILE = `${AREA}/collection-area/hand-over-routes/hand-over-routes.tsx`;
+const PROFILE = `${AREA}/collection-area/hand-over-routes/shown-page/shown-page.tsx`;
 const ACCOUNT = `${AREA}/account-area/account-area.tsx`;
 
 /**
- * Every file that renders a `LayerSheet`, with the frames (files that render a `LayerHost`) its panes land in. A layer in
+ * Every file that renders a `LayerSheet`, with the frames (files that render a `LayerHost`) it opens in. A layer in
  * a new file must name its frames here, and every named frame must render a `LayerHost` (US-QS-15, DS-59): a layer
- * outside a frame would stack below the list from 1024 px. The runtime check is the test "US-QS-15 every destination opens
+ * outside a frame is unknown to the registry that answers an address naming a layer that does not exist (US-QS-32). The runtime check is the test "US-QS-15 every destination opens
  * its layer in its frame" in app.test.tsx.
  */
 const PANE_FRAMES: Record<string, readonly string[]> = {
+  "account/operator/operator-numbers/operator-numbers.tsx": [
+    "account/operator/operator-section/operator-section.tsx",
+  ],
   "account/operator/operator-page/operator-page.tsx": [
     "account/operator/operator-page/operator-page.tsx",
   ],
+  "account/profile-page/profile-page.tsx": [ACCOUNT],
   "account/settings-page/settings-page.tsx": ["account/settings-page/settings-page.tsx"],
   "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx": [ACCOUNT],
-  "app/flows/onboarding/function-overview/function-layer/function-layer.tsx": [ACCOUNT],
-  "catalog/review/review-layer/review-layer.tsx": ["catalog/review/review-page/review-page.tsx"],
+  "app/flows/add-plant/add-plant.tsx": [COLLECTION],
   "catalog/search-view/search-filters/search-filters.tsx": [DISCOVER],
-  "catalog/species-page/species-page.tsx": [DISCOVER, PROFILE],
-  "collection/other-pages/difficulty-page/difficulty-page.tsx": [COLLECTION],
-  "care/measure/measure-page/course-layer/course-layer.tsx": [COLLECTION],
-  "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx": [
-    COLLECTION,
-  ],
+  "catalog/species-page/species-page.tsx": [DISCOVER, COLLECTION, PROFILE],
+  "catalog/species-page/repropose/repropose.tsx": [DISCOVER, COLLECTION, PROFILE],
   "collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx": [COLLECTION],
-  "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx": [COLLECTION],
-  "collection/plants-screen/plant-layers/plant-layers.tsx": [COLLECTION],
-  "app/destinations/today-area/today-area.tsx": [TODAY],
-  "collection/plants-screen/plant-layers/view-layer/view-layer.tsx": [COLLECTION],
-  "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx": [COLLECTION],
+  "collection/markers/repot/repot-plan/pot-step/pot-step.tsx": [COLLECTION],
+  "equipment/equipment-page/equipment-screen/device-page/edit-layer/edit-layer.tsx": [COLLECTION],
   "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx": [
     COLLECTION,
   ],
-  "pokedex/pokedex-browse/pokedex-browse.tsx": [COLLECTION],
-  "pokedex/pokedex-page/pokedex-page.tsx": [COLLECTION],
+  "equipment/overviews/wishes-view/wish-row/wish-row.tsx": [COLLECTION],
+  "pokedex/pokedex-browse/browse-layers/browse-layers.tsx": [COLLECTION],
   "care/treatments/planning/plan-layer/plan-layer.tsx": [TODAY],
   "light/views/light-view/light-layers/light-layers.tsx": [COLLECTION],
   "light/zones/location-layer/location-layer.tsx": [COLLECTION],
   "light/zones/zone-layer/zone-layer.tsx": [COLLECTION],
-  "app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx": [TODAY],
-  "social/feed/friends-news/friends-news.tsx": [TODAY],
-  "achievements/anniversaries/anniversary-tile/anniversary-tile.tsx": [TODAY],
   "social/pages/friends-page/friend-layers/layer/layer.tsx": [
     "social/pages/friends-page/friends-page.tsx",
-  ],
-  "today/today-page/today-page.tsx": [TODAY],
-  "social/pages/friend-collection/friend-collection.tsx": [
-    "social/pages/friend-collection/friend-collection.tsx",
   ],
   "swap/pages/exchange/exchange.tsx": ["swap/pages/exchange/exchange.tsx"],
   "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx": [COLLECTION],

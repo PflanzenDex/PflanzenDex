@@ -5,29 +5,32 @@ import type {
   LightLocation,
   LightZone,
 } from "@pflanzendex/core";
+import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { Quiet } from "../../../specimens/cards/parts/parts";
 import {
   Choice,
   DaysInput,
   HintsInput,
-  MonthDay,
   Row,
   dayText,
 } from "../care-profile-fields/care-profile-fields";
+import { MonthDay } from "../care-profile-fields/month-day/month-day";
 import type { CareProfileFields as Fields } from "../../../specimens/model/schemas";
+import table from "./care-profile-sections.de.json";
 import { ZoneField } from "./zone-field/zone-field";
 
-export const NAME = {
-  growth: "Soll-Standort Wachstumsphase",
-  dormancy: "Soll-Standort Ruhephase",
-  zone: "Lichtzone",
-  period: "Ruhephase",
-  wateringGrowth: "Gießintervall Wachstumsphase",
-  wateringDormancy: "Gießintervall Ruhephase",
-  hints: "Eigene Hinweise",
-} as const;
+const ui = texts(table);
 
-type PlaceField = "growth" | "dormancy" | "zone";
+export const NAME = {
+  growth: ui("name.growth"),
+  dormancy: ui("name.dormancy"),
+  zone: ui("name.zone"),
+  period: ui("name.period"),
+  wateringGrowth: ui("name.wateringGrowth"),
+  wateringDormancy: ui("name.wateringDormancy"),
+  hints: ui("name.hints"),
+} as const;
 
 export interface Lists {
   readonly locations: readonly LightLocation[];
@@ -54,19 +57,19 @@ export function Days(props: Shared) {
     <Row
       label={label}
       species={name}
-      catalog="unbekannt"
+      catalog={ui("unknown")}
       hasOwn={own}
       busy={busy}
       onReset={() => props.reset({ [key]: null }, label)}
     >
-      <DaysInput control={control} name={key} label={`${label} (Tage) für „${name}“`} />
+      <DaysInput control={control} name={key} label={label} species={name} />
     </Row>
   );
   return (
     <>
       {days(NAME.wateringGrowth, "wateringGrowthDays", p.wateringGrowthDays.own !== null)}
       {days(NAME.wateringDormancy, "wateringDormancyDays", p.wateringDormancyDays.own !== null)}
-      {entry.wateringHint && <Quiet>{`Hinweis der Art: ${entry.wateringHint}`}</Quiet>}
+      {entry.wateringHint && <Quiet>{ui("hint", { hint: entry.wateringHint })}</Quiet>}
     </>
   );
 }
@@ -79,33 +82,27 @@ export function Dormancy(props: Shared) {
     <Row
       label={NAME.period}
       species={name}
-      catalog={catalog ? `${dayText(catalog.from)} bis ${dayText(catalog.until)}` : "unbekannt"}
+      catalog={
+        catalog
+          ? ui("dormancy", { from: dayText(catalog.from), until: dayText(catalog.until) })
+          : ui("unknown")
+      }
       hasOwn={entry.profile.dormancy.own !== null}
       busy={props.busy}
       onReset={() => props.reset({ dormancyFrom: null, dormancyUntil: null }, NAME.period)}
     >
-      <MonthDay
-        control={control}
-        label="Ruhephase von"
-        species={name}
-        month="fromMonth"
-        day="fromDay"
-      />
-      <MonthDay
-        control={control}
-        label="Ruhephase bis"
-        species={name}
-        month="untilMonth"
-        day="untilDay"
-      />
+      <FieldSet>
+        <FieldLegend variant="label">{NAME.period}</FieldLegend>
+        <MonthDay control={control} when="from" species={name} month="fromMonth" day="fromDay" />
+        <MonthDay control={control} when="until" species={name} month="untilMonth" day="untilDay" />
+      </FieldSet>
     </Row>
   );
 }
 
-/** The locations and the zone of the profile; `fields` shows only some of them (a page of the profile, US-BES-09). */
-export function Places(props: Shared & { lists: Lists; fields?: readonly PlaceField[] }) {
+/** The locations and the zone of the profile; the locations only when I have one (US-BES-09). */
+export function Places(props: Shared & { lists: Lists }) {
   const { entry, control, lists, busy } = props;
-  const shown = (field: PlaceField) => !props.fields || props.fields.includes(field);
   const name = entry.speciesName;
   const p = entry.profile;
   return (
@@ -113,39 +110,36 @@ export function Places(props: Shared & { lists: Lists; fields?: readonly PlaceFi
       {lists.locations.length > 0 &&
         (
           [
-            ["growth", NAME.growth, "growthLocationId", p.growthLocation.own],
-            ["dormancy", NAME.dormancy, "dormancyLocationId", p.dormancyLocation.own],
+            [NAME.growth, "growthLocationId", p.growthLocation.own],
+            [NAME.dormancy, "dormancyLocationId", p.dormancyLocation.own],
           ] as const
-        )
-          .filter(([field]) => shown(field))
-          .map(([, label, key, own]) => (
-            <Row
-              key={key}
+        ).map(([label, key, own]) => (
+          <Row
+            key={key}
+            label={label}
+            species={name}
+            catalog={ui("unknown")}
+            hasOwn={own !== null}
+            busy={busy}
+            onReset={() => props.reset({ [key]: null }, label)}
+          >
+            <Choice
+              control={control}
+              name={key}
               label={label}
               species={name}
-              catalog="unbekannt"
-              hasOwn={own !== null}
-              busy={busy}
-              onReset={() => props.reset({ [key]: null }, label)}
-            >
-              <Choice
-                control={control}
-                name={key}
-                label={`${label} für „${name}“`}
-                items={lists.locations}
-              />
-            </Row>
-          ))}
-      {shown("zone") && (
-        <ZoneField
-          entry={entry}
-          control={control}
-          busy={busy}
-          reset={props.reset}
-          zones={lists.zones}
-          label={NAME.zone}
-        />
-      )}
+              items={lists.locations}
+            />
+          </Row>
+        ))}
+      <ZoneField
+        entry={entry}
+        control={control}
+        busy={busy}
+        reset={props.reset}
+        zones={lists.zones}
+        label={NAME.zone}
+      />
     </>
   );
 }
@@ -157,12 +151,12 @@ export function Hints(props: Shared) {
     <Row
       label={NAME.hints}
       species={name}
-      catalog="keine"
+      catalog={ui("unknown")}
       hasOwn={props.entry.profile.ownHints.own !== null}
       busy={props.busy}
       onReset={() => props.reset({ ownHints: null }, NAME.hints)}
     >
-      <HintsInput control={props.control} label={`${NAME.hints} für „${name}“`} />
+      <HintsInput control={props.control} label={NAME.hints} species={name} />
     </Row>
   );
 }

@@ -45,9 +45,13 @@ const deps = (): DistributionDependencies => ({
 const zoneCreate = async (userId: string, names: readonly string[]) => {
   const luxCover = [1_500, 15_000, 100_000, 110_000];
   for (const [i, name] of names.entries()) {
-    const z = await light
-      .zoneAdapter()
-      .create(userId, { name, luxCeiling: luxCover[i] ?? 1, ppfd: null, sortOrder: null });
+    const z = await light.zoneAdapter().create(userId, {
+      name,
+      luxCeiling: luxCover[i] ?? 1,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     if (typeof z === "string") throw new Error(z);
     zoneId[`${userId}:${name}`] = z.id;
   }
@@ -227,6 +231,12 @@ describe("US-LIC-02 thinnest zone and tie", () => {
     expect(v.thinnest).toEqual([]);
     expect(v.hint.nextAction).toContain("Lichtzone");
   });
+
+  it("US-LIC-02 · issue 1917 the hint for fewer than two zones names only the creation of zones", async () => {
+    await zoneCreate("dora", ["Einzige Lampe"]);
+    const v = await zoneDistribution(deps(), "dora");
+    expect(v.hint.nextAction).toBe("Lege unter „Licht“ mindestens zwei Lichtzonen an.");
+  });
 });
 
 describe("US-LIC-02 tenant: only own specimens and zones", () => {
@@ -318,5 +328,136 @@ describe("US-LIC-01 the species whose light need is unknown are named with their
     const v = await zoneDistribution(deps(), "anna");
     expect(v.lightNeedUnknown).toEqual([]);
     expect(v.notCounted.zoneUnknown).toBe(0);
+  });
+});
+
+/** The plant rows the light-zones sheet opens (US-QS-32, issue 1917): the same classification as the count, per plant. */
+describe("US-LIC-02 · issue 1917 the plants behind every count (nothing disappears silently, P-10)", () => {
+  const names = (plants: readonly { name: string }[]) => plants.map((p) => p.name);
+
+  it("lists the plants of every zone 2 to 4 by name, and the count is the length of the list", async () => {
+    await create("anna", "Regal"); // Pflanze 1
+    await create("anna", "Fensterbank"); // Pflanze 2
+    await create("anna", "Regal"); // Pflanze 3
+    const v = await zoneDistribution(deps(), "anna");
+    expect(v.zones.map((z) => [z.zone.name, names(z.plants)])).toEqual([
+      ["Lampe 2", ["Pflanze 2"]],
+      ["Lampe 3", ["Pflanze 1", "Pflanze 3"]],
+      ["Lampe 4", []],
+    ]);
+    for (const z of v.zones) expect(z.plants).toHaveLength(z.count);
+  });
+
+  it("names the location of the plant, or null where it has none (P-08)", async () => {
+    await create("anna", "Regal");
+    await create("anna", null, { speciesId: SPECIES_LOW });
+    const v = await zoneDistribution(deps(), "anna");
+    const plants = v.zones.flatMap((z) => z.plants);
+    expect(plants.map((p) => [p.name, p.location])).toEqual([
+      ["Pflanze 2", null],
+      ["Pflanze 1", "Regal"],
+    ]);
+    expect(plants.map((p) => p.speciesId)).toEqual([SPECIES_LOW, SPECIES_LOW]);
+  });
+
+  it("sorts the plants of a zone by name in the German order", async () => {
+    await create("anna", "Regal");
+    await create("anna", "Regal");
+    await create("anna", "Regal");
+    for (const [i, name] of ["Zitrone", "Ähre", "Zwiebel"].entries()) {
+      const row = specimens.rows[i];
+      if (row) specimens.rows[i] = { ...row, name };
+    }
+    const v = await zoneDistribution(deps(), "anna");
+    expect(names(v.zones[1]?.plants ?? [])).toEqual(["Ähre", "Zitrone", "Zwiebel"]);
+  });
+
+  it("the lowest zone is the cutting light row with its plants, and it is no zone of the comparison", async () => {
+    await create("anna", "Fensterbank", { status: "cutting" }); // Pflanze 1
+    await create("anna", "Steckling-Ecke"); // Pflanze 2
+    const v = await zoneDistribution(deps(), "anna");
+    expect(v.cuttingLight?.zone.name).toBe("Lampe 1");
+    expect(names(v.cuttingLight?.plants ?? [])).toEqual(["Pflanze 1", "Pflanze 2"]);
+    expect(v.cuttingLight?.count).toBe(2);
+    expect(v.zones.map((z) => z.zone.name)).toEqual(["Lampe 2", "Lampe 3", "Lampe 4"]);
+    expect(v.thinnest).toEqual([]);
+  });
+
+  it("without zones there is no cutting light row (P-08)", async () => {
+    light.zones.length = 0;
+    const v = await zoneDistribution(deps(), "anna");
+    expect(v.cuttingLight).toBeNull();
+  });
+
+  it("US-LIC-05 · FX-41.7 lists a plant once: the plants of the cutting light stand behind their own row, only the plants of an unknown zone are uncounted", async () => {
+    await create("anna", "Regal"); // counted, not in the uncounted list
+    await create("anna", "Steckling-Ecke"); // Pflanze 2: cutting light
+    await create("anna", null, { speciesId: SPECIES_NEED_UNKNOWN }); // Pflanze 3: zone unknown
+    await create("anna", "Regal", { status: "archived" }); // archived: no mention
+    const v = await zoneDistribution(deps(), "anna");
+    expect(v.uncounted.map((p) => [p.name, p.reason])).toEqual([["Pflanze 3", "zoneUnknown"]]);
+    expect(names(v.cuttingLight?.plants ?? [])).toEqual(["Pflanze 2"]);
+    expect(v.uncounted).toHaveLength(v.notCounted.zoneUnknown);
+    // The counts of the AI read keep the cutting light: it is not counted among zones 2 to 4, and it is still named (P-10).
+    expect(v.notCounted.cuttingLight).toBe(1);
+  });
+
+  it("US-LIC-05 · FX-41.7 an account without zones has no cutting light row, so a cutting is named among the uncounted ones (P-10)", async () => {
+    await create("anna", null, { status: "cutting" }); // Pflanze 1
+    light.zones.length = 0;
+    const v = await zoneDistribution(deps(), "anna");
+    expect(v.cuttingLight).toBeNull();
+    expect(v.uncounted.map((p) => [p.name, p.reason])).toEqual([["Pflanze 1", "cuttingLight"]]);
+  });
+
+  it("US-LIC-05 · FX-41.7 every active plant stands behind exactly one count: a zone, the cutting light or the uncounted ones", async () => {
+    await create("anna", "Regal"); // zone
+    await create("anna", "Fensterbank", { status: "cutting" }); // cutting status
+    await create("anna", "Steckling-Ecke"); // location in the cutting light
+    await create("anna", null, { speciesId: SPECIES_NEED_UNKNOWN }); // zone unknown
+    await create("anna", "Regal", { status: "archived" }); // archived: behind no list
+    const v = await zoneDistribution(deps(), "anna");
+    const listed = [
+      ...v.zones.flatMap((z) => z.plants),
+      ...(v.cuttingLight?.plants ?? []),
+      ...v.uncounted,
+    ].map((p) => p.id);
+    expect(listed).toHaveLength(4);
+    expect(new Set(listed).size).toBe(listed.length);
+  });
+
+  it("names the species of a plant whose zone is unknown, so that its light need can be entered (US-LIC-01)", async () => {
+    await create("anna", null, { speciesId: SPECIES_NEED_UNKNOWN });
+    const v = await zoneDistribution(deps(), "anna");
+    expect(v.uncounted.map((p) => p.speciesId)).toEqual([SPECIES_NEED_UNKNOWN]);
+    expect(v.lightNeedUnknown.map((g) => g.speciesId)).toEqual([SPECIES_NEED_UNKNOWN]);
+  });
+
+  it("a plant with an own zone is listed in that zone, a cutting stays in the cutting light list (US-BES-04)", async () => {
+    await create("anna", "Fensterbank"); // Pflanze 1 → own Lampe 4
+    own("Lampe 4");
+    await create("anna", null, { status: "cutting" }); // Pflanze 2 → cutting light despite its own zone
+    own("Lampe 4");
+    const v = await zoneDistribution(deps(), "anna");
+    expect(names(v.zones[2]?.plants ?? [])).toEqual(["Pflanze 1"]);
+    expect(names(v.cuttingLight?.plants ?? [])).toEqual(["Pflanze 2"]);
+  });
+
+  it("US-LIC-02 (P-04): lists only the plants of the asking account", async () => {
+    await zoneCreate("ben", ["Bens 1", "Bens 2", "Bens 3"]);
+    await location("ben", "Bens Regal", "Bens 3");
+    specimens = new InMemorySpecimens({
+      anna: [locationId["anna:Regal"] as string],
+      ben: [locationId["ben:Bens Regal"] as string],
+    });
+    await create("anna", "Regal");
+    await create("ben", "Bens Regal");
+    const a = await zoneDistribution(deps(), "anna");
+    const b = await zoneDistribution(deps(), "ben");
+    expect(a.zones.flatMap((z) => z.plants.map((p) => p.id))).toHaveLength(1);
+    expect(b.zones.flatMap((z) => z.plants.map((p) => p.id))).toHaveLength(1);
+    expect(a.zones.flatMap((z) => z.plants.map((p) => p.id))).not.toEqual(
+      b.zones.flatMap((z) => z.plants.map((p) => p.id)),
+    );
   });
 });

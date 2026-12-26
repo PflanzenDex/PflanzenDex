@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { featuresFromEnv } from "@pflanzendex/core";
+import { MS_PER_SECOND, featuresFromEnv } from "@pflanzendex/core";
 import {
   checkDbRoles,
   JobsPostgres,
@@ -12,16 +12,33 @@ import { createApp } from "./app";
 import { createWikimediaDownload } from "./wishlist";
 import { createJobWorker, JOB_HANDLERS } from "./jobs";
 import { catalogFillEnabled, catalogFillJobHandlers, checkCatalogFill } from "./catalog";
-import { checkTaxonomy, pokedexJobHandlers, scheduleChecks, taxonomyBuildEnabled } from "./pokedex";
+import {
+  checkTaxonomy,
+  pokedexJobHandlers,
+  scheduleChecks,
+  scheduleTaxonImageChecks,
+  taxonImageJobHandlers,
+  taxonImagesEnabled,
+  taxonomyBuildEnabled,
+} from "./pokedex";
 import { reminderChannelFromEnv, remindersRuntime } from "./monitoring";
 import { reminderOccasionsFor } from "./today";
-import { measurementSourceFor } from "./care";
+import { measurementPurgeHandlers, measurementSourceFor } from "./care";
 import { zoneStockFor } from "./zone-stock";
-import { REDEEM_LIMIT, WRITE_LIMIT, createMemorySourceCache, createSourceClient } from "./kernel";
-import { createTokenVerifier } from "./account";
-import { deleteAccountHandlers, identityRemovalFromEnv, NO_STORE } from "./privacy";
+import {
+  REDEEM_LIMIT,
+  WRITE_LIMIT,
+  createMemorySourceCache,
+  createSourceClient,
+  identityConfigFromEnv,
+  identityRemovalFor,
+} from "./kernel";
+import { createTokenVerifier, identitySessionsFor } from "./account";
+import { deleteAccountHandlers, NO_STORE } from "./privacy";
 import { attributeFillEnabled, attributeFillJobHandlers, checkAttributeFill } from "./discover";
 import { createS3ObjectStore, createSharpProcessor, s3ConfigFromEnv } from "./media";
+import { demoModeFromEnv } from "./demo";
+import { demoOptions } from "./demo-data";
 
 // Configuration from the environment only (no secrets in the repo). The defaults match `make auth-up`.
 const issuer = process.env["OIDC_ISSUER"] ?? "http://localhost:18081/realms/pflanzendex";
@@ -61,8 +78,19 @@ const catalogFill = catalogFillEnabled(process.env);
 // Attribute fill (US-ENT-09): turns answers the catalog fill stored into species attributes, sends no request itself;
 // only `ATTRIBUTE_FILL=on` starts it (P-08).
 const attributeFill = attributeFillEnabled(process.env);
+// Catalog pictures with source and license (US-POK-03): asks Wikipedia, Wikidata and Commons, so only `TAXON_IMAGES=on` starts it (P-08).
+const taxonImages = taxonImagesEnabled(process.env);
+// The identity settings are read once for both features (removal of users, sign out on all devices).
+const identityConfig = identityConfigFromEnv(process.env);
+// The demo account of the test host (US-ACC-07): only `DEMO_MODE=on` turns it on; any other value stops the start.
+const demo = demoModeFromEnv(process.env) ? await demoOptions(pool, media) : undefined;
+if (demo)
+  console.warn(
+    "Demo account on (DEMO_MODE=on): anyone with the address can enter it. Test hosts only.",
+  );
 const app = createApp({
   features,
+  ...(demo ? { demo } : {}),
   ...(media ? { media } : {}),
   wishImage: { sources, download: createWikimediaDownload({ fetch, userAgent }) },
   reviewer: createTokenVerifier({
@@ -88,13 +116,24 @@ const app = createApp({
   writeLimit: WRITE_LIMIT,
   // Redeeming invitation codes per subject and address (US-ACC-05, issue 305).
   redeemLimit: REDEEM_LIMIT,
+  // Sign out on all devices (US-ACC-01): the sign-in service's admin interface, unavailable without its settings.
+  identitySessions: identitySessionsFor(identityConfig),
   webOrigin: process.env["WEB_ORIGIN"] ?? "http://localhost:5173",
 });
 
-const port = Number(process.env["PORT"] ?? 3000);
+/** The port when `PORT` is not set (the local default of the API). */
+const DEFAULT_PORT = 3000;
+const port = Number(process.env["PORT"] ?? DEFAULT_PORT);
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(`API listening on http://localhost:${info.port}`);
 });
+
+// The schedules of the checks below in milliseconds (starting values, assumption).
+const HOUR_MS = 60 * 60 * MS_PER_SECOND;
+const REMINDER_CHECK_MS = 5 * 60 * MS_PER_SECOND;
+// The swap notices (US-SOZ-12) are ordered once a request has become visible: every 30 seconds (starting value,
+// assumption), so the giver hears of it within about half a minute of the undo window's end.
+const SWAP_NOTICE_CHECK_MS = 30 * MS_PER_SECOND;
 
 // Background jobs (TE-06) run in the same process; the queue hands out each job once, also with several processes.
 // Reminders (US-MON-01): the occasions come from the central status function; delivery is Web Push once the operator
@@ -112,10 +151,12 @@ const worker = createJobWorker({
   handlers: {
     ...JOB_HANDLERS,
     ...pokedexJobHandlers({ pool, sources }),
+    ...(taxonImages ? taxonImageJobHandlers({ pool, sources }) : {}),
     ...(catalogFill ? catalogFillJobHandlers({ pool, sources }) : {}),
     ...(attributeFill ? attributeFillJobHandlers({ pool }) : {}),
     ...reminders.handlers,
-    ...deleteAccountHandlers(pool, media?.store ?? NO_STORE, identityRemovalFromEnv(process.env)),
+    ...deleteAccountHandlers(pool, media?.store ?? NO_STORE, identityRemovalFor(identityConfig)),
+    ...measurementPurgeHandlers(pool, media?.store ?? NO_STORE),
   },
 });
 worker.start();
@@ -123,7 +164,7 @@ worker.start();
 if (taxonomyBuildEnabled(process.env))
   scheduleChecks(
     () => checkTaxonomy(pool, () => new Date()),
-    60 * 60 * 1000,
+    HOUR_MS,
     (error) => console.error("taxonomy check failed", error),
   );
 // First start of the catalog fill: orders the job for the approved species with gaps, then re-checks hourly (starting
@@ -131,21 +172,28 @@ if (taxonomyBuildEnabled(process.env))
 if (catalogFill)
   scheduleChecks(
     () => checkCatalogFill(pool, () => new Date()),
-    60 * 60 * 1000,
+    HOUR_MS,
     (error) => console.error("catalog fill check failed", error),
   );
+// The picture backfill is checked daily; `TAXON_IMAGES=on` starts it, otherwise nothing is ordered (US-POK-03).
+scheduleTaxonImageChecks(pool, taxonImages);
 // The attribute fill is checked hourly (starting value, assumption) for species whose source answers arrived since.
 if (attributeFill)
   scheduleChecks(
     () => checkAttributeFill(pool, () => new Date()),
-    60 * 60 * 1000,
+    HOUR_MS,
     (error) => console.error("attribute fill check failed", error),
   );
 // The daily reminder checks that have come due are ordered every 5 minutes (starting value, assumption); a failure is
 // reported and the next tick tries again.
 scheduleChecks(
   () => reminders.tick(new Date()),
-  5 * 60 * 1000,
+  REMINDER_CHECK_MS,
   (error) => console.error("reminder scheduling failed", error),
+);
+scheduleChecks(
+  () => reminders.swapTick(new Date()),
+  SWAP_NOTICE_CHECK_MS,
+  (error) => console.error("swap notice scheduling failed", error),
 );
 process.on("SIGTERM", () => void worker.stop().then(() => process.exit(0)));

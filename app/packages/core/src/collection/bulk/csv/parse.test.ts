@@ -22,7 +22,7 @@ describe("US-BES-18 CSV import: reading the file (FR-BES-26)", () => {
         species: "Monstera deliciosa",
         nickname: "Lulu",
         location: "Fensterbank",
-        purchaseDate: { kind: "iso", value: "2026-03-01" },
+        purchaseDate: { kind: "iso", value: "2026-03-01", raw: "2026-03-01" },
         notes: "gekauft im Baumarkt",
       },
     ]);
@@ -44,9 +44,44 @@ describe("US-BES-18 CSV import: reading the file (FR-BES-26)", () => {
       species: "Ficus lyrata",
       nickname: "Berta",
       location: "Wohnzimmer",
-      purchaseDate: { kind: "iso", value: "2026-03-01" },
+      purchaseDate: { kind: "iso", value: "2026-03-01", raw: "01.03.2026" },
       notes: null,
     });
+  });
+
+  it("US-BES-18 reads the words of the app: Kennzeichen is the nickname, Fangdatum the purchase date (issue 1948)", () => {
+    const rows = rowsOf(
+      "Art;Kennzeichen;Standort;Fangdatum;Notizen\nMonstera deliciosa;Lulu;Fensterbank;01.03.2026;neu",
+    );
+    expect(rows).toEqual([
+      {
+        line: 2,
+        species: "Monstera deliciosa",
+        nickname: "Lulu",
+        location: "Fensterbank",
+        purchaseDate: { kind: "iso", value: "2026-03-01", raw: "01.03.2026" },
+        notes: "neu",
+      },
+    ]);
+  });
+
+  it("US-BES-18 the older words Spitzname and Kaufdatum still read as the same columns as Kennzeichen and Fangdatum", () => {
+    const old = rowsOf("Art;Spitzname;Kaufdatum\nFicus lyrata;Pit;2026-02-01");
+    const current = rowsOf("Art;Kennzeichen;Fangdatum\nFicus lyrata;Pit;2026-02-01");
+    expect(old).toEqual(current);
+    expect(old[0]).toMatchObject({ nickname: "Pit", purchaseDate: { kind: "iso" } });
+  });
+
+  it("US-BES-18 the words of the app read in any case and without accents like the other headers", () => {
+    const rows = rowsOf("ART,KENNZEICHEN,fangdatum\nHoya,Rot,2026-01-02");
+    expect(rows[0]).toMatchObject({ nickname: "Rot", purchaseDate: { kind: "iso" } });
+  });
+
+  it("US-BES-18 Kennzeichen and Spitzname in one header are one column twice: refused, no value is taken from either", () => {
+    expect(refusedWith("Art,Kennzeichen,Spitzname\nAloe,Rot,Blau")).toBe("import.column_repeated");
+    expect(refusedWith("Art,Fangdatum,purchase date\nAloe,2026-01-01,2026-01-02")).toBe(
+      "import.column_repeated",
+    );
   });
 
   it("US-BES-18 ignores unknown columns, keeps the order of the others and reads a missing cell as none", () => {
@@ -77,11 +112,11 @@ describe("US-BES-18 CSV import: reading the file (FR-BES-26)", () => {
       "Art,Kaufdatum\nA,01.02.2026\nB,2026-02-28\nC,31.02.2026\nD,\nE,29.02.2024\nF,2025-02-29\nG,2.3.2026",
     );
     expect(rows.map((r) => r.purchaseDate)).toEqual([
-      { kind: "iso", value: "2026-02-01" },
-      { kind: "iso", value: "2026-02-28" },
+      { kind: "iso", value: "2026-02-01", raw: "01.02.2026" },
+      { kind: "iso", value: "2026-02-28", raw: "2026-02-28" },
       { kind: "invalid", raw: "31.02.2026" },
       { kind: "absent" },
-      { kind: "iso", value: "2024-02-29" },
+      { kind: "iso", value: "2024-02-29", raw: "29.02.2024" },
       { kind: "invalid", raw: "2025-02-29" },
       { kind: "invalid", raw: "2.3.2026" },
     ]);

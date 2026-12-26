@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Button } from "@/shared/ui/button/button";
+import { Button } from "@/shared/ui/button";
 import { ResponsiveModal } from "./responsive-modal";
 
 // Catalog of the ResponsiveModal (TE-17, DS-23): bottom sheet on the phone viewport, dialog on the tablet viewport.
@@ -16,7 +16,7 @@ export const Default: Story = {
     title: "Pflanze bearbeiten",
     description: "Ändere die Angaben.",
     trigger: <Button>Öffnen</Button>,
-    children: <Button>Speichern</Button>,
+    children: <Button>Sichern</Button>,
   },
 };
 
@@ -29,6 +29,6 @@ export const Open: Story = {
   args: {
     title: "Pflanze bearbeiten",
     description: "Ändere die Angaben.",
-    children: <Button>Speichern</Button>,
+    children: <Button>Sichern</Button>,
   },
 };

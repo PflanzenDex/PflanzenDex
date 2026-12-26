@@ -1,6 +1,6 @@
 // CRAP gate (QG-K3, FR-QG-18): risk = complexity x missing tests, per function, blocking on changed code.
 // CRAP = comp^2 * (1 - cov)^3 + comp. Complexity and CRAP come from `fallow health` (fixed devDependency),
-// per-function coverage from the Istanbul maps (coverage-final.json) that `npm run coverage` writes per package.
+// per-function coverage from the Istanbul maps (coverage-final.json) that `pnpm run coverage` writes per package.
 // Functions in files without coverage data are scored with fallow's conservative estimate.
 // A package named in COVERAGE_UNMEASURED (US-QG-02) is left out: its tests did not run, so its functions are not judged.
 // Usage: node tools/check/quality/check-crap.mjs [--all]   (--all: whole project instead of files changed vs. the base)
@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { UNMEASURED_ENV, unmeasuredFrom } from "./coverage/coverage-config.mjs";
+import { isEntryPoint } from "../shared/entry-point.mjs";
 
 /** The threshold lives in quality-limits.json (`crap.max`, FR-QG-16/18); a function above it fails. */
 export function readMaxCrap(
@@ -25,9 +26,16 @@ export function mergeCoverage(maps) {
   return Object.assign({}, ...maps);
 }
 
+/**
+ * Fallow skips every folder named `build` or `coverage`; this configuration lets it read the ones that hold source code
+ * (issue 3136). The path is relative to `app/`, where fallow runs.
+ */
+export const FALLOW_CONFIG = "config/gates/fallow.json";
+
 /** Arguments for `fallow health`: only CRAP is judged; the plain complexity limits are switched off. */
 export function fallowArgs({ coverageDir, base }) {
   const args = ["health", "--complexity", "--format", "json", "--quiet"];
+  args.push("--config", FALLOW_CONFIG);
   // Report every function from CRAP 1 up; the threshold is applied in `findOffenders`.
   args.push("--max-crap", "1", "--max-cyclomatic", "65535", "--max-cognitive", "65535");
   if (coverageDir) args.push("--coverage", coverageDir);
@@ -100,7 +108,7 @@ function main() {
   const base = all ? null : resolveBase(process.env, refExists);
   const coverageDir = writeMergedCoverage(root);
   if (!coverageDir) console.log("note: no coverage-final.json found; all scores are estimates");
-  const run = spawnSync("npx", ["fallow", ...fallowArgs({ coverageDir, base })], {
+  const run = spawnSync("pnpm", ["exec", "fallow", ...fallowArgs({ coverageDir, base })], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
@@ -130,4 +138,4 @@ function main() {
   console.log("crap: ok");
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isEntryPoint(import.meta.url)) main();

@@ -147,12 +147,12 @@ const scratch = () => {
 /** An app folder with a lock file; `installed` adds a node_modules that passed `make setup` (stamp = hash of the lock). */
 function app(dir, { lock = '{"lockfileVersion":3}\n', installed = true, stamp = true } = {}) {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, "package-lock.json"), lock);
+  writeFileSync(path.join(dir, "pnpm-lock.yaml"), lock);
   if (installed) {
     const nm = path.join(dir, "node_modules");
     mkdirSync(path.join(nm, "left-pad"), { recursive: true });
     writeFileSync(path.join(nm, "left-pad", "index.js"), "module.exports = 1;\n");
-    symlinkSync("../left-pad", path.join(nm, "pad-link")); // relative, as npm writes them
+    symlinkSync("../left-pad", path.join(nm, "pad-link")); // relative, as an install writes them
     if (stamp) {
       const hash = createHash("sha256").update(lock).digest("hex");
       writeFileSync(path.join(nm, ".setup-lock-hash"), `${hash}\n`);
@@ -280,7 +280,7 @@ test("US-DEV-08: without a source nothing is copied, and the reason says that ma
   const dst = app(path.join(repo, "app"), { installed: false });
   const result = await reuseDeps({ target: dst });
   assert.equal(result.copied, false);
-  assert.match(result.reason, /no installed copy with the same package-lock.json/);
+  assert.match(result.reason, /no installed copy with the same pnpm-lock.yaml/);
   assert.throws(() => statSync(path.join(dst, "node_modules")), /ENOENT/);
 });
 

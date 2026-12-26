@@ -45,13 +45,77 @@ describe("US-ONB-07 which hint shows", () => {
     expect(pickHint({ ...only, records: shown("2026-10-10") })).toBeNull();
   });
 
-  it("US-ONB-07 calm mode and style many show no hint", () => {
+  it("US-ONB-07 calm mode shows no hint, style many none of the passing ones", () => {
     expect(pickHint({ ...base, calmMode: true })).toBeNull();
-    expect(pickHint({ ...base, style: "many" })).toBeNull();
+    const passing = HINT_OCCASIONS.filter((o) => o !== "achievements_first_plant");
+    expect(pickHint({ ...base, style: "many", applicable: passing })).toBeNull();
+  });
+
+  const note = { ...base, applicable: ["achievements_first_plant"] };
+  const stored = (dismissedOn: string | null) => [
+    { occasion: "achievements_first_plant", shownOn: "2026-09-18", dismissedOn },
+  ];
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge stays for style many too", () => {
+    expect(pickHint({ ...note, style: "many" })).toBe("achievements_first_plant");
+    expect(pickHint({ ...base, style: "many" })).toBe("achievements_first_plant");
+  });
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge is still due 30 days after it was first shown", () => {
+    expect(pickHint({ ...note, records: stored(null) })).toBe("achievements_first_plant");
+    expect(pickHint({ ...note, style: "many", records: stored(null) })).toBe(
+      "achievements_first_plant",
+    );
+  });
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge never returns once closed and is silent in calm mode", () => {
+    for (const style of ["few", "many"] as const) {
+      expect(pickHint({ ...note, style, records: stored("2026-09-19") })).toBeNull();
+      expect(pickHint({ ...note, style, calmMode: true })).toBeNull();
+    }
   });
 
   it("US-ONB-07 a situation that does not apply shows nothing", () => {
     expect(pickHint({ ...base, applicable: [] })).toBeNull();
+  });
+
+  it("US-ONB-07 · US-ENT-01 · US-TAU-02 · US-ACH-02 the deck occasions come after function_unlocked, the note of Erfolge last", () => {
+    expect(HINT_OCCASIONS).toEqual([
+      "first_plant_saved",
+      "plant_without_place",
+      "first_measurement",
+      "function_unlocked",
+      "deck_gestures",
+      "match_gestures",
+      "achievements_first_plant",
+    ]);
+  });
+
+  it("US-ENT-01 the first deck asks for its own occasion: deck_gestures is due, match_gestures is not asked", () => {
+    expect(pickHint({ ...base, applicable: ["deck_gestures"] })).toBe("deck_gestures");
+    expect(pickHint({ ...base, applicable: ["match_gestures"] })).toBe("match_gestures");
+  });
+
+  it("US-ONB-07 a dismissal on the Discover deck does not hide the note of the match deck, and the other way round", () => {
+    const dismissed = (occasion: string) => [
+      { occasion, shownOn: "2026-10-17", dismissedOn: "2026-10-17" },
+    ];
+    const deck = { ...base, applicable: ["deck_gestures"] };
+    const match = { ...base, applicable: ["match_gestures"] };
+    expect(pickHint({ ...deck, records: dismissed("deck_gestures") })).toBeNull();
+    expect(pickHint({ ...match, records: dismissed("deck_gestures") })).toBe("match_gestures");
+    expect(pickHint({ ...deck, records: dismissed("match_gestures") })).toBe("deck_gestures");
+  });
+
+  it("US-ENT-01 · US-TAU-02 the gesture notes leave after 7 days, in calm mode and under style many", () => {
+    const shown = (occasion: string, shownOn: string) => [{ occasion, shownOn, dismissedOn: null }];
+    const deck = { ...base, applicable: ["deck_gestures"] };
+    expect(pickHint({ ...deck, records: shown("deck_gestures", "2026-10-11") })).toBe(
+      "deck_gestures",
+    );
+    expect(pickHint({ ...deck, records: shown("deck_gestures", "2026-10-10") })).toBeNull();
+    expect(pickHint({ ...deck, calmMode: true })).toBeNull();
+    expect(pickHint({ ...deck, style: "many" })).toBeNull();
   });
 
   it("DM-ONB-03 the end of the guide counts as dismissed", () => {
@@ -103,6 +167,30 @@ describe("US-ONB-07 hint operations", () => {
       shownOn: "2026-10-18",
       dismissedOn: "2026-10-19",
     });
+  });
+
+  it("US-ENT-01 · US-TAU-02 the deck occasions are stored and dismissed through the same operations, per occasion", async () => {
+    const hints = new Hints();
+    for (const occasion of ["deck_gestures", "match_gestures"]) {
+      const shown = await run(hints, "show", { occasion, on: "2026-10-18" });
+      expect(shown.ok).toBe(true);
+    }
+    const gone = await run(hints, "dismiss", { occasion: "deck_gestures", on: "2026-10-19" });
+    expect(gone.ok && gone.value).toEqual({
+      occasion: "deck_gestures",
+      shownOn: "2026-10-18",
+      dismissedOn: "2026-10-19",
+    });
+    expect(hints.rows.get("match_gestures")?.dismissedOn).toBeNull();
+  });
+
+  it("US-ONB-07 · US-ACH-02 · DM-ONB-03 the first plant note of Erfolge is dismissed per account (F-0290)", async () => {
+    const hints = new Hints();
+    const occasion = "achievements_first_plant";
+    const gone = await run(hints, "dismiss", { occasion, on: "2026-10-19" });
+    expect(gone.ok).toBe(true);
+    const records = [...hints.rows.values()];
+    expect(pickHint({ ...base, records, applicable: [occasion] })).toBeNull();
   });
 
   it("DM-ONB-03 the guide can be ended through the same operation", async () => {

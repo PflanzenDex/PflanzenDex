@@ -15,17 +15,21 @@ import {
   INTERACTIVE,
   overlayResults,
   probeTargets,
+  recordStoryRender,
   settleStyles,
   storyUrl,
   tabThrough,
+  waitForRender,
 } from "./conformance-probes.mjs";
 import {
   axeFindings,
   focusFindings,
   overlayFindings,
   parseAllowlist,
+  playFindings,
   targetFindings,
 } from "./conformance-rules.mjs";
+import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const allowlistFile = path.join(appRoot, "config/gates/conformance-allowlist.json");
@@ -65,8 +69,8 @@ export function serve(root) {
 
 export function buildCatalog(outDir, fixtures) {
   const r = spawnSync(
-    "npm",
-    ["exec", "-w", "@pflanzendex/web", "--", "storybook", "build", "-o", outDir, "--quiet"],
+    "pnpm",
+    ["--filter", "@pflanzendex/web", "exec", "storybook", "build", "-o", outDir, "--quiet"],
     {
       cwd: appRoot,
       env: { ...process.env, ...(fixtures ? { CONFORMANCE_FIXTURES: "1" } : {}) },
@@ -96,8 +100,12 @@ async function checkStory({ page, baseUrl, allowlist }, id, scheme) {
     state: "attached",
     timeout: 15000,
   });
+  // P-B (US-QS-15, issue 2432): the probes start after the play function has finished; a play that threw fails by name.
+  const { rendered, playErrors } = await waitForRender(page);
+  if (playErrors.length > 0) return playFindings(ctx, playErrors);
   if (await page.locator("body.sb-show-errordisplay").count())
     return [`${where(ctx)}: the story failed to render`];
+  if (!rendered) return [`${where(ctx)}: the story did not finish rendering or playing`];
   await waitForStory(page);
   await page.evaluate(() => document.fonts.ready);
   await settleBeforeAxe(page);
@@ -154,6 +162,7 @@ export async function runConformance({ outDir, fixtures = false } = {}) {
     let next = 0;
     const worker = async () => {
       const page = await (await browser.newContext(CONTEXT)).newPage();
+      await page.addInitScript(recordStoryRender);
       for (let i = next++; i < jobs.length; i = next++)
         results[i] = await checkStory({ page, baseUrl: url, allowlist }, ...jobs[i]);
     };
@@ -182,7 +191,7 @@ async function main() {
   if (!report) process.exit(1);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   main().catch((e) => {
     console.error(e);
     process.exit(1);

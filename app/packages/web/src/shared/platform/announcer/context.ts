@@ -1,17 +1,18 @@
 import { createContext, useContext } from "react";
-import type { Write } from "./outbox";
+import type { Response } from "@/shared/data/api";
+import type { Write } from "../outbox/outbox";
 
 /** The announcer's channel: what a sender calls. Stable for the life of the provider. */
 export type Channel = {
-  /** Says `text` to screen readers; `shown` also puts a text on screen as a note, `null` takes the note away. */
+  /** Says `text` to screen readers; `shown` also puts a text on screen as the note of the shell's banner, `null` takes the note away. */
   announce: (text: string, shown?: string | null) => void;
   /** Holds a write until the network is back and says so; loads the buffer on first use (DS-08). Settles on delivery. */
-  buffer: (write: Write) => Promise<void>;
+  buffer: (write: Write) => Promise<Response<unknown>>;
 };
 
 /** The channel plus the note on screen (the buffered-write state or a delivery result), `null` when there is none. */
 export type Api = Channel & {
-  /** The note the provider shows as an overlay; the shell's offline bar yields to it (US-QS-10, DS-54). */
+  /** The note on screen; the shell shows it in its banner at the top of the content, in place of the offline text (US-QS-10, SG-FEED-02). */
   note: string | null;
 };
 

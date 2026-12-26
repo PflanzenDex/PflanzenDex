@@ -25,8 +25,16 @@ export const CONSUMABLE_TYPES: readonly EquipmentType[] = [
   "Plant agent",
 ];
 
+// Per-value names of the arrays of this file, for comparisons outside it (FR-QG-12).
+export const EQUIPMENT_TYPE_LAMP = "Lamp";
+export const EQUIPMENT_TYPE_SENSOR = "Sensor";
+export const EQUIPMENT_TYPE_PLANT_AGENT = "Plant agent";
+
 export const EQUIPMENT_STATUSES = ["active", "defective", "retired"] as const;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
+export const EQUIPMENT_STATUS_ACTIVE = "active";
+export const EQUIPMENT_STATUS_DEFECTIVE = "defective";
+export const EQUIPMENT_STATUS_RETIRED = "retired";
 
 /** Limits are assumptions (starting values). */
 export const EQUIPMENT_LIMITS = {
@@ -95,6 +103,8 @@ export interface MaintenanceData {
 /** How much of a consumable is left (US-EQU-05). */
 export const SUPPLY_LEVELS = ["available", "low", "empty"] as const;
 export type SupplyLevel = (typeof SUPPLY_LEVELS)[number];
+export const SUPPLY_LEVEL_LOW = "low";
+export const SUPPLY_LEVEL_EMPTY = "empty";
 
 /** Limit of the link between a plant agent and the free text of a treatment (US-EQU-05); assumption (starting value). */
 export const SUPPLY_LIMITS = { agentLink: { min: 1, max: 80 } } as const;
@@ -174,6 +184,14 @@ export interface EquipmentStore {
   ): Promise<ChangeResult<"not_plant_agent">>;
   /** Notes that the keeper checked a device on this date. */
   markChecked(userId: string, id: string, checkedOn: string): Promise<ChangeResult<"consumable">>;
+  /** Changes the fields of a record, never its type; a `null` status keeps the state (US-QS-32). */
+  update(
+    userId: string,
+    id: string,
+    change: EquipmentValues & { readonly status: EquipmentStatus | null },
+  ): Promise<ChangeResult<"name_taken" | "zone_unknown" | "type_locked">>;
+  /** Deletes a record for good; a pot that holds a plant is `in_use` and stays (US-QS-32). */
+  delete(userId: string, id: string): Promise<"deleted" | "not_found" | "in_use">;
   /** The lamps that serve a light zone, by name, whatever their state. */
   usingZone(userId: string, lightZoneId: string): Promise<readonly EquipmentRow[]>;
 }

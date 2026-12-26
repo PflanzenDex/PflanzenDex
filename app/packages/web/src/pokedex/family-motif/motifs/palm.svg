@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "palm": a slender trunk under a crown of arching fronds. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path d="M231 399.2C227 341.2 235.5 276.9 251.5 222.9A11 11 0 0 1 272.5 229.1C256.5 283.1 261 338.8 265 396.8A17 17 0 0 1 231 399.2Z"/>
+  <path transform="translate(262 222) rotate(-64) scale(0.78)" d="M0 0C36 -84 140 -92 190 -6C136 -40 64 -28 0 0Z"/>
+  <path transform="translate(262 222) rotate(-24) scale(0.82)" d="M0 0C36 -84 140 -92 190 -6C136 -40 64 -28 0 0Z"/>
+  <path transform="translate(262 222) rotate(18) scale(0.74)" d="M0 0C36 -84 140 -92 190 -6C136 -40 64 -28 0 0Z"/>
+  <path transform="translate(262 222) rotate(70) scale(-0.76 0.76)" d="M0 0C36 -84 140 -92 190 -6C136 -40 64 -28 0 0Z"/>
+  <path transform="translate(262 222) rotate(30) scale(-0.84 0.84)" d="M0 0C36 -84 140 -92 190 -6C136 -40 64 -28 0 0Z"/>
+  <path transform="translate(262 222) rotate(-12) scale(-0.78 0.78)" d="M0 0C36 -84 140 -92 190 -6C136 -40 64 -28 0 0Z"/>
+</svg>

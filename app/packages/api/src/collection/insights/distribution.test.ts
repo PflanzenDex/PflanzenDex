@@ -169,6 +169,24 @@ describe("US-LIC-02 distribution: count and thinnest zone", () => {
       archived: 1,
     });
   });
+
+  it("US-LIC-02 · issue 1917 lists the plants behind every count, and the not counted ones with the reason", async () => {
+    const d = (await distribution(subA)).body["distribution"];
+    const marker = (list: { name: string }[]) => list.map((p) => p.name.replace(/^.* – /, ""));
+    expect(d.zones.map((z: { plants: { name: string }[] }) => marker(z.plants))).toEqual([
+      [`A2 ${run}`],
+      [`Ohne Zone ${run}`],
+      [],
+    ]);
+    expect(marker(d.cuttingLight.plants)).toEqual([`A1 ${run}`, `A4 ${run}`]);
+    // FX-41.7: a plant stands behind one count, so the cutting light plants are not listed again as uncounted.
+    expect(d.notCounted.cuttingLight).toBe(2);
+    expect(
+      d.uncounted.map((p: { name: string; reason: string }) => [marker([p])[0], p.reason]),
+    ).toEqual([]);
+    // An archived plant is named nowhere: it has its own list (P-10).
+    expect(JSON.stringify(d)).not.toContain(`A3 ${run}`);
+  });
 });
 
 describe("US-LIC-02 Verteilung: Mandant", () => {
@@ -186,6 +204,8 @@ describe("US-LIC-02 Verteilung: Mandant", () => {
     const forAnna = await distribution(subA);
     expect(JSON.stringify(forAnna.body)).not.toContain(`Dach ${run}`);
     expect(JSON.stringify(forAnna.body)).not.toContain("Bens Kaktus");
+    expect(forBen.body["distribution"].zones[2].plants).toHaveLength(1);
+    expect(forBen.body["distribution"].zones[2].plants[0].name).toContain(`Bens Kaktus ${run}`);
     expect(zahlen(forAnna)[2]).toEqual(["Zone 4", 0]);
   });
 

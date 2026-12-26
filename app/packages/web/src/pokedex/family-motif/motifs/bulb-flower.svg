@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Family silhouette "bulb-flower": a bulb in the soil with roots, two leaves that rise from its tip and one plain six-pointed flower. Silhouette, one colour: the view sets the fill. -->
+  <rect x="132" y="392" width="248" height="24" rx="12"/>
+  <path d="M256 292C266 322 320 336 320 384C320 420 292 442 256 442C220 442 192 420 192 384C192 336 246 322 256 292Z"/>
+  <path d="M231.9 433.3C229.3 444.7 212.6 446 211 456.2A3.5 3.5 0 0 1 204.1 455.1C205.7 444.9 217.6 442.1 220.1 430.7A6 6 0 0 1 231.9 433.3Z"/>
+  <path d="M247 431.5C248.1 445 232.3 454.2 233.9 465.9A3.5 3.5 0 0 1 227 466.9C225.4 455.1 236.1 446 235 432.5A6 6 0 0 1 247 431.5Z"/>
+  <path d="M261.6 429.8C267.1 443.6 255.2 458.7 260.6 470.5A3.5 3.5 0 0 1 254.2 473.4C248.8 461.6 255.9 448 250.4 434.2A6 6 0 0 1 261.6 429.8Z"/>
+  <path d="M275.5 428C284.5 438.1 277.4 454.9 285.8 463.4A3.5 3.5 0 0 1 280.8 468.3C272.4 459.9 275.5 446.1 266.5 436A6 6 0 0 1 275.5 428Z"/>
+  <path d="M288.5 426.5C299.1 431.4 296.9 448 306.5 451.7A3.5 3.5 0 0 1 304 458.3C294.4 454.6 294.1 442.3 283.5 437.5A6 6 0 0 1 288.5 426.5Z"/>
+  <rect x="247" y="160" width="18" height="150" rx="9"/>
+  <path transform="translate(256 158) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 158) rotate(60) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 158) rotate(120) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 158) rotate(180) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 158) rotate(240) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(256 158) rotate(300) scale(0.5 0.46)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(250 316) rotate(-40) scale(0.5 1.2)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+  <path transform="translate(262 316) rotate(42) scale(0.5 1)" d="M0 0C46 -40 46 -110 0 -150C-46 -110 -46 -40 0 0Z"/>
+</svg>

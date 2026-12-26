@@ -8,6 +8,7 @@ import {
   ok,
   type FeatureSet,
   type Result,
+  DATE_PART_WIDTH,
   MS_PER_DAY,
 } from "../../../kernel";
 import {
@@ -80,7 +81,7 @@ export interface UnlockStatus {
 /** Calendar date `days` after `date`, no clock and no zone. */
 export function addDays(date: string, days: number): string {
   const d = new Date(Date.parse(`${date}T00:00:00Z`) + days * MS_PER_DAY);
-  const two = (n: number) => String(n).padStart(2, "0");
+  const two = (n: number) => String(n).padStart(DATE_PART_WIDTH, "0");
   return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
 }
 

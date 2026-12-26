@@ -38,7 +38,12 @@ const specimen = (extra: Partial<Specimen> = {}): Specimen => ({
 describe("US-BES-02 client of the specimen API", () => {
   it("creates with bearer token, the device's time zone and a fresh Idempotency-Key", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => response(201, specimen()));
-    const r = await createSpecimen("http://api", "tok", { speciesId: "a1" }, fetchFn);
+    const r = await createSpecimen(
+      "http://api",
+      "tok",
+      { speciesId: "a1" },
+      { fetchFn: fetchFn, key: "test-key" },
+    );
     expect(r).toMatchObject({ ok: true, value: { name: "Bogenhanf" } });
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(String(url)).toBe("http://api/specimens");
@@ -53,7 +58,12 @@ describe("US-BES-02 client of the specimen API", () => {
 
   it("US-LIC-02: the own light zone goes into the request body only when chosen", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => response(201, specimen()));
-    await createSpecimen("http://api", "tok", { speciesId: "a1", lightZoneId: "z3" }, fetchFn);
+    await createSpecimen(
+      "http://api",
+      "tok",
+      { speciesId: "a1", lightZoneId: "z3" },
+      { fetchFn: fetchFn, key: "test-key" },
+    );
     const body = JSON.parse(String(fetchFn.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
     expect(body["lightZoneId"]).toBe("z3");
   });
@@ -65,7 +75,12 @@ describe("US-BES-02 client of the specimen API", () => {
       data: { name: "Bogenhanf", existing: [{ id: "e1", name: "Bogenhanf" }] },
     };
     const fetchFn = vi.fn<typeof fetch>(async () => response(409, { error }));
-    const r = await createSpecimen("http://api", "tok", { speciesId: "a1" }, fetchFn);
+    const r = await createSpecimen(
+      "http://api",
+      "tok",
+      { speciesId: "a1" },
+      { fetchFn: fetchFn, key: "test-key" },
+    );
     expect(r).toMatchObject({ ok: false, error: { code: "specimen.name_taken" } });
     expect(!r.ok && nameConflict(r.error)?.existing).toEqual([{ id: "e1", name: "Bogenhanf" }]);
   });
@@ -80,7 +95,6 @@ describe('US-BES-02 form "Create specimen"', () => {
         locations={locations}
         zones={{ items: [], failed: false }}
         onSend={async () => null}
-        onCancel={vi.fn()}
         {...extra}
       />,
     );
@@ -94,7 +108,7 @@ describe('US-BES-02 form "Create specimen"', () => {
 
   it("only the species is required: location and marker are free, location can be chosen from the own ones", () => {
     const h = html();
-    expect(h).toContain("Standort noch unbekannt");
+    expect(h).toContain("Standort unbekannt");
     expect(h).toContain("Regal Süd");
     expect(h).toContain("Balkon");
     expect(h).toContain("Kennzeichen (optional)");
@@ -104,11 +118,20 @@ describe('US-BES-02 form "Create specimen"', () => {
   it("US-LIC-02: offers the own light zone from the own zones; without a choice it is derived", () => {
     const h = html({
       zones: {
-        items: [{ id: "z3", name: "Zone 3", luxCeiling: 40000, ppfd: null, sortOrder: 3 }],
+        items: [
+          {
+            id: "z3",
+            name: "Zone 3",
+            luxCeiling: 40000,
+            ppfd: null,
+            sortOrder: 3,
+            daylight: false,
+          },
+        ],
         failed: false,
       },
     });
-    expect(h).toContain("Eigene Lichtzone");
+    expect(h).toContain("Lichtzone");
     expect(h).toContain("Aus Standort und Art ableiten");
     expect(h).toContain("Zone 3");
     expect(h).toContain("Stecklingslicht");
@@ -123,7 +146,7 @@ describe('US-BES-02 form "Create specimen"', () => {
   it("offers the catch date (default today, FR-BES-04) and names no invented location", () => {
     const h = html();
     expect(h).toContain("Fangdatum");
-    expect(h).toContain("Standort noch unbekannt");
+    expect(h).toContain("Standort unbekannt");
   });
 
   it("with a taken name: error with the existing specimens and the prompt for a marker (P-09)", () => {

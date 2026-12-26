@@ -1,4 +1,7 @@
 {
-  "archived": "„{name}“ ist archiviert. Du findest es im Archiv und kannst es dort wiederherstellen.",
-  "restored": "„{name}“ ist wiederhergestellt und steht wieder in der Sammlung."
+  "archived": "„{name}“ archiviert",
+  "restored": "„{name}“ ist wiederhergestellt und steht wieder in der Sammlung.",
+  "restoredRow": "„{name}“ wiederhergestellt",
+  "reasonSet": "Grund für „{name}“ gespeichert: {reason}.",
+  "reasonCleared": "Grund für „{name}“ entfernt."
 }

@@ -4,9 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import type { Species, SpeciesHit } from "@pflanzendex/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { HITS_PER_PAGE } from "./hit-list/hit-list";
 import { SpeciesSearch } from "./search-view";
+import type { MoreHits } from "./hit-list/hit-list";
+import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 
 const species: Species = {
   id: "a1",
@@ -82,12 +84,29 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("US-QS-32 the heading line of the catalog keeps its height (issue 2252)", () => {
+  it.each([
+    ["without hits", []],
+    ["with hits", many(1)],
+  ])("US-QS-32 %s the heading is 44 px high, as the opener beside it", (_name, hits) => {
+    search(hits);
+    const heading = screen.getByRole("heading", { level: 2, name: "Katalog" });
+    expect(heading.className).toContain("min-h-11");
+  });
+});
+
 describe("US-BES-01 search", () => {
   it("the search field has a label and searches by Latin or German name", () => {
     search([]);
     expect(
       screen.getByRole("searchbox", { name: "Lateinischer oder deutscher Name" }),
     ).toBeTruthy();
+  });
+
+  it("US-QS-21 SG-SEARCH-01 the placeholder of the search field is the short example 'Name', which stays whole at 200 % text on a 360 px phone (issue 2612)", () => {
+    search([]);
+    const field = screen.getByRole("searchbox", { name: "Lateinischer oder deutscher Name" });
+    expect(field.getAttribute("placeholder")).toBe("Name");
   });
 
   it("for a hit via synonym, names what the species was found by (Sansevieria -> Dracaena)", () => {
@@ -103,7 +122,7 @@ describe("US-BES-01 search", () => {
 
   it('without hits: offers "Propose species" (P-09)', async () => {
     search([], "/discover?view=catalog", "Zzyzx");
-    expect(screen.getByText("Keine Art zu „Zzyzx“ gefunden.")).toBeTruthy();
+    expect(screen.getByText("Keine Art zu „Zzyzx“ gefunden")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Art vorschlagen" }));
     expect(onPropose).toHaveBeenCalled();
   });
@@ -113,7 +132,7 @@ describe("US-BES-01 search", () => {
     expect(screen.getByText(/ist der Katalog noch leer/)).toBeTruthy();
     cleanup();
     search([], "/discover?view=catalog", "");
-    expect(screen.getByText("Der gemeinsame Katalog ist noch leer.")).toBeTruthy();
+    expect(screen.getByText("Der gemeinsame Katalog ist noch leer")).toBeTruthy();
     expect(screen.getByText(/Betreiber, den Start-Katalog zu laden/)).toBeTruthy();
   });
 });
@@ -132,61 +151,54 @@ describe("US-QS-21 the search row at a larger text size (issue 1019)", () => {
   });
 });
 
-describe("US-QS-21 the catalog list is paged", () => {
-  it("US-QS-21 shows one page of compact results with name, scientific name and one fact", () => {
+describe("US-QS-21 the catalog list scrolls", () => {
+  it("US-QS-21 · US-QS-15 · US-QS-32 shows every result as an object row with name, scientific name and family, on one list with no pages, at a tablet width too", () => {
+    setViewportWidth(1024);
     search(many(45));
-    const list = screen.getByRole("list", { name: "Treffer" });
-    expect(within(list).getAllByRole("button")).toHaveLength(HITS_PER_PAGE);
-    expect(screen.getByText(`Seite 1 von ${Math.ceil(45 / HITS_PER_PAGE)}`)).toBeTruthy();
-    expect(within(list).getAllByText("Bogenhanf · Schwierigkeit: Einfach")).toHaveLength(
-      HITS_PER_PAGE,
-    );
+    const list = screen.getByRole("grid", { name: "Treffer" });
+    expect(within(list).getAllByRole("button")).toHaveLength(45);
+    expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
+    // The meta line is split into parts (issue 2632): its text is the one string "scientific name · family", after the German name.
+    const withFamily = within(list)
+      .getAllByRole("button")
+      .filter((row) => /^Bogenhanf Species \d+ · Asparagaceae$/.test(plain(row.textContent)));
+    expect(withFamily).toHaveLength(45);
+    expect(screen.queryByText(/Schwierigkeit: /)).toBeNull();
     expect(screen.queryByText("Mehr laden")).toBeNull();
   });
 
-  it("US-QS-21 every result row has a thumbnail slot of one fixed size, so the names share one left edge", () => {
+  it("US-QS-21 · US-QS-32 every result row has the thumbnail of an object row, 56 px square, so the names share one left edge", () => {
     search(many(3));
-    const rows = within(screen.getByRole("list", { name: "Treffer" })).getAllByRole("button");
+    const rows = within(screen.getByRole("grid", { name: "Treffer" })).getAllByRole("button");
     expect(rows).toHaveLength(3);
     for (const row of rows) {
-      const slot = row.querySelector('[aria-hidden="true"]');
-      expect(slot?.className).toContain("size-10");
+      const slot = row.querySelector("span.size-\\[56px\\]");
       expect(slot?.className).toContain("shrink-0");
+      expect(slot?.querySelector('[aria-hidden="true"]')).not.toBeNull();
     }
   });
 
-  it("US-QS-15 · issue 1116 at a large text size a row drops its thumbnail and tightens its padding, so words stay whole", () => {
-    search(many(1));
-    const row = within(screen.getByRole("list", { name: "Treffer" })).getByRole("button");
-    // The row is a size container; below 14rem (only reached at large text) the slot hides and the padding shrinks.
-    expect(row.parentElement?.className).toContain("@container");
-    expect(row.className).toContain("@max-[14rem]:px-2");
-    expect(row.querySelector('[aria-hidden="true"]')?.className).toContain("@max-[14rem]:hidden");
-  });
-
-  it("US-QS-21 a short list has no pager", () => {
+  it("US-QS-21 a short list has no end marker", () => {
     search(many(2));
     expect(screen.queryByText(/Seite 1 von/)).toBeNull();
   });
 
-  it("US-QS-21 · FR-BES-23 the first entry is in the address, a reload at ?from=3 shows the same entries", async () => {
-    search(many(10));
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
-    expect(address()).toBe("/discover?view=catalog&from=3");
-    cleanup();
+  it("US-QS-21 · SG-NAV-02 the address holds no position: an old ?from=3 is dropped and the list shows the first result", async () => {
+    setViewportWidth(1024);
     search(many(10), "/discover?view=catalog&from=3");
-    expect(screen.getByText("Species 4")).toBeTruthy();
-    expect(screen.queryByText("Species 1")).toBeNull();
+    expect(screen.getByText("Species 1")).toBeTruthy();
+    await vi.waitFor(() => expect(address()).toBe("/discover?view=catalog"));
   });
 
-  it("US-QS-21 a new search starts at the first entry", async () => {
-    const { rerender } = search(many(10), "/discover?view=catalog&from=6", "a");
-    expect(address()).toContain("from=6");
+  it("US-QS-21 · US-QS-15 a new search shows the list from its first result", async () => {
+    setViewportWidth(1024);
+    const { rerender } = search(many(10), "/discover?view=catalog", "a");
     rerender(
-      <MemoryRouter initialEntries={["/discover?view=catalog&from=6"]}>
+      <MemoryRouter initialEntries={["/discover?view=catalog"]}>
         <SpeciesSearch
           searchText="ab"
-          hit={many(10)}
+          hit={many(4)}
           onSearch={onSearch}
           onOpen={onOpen}
           onPropose={onPropose}
@@ -195,8 +207,9 @@ describe("US-QS-21 the catalog list is paged", () => {
         <Address />
       </MemoryRouter>,
     );
-    // The router instance is kept by React, so the effect of the changed search text rewrites the address.
-    await vi.waitFor(() => expect(address()).not.toContain("from=6"));
+    const list = screen.getByRole("grid", { name: "Treffer" });
+    expect(within(list).getAllByRole("button")).toHaveLength(4);
+    expect(address()).toBe("/discover?view=catalog");
   });
 
   it("US-QS-21 choosing a result opens its profile", async () => {
@@ -207,7 +220,7 @@ describe("US-QS-21 the catalog list is paged", () => {
 });
 
 describe("US-QS-21 filters live in a layer and show as chips", () => {
-  it("US-QS-21 the filter button opens the layer (?sheet=filters), a choice shows as a removable chip", async () => {
+  it("US-QS-21 · FR-BES-24 the filter button opens the layer (?sheet=filters), a choice shows as a removable chip; the list is the answer of the server and is not filtered again", async () => {
     search([
       ...many(4, { difficulty: 1 }),
       hit({ ...species, id: "h", latinName: "Hard one", difficulty: 3 }),
@@ -222,11 +235,11 @@ describe("US-QS-21 filters live in a layer and show as chips", () => {
     expect(address()).toContain("difficulty=3");
     await userEvent.click(within(layer).getByRole("button", { name: "Fertig" }));
     const chips = await screen.findByRole("list", { name: "Gewählte Filter" });
-    expect(within(chips).getByText(/Schwierigkeit: Schwer/)).toBeTruthy();
+    expect(within(chips).getByText(/Schwierigkeit: Schwierig/)).toBeTruthy();
     expect(screen.getByText("Hard one")).toBeTruthy();
-    expect(screen.queryByText("Species 1")).toBeNull();
+    expect(screen.getByText("Species 1")).toBeTruthy();
     await userEvent.click(
-      screen.getByRole("button", { name: "Filter entfernen: Schwierigkeit: Schwer" }),
+      screen.getByRole("button", { name: "Filter entfernen: Schwierigkeit: Schwierig" }),
     );
     expect(address()).not.toContain("difficulty");
     expect(screen.getByText("Species 1")).toBeTruthy();
@@ -241,12 +254,38 @@ describe("US-QS-21 filters live in a layer and show as chips", () => {
     await vi.waitFor(() => expect(address()).not.toContain("from=6"));
   });
 
-  it("US-QS-21 filters that match nothing say so and offer to reset them (P-09)", async () => {
-    search(many(3), "/discover?view=catalog&own=1");
-    expect(screen.getByText("Keine Art passt zu den Filtern.")).toBeTruthy();
+  it("US-QS-21 · FR-BES-24 filters that match nothing say so and offer to reset them (P-09)", async () => {
+    // The server answered the filters with no species at all.
+    search([], "/discover?view=catalog&own=1");
+    expect(screen.getByText("Keine Art passt zu den Filtern")).toBeTruthy();
+    expect(screen.queryByText("Der gemeinsame Katalog ist noch leer")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Filter zurücksetzen" }));
     expect(address()).not.toContain("own=1");
-    expect(screen.getByText("Species 1")).toBeTruthy();
+  });
+
+  it("FR-BES-24 Keine Art passt zu den Filtern shows only from a complete answer: not while the answer loads, and not when it failed (P-10)", () => {
+    const render1 = (state: { loading?: boolean; failed?: boolean }) =>
+      render(
+        <MemoryRouter initialEntries={["/discover?view=catalog&own=1"]}>
+          <SpeciesSearch
+            searchText=""
+            hit={[]}
+            {...state}
+            onSearch={onSearch}
+            onOpen={onOpen}
+            onPropose={onPropose}
+            embedded
+          />
+        </MemoryRouter>,
+      );
+    render1({ loading: true });
+    expect(screen.queryByText("Keine Art passt zu den Filtern")).toBeNull();
+    cleanup();
+    render1({ failed: true });
+    expect(screen.queryByText("Keine Art passt zu den Filtern")).toBeNull();
+    cleanup();
+    render1({});
+    expect(screen.getByText("Keine Art passt zu den Filtern")).toBeTruthy();
   });
 
   it("US-QS-21 the layer has exactly one filled primary action", async () => {
@@ -275,12 +314,12 @@ describe("US-QS-21 states name their next action", () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.queryByText("Der gemeinsame Katalog ist noch leer.")).toBeNull();
+    expect(screen.queryByText("Der gemeinsame Katalog ist noch leer")).toBeNull();
   });
 });
 
-describe("FR-BES-24 the search says when more species match", () => {
-  function searchWith(more: boolean | undefined, hits: readonly SpeciesHit[]) {
+describe("FR-BES-24 the search has no cap notice: the next part loads while the keeper scrolls", () => {
+  function searchWith(more: MoreHits | undefined, hits: readonly SpeciesHit[]) {
     return render(
       <MemoryRouter>
         <SpeciesSearch
@@ -295,20 +334,38 @@ describe("FR-BES-24 the search says when more species match", () => {
       </MemoryRouter>,
     );
   }
+  const FAIL = "Der Rest konnte nicht geladen werden.";
+  const asked = () => ({ onMore: vi.fn(), onRetry: vi.fn() });
 
-  it("FR-BES-24 shows the notice next to the shown hits when more species match", () => {
-    searchWith(true, many(3));
-    expect(screen.getByText("Mehr als 50 Treffer. Suche genauer.")).toBeTruthy();
+  it("FR-BES-24 says nothing about a limit of hits, whether more parts follow or not", () => {
+    searchWith({ available: true, loading: false, ...asked() }, many(3));
+    expect(screen.queryByText(/Mehr als \d+ Treffer/)).toBeNull();
+    expect(screen.queryByText(/Suche genauer/)).toBeNull();
+    cleanup();
+    searchWith({ available: false, loading: false, ...asked() }, many(3));
+    expect(screen.queryByText(/Mehr als \d+ Treffer/)).toBeNull();
     expect(screen.getAllByRole("button", { name: /Species/ })).toHaveLength(3);
   });
 
-  it("FR-BES-24 no notice when every match is shown (exactly as many as the search shows)", () => {
-    searchWith(false, many(3));
-    expect(screen.queryByText("Mehr als 50 Treffer. Suche genauer.")).toBeNull();
+  it("FR-BES-24 a failed part shows the retry row under the loaded rows, and Erneut versuchen asks it again (P-10)", async () => {
+    const more = { available: true, loading: false, failure: "Netz weg.", ...asked() };
+    searchWith(more, many(3));
+    expect(screen.getAllByRole("button", { name: /Species/ })).toHaveLength(3);
+    expect(screen.getByRole("alert").textContent).toContain(FAIL);
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(more.onRetry).toHaveBeenCalledTimes(1);
   });
+});
 
-  it("FR-BES-24 no notice without hits, even when the flag is set", () => {
-    searchWith(true, []);
-    expect(screen.queryByText("Mehr als 50 Treffer. Suche genauer.")).toBeNull();
+describe("US-QS-32 · SG-BTN-01 the catalog filters: no outline button (FX-39 sweep 4)", () => {
+  it("US-QS-32 · SG-BTN-01 · SG-COLOR-03 a removable chip of a chosen filter is tinted without a border", () => {
+    search(many(4, { difficulty: 3 }), "/discover?view=catalog&difficulty=3&own=1");
+    const chips = screen.getByRole("list", { name: "Gewählte Filter" });
+    const buttons = within(chips).getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    for (const chip of buttons) {
+      expect(isTinted(chip), chip.textContent ?? "").toBe(true);
+      expect(hasOwnBorder(chip), chip.textContent ?? "").toBe(false);
+    }
   });
 });

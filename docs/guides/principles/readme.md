@@ -1,6 +1,6 @@
 # Principles register
 
-A rule that exists only in a document is a wish. This register records every rule of the project with its **maturity**, so it is visible which rules are only intended and which block a merge (US-QG-06, FR-DEV-04). The validator `app/tools/check/docs/check-principles.mjs` runs in `make gates` as `npm run principles`.
+A rule that exists only in a document is a wish. This register records every rule of the project with its **maturity**, so it is visible which rules are only intended and which block a merge (US-QG-06, FR-DEV-04). The validator `app/tools/check/docs/check-principles.mjs` runs in `make gates` as `pnpm run principles`.
 
 ## Format
 
@@ -51,8 +51,8 @@ Section contents:
 A new gate starts as a report: an entry at maturity `checked`, whose failure does not block. The owner sets the day from which it blocks with the optional frontmatter field `blocking_from: YYYY-MM-DD`; the length of the report period is the owner's decision. From that day on the entry must be `gated`:
 
 - The switch PR removes `blocking_from`, raises the maturity to `gated` and makes the check block (its Gate section names the make target or CI job).
-- `npm run principles` fails a `gated` entry that still carries the field (PRIN-5).
-- `npm run principles` fails an entry that is not `gated` on its day or later (PRIN-6). The day itself counts; "today" is the calendar day in Europe/Berlin.
+- `pnpm run principles` fails a `gated` entry that still carries the field (PRIN-5).
+- `pnpm run principles` fails an entry that is not `gated` on its day or later (PRIN-6). The day itself counts; "today" is the calendar day in Europe/Berlin.
 
 An entry without the field has no date. Dates are set by the owner, never guessed.
 
@@ -140,7 +140,7 @@ One entry per rule. The maturity is what is true on `dev` today. Every gate of `
 | PRIN-035 | Agent skills have a matching name, a trigger, existing paths and a make check                   | gated      |
 | PRIN-036 | Markdown is linted and relative links resolve                                                   | gated      |
 | PRIN-037 | Code and docs are formatted by Prettier                                                         | gated      |
-| PRIN-038 | CI jobs run make targets, not raw npm or node commands                                          | gated      |
+| PRIN-038 | CI jobs run make targets, not raw pnpm or node commands                                          | gated      |
 | PRIN-039 | No secrets in the repository or in its history                                                  | gated      |
 | PRIN-040 | GitHub workflow files are lint-clean                                                            | gated      |
 | PRIN-041 | Installed dependencies match the lock file                                                      | gated      |
@@ -167,7 +167,7 @@ One entry per rule. The maturity is what is true on `dev` today. Every gate of `
 | PRIN-062 | Every GET route stays within its load budget at 1,000 specimens (report)                        | checked    |
 | PRIN-063 | Core flows work end to end on mobile and desktop before a release                               | gated      |
 | PRIN-064 | Every view and layer is checked for accessibility violations and keyboard reachability          | gated      |
-| PRIN-065 | Every view and layer fits the window at phone and desktop sizes                                 | gated      |
+| PRIN-065 | Every view scrolls as one scroll view and never sideways at phone and desktop sizes             | gated      |
 | PRIN-066 | The full suite runs nightly on dev and opens an issue when it fails                             | checked    |
 | PRIN-067 | The repository's supply-chain hygiene is measured by OpenSSF Scorecard (report)                 | checked    |
 

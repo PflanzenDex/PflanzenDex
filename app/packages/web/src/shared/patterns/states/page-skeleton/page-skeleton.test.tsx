@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  expectLargeTitle,
+  renderInTopBar,
+} from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
 import { PageSkeleton } from "./page-skeleton";
 
 afterEach(cleanup);
@@ -10,7 +14,7 @@ describe("PageSkeleton (US-QS-07, DS-55, DS-56)", () => {
     const { container } = render(<PageSkeleton />);
     expect(await screen.findByRole("status")).toBeTruthy();
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByText("Lädt…")).toBeTruthy();
+    expect(screen.getByText("Lädt …")).toBeTruthy();
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
   });
 
@@ -28,10 +32,10 @@ describe("PageSkeleton with the destination heading (US-QS-14, DS-55, issue 1097
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading.textContent).toBe("Sammlung");
     expect(heading.hasAttribute("data-route-fallback")).toBe(true);
-    expect(heading.className).toContain("text-2xl");
+    expect(heading.className).toContain("text-large-title");
     expect(await screen.findByRole("status")).toBeTruthy();
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByText("Lädt…")).toBeTruthy();
+    expect(screen.getByText("Lädt …")).toBeTruthy();
   });
 
   it("US-QS-14 · issue 1697 the name stands at once and the blocks wait for the delay", async () => {
@@ -61,5 +65,12 @@ describe("PageSkeleton delay (US-QS-14, DS-57, issue 1697)", () => {
   it("US-QS-14 · issue 1697 a fast load shows no status before the delay has passed", () => {
     render(<PageSkeleton />);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("PageSkeleton: the destination's title in the top bar (US-QS-32, SG-HEAD-01)", () => {
+  it("US-QS-32 below lg the title of a loading destination is the large title, the one h1, in the content, the bar holds its place, and the brand waits", () => {
+    renderInTopBar(<PageSkeleton heading="Sammlung" />);
+    expectLargeTitle("Sammlung");
   });
 });

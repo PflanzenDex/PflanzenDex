@@ -11,6 +11,7 @@ import {
   type Result,
   type Schema,
 } from "../kernel";
+import { withDraftNames, type DraftNameSource } from "./writes/draft-names";
 
 export type DraftStatus = "open" | "adopted" | "discarded" | "expired";
 
@@ -25,6 +26,15 @@ export interface AiDraft {
   readonly status: DraftStatus;
   readonly createdAt: string;
   readonly decidedAt: string | null;
+  /**
+   * Only in the inbox, only for a draft that changes a plant: its current name (a watering: the first of the watered
+   * ones); `null` = unknown (P-08).
+   */
+  readonly plantName?: string | null;
+  /** Only in the inbox, only for a drafted new plant: the name of its species; `null` = unknown (P-08). */
+  readonly speciesName?: string | null;
+  /** With `speciesName`: the scientific name, so a client sets a name that is that name in italics (SG-TYPE-06). */
+  readonly speciesLatinName?: string | null;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -75,9 +85,19 @@ export interface DraftDependencies {
 /** An open draft expires after 14 days (assumption, DM-KI-03). */
 export const DRAFT_EXPIRY_DAYS = 14;
 
-/** The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). */
-export const aiDrafts = (deps: Pick<DraftDependencies, "drafts">, userId: string, now: Date) =>
-  deps.drafts.list(userId, now);
+/**
+ * The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). With the
+ * account's collection as a source, a draft that changes a plant also carries the plant's name (issues 3208, 3233) and a
+ * drafted new plant the name of its species (`withDraftNames`, P-04).
+ */
+export async function aiDrafts(
+  deps: Pick<DraftDependencies, "drafts"> & { readonly plants?: DraftNameSource },
+  userId: string,
+  now: Date,
+): Promise<readonly AiDraft[]> {
+  const drafts = await deps.drafts.list(userId, now);
+  return deps.plants ? withDraftNames(deps.plants, userId, drafts) : drafts;
+}
 
 const decision = shape({ id: idField("id") });
 

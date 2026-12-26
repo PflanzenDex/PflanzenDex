@@ -1,37 +1,97 @@
 import { useCallback, useRef, useState } from "react";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { isOnline } from "@/shared/platform/browser/network";
+import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { WRITE_SUCCEEDED, type ApiError, type Response } from "../api";
+import {
+  WRITE_SUCCEEDED,
+  newRepeatKey,
+  type ApiError,
+  type QueuedRequest,
+  type Response,
+  type WriteOptions,
+} from "../api";
+import { todayLocal } from "../time-zone";
+import { appendKey, entityKey, useHeldKeys, type KeyScope, type RepeatEntity } from "./repeat-key";
+import { useRefusalDismiss } from "./conflict/refusal-dismiss";
+import { SIGN_IN } from "@/shared/request/response";
 import table from "./write-action.de.json";
 
-export { WRITE_SUCCEEDED };
+export { SIGN_IN, WRITE_SUCCEEDED };
 
 const t = texts(table);
 
-export const SIGN_IN: ApiError = { code: "access.not_signed_in", text: "Bitte melde dich neu an." };
-
-/** Says the result of a write as a toast: the German text and its kind (`useSay` of the toast provider, US-QS-07). */
-export type WriteSay = (message: string, kind?: "success" | "error") => void;
+/** The answer of a write that was not sent: no token. The client made it, so the held key stays (US-QS-03). */
+const NO_TOKEN = { ok: false as const, error: SIGN_IN };
 
 /**
- * The German text of a refusal. The error-text module (the error code table) is loaded when a refusal is said, not
- * with the first load: this module sits in the shell (`shared/data` is imported by `main.tsx`), and the initial JS
- * budget (QG-U6, DS-08) would otherwise carry the whole table (US-QS-15). When that module cannot load, the refusal
- * still gets a toast with the generic text of this module's table, never silence (P-10).
+ * Tells the caller the result of a write: the German text of a success, or `kind: "error"` for a refusal (`useSay` of the
+ * announcer says a success and ignores the rest, US-QS-32). A refusal is not said and not shown as a toast: it shows in
+ * place, at the control or row that caused it, from `error` of this hook (SG-FEED-01, P-10). The kind lets a caller that
+ * holds state for the write (a held row, a tap in flight) drop it when the write is refused; its message is then the
+ * generic German text of this module.
  */
-const refusalTextLazily = (error: ApiError) =>
-  import("@/shared/lib/error-text").then(
-    ({ refusalText }) => refusalText(error),
-    () => t("refusal"),
+export type WriteSay = (message: string, kind?: "success" | "error") => void;
+
+/** The latest refusal and how many there were: a repeated refusal can be the very same error object (F-0160). */
+function useRefusals() {
+  const [state, set] = useState<{ error: ApiError | null; count: number }>({
+    error: null,
+    count: 0,
+  });
+  const record = useCallback(
+    (error: ApiError | null) => set((s) => ({ error, count: error ? s.count + 1 : s.count })),
+    [],
   );
+  return [state, record] as const;
+}
+
+/**
+ * Sends a write with the token and the options of the action: the repeat-guard key (US-QS-03) and, while the device is
+ * offline, the buffer that takes the write as plain data (US-QS-10). A write API call passes `options` on (see `WriteOptions`).
+ */
+export type WriteSend = (token: string, options: WriteOptions) => Promise<Response<unknown>>;
+
+/** The repeat keys of writes that are kept while offline: only a layer that holds such a write says that changes wait (issue 3223). */
+function useKeptKeys() {
+  useReportNetworkNeed("kept");
+  return useHeldKeys();
+}
+
+/** Tells `say` the result of a write: a success as it is, a refusal as `kind: "error"` (its text shows in place). */
+const sayResult = (say: WriteSay, r: Response<unknown>, success: string) => {
+  if (r.ok) say(success);
+  else say(t("refusal"), "error");
+};
 
 /**
  * One tap that writes: only one request runs at a time (a double tap sends one), afterwards `after` reloads the page
  * so it shows the real state, and the message says what changed (P-09). A refusal stays visible (P-10) and no message
- * is shown then. Without a token nothing is sent and the user is asked to sign in again. Without a network the write is buffered and
- * sent later (`outbox.ts`, US-QS-10). With `say` the result goes to a toast instead of `message` and `error`, so it inserts
- * nothing above the content (DS-54); the caller then shows no inline notice of its own.
+ * is shown then. Without a token nothing is sent and the user is asked to sign in again. Without a network the write is
+ * buffered as plain data and sent later with the same key (`outbox.ts`, US-QS-10, US-QS-03); the buffer says the result.
+ * With `say` the result goes to `say` instead of `message`: a success is announced (`useSay`, US-QS-32), so it inserts
+ * nothing above the content (DS-54). A refusal is never a toast: the caller shows `error` at the control or row that caused
+ * the write, as an alert with the text of its code (US-QS-32, P-10).
+ *
+ * The repeat-guard key belongs to the action (US-QS-03): `run` takes it for the action in `scope` (the row or item id,
+ * when this hook serves many), so a lost answer keeps its key for the next tap of that same action and nothing else.
+ *
+ * Offline the write goes to the buffer before the token is asked: the buffer reads the token again when it delivers, so an
+ * expired token does not cost the write (US-QS-10). The buffer sends the request later with the same key and settles the
+ * key on its answer. A refusal that is still said is also followed by `after`: the page may have been stale.
+ *
+ * `failures` counts the refused writes: a repeated refusal can be the very same error object, so `error` alone cannot tell
+ * a new one from the old (F-0160).
+ *
+ * A key conflict (`idempotency.key_conflict`) holds the key of its action until the keeper dismisses it (US-QS-03, P-10): its
+ * `error` carries `dismiss`, which frees that key, clears the refusal and returns the focus to the control that started the
+ * write; the notice that shows the refusal offers it as "Hinweis schließen" (`RefusalClose`, `RefusalAlert`, `ErrorNotice`).
+ * `dismissRefusal` is the same function for a caller that has the hook at hand.
+ *
+ * `runSilent` is a background write (a seen mark, a feed mark, the zone defaults): a fresh key per send, held nothing, so
+ * it frees no held key of the page (US-QS-03). `runQuiet` is a bulk write that says each of its results itself (the
+ * buffered entries of a bulk share): it calls no `after` and says nothing, and it keeps the page busy until the bulk is
+ * answered, so a second tap cannot queue it again (P-10).
  */
 export function useWriteAction(
   token: () => Promise<string | undefined>,
@@ -40,35 +100,78 @@ export function useWriteAction(
 ) {
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
+  const [{ error, count: failures }, record] = useRefusals();
   const busy = useRef(false);
+  const keys = useKeptKeys();
   const announcer = useAnnounce();
-
-  const run = useCallback(
-    async (send: (token: string) => Promise<Response<unknown>>, success: string) => {
+  const { start, answered, dismissRefusal } = useRefusalDismiss(record);
+  const perform = useCallback(
+    async (send: WriteSend, success: string, pick: () => string, scope: KeyScope | null) => {
       if (busy.current) return;
       busy.current = true;
-      if (announcer && !isOnline()) {
-        // Without a network the write waits in the buffer and is sent when it is back; the notice says so (US-QS-10).
-        await announcer.buffer({ token, send, success, after });
-        busy.current = false;
-        return;
-      }
-      setRunning(true);
-      const t = await token();
-      const r = t ? await send(t) : { ok: false as const, error: SIGN_IN };
+      start();
+      const key = pick();
+      let buffered = false;
+      const buffer = announcer
+        ? (request: QueuedRequest) => {
+            buffered = true;
+            return announcer.buffer({ token, request, success, after });
+          }
+        : undefined;
+      const offline = !isOnline();
+      if (!offline) setRunning(true);
+      const tok = buffer && offline ? "" : await token();
+      const r = tok === undefined ? NO_TOKEN : await send(tok, { key, buffer });
+      if (scope) keys.settle(key, r, scope);
       busy.current = false;
       setRunning(false);
-      setError(r.ok ? null : r.error);
-      if (say) {
-        if (r.ok) say(success);
-        else void refusalTextLazily(r.error).then((text) => say(text, "error"));
-      } else setMessage(r.ok ? success : null);
-      // Also after a refusal: the page may have been stale (e.g. archived elsewhere), the error stays on screen.
+      if (buffered) return;
+      answered(r.ok ? null : r.error, scope);
+      if (say) sayResult(say, r, success);
+      else setMessage(r.ok ? success : null);
       after();
     },
-    [token, after, announcer, say],
+    [token, after, announcer, say, keys, start, answered],
   );
 
-  return { running, message, error, run };
+  const run = useCallback(
+    (send: WriteSend, success: string, scope: KeyScope) =>
+      perform(send, success, () => keys.take(scope), scope),
+    [perform, keys],
+  );
+
+  const runSilent = useCallback(
+    (send: WriteSend, success: string) => perform(send, success, newRepeatKey, null),
+    [perform],
+  );
+
+  const runQuiet = useCallback((send: (key: string) => Promise<unknown>) => {
+    if (busy.current) return Promise.resolve();
+    busy.current = true;
+    setRunning(true);
+    return send(newRepeatKey()).finally(() => {
+      busy.current = false;
+      setRunning(false);
+    });
+  }, []);
+
+  return { running, message, error, failures, dismissRefusal, run, runSilent, runQuiet };
 }
+
+/**
+ * The runner of the writes about one entity: each action of the entity is keyed to it (US-QS-03), so a page that writes
+ * one plant or one item calls `run(send, success, action)` with the action only.
+ */
+export const entityRun =
+  (write: ReturnType<typeof useWriteAction>, entity: RepeatEntity, id: string) =>
+  (send: WriteSend, success: string, action: string) =>
+    void write.run(send, success, entityKey(entity, id, action));
+
+/**
+ * The runner of a daily append about one entity (a watering, a fertilizing): the action names the operation and the local
+ * day (the keeper's time zone), which names the occasion, so the next day's write is a write of its own (US-QS-03).
+ */
+export const dailyRun =
+  (write: ReturnType<typeof useWriteAction>, entity: RepeatEntity, id: string) =>
+  (send: WriteSend, success: string, action: string) =>
+    void write.run(send, success, appendKey(entity, id, `${action}:${todayLocal()}`));

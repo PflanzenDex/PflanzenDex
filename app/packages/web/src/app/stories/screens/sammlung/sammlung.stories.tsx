@@ -6,18 +6,14 @@ import { API, token } from "../../harness/fake-api.fixtures";
 import { pageParameters, screenStory, variants } from "../../harness/screen-story/screen-story";
 
 // Page stories of "Sammlung" (US-QS-14): one set per mode (Pflanzen, Arten, Wunschliste), at 360 and 1280 px, light and dark.
-const meta = { title: "Seiten/Sammlung", parameters: pageParameters } satisfies Meta;
+const meta = {
+  title: "Seiten/Sammlung",
+  component: CollectionArea,
+  parameters: pageParameters,
+} satisfies Meta;
 export default meta;
 
-const screen = (
-  <CollectionArea
-    api={API}
-    token={token}
-    newSpecies={null}
-    onSpeciesChoose={() => undefined}
-    onCompleted={() => undefined}
-  />
-);
+const screen = <CollectionArea api={API} token={token} onSpeciesChoose={() => undefined} />;
 const mode = (view: string) =>
   variants(screenStory({ path: `/collection?view=${view}`, routes: collectionRoutes, screen }));
 /** The measurements of "Aloe" (US-WAC-01): its plant layer reads them when a tile of the plants opens it (US-QS-26). */
@@ -51,7 +47,11 @@ const aloeMeasurements: MeasurementView = {
   lastRating: "healthy",
   growth: { count: 1, ratePerYear: null, trend: null, signal: null },
 };
-const plantRoutes = { ...collectionRoutes, "/specimens/a/measurements": aloeMeasurements };
+const plantRoutes = {
+  ...collectionRoutes,
+  "/specimens/a/measurements": aloeMeasurements,
+  "/specimens/a/watering": { lastWateredOn: null },
+};
 const plants = variants(
   screenStory({ path: "/collection?view=plants", routes: plantRoutes, screen }),
 );

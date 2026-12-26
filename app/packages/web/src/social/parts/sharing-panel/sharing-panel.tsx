@@ -1,170 +1,117 @@
-import { useState } from "react";
-import type { SharingRow, SpecimenRow } from "@pflanzendex/core";
-import { useIsShort } from "@/shared/patterns/responsive/pager/card-page-size";
-import { Pager } from "@/shared/patterns/responsive/pager/pager";
-import { Button } from "@/shared/ui/button/button";
-import { Checkbox } from "@/shared/ui/fields/checkbox/checkbox";
+import type { ReactNode } from "react";
+import { SPECIMEN_STATUS_ARCHIVED, type SharingRow } from "@pflanzendex/core";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import table from "../../social.de.json";
+import { BulkActions } from "./sharing-panel.bulk";
+import { PlantRows, type Photos, type Specimen } from "./sharing-panel.row";
 
-type Specimen = Pick<SpecimenRow, "id" | "speciesId" | "name" | "status">;
+const tx = texts(table);
 
-/** Switches per page in the layer (starting value, assumption; the page size from the free height is #1029; US-QS-20). */
-const PAGE_SIZE = 5;
-/** On a short phone (at most 700 px high) a page holds fewer switches. */
-const SHORT_PAGE_SIZE = 3;
-
-/** What the row "Was Freunde sehen" shows as the current choice: all private, or how many specimens are shared. */
+/**
+ * What the row "Was Freunde sehen" shows as the current choice: how many specimens are shared, "0 von 2" included.
+ * "Alles privat" names only the switch in "Einstellungen" (SG-COPY-03, F-0249).
+ */
 export function sharingChoice(
   specimens: readonly Specimen[],
   shared: readonly SharingRow[],
 ): string {
-  const active = specimens.filter((s) => s.status !== "archived");
-  if (active.length === 0) return "Noch keine Pflanzen";
+  const active = specimens.filter((s) => s.status !== SPECIMEN_STATUS_ARCHIVED);
+  if (active.length === 0) return tx("sharing.choice.none");
   const ids = new Set(shared.map((r) => r.specimenId));
   const count = active.filter((s) => ids.has(s.id)).length;
-  return count === 0 ? "Alles privat" : `${count} von ${active.length} Pflanzen geteilt`;
+  return tx("sharing.choice.count", { count, total: active.length });
 }
 
-/** The species part of a specimen name (`Species – marker`, DM-BES-03): the marker is never needed here. */
-const speciesTitle = (name: string) => name.split(" – ")[0] ?? name;
-
-/** The active specimens grouped by species, in the order of the list. */
-function groups(specimens: readonly Specimen[]) {
-  const out = new Map<string, { title: string; items: Specimen[] }>();
+/** The active specimens grouped by species, in the order of the list (the species stays no heading, SG-LIST-03). */
+function ordered(specimens: readonly Specimen[]): Specimen[] {
+  const out = new Map<string, Specimen[]>();
   for (const s of specimens) {
-    if (s.status === "archived") continue;
-    const g = out.get(s.speciesId) ?? { title: speciesTitle(s.name), items: [] };
-    g.items.push(s);
-    out.set(s.speciesId, g);
+    if (s.status === SPECIMEN_STATUS_ARCHIVED) continue;
+    out.set(s.speciesId, [...(out.get(s.speciesId) ?? []), s]);
   }
-  return [...out].map(([speciesId, g]) => ({ speciesId, ...g }));
+  return [...out.values()].flat();
 }
 
-/** One switch per specimen, the species name above the first row of its group (and again at the top of a page). */
-function Row(props: {
-  row: Specimen;
-  title: string | null;
-  checked: boolean;
-  busy: boolean;
-  onSet: (specimenId: string, share: boolean) => void;
-}) {
-  return (
-    <div className="flex flex-col">
-      {props.title !== null && <h3 className="mt-1 text-sm font-semibold">{props.title}</h3>}
-      <Checkbox
-        role="switch"
-        checked={props.checked}
-        disabled={props.busy}
-        onChange={(e) => props.onSet(props.row.id, e.target.checked)}
-      >
-        {props.row.name}: mit Freunden teilen
-      </Checkbox>
-    </div>
-  );
+/** Whether the panel shows a switch at all: it shows none to a keeper without an active plant (US-SOZ-04, P-09). */
+export function hasSwitches(specimens: readonly Specimen[]): boolean {
+  return ordered(specimens).length > 0;
 }
 
-/** The one bulk action on top: both directions ask first, and nothing widens without the explicit "Ja" (P-05). */
-function BulkBar(props: { count: number; busy: boolean; onSetAll: (share: boolean) => void }) {
-  const [ask, setAsk] = useState<boolean | null>(null);
-  if (ask !== null)
-    return (
-      <div
-        role="group"
-        aria-label="Bestätigen"
-        className="flex flex-col gap-2 rounded-lg border border-border p-3"
-      >
-        <p>
-          {ask
-            ? `Alle ${props.count} Pflanzen für Freunde freigeben? Freunde sehen dann Art, Anzahl und Fangdatum.`
-            : `Die Freigabe aller ${props.count} Pflanzen zurückziehen?`}
-        </p>
-        <span className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="touch"
-            disabled={props.busy}
-            onClick={() => {
-              props.onSetAll(ask);
-              setAsk(null);
-            }}
-          >
-            {ask ? "Ja, alle teilen" : "Ja, alle zurückziehen"}
-          </Button>
-          <Button type="button" size="touch" variant="outline" onClick={() => setAsk(null)}>
-            Abbrechen
-          </Button>
-        </span>
-      </div>
-    );
+/** "Pflanzen" with how many of them are shared, in the muted weight of a count ("34 von 48"). */
+function SectionTitle(props: { shared: number; total: number }) {
   return (
-    <span className="flex flex-wrap gap-2">
-      <Button
-        type="button"
-        size="touch"
-        variant="outline"
-        disabled={props.busy}
-        onClick={() => setAsk(true)}
-      >
-        Alle teilen
-      </Button>
-      <Button
-        type="button"
-        size="touch"
-        variant="outline"
-        disabled={props.busy}
-        onClick={() => setAsk(false)}
-      >
-        Alle zurückziehen
-      </Button>
-    </span>
+    <>
+      {tx("sharing.section.plants")}{" "}
+      <span className="font-normal text-muted-foreground">
+        {tx("sharing.section.count", { shared: props.shared, total: props.total })}
+      </span>
+    </>
   );
 }
 
 /**
- * The content of the layer "Was Freunde sehen" (US-SOZ-04, US-QS-20): a switch per specimen (off by default: everything is
- * private, P-05), grouped by species, one bulk action on top that asks first, and pages. The full explanation of what a
+ * The plants of the page "Was Freunde sehen" (US-SOZ-04, US-QS-20, US-QS-32, Q-147): the section "Pflanzen" with how many of
+ * them are shared ("34 von 48"), the two bulk actions on top and one row per plant with its switch (off by default:
+ * everything is private, P-05). The page scrolls as one view, so the rows are not paged. The full explanation of what a
  * friend can see and what never leaves the account (FR-SOZ-01), and that withdrawing works from the next retrieval on
- * (P-10), is the help layer; here one line stays.
+ * (P-10), is the help page; here one line stays.
  */
 export function SharingPanel(props: {
   specimens: readonly Specimen[];
   shared: readonly SharingRow[];
   busy: boolean;
+  /** "Alles privat" is on: the rows are dimmed, the choices stay stored (F-0373). */
+  paused?: boolean;
+  /** The keeper's own photos and facts for the rows; without them every row shows the placeholder and no second line. */
+  photos?: Photos | undefined;
+  /** A line under the bulk actions: the result of "Alle zurückziehen" with its undo. */
+  note?: ReactNode;
   onSet: (specimenId: string, share: boolean) => void;
+  /** The photo choice of one shared plant (US-SOZ-14); the share stays as it is. */
+  onSetPhotos: (specimenId: string, photos: boolean) => void;
   onSetAll: (share: boolean) => void;
 }) {
-  const size = useIsShort() ? SHORT_PAGE_SIZE : PAGE_SIZE;
-  const shared = new Set(props.shared.map((r) => r.specimenId));
-  const rows = groups(props.specimens).flatMap((g) => g.items.map((s) => ({ s, title: g.title })));
+  const shared = new Map(props.shared.map((r) => [r.specimenId, r.photos]));
+  const rows = ordered(props.specimens);
+  const sharedCount = rows.filter((r) => shared.has(r.id)).length;
   return (
-    <section aria-label="Was Freunde sehen" className="flex min-w-0 flex-col gap-3">
-      <p className="text-muted-foreground">Alles ist privat, bis du es freigibst.</p>
+    <Stack>
+      <p className="text-muted-foreground">{tx("sharing.intro")}</p>
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-3">
-          Du hast noch keine Pflanzen, die du freigeben könntest. Lege zuerst unter „Sammlung“ ein
-          Pflanze an.
-        </p>
+        <EmptySection
+          text={tx("sharing.none")}
+          action={{ label: tx("sharing.addPlant"), href: ADD_PLANT_ADDRESS }}
+        />
       ) : (
         <>
-          <BulkBar count={rows.length} busy={props.busy} onSetAll={props.onSetAll} />
-          <Pager
-            items={rows}
-            pageSize={size}
-            label="Pflanzen zum Teilen"
-            getKey={(r) => r.s.id}
-            renderItem={(r, i) => (
-              <Row
-                row={r.s}
-                title={
-                  i % size === 0 || rows[i - 1]?.s.speciesId !== r.s.speciesId ? r.title : null
-                }
-                checked={shared.has(r.s.id)}
-                busy={props.busy}
-                onSet={props.onSet}
-              />
-            )}
+          <BulkActions
+            count={rows.length}
+            shared={sharedCount}
+            busy={props.busy}
+            onSetAll={props.onSetAll}
           />
+          {props.note}
+          <GroupedList level={2} label={<SectionTitle shared={sharedCount} total={rows.length} />}>
+            {rows.map((r) => (
+              <PlantRows
+                key={r.id}
+                row={r}
+                shared={shared.has(r.id)}
+                photoShared={shared.get(r.id) === true}
+                busy={props.busy}
+                paused={props.paused === true}
+                photos={props.photos}
+                onSet={props.onSet}
+                onSetPhotos={props.onSetPhotos}
+              />
+            ))}
+          </GroupedList>
         </>
       )}
-    </section>
+    </Stack>
   );
 }

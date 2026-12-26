@@ -1,0 +1,12 @@
+{
+  "none": "Du hast noch keinen Standort angelegt. Lege zuerst in der Sammlung unter „Standorte verwalten“ einen Standort an.",
+  "manage": "Standorte verwalten",
+  "label": "Standort",
+  "labelFor": "Standort für „{name}“",
+  "choose": "Standort wählen …",
+  "set": "Standort setzen",
+  "setLabel": "Standort setzen: {name}",
+  "reasonNone": "Wähle einen Standort.",
+  "reasonSame": "Wähle einen anderen Standort.",
+  "done": "„{name}“ steht jetzt am Standort „{place}“."
+}

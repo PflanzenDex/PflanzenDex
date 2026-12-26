@@ -9,7 +9,7 @@ services:
   minio:
     # Upstream stopped publishing MinIO images (Docker Hub, quay.io); Chainguard builds the current release from source.
     # Pinned by digest (US-DEV-03): `latest` is the only free tag. Update with `docker buildx imagetools inspect` (index digest).
-    image: cgr.dev/chainguard/minio:latest@sha256:3b6e40c30ecd5cea627e382ff0b82ca841f58c52294578787043ee80c8ef7c82
+    image: cgr.dev/chainguard/minio:latest@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
     container_name: pflanzendex-minio
     command: server /data --console-address ":9001"
     environment:

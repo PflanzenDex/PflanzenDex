@@ -1,68 +1,55 @@
 import type { CollectorCard as Card } from "@pflanzendex/core";
 import { useCallback } from "react";
-import { call, currentTimeZone, LoadFrame, type Response } from "@/shared/data";
-import { CollectorCard } from "../collector-card/collector-card";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
+import { useNavigate } from "react-router";
+import { SPECIES_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { useCardPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page.ids";
+import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { useSpeciesModeBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./collector-cards.de.json";
+import { COLLECTOR_CARDS_KEY, loadCards } from "./collector-cards-api";
 import { CollectorCardsSkeleton } from "./collector-cards.skeleton";
+import { CollectorGrid } from "./collector-grid/collector-grid";
 
 const ui = texts(table);
 
-/** Loads the collector cards (US-POK-01): the taxonomy tree with the derived ownership, in the zone of the profile. */
-async function loadCards(api: string, token: string): Promise<Response<Card[]>> {
-  const timeZone = encodeURIComponent(currentTimeZone());
-  const r = await call<{ cards: Card[] }>(
-    fetch,
-    `${api}/pokedex/cards?timeZone=${timeZone}`,
-    token,
-  );
-  return r.ok ? { ok: true, value: r.value.cards } : r;
-}
-
 /**
- * The collector cards of the taxonomy tree (US-POK-01) in pages, shown in their layer (US-QS-22): caught species colored, the others as "missing" cards. Caught is
- * derived live by the server from the specimens, never stored (P-01). The page holds the whole cards that fit the free
- * height of the layer; 2 is the starting value until the layout measures it (issue 1154).
+ * The page `/collection/cards` (US-POK-01, US-QS-22, US-QS-32, SG-NAV-04, issue 1855), pushed from the row "Sammlerkarten" on
+ * "Arten": the collector cards of the taxonomy tree as a grid in catalog order, caught ones with their photo, the others in
+ * their uncaught look. Caught is derived live by the server from the specimens, never stored (P-01). It was the sheet
+ * "Sammlerkarten" before.
  */
 export function CollectorCards(props: { api: string; token: () => Promise<string | undefined> }) {
   const { api, token } = props;
+  const oneBack = useSpeciesModeBack();
+  const navigate = useNavigate();
+  // From 1024 px a card stands beside the grid on an entry above it: one step back would only close the card, so the
+  // chevron goes to the list it names (SG-NAV-05).
+  const open = useCardPageId();
+  const back =
+    open === null
+      ? oneBack
+      : { ...oneBack, onBack: () => void navigate(SPECIES_MODE_ADDRESS, { replace: true }) };
   const load = useCallback((t: string) => loadCards(api, t), [api]);
   return (
-    <section aria-labelledby="collector-cards-title" className="flex min-h-0 flex-1 flex-col">
-      <h2 id="collector-cards-title" className="sr-only">
-        Sammlerkarten
-      </h2>
+    <FullView title={ui("title")} back={back}>
       <LoadFrame
-        queryKey={["pokedex", "cards"]}
+        queryKey={COLLECTOR_CARDS_KEY}
         token={token}
         load={load}
         loadingText={ui("loading")}
+        skeletonAtOnce
         loadingFallback={<CollectorCardsSkeleton label={ui("loading")} />}
         empty={{
           isEmpty: (cards: Card[]) => cards.length === 0,
-          title: "Noch keine Sammlerkarten.",
-          description: "Sie erscheinen, sobald der Katalog-Baum aufgebaut ist.",
-          action: { label: "Zum Artenkatalog", href: "/species" },
+          title: ui("empty.title"),
+          description: ui("empty.description"),
+          action: { label: ui("empty.action"), href: "/species" },
         }}
       >
-        {(cards: Card[]) => (
-          <Pager
-            items={cards}
-            pageSize={2}
-            fit
-            label="Sammlerkarten"
-            param={LAYER_PARAM}
-            replace
-            getKey={(c) => c.species}
-            renderItem={(c) => (
-              <ul className="m-0 list-none p-0">
-                <CollectorCard card={c} />
-              </ul>
-            )}
-          />
-        )}
+        {(cards: Card[]) => <CollectorGrid cards={cards} />}
       </LoadFrame>
-    </section>
+    </FullView>
   );
 }

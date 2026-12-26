@@ -1,3 +1,12 @@
 {
-  "renamed": "„{name}“ heißt jetzt „{marker}“. Die Historie bleibt bei der Pflanze."
+  "title": "Kennzeichen ändern",
+  "renamed": "„{name}“ heißt jetzt „{marker}“. Die Historie bleibt bei der Pflanze.",
+  "form": "Kennzeichen ändern",
+  "label": "Kennzeichen",
+  "preview": "Wird zu: {name}",
+  "submit": "Sichern",
+  "submitName": "Kennzeichen sichern",
+  "speciesTaken": "„{species}“ gibt es schon. Gib dieser Pflanze ein Kennzeichen.",
+  "hint": "Unterscheidet deine Töpfe dieser Art.",
+  "placeholder": "z. B. Klammer oder rot"
 }

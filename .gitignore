@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+# Source code of the coverage check, not a report; fallow skips what git ignores (issue 3136).
+!app/tools/check/quality/coverage/
 .vitest/
 *.log
 .env
@@ -12,11 +14,13 @@ coverage/
 .env.worktree
 .claude/settings.local.json
 .cache/
+.turbo/
 .lighthouseci/
 app/packages/e2e/test-results/
 app/packages/e2e/playwright-report/
 app/packages/e2e/one-screen-report/
 app/packages/e2e/a11y-routes-report/
+app/packages/e2e/device-check-report/
 app/packages/e2e/one-screen-shards/
 app/packages/e2e/a11y-routes-shards/
 *.tsbuildinfo

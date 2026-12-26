@@ -3,7 +3,7 @@
 // restarts the current run while the longest run stays, and nothing is shown as "lost" (FR-ACH-06). Only tasks that
 // exist because of the plants' needs count; doing a task earlier than due earns nothing more (FR-ACH-05). Derived, not
 // stored (FR-ACH-02); pure, dates are local calendar dates (NFR-08).
-import { daysBetween, MS_PER_DAY } from "../../kernel";
+import { DATE_PART_WIDTH, DAYS_PER_WEEK, daysBetween, MS_PER_DAY } from "../../kernel";
 
 /** Starting values (assumptions): 1 day of grace, 12 weeks shown. */
 export const RHYTHM_LIMITS = { graceDays: 1, weeks: 12 } as const;
@@ -49,7 +49,7 @@ export interface CareRhythm {
   readonly hasTasks: boolean;
 }
 
-const two = (n: number): string => String(n).padStart(2, "0");
+const two = (n: number): string => String(n).padStart(DATE_PART_WIDTH, "0");
 
 export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
@@ -60,7 +60,9 @@ export function addDays(date: string, days: number): string {
 /** The Monday of the week (Monday to Sunday) that contains `date`. */
 function mondayOf(date: string): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
-  return addDays(date, -((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7));
+  const sinceMonday =
+    (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
+  return addDays(date, -sinceMonday);
 }
 
 type Verdict = "on_time" | "late" | "undecided";
@@ -96,9 +98,9 @@ export function careRhythm(
   }
   const current = mondayOf(today);
   const first = [...byWeek.keys()].sort()[0] ?? current;
-  const total = Math.max(daysBetween(first, current) / 7 + 1, RHYTHM_LIMITS.weeks);
+  const total = Math.max(daysBetween(first, current) / DAYS_PER_WEEK + 1, RHYTHM_LIMITS.weeks);
   const all: RhythmWeek[] = Array.from({ length: total }, (_, i) => {
-    const start = addDays(current, -7 * (total - 1 - i));
+    const start = addDays(current, -DAYS_PER_WEEK * (total - 1 - i));
     return { start, state: weekState(byWeek.get(start) ?? []) };
   });
   let run = 0;

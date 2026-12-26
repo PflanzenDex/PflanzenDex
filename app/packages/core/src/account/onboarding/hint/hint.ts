@@ -1,7 +1,7 @@
 // Calm hints of the introduction (US-ONB-07, DM-ONB-03): short, rare, easy to dismiss. The occasions have fixed ids and
 // a fixed order here; the texts are UI texts of the web app. A hint adds, it never blocks (FR-ONB-08): nothing the keeper
-// looks for is held back, and calm mode or style `many` show no hint at all. Whether a hint is due is decided by this
-// pure function from the stored dates (P-01); the clock is passed in (NFR-08).
+// looks for is held back. Calm mode shows no hint at all; style `many` shows none but a standing note (`STANDING_OCCASIONS`).
+// Whether a hint is due is decided by this pure function from the stored dates (P-01); the clock is passed in (NFR-08).
 import {
   appError,
   calendarDateField,
@@ -20,8 +20,21 @@ export const HINT_OCCASIONS = [
   "plant_without_place",
   "first_measurement",
   "function_unlocked",
+  // The first deck of "Entdecken" and the first match deck name their gestures once (US-ENT-01, US-TAU-02); the keys are
+  // plain text ids of `account_hint`, so they need no migration.
+  "deck_gestures",
+  "match_gestures",
+  // "Erfolge" of an account without a plant names the first plant (US-ACH-02): a note with its action, closed for the account.
+  "achievements_first_plant",
 ] as const;
 export type HintOccasion = (typeof HINT_OCCASIONS)[number];
+
+/**
+ * Standing notes: every keeper sees them until they close them. Style `many` and the 7 days do not end them; calm mode and
+ * the dismissal do (US-ONB-07, US-ACH-02; lead, to confirm). The first-plant note of "Erfolge" was on that page for every
+ * account without a plant before it got its close icon (issue 2953), so style and age do not take it away (P-10).
+ */
+const STANDING_OCCASIONS: ReadonlySet<HintOccasion> = new Set(["achievements_first_plant"]);
 
 /** "Einstieg beenden": the first-plant guide was finished, skipped or ended. Stored like a dismissed hint, never shown as one. */
 export const FIRST_PLANT_GUIDE = "first_plant_guide";
@@ -67,17 +80,20 @@ export interface HintInput {
 }
 
 /**
- * The one hint that may show now, or `null` (US-ONB-07): none in calm mode or under style `many`; per occasion never
- * after a dismissal and never again once it was shown more than 7 days ago; at most one, the first in the fixed order.
+ * The one hint that may show now, or `null` (US-ONB-07): none in calm mode; per occasion never after a dismissal; under
+ * style `many`, and once it was shown more than 7 days ago, none but a standing note; at most one, the first in the fixed
+ * order.
  */
 export function pickHint(i: HintInput): HintOccasion | null {
-  if (i.calmMode || i.style === "many") return null;
+  if (i.calmMode) return null;
   for (const occasion of HINT_OCCASIONS) {
     if (!i.applicable.includes(occasion)) continue;
+    const standing = STANDING_OCCASIONS.has(occasion);
+    if (i.style === "many" && !standing) continue;
     const record = i.records.find((r) => r.occasion === occasion);
     if (!record) return occasion;
     if (record.dismissedOn !== null) continue;
-    if (days(record.shownOn, i.today) <= HINT_VISIBLE_DAYS) return occasion;
+    if (standing || days(record.shownOn, i.today) <= HINT_VISIBLE_DAYS) return occasion;
   }
   return null;
 }

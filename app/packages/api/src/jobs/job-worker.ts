@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   drainJobs,
   JOB_LIMITS,
+  JOB_STATUS_DEAD,
   MS_PER_DAY,
   type JobHandlers,
   type JobQueue,
@@ -30,10 +31,12 @@ export interface JobWorker {
 }
 
 const PURGE_EVERY_MS = 60 * 60 * 1000;
+/** Pause between two checks of an empty queue (the default of `intervalMs`, assumption: 5 s). */
+const DEFAULT_INTERVAL_MS = 5000;
 
 const logToStderr: NonNullable<JobWorkerOptions["report"]> = (event) => {
   if (event.kind === "error") console.error("job queue error", event.error);
-  else if (event.kind === "retry" || event.kind === "dead")
+  else if (event.kind === "retry" || event.kind === JOB_STATUS_DEAD)
     console.error(`job ${event.job.type} ${event.job.id} ${event.kind}: ${event.error}`);
 };
 
@@ -73,7 +76,7 @@ export function createJobWorker(options: JobWorkerOptions): JobWorker {
       running = tick()
         .catch((error: unknown) => report({ kind: "error", error }))
         .finally(schedule);
-    }, options.intervalMs ?? 5000);
+    }, options.intervalMs ?? DEFAULT_INTERVAL_MS);
   }
 
   return {

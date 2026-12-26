@@ -1,0 +1,23 @@
+{
+  "empty.line": "Keine offenen Behandlungen.",
+  "doneResult": "Erledigt",
+  "doneSaid": "„{name}“: „{reason}“ als erledigt eingetragen.",
+  "undoSubject": "{reason} bei {name}",
+  "restored": "Rückgängig gemacht.",
+  "reopenSaid": "„{name}“: „{reason}“ wieder offen.",
+  "alreadyDone": "„{name}“: „{reason}“ war schon erledigt.",
+  "list": "Offene Behandlungen",
+  "section.overdue": "Überfällig",
+  "section.today": "Heute",
+  "section.later": "Später",
+  "section.count.one": "{count} Termin",
+  "section.count.other": "{count} Termine",
+  "noAgent": "kein Mittel",
+  "checkLabel": "{reason} bei {name} als erledigt abhaken",
+  "loading": "Offene Behandlungen werden geladen …",
+  "next.overdue.one": "1 Termin ist überfällig",
+  "next.overdue.other": "{count} Termine sind überfällig",
+  "next.today.one": "1 ist heute fällig",
+  "next.today.other": "{count} sind heute fällig",
+  "next.line": "{parts}. Behandle diese Pflanzen zuerst."
+}

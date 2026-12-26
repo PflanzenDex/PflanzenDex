@@ -93,6 +93,30 @@ beforeEach(() => {
 });
 
 describe("US-PHA-03 confirm the move with a tap", () => {
+  it("US-QS-32 NFR-12 the move reads no photo: confirming asks the photo source for nothing", async () => {
+    const z = await create("anna", "Bogenhanf", WINTER, { locationId: LIVING });
+    let asked = 0;
+    const photos = {
+      forSpecimens: async () => {
+        asked += 1;
+        return new Map();
+      },
+    };
+    const r = await execute(
+      phaseSwitchConfirm({ ...deps(DECEMBER), photos }),
+      { idempotency: idem },
+      {
+        context: { userId: "anna" },
+        input: { specimenIds: [z.id], timeZone: "UTC" },
+        idempotencyKey: `photo-${++counter}`,
+      },
+    );
+    expect(r.ok && r.value).toEqual({
+      specimens: [{ specimenId: z.id, locationId: COLD, changed: true }],
+    });
+    expect(asked).toBe(0);
+  });
+
   it("US-PHA-03: 'moved now' sets the location to the target of today's phase and returns the new state", async () => {
     const z = await create("anna", "Bogenhanf", WINTER, { locationId: LIVING });
     const r = await confirm([z.id]);
@@ -268,5 +292,37 @@ describe("US-PHA-03 confirm the move with a tap", () => {
       targetLocationId: location.id,
     });
     expect(await hintsOf()).toEqual(["location_without_zone"]);
+  });
+});
+
+describe("US-QS-30 the day a waiting switch was confirmed (care.confirm_switch with date)", () => {
+  const confirmOn = (ids: string[], date: string, now: string) =>
+    execute(
+      phaseSwitchConfirm(deps(now)),
+      { idempotency: idem },
+      {
+        context: { userId: "anna" },
+        input: { specimenIds: ids, timeZone: "UTC", date },
+        idempotencyKey: `k${++counter}`,
+      },
+    );
+
+  it("US-QS-30 the target is that of the phase on the day it was confirmed, not of the day it arrives", async () => {
+    const z = await create("anna", "Zebrina", WINTER, { locationId: COLD });
+    // Confirmed on the last day of October (growth), delivered in December (dormancy).
+    const r = await confirmOn([z.id], "2026-10-31", DECEMBER);
+    expect(r).toMatchObject({ ok: true, value: { specimens: [{ locationId: LIVING }] } });
+  });
+
+  it("US-QS-30 a day after today is refused", async () => {
+    const z = await create("anna", "Zebrina", WINTER, { locationId: LIVING });
+    const r = await confirmOn([z.id], "2026-12-02", DECEMBER);
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+  });
+
+  it("US-QS-30 a day more than 90 days back is refused", async () => {
+    const z = await create("anna", "Zebrina", WINTER, { locationId: LIVING });
+    const r = await confirmOn([z.id], "2026-09-01", DECEMBER);
+    expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
   });
 });

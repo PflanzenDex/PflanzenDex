@@ -25,7 +25,7 @@ services:
     cap_drop: [ALL]
     # The image's own user (uid 65532, nonroot), named here so that the review sees it.
     user: "65532:65532"
-    image: cgr.dev/chainguard/minio:latest@sha256:3b6e40c30ecd5cea627e382ff0b82ca841f58c52294578787043ee80c8ef7c82
+    image: cgr.dev/chainguard/minio:latest@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
     restart: unless-stopped
     command: server /data
     environment:
@@ -47,7 +47,7 @@ services:
         limits:
           memory: 256m
   # One-shot: creates the photo bucket, idempotently (also on an existing volume), before the API starts (US-WAC-06).
-  # The same image and build as `migrate` in docker-compose.yml. It uses the store's root credentials (see the runbook).
+  # The same image as `migrate` in docker-compose.yml. It uses the store's root credentials (see the runbook).
   object-store-bucket:
     logging:
       driver: json-file
@@ -56,15 +56,10 @@ services:
         max-file: "3"
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    build:
-      context: ../..
-      dockerfile: config/deploy/docker/api.Dockerfile
-      args:
-        GIT_SHA: ${GIT_SHA:-unknown}
-        APP_VERSION: ${APP_VERSION:-unknown}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: "no"
     working_dir: /srv/app/packages/api
-    command: ["npx", "tsx", "src/media/ensure-bucket-cli.ts"]
+    command: ["node", "dist/ensure-bucket-cli.mjs"]
     environment:
       <<: *s3
     depends_on:

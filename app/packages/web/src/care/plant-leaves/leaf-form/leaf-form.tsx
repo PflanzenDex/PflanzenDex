@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type Control } from "react-hook-form";
+import { type Control } from "react-hook-form";
 import { LEAF_LIMITS } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { Form, FormRoot } from "@/shared/ui/fields/form/form";
-import { Field } from "@/shared/ui/fields/form/field/field";
-import { Input } from "@/shared/ui/fields/input/input";
-import { DateField } from "@/shared/ui/fields/input/native-fields/date-field/date-field";
-import { Textarea } from "@/shared/ui/fields/textarea/textarea";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
+import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { Field } from "@/shared/ui/field";
+import { Input } from "@/shared/ui/input";
+import { DateField } from "@/shared/ui/input.date-field";
+import { Textarea } from "@/shared/ui/textarea";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError } from "../../../shared/data";
 import { RefusalAlert } from "../../shared/notices/notices";
@@ -24,13 +25,13 @@ function Fields(props: { control: Control<LeafFields>; today: string }) {
       <Field control={props.control} name="date" label={t("form.date")}>
         {(field) => <DateField {...field} max={props.today} />}
       </Field>
-      <Field control={props.control} name="length" label={t("form.length")}>
-        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
+      <Field control={props.control} name="length" label={t("form.length")} optional suffix="mm">
+        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" grouped />}
       </Field>
-      <Field control={props.control} name="width" label={t("form.width")}>
-        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" />}
+      <Field control={props.control} name="width" label={t("form.width")} optional suffix="mm">
+        {(field) => <Input {...field} inputMode="numeric" autoComplete="off" grouped />}
       </Field>
-      <Field control={props.control} name="note" label={t("form.note")}>
+      <Field control={props.control} name="note" label={t("form.note")} optional>
         {(field) => <Textarea {...field} rows={2} maxLength={LEAF_LIMITS.note.max} />}
       </Field>
     </>
@@ -44,38 +45,35 @@ function Fields(props: { control: Control<LeafFields>; today: string }) {
  */
 export function LeafForm(props: {
   today: string;
-  onSend: (input: LeafInput) => Promise<ApiError | null>;
+  onSend: (input: LeafInput, clear: () => void) => Promise<ApiError | null>;
   onSaved: () => void;
 }) {
-  const form = useForm<LeafFields>({
+  const form = useFieldForm<LeafFields>({
     resolver: zodResolver(leafSchema),
     defaultValues: leafDefaults(),
   });
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const submit = form.handleSubmit(async (values) => {
-    const r = await props.onSend(toLeafInput(values));
+    const r = await props.onSend(toLeafInput(values), () => setRefusal(null));
     setRefusal(r);
     if (!r) props.onSaved();
   });
   return (
     <Form {...form}>
-      <FormRoot
-        id={FORM_ID}
-        aria-label={t("form.title")}
-        onSubmit={submit}
-        className="flex flex-col gap-3"
-      >
-        <Fields control={form.control} today={props.today} />
-        <p className="text-sm text-muted-foreground">{t("form.hint")}</p>
-        {refusal && <RefusalAlert error={refusal} />}
-        <Button
-          type="submit"
-          size="touch"
-          className="w-full"
-          disabled={form.formState.isSubmitting}
-        >
-          {t("form.save")}
-        </Button>
+      <FormRoot id={FORM_ID} aria-label={t("form.title")} onSubmit={submit}>
+        <Stack>
+          <Fields control={form.control} today={props.today} />
+          {refusal && <RefusalAlert error={refusal} />}
+          <Button
+            type="submit"
+            size="touch"
+            className="w-full"
+            pending={form.formState.isSubmitting}
+            needsNetwork
+          >
+            {t("form.save")}
+          </Button>
+        </Stack>
       </FormRoot>
     </Form>
   );

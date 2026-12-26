@@ -50,7 +50,7 @@ afterAll(async () => {
 });
 
 describe("US-SOZ-01 friend codes and requests in the database", () => {
-  it("US-SOZ-01 stores only the hash of a code and the application role cannot read the table", async () => {
+  it("US-SOZ-01 IL-1 IL-16 stores only the hash of a code and the application role cannot read the table", async () => {
     const c = await code(anna);
     const rows = await admin.query("select code_hash from friend_code where created_by = $1", [
       anna,
@@ -239,6 +239,88 @@ describe("US-SOZ-02 answer a request in the database", () => {
       expect(st.rows).toEqual([{ status: "requested" }]);
     } finally {
       await admin.query("delete from account where id = any($1)", [[x, y, z]]);
+    }
+  });
+});
+
+describe("US-SOZ-02 withdraw a sent request in the database", () => {
+  const makeAccounts = async (n: number) => {
+    const ids = Array.from({ length: n }, () => randomUUID());
+    for (const id of ids) await createAccountWithName(pool, id, `W-${id.slice(0, 4)}`);
+    return ids;
+  };
+  const sentId = async (sender: string) =>
+    (await friends.openRequests(sender)).find((r) => r.direction === "sent")?.id as string;
+
+  it("US-SOZ-02 SR-1 withdrawing removes the request on both sides in one step and the receiver sees nothing", async () => {
+    const [x, y] = await makeAccounts(2);
+    try {
+      await friends.requestWithCode(y as string, await code(x as string));
+      expect(await friends.withdraw(y as string, await sentId(y as string))).toBe("withdrawn");
+      const rows = await admin.query("select id from friendship where account_id = any($1)", [
+        [x, y],
+      ]);
+      expect(rows.rows).toEqual([]);
+      expect(await friends.openRequests(x as string)).toEqual([]);
+      expect(await friends.openRequests(y as string)).toEqual([]);
+      expect(await friends.hasFriendsOrRequests(y as string)).toBe(false);
+    } finally {
+      await admin.query("delete from account where id = any($1)", [[x, y]]);
+    }
+  });
+
+  it("US-SOZ-02 SR-3 the receiver, a third account and an unknown id get not_found and write nothing", async () => {
+    const [x, y, z] = await makeAccounts(3);
+    try {
+      await friends.requestWithCode(y as string, await code(x as string));
+      const received = (await friends.openRequests(x as string))[0]?.id as string;
+      expect(await friends.withdraw(x as string, received)).toBe("not_found");
+      expect(await friends.withdraw(z as string, await sentId(y as string))).toBe("not_found");
+      expect(await friends.withdraw(y as string, randomUUID())).toBe("not_found");
+      const st = await admin.query(
+        "select distinct status from friendship where account_id = any($1)",
+        [[x, y]],
+      );
+      expect(st.rows).toEqual([{ status: "requested" }]);
+      expect(await friends.openRequests(x as string)).toHaveLength(1);
+    } finally {
+      await admin.query("delete from account where id = any($1)", [[x, y, z]]);
+    }
+  });
+
+  it("US-SOZ-02 SR-4 a request the receiver answered is not_open and stays as it is", async () => {
+    const [x, y, z] = await makeAccounts(3);
+    try {
+      await friends.requestWithCode(y as string, await code(x as string));
+      const fromY = await sentId(y as string);
+      const incoming = (await friends.openRequests(x as string))[0]?.id as string;
+      expect(await friends.answer(x as string, incoming, true)).toBe("accepted");
+      expect(await friends.withdraw(y as string, fromY)).toBe("not_open");
+      await friends.requestWithCode(z as string, await code(x as string));
+      const fromZ = await sentId(z as string);
+      const toX = (await friends.openRequests(x as string))[0]?.id as string;
+      expect(await friends.answer(x as string, toX, false)).toBe("declined");
+      expect(await friends.withdraw(z as string, fromZ)).toBe("not_open");
+      expect(await friends.friends(y as string)).toHaveLength(1);
+    } finally {
+      await admin.query("delete from account where id = any($1)", [[x, y, z]]);
+    }
+  });
+
+  it("US-SOZ-02 SR-5 withdrawing twice: the second call is not_found; SR-6 the code stays used", async () => {
+    const [x, y] = await makeAccounts(2);
+    try {
+      const c = await code(x as string);
+      await friends.requestWithCode(y as string, c);
+      const id = await sentId(y as string);
+      expect(await friends.withdraw(y as string, id)).toBe("withdrawn");
+      expect(await friends.withdraw(y as string, id)).toBe("not_found");
+      expect(await friends.requestWithCode(y as string, c)).toEqual({ outcome: "code_used" });
+      expect(await friends.openRequests(y as string)).toEqual([]);
+      const fresh = await friends.requestWithCode(y as string, await code(x as string));
+      expect(fresh).toMatchObject({ outcome: "requested" });
+    } finally {
+      await admin.query("delete from account where id = any($1)", [[x, y]]);
     }
   });
 });

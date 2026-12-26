@@ -1,7 +1,7 @@
 // Species compared by difficulty (US-BES-05): one row per species with at least one active specimen, easiest first.
 // Pure derivation, never stored (P-01). A value the catalog does not know stays `null` ("unbekannt", P-08).
 import { lightNeedUnknown, zoneDerive, type LightZone } from "../../light";
-import { speciesDisplayName } from "../shared/name";
+import { shownSpeciesName, speciesDisplayName } from "../shared/name";
 import { isActive, type SpeciesSource, type SpecimenRow } from "../shared/types";
 import type { CareProfile, CareProfileReader } from "../care-profile/care-profile-types";
 
@@ -9,6 +9,9 @@ export interface DifficultyRow {
   readonly speciesId: string;
   readonly speciesName: string;
   readonly botanicalName: string;
+  /** The family of the species for the meta line of its row (US-QS-32, SG-LIST-03); `null` = unknown (P-08). */
+  readonly familyGerman: string | null;
+  readonly familyLatin: string | null;
   /** My zone of the care profile, else the zone derived from the lux demand; `null` = unknown (no adult zone). */
   readonly zone: LightZone | null;
   /** Where the zone comes from (US-BES-09); `null` when the zone is unknown. */
@@ -50,7 +53,8 @@ function ownWatering(p: CareProfile | undefined): DifficultyRow["ownWatering"] {
 }
 
 /** Unknown difficulty sorts after every known one: it is not "easy" (P-08). */
-const rank = (d: number | null) => d ?? 4;
+const UNKNOWN_DIFFICULTY_RANK = 4;
+const rank = (d: number | null) => d ?? UNKNOWN_DIFFICULTY_RANK;
 
 /**
  * One row per readable species with an active specimen, sorted by difficulty ascending (unknown last) and then by name. Archived
@@ -91,6 +95,8 @@ export async function difficultyOverview(
       speciesId: species.id,
       speciesName: speciesDisplayName(species),
       botanicalName: species.latinName,
+      familyGerman: species.familyGerman,
+      familyLatin: species.familyLatin,
       zone,
       zoneSource: own ? "profile" : zone ? "species" : null,
       lightNeedUnknown: zone === null && lightNeedUnknown(species),
@@ -102,9 +108,14 @@ export async function difficultyOverview(
       difficulty: species.difficulty,
     });
   }
+  // Ties by the name the row shows: the German name where there is one (US-QS-32, F-0119), then the botanical name.
   rows.sort(
     (a, b) =>
       rank(a.difficulty) - rank(b.difficulty) ||
+      shownSpeciesName(a.botanicalName, a.speciesName).localeCompare(
+        shownSpeciesName(b.botanicalName, b.speciesName),
+        "de",
+      ) ||
       a.botanicalName.localeCompare(b.botanicalName, "de"),
   );
   return { rows, unreadable };

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Image vulnerability scan, report only (#761, NFR-10): Grype over every container image of the stack. Same command
 # locally and in the nightly run (FR-QG-01). Findings never fail the run; a scan that cannot run does (P-10).
-# Images: every `image:` of the deploy and dev compose files (pulled by Grype itself by their pinned digest) and the two
-# images built from this checkout (api; web, whose base is also the proxy's `caddy` stage), handed over as archives.
+# Images: every pinned `image:` of the deploy and dev compose files (pulled by Grype itself by their pinned digest; the
+# ghcr.io/pflanzendex images carry a ${IMAGE_TAG} and are skipped here) and the seven images built from this checkout (TE-21:
+# api, web, proxy, proxy-mail, keycloak, db-init, tailscale), handed over as archives.
 # Grype gets no Docker socket: it runs pinned by digest, as the calling user, without capabilities.
 # Report: app/.cache/image-scan.md (also the job summary in CI).
 set -euo pipefail
@@ -12,8 +13,8 @@ cache="$app/.cache"
 report="$cache/image-scan.md"
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
-# Renovate updates the pin (docker manager, `config:best-practices`).
-grype_image="anchore/grype:v0.121.0@sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea"
+# Nothing updates the pin (Dependabot reads no shell script): update it by hand.
+grype_image="anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c"
 mkdir -p "$cache/grype-db"
 
 grype() {
@@ -24,13 +25,26 @@ grype() {
 }
 
 mapfile -t images < <(grep -hE '^\s+image: \S+$' "$app"/config/deploy/*.yml "$app"/config/dev/*.yaml |
-  sed -E 's/^\s+image: //' | sort -u)
+  sed -E 's/^\s+image: //' | grep -v '[$]' | sort -u)
 if [ "${#images[@]}" -eq 0 ]; then echo "image-scan: no images found in the compose files" >&2; exit 1; fi
 
 targets=()
 for image in "${images[@]}"; do targets+=("registry:$image"); done
-for name in api web; do
-  docker build --quiet -f "$app/config/deploy/docker/$name.Dockerfile" -t "pflanzendex-scan/$name" "$app" > /dev/null
+# name, Dockerfile under docker/, and the stage (the edge Dockerfile has one stage per image).
+built=(
+  "api api/Dockerfile -"
+  "web edge/Dockerfile web"
+  "proxy edge/Dockerfile proxy"
+  "proxy-mail edge/Dockerfile proxy-mail"
+  "keycloak keycloak/Dockerfile -"
+  "db-init db-init/Dockerfile -"
+  "tailscale tailscale/Dockerfile -"
+)
+for entry in "${built[@]}"; do
+  read -r name file stage <<< "$entry"
+  args=(-f "$app/config/deploy/docker/$file" -t "pflanzendex-scan/$name")
+  if [ "$stage" != "-" ]; then args+=(--target "$stage"); fi
+  docker build --quiet "${args[@]}" "$app" > /dev/null
   docker save "pflanzendex-scan/$name" -o "$work/$name.tar"
   chmod a+r "$work/$name.tar"
   targets+=("docker-archive:/in/$name.tar")

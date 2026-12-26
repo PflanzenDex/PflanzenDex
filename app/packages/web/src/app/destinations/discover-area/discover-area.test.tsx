@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, type FeatureStates } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { DECK_POSITION_KEY } from "@/shared/platform/browser/deck-position";
 import { DiscoverArea } from "./discover-area";
 import { DISCOVER_VIEW_KEY } from "./discover-view";
 
@@ -13,8 +14,8 @@ const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 const empty = {
-  deck: 1,
   suggestions: [],
+  more: false,
   zoneFilter: null,
   empty: {
     reason: "all_decided",
@@ -23,12 +24,12 @@ const empty = {
   },
 };
 
-function stubServer(deck: unknown = empty) {
+function stubServer(suggestions: unknown = empty) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
       const path = new URL(String(url)).pathname;
-      if (path === "/discover/suggestions") return response(200, deck);
+      if (path === "/discover/suggestions") return response(200, suggestions);
       if (path === "/species") return response(200, { species: [] });
       return response(200, {});
     }),
@@ -40,7 +41,7 @@ function Probe() {
   return <p data-testid="address">{l.pathname + l.search}</p>;
 }
 
-const renderAt = (path: string, features?: FeatureStates) =>
+const renderAt = (path: string, features?: FeatureStates, account?: string) =>
   render(
     <FeaturesProvider features={features}>
       <MemoryRouter initialEntries={[path]}>
@@ -50,6 +51,7 @@ const renderAt = (path: string, features?: FeatureStates) =>
             token={async () => "tok"}
             onChoose={() => {}}
             profileSection={() => null}
+            {...(account === undefined ? {} : { account })}
           />
           <Probe />
         </AnnouncerProvider>
@@ -60,7 +62,7 @@ const renderAt = (path: string, features?: FeatureStates) =>
 const radio = (name: string) => screen.getByRole("button", { name });
 const checked = (name: string) => radio(name).getAttribute("aria-pressed") === "true";
 const suggestionsShown = () => screen.findByText("Keine neuen Vorschläge.");
-const catalogShown = () => screen.findByRole("heading", { level: 2, name: "Art wählen" });
+const catalogShown = () => screen.findByRole("heading", { level: 2, name: "Katalog" });
 
 beforeAll(async () => {
   await Promise.all([
@@ -110,6 +112,42 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
     renderAt("/discover?zone=9");
     await suggestionsShown();
     expect(asked().some((u) => u.includes("zone="))).toBe(false);
+  });
+
+  it("US-ENT-07 · F-0239 the address with zone=1 (a typed one) shows the plain stack, without a zone line and without the zone in the request", async () => {
+    renderAt("/discover?view=suggestions&zone=1");
+    await suggestionsShown();
+    const asked = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(asked.filter((u) => u.includes("/discover/suggestions"))).toHaveLength(1);
+    expect(asked.some((u) => u.includes("zone="))).toBe(false);
+    expect(screen.queryByText(/^Vorschläge für /)).toBeNull();
+    expect(screen.queryByText(/^Keine Vorschläge für /)).toBeNull();
+  });
+
+  it("US-ENT-12 the account of the area reaches the stack, which keeps its cards on this device under it; without one it keeps nothing", async () => {
+    const card = {
+      species: "Ficus lyrata",
+      germanName: null,
+      summary: "Ein Text.",
+      summaryLanguage: "de",
+      family: null,
+      lightZone: 3,
+      difficulty: 2,
+      imageUrl: null,
+      sourceUrl: null,
+      attributes: { humidity: null, minTemperature: null, toxicToPets: null, growthSize: null },
+      reasons: ["Diese Art hast du noch nicht gefangen."],
+      exploration: false,
+    };
+    stubServer({ suggestions: [card], zoneFilter: null, empty: null, more: false });
+    renderAt("/discover", undefined, "acc-1");
+    await screen.findByRole("heading", { name: "Ficus lyrata" });
+    expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toContain("Ficus lyrata");
+    cleanup();
+    window.localStorage.clear();
+    renderAt("/discover");
+    await screen.findByRole("heading", { name: "Ficus lyrata" });
+    expect(window.localStorage.getItem(`${DECK_POSITION_KEY}.acc-1`)).toBeNull();
   });
 
   it("US-QS-14 the stored choice is used when the address has none", async () => {
@@ -185,10 +223,9 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
   });
 });
 
-describe("US-ONB-09 the keeper's switch of the wishlist hides the suggestions with Ja and Nein", () => {
-  /** One suggestion on the deck: a card with its buttons Nein, Später and Ja. */
-  const deckWithCard = {
-    deck: 1,
+describe("US-ONB-09 the keeper's switch of the wishlist hides the suggestions with Wünschen and Kein Interesse", () => {
+  /** One suggestion in the stack: a card with its buttons Kein Interesse, Später and Wünschen. */
+  const stackWithCard = {
     suggestions: [
       {
         species: "Aspidistra elatior",
@@ -205,25 +242,26 @@ describe("US-ONB-09 the keeper's switch of the wishlist hides the suggestions wi
     ],
     empty: null,
     zoneFilter: null,
+    more: false,
   };
 
-  it("US-ONB-09 with wishlist off Entdecken offers the catalog only: no Vorschläge, no Ja and no Nein, and no suggestion is asked", async () => {
-    stubServer(deckWithCard);
+  it("US-ONB-09 with wishlist off Entdecken offers the catalog only: no Vorschläge, no Wünschen and no Kein Interesse, and no suggestion is asked", async () => {
+    stubServer(stackWithCard);
     renderAt("/discover?view=suggestions", { wishlist: false });
     await catalogShown();
     expect(screen.queryByRole("button", { name: "Vorschläge" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Ja" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Nein" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Wünschen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kein Interesse" })).toBeNull();
     const asked = vi.mocked(fetch).mock.calls.map(([u]) => new URL(String(u)).pathname);
     expect(asked).not.toContain("/discover/suggestions");
   });
 
-  it("US-ONB-09 with wishlist on Entdecken shows the card with Nein and Ja", async () => {
-    stubServer(deckWithCard);
+  it("US-ONB-09 with wishlist on Entdecken shows the card with Kein Interesse and Wünschen", async () => {
+    stubServer(stackWithCard);
     renderAt("/discover", { wishlist: true });
     expect(await screen.findByRole("article")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Nein" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Ja" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kein Interesse" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Wünschen" })).toBeTruthy();
   });
 
   it("US-ONB-09 with discover off Entdecken offers the catalog only, as before", async () => {
@@ -276,10 +314,9 @@ describe("US-QS-14 issue 1697 · Entdecken shows its shaped skeleton once", () =
   });
 });
 
-/** A deck with one card of the species, to tell two decks apart on screen (US-ENT-01). */
-function deckOfOne(species: string, germanName: string) {
+/** An answer with one card of the species, to tell two reads apart on screen (US-ENT-12). */
+function answerOfOne(species: string, germanName: string) {
   return {
-    deck: 1,
     suggestions: [
       {
         species,
@@ -296,44 +333,253 @@ function deckOfOne(species: string, germanName: string) {
     ],
     empty: null,
     zoneFilter: null,
+    more: true,
   };
 }
 
-describe("US-ENT-01 issue 1652 · Vorschläge keep the last deck while they refetch", () => {
-  it("US-ENT-01 issue 1652 · back from Katalog the last deck is on screen at once while the refetch runs, then the new deck replaces it", async () => {
-    let decks = 0;
+describe("US-ENT-12 · issue 1652 Vorschläge keep the card in front while they read more", () => {
+  it("US-ENT-12 · issue 1652 back from Katalog the same card is on screen at once, and the read that fills the stack does not replace it", async () => {
+    let reads = 0;
     let answerSecond: () => void = () => undefined;
     const second = new Promise<void>((done) => {
       answerSecond = done;
     });
+    const asked: URL[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
-        const path = new URL(String(url)).pathname;
-        if (path === "/discover/suggestions") {
-          decks += 1;
-          if (decks === 1) return response(200, deckOfOne("Aspidistra elatior", "Schusterpalme"));
-          // The refetch answers only when the test lets it: the old deck must be on screen meanwhile.
+        const u = new URL(String(url));
+        if (u.pathname === "/discover/suggestions") {
+          reads += 1;
+          asked.push(u);
+          if (reads === 1) return response(200, answerOfOne("Aspidistra elatior", "Schusterpalme"));
+          // The second read answers only when the test lets it: the card must be on screen meanwhile.
           await second;
-          return response(200, deckOfOne("Ficus lyrata", "Geigenfeige"));
+          return response(200, answerOfOne("Ficus lyrata", "Geigenfeige"));
         }
-        if (path === "/species") return response(200, { species: [] });
+        if (u.pathname === "/species") return response(200, { species: [] });
         return response(200, {});
       }),
     );
     renderAt("/discover");
-    expect(await screen.findByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Schusterpalme" })).toBeTruthy();
     await userEvent.click(radio("Katalog"));
     await catalogShown();
     await userEvent.click(radio("Vorschläge"));
-    // Back on Vorschläge: the last deck is there at once, with no loading status (DS-09, DS-11, DS-57).
-    expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
+    // Back on Vorschläge: the card is there at once, with no loading status (DS-09, DS-11, DS-57).
+    expect(screen.getByRole("heading", { name: "Schusterpalme" })).toBeTruthy();
     expect(loadingStatuses()).toHaveLength(0);
-    await waitFor(() => expect(decks).toBe(2));
-    expect(screen.getByRole("heading", { name: "Aspidistra elatior" })).toBeTruthy();
-    expect(loadingStatuses()).toHaveLength(0);
+    await waitFor(() => expect(reads).toBe(2));
+    expect(asked[1]?.searchParams.getAll("hold")).toContain("Aspidistra elatior");
     answerSecond();
-    expect(await screen.findByRole("heading", { name: "Ficus lyrata" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Aspidistra elatior" })).toBeNull();
+    // The new card goes behind the one in front, which stays.
+    await waitFor(() => expect(screen.getAllByRole("article", { hidden: true })).toHaveLength(2));
+    expect(screen.getByRole("heading", { name: "Schusterpalme" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Ficus lyrata" })).toBeNull();
+  });
+});
+
+/** A catalog hit with the fields the list reads; the id tells it apart (US-QS-21). */
+const catalogHit = (id: string, difficulty: 1 | 2 | 3) => ({
+  id,
+  latinName: `Species ${id}`,
+  germanName: null,
+  difficulty,
+  reviewStatus: "reviewed",
+  own: false,
+  hit: null,
+});
+
+/**
+ * The catalog with two species, easy s1 and medium s2, and a server that applies the filters itself (FR-BES-24): s1 is caught,
+ * so `uncaught=1` leaves s2 only, and `difficulty=1` leaves s1 only. `asked` holds every request of the species search.
+ */
+function stubCatalog(failFiltered = false) {
+  const asked: URL[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url) => {
+      const u = new URL(String(url));
+      if (u.pathname === "/species") {
+        asked.push(u);
+        if (failFiltered && u.searchParams.has("uncaught"))
+          return response(500, { error: { code: "system.unexpected" } });
+        const all = [catalogHit("s1", 1), catalogHit("s2", 2)];
+        const kept = all
+          .filter((s) => !u.searchParams.has("difficulty") || String(s.difficulty) === "1")
+          .filter((s) => !u.searchParams.has("uncaught") || s.id !== "s1");
+        return response(200, { species: kept, more: false, next: null });
+      }
+      return response(200, empty);
+    }),
+  );
+  return asked;
+}
+const listed = () =>
+  screen
+    .queryAllByRole("button", { name: /^Species / })
+    .map((b) => /Species (s\d)/.exec(b.textContent ?? "")?.[1]);
+const uncaughtChip = () => screen.getByRole("button", { name: "Noch nicht gefangen" });
+const pathsAsked = () => vi.mocked(fetch).mock.calls.map(([u]) => new URL(String(u)).pathname);
+
+describe("US-QS-15 · US-QS-21 Entdecken: the chips Leicht and Noch nicht gefangen in the mode Katalog (issue 2587)", () => {
+  it("US-QS-15 · US-QS-21 the mode Katalog shows both chips as one row under the search field, and Vorschläge shows none", async () => {
+    stubCatalog();
+    renderAt("/discover?view=catalog");
+    await catalogShown();
+    const group = screen.getByRole("group", { name: "Schnellfilter" });
+    expect(group.getAttribute("data-scroll-x")).toBe("chips");
+    expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+      "Leicht",
+      "Noch nicht gefangen",
+    ]);
+    cleanup();
+    renderAt("/discover?view=suggestions");
+    await suggestionsShown();
+    expect(screen.queryByRole("group", { name: "Schnellfilter" })).toBeNull();
+  });
+
+  it("US-QS-15 · US-QS-21 · FR-BES-24 the chips go to the server: Noch nicht gefangen sends uncaught=1 and shows the answer (s2), Leicht sends difficulty=1 (s1)", async () => {
+    const asked = stubCatalog();
+    renderAt("/discover?view=catalog");
+    await waitFor(() => expect(listed()).toEqual(["s1", "s2"]));
+    await userEvent.click(uncaughtChip());
+    expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog&uncaught=1");
+    await waitFor(() => expect(listed()).toEqual(["s2"]));
+    expect(asked.at(-1)?.searchParams.get("uncaught")).toBe("1");
+    await userEvent.click(uncaughtChip());
+    await userEvent.click(screen.getByRole("button", { name: "Leicht" }));
+    await waitFor(() => expect(listed()).toEqual(["s1"]));
+    expect(asked.at(-1)?.searchParams.get("difficulty")).toBe("1");
+    expect(asked.at(-1)?.searchParams.has("uncaught")).toBe(false);
+  });
+
+  it("US-QS-15 · US-QS-21 · FR-BES-24 an address with uncaught=1 asks the server for it at once: the chip works from the start, no ownership is read and no unfiltered list shows first (P-08, P-10)", async () => {
+    const asked = stubCatalog();
+    renderAt("/discover?view=catalog&uncaught=1");
+    await waitFor(() => expect(listed()).toEqual(["s2"]));
+    expect((uncaughtChip() as HTMLButtonElement).disabled).toBe(false);
+    expect(uncaughtChip().getAttribute("aria-pressed")).toBe("true");
+    expect(asked.every((u) => u.searchParams.get("uncaught") === "1")).toBe(true);
+    expect(pathsAsked()).not.toContain("/pokedex/ownership");
+  });
+
+  it("US-QS-15 · US-QS-21 · FR-BES-24 a server that fails on the filter shows no list of s1 and s2 as if it had filtered (P-10)", async () => {
+    stubCatalog(true);
+    renderAt("/discover?view=catalog&uncaught=1");
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(listed()).toEqual([]);
+    expect((uncaughtChip() as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+/** The server of a stack for one zone (US-ENT-07): what zone 2 answers is given; the plain stack has one card. */
+const card = (species: string) => ({
+  species,
+  germanName: null,
+  summary: "Ein Text.",
+  summaryLanguage: "de",
+  family: null,
+  lightZone: 2,
+  difficulty: 2,
+  imageUrl: null,
+  sourceUrl: null,
+  attributes: { humidity: null, minTemperature: null, toxicToPets: null, growthSize: null },
+  reasons: ["Diese Art hast du noch nicht gefangen."],
+  exploration: false,
+});
+const zoneEmpty = (reason: "zone_catalog_empty" | "zone_all_decided") => ({
+  suggestions: [],
+  more: false,
+  empty: {
+    reason,
+    text:
+      reason === "zone_catalog_empty"
+        ? "Im Katalog passt noch keine Art zu Lampe 2."
+        : "Du hast über alle passenden Arten entschieden.",
+    nextAction: "Du kannst eine Art vorschlagen.",
+  },
+  zoneFilter: {
+    zone: 2,
+    name: "Lampe 2",
+    available: 0,
+    shortfall: { text: "Für Lampe 2 ist keine passende Art mehr offen.", nextAction: "x" },
+  },
+});
+
+function stubZoneServer(zoneAnswer: (decided: number) => unknown) {
+  let decided = 0;
+  const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
+    const u = new URL(String(url));
+    if (u.pathname === "/discover/decisions" && init?.method === "POST") {
+      decided += 1;
+      return response(200, { decision: "yes", saved: true });
+    }
+    if (u.pathname === "/discover/suggestions") {
+      if (u.searchParams.has("zone")) return response(200, zoneAnswer(decided));
+      return response(200, {
+        suggestions: [card("Aloe vera")],
+        more: false,
+        empty: null,
+        zoneFilter: null,
+      });
+    }
+    return response(200, u.pathname === "/species" ? { species: [] } : {});
+  });
+  vi.stubGlobal("fetch", fetchFn);
+  return fetchFn;
+}
+
+describe("US-ENT-07 · F-0239 · F-0240 the empty stack of a zone leads on", () => {
+  const address = () => screen.getByTestId("address").textContent;
+
+  it("US-ENT-07 · F-0239 'Alle Vorschläge zeigen' drops the zone from the address and the request", async () => {
+    const fetchFn = stubZoneServer((decided) =>
+      decided === 0
+        ? {
+            ...zoneEmpty("zone_all_decided"),
+            suggestions: [card("Ficus lyrata")],
+            empty: null,
+          }
+        : zoneEmpty("zone_all_decided"),
+    );
+    renderAt("/discover?view=suggestions&zone=2");
+    await userEvent.click(await screen.findByRole("button", { name: "Wünschen" }));
+    expect(await screen.findByText(/über alle passenden Arten entschieden/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Alle Vorschläge zeigen" }));
+    expect(await screen.findByRole("heading", { name: "Aloe vera" })).toBeTruthy();
+    expect(address()).toBe("/discover?view=suggestions");
+    const last = new URL(String(fetchFn.mock.calls.at(-1)?.[0]));
+    expect(last.pathname).toBe("/discover/suggestions");
+    expect(last.searchParams.has("zone")).toBe(false);
+    expect(last.searchParams.has("deck")).toBe(false);
+  });
+
+  it("US-ENT-07 · F-0240 'Art vorschlagen' lands on the proposal form at once, with the zone as its light zone", async () => {
+    stubZoneServer(() => zoneEmpty("zone_catalog_empty"));
+    renderAt("/discover?view=suggestions&zone=2");
+    expect(
+      await screen.findByRole("heading", { name: "Keine Vorschläge für Lampe 2" }),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Art vorschlagen" }));
+    expect(address()).toBe("/discover?view=catalog&sheet=propose&zone=2");
+    await userEvent.type(await screen.findByLabelText(/Lateinischer Name/), "Dracaena trifasciata");
+    await userEvent.selectOptions(screen.getByLabelText(/Wachstumsmaß/), "height");
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await screen.findByText(/Schritt 2 von 2/);
+    const level = screen.getByLabelText(/Standard-Lichtzone/) as HTMLSelectElement;
+    expect(level.value).toBe("2");
+  });
+
+  it("US-ENT-01 · F-0240 'Art vorschlagen' of an empty stack without a zone opens the form with no light zone", async () => {
+    renderAt("/discover?view=suggestions");
+    await suggestionsShown();
+    await userEvent.click(screen.getByRole("link", { name: "Art vorschlagen" }));
+    expect(address()).toBe("/discover?view=catalog&sheet=propose");
+    await userEvent.type(await screen.findByLabelText(/Lateinischer Name/), "Dracaena trifasciata");
+    await userEvent.selectOptions(screen.getByLabelText(/Wachstumsmaß/), "height");
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await screen.findByText(/Schritt 2 von 2/);
+    expect((screen.getByLabelText(/Standard-Lichtzone/) as HTMLSelectElement).value).toBe("");
   });
 });

@@ -1,51 +1,68 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode, type RefObject } from "react";
 import type { KeyboardShortcutMode } from "@pflanzendex/core";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { useAnnounce } from "@/shared/platform/announcer/context";
-import { useOnline } from "@/shared/platform/browser/network";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
+import { ScrollMemory } from "@/shared/platform/routing/scroll-memory/scroll-memory";
 import {
   ShortcutProvider,
   useShortcuts,
 } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import { SHORTCUT_MODE } from "@/shared/platform/device/keyboard/keys";
 import { SHORTCUT_TARGETS } from "./shortcut-targets";
+import { PAGE_MARGIN } from "@/shared/patterns/layout/page-sections/page-margin";
+import { cn } from "@/shared/lib/utils";
+import { TopBanner } from "./top-banner/top-banner";
 import { ShortcutOverview } from "@/shared/platform/device/keyboard/shortcut-overview/shortcut-overview";
-import { OverlayNotice } from "../../../shared/ui/overlays/overlay-notice/overlay-notice";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./app-shell.de.json";
-import { ToastProvider } from "../../../shared/patterns/states/toast/toast-provider/toast-provider";
+import { AppBarSlotProvider } from "../../../shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
 import { GlobalHeader } from "../global-header/global-header";
 import { SideNav } from "../side-nav/side-nav";
 import { MobileNavBar } from "../mobile-nav-bar/mobile-nav-bar";
 import type { NavItem } from "../../../shared/patterns/navigation/nav-item";
+import { useForgetOldBarLabels } from "./old-bar-labels";
 
 const MAIN_ID = "inhalt";
 const t = texts(table);
 
-/** Room kept beyond a bar for the focus ring (2 px ring plus 2 px offset, doubled for sub-pixel rounding), US-QS-14. */
+/** Room kept beyond the top bar for the focus ring (2 px ring plus 2 px offset, doubled for sub-pixel rounding), US-QS-14. */
 const FOCUS_RING_ROOM = 8;
 
-/** The bar's real height plus the ring room; 0 while the bar is hidden (`display: none`), so rail and sidebar add none. */
-function clearance(bar: Element | null | undefined): string {
+/**
+ * The gap the scroll area keeps above the bottom bar at its end (SG-LIST-02, issue 1879): the last row, its focus ring and the
+ * space under it end 16 px above the bar's top edge, never closer. The bar's real height already holds the safe-area inset
+ * (its own bottom padding), so the gap is added to the measured height and the inset is not counted twice. The class
+ * fallback of `main` and the stories' frames reserve the same: 5 rem (4 rem bar plus 1 rem gap) plus the inset.
+ */
+const BAR_GAP = 16;
+
+/** The bar's real height plus `room`; 0 while the bar is hidden (`display: none`), so the sidebar adds none. */
+function clearance(bar: Element | null | undefined, room: number): string {
   const height = bar?.getBoundingClientRect().height ?? 0;
-  return `${height > 0 ? height + FOCUS_RING_ROOM : 0}px`;
+  return `${height > 0 ? height + room : 0}px`;
+}
+
+/** The bar's real height without the gap, as `--bar-height` for the pinned row (issue 2777). */
+function barHeight(bar: Element | null | undefined): string {
+  return `${bar?.getBoundingClientRect().height ?? 0}px`;
 }
 
 /**
- * The bottom padding of `main` for the bar, as the variable `--bar-reserve`: its real height, because the class reserves
- * 4 rem and a bar whose labels wrap is taller (93 px at 412 px wide): the last line of the content sat under it. Empty
- * while the bar is hidden (from `md`), so the classes of `main` apply again.
+ * The bottom padding of `main` for the bar, as the variable `--bar-reserve`: its real height plus the gap of 16 px, because
+ * the class reserves 5 rem and a bar whose labels wrap is taller (93 px at 412 px wide): the last line of the content sat under
+ * it. With the gap the last row of the scroll area ends 16 px above the bar at the end of the page, and a control in it keeps
+ * its focus ring clear of the bar (SG-LIST-02, WCAG 2.4.11); it was 8 px (the ring room) before issue 1879. Empty while the bar is
+ * hidden (from `lg`), so the classes of `main` apply again.
  */
 function barReserve(bar: Element | null | undefined): string {
   const height = bar?.getBoundingClientRect().height ?? 0;
-  return height > 0 ? `${height}px` : "";
+  return height > 0 ? `${height + BAR_GAP}px` : "";
 }
 
 /**
  * Keeps the focused element out from under the sticky header and the fixed bottom bar (US-QS-08, WCAG 2.4.11): the
- * real heights of both are written as variables (`--header-clearance`, `--bar-clearance`, `--bar-reserve`), because they
- * change with wrapping, safe areas and the `md` breakpoint. tokens.css applies them as scroll padding and bottom padding
+ * real heights of both are written as variables (`--header-clearance`, `--bar-clearance`, `--bar-height`, `--bar-reserve`), because they
+ * change with wrapping, safe areas and the `lg` breakpoint. tokens.css applies them as scroll padding and bottom padding
  * of `main` only in the tall window (`tall-window`, from 30 rem of height, US-QS-14); below it the bars scroll with the
  * content. Variables, not inline padding, so the stylesheet decides; this component only measures.
  */
@@ -56,11 +73,12 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
     const header = root.querySelector("header");
     const bar = root.querySelector("nav[data-bottom-bar]");
     const main = root.querySelector<HTMLElement>("main");
-    // From `md` the header and the bar are `display: none` and measure 0, so rail and sidebar add no padding.
+    // The header and the bar are `display: none` from `lg`: they measure 0 there, so the sidebar adds no padding.
     const html = document.documentElement.style;
     const update = () => {
-      html.setProperty("--header-clearance", clearance(header));
-      html.setProperty("--bar-clearance", clearance(bar));
+      html.setProperty("--header-clearance", clearance(header, FOCUS_RING_ROOM));
+      html.setProperty("--bar-clearance", clearance(bar, BAR_GAP));
+      html.setProperty("--bar-height", barHeight(bar));
       main?.style.setProperty("--bar-reserve", barReserve(bar));
     };
     const observer = new ResizeObserver(update);
@@ -72,30 +90,10 @@ function useStickyScrollPadding(shell: RefObject<HTMLDivElement | null>) {
       observer.disconnect();
       html.removeProperty("--header-clearance");
       html.removeProperty("--bar-clearance");
+      html.removeProperty("--bar-height");
       main?.style.removeProperty("--bar-reserve");
     };
   }, [shell]);
-}
-
-/**
- * Says that the device is offline and what that means, as long as it lasts (US-QS-14, P-09, P-10). It is an overlay
- * above the bottom bar (DS-54): it covers the page and never moves it. The state is announced once when it begins
- * (DS-69). While a note of the announcer is on screen, the note takes this place: a buffered write already says that
- * the device is offline.
- */
-function OfflineBanner() {
-  const online = useOnline();
-  const announcer = useAnnounce();
-  const announce = announcer?.announce;
-  useEffect(() => {
-    if (!online) announce?.(t("offline.announce"));
-  }, [online, announce]);
-  if (online || announcer?.note) return null;
-  return (
-    <OverlayNotice variant="warning" title={t("offline.title")}>
-      {t("offline.body")}
-    </OverlayNotice>
-  );
 }
 
 /** Moves the focus past the navigation to the main content (US-QS-08, WCAG 2.4.1), without touching the address. */
@@ -108,11 +106,13 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 /**
- * Page frame (US-QS-07, US-QS-14, DS-21, DS-22, DS-25): below `md` the brand header, the content and the bottom bar;
- * from `md` a navigation rail, from `xl` a labelled sidebar next to the content. `min-h-dvh`, no horizontal scroll,
- * and `main` keeps bottom padding for the bar (below `md`) plus the safe area. Gutters 16, 24 and 40 px. Above 1920 px
- * (`max-w-480`) the frame keeps its 1920 px layout and is centred; the page colour fills the sides (US-QS-14, issue 1160).
- * One `items` list is the single source of destinations for bar, rail and sidebar. The skip link comes first (US-QS-08).
+ * Page frame (US-QS-07, US-QS-14, US-QS-32, DS-21, DS-22, DS-25): below `lg` (1024 px) the top bar (the page's
+ * header, empty and without a brand while no page claims it), the content and the bottom bar, at 768 to 1023 px too; from `lg` a labelled sidebar stands next to the content, the
+ * page head stays in the content and the bars are gone. There is no rail (HIG: a tab bar in the
+ * compact width, a sidebar in the regular width). `min-h-dvh`, no horizontal scroll, and `main` keeps bottom padding for
+ * the bar (below `lg`) plus the safe area. Gutters 16, 24 and 40 px. Above 1920 px (`max-w-480`) the frame keeps its
+ * 1920 px layout and is centred; the page colour fills the sides (US-QS-14, issue 1160). One `items` list is the single
+ * source of destinations for bar and sidebar. The skip link comes first (US-QS-08).
  */
 /** The overview of the shortcuts, opened by `?` and by the help entry; it reads the state of the shortcut provider (US-QS-11). */
 function ShortcutOverviewLayer() {
@@ -144,13 +144,14 @@ export function AppShell({
 }) {
   const shell = useRef<HTMLDivElement>(null);
   useStickyScrollPadding(shell);
+  useForgetOldBarLabels();
   return (
     <ShortcutProvider mode={shortcutMode} targets={SHORTCUT_TARGETS}>
       <AnnouncerProvider>
-        <ToastProvider>
+        <AppBarSlotProvider>
           <div
             ref={shell}
-            className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground md:flex-row"
+            className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground lg:flex-row"
           >
             <a
               href={`#${MAIN_ID}`}
@@ -162,20 +163,24 @@ export function AppShell({
             <SideNav items={items} />
             <div className="flex min-w-0 flex-1 flex-col">
               <GlobalHeader />
+              <TopBanner />
               <main
                 id={MAIN_ID}
                 tabIndex={-1}
-                className="flex-1 px-4 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))] tall-window:md:pb-6 pt-4 md:px-6 md:pt-6 xl:px-10"
+                className={cn(
+                  "flex-1 pb-4 md:pb-6 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))] tall-window:lg:pb-6",
+                  PAGE_MARGIN.inside,
+                )}
               >
                 {titleOf ? <RouteFocus titleOf={titleOf} /> : null}
+                <ScrollMemory />
                 {children}
               </main>
             </div>
-            <OfflineBanner />
             <MobileNavBar items={items} />
             <ShortcutOverviewLayer />
           </div>
-        </ToastProvider>
+        </AppBarSlotProvider>
       </AnnouncerProvider>
     </ShortcutProvider>
   );

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type RefObject } from "react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { useInLayer } from "@/shared/ui/layer-scope";
 import { ResponsiveModal } from "./responsive-modal";
 
 beforeAll(() => {
@@ -19,19 +20,66 @@ function Counter() {
   return <button onClick={() => setN(n + 1)}>Zähler {n}</button>;
 }
 
-function Example() {
+function Example(props: { onExited?: () => void }) {
   return (
     <ResponsiveModal
       trigger={<button>Öffnen</button>}
       title="Pflanze bearbeiten"
       description="Ändere die Angaben"
+      {...(props.onExited ? { onExited: props.onExited } : {})}
     >
       <Counter />
     </ResponsiveModal>
   );
 }
 
+function Scope() {
+  return <p>{useInLayer() ? "in a layer" : "on a page"}</p>;
+}
+
+describe("US-QS-32 · SG-LIST-01 what a ResponsiveModal holds is in a layer", () => {
+  // The children are rendered through a portal into a host node, so the scope of the sheet and the dialog does not reach them.
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-32 · SG-LIST-01 %s: its lists scroll with the layer and never page",
+    async (_name, width) => {
+      setViewportWidth(width);
+      render(
+        <ResponsiveModal trigger={<button>Öffnen</button>} title="Pflanze bearbeiten">
+          <Scope />
+        </ResponsiveModal>,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+      expect(await screen.findByText("in a layer")).toBeTruthy();
+    },
+  );
+
+  it("US-QS-32 · SG-LIST-01 a component beside the modal is on a page", () => {
+    setViewportWidth(360);
+    render(<Scope />);
+    expect(screen.getByText("on a page")).toBeTruthy();
+  });
+});
+
 describe("ResponsiveModal (US-QS-07, DS-23)", () => {
+  it("US-QS-32 · SG-SHEET-02 below md the sheet's close button takes the closeLabel the caller gives", async () => {
+    setViewportWidth(360);
+    render(
+      <ResponsiveModal
+        trigger={<button>Öffnen</button>}
+        title="Pflanze bearbeiten"
+        closeLabel="Pflanze schließen"
+      >
+        <Counter />
+      </ResponsiveModal>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });
+    expect(within(dialog).getByRole("button", { name: "Pflanze schließen" })).toBeTruthy();
+  });
+
   it("US-QS-07 · DS-23 below md it opens as a bottom sheet with safe-area padding", async () => {
     setViewportWidth(360);
     render(<Example />);
@@ -80,6 +128,64 @@ describe("ResponsiveModal (US-QS-07, DS-23)", () => {
     await screen.findByRole("dialog");
     await userEvent.keyboard("{Escape}");
     expect(document.activeElement).toBe(trigger);
+  });
+});
+
+describe("US-QS-15 · F7 onExited runs once after each close, never at the mount", () => {
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-15 · F7 a modal mounted closed does not call onExited; after one open and close it is called once (%s)",
+    async (_kind, width) => {
+      setViewportWidth(width);
+      const onExited = vi.fn();
+      render(<Example onExited={onExited} />);
+      await act(async () => undefined);
+      expect(onExited).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+      await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });
+      expect(onExited).not.toHaveBeenCalled();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await act(async () => undefined);
+      expect(onExited).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ["a sheet below md", 360],
+    ["a dialog from md", 1024],
+  ])(
+    "US-QS-15 · F7 a close before the container has mounted calls onExited once (%s)",
+    async (_kind, width) => {
+      setViewportWidth(width);
+      const onExited = vi.fn();
+      const controlled = (open: boolean) => (
+        <ResponsiveModal title="Filter" open={open} onExited={onExited}>
+          <button>Anwenden</button>
+        </ResponsiveModal>
+      );
+      // The code of the container is still loading when the modal opens and closes: no container has mounted yet.
+      const { rerender } = render(controlled(false));
+      rerender(controlled(true));
+      rerender(controlled(false));
+      await act(async () => undefined);
+      await act(async () => undefined);
+      expect(onExited).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("US-QS-15 · F7 a viewport switch while open is no close: onExited waits for the close", async () => {
+    setViewportWidth(360);
+    const onExited = vi.fn();
+    render(<Example onExited={onExited} />);
+    await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });
+    act(() => setViewportWidth(1024));
+    await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });
+    await act(async () => undefined);
+    expect(onExited).not.toHaveBeenCalled();
   });
 });
 

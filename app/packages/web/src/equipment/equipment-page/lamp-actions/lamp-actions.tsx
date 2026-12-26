@@ -1,19 +1,10 @@
-import { errorText } from "@/shared/lib/error-text";
-import {
-  useToast,
-  type ToastApi,
-} from "@/shared/patterns/states/toast/toast-provider/toast-provider";
-import { useWriteAction } from "../../../shared/data";
-import {
-  describeLamp,
-  measureLamp,
-  setDeviationLimit,
-  setEquipmentStatus,
-  setLampZone,
-  type EquipmentStatus,
-} from "../../equipment-api";
-import { STATUS_LABELS, SUPPLY_LABELS } from "../../labels";
-import { saveWithUndo } from "./save-with-undo";
+import { useRef } from "react";
+import { EQUIPMENT_SHARE_FRIENDS } from "@pflanzendex/core";
+import { useSay } from "@/shared/platform/announcer/use-say";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { entityKey, useWriteAction } from "../../../shared/data";
+import { setEquipmentStatus, setLampZone, type EquipmentStatus } from "../../equipment-api";
+import table from "../../equipment.de.json";
 import {
   linkAgent,
   markChecked,
@@ -22,62 +13,38 @@ import {
   setSupply,
 } from "../../upkeep-api";
 import type { SensorActions } from "../../overviews/sensors-view/sensors-view";
-import type { LampLightActions } from "../../lamp-light/lamp-light";
+import { lightWrites } from "./light-writes";
+import { answered, saved, type Hushed, type Write } from "./write-result";
 import type { MaintenanceActions } from "../parts/maintenance/maintenance";
 import type { SupplyActions } from "../parts/supply/supply";
 import { setEquipmentSharing } from "../parts/sharing/sharing-api";
 import type { SharingActions } from "../parts/sharing/sharing";
 
+const ui = texts(table);
+
 type Token = () => Promise<string | undefined>;
 
 type LampRef = { id: string; name: string };
 
-type Write = ReturnType<typeof useWriteAction>;
-
-/** The writes on a lamp (US-EQU-02): move it to another zone, set its state (with "Rückgängig", US-QS-07). */
-function zoneWrites(api: string, write: Write, toast: ToastApi) {
+/**
+ * The writes on a lamp (US-EQU-02): move it to another zone, set its state. Both resolve with whether they were saved;
+ * for the state its row shows the result with "Rückgängig" (`ZonesView`, US-QS-32, SG-FEED-03). The undo is the same write with the earlier state.
+ */
+function zoneWrites(api: string, write: Write, hushed: Hushed) {
   return {
     busy: write.running,
     onZone: (lamp: LampRef, lightZoneId: string) =>
-      void write.run(
-        (t) => setLampZone(api, t, { id: lamp.id, lightZoneId }),
-        `Lampe „${lamp.name}“ umgezogen.`,
-      ),
-    onStatus: (lamp: LampRef & { status: EquipmentStatus }, status: EquipmentStatus) =>
-      void saveWithUndo(write, toast, {
-        before: lamp.status,
-        after: status,
-        send: (value) => (t) => setEquipmentStatus(api, t, { id: lamp.id, status: value }),
-        said: (value) => `Zustand von „${lamp.name}“ ist jetzt „${STATUS_LABELS[value]}“.`,
-        saved: `Zustand von „${lamp.name}“ gespeichert.`,
-        undone: `Zustand von „${lamp.name}“ zurückgesetzt.`,
+      answered(write, {
+        send: (t, opts) => setLampZone(api, t, { id: lamp.id, lightZoneId }, opts),
+        success: ui("writes.lampMoved", { name: lamp.name }),
+        scope: entityKey("lamp", lamp.id, `zone:${lightZoneId}`),
       }),
-  };
-}
-
-/** The writes on the light intensity (US-EQU-03): a measurement, the manufacturer's statement, the limit. */
-function lightWrites(api: string, write: Write): LampLightActions {
-  return {
-    busy: write.running,
-    onMeasure: async (lamp, input) => {
-      let saved = false;
-      await write.run(async (t) => {
-        const r = await measureLamp(api, t, { id: lamp.id, input });
-        saved = r.ok;
-        return r;
-      }, `Messung für „${lamp.name}“ gespeichert.`);
-      return saved;
-    },
-    onData: (lamp, data) =>
-      void write.run(
-        (t) => describeLamp(api, t, { id: lamp.id, ...data }),
-        `Herstellerangabe für „${lamp.name}“ gespeichert.`,
-      ),
-    onLimit: (percent) =>
-      void write.run(
-        (t) => setDeviationLimit(api, t, percent),
-        percent === null ? "Die Prüfung ist aus." : `Grenze von ${percent} % gespeichert.`,
-      ),
+    onStatus: (lamp: LampRef, status: EquipmentStatus) =>
+      saved(write, hushed, {
+        send: (t, opts) => setEquipmentStatus(api, t, { id: lamp.id, status }, opts),
+        success: ui("lamp.stateSaved", { name: lamp.name }),
+        scope: entityKey("lamp", lamp.id, `status:${status}`),
+      }),
   };
 }
 
@@ -87,51 +54,59 @@ function maintenanceWrites(api: string, write: Write): MaintenanceActions {
     busy: write.running,
     onSave: (item, input) =>
       void write.run(
-        (t) => setMaintenance(api, t, { id: item.id, input }),
-        `Betriebsdaten von „${item.name}“ gespeichert.`,
+        (t, opts) => setMaintenance(api, t, { id: item.id, input }, opts),
+        ui("writes.maintenance", { name: item.name }),
+        // Set-state on the operation data (a whole form): the operation only (US-QS-03).
+        entityKey("equipment", item.id, "maintenance"),
       ),
     onChecked: (item, checkedOn) =>
       void write.run(
-        (t) => markChecked(api, t, { id: item.id, checkedOn }),
-        `„${item.name}“ als geprüft vermerkt.`,
+        (t, opts) => markChecked(api, t, { id: item.id, checkedOn }, opts),
+        ui("writes.checked", { name: item.name }),
+        entityKey("equipment", item.id, `checked:${checkedOn}`),
       ),
   };
 }
 
-/** The writes on a consumable (US-EQU-05): its supply (with "Rückgängig", US-QS-07) and the link of a plant agent. */
-function supplyWrites(api: string, write: Write, toast: ToastApi): SupplyActions {
+/**
+ * The writes on a consumable (US-EQU-05): its supply and the link of a plant agent. The supply resolves with whether it was
+ * saved; the control shows the result with "Rückgängig" (`Supply`, US-QS-32, SG-FEED-03).
+ */
+function supplyWrites(api: string, write: Write, hushed: Hushed): SupplyActions {
   return {
     busy: write.running,
-    onSupply: (item, supply) => {
-      if (item.supply === null) return;
-      void saveWithUndo(write, toast, {
-        before: item.supply,
-        after: supply,
-        send: (value) => (t) => setSupply(api, t, { id: item.id, supply: value }),
-        said: (value) => `Vorrat von „${item.name}“ ist jetzt „${SUPPLY_LABELS[value]}“.`,
-        saved: `Vorrat von „${item.name}“ gespeichert.`,
-        undone: `Vorrat von „${item.name}“ zurückgesetzt.`,
-      });
-    },
+    onSupply: (item, supply) =>
+      saved(write, hushed, {
+        send: (t, opts) => setSupply(api, t, { id: item.id, supply }, opts),
+        success: ui("supply.saved", { name: item.name }),
+        scope: entityKey("equipment", item.id, `supply:${supply}`),
+      }),
     onLink: (item, agentLink) =>
       void write.run(
-        (t) => linkAgent(api, t, { id: item.id, agentLink }),
+        (t, opts) => linkAgent(api, t, { id: item.id, agentLink }, opts),
         agentLink === null
-          ? `Verknüpfung von „${item.name}“ entfernt.`
-          : `„${item.name}“ ist mit „${agentLink}“ verknüpft.`,
+          ? ui("writes.linkRemoved", { name: item.name })
+          : ui("writes.linked", { name: item.name, agent: agentLink }),
+        entityKey("equipment", item.id, `link:${agentLink}`),
       ),
   };
 }
 
-/** The writes on a sensor (US-EQU-06): where it sits. */
-function sensorWrites(api: string, write: Write): SensorActions {
+/**
+ * The writes on a sensor (US-EQU-06): where it sits. It says whether the server saved it, for the row's line (F-0160). The
+ * write is run `hushed`: the row of the sensor says the result and offers its undo (US-QS-32, SG-FEED-03), and says it to
+ * the live region itself, so it is said once (SG-FEED-02). The undo is the same write with the earlier place.
+ */
+function sensorWrites(api: string, write: Write, hushed: Hushed): SensorActions {
   return {
     busy: write.running,
     onTarget: (sensor, target) =>
-      void write.run(
-        (t) => setSensorTarget(api, t, { id: sensor.id, ...target }),
-        `Zuordnung von „${sensor.name}“ gespeichert.`,
-      ),
+      saved(write, hushed, {
+        send: (t, opts) => setSensorTarget(api, t, { id: sensor.id, ...target }, opts),
+        success: ui("writes.sensor", { name: sensor.name }),
+        // Set-state on the sensor's place: the operation only, the target is the body (US-QS-03).
+        scope: entityKey("sensor", sensor.id, "target"),
+      }),
   };
 }
 
@@ -146,45 +121,51 @@ function sharingWrites(
     shared,
     onShare: (item, share, note) =>
       void write.run(
-        (t) => setEquipmentSharing(api, t, { id: item.id, share, note }),
-        share === "friends"
-          ? `„${item.name}“ ist für Freunde sichtbar.`
-          : `„${item.name}“ ist wieder privat.`,
+        (t, opts) => setEquipmentSharing(api, t, { id: item.id, share, note }, opts),
+        share === EQUIPMENT_SHARE_FRIENDS
+          ? ui("writes.shared", { name: item.name })
+          : ui("writes.unshared", { name: item.name }),
+        // Set-state with a free-text note: the operation only, the note is the body (US-QS-03).
+        entityKey("equipment", item.id, "share"),
       ),
   };
 }
 
-/** One write state for everything on a lamp, so the answer shown above the zones is always the latest (P-10). */
+/**
+ * The writes on a lamp and its device, one state for all of them (P-10). The result of a write is said to the live region,
+ * never boxed: it shows at its row or control (SG-FEED-01, SG-FEED-04, F-0160). A refusal is not said: the layer shows it
+ * as an alert. The state of a lamp, the supply and the place of a sensor show their result with "Rückgängig" in their own
+ * row for the undo window (`ZonesView`, `Supply`, `SensorsView`; SG-FEED-03, US-QS-32): the view says its result itself, so
+ * these writes are run `hushed`.
+ */
 export function useLampActions(
   api: string,
   token: Token,
   onWritten: () => void,
   shared: readonly { equipmentId: string; note: string | null }[],
 ) {
-  const write = useWriteAction(token, onWritten);
-  const toast = useToast();
+  const say = useSay();
+  const quiet = useRef(0);
+  const write = useWriteAction(token, onWritten, (message, kind) => {
+    if (kind !== "error" && quiet.current === 0) say(message);
+  });
+  // A depth, not a flag: a run that ends must not end the silence of another one that is still going.
+  const hushed: Hushed = async (run) => {
+    quiet.current += 1;
+    try {
+      await run();
+    } finally {
+      quiet.current -= 1;
+    }
+  };
   return {
-    actions: zoneWrites(api, write, toast),
+    actions: zoneWrites(api, write, hushed),
     light: lightWrites(api, write),
     maintenance: maintenanceWrites(api, write),
-    supply: supplyWrites(api, write, toast),
-    sensors: sensorWrites(api, write),
+    supply: supplyWrites(api, write, hushed),
+    sensors: sensorWrites(api, write, hushed),
     sharing: sharingWrites(api, write, new Map(shared.map((r) => [r.equipmentId, r.note]))),
-    message: write.message,
     error: write.error,
+    failures: write.failures,
   };
-}
-
-export function LampOutcome(props: { message: string | null; error: { code: string } | null }) {
-  if (props.error)
-    return (
-      <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
-        {errorText(props.error.code)}
-      </p>
-    );
-  return props.message ? (
-    <p role="status" className="rounded-lg border border-border p-3">
-      {props.message}
-    </p>
-  ) : null;
 }

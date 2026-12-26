@@ -6,13 +6,16 @@ import {
   type Preloadable,
 } from "@/shared/platform/routing/lazy-page/preload";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { AddPlant, ContextHint, TodayIntro } from "@/app/flows";
-import { CollectionPage, HintsPage, PlantsViewLayer } from "@/collection";
+import { AddPlant, TodayIntro } from "@/app/flows";
+import { CollectionPage, HintsPage } from "@/collection";
 import { DiscoverPage } from "@/discover";
 import { PlanLayer, TreatmentsPage } from "@/care";
 import { WateringList } from "@/monitoring";
 import { TodayPage } from "@/today";
 import { FriendsBanner, FriendsNewsTile, FriendsPage } from "@/social";
+
+// The line under the title of "Heute" that holds the achievement notice (F-0070), next to the other parts of that page.
+export { NoticeSlot } from "./lazy-news-banner/lazy-news-banner";
 
 /** The destinations "Heute" and "Konto" with their sections are their own lazy parts: the shell does not carry them (DS-08, US-QS-14). */
 export const TodayArea = lazyPage(() =>
@@ -61,7 +64,7 @@ function destinationPages(): Record<PreloadKey, readonly Preloadable[]> {
       WateringList,
       HintsPage,
     ],
-    collection: [CollectionArea, CollectionPage, PlantsViewLayer, ContextHint],
+    collection: [CollectionArea, CollectionPage],
     discover: [DiscoverArea, DiscoverPage],
     friends: [CalmGate, FriendsPage],
     account: [AccountArea],

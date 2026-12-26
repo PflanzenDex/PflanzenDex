@@ -5,7 +5,7 @@ import { assertSeeded, seedAccount } from "../seed.ts";
 
 // Concurrency measurement (NFR-12, issue #1242): the Heute screen (`/today` and `/specimens/hints`, one after the other)
 // for several virtual users at the same time, in process, on a real PostgreSQL. One screen = both requests; latency is
-// measured per screen. Not a test and not a gate; run it with `npm run perf:concurrency -w @pflanzendex/api`.
+// measured per screen. Not a test and not a gate; run it with `pnpm --filter @pflanzendex/api run perf:concurrency`.
 // The pool is the production pool (`openPool` with `poolConfigFromEnv`): PFLANZENDEX_DB_POOL_MAX sets its size.
 // Environment: PERF_USERS (levels, default "1,4,8,16,32"), PERF_SECONDS (per level, default 10), PERF_SIZE (specimens
 // per account, default 100), PERF_WARMUP (seconds before the first level, default 2). One account per virtual user,

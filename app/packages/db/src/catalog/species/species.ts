@@ -1,15 +1,21 @@
 import { randomUUID } from "node:crypto";
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import { withAccount } from "../../kernel/index.ts";
+import type { CaughtSpecies } from "./caught-species.ts";
+import { latinCandidates } from "./latin-candidates.ts";
+import { reproposeSpecies } from "./species-repropose.ts";
+import { readApprovedSynonyms } from "./species-synonyms.ts";
 import {
   APPROVED_FACTS,
   COLUMN,
   FIELDS,
+  MERGED_INTO,
   NOT_MERGED,
   SEARCH_LIMIT,
   SELECTION,
   VISIBLE,
   exactQuery,
+  load,
   searchQuery,
 } from "./species-read.ts";
 
@@ -18,18 +24,14 @@ import type {
   NameField,
   Species,
   SpeciesCreation,
+  SpeciesFacts,
   SpeciesHit,
   SpeciesName,
   SpeciesSearch,
+  SpeciesSearchOptions,
   SpeciesValues,
 } from "@pflanzendex/core";
-export interface SpeciesFacts {
-  readonly latinName: string;
-  readonly germanName: string | null;
-  readonly difficulty: number | null;
-  readonly lightZone: number | null;
-}
-export type { Species, SpeciesCreation, SpeciesName, SpeciesValues };
+export type { Species, SpeciesCreation, SpeciesFacts, SpeciesName, SpeciesValues };
 
 const BY_IDS = `select ${SELECTION} from species a where a.id = any($1::uuid[]) and ${VISIBLE}`;
 
@@ -38,7 +40,11 @@ const BY_IDS = `select ${SELECTION} from species a where a.id = any($1::uuid[]) 
  * and approved species are visible (FR-BES-11, P-04). The application can neither change nor delete.
  */
 export class SpeciesPostgres {
-  constructor(private readonly pool: Pool) {}
+  /** `caught`: the port of the filter `uncaught` of the search; the module `collection` implements it (ADR 0003). */
+  constructor(
+    private readonly pool: Pool,
+    private readonly caught?: CaughtSpecies,
+  ) {}
 
   /**
    * Latin names (genus and epithet, no cultivar) of the approved species: the input of the taxonomy build (US-POK-03).
@@ -55,6 +61,11 @@ export class SpeciesPostgres {
     return r.rows.map((x) => x.latin_name);
   }
 
+  /** Synonyms of the approved species by Latin name (US-POK-03): `readApprovedSynonyms`. */
+  approvedSynonyms(): Promise<ReadonlyMap<string, readonly string[]>> {
+    return readApprovedSynonyms(this.pool);
+  }
+
   /**
    * German name, difficulty and standard light zone of the approved species (no cultivars, no proposals): the facts
    * the Pokédex cards show next to the taxonomy (US-POK-01).
@@ -64,11 +75,23 @@ export class SpeciesPostgres {
     return r.rows;
   }
 
-  /** The visible species that match; `more` is true when one more row came back, i.e. more match than the cap shows. */
-  async search(userId: string, norm: string | null): Promise<SpeciesSearch> {
-    const { text, values } = searchQuery(norm);
+  /**
+   * One part of the visible species that match, filtered and continued by `options` (FR-BES-24); `more` is true when one
+   * more row came back, i.e. more match than the cap shows.
+   */
+  async search(
+    userId: string,
+    norm: string | null,
+    options: SpeciesSearchOptions = {},
+  ): Promise<SpeciesSearch> {
+    const { text, values } = searchQuery(norm, options, this.caught);
     const hits = await this.hits(userId, text, values);
     return { species: hits.slice(0, SEARCH_LIMIT), more: hits.length > SEARCH_LIMIT };
+  }
+
+  /** The near-spelling candidates of Q-164: approved species inside a length window (see `latin-candidates.ts`). */
+  latinCandidates(userId: string, minLength: number, maxLength: number) {
+    return latinCandidates(this.pool, userId, minLength, maxLength);
   }
 
   /** The visible species with a name equal to `norm` as a whole, without the cap (FR-BES-24). */
@@ -117,13 +140,7 @@ export class SpeciesPostgres {
   /** The species a merged proposal of the account went into (US-BES-10); `null` for everything else. */
   async mergedInto(userId: string, id: string): Promise<{ id: string; latinName: string } | null> {
     const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ id: string; latinName: string }>(
-        `select t.id, t.latin_name as "latinName" from review_case v
-           join species t on t.id = v.merged_into
-          where v.object_kind = 'species' and v.object_id = $1 and v.status = 'merged'
-            and v.account_id = current_account()`,
-        [id],
-      ),
+      c.query<{ id: string; latinName: string }>(MERGED_INTO, [id]),
     );
     return r.rows[0] ?? null;
   }
@@ -169,13 +186,9 @@ export class SpeciesPostgres {
       return { kind: "fresh", value: (await load(c, id, VISIBLE)) as Species };
     });
   }
-}
 
-async function load(c: PoolClient, id: string | undefined, where: string): Promise<Species | null> {
-  if (!id) return null;
-  const r = await c.query<Species>(
-    `select ${SELECTION} from species a where a.id = $1 and ${where}`,
-    [id],
-  );
-  return r.rows[0] ?? null;
+  /** Puts a rejected proposal of the caller back into the review queue, in place (US-BES-10, Q-166): `reproposeSpecies`. */
+  repropose(userId: string, id: string, w: SpeciesValues, names: readonly SpeciesName[]) {
+    return reproposeSpecies(this.pool, userId, id, { values: w, names });
+  }
 }

@@ -1,10 +1,17 @@
 import { useId, useState } from "react";
 import { WISH_LIMITS, type CandidateList, type DuplicateWish } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { Input } from "@/shared/ui/fields/input/input";
-import { Label } from "@/shared/ui/display/label/label";
-import { useWriteAction, type Response } from "../../../shared/data";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { entityKey, useWriteAction, type Response } from "../../../shared/data";
 import { removeDuplicateWish, renameWish } from "../../wishlist-api";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
+import table from "../../wishlist.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 type Hint = { text: string; nextAction: string };
@@ -20,11 +27,26 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
   return {
     rename: (w: DuplicateWish, name: string) => {
       onRun();
-      void write.run(async (t) => finish(await renameWish(api, t, { wishId: w.id, name })), "");
+      void write.run(
+        async (tok, opts) => {
+          const label = t("queued.rename", { name });
+          return finish(await renameWish(api, tok, { wishId: w.id, name }, { ...opts, label }));
+        },
+        "",
+        // Set-state with a typed name (free text): the operation only, the name is the body (US-QS-03).
+        entityKey("wish", w.id, "rename"),
+      );
     },
     remove: (w: DuplicateWish) => {
       onRun();
-      void write.run(async (t) => finish(await removeDuplicateWish(api, t, w.id)), "");
+      void write.run(
+        async (tok, opts) => {
+          const label = t("queued.remove", { name: w.title });
+          return finish(await removeDuplicateWish(api, tok, w.id, { ...opts, label }));
+        },
+        "",
+        entityKey("wish", w.id, "remove"),
+      );
     },
     done,
     running: write.running,
@@ -34,22 +56,47 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
 
 type Repair = ReturnType<typeof useRepair>;
 
-/** One duplicate: a field for the new name, "Umbenennen", and "Löschen" that asks before it deletes (P-10). */
-function DuplicateRow({ w, repair }: { w: DuplicateWish; repair: Repair }) {
+function Confirm(props: { w: DuplicateWish; repair: Repair; onCancel: () => void }) {
+  const { w, repair } = props;
+  return (
+    <Stack dense>
+      <p className="m-0">{t("dup.confirm")}</p>
+      <ControlRow>
+        <Button
+          type="button"
+          variant="destructive"
+          size="touch"
+          disabled={repair.running}
+          aria-label={t("dup.deleteLabel", { title: w.title })}
+          onClick={() => repair.remove(w)}
+        >
+          {t("dup.delete")}
+        </Button>
+        <Button type="button" variant="plain" size="touch" onClick={props.onCancel}>
+          {t("dup.cancel")}
+        </Button>
+      </ControlRow>
+    </Stack>
+  );
+}
+
+/** The wish itself: a field for the new name, "Umbenennen", and "Löschen" that asks before it deletes (P-10). */
+function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
   const field = useId();
   const [name, setName] = useState(w.name);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const send = () => {
-    if (name.trim() === "") return setProblem("Bitte gib einen Namen an.");
+    if (name.trim() === "") return setProblem(t("dup.problem"));
     setProblem(null);
     repair.rename(w, name.trim());
   };
   return (
-    <li className="grid min-w-0 gap-2 break-words rounded-lg border border-border p-3">
-      <p className="font-semibold">{w.title}</p>
-      <div className="grid gap-1">
-        <Label htmlFor={field}>Neuer Name für {w.title}</Label>
+    <Stack dense>
+      <Stack dense>
+        <Label htmlFor={field}>
+          {nameInText(t("dup.field", { title: w.title }), namedSpecies(w.name, w.german))}
+        </Label>
         <Input
           id={field}
           value={name}
@@ -59,88 +106,64 @@ function DuplicateRow({ w, repair }: { w: DuplicateWish; repair: Repair }) {
           onChange={(e) => setName(e.target.value)}
         />
         {problem && (
-          <p role="alert" className="text-destructive">
+          <p role="alert" className="m-0 text-destructive">
             {problem}
           </p>
         )}
-      </div>
-      <div className="flex flex-wrap gap-2">
+      </Stack>
+      <ControlRow>
         <Button
           type="button"
+          variant="tinted"
           size="touch"
           disabled={repair.running}
-          aria-label={`Umbenennen: ${w.title}`}
+          aria-label={t("dup.renameLabel", { title: w.title })}
           onClick={send}
         >
-          Umbenennen
+          {t("dup.rename")}
         </Button>
         {asking ? (
           <Confirm w={w} repair={repair} onCancel={() => setAsking(false)} />
         ) : (
           <Button
             type="button"
-            variant="outline"
+            variant="destructive-plain"
             size="touch"
             disabled={repair.running}
-            aria-label={`Löschen: ${w.title}`}
+            aria-label={t("dup.deleteLabel", { title: w.title })}
             onClick={() => setAsking(true)}
           >
-            Löschen
+            {t("dup.delete")}
           </Button>
         )}
-      </div>
-    </li>
-  );
-}
-
-function Confirm(props: { w: DuplicateWish; repair: Repair; onCancel: () => void }) {
-  const { w, repair } = props;
-  return (
-    <div className="grid gap-2">
-      <p>Wirklich löschen? Der andere Wunsch mit diesem Namen bleibt erhalten.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="destructive"
-          size="touch"
-          disabled={repair.running}
-          aria-label={`Ja, löschen: ${w.title}`}
-          onClick={() => repair.remove(w)}
-        >
-          Ja, löschen
-        </Button>
-        <Button type="button" variant="outline" size="touch" onClick={props.onCancel}>
-          Abbrechen
-        </Button>
-      </div>
-    </div>
+      </ControlRow>
+    </Stack>
   );
 }
 
 /**
- * Open wishes that share a name with another wish after folding (migration 0020, FR-WUN-06, issue 303): the hint says what
- * is wrong and what to do (P-09), each wish can be renamed or deleted. Without such wishes the section does not exist.
+ * The note at a wish that shares its name with another open wish after folding (migration 0020, FR-WUN-06, issue 303, Q-110):
+ * the hint of the list says what is wrong and what to do (P-09), and the wish can be renamed or deleted right there. A wish
+ * without a duplicate has no note. The list shows the same fact as one word in the meta line of the row.
  */
-export function DuplicateWishes({ list, repair }: { list: CandidateList; repair: Repair }) {
-  if (!list.duplicateHint || list.duplicates.length === 0) return null;
+export function DuplicateNote(props: { wishId: string; list: CandidateList; repair: Repair }) {
+  const heading = useId();
+  const { list, repair } = props;
+  const w = list.duplicates.find((d) => d.id === props.wishId);
+  if (!w || !list.duplicateHint) return null;
   return (
     <section
-      aria-labelledby="duplicates-title"
-      className="flex min-w-0 flex-col gap-2 rounded-lg border border-primary p-3"
+      aria-labelledby={heading}
+      className="min-w-0 break-words rounded-card bg-card p-3 text-card-foreground forced-colors:border forced-colors:border-[CanvasText]"
     >
-      <h2 id="duplicates-title" className="text-xl font-semibold">
-        Doppelte Namen
-      </h2>
-      <p>{list.duplicateHint.text}</p>
-      <p className="font-semibold">{list.duplicateHint.nextAction}</p>
-      <ul
-        className="m-0 grid list-none grid-cols-1 gap-2 p-0"
-        aria-label="Wünsche mit doppeltem Namen"
-      >
-        {list.duplicates.map((w) => (
-          <DuplicateRow key={w.id} w={w} repair={repair} />
-        ))}
-      </ul>
+      <Stack dense>
+        <h2 id={heading} className="m-0 text-base font-semibold">
+          {t("wish.duplicate")}
+        </h2>
+        <p className="m-0">{list.duplicateHint.text}</p>
+        <p className="m-0 font-semibold">{list.duplicateHint.nextAction}</p>
+        <Repairs w={w} repair={repair} />
+      </Stack>
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { errorText } from "@/shared/lib/error-text";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { SIGN_IN, type ApiError } from "../../../../../shared/data";
 
 /** What the last write did: a notice, or the German text of its refusal (P-10). */
@@ -12,9 +13,9 @@ export function Outcome(props: { message: string | null; error: ApiError | null 
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
+        <Banner variant="error" onDismiss={error.dismiss}>
           {error.code === SIGN_IN.code ? SIGN_IN.text : errorText(error.code)}
-        </p>
+        </Banner>
       )}
     </>
   );

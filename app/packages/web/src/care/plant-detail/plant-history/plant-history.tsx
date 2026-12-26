@@ -1,12 +1,16 @@
 import { useCallback, useMemo } from "react";
 import type { MeasurementRow } from "@pflanzendex/core";
-import { Pager } from "@/shared/patterns/responsive/pager/pager";
-import { cn } from "@/shared/lib/utils";
-import { LoadFrame } from "../../../shared/data";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadMeasurementView } from "../../shared/api/measurements-api";
 import { MeasurementPhoto } from "../../measure/measurement-header/measurement-photo";
-import { CARD_CLASSES } from "../../shared/notices/notices";
 import { QUALITY_NAME, dateText, valueText } from "../../shared/text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./plant-history.de.json";
+
+const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
@@ -19,29 +23,31 @@ function Entry(props: {
 }) {
   const { row } = props;
   return (
-    <div className={cn(CARD_CLASSES, "grid gap-1")}>
-      <p className="font-semibold">
-        {valueText(row.value)} · {dateText(row.date)}
-      </p>
-      <p className="text-muted-foreground">{QUALITY_NAME[row.quality]}</p>
-      {row.note ? <p className="text-muted-foreground">{row.note}</p> : null}
-      {row.photo ? (
-        <MeasurementPhoto
-          {...props.access}
-          measurementId={row.id}
-          photo={row.photo}
-          date={row.date}
-          compact
-        />
-      ) : null}
+    // A row of the group of the list, not a card of its own (SG-SHAPE-03).
+    <div className="min-w-0 px-4 py-3 [overflow-wrap:anywhere]">
+      <TextPair>
+        {/* The value titles the entry; its date and its quality stand under it, with no " · " (issue 2200). */}
+        <p className="font-semibold">{valueText(row.value)}</p>
+        <p className="text-muted-foreground">{dateText(row.date)}</p>
+        <p className="text-muted-foreground">{QUALITY_NAME[row.quality]}</p>
+        {row.note ? <p className="text-muted-foreground">{row.note}</p> : null}
+        {row.photo ? (
+          <MeasurementPhoto
+            {...props.access}
+            measurementId={row.id}
+            photo={row.photo}
+            date={row.date}
+            compact
+          />
+        ) : null}
+      </TextPair>
     </div>
   );
 }
 
 /**
  * "Verlauf" of the plant layer (US-QS-23): the measurements with their photos, newest first (the server sorts), as
- * pages with the pager. The page has its own address part, so the list behind the layer keeps its page. Without a
- * measurement the tab says what to do next (P-09).
+ * one scrolling list. Without a measurement the tab says what to do next (P-09).
  */
 export function PlantHistory(props: {
   api: string;
@@ -58,7 +64,7 @@ export function PlantHistory(props: {
     (t: string) => loadMeasurementView(api, t, specimenId),
     [api, specimenId],
   );
-  const loading = "Verlauf wird geladen …";
+  const loading = t("loading");
   return (
     <LoadFrame
       queryKey={key}
@@ -72,19 +78,21 @@ export function PlantHistory(props: {
       }
       empty={{
         isEmpty: (view) => view.measurements.length === 0,
-        title: "Noch keine Messung",
-        description: "Trage die erste Messung ein, dann erscheint sie hier.",
-        ...(props.onMeasure ? { action: { label: "Messen", onClick: props.onMeasure } } : {}),
+        title: t("empty.line"),
+        // An empty part of the history, not a page: one line and one tinted action (US-QS-32, SG-STATE-01).
+        section: true,
+        ...(props.onMeasure
+          ? { action: { label: t("empty.action"), onClick: props.onMeasure } }
+          : {}),
       }}
     >
       {(view) => (
-        <Pager
+        <ScrollEntries
           items={view.measurements}
           pageSize={props.pageSize ?? PAGE_SIZE}
-          label="Messungen und Fotos"
-          param="vfrom"
-          replace
+          label={t("pager")}
           getKey={(m) => m.id}
+          listClassName={ROW_GROUP}
           renderItem={(m) => <Entry row={m} access={{ api, token, specimenId }} />}
         />
       )}

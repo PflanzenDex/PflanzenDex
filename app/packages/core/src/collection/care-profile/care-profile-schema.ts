@@ -3,6 +3,7 @@ import {
   failed,
   idField,
   integerField,
+  MONTHS_PER_YEAR,
   ok,
   textField,
   type ErrorDetail,
@@ -30,7 +31,7 @@ const monthDay = (field: string) => (value: unknown) => {
   const m = typeof value === "string" ? /^(\d\d)-(\d\d)$/.exec(value) : null;
   const month = Number(m?.[1]);
   const day = Number(m?.[2]);
-  return m && month >= 1 && month <= 12 && day >= 1 && day <= (DAYS[month - 1] ?? 0)
+  return m && month >= 1 && month <= MONTHS_PER_YEAR && day >= 1 && day <= (DAYS[month - 1] ?? 0)
     ? m[0]
     : invalid(field);
 };

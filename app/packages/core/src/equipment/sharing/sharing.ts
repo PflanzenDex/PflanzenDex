@@ -11,6 +11,7 @@ import {
 } from "../../kernel";
 import {
   EQUIPMENT_SHARE,
+  EQUIPMENT_SHARE_FRIENDS,
   SHARE_NOTE_LIMITS,
   type EquipmentSharingRow,
   type EquipmentSharingStore,
@@ -39,7 +40,7 @@ export const equipmentSetSharing = (deps: SetSharingDependencies) =>
     name: "equipment.set_sharing",
     schema,
     run: async ({ userId }, input) => {
-      const shared = input.share === "friends";
+      const shared = input.share === EQUIPMENT_SHARE_FRIENDS;
       if (!shared && input.note !== null)
         return failed(
           appError("input.invalid", { details: [{ field: "note", code: "input.invalid" }] }),

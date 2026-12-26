@@ -109,6 +109,72 @@ describe("US-POK-03 pokedex-build", () => {
     expect(replaced[0]).toMatchObject({ fingerprint: fingerprintOf(NAMES), builtAt: T });
   });
 
+  it("US-POK-03 a one-off run looks a name up under its catalog synonyms and stores it under the catalog name", async () => {
+    const { store, replaced } = storeWith(null);
+    const catalog = "Acanthocereus tepalcatepecanus";
+    const accepted = "Peniocereus tepalcatepecanus";
+    const provenance = {
+      source: "opentree" as const,
+      url: "https://example.test/opentree",
+      retrievedAt: T,
+    };
+    const sources: SourceClient = {
+      get: async (request) => {
+        if (request.path === "/taxonomy/taxon_info")
+          return {
+            ok: true,
+            value: {
+              kind: "found",
+              data: { lineage: [{ rank: "genus", name: "Peniocereus" }] },
+              cached: false,
+              provenance,
+            },
+          };
+        if (request.path !== "/tnrs/match_names")
+          return {
+            ok: true,
+            value: {
+              kind: "not_found",
+              cached: false,
+              provenance: { ...provenance, source: request.source },
+            },
+          };
+        const names = (request.body as { names: string[] }).names;
+        const results = names.map((name) =>
+          name === accepted
+            ? {
+                name,
+                matches: [
+                  {
+                    matched_name: name,
+                    is_synonym: false,
+                    is_approximate_match: false,
+                    taxon: { ott_id: 700181, unique_name: accepted, rank: "species" },
+                  },
+                ],
+              }
+            : { name, matches: [] },
+        );
+        return { ok: true, value: { kind: "found", data: { results }, cached: false, provenance } };
+      },
+    };
+    const synonymsOf = async () => new Map([[catalog, [accepted]]]);
+    const r = await runTaxonomyBuildOnce(
+      {
+        names: { latinNames: async () => [catalog], synonymsOf },
+        store,
+        sources,
+        now: new Date(T),
+      },
+      { dryRun: false },
+    );
+    expect(r.ok).toBe(true);
+    expect(replaced[0]).toMatchObject({
+      taxa: [{ latinName: catalog, lineage: { acceptedName: accepted } }],
+      failures: [],
+    });
+  });
+
   it("US-POK-03 a failing source keeps the stored tree and names the error code (P-10)", async () => {
     const { store, replaced } = storeWith("old-fingerprint");
     const { sources } = sourcesThat(failing);

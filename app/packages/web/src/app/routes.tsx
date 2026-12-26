@@ -1,24 +1,32 @@
 import { Suspense } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import { useFeature } from "../shared/data";
-import { FriendsNewsLayer, FriendsNewsTile } from "../social";
+import { FriendsNewsPage, FriendsNewsTile } from "../social";
 import {
   handOverRoutes,
   SPECIES_LOOKUP,
   type HandOver,
 } from "@/app/destinations/collection-area/hand-over-routes/hand-over-routes";
 import { useSession, type State } from "../account";
-import { ImportPage, PotLabelPage, PrintLabelsPage } from "@/collection";
+import { ImportPage, PotLabelPage, PrintLabelsPage, labelFormatProps } from "@/collection";
 import { AchievementNewsBanner } from "@/app/destinations/area-parts/lazy-news-banner/lazy-news-banner";
 import { anniversaryTile } from "@/app/destinations/area-parts/lazy-anniversaries/lazy-anniversaries";
-import { LockedLayer, LockedRows, LockedTile } from "./flows/unlock/locked-rows";
+import { LockedPage, LockedTile } from "./flows/unlock/locked-rows";
 import { FunctionOverview, TodayIntro, UnlockPage } from "./flows";
 // The lock states come from the unlock module itself: the flows barrel does not re-export them, so the entry skips them (NFR-12).
-import { isShownLocked, lockMark, useUnlocks } from "./flows/unlock";
+import {
+  LockNotices,
+  useFunctionLocked,
+  useLockPages,
+  useWithheldTasks,
+} from "./flows/unlock/lock-pages/lock-pages";
 import { RouteBoundary } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { useRouteFallback } from "./destinations/area-parts/simple-routes/route-fallback/route-fallback";
+import { HomeRedirect } from "./destinations/area-parts/simple-routes/route-fallback/home-redirect/home-redirect";
+import { NotFoundView } from "./destinations/area-parts/simple-routes/not-found-view/not-found-view";
 import {
   AccountArea,
+  NoticeSlot,
   TodayArea,
   WhatsNewHint,
   useDestinationPreload,
@@ -27,32 +35,20 @@ import type { DrawTile, TodayTile } from "@/app/destinations/today-area/today-ar
 import {
   simpleRoutes,
   socialRoutes,
+  todaySectionRoutes,
 } from "@/app/destinations/area-parts/simple-routes/simple-routes";
+import { topicRoutes } from "@/app/destinations/area-parts/simple-routes/topic-routes/topic-routes";
 import { legacyRoutes } from "@/app/legacy-routes/legacy-routes";
 import {
   IMPORT_PATH,
   LABELS_PATH,
   PATHS,
-  destinationHeading,
   type LinkTarget,
   type View,
 } from "../shared/patterns/navigation/navigation/navigation";
+import { destinationHeading } from "../shared/patterns/navigation/nav-item";
 type Token = () => Promise<string | undefined>;
 type SignedIn = Extract<State, { kind: "signedIn" }>["account"];
-/** A function that is not open yet shows its lock page at its own address, never a blank page (US-ONB-05, FR-ONB-02). */
-function useLockPages(api: string, token: Token) {
-  const locked = useUnlocks().entries.filter(isShownLocked);
-  const ids = new Set(locked.map((e) => e.id));
-  return {
-    page: (id: string) =>
-      ids.has(id) ? <UnlockPage api={api} token={token} id={id} /> : undefined,
-    mark: (id: string) => {
-      const entry = locked.find((e) => e.id === id);
-      return entry ? lockMark(entry) : undefined;
-    },
-  };
-}
-
 /**
  * The sub-pages of the Sammlung that a keeper switch turns off (US-BES-17, US-BES-18): each page sends its address to the
  * collection while its switch is off (P-12), or shows the lock page of the function when it is locked.
@@ -62,7 +58,11 @@ function collectionSubRoutes(api: string, token: Token, locks: ReturnType<typeof
     <>
       <Route
         path={LABELS_PATH}
-        element={locks.page("pot_labels") ?? <PrintLabelsPage api={api} token={token} />}
+        element={
+          locks.page("pot_labels") ?? (
+            <PrintLabelsPage api={api} token={token} {...labelFormatProps()} />
+          )
+        }
       />
       <Route
         path={IMPORT_PATH}
@@ -74,23 +74,27 @@ function collectionSubRoutes(api: string, token: Token, locks: ReturnType<typeof
 
 /**
  * "Heute" with the introduction around its sections (US-QS-16): the app wires the shell into the area, and while
- * "social" is on the new plants of friends, and the locked functions, as tiles with their layers (issue 1156).
+ * "social" is on the new plants of friends, and the locked functions, as tiles with their pages (issue 1156).
  */
 function TodayRoute(props: { api: string; token: Token; onOpen: (v: LinkTarget) => void }) {
-  const social = useFeature("social");
+  // While Freunde is locked its news stay out: the address `/today/news` then shows the lock line of Freunde (US-QS-32, F-0103).
+  const friendsLocked = useFunctionLocked("friends");
+  const social = useFeature("social") && !friendsLocked;
+  // A task that leads into a function the page calls locked stays out of the list (US-QS-32, F-0099).
+  const withheld = useWithheldTasks();
   const { api, token } = props;
   const tiles: TodayTile[] = [
-    anniversaryTile({ api, token, onOpen: () => props.onOpen("collection") }),
+    anniversaryTile({ api, token }),
     ...(social
       ? [
           {
-            id: "news",
+            id: "news" as const,
             tile: (draw: DrawTile) => <FriendsNewsTile api={api} token={token} tile={draw} />,
-            layer: <FriendsNewsLayer api={api} token={token} />,
+            page: <FriendsNewsPage api={api} token={token} />,
           },
         ]
       : []),
-    { id: "locked", tile: (draw: DrawTile) => <LockedTile tile={draw} />, layer: <LockedLayer /> },
+    { id: "locked", tile: (draw: DrawTile) => <LockedTile tile={draw} />, page: <LockedPage /> },
   ];
   return (
     <TodayArea
@@ -98,21 +102,23 @@ function TodayRoute(props: { api: string; token: Token; onOpen: (v: LinkTarget) 
       token={props.token}
       onOpen={props.onOpen}
       tiles={tiles}
+      withheld={withheld}
+      notice={<NoticeSlot />}
+      lead={
+        <Suspense fallback={null}>
+          <WhatsNewHint api={api} token={token} />
+        </Suspense>
+      }
       intro={(sections, fallback) => (
-        <>
-          <Suspense fallback={null}>
-            <WhatsNewHint api={api} token={token} />
-          </Suspense>
-          <TodayIntro
-            lookup={SPECIES_LOOKUP}
-            api={props.api}
-            token={props.token}
-            onOpen={props.onOpen}
-            fallback={fallback}
-          >
-            {sections}
-          </TodayIntro>
-        </>
+        <TodayIntro
+          lookup={SPECIES_LOOKUP}
+          api={props.api}
+          token={props.token}
+          onOpen={props.onOpen}
+          fallback={fallback}
+        >
+          {sections}
+        </TodayIntro>
       )}
     />
   );
@@ -131,8 +137,11 @@ export function AppRoutes(props: {
   session: ReturnType<typeof useSession>;
   account: SignedIn;
   error?: string;
+  /** "Auf allen Geräten abmelden" runs (US-ACC-01): its control shows busy. */
+  everywhereBusy?: boolean;
+  /** Its failure, with the retry that repeats it (US-QS-32). */
+  everywhereError?: string;
   onOpen: (v: LinkTarget) => void;
-  onOpenProfile: (id: string) => void;
   handOver: HandOver;
 }) {
   const { api, session: s, account, handOver: h } = props;
@@ -141,46 +150,48 @@ export function AppRoutes(props: {
   // "Freunde" follows the operator's switch of the account and the keeper's switch (US-ONB-09, via the features).
   const keeperSocial = useFeature("social");
   const roles = rolesOf(account, account.features?.social !== false && keeperSocial);
-  const social = roles.friends !== false;
   const achievements = useFeature("achievement_views");
   const { pathname, search } = useLocation();
   const locks = useLockPages(api, s.token);
   const fallback = useRouteFallback(pathname, search);
+  const today = <TodayRoute api={api} token={s.token} onOpen={props.onOpen} />;
   return (
     <RouteBoundary resetKey={pathname} heading={destinationHeading(pathname)} fallback={fallback}>
       {achievements ? <AchievementNewsBanner api={api} token={s.token} /> : null}
-      <Routes>
-        <Route
-          path={`${PATHS.account}/*`}
-          element={
-            <AccountArea
-              api={api}
-              token={s.token}
-              account={account}
-              onSignOut={s.signOut}
-              onEverywhereSignOut={() => void s.everywhereSignOut()}
-              overview={<FunctionOverview api={api} token={s.token} />}
-              locks={(ids) => <LockedRows only={ids} />}
-              {...(props.error ? { error: props.error } : {})}
-            />
-          }
-        />
-        {/* "Heute" is the home screen: the root address, old bookmarks and the brand lead there (US-QS-16). */}
-        <Route path="/" element={<Navigate to={PATHS.today} replace />} />
-        <Route path="/unlock/:id" element={<UnlockPage api={api} token={s.token} />} />
-        {/* A scanned pot label opens its plant (US-BES-17); the id is opaque and the page asks the server as the keeper. */}
-        <Route path="/label/:id" element={<PotLabelPage api={api} token={s.token} />} />
-        {collectionSubRoutes(api, s.token, locks)}
-        {social && socialRoutes(api, s.token, locks.page, locks.mark)}
-        <Route
-          path={PATHS.today}
-          element={<TodayRoute api={api} token={s.token} onOpen={props.onOpen} />}
-        />
-        {legacyRoutes()}
-        {simpleRoutes(api, s.token, roles)}
-        {handOverRoutes(api, s.token, h, props.onOpenProfile)}
-        <Route path="*" element={<Navigate to={PATHS.today} replace />} />
-      </Routes>
+      <LockNotices>
+        <Routes>
+          <Route
+            path={`${PATHS.account}/*`}
+            element={
+              <AccountArea
+                api={api}
+                token={s.token}
+                account={account}
+                onSignOut={s.signOut}
+                onEverywhereSignOut={() => void s.everywhereSignOut()}
+                overview={<FunctionOverview api={api} token={s.token} />}
+                {...(props.error ? { error: props.error } : {})}
+                {...(props.everywhereBusy ? { everywhereBusy: true } : {})}
+                {...(props.everywhereError ? { everywhereError: props.everywhereError } : {})}
+              />
+            }
+          />
+          {/* "Heute" is the home screen: the root address, old bookmarks and the brand lead there (US-QS-16). */}
+          <Route path="/" element={<HomeRedirect accountId={account.id} />} />
+          <Route path="/unlock/:id" element={<UnlockPage api={api} token={s.token} />} />
+          {/* A scanned pot label opens its plant (US-BES-17); the id is opaque and the page asks the server as the keeper. */}
+          <Route path="/label/:id" element={<PotLabelPage api={api} token={s.token} />} />
+          {collectionSubRoutes(api, s.token, locks)}
+          {topicRoutes(api, s.token)}
+          {roles.friends !== false && socialRoutes(api, s.token, locks.page, locks.lock)}
+          <Route path={PATHS.today} element={today} />
+          {todaySectionRoutes(today)}
+          {legacyRoutes()}
+          {simpleRoutes(api, s.token, roles)}
+          {handOverRoutes(api, s.token, { ...h, account: account.id })}
+          <Route path="*" element={<NotFoundView />} />
+        </Routes>
+      </LockNotices>
     </RouteBoundary>
   );
 }

@@ -112,7 +112,7 @@ export class SpecimenPostgres {
   async mark(
     userId: string,
     id: string,
-    w: { readonly name: string; readonly marker: string },
+    w: { readonly name: string; readonly marker: string | null },
   ): Promise<SpecimenRow | "not_found" | "archived" | "name_taken" | "marker_taken"> {
     const sql = `update specimen set name = $2, marker = $3 where id = $1 and status <> 'archived'
          returning ${COLUMNS}`;
@@ -145,7 +145,7 @@ export class SpecimenPostgres {
   async archive(
     userId: string,
     id: string,
-    reason: string,
+    reason: string | null,
     date: string,
   ): Promise<SpecimenRow | "not_found" | "already_archived"> {
     const sql = `update specimen set status_before_archived = status, status = 'archived', archived_at = $2,

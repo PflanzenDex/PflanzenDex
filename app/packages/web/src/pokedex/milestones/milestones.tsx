@@ -1,26 +1,27 @@
 import type { CSSProperties } from "react";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
-import { texts } from "@/shared/lib/text-rules/texts";
 import {
   milestoneOverview,
   milestones,
   type CaughtSpecies,
   type Milestone,
   type MilestoneTree,
+  type TreeSpecies,
 } from "@pflanzendex/core";
+import { dateText } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { Section } from "@/shared/patterns/elements/section-label/section/section";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { MILESTONES_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedPageLink, pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
 import table from "./milestones.de.json";
 
 const ui = texts(table);
 
-/** The layer that holds the milestones, opened from the progress layer (US-POK-11). */
-export const MILESTONES_LAYER = "milestones";
-/** Open milestones per page: two, so the layer fits one screen at 360 x 640 (DS-58, starting value, assumption). */
-const PAGE_SIZE = 2;
-
 const label = (m: Milestone) => (m.title === "" ? ui(m.level) : `${m.title}: ${ui(m.level)}`);
-const named = (s: { latin: string; german: string | null }) =>
-  s.german === null ? s.latin : `${s.german} (${s.latin})`;
 
 /** The milestones of the tree with the catch date of each species (US-POK-11). */
 function overviewOf(caught: readonly CaughtSpecies[], tree: MilestoneTree) {
@@ -29,9 +30,9 @@ function overviewOf(caught: readonly CaughtSpecies[], tree: MilestoneTree) {
 }
 
 /**
- * The opener of the layer "Meilensteine" in the progress layer (US-POK-11). Without the tree, or without any milestone,
- * the place says why instead (P-08, P-09). When every milestone is reached the opener stays, so the reached ones remain
- * reachable (P-10).
+ * The row "Meilensteine" of the page "Fortschritt" (US-POK-11, Q-96): it pushes the page of the milestones (SG-NAV-05), so
+ * Back returns to "Fortschritt". Without the tree, or without any milestone, the place says why instead (P-08, P-09). When
+ * every milestone is reached the row stays, so the reached ones remain reachable (P-10).
  */
 export function MilestonesOpener(props: {
   caught: readonly CaughtSpecies[];
@@ -40,71 +41,117 @@ export function MilestonesOpener(props: {
   if (!props.tree) return <p className="text-sm">{ui("needTree")}</p>;
   const { open, reached } = overviewOf(props.caught, props.tree);
   if (open.length + reached.length === 0) return <p>{ui("none")}</p>;
-  return <LayerOpener id={MILESTONES_LAYER}>{ui("opener")}</LayerOpener>;
+  return (
+    <GroupedList>
+      <GroupedRow to={MILESTONES_PATH} linkState={pushedState()} title={ui("title")} />
+    </GroupedList>
+  );
 }
 
-function Open(props: { milestone: Milestone }) {
-  const m = props.milestone;
+/** The bar and the count under the name of an open milestone, and what the rows below it are. */
+function Progress({ milestone: m }: { milestone: Milestone }) {
+  const missing = m.missing.length;
   return (
-    <div className="grid gap-1 rounded-lg border p-3">
-      <span className="font-semibold">{label(m)}</span>
-      <div
+    <TextPair as="span">
+      <span className="block tabular-nums">
+        {ui("count", { current: m.current, target: m.target })}
+      </span>
+      <span
         role="progressbar"
         aria-label={ui("progressOf", { name: label(m) })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round((m.current / m.target) * 100)}
-        className="h-2 overflow-hidden rounded bg-muted"
+        className="block h-2 overflow-hidden rounded bg-muted"
       >
         <span
           className="block h-full w-[calc(var(--value)*1%)] bg-primary"
           style={{ "--value": (m.current / m.target) * 100 } as CSSProperties}
         />
-      </div>
-      <span>
-        {ui("remaining", { remaining: m.remaining, missing: m.missing.map(named).join(", ") })}
       </span>
-    </div>
+      <span className="block">
+        {missing > m.remaining
+          ? ui("remainingOfLead", { remaining: m.remaining, missing })
+          : ui("remainingLead", { remaining: m.remaining })}
+      </span>
+    </TextPair>
+  );
+}
+
+/** A missing species or order: the German name with the Latin one below it, and a link to the species page it has. */
+function MissingRow({ missing }: { missing: TreeSpecies }) {
+  const german = germanNameOf(missing.latin, missing.german);
+  const latin = <i className={SCIENTIFIC}>{missing.latin}</i>;
+  const link = missing.speciesId
+    ? pushedPageLink("collection", "species", missing.speciesId)
+    : undefined;
+  return (
+    <GroupedRow
+      variant="object"
+      title={german ?? latin}
+      meta={german ? latin : undefined}
+      to={link?.to}
+      linkState={link?.state}
+    />
+  );
+}
+
+function OpenMilestone({ milestone: m }: { milestone: Milestone }) {
+  return (
+    <GroupedList level={3} label={label(m)} secondary={<Progress milestone={m} />}>
+      {m.missing.map((s) => (
+        <MissingRow key={s.latin} missing={s} />
+      ))}
+    </GroupedList>
+  );
+}
+
+/** One row for each family or genus with its highest level, the date as its value (US-POK-11, SG-FMT-01). */
+function Reached({ reached }: { reached: readonly Milestone[] }) {
+  if (reached.length === 0)
+    return (
+      <Section label={ui("reachedSection")}>
+        <p>{ui("noneReached")}</p>
+      </Section>
+    );
+  return (
+    <GroupedList label={ui("reachedSection")}>
+      {reached.map((m) => (
+        <GroupedRow
+          key={m.id}
+          title={label(m)}
+          value={m.reachedOn ? dateText(m.reachedOn) : ui("dateUnknown")}
+        />
+      ))}
+    </GroupedList>
   );
 }
 
 /**
- * Milestones with an instruction for action (US-POK-11), in their own layer: the open ones paged two per page, the reached
- * ones collapsed with their date. Derived from the caught species and the taxonomy tree (US-POK-03); without the tree there
- * are no targets, so the section says so (P-08, P-10).
+ * The milestones of the Sammlung (US-POK-11): "Offen", the open ones with every missing species as a row that opens its
+ * species page, and "Erreicht" with the date. Derived from the caught species and the taxonomy tree (US-POK-03); without the
+ * tree there are no targets, so the page says so (P-08, P-10).
  */
 export function Milestones(props: {
   caught: readonly CaughtSpecies[];
-  tree?: MilestoneTree | null;
+  tree: MilestoneTree | null;
 }) {
   if (!props.tree) return <p className="text-sm">{ui("needTree")}</p>;
   const { open, reached } = overviewOf(props.caught, props.tree);
   return (
-    <section aria-label={ui("sectionLabel")} className="grid gap-3">
-      {open.length > 0 ? (
-        <Pager
-          items={open}
-          pageSize={PAGE_SIZE}
-          label={ui("openList")}
-          param={LAYER_PARAM}
-          getKey={(m) => m.id}
-          renderItem={(m) => <Open milestone={m} />}
-        />
-      ) : (
-        <p>{ui("none")}</p>
-      )}
-      {reached.length > 0 && (
-        <details>
-          <summary>
-            {reached.length === 1 ? ui("reachedOne") : ui("reachedMany", { count: reached.length })}
-          </summary>
-          <ul className="grid gap-1 pt-2">
-            {reached.map((m) => (
-              <li key={m.id}>{m.reachedOn ? `${label(m)} (${m.reachedOn})` : label(m)}</li>
+    <PageSections>
+      <Section label={ui("openSection")}>
+        {open.length === 0 ? (
+          <p>{ui("none")}</p>
+        ) : (
+          <Stack>
+            {open.map((m) => (
+              <OpenMilestone key={m.id} milestone={m} />
             ))}
-          </ul>
-        </details>
-      )}
-    </section>
+          </Stack>
+        )}
+      </Section>
+      <Reached reached={reached} />
+    </PageSections>
   );
 }

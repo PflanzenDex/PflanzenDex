@@ -1,15 +1,18 @@
 import {
+  daysBetween,
   isTimeZone,
   localToday,
   ok,
   type Result,
   failed,
   appError,
-  daysBetween,
 } from "../../kernel";
 import { exchangeList, type ExchangeQuery } from "../exchange";
 import type { ExchangeDependencies, ExchangeOffer } from "../exchange";
-import type { MatchAnswers, StoredMatchAnswer } from "./answer/types";
+import type { CatalogPicture, CatalogPictureCredit, CatalogPictures } from "./pictures";
+import { MATCH_ANSWER_LATER, type MatchAnswers, type StoredMatchAnswer } from "./answer/types";
+import { entryOf, type MatchEntry } from "./answer/entries";
+import { emptyReason, type EmptyReason, type Held, type MatchCounts } from "./empty";
 import {
   bothWays,
   ownOffersAsked,
@@ -17,6 +20,11 @@ import {
   type FriendWishes,
   type MyOffers,
 } from "./both-ways";
+
+export type { EntryState, MatchEntry } from "./answer/entries";
+
+/** Days a "Later" card stays out of the deck (starting value 1 day, assumption of the PO). */
+export const LATER_DAYS = 1;
 
 /** The wish behind a card (US-TAU-04): the species it names and the keeper's own reasoning, nothing more (P-08). */
 export interface WishlistReason {
@@ -33,31 +41,24 @@ export type FitReason = WishlistReason | BothWaysReason;
 /** A match card (US-TAU-01): an open offer of a friend plus the reasons it is shown. No score, no percentage (FR-TAU-06). */
 export interface MatchCard extends ExchangeOffer {
   readonly reasons: readonly FitReason[];
+  /** The catalog picture of the species, a link (US-QS-32); `null` = none known (P-08). Never a photo of the friend (P-05). */
+  readonly imageUrl: string | null;
+  /** The Wikipedia page of that picture, for its credit (CC BY-SA, FR-POK-07); `null` = unknown. */
+  readonly imageSourceUrl: string | null;
+  /** Source, license and author of the picture (US-POK-03, SG-PHOTO-03); `null` or absent = none known. */
+  readonly imageCredit?: CatalogPictureCredit | null;
 }
 
-/**
- * What became of an answered offer (US-TAU-06), derived on every read (NFR-04): `open` it is still a card, `requested`
- * the keeper has asked for it already, `wish_done` the wish is no longer on the wishlist (US-WUN-03), `unavailable` the
- * offer ended (withdrawn, given to someone else or the friendship ended) or is not shared any more.
- */
-export type EntryState = "open" | "requested" | "wish_done" | "unavailable";
+/** Why a match is no card: my open request (`requested`, listed under Requests) or my No or Later (`answered`). */
+type Hold = "requested" | "answered" | null;
 
-/** One answer of the keeper to an offer, for the lists "Später" and "Abgelehnt" (US-TAU-06). Private (FR-TAU-02). */
-export interface MatchEntry {
-  readonly offerId: string;
-  readonly answer: "no" | "later";
-  /** Local calendar date `YYYY-MM-DD` of the keeper (NFR-08). */
-  readonly answeredOn: string;
-  readonly speciesLatin: string | null;
-  readonly speciesGerman: string | null;
-  readonly giverName: string | null;
-  readonly state: EntryState;
-  /** The card while the entry is `open`, so a Later entry can be decided now. */
-  readonly card: MatchCard | null;
+function holdOf(requested: boolean, answer: StoredMatchAnswer | undefined, today: string): Hold {
+  if (requested) return "requested";
+  if (!answer) return null;
+  const back =
+    answer.answer === MATCH_ANSWER_LATER && daysBetween(answer.answeredOn, today) >= LATER_DAYS;
+  return back ? null : "answered";
 }
-
-/** Days a "Later" card stays out of the deck (starting value 1 day, assumption of the PO). */
-export const LATER_DAYS = 1;
 
 const compare = (a: string | null, b: string | null) => (a ?? "").localeCompare(b ?? "", "de");
 
@@ -74,18 +75,24 @@ export function deckOrder(a: MatchCard, b: MatchCard): number {
   );
 }
 
-/** Why the deck has no card to decide, in the order the keeper can act on it (US-TAU-07, P-09). */
-export type EmptyReason = "no_friends" | "no_wishes" | "no_offers" | "no_match";
+/** A card without a known picture (US-QS-32, P-08). */
+const NO_PICTURE: CatalogPicture = { imageUrl: null, imageSourceUrl: null, imageCredit: null };
 
-/** Numbers of the keeper's own data that explain an empty deck; never data of a friend (P-05). */
-export interface MatchCounts {
-  /** Confirmed friends of the caller. */
-  friends(userId: string): Promise<number>;
-  /** Open plant wishes of the caller. */
-  wishes(userId: string): Promise<number>;
+/** The catalog pictures of the cards (US-QS-32). A failed read is reported (`context.report`) and the cards keep none (P-10). */
+async function picturesOf(
+  context: MatchContext,
+  species: readonly string[],
+): Promise<ReadonlyMap<string, CatalogPicture>> {
+  if (!context.pictures) return new Map();
+  try {
+    return await context.pictures.of(species);
+  } catch (error) {
+    context.report?.("catalog pictures unavailable: the cards show no picture", error);
+    return new Map();
+  }
 }
 
-/** What the deck needs besides the exchange: the private answers, the clock (NFR-08), the counts that explain an empty deck and the own offers for "fits both ways". */
+/** What the deck needs besides the exchange: the private answers, the clock (NFR-08), the counts that explain an empty deck, the own offers for "fits both ways" and the catalog pictures (US-QS-32). */
 export interface MatchContext {
   readonly answers: MatchAnswers;
   readonly clock: () => Date;
@@ -93,17 +100,74 @@ export interface MatchContext {
   readonly mine?: MyOffers;
   /** The marked wishes of friends for "fits both ways" (DM-TAU-02); without it only open requests count. */
   readonly friendWishes?: FriendWishes;
+  /** The catalog pictures of the cards (US-QS-32); without it every card has no picture (P-08). */
+  readonly pictures?: CatalogPictures;
+  /** Reports a degraded read (P-10); the app root logs it. Without it a failed picture read is still not a failed deck. */
+  readonly report?: (message: string, error: unknown) => void;
 }
 
 /**
- * The match deck (US-TAU-01): the exchange list narrowed to offers whose species is on the caller's own wishlist.
- * It reuses the exchange read, so only open offers of confirmed friends with `Share = friends` can appear and the
- * wishlist is only asked per species (P-05, FR-WUN-07, FR-TAU-02). The match is the exact species and nothing else
- * (FR-TAU-04); an offer of an unknown species never matches. What the caller answered is derived on every read
- * (NFR-04, US-TAU-02, US-TAU-06): `cards` are the offers without an answer plus those answered with Later on an earlier
- * day (they come back after a day, starting value); an offer answered with No stays out until the keeper reconsiders it.
- * `entries` lists every answer with its state, so Later and No stay findable and an ended offer is marked, never dropped
- * silently (P-10); only the keeper removes an entry.
+ * The deck as one read (US-TAU-01 to US-TAU-06): the exchange list narrowed to offers whose species is on the caller's
+ * wishlist, with the reasons of each card, derived on every read (NFR-04). `entries` lists every answer with its state (P-10).
+ */
+export async function readDeck(
+  deps: ExchangeDependencies,
+  context: MatchContext,
+  userId: string,
+  query: Pick<ExchangeQuery, "timeZone">,
+) {
+  if (!isTimeZone(query.timeZone))
+    return failed(
+      appError("input.invalid", { details: [{ field: "timeZone", code: "input.invalid" }] }),
+    );
+  const list = await exchangeList(deps, userId, { timeZone: query.timeZone });
+  if (!list.ok) return list;
+  const today = localToday(context.clock(), query.timeZone);
+  const given = new Map((await context.answers.list(userId)).map((a) => [a.offerId, a]));
+  const wished = list.value.offers.filter((o) => o.onWishlist && o.speciesLatin !== null);
+  const species = [...new Set(wished.map((o) => o.speciesLatin as string))];
+  const [reasoning, asked, pictures] = await Promise.all([
+    deps.wishes.reasoningOf(userId, species),
+    ownOffersAsked(deps, context.mine, userId, context),
+    picturesOf(context, species),
+  ]);
+  const matching = wished
+    .map((o): MatchCard => ({
+      ...o,
+      ...(pictures.get(o.speciesLatin as string) ?? NO_PICTURE),
+      reasons: [
+        {
+          kind: "wishlist",
+          species: o.speciesLatin as string,
+          reasoning: reasoning.get(o.speciesLatin as string) ?? null,
+        },
+        ...bothWays(o, asked),
+      ],
+    }))
+    .sort(deckOrder);
+  const holds = matching.map((c) => holdOf(c.requested, given.get(c.offerId), today));
+  const cards = matching.filter((_, i) => holds[i] === null);
+  const held: Held = {
+    requested: holds.filter((h) => h === "requested").length,
+    answered: holds.filter((h) => h === "answered").length,
+  };
+  const byId = new Map(list.value.offers.map((o) => [o.offerId, o]));
+  const cardById = new Map(matching.map((c) => [c.offerId, c]));
+  const entries = [...given.values()]
+    .map((a) => entryOf(a, byId.get(a.offerId), cardById.get(a.offerId) ?? null))
+    .sort((a, b) => compare(a.answeredOn, b.answeredOn) || compare(a.offerId, b.offerId));
+  const empty =
+    cards.length > 0
+      ? null
+      : await emptyReason(context.counts, userId, list.value.offers.length, held);
+  const requested = new Set(matching.filter((c) => c.requested).map((c) => c.offerId));
+  return ok({ cards, entries, empty, requested });
+}
+
+/**
+ * The match deck (US-TAU-01): the cards, the answers and the reason of an empty deck, as `readDeck` reads them. Only open
+ * offers of confirmed friends with `Share = friends` appear (P-05, FR-TAU-02); the match is the exact species (FR-TAU-04).
+ * An offer with my No or Later stays out (Later comes back after a day), and one with my open request is no card (US-TAU-03).
  */
 export async function matchDeck(
   deps: ExchangeDependencies,
@@ -116,85 +180,11 @@ export async function matchDeck(
     readonly entries: readonly MatchEntry[];
     /** Set when `cards` is empty and the counts are known: the reason and so the next step (US-TAU-07). */
     readonly empty: EmptyReason | null;
+    readonly requested: number; // my open requests on matching offers (US-TAU-02)
   }>
 > {
-  if (!isTimeZone(query.timeZone))
-    return failed(
-      appError("input.invalid", { details: [{ field: "timeZone", code: "input.invalid" }] }),
-    );
-  const list = await exchangeList(deps, userId, { timeZone: query.timeZone });
-  if (!list.ok) return list;
-  const today = localToday(context.clock(), query.timeZone);
-  const given = new Map((await context.answers.list(userId)).map((a) => [a.offerId, a]));
-  const wished = list.value.offers.filter((o) => o.onWishlist && o.speciesLatin !== null);
-  const reasoning = await deps.wishes.reasoningOf(userId, [
-    ...new Set(wished.map((o) => o.speciesLatin as string)),
-  ]);
-  const asked = await ownOffersAsked(deps, context.mine, userId, context.friendWishes);
-  const matching = wished
-    .map((o): MatchCard => ({
-      ...o,
-      reasons: [
-        {
-          kind: "wishlist",
-          species: o.speciesLatin as string,
-          reasoning: reasoning.get(o.speciesLatin as string) ?? null,
-        },
-        ...bothWays(o, asked),
-      ],
-    }))
-    .sort(deckOrder);
-  const cards = matching.filter((c) => {
-    const a = given.get(c.offerId);
-    return !a || (a.answer === "later" && daysBetween(a.answeredOn, today) >= LATER_DAYS);
-  });
-  const byId = new Map(list.value.offers.map((o) => [o.offerId, o]));
-  const cardById = new Map(matching.map((c) => [c.offerId, c]));
-  const entries = [...given.values()]
-    .map((a) => entryOf(a, byId.get(a.offerId), cardById.get(a.offerId) ?? null))
-    .sort((a, b) => compare(a.answeredOn, b.answeredOn) || compare(a.offerId, b.offerId));
-  const empty =
-    cards.length > 0 ? null : await emptyReason(context.counts, userId, list.value.offers.length);
-  return ok({ cards, entries, empty });
-}
-
-function stateOf(offer: ExchangeOffer | undefined, card: MatchCard | null): EntryState {
-  if (!offer) return "unavailable";
-  if (!card) return "wish_done";
-  return offer.requested ? "requested" : "open";
-}
-
-/** The entry of one stored answer; the live offer wins over the copied names, which only serve when the offer is gone. */
-function entryOf(
-  a: StoredMatchAnswer,
-  offer: ExchangeOffer | undefined,
-  card: MatchCard | null,
-): MatchEntry {
-  const state = stateOf(offer, card);
-  return {
-    offerId: a.offerId,
-    answer: a.answer,
-    answeredOn: a.answeredOn,
-    speciesLatin: offer?.speciesLatin ?? a.speciesLatin,
-    speciesGerman: offer?.speciesGerman ?? a.speciesGerman,
-    giverName: offer?.ownerName ?? a.giverName,
-    state,
-    card: state === "open" ? card : null,
-  };
-}
-
-/**
- * The first thing missing for a card, from the keeper's own numbers: no friends, then an empty wishlist, then no open
- * offers of friends at all, otherwise offers exist but none matches a wish. Nothing is guessed (P-08); `null` while the
- * counts are not asked.
- */
-async function emptyReason(
-  counts: MatchCounts | undefined,
-  userId: string,
-  offers: number,
-): Promise<EmptyReason | null> {
-  if (!counts) return null;
-  if ((await counts.friends(userId)) === 0) return "no_friends";
-  if ((await counts.wishes(userId)) === 0) return "no_wishes";
-  return offers === 0 ? "no_offers" : "no_match";
+  const r = await readDeck(deps, context, userId, query);
+  if (!r.ok) return r;
+  const { cards, entries, empty, requested } = r.value;
+  return ok({ cards, entries, empty, requested: requested.size });
 }

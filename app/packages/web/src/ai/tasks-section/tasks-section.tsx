@@ -1,14 +1,25 @@
 import { useCallback, useState } from "react";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { NewTask } from "./new-task/new-task";
-import { Button } from "@/shared/ui/button/button";
-import { MoreHelp } from "@/shared/ui/display/more-help/more-help";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
+import { Button } from "@/shared/ui/button";
+import { MoreHelp } from "@/shared/ui/more-help";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { copyText } from "@/shared/platform/browser/clipboard";
-import { LoadFrame, useInvalidate, useWriteAction } from "../../shared/data";
+import { entityKey, useInvalidate, useWriteAction } from "../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { cancelTask, loadTasks, type AiTaskRow } from "../api/connections-api";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { NewTaskSkeleton, TasksSkeleton } from "./tasks-section.skeleton";
+import { WriteNotes } from "../write-notes/write-notes";
+import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import {
+  EmptyConnect,
+  EmptySheet,
+  NEW_TASK_LAYER,
+} from "../clients-section/connect-step/connect-step";
 
 const ui = texts(table);
 
@@ -18,11 +29,11 @@ const KEY = ["ai", "tasks"] as const;
 const PAGE = 2;
 
 const STATUS_TEXT: Record<AiTaskRow["status"], string> = {
-  open: "Offen",
-  in_progress: "In Arbeit",
-  done: "Erledigt",
-  declined: "Abgelehnt",
-  expired: "Abgelaufen",
+  open: ui("tasks.status.open"),
+  in_progress: ui("tasks.status.inProgress"),
+  done: ui("tasks.status.done"),
+  declined: ui("tasks.status.declined"),
+  expired: ui("tasks.status.expired"),
 };
 
 function Task(props: {
@@ -34,98 +45,101 @@ function Task(props: {
   const { row } = props;
   const name = `${row.title}: ${row.label}`;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <strong className="break-all">{name}</strong>
-        <span>{STATUS_TEXT[row.status]}</span>
-      </div>
-      {row.status === "in_progress" && row.clientName && (
-        <p className="m-0 text-sm text-muted-foreground">{row.clientName} arbeitet daran.</p>
-      )}
-      {row.status === "done" && (
-        <p className="m-0 text-sm text-muted-foreground">
-          Das Ergebnis liegt unter „Entwürfe“ zur Prüfung.
-        </p>
-      )}
-      {row.prompt && (
-        <>
-          <details>
-            <summary className="cursor-pointer">Text des Auftrags ansehen</summary>
-            <pre className="m-0 mt-2 whitespace-pre-wrap break-words text-sm">{row.prompt}</pre>
-          </details>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              aria-label={`${name} in KI-Client öffnen`}
-              onClick={() => props.onCopy(row.prompt ?? "")}
-            >
-              In KI-Client öffnen
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={props.busy}
-              aria-label={`${name} zurückziehen`}
-              onClick={props.onCancel}
-            >
-              Zurückziehen
-            </Button>
-          </div>
-        </>
-      )}
+    <div className="rounded-lg border border-border p-3">
+      <Stack dense>
+        <MetaLine justify="split" align="baseline">
+          <strong className="break-all">{name}</strong>
+          <span>{STATUS_TEXT[row.status]}</span>
+        </MetaLine>
+        {row.status === "in_progress" && row.clientName && (
+          <p className="m-0 text-sm text-muted-foreground">
+            {ui("tasks.working", { name: row.clientName })}
+          </p>
+        )}
+        {row.status === "done" && (
+          <p className="m-0 text-sm text-muted-foreground">{ui("tasks.resultInDrafts")}</p>
+        )}
+        {row.prompt && (
+          <>
+            <details>
+              <DisclosureSummary>{ui("tasks.viewText")}</DisclosureSummary>
+              <pre className="m-0 whitespace-pre-wrap break-words text-sm">{row.prompt}</pre>
+            </details>
+            <ControlRow>
+              <Button
+                size="sm"
+                aria-label={ui("tasks.openLabel", { name })}
+                onClick={() => props.onCopy(row.prompt ?? "")}
+              >
+                {ui("tasks.open")}
+              </Button>
+              <Button
+                variant="plain"
+                size="sm"
+                disabled={props.busy}
+                aria-label={ui("tasks.cancelLabel", { name })}
+                onClick={props.onCancel}
+              >
+                {ui("tasks.cancel")}
+              </Button>
+            </ControlRow>
+          </>
+        )}
+      </Stack>
     </div>
   );
 }
 
-function List(props: { api: string; token: Token; rows: readonly AiTaskRow[] }) {
+/** No task yet (FX-81): a new task when a client is connected, else the step to connect one. */
+function NoTasks({ clientConnected }: { clientConnected: boolean }) {
+  return clientConnected ? (
+    <EmptySheet title={ui("tasks.emptyTitle")} layer={NEW_TASK_LAYER} label={ui("step.newTask")} />
+  ) : (
+    <EmptyConnect title={ui("tasks.emptyTitle")} />
+  );
+}
+
+function List(props: {
+  api: string;
+  token: Token;
+  rows: readonly AiTaskRow[];
+  clientConnected: boolean;
+}) {
   const again = useInvalidate(KEY);
   const write = useWriteAction(props.token, again);
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (text: string) =>
-    setCopied(
-      (await copyText(text))
-        ? "Der Auftrag liegt in der Zwischenablage. Füge ihn in deinen KI-Client ein."
-        : "Das Kopieren ging nicht. Öffne „Text des Auftrags ansehen“ und kopiere ihn selbst.",
-    );
+    setCopied((await copyText(text)) ? ui("tasks.copied") : ui("tasks.copyFailed"));
   return (
-    <div className="flex min-w-0 max-w-xl flex-col gap-3">
-      <MoreHelp more="Ein Auftrag bittet deinen KI-Client um etwas, zum Beispiel ein Artprofil. Das Ergebnis kommt als Entwurf und zählt erst, wenn du es übernimmst. Offene Aufträge verfallen nach 14 Tagen.">
-        Ein Auftrag bittet deinen KI-Client um etwas. Das Ergebnis kommt als Entwurf.
-      </MoreHelp>
-      {props.rows.length === 0 ? (
-        <p className="m-0">Keine Aufträge vorhanden.</p>
-      ) : (
-        <Pager
-          items={props.rows}
-          pageSize={PAGE}
-          label="KI-Aufträge"
-          param={LAYER_PARAM}
-          getKey={(row) => row.id}
-          renderItem={(row) => (
-            <Task
-              row={row}
-              busy={write.running}
-              onCopy={(t) => void copy(t)}
-              onCancel={() =>
-                void write.run(
-                  (t) => cancelTask(props.api, t, row.id),
-                  "Der Auftrag ist zurückgezogen.",
-                )
-              }
-            />
-          )}
-        />
-      )}
-      {write.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3">
-          {write.error.text}
-        </p>
-      )}
-      {(write.message ?? copied) && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {write.message ?? copied}
-        </p>
-      )}
+    <div className="min-w-0">
+      <Stack>
+        <MoreHelp more={ui("tasks.more")}>{ui("tasks.intro")}</MoreHelp>
+        {props.rows.length === 0 ? (
+          <NoTasks clientConnected={props.clientConnected} />
+        ) : (
+          <ScrollEntries
+            items={props.rows}
+            pageSize={PAGE}
+            label={ui("tasks.label")}
+            getKey={(row) => row.id}
+            renderItem={(row) => (
+              <Task
+                row={row}
+                busy={write.running}
+                onCopy={(t) => void copy(t)}
+                onCancel={() =>
+                  void write.run(
+                    (t, opts) => cancelTask(props.api, t, row.id, opts),
+                    ui("tasks.cancelled"),
+                    entityKey("task", row.id, "cancel"),
+                  )
+                }
+              />
+            )}
+          />
+        )}
+        <WriteNotes error={write.error} status={write.message ?? copied} />
+      </Stack>
     </div>
   );
 }
@@ -141,7 +155,14 @@ export function TasksSection(props: { api: string; token: Token }) {
       loadingText={ui("tasks.loading")}
       loadingFallback={<TasksSkeleton label={ui("tasks.loading")} />}
     >
-      {(data) => <List api={props.api} token={props.token} rows={data.tasks} />}
+      {(data) => (
+        <List
+          api={props.api}
+          token={props.token}
+          rows={data.tasks}
+          clientConnected={data.clientConnected}
+        />
+      )}
     </LoadFrame>
   );
 }

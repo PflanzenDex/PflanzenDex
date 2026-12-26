@@ -4,5 +4,5 @@ export type { EnqueueDependencies, EnqueueInput } from "./enqueue";
 export { drainJobs, runNext } from "./runner";
 export type { JobHandler, JobHandlers, RunnerDependencies, RunOutcome } from "./runner";
 export { nextRetryAt, retryDelayMs } from "./retry";
-export { JOB_LIMITS, JOB_STATUS } from "./types";
+export { JOB_LIMITS, JOB_STATUS, JOB_STATUS_DEAD } from "./types";
 export type { JobFailure, JobQueue, JobRow, JobStatus, JsonObject, NewJob } from "./types";

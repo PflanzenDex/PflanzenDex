@@ -102,15 +102,15 @@ export async function createFixtureSpeciesAt(on: Pool = fixtures()): Promise<str
   return FIXTURE_SPECIES_ID;
 }
 
-/** A specimen of the fixture species for the account (AB-9: tests of foreign modules write no SQL on `specimen`). */
-export async function createFixtureSpecimen(
+/** A specimen of `speciesId` for the account (AB-9: tests of foreign modules write no SQL on `specimen`). */
+export async function createFixtureSpecimenOf(
   pool: Pool,
   account: string,
+  speciesId: string,
   name: string,
-  speciesOn?: Pool,
 ): Promise<string> {
   const r = await new SpecimenPostgres(pool).create(account, {
-    speciesId: await createFixtureSpeciesAt(speciesOn),
+    speciesId,
     name,
     marker: null,
     locationId: null,
@@ -118,6 +118,16 @@ export async function createFixtureSpecimen(
   });
   if (typeof r === "string") throw new Error(r);
   return r.id;
+}
+
+/** A specimen of the fixture species for the account (AB-9: tests of foreign modules write no SQL on `specimen`). */
+export async function createFixtureSpecimen(
+  pool: Pool,
+  account: string,
+  name: string,
+  speciesOn?: Pool,
+): Promise<string> {
+  return createFixtureSpecimenOf(pool, account, await createFixtureSpeciesAt(speciesOn), name);
 }
 
 /** The ids of the specimens the application role sees as `account`, optionally after running `prelude` in the same transaction. */
@@ -172,6 +182,9 @@ export async function deleteAccountsWithCatalog(accounts: readonly string[]): Pr
     client.release();
   }
 }
+
+// A species with names and a review status for tests of other modules (AB-9), in its own file (file length limit).
+export { createNamedSpecies, type FixtureSpeciesStatus } from "./fixtures-named-species.ts";
 
 // Superuser-owner mode and the friendship helper live in their own file (file length limit), same entry point (#907).
 export {

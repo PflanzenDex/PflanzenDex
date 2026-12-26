@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
+import { useAnnounce } from "../../../shared/platform/announcer/context";
 import {
   BRAND_HREF,
-  BRAND_LINK_LABEL,
   DISPLAY_NAME,
+  destinationHeading,
+  pageTitle,
 } from "../../../shared/patterns/navigation/nav-item";
+import { BRAND_LINK_LABEL } from "../../../shared/patterns/navigation/navigation/navigation";
 import {
   CATALOG_ADDRESS,
   DIFFICULTY_ADDRESS,
@@ -15,9 +20,7 @@ import {
   PHASES_ADDRESS,
   WISHLIST_MODE_ADDRESS,
   accountAddress,
-  destinationHeading,
   navItems,
-  pageTitle,
   PATHS,
   profileAddress,
   todayAddress,
@@ -27,11 +30,11 @@ import {
 
 afterEach(cleanup);
 
-const labels = (who: { reviewer?: boolean; operator?: boolean }) =>
-  navItems(who).map((i) => i.label);
+type Who = Parameters<typeof navItems>[0];
+const labels = (who: Who = {}) => navItems(who).map((i) => i.label);
 
 /** The shell renders the destinations twice (header row and bottom bar); the header row is the full list. */
-const headerLinks = (path: string, who: { reviewer?: boolean; operator?: boolean }) => {
+const headerLinks = (path: string, who: Who = {}) => {
   render(
     <MemoryRouter initialEntries={[path]}>
       <AppShell items={navItems(who)}>
@@ -42,47 +45,148 @@ const headerLinks = (path: string, who: { reviewer?: boolean; operator?: boolean
   return within(screen.getByRole("navigation", { name: "Hauptnavigation" }));
 };
 
-describe("US-QS-07 · the offline bar", () => {
+const setOnline = (online: boolean) =>
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
+
+/** Says a buffered write the way the outbox does: an announcement and the text that shows on screen (US-QS-10). */
+function SayBuffered() {
+  const announcer = useAnnounce();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          announcer?.announce(
+            "Du bist offline. Wird gesendet.",
+            "Du bist offline. Wird gesendet, sobald du wieder online bist: Gesichert.",
+          )
+        }
+      >
+        Puffern
+      </button>
+      <button type="button" onClick={() => announcer?.announce("", null)}>
+        Zurücknehmen
+      </button>
+    </>
+  );
+}
+
+const shell = (children: ReactNode = <p>Inhalt</p>) => (
+  <MemoryRouter initialEntries={["/"]}>
+    <AppShell items={navItems({})}>{children}</AppShell>
+  </MemoryRouter>
+);
+
+describe("US-QS-32 · the offline banner at the top of the content (SG-STATE-05, SG-FEED-05, DS-54)", () => {
   afterEach(() => {
     delete (navigator as { onLine?: boolean }).onLine;
   });
 
-  it("US-QS-30 · the offline bar is an overlay outside the page and the state is announced (issue 1644, F8)", () => {
-    const shell = () => (
-      <MemoryRouter initialEntries={["/"]}>
-        <AppShell items={navItems({})}>
-          <p>Inhalt</p>
-        </AppShell>
-      </MemoryRouter>
+  it("US-QS-32 · SG-STATE-05 the offline banner is a status in the flow, between the top bar and `main`, and covers nothing", () => {
+    setOnline(false);
+    render(shell());
+    const title = screen.getByText("Du bist offline");
+    const banner = screen.getByRole("status");
+    const main = document.querySelector("main");
+    const header = document.querySelector("header");
+    expect(banner.contains(title)).toBe(true);
+    // In the flow of the content column: after the top bar, before `main`, and not inside `main`.
+    expect(main?.contains(banner)).toBe(false);
+    expect(
+      header && banner.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    expect(
+      main && banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(banner.parentElement).toBe(main?.parentElement);
+    // No overlay: nothing is fixed, nothing lets pointer input through, nothing floats above the content (SG-FEED-05).
+    expect(document.querySelectorAll(".fixed:not(a), .pointer-events-none")).toHaveLength(0);
+    expect(banner.closest(".fixed")).toBeNull();
+    expect(banner.textContent).toContain(
+      "Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.",
     );
-    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+  });
+
+  it("US-QS-32 · SG-FEED-04 the state is announced once when it begins, not again on a re-render, and not while online", () => {
+    setOnline(true);
     const online = render(shell());
-    const mainOnline = document.querySelector("main")?.className;
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector('.sr-only[aria-live="polite"]')?.textContent).toBe("");
     online.unmount();
-    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    setOnline(false);
+    const offline = render(shell());
+    const heard = () => document.querySelector('.sr-only[aria-live="polite"]')?.textContent;
+    expect(heard()).toBe(
+      "Du bist offline. Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.",
+    );
+    offline.rerender(shell(<p>Anderer Inhalt</p>));
+    // A second announcement of the same text would carry a trailing no-break space (the announcer's repeat rule).
+    expect(heard()).toBe(
+      "Du bist offline. Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.",
+    );
+  });
+
+  it("US-QS-32 · SG-FEED-02 a note of the announcer shows in the same banner instead of the offline text: one banner, one message", async () => {
+    setOnline(false);
+    render(shell(<SayBuffered />));
+    await userEvent.click(screen.getByRole("button", { name: "Puffern" }));
+    const banners = screen.getAllByRole("status");
+    expect(banners).toHaveLength(1);
+    expect(banners[0]?.textContent).toContain(
+      "Du bist offline. Wird gesendet, sobald du wieder online bist: Gesichert.",
+    );
+    expect(banners[0]?.textContent).not.toContain("Manches wird gesendet");
+    expect(document.querySelector("main")?.contains(banners[0] ?? null)).toBe(false);
+    // The note is no overlay either (SG-FEED-05).
+    expect(document.querySelectorAll(".fixed:not(a), .pointer-events-none")).toHaveLength(0);
+    // The sender takes the note away: the banner says "offline" again while the network is away.
+    await userEvent.click(screen.getByRole("button", { name: "Zurücknehmen" }));
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toContain("Manches wird gesendet");
+  });
+
+  it("US-QS-32 · SG-FEED-05 a note while the device is online shows in the banner at the top too, and goes with the note", async () => {
+    setOnline(true);
+    render(shell(<SayBuffered />));
+    expect(screen.queryByRole("status")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Puffern" }));
+    expect(screen.getByRole("status").textContent).toContain("Wird gesendet, sobald du wieder");
+    await userEvent.click(screen.getByRole("button", { name: "Zurücknehmen" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("US-QS-32 · SG-STATE-05 the banner gives its place back when the network returns, and `main` keeps its classes", () => {
+    setOnline(false);
     render(shell());
     const main = document.querySelector("main");
-    const title = screen.getByText("Du bist offline");
-    // The bar lies over the page: it is outside `main`, fixed, and takes no pointer input.
-    expect(main?.contains(title)).toBe(false);
-    const overlay = title.closest<HTMLElement>(".fixed");
-    expect(overlay).not.toBeNull();
-    expect(overlay?.className).toContain("pointer-events-none");
-    // `main` keeps its classes, so no padding or margin comes with the bar (DS-54).
-    expect(main?.className).toBe(mainOnline);
-    expect(document.querySelector('.sr-only[aria-live="polite"]')?.textContent).toContain(
-      "Du bist offline.",
-    );
+    const classes = main?.className;
+    expect(screen.getByRole("status")).toBeTruthy();
+    setOnline(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector("main")?.className).toBe(classes);
+  });
+});
+
+describe("US-QS-32 · SG-FEED-01 the shell needs no toast provider", () => {
+  it("US-QS-32 · SG-FEED-01 the shell renders without a toast viewport: no live region of a toast exists", () => {
+    render(shell());
+    // Only the announcer's region is left: one polite region, no assertive one (SG-FEED-04).
+    expect(document.querySelectorAll("[aria-live]")).toHaveLength(1);
+    expect(document.querySelector('[aria-live="assertive"]')).toBeNull();
   });
 });
 
 describe("US-BES-10 navigation", () => {
-  it("US-BES-10 the review list tab is shown to operators and reviewers only", () => {
-    expect(labels({})).not.toContain("Prüfliste");
-    expect(labels({ reviewer: false })).not.toContain("Prüfliste");
-    expect(labels({ reviewer: true })).toContain("Prüfliste");
+  it("US-QS-32 · US-BES-10 Prüfliste is no destination: no list entry, and Konto is the current tab on its page (SG-NAV-01)", () => {
+    expect(labels()).not.toContain("Prüfliste");
     const nav = headerLinks("/review", { reviewer: true });
-    expect(nav.getByRole("link", { name: "Prüfliste" }).getAttribute("aria-current")).toBe("page");
+    expect(nav.queryByRole("link", { name: "Prüfliste" })).toBeNull();
+    expect(nav.getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBe("page");
+    cleanup();
+    // A plain keeper cannot open the page: no tab is current there.
+    const plain = headerLinks("/review");
+    expect(plain.getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBeNull();
   });
 });
 
@@ -137,12 +241,8 @@ describe("US-DEV-06 navigation", () => {
     expect(soon.querySelector("[data-lock-mark]")?.getAttribute("data-lock-mark")).toBe("soon");
   });
 
-  it("US-QS-14 Prüfliste and Betreiber belong to the group Verwaltung, no other destination has a group (issue 1093)", () => {
-    const items = navItems({ reviewer: true, operator: true });
-    expect(items.filter((i) => i.group).map((i) => [i.label, i.group])).toEqual([
-      ["Prüfliste", "Verwaltung"],
-      ["Betreiber", "Verwaltung"],
-    ]);
+  it("US-QS-32 no destination has a group: the heading Verwaltung left the sidebar with the role entries (SG-NAV-01)", () => {
+    expect(navItems({}).filter((i) => "group" in i)).toEqual([]);
   });
 
   it("US-ONB-05 / FR-ONB-06 without locks (style many) the navigation is exactly as before", () => {
@@ -150,42 +250,56 @@ describe("US-DEV-06 navigation", () => {
     expect(navItems({}).some((i) => i.note)).toBe(false);
   });
 
-  it("US-DEV-06 Freunde is hidden only while the function group social is off", () => {
-    expect(labels({})).toContain("Freunde");
-    expect(labels({ social: true } as never)).toContain("Freunde");
-    expect(labels({ social: false } as never)).not.toContain("Freunde");
-    expect(labels({ social: false } as never)).toContain("Konto");
+  it("US-QS-32 · US-DEV-06 with the function group social off Freunde stays in its place and says Aus, and opens its layer in Was die App kann (SG-NAV-01)", () => {
+    expect(labels({ social: true })).toEqual(labels({ social: false }));
+    expect(labels({ social: false })).toContain("Freunde");
+    const off = navItems({ social: false });
+    expect(off.map((i) => i.label)).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
+    const friends = off.find((i) => i.label === "Freunde");
+    expect(friends?.note).toBe("Aus");
+    expect(friends?.href).toBe(PATHS.friends);
+    expect(friends?.leadsTo).toBe("/account/functions/friends");
+    expect(off.filter((i) => i.note || i.leadsTo)).toHaveLength(1);
+    // With the function on, Freunde has neither.
+    expect(navItems({ social: true }).find((i) => i.label === "Freunde")?.leadsTo).toBeUndefined();
   });
 });
 
 describe("US-ACC-05 navigation", () => {
-  it("US-ACC-05 the operator tab is shown to the operator only, not to reviewers", () => {
-    expect(labels({ reviewer: true })).not.toContain("Betreiber");
-    expect(labels({ operator: true })).toContain("Betreiber");
+  it("US-QS-32 · US-ACC-05 Betreiber is no destination either: no list entry, and Konto is the current tab on its page (SG-NAV-01)", () => {
+    expect(labels()).not.toContain("Betreiber");
     const nav = headerLinks("/operator", { operator: true });
-    expect(nav.getByRole("link", { name: "Betreiber" }).getAttribute("aria-current")).toBe("page");
+    expect(nav.queryByRole("link", { name: "Betreiber" })).toBeNull();
+    expect(nav.getByRole("link", { name: "Konto" }).getAttribute("aria-current")).toBe("page");
   });
 });
 
 describe("US-QS-07 · DS-25 navigation items", () => {
-  it("US-QS-07 · DS-25 every destination links to the address of its view", () => {
-    const items = navItems({ reviewer: true, operator: true });
-    expect(items.map((i) => i.href).sort()).toEqual(Object.values(PATHS).sort());
+  it("US-QS-07 · DS-25 every destination links to the address of its view; the two role pages are no destinations", () => {
+    const items = navItems({});
+    const { review, operator, ...destinations } = PATHS;
+    expect(review).toBe("/review");
+    expect(operator).toBe("/operator");
+    expect(items.map((i) => i.href).sort()).toEqual(Object.values(destinations).sort());
   });
 
-  it("US-QS-07 · DS-25 the bottom bar shows at most 5 destinations, the rest sit in the drawer", () => {
+  it("US-QS-32 · DS-25 the bottom bar shows the five destinations and nothing else, with no Mehr", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
-        <AppShell items={navItems({ reviewer: true })}>
+        <AppShell items={navItems({})}>
           <p>Inhalt</p>
         </AppShell>
       </MemoryRouter>,
     );
     const bar = within(screen.getByRole("navigation", { name: "Navigation unten" }));
-    expect(bar.getAllByRole("link").length + bar.getAllByRole("button").length).toBeLessThanOrEqual(
-      5,
-    );
-    expect(bar.getByRole("button", { name: "Mehr" })).toBeTruthy();
+    expect(bar.getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Heute",
+      "Sammlung",
+      "Entdecken",
+      "Freunde",
+      "Konto",
+    ]);
+    expect(bar.queryAllByRole("button")).toEqual([]);
   });
 });
 
@@ -193,12 +307,12 @@ describe("US-QS-16 · the brand leads to Heute", () => {
   it("US-QS-16 · the brand link leads to Heute, and on a destination only that one is marked active", () => {
     render(
       <MemoryRouter initialEntries={["/collection"]}>
-        <AppShell items={navItems({ reviewer: true, operator: true })}>
+        <AppShell items={navItems({})}>
           <p>Inhalt</p>
         </AppShell>
       </MemoryRouter>,
     );
-    for (const name of ["Navigation unten", "Navigation seitlich", "Hauptnavigation"]) {
+    for (const name of ["Navigation unten", "Hauptnavigation"]) {
       const nav = within(screen.getByRole("navigation", { name }));
       for (const link of nav.getAllByRole("link"))
         expect(link.getAttribute("aria-current") === "page", link.textContent ?? "").toBe(
@@ -215,22 +329,21 @@ describe("US-QS-16 · the brand leads to Heute", () => {
 
 describe("US-QS-07 · DS-22 navigation icons", () => {
   it("US-QS-07 · DS-22 every destination has a decorative icon", () => {
-    const items = navItems({ reviewer: true, operator: true });
-    expect(items.length).toBe(Object.values(PATHS).length);
+    const items = navItems({});
+    expect(items.length).toBe(Object.values(PATHS).length - 2);
     for (const item of items) expect(item.icon, item.label).not.toBeNull();
   });
 
   it("US-QS-07 · DS-22 the bottom bar slots show an aria-hidden icon and keep the label as the name", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
-        <AppShell items={navItems({ reviewer: true })}>
+        <AppShell items={navItems({})}>
           <p>Inhalt</p>
         </AppShell>
       </MemoryRouter>,
     );
     const bar = within(screen.getByRole("navigation", { name: "Navigation unten" }));
-    const slots = [...bar.getAllByRole("link"), bar.getByRole("button", { name: "Mehr" })];
-    for (const el of slots) {
+    for (const el of bar.getAllByRole("link")) {
       const svg = el.querySelector("svg");
       expect(svg, el.textContent ?? "").not.toBeNull();
       expect(svg?.getAttribute("aria-hidden")).toBe("true");
@@ -238,9 +351,9 @@ describe("US-QS-07 · DS-22 navigation icons", () => {
     expect(bar.getByRole("link", { name: "Heute" })).toBeTruthy();
   });
 
-  it("US-QS-14 · DS-25 the bar holds Heute, Sammlung, Entdecken, Freunde, then Mehr with Konto first; Start is no destination", () => {
+  it("US-QS-32 · DS-25 the bar holds Heute, Sammlung, Entdecken, Freunde and Konto; Start is no destination", () => {
     const items = navItems({});
-    expect(items.slice(0, 5).map((i) => i.label)).toEqual([
+    expect(items.map((i) => i.label)).toEqual([
       "Heute",
       "Sammlung",
       "Entdecken",
@@ -251,17 +364,12 @@ describe("US-QS-07 · DS-22 navigation icons", () => {
     expect(items.map((i) => i.label)).not.toContain("Bestand");
     expect(items.map((i) => i.label)).not.toContain("Start");
     expect(items.map((i) => i.href)).not.toContain("/");
-    expect(
-      navItems({ reviewer: true, operator: true })
-        .map((i) => i.label)
-        .slice(-2),
-    ).toEqual(["Prüfliste", "Betreiber"]);
   });
 });
 
 describe("US-QS-14 Wunschliste and Artenvergleich are modes of the Sammlung", () => {
   it("US-QS-14 · US-WUN-01 · US-BES-05 the navigation lists neither of them and has no path for them", () => {
-    const labels = navItems({ reviewer: true, operator: true }).map((i) => i.label);
+    const labels = navItems({}).map((i) => i.label);
     expect(labels).not.toContain("Wunschliste");
     expect(labels).not.toContain("Artenvergleich");
     expect(Object.values(PATHS)).not.toContain("/wishlist");
@@ -277,16 +385,17 @@ describe("US-QS-14 Wunschliste and Artenvergleich are modes of the Sammlung", ()
 
 describe("US-QS-14 Behandlung and Hinweise are sections of Heute", () => {
   it("US-QS-14 the navigation lists neither Behandlung nor Hinweise", () => {
-    const labels = navItems({ reviewer: true, operator: true }).map((i) => i.label);
+    const labels = navItems({}).map((i) => i.label);
     expect(labels).not.toContain("Behandlung");
     expect(labels).not.toContain("Hinweise");
     expect(Object.values(PATHS)).not.toContain("/treatments");
     expect(Object.values(PATHS)).not.toContain("/hints");
   });
 
-  it("US-QS-14 · US-QS-18 the topics have layer addresses on Heute, and Heute keeps its title", () => {
-    expect(todayAddress("treatments")).toBe("/today?sheet=treatments");
-    expect(todayAddress("hints")).toBe("/today?sheet=hints");
+  it("US-QS-14 · US-QS-18 the topics are pages below Heute, and Heute keeps its title", () => {
+    expect(todayAddress("treatments")).toBe("/today/treatments");
+    expect(todayAddress("hints")).toBe("/today/hints");
+    expect(viewTitle("/today/treatments")).toBe("Behandlungen – PflanzenDéx");
     expect(viewTitle("/today")).toBe("Heute – PflanzenDéx");
     expect(viewTitle("/unlock/equipment")).toBe("Funktion freischalten – PflanzenDéx");
   });
@@ -304,6 +413,7 @@ describe("US-QS-14 · issue 1097 the heading of a destination while it loads", (
       "/account",
       "/account/settings",
       "/discover/species/x",
+      "/collection/species/x",
       "/friends/abc",
       "/review",
       "/operator",
@@ -311,12 +421,26 @@ describe("US-QS-14 · issue 1097 the heading of a destination while it loads", (
     ])
       expect(destinationHeading(other)).toBeNull();
   });
+
+  it("US-QS-14 · issue 1097 the heading equals the label of the entry, so the start frame and the page agree", () => {
+    for (const href of ["/today", "/collection", "/discover", "/friends"]) {
+      const entry = navItems({}).find((item) => item.href === href);
+      expect(destinationHeading(href)).toBe(entry?.label);
+    }
+  });
 });
 
 describe("US-QS-14 the destination Sammlung", () => {
   it("US-QS-14 the page title is the same for the plants and the species mode", () => {
     expect(viewTitle(PATHS.collection)).toBe("Sammlung – PflanzenDéx");
     expect(navItems({}).find((i) => i.href === "/collection")?.label).toBe("Sammlung");
+  });
+});
+
+describe("US-QS-32 the pages of the roles keep their page title (US-QS-09)", () => {
+  it("US-QS-32 · US-QS-09 /review is Prüfliste and /operator is Betreiber, although neither is a destination any more", () => {
+    expect(viewTitle(PATHS.review)).toBe("Prüfliste – PflanzenDéx");
+    expect(viewTitle(PATHS.operator)).toBe("Betreiber – PflanzenDéx");
   });
 });
 
@@ -332,7 +456,7 @@ describe("display name (US-QS-14)", () => {
 
 describe("US-QS-14 Konto and Einstellungen are one destination", () => {
   it("US-QS-14 · US-ACC-02 the navigation lists Konto but not Einstellungen, and no path /settings", () => {
-    const labels = navItems({ reviewer: true, operator: true }).map((i) => i.label);
+    const labels = navItems({}).map((i) => i.label);
     expect(labels).toContain("Konto");
     expect(labels).not.toContain("Einstellungen");
     expect(Object.values(PATHS)).not.toContain("/settings");
@@ -344,7 +468,7 @@ describe("US-QS-14 Konto and Einstellungen are one destination", () => {
 
 describe("US-QS-14 Pflegephasen, Pflegeprofil and Standorte und Licht moved into the Sammlung", () => {
   it("US-QS-14 the navigation lists none of the three and no path for them", () => {
-    const names = labels({ reviewer: true, operator: true });
+    const names = labels();
     for (const gone of ["Pflegephasen", "Pflegeprofil", "Standorte und Licht"])
       expect(names).not.toContain(gone);
     for (const path of ["/care-phases", "/care-profile", "/light"])
@@ -363,7 +487,7 @@ describe("US-QS-14 Pflegephasen, Pflegeprofil and Standorte und Licht moved into
 
 describe("US-QS-14 the catalog is a mode of Entdecken, not a destination", () => {
   it("US-QS-14 the navigation has no entry Arten and the old Arten address leads to the catalog mode", () => {
-    expect(labels({ reviewer: true, operator: true })).not.toContain("Arten");
+    expect(labels()).not.toContain("Arten");
     expect(CATALOG_ADDRESS).toBe("/discover?view=catalog");
     expect(viewAddress("species")).toBe(CATALOG_ADDRESS);
   });
@@ -371,13 +495,25 @@ describe("US-QS-14 the catalog is a mode of Entdecken, not a destination", () =>
   it("US-QS-14 a species profile lives below Entdecken, which stays the current destination, and has its own title", () => {
     expect(profileAddress("a 1")).toBe("/discover/species/a%201");
     expect(viewTitle(profileAddress("a1"))).toBe(pageTitle("Artprofil"));
-    const nav = headerLinks(profileAddress("a1"), {});
+    const nav = headerLinks(profileAddress("a1"));
     expect(nav.getByRole("link", { name: "Entdecken" }).getAttribute("aria-current")).toBe("page");
   });
 
-  it("US-QS-14 five destinations fit the bottom bar without Mehr, Prüfliste and Betreiber open the drawer", () => {
+  it("US-QS-32 · SG-NAV-08 a species page keeps the tab it was opened from selected, and only that one", () => {
+    const opened: [string, string, string][] = [
+      ["/collection/species/a1", "Sammlung", "Entdecken"],
+      ["/discover/species/a1", "Entdecken", "Sammlung"],
+    ];
+    for (const [path, selected, other] of opened) {
+      const nav = headerLinks(path);
+      expect(nav.getByRole("link", { name: selected }).getAttribute("aria-current")).toBe("page");
+      expect(nav.getByRole("link", { name: other }).getAttribute("aria-current")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("US-QS-32 five destinations are the bottom bar, whatever the role of the account (SG-NAV-01)", () => {
     expect(navItems({}).length).toBe(5);
-    expect(navItems({ reviewer: true }).length).toBe(6);
   });
 });
 
@@ -477,13 +613,16 @@ describe("US-QS-14 the bars below and from 30 rem of window height", () => {
     );
     const html = document.documentElement.style;
     const main = screen.getByRole("main");
-    // The ring room of 8 px is added to each bar; tokens.css applies these only in the tall window (from 30 rem).
+    // The gap of 16 px is added to each bar (issue 1879, SG-LIST-02); tokens.css applies these only in the tall window (from 30 rem).
     expect(html.getPropertyValue("--header-clearance")).toBe("53px");
-    expect(html.getPropertyValue("--bar-clearance")).toBe("83px");
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("75px");
+    expect(html.getPropertyValue("--bar-clearance")).toBe("91px");
+    // The real bar height without the ring room: the pinned decision row sticks on it (issue 2777).
+    expect(html.getPropertyValue("--bar-height")).toBe("75px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("91px");
     unmount();
     expect(html.getPropertyValue("--header-clearance")).toBe("");
     expect(html.getPropertyValue("--bar-clearance")).toBe("");
+    expect(html.getPropertyValue("--bar-height")).toBe("");
     expect(main.style.getPropertyValue("--bar-reserve")).toBe("");
   });
 });
@@ -499,7 +638,7 @@ describe("US-BES-17 print of the shell", () => {
     );
     // The skip link is the first child of the shell root (app-shell.tsx).
     const root = screen.getByRole("link", { name: "Zum Inhalt springen" }).parentElement;
-    expect(root?.className).toContain("md:flex-row");
+    expect(root?.className).toContain("lg:flex-row");
     expect(root?.className).not.toContain("print:hidden");
   });
 
@@ -544,14 +683,15 @@ describe("US-BES-17 print of the shell", () => {
       </MemoryRouter>,
     );
     const main = screen.getByRole("main");
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("59px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("75px");
     expect(observed.length).toBeGreaterThan(0);
     expect(observed.some((o) => o.target.matches("nav[data-bottom-bar]"))).toBe(true);
     expect(observed.every((o) => o.box === "border-box")).toBe(true);
 
     barHeight = 75;
     notify();
-    expect(main.style.getPropertyValue("--bar-reserve")).toBe("75px");
-    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("83px");
+    expect(main.style.getPropertyValue("--bar-reserve")).toBe("91px");
+    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("91px");
+    expect(document.documentElement.style.getPropertyValue("--bar-height")).toBe("75px");
   });
 });

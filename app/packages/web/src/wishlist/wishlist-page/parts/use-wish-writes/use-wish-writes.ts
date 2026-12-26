@@ -1,10 +1,15 @@
 import { useState } from "react";
-import { useWriteAction } from "../../../../shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { namedSpecies, writtenName, type NamedSpecies } from "@/shared/species-name/species-name";
+import { createKey, useWriteAction } from "../../../../shared/data";
 import { useCandidateWrite } from "../../../actions/actions";
 import { useRepair } from "../../../hints/duplicate-wishes/duplicate-wishes";
 import { createWish, type WishInput } from "../../../wishlist-api";
+import table from "../../../wishlist.de.json";
 
 type Last = "write" | "repair";
+
+const ui = texts(table);
 
 /**
  * The writes of the wishlist screen (US-QS-22): recording a wish, buying, discarding and repairing duplicates. The outcome
@@ -17,6 +22,8 @@ export function useWishWrites(
 ) {
   const write = useWriteAction(token, onWritten);
   const [last, setLast] = useState<Last>("write");
+  // The species the saved line names, so it can set the scientific name in italics (SG-TYPE-06).
+  const [named, setNamed] = useState<NamedSpecies>();
   const candidate = useCandidateWrite(api, token, onWritten, () => setLast("write"));
   const repair = useRepair(api, token, onWritten, () => setLast("repair"));
   const outcome =
@@ -25,13 +32,20 @@ export function useWishWrites(
       : candidate;
   const send = async (input: WishInput): Promise<boolean> => {
     let saved = false;
-    await write.run(async (t) => {
-      const r = await createWish(api, t, input);
-      saved = r.ok;
-      return r;
-    }, `Wunsch „${input.name}“ gespeichert.`);
+    const species = namedSpecies(input.name, input.german);
+    setNamed(species);
+    await write.run(
+      async (t, opts) => {
+        const r = await createWish(api, t, input, opts);
+        saved = r.ok;
+        return r;
+      },
+      ui("wish.saved", { name: species ? writtenName(species) : input.name }),
+      // A create: the operation only, the wish's fields are the body (US-QS-03).
+      createKey("wish", "create"),
+    );
     if (saved) setLast("write");
     return saved;
   };
-  return { write, candidate, repair, outcome, send };
+  return { write, named, candidate, repair, outcome, send };
 }

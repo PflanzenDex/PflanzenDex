@@ -1,10 +1,16 @@
-import type { OfferMode, OfferType } from "@pflanzendex/core";
-import { Label } from "@/shared/ui/display/label/label";
-import { Select } from "@/shared/ui/fields/select/select";
-import { MoreFields } from "@/shared/ui/fields/form/more-fields/more-fields";
-import { Textarea } from "@/shared/ui/fields/textarea/textarea";
+import { SPECIMEN_STATUS_ARCHIVED, type OfferMode, type OfferType } from "@pflanzendex/core";
+import { Label } from "@/shared/ui/label";
+import { Select } from "@/shared/ui/select";
+import { MoreFields } from "@/shared/ui/form.more-fields";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Textarea } from "@/shared/ui/textarea";
 import type { OwnSpecimenRow } from "../../../api/offers-api";
 import { MODE_TEXT, TYPE_TEXT } from "../health-text";
+import table from "../../../swap.de.json";
+
+const t = texts(table);
 
 export interface OfferFieldValues {
   specimenId: string;
@@ -16,12 +22,21 @@ export interface OfferFieldValues {
 
 type FieldProps = { value: OfferFieldValues; onChange: (v: OfferFieldValues) => void };
 
+/** The one line under a free text that tells who reads it (US-QS-32, F-0268): the friends read wish and note as typed. */
+function Hint({ id }: { id: string }) {
+  return (
+    <p id={id} className="text-sm text-muted-foreground">
+      {t("offerForm.readByFriends")}
+    </p>
+  );
+}
+
 /** The type of the offer (cutting, plant, offshoot) and the mode (swap or give away). */
 function TypeModeFields({ value, onChange }: FieldProps) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="offer-type">Art des Angebots</Label>
+    <Columns kind="fields">
+      <Stack dense>
+        <Label htmlFor="offer-type">{t("offerFields.type")}</Label>
         <Select
           id="offer-type"
           value={value.type}
@@ -33,9 +48,9 @@ function TypeModeFields({ value, onChange }: FieldProps) {
             </option>
           ))}
         </Select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="offer-mode">Tauschen oder verschenken</Label>
+      </Stack>
+      <Stack dense>
+        <Label htmlFor="offer-mode">{t("offerFields.mode")}</Label>
         <Select
           id="offer-mode"
           value={value.mode}
@@ -47,8 +62,8 @@ function TypeModeFields({ value, onChange }: FieldProps) {
             </option>
           ))}
         </Select>
-      </div>
-    </div>
+      </Stack>
+    </Columns>
   );
 }
 
@@ -61,45 +76,49 @@ export function OfferFields(props: {
   const { value, onChange } = props;
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="offer-specimen">Pflanze</Label>
+      <Stack dense>
+        <Label htmlFor="offer-specimen">{t("offerFields.plant")}</Label>
         <Select
           id="offer-specimen"
           value={value.specimenId}
           onChange={(e) => onChange({ ...value, specimenId: e.target.value })}
         >
-          <option value="">Pflanze wählen</option>
+          <option value="">{t("offerFields.pickPlant")}</option>
           {props.specimens
-            .filter((s) => s.status !== "archived")
+            .filter((s) => s.status !== SPECIMEN_STATUS_ARCHIVED)
             .map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
         </Select>
-      </div>
+      </Stack>
       <TypeModeFields value={value} onChange={onChange} />
       <MoreFields forced={value.wish.trim() !== "" || value.note.trim() !== ""}>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="offer-wish">Wunsch (optional)</Label>
+        <Stack dense>
+          <Label htmlFor="offer-wish">{t("offerFields.wish")}</Label>
+          <Hint id="offer-wish-hint" />
           <Textarea
             id="offer-wish"
+            aria-describedby="offer-wish-hint"
             rows={2}
             maxLength={200}
             value={value.wish}
             onChange={(e) => onChange({ ...value, wish: e.target.value })}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="offer-note">Hinweis (optional)</Label>
+        </Stack>
+        <Stack dense>
+          <Label htmlFor="offer-note">{t("offerFields.note")}</Label>
+          <Hint id="offer-note-hint" />
           <Textarea
             id="offer-note"
+            aria-describedby="offer-note-hint"
             rows={2}
             maxLength={500}
             value={value.note}
             onChange={(e) => onChange({ ...value, note: e.target.value })}
           />
-        </div>
+        </Stack>
       </MoreFields>
     </>
   );

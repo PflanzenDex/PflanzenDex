@@ -3,10 +3,12 @@
 import { useState } from "react";
 import type { PreviewRow } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Button } from "@/shared/ui/button/button";
-import { Label } from "@/shared/ui/display/label/label";
-import { FormRoot } from "@/shared/ui/fields/form/form";
-import { Input } from "@/shared/ui/fields/input/input";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
+import { FormRoot } from "@/shared/ui/form";
+import { Input } from "@/shared/ui/input";
 import type { RowFix } from "../../../../import-api";
 import table from "../../../../import-page.de.json";
 
@@ -19,24 +21,24 @@ function Candidates(props: { row: Row; onFix: OnFix }) {
   const { row, onFix } = props;
   if (row.species.candidates.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+    <Stack dense>
+      <ControlRow>
         {row.species.candidates.map((c) => (
           <Button
             key={c.id}
             type="button"
-            variant="outline"
+            variant="tinted"
             size="touch"
             onClick={() => onFix(row.line, { speciesId: c.id })}
           >
             {ui("chooseSpecies", { name: c.name })}
           </Button>
         ))}
-      </div>
+      </ControlRow>
       {row.species.more ? (
         <p className="m-0 text-sm text-muted-foreground">{ui("moreCandidates")}</p>
       ) : null}
-    </div>
+    </Stack>
   );
 }
 
@@ -46,60 +48,61 @@ function MarkerFix(props: { row: Row; onFix: OnFix }) {
   const [marker, setMarker] = useState(row.marker ?? "");
   const id = `import-marker-${row.line}`;
   return (
-    <FormRoot
-      className="flex flex-col gap-2"
-      onSubmit={() => onFix(row.line, { marker: marker.trim() })}
-    >
-      <Label htmlFor={id}>{ui("markerLabel")}</Label>
-      <Input
-        id={id}
-        value={marker}
-        aria-describedby={`${id}-hint`}
-        onChange={(e) => setMarker(e.target.value)}
-      />
-      <p id={`${id}-hint`} className="m-0 text-sm text-muted-foreground">
-        {ui("markerHint")}
-      </p>
-      <div>
-        <Button type="submit" variant="outline" size="touch">
-          {ui("markerSave")}
-        </Button>
-      </div>
+    <FormRoot onSubmit={() => onFix(row.line, { marker: marker.trim() })}>
+      <Stack dense>
+        <Label htmlFor={id}>{ui("markerLabel")}</Label>
+        <Input
+          id={id}
+          value={marker}
+          aria-describedby={`${id}-hint`}
+          onChange={(e) => setMarker(e.target.value)}
+        />
+        <p id={`${id}-hint`} className="m-0 text-sm text-muted-foreground">
+          {ui("markerHint")}
+        </p>
+        <div>
+          <Button type="submit" variant="tinted" size="touch">
+            {ui("markerSave")}
+          </Button>
+        </div>
+      </Stack>
     </FormRoot>
   );
 }
 
-/** The fixes a row offers: a skipped row can be taken back; a flagged or ready row can be skipped (P-09). */
+/** A ready row can be left out of the import (P-09); a skipped row can be taken back. */
+function SkipControl(props: { row: Row; onFix: OnFix }) {
+  const { row, onFix } = props;
+  const skipped = row.state === "skipped";
+  return (
+    <div>
+      <Button
+        type="button"
+        variant={skipped ? "tinted" : "ghost"}
+        size="touch"
+        onClick={() => onFix(row.line, { skip: !skipped })}
+      >
+        {ui(skipped ? "unskip" : "skip")}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The fixes a row offers (US-BES-18, issue 1948): a ready row can be skipped, a skipped row taken back; a faulty row offers
+ * only what exists on it, a candidate to pick and a marker field, and no skip (it is not imported anyway).
+ */
 export function RowFixControls(props: { row: Row; onFix: OnFix }) {
   const { row, onFix } = props;
-  if (row.state === "skipped")
-    return (
-      <div>
-        <Button
-          type="button"
-          variant="outline"
-          size="touch"
-          onClick={() => onFix(row.line, { skip: false })}
-        >
-          {ui("unskip")}
-        </Button>
-      </div>
-    );
-  const needsMarker = row.state === "flagged" && row.reasons.some((r) => r.field === "nickname");
+  if (row.state === "skipped" || row.state === "ready")
+    return <SkipControl row={row} onFix={onFix} />;
+  const hasCandidates = row.species.candidates.length > 0;
+  const needsMarker = row.reasons.some((r) => r.field === "nickname");
+  if (!hasCandidates && !needsMarker) return null;
   return (
-    <div className="flex flex-col gap-3">
-      {row.state === "flagged" ? <Candidates row={row} onFix={onFix} /> : null}
+    <Stack>
+      <Candidates row={row} onFix={onFix} />
       {needsMarker ? <MarkerFix row={row} onFix={onFix} /> : null}
-      <div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="touch"
-          onClick={() => onFix(row.line, { skip: true })}
-        >
-          {ui("skip")}
-        </Button>
-      </div>
-    </div>
+    </Stack>
   );
 }

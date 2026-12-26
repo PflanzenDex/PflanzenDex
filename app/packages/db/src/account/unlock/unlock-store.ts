@@ -36,4 +36,18 @@ export class ManualUnlockPostgres implements ManualUnlockStore {
     });
     return r.rows[0] as ManualUnlock;
   }
+
+  /** Deletes the named rows of one source and answers the ids it deleted, in the order they were named (US-ONB-03). */
+  async remove(userId: string, ids: readonly string[], source: "style_many"): Promise<string[]> {
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<{ id: string }>(
+        `delete from account_unlock
+          where account_id = $1 and function_id = any($2) and source = $3
+          returning function_id as id`,
+        [userId, ids, source],
+      ),
+    );
+    const gone = new Set(r.rows.map((row) => row.id));
+    return ids.filter((id) => gone.has(id));
+  }
 }

@@ -2,21 +2,25 @@ import type { Pool, PoolClient } from "pg";
 import { withAccount } from "../kernel/index.ts";
 import type { SpeciesRepointer } from "./references/repointer.ts";
 import { lockedTwin } from "./species/latin-twin.ts";
+import { COLUMNS } from "./review-columns.ts";
+import { listDecidedCases } from "./review-decided.ts";
+import { reproposalsOf } from "./review-repropose.ts";
+import { takeBackApproval } from "./review-take-back.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type {
+  ApprovalUse,
   ApprovedDuplicate,
   ApprovedTwin,
+  DecidedRow,
   MergeOutcome,
   ReviewCase,
+  Reproposal,
   ReviewStatus,
   Role,
 } from "@pflanzendex/core";
 export type { MergeOutcome, ReviewCase, ReviewStatus, Role };
 
-const COLUMNS = `id, account_id as "creatorId", object_kind as "objectKind", object_id as "objectId",
-  status, reason, reviewed_by as "reviewedBy",
-  to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "createdAt", merged_into as "mergedInto"`;
 const UNIQUE_VIOLATION = "23505";
 /** Latest operator batches shown next to the open proposals (assumption: starting value, no paging yet). */
 const BATCH_LIMIT = 50;
@@ -37,10 +41,7 @@ async function setStatus(
 
 /** Adapter for the review status; every call runs as the caller's account under the row rules (P-04). */
 export class ReviewPostgres {
-  /**
-   * `repointers`: the ports of the modules that reference species (collection, later wishlist), composed by the API
-   * (ADR 0003). The adapter itself touches no foreign table.
-   */
+  /** `repointers`: the ports of the modules that reference species, composed by the API (ADR 0003). */
   constructor(
     private readonly pool: Pool,
     private readonly repointers: readonly SpeciesRepointer[] = [],
@@ -76,7 +77,7 @@ export class ReviewPostgres {
 
   /** Open cases and the latest operator batches; row rules show them to reviewers only (P-04). */
   async listForReview(userId: string): Promise<readonly ReviewCase[]> {
-    const r = await withAccount(this.pool, userId, async (c) => {
+    return withAccount(this.pool, userId, async (c) => {
       const open = await c.query<ReviewCase>(
         `select ${COLUMNS} from review_case where status in ('proposal', 'ai_unreviewed') order by created_at, id`,
       );
@@ -86,7 +87,6 @@ export class ReviewPostgres {
       );
       return [...open.rows, ...batches.rows];
     });
-    return r;
   }
 
   async decide(
@@ -178,5 +178,23 @@ export class ReviewPostgres {
       if ((e as { code?: string }).code === UNIQUE_VIOLATION) return "conflict";
       throw e;
     }
+  }
+
+  /** "Entschieden" (US-BES-10, Q-160): decided species cases, newest first (see `listDecidedCases`). */
+  listDecided(userId: string, limit: number): Promise<readonly DecidedRow[]> {
+    return listDecidedCases(this.pool, userId, limit);
+  }
+
+  /** Takes an approval back (US-BES-10, Q-165): the function `take_back_approval`, see `takeBackApproval`. */
+  takeBack(
+    userId: string,
+    id: string,
+    reason: string,
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "creator_missing" | null> {
+    return takeBackApproval(this.pool, userId, id, reason);
+  }
+
+  reproposals(userId: string, caseIds: readonly string[]): Promise<readonly Reproposal[]> {
+    return reproposalsOf(this.pool, userId, caseIds);
   }
 }

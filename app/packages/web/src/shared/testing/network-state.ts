@@ -1,0 +1,32 @@
+import { act } from "@testing-library/react";
+import { expect, vi } from "vitest";
+
+/** The reason a control that writes at once gives while the device is offline (US-QS-30), as the keeper reads it. */
+export const OFFLINE_REASON = "Du bist offline. Das geht erst wieder mit Verbindung.";
+
+const state = (online: boolean) => {
+  vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(online);
+  act(() => {
+    window.dispatchEvent(new Event(online ? "online" : "offline"));
+  });
+};
+
+/** The device goes offline while the view is open: `navigator.onLine` says so and the window hears it. */
+export const goOffline = () => state(false);
+
+/** The connection is back, without a reload. Call it before `vi.restoreAllMocks`, so no request stays paused. */
+export const goOnline = () => state(true);
+
+/** The text of the elements an element names as its description. */
+export const describedText = (element: Element): string =>
+  (element.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ");
+
+/** The control is inactive and says why: `aria-disabled` and a description that holds the offline reason. */
+export function expectInactiveOffline(element: Element) {
+  expect(element.getAttribute("aria-disabled")).toBe("true");
+  expect(describedText(element)).toContain(OFFLINE_REASON);
+}

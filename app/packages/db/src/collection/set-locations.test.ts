@@ -4,7 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, withAccount, openOwnerPool, openFixturePool } from "../kernel/index.ts";
 import { createFixtureSpeciesAt } from "../fixtures.ts";
 import { LocationPostgres, ZonePostgres } from "../light/index.ts";
-import { SpecimenPostgres } from "./index.ts";
+import {
+  SpecimenPostgres,
+  specimenLocationRelease,
+  specimenLocationUsers,
+  specimenReattachLocations,
+} from "./index.ts";
 import type { SpecimenRow } from "./specimens.ts";
 
 // US-PHA-03, US-BES-08, P-04: set the location of specimens (real PostgreSQL, `make db-up`).
@@ -24,7 +29,7 @@ beforeAll(async () => {
   await migrate(pool);
   species = await createFixtureSpeciesAt();
   specimens = new SpecimenPostgres(pool);
-  locations = new LocationPostgres(pool);
+  locations = new LocationPostgres(pool, [specimenLocationRelease]);
   zones = new ZonePostgres(pool);
   for (const id of [anna, ben])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));
@@ -120,7 +125,13 @@ describe("US-PHA-03 set locations in the database", () => {
 
 // US-LIC-02, US-BES-04, QG-D1, P-04: the own light zone of a specimen.
 const zone = async (account: string, name: string) => {
-  const z = await zones.create(account, { name, luxCeiling: 20_000, ppfd: null, sortOrder: null });
+  const z = await zones.create(account, {
+    name,
+    luxCeiling: 20_000,
+    ppfd: null,
+    sortOrder: null,
+    daylight: false,
+  });
   if (typeof z === "string") throw new Error(z);
   return z.id;
 };
@@ -188,6 +199,110 @@ describe("US-ONB-02 removing a location a specimen stands at", () => {
     expect(await locations.remove(anna, used)).toBe("in_use");
     expect((await locations.list(anna)).some((l) => l.id === used)).toBe(true);
     const free = await location(anna, "Frei-ONB");
-    expect(await locations.remove(anna, free)).toBe("deleted");
+    expect(await locations.remove(anna, free)).toEqual({ released: [] });
+  });
+
+  it("US-LIC-05, P-04: locationUsers names the active plants of the account at one location, in name order", async () => {
+    const bad = await location(anna, "Bad-LIC05");
+    const flur = await location(anna, "Flur-LIC05");
+    const efeu = await specimen(anna, "Efeu LIC05", bad);
+    const farn = await specimen(anna, "Bogenhanf LIC05", bad);
+    await specimen(anna, "Im Flur LIC05", flur);
+    await specimen(ben, "Bens Pflanze LIC05");
+    expect(await specimenLocationUsers(pool, anna, bad)).toEqual([
+      { kind: "specimen", id: farn.id, name: "Bogenhanf LIC05" },
+      { kind: "specimen", id: efeu.id, name: "Efeu LIC05" },
+    ]);
+    expect(await specimenLocationUsers(pool, ben, bad)).toEqual([]);
+    expect(await specimenLocationUsers(pool, anna, randomUUID())).toEqual([]);
+  });
+
+  it("US-LIC-05: an archived plant is not counted, it cannot be moved (setLocations refuses it)", async () => {
+    const attic = await location(anna, "Dach-LIC05");
+    const gone = await specimen(anna, "Archiviert LIC05", attic);
+    await specimens.archive(anna, gone.id, "eingegangen", "2026-10-04");
+    expect(await specimenLocationUsers(pool, anna, attic)).toEqual([]);
+  });
+});
+
+describe("US-LIC-05 archived plants do not block a location delete (owner decision 2026-12-13)", () => {
+  const archived = async (account: string, name: string, locationId: string) => {
+    const z = await specimen(account, name, locationId);
+    await specimens.archive(account, z.id, "eingegangen", "2026-10-04");
+    return z;
+  };
+  const reattach = (account: string, locationId: string, ids: readonly string[]) =>
+    specimenReattachLocations(pool, account, locationId, ids);
+  const locationOf = async (account: string, id: string) =>
+    (await specimens.find(account, id)) as SpecimenRow;
+
+  it("US-LIC-05 a location with only archived plants is deleted, the plants lose it and are named", async () => {
+    const attic = await location(anna, "Dach-Archiv-LIC05");
+    const a = await archived(anna, "Archiv Zwei LIC05", attic);
+    const b = await archived(anna, "Archiv Eins LIC05", attic);
+    expect(await locations.remove(anna, attic)).toEqual({
+      released: [
+        { kind: "specimen", id: b.id, name: "Archiv Eins LIC05" },
+        { kind: "specimen", id: a.id, name: "Archiv Zwei LIC05" },
+      ],
+    });
+    expect((await locations.list(anna)).some((l) => l.id === attic)).toBe(false);
+    const kept = await locationOf(anna, a.id);
+    expect(kept).toMatchObject({
+      locationId: null,
+      status: "archived",
+      archivedReason: "eingegangen",
+    });
+  });
+
+  it("US-LIC-05 an active plant still refuses; the archived plants keep their location (one transaction)", async () => {
+    const hall = await location(anna, "Flur-Mix-LIC05");
+    const gone = await archived(anna, "Archiv Mix LIC05", hall);
+    await specimen(anna, "Aktiv Mix LIC05", hall);
+    expect(await locations.remove(anna, hall)).toBe("in_use");
+    expect((await locations.list(anna)).some((l) => l.id === hall)).toBe(true);
+    expect((await locationOf(anna, gone.id)).locationId).toBe(hall);
+  });
+
+  it("US-LIC-05, P-04 an unknown or foreign location releases nobody", async () => {
+    const hers = await location(anna, "Annas-Archiv-LIC05");
+    const gone = await archived(anna, "Annas Archiv LIC05", hers);
+    expect(await locations.remove(ben, hers)).toBe("not_found");
+    expect(await locations.remove(anna, randomUUID())).toBe("not_found");
+    expect((await locationOf(anna, gone.id)).locationId).toBe(hers);
+  });
+
+  it("US-LIC-05 the count of the refusal counts active plants only", async () => {
+    const mixed = await location(anna, "Zaehler-LIC05");
+    await archived(anna, "Archiv Zaehler LIC05", mixed);
+    const active = await specimen(anna, "Aktiv Zaehler LIC05", mixed);
+    expect(await specimenLocationUsers(pool, anna, mixed)).toEqual([
+      { kind: "specimen", id: active.id, name: "Aktiv Zaehler LIC05" },
+    ]);
+  });
+
+  it("US-LIC-05 reattach: gives the location back to the listed plants without one, whatever their status", async () => {
+    const bath = await location(anna, "Bad-Zurueck-LIC05");
+    const gone = await archived(anna, "Zurueck Archiv LIC05", bath);
+    const other = await location(anna, "Anders-Zurueck-LIC05");
+    const placed = await archived(anna, "Zurueck Platz LIC05", other);
+    await locations.remove(anna, bath);
+    const fresh = await location(anna, "Bad-Neu-LIC05");
+    expect(await reattach(anna, fresh, [gone.id, placed.id])).toEqual([gone.id]);
+    expect(await locationOf(anna, gone.id)).toMatchObject({
+      locationId: fresh,
+      status: "archived",
+    });
+    expect((await locationOf(anna, placed.id)).locationId).toBe(other);
+  });
+
+  it("US-LIC-05, P-04 reattach: a location of another account is refused, a foreign plant stays untouched", async () => {
+    const mine = await location(anna, "Annas-Zurueck-LIC05");
+    const bens = await location(ben, "Bens-Zurueck-LIC05");
+    const gone = await archived(anna, "Annas Zurueck LIC05", mine);
+    await locations.remove(anna, mine);
+    expect(await reattach(anna, bens, [gone.id])).toBe("location_unknown");
+    expect(await reattach(ben, bens, [gone.id])).toEqual([]);
+    expect((await locationOf(anna, gone.id)).locationId).toBeNull();
   });
 });

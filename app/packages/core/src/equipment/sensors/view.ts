@@ -1,6 +1,6 @@
 import { isActive, type SpecimenRow } from "../../collection";
 import type { LightLocationStore } from "../../light";
-import type { EquipmentStatus, EquipmentStore } from "../store/types";
+import { EQUIPMENT_TYPE_SENSOR, type EquipmentStatus, type EquipmentStore } from "../store/types";
 
 /** Where a sensor sits; `null` = not assigned. */
 export interface SensorAssignment {
@@ -57,7 +57,7 @@ export async function sensorAssignments(
   };
   return {
     sensors: items
-      .filter((e) => e.type === "Sensor")
+      .filter((e) => e.type === EQUIPMENT_TYPE_SENSOR)
       .map((e) => ({
         id: e.id,
         name: e.name,

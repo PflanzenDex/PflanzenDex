@@ -27,10 +27,11 @@ describe("LoadMore (US-QS-07, DS-34)", () => {
     expect(screen.getByText("20 angezeigt")).toBeTruthy();
   });
 
-  it("US-QS-07 pending: disabled, busy, PlantLoader drawn, and the button text says Lädt", () => {
+  it("US-QS-07 pending: held with the focus kept, busy, PlantLoader drawn, and the button text says Lädt", () => {
     const { container } = render(<LoadMore {...base} pending />);
-    const button = screen.getByRole("button", { name: "Lädt…" });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    const button = screen.getByRole("button", { name: "Lädt …" });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.hasAttribute("disabled")).toBe(false);
     expect(button.getAttribute("aria-busy")).toBe("true");
     expect(container.querySelector("svg")).toBeTruthy();
   });

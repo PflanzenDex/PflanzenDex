@@ -1,6 +1,10 @@
 import { WISH_LIMITS } from "@pflanzendex/core";
 import { z } from "zod";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { WishInput } from "./wishlist-api";
+import table from "./wishlist.de.json";
+
+const ui = texts(table);
 
 /** An https address without credentials (the same rule as the server, which decides in the end). */
 export function isPlainHttps(text: string): boolean {
@@ -13,12 +17,25 @@ export function isPlainHttps(text: string): boolean {
 }
 
 /**
+ * The path of a wish's stored picture (US-WUN-04): only a stored copy of a plain https address is shown, the same rule on the
+ * page of the wish, in the list and in "Gekauft" and "Verworfen" (P-05). `undefined` keeps the drawn placeholder.
+ */
+export function storedPicturePath(
+  id: string,
+  image: { readonly url: string; readonly stored: boolean } | null | undefined,
+): string | undefined {
+  return image?.stored && isPlainHttps(image.url)
+    ? `/wishes/${encodeURIComponent(id)}/image`
+    : undefined;
+}
+
+/**
  * The form to record a wish (FR-WUN-01, FR-WUN-04, DS-47): fast feedback per field in German. The server operation
  * validates again (P-03). Empty stays unknown instead of guessed (P-08).
  */
 export const wishSchema = z
   .object({
-    name: z.string().trim().min(WISH_LIMITS.name.min, "Bitte gib einen Namen an."),
+    name: z.string().trim().min(WISH_LIMITS.name.min, ui("schema.name")),
     german: z.string(),
     targetZoneId: z.string(),
     difficulty: z.string(),
@@ -29,18 +46,10 @@ export const wishSchema = z
   .superRefine((f, ctx) => {
     const issue = (path: "imageUrl" | "imageSource", message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
-    if (f.imageUrl !== "" && !isPlainHttps(f.imageUrl))
-      issue(
-        "imageUrl",
-        "Die Bild-Adresse muss mit https:// beginnen und darf keine Zugangsdaten enthalten.",
-      );
-    if (f.imageUrl !== "" && f.imageSource === "")
-      issue("imageSource", "Ein Bild gehört mit seiner Quelle zusammen: Bitte gib die Quelle an.");
+    if (f.imageUrl !== "" && !isPlainHttps(f.imageUrl)) issue("imageUrl", ui("schema.imageUrl"));
+    if (f.imageUrl !== "" && f.imageSource === "") issue("imageSource", ui("schema.imageSource"));
     if (f.imageUrl === "" && f.imageSource !== "")
-      issue(
-        "imageUrl",
-        "Eine Quelle gehört zu einem Bild: Bitte gib die Bild-Adresse an oder lösche die Quelle.",
-      );
+      issue("imageUrl", ui("schema.sourceWithoutImage"));
   });
 
 export type WishFields = z.infer<typeof wishSchema>;

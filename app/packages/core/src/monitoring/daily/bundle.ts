@@ -32,7 +32,14 @@ export function bundleOf(
   return items.length === 0 ? null : items;
 }
 
-const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+/** `HH:MM`: the hour is the first two characters, the minute the two after the colon. */
+const HOUR_DIGITS = 2;
+const MINUTE_START = 3;
+const MINUTE_END = 5;
+const MINUTES_PER_HOUR = 60;
+const minutes = (time: string) =>
+  Number(time.slice(0, HOUR_DIGITS)) * MINUTES_PER_HOUR +
+  Number(time.slice(MINUTE_START, MINUTE_END));
 
 /** Whether `time` (`HH:MM`) lies in the quiet hours `[from, to)`; a window with `from > to` reaches over midnight. */
 export function inQuietHours(settings: ReminderSettings, time: string): boolean {

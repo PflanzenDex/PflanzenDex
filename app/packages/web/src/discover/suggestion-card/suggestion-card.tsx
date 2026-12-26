@@ -1,157 +1,123 @@
 import type { Suggestion } from "@pflanzendex/core";
-import { useId, useState, type Ref } from "react";
-import { Button } from "@/shared/ui/button/button";
-import { Badge } from "@/shared/ui/display/badge/badge";
+import { useId, type Ref } from "react";
+import { Badge } from "@/shared/ui/badge";
+import { CardPicture } from "@/shared/patterns/display/card/card-picture/card-picture";
+import { CardFacts } from "@/shared/patterns/display/card/card-facts/card-facts";
+import { MoreButton } from "@/shared/patterns/display/card/card-more/card-more";
+import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { cn } from "@/shared/lib/utils";
-import { AttributeSources, attributeRows, UNKNOWN } from "./attribute-view/attribute-view";
-import { DifficultyStars, WikipediaSource } from "@/pokedex";
+import { LINE_HIT } from "@/shared/feedback/line-hit";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { PictureSource } from "@/pokedex";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
 
 const t = texts(table);
 
-/** The image is a link to its source, not a copy (P-05); without one a neutral sprout stands in. */
+/**
+ * The picture with its credit directly under it (US-QS-32, SG-PHOTO-03): the image is a link to its source, not a copy
+ * (P-05); without a picture the drawn placeholder of the family stands in (SG-PHOTO-02), never an emoji, and nothing is
+ * credited. The credit of the text is on the page of "Mehr". On a short phone window the box is lower (US-QS-15, issue 3072):
+ * at 360 x 640 both names, one of them on two lines, and two rows of facts stand above the decision row.
+ */
 function Picture({ s }: { s: Suggestion }) {
-  if (s.imageUrl === null)
-    return (
-      <span aria-hidden="true" className="text-center text-6xl">
-        🌱
-      </span>
-    );
+  const shown = s.imageUrl !== null;
   return (
-    <img
+    <CardPicture
       src={s.imageUrl}
       alt={t("card.imageAlt", { species: s.species })}
-      loading="lazy"
-      className="h-56 min-h-12 w-full shrink rounded-lg object-cover"
+      shortReserve="34rem"
+      overlay={
+        s.exploration ? (
+          <Badge className="max-w-full whitespace-normal">{t("card.exploration")}</Badge>
+        ) : undefined
+      }
+      credit={
+        shown ? (
+          <PictureSource
+            label={t("card.pictureCredit")}
+            credit={s.imageCredit}
+            sourceUrl={s.sourceUrl}
+            shown
+            className={cn(LINE_HIT, "inline-flex min-h-11 items-center text-muted-foreground")}
+          />
+        ) : undefined
+      }
     />
   );
 }
 
 /**
- * The Wikipedia text keeps the language it was stored in. Where that is known, `lang` tells a screen reader to switch the
- * voice (WCAG 3.1.2) and a visible hint names a foreign language; where it is unknown no language is claimed (P-08).
- */
-function Summary({ s, more }: { s: Suggestion; more: boolean }) {
-  if (s.summary === null) return <p className="m-0 text-sm">{t("card.noSummary")}</p>;
-  const foreign = s.summaryLanguage === "en";
-  return (
-    <div className="grid gap-1">
-      {foreign && <p className="m-0 text-xs text-muted-foreground">{t("card.foreignLanguage")}</p>}
-      <p
-        {...(s.summaryLanguage === null ? {} : { lang: s.summaryLanguage })}
-        className={cn("m-0 text-sm", !more && "line-clamp-3")}
-      >
-        {s.summary}
-      </p>
-    </div>
-  );
-}
-
-function Facts({ s }: { s: Suggestion }) {
-  return (
-    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-      <dt className="text-muted-foreground">{t("card.zone")}</dt>
-      <dd className="m-0">
-        {s.lightZone === null ? UNKNOWN : t("card.zoneValue", { zone: s.lightZone })}
-      </dd>
-      <dt className="text-muted-foreground">{t("card.difficulty")}</dt>
-      <dd className="m-0">
-        {s.difficulty === null ? (
-          UNKNOWN
-        ) : (
-          <DifficultyStars
-            level={s.difficulty}
-            label={t("card.difficultyLabel", { level: s.difficulty })}
-          />
-        )}
-      </dd>
-      {attributeRows(s.attributes).flatMap(([name, value]) => [
-        <dt key={`${name}-t`} className="text-muted-foreground">
-          {name}
-        </dt>,
-        <dd key={`${name}-d`} className="m-0">
-          {value}
-        </dd>,
-      ])}
-    </dl>
-  );
-}
-
-/** Facts, sources and reasons after "Mehr"; collapsed, the card fits one screen (US-QS-21). */
-function Details({ s, more }: { s: Suggestion; more: boolean }) {
-  return (
-    <div className={cn("grid gap-3", !more && "hidden")}>
-      <Facts s={s} />
-      <AttributeSources sources={s.attributeSources ?? []} />
-      <section aria-label={t("card.reasonsLabel")}>
-        <h3 className="m-0 mb-1 text-sm font-semibold">{t("card.reasonsTitle")}</h3>
-        <ul className="m-0 grid list-disc gap-1 pl-5 text-sm">
-          {s.reasons.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      </section>
-    </div>
-  );
-}
-
-/**
- * One suggestion as a large card (US-ENT-01): image with source and license (FR-POK-07), names, text, zone, difficulty
- * and the attributes of DM-ENT-01, the reasons below. The gesture and its stamps are the shared `SwipeCard` around it;
- * the buttons stay the way without a gesture (NFR-13). No percentage and no "match" (FR-ENT-06). Its heading id is made
- * per card (`useId`), so the next card can be rendered underneath without a duplicate id on the page.
+ * One suggestion as a two-level card (US-ENT-01, US-QS-32): the front shows the picture
+ * with its credit, the name, the two facts that decide the swipe (light zone, difficulty) and "Mehr"; the description, the
+ * attributes of DM-ENT-01, the sources and the reasons are on the page that "Mehr" pushes (`/discover/card/<species>`, US-QS-32). The gesture and its stamps are the
+ * shared `SwipeCard` around it; the buttons stay the way without a gesture (NFR-13). No percentage and no "match"
+ * (FR-ENT-06). Its heading id is made per card (`useId`), so the next card can be rendered underneath without a duplicate id
+ * on the page. The card never scrolls (US-QS-15) and takes the height its content needs: the page scrolls as one view.
  */
 export function SuggestionCard(props: {
   suggestion: Suggestion;
   /** The name heading, so the view can move the focus to this card (SC 2.4.3). */
   titleRef?: Ref<HTMLHeadingElement>;
+  /**
+   * The card keeps the least height of its picture and text (`min-h-[15.5rem]`, the default); the page scrolls as one view,
+   * so the card never takes a share of a frame: its chips and its text always lie inside it (US-QS-32, SG-TYPE-04).
+   */
+  fill?: boolean;
+  /**
+   * The card underneath the front card in the stack (US-ENT-10): hidden from assistive technology and inert. It keeps the room
+   * of "Mehr" but opens no page, so nothing on the page is a button that cannot take the focus (DS-40, QG-U5).
+   */
+  preview?: boolean;
 }) {
   const s = props.suggestion;
-  const [more, setMore] = useState(false);
+  const names = speciesLines(s.species, s.germanName);
   const titleId = useId();
+  const openPage = useOpenPage();
+  const fill = props.fill ?? true;
   return (
     <article
       aria-labelledby={titleId}
       className={cn(
-        "mx-auto flex min-h-48 w-full min-w-0 max-w-md flex-1 basis-0 touch-pan-y flex-col gap-2 overflow-y-auto break-words",
-        "rounded-xl border border-border bg-card p-3 text-card-foreground",
+        "mx-auto w-full min-w-0 max-w-md touch-pan-y break-words",
+        "rounded-card border border-border bg-card p-3 text-card-foreground",
+        // The content sets the height: no size container, so the chips and the text lie inside the card (issue F2, 360 x 640).
+        fill ? "min-h-[15.5rem] flex-none" : "flex-none",
       )}
     >
-      <Picture s={s} />
-      <div>
-        {s.exploration && (
-          <Badge variant="secondary" className="mb-1">
-            {t("card.exploration")}
-          </Badge>
-        )}
-        <h2
-          id={titleId}
-          ref={props.titleRef}
-          tabIndex={-1}
-          className="m-0 scroll-mb-24 text-xl font-semibold"
-        >
-          {s.species}
-        </h2>
-        <p className="m-0 text-base">{s.germanName ?? t("card.germanNameUnknown")}</p>
-      </div>
-      <Summary s={s} more={more} />
-      <Button
-        type="button"
-        variant="link"
-        aria-expanded={more}
-        className="w-fit"
-        onClick={() => setMore((m) => !m)}
-      >
-        {more ? t("card.less") : t("card.more")}
-      </Button>
-      <Details s={s} more={more} />
-      <WikipediaSource
-        label={t("card.sourceLabel")}
-        sourceUrl={s.sourceUrl}
-        shown={s.summary !== null || s.imageUrl !== null}
-        className="inline-flex min-h-11 items-center"
-      />
+      <Stack dense>
+        <Picture s={s} />
+        {/* "Mehr" stands beside the name and costs no line of its own; at large text it drops below the name. */}
+        <ControlRow justify="split" align="top">
+          <div className="min-w-0 flex-[1_1_12rem]">
+            <h2
+              id={titleId}
+              ref={props.titleRef}
+              tabIndex={-1}
+              className="m-0 scroll-mb-24 text-base font-semibold"
+            >
+              {names.title}
+            </h2>
+            <p className="m-0 text-base">{names.meta ?? t("card.germanNameUnknown")}</p>
+          </div>
+          {props.preview ? (
+            <MoreButton name={s.species} />
+          ) : (
+            <MoreButton
+              name={s.species}
+              onClick={(event) => {
+                // A tap does not focus a button in every browser (Safari): the focus is on this button when the page opens,
+                // so Back returns it here (RouteFocus, SG-NAV-08).
+                event.currentTarget.focus();
+                openPage("discover", "card", s.species);
+              }}
+            />
+          )}
+        </ControlRow>
+        <CardFacts lightZone={s.lightZone} difficulty={s.difficulty} />
+      </Stack>
     </article>
   );
 }

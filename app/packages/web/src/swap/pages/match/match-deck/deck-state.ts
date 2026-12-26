@@ -1,4 +1,13 @@
-import type { MatchCard as Card, MatchEntry } from "@pflanzendex/core";
+import {
+  MATCH_ANSWER_LATER,
+  MATCH_ANSWER_NO,
+  type MatchCard as Card,
+  type MatchEntry,
+} from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../../swap.de.json";
+
+const ui = texts(table);
 
 /** The state of the deck (US-TAU-01/02/06): where the keeper is, the stored answers and what the last write said. */
 export interface DeckState {
@@ -7,11 +16,15 @@ export interface DeckState {
   /** The stored answers No and Later with the state of their offer (US-TAU-06); the lists are derived from it. */
   readonly entries: readonly MatchEntry[];
   readonly requested: number;
-  /** The last answer that can still be taken back (No or Later, US-TAU-02); a Yes is withdrawn in "Requests". */
-  readonly last: "no" | "later" | null;
+  /**
+   * The last answer that can be taken back (US-TAU-02): No and Later until the next answer; a Yes that wrote a request only
+   * while its undo window is open (the line "Angefragt · Rückgängig"), after that it is withdrawn in "Requests" (US-SOZ-10).
+   */
+  readonly last: "no" | "later" | "yes" | null;
   readonly notice: string | null;
   readonly error: string | null;
-  readonly confirming: boolean;
+  /** How many writes were refused: it tells one refusal from the next, so a repeated one is a new alert (P-10, issue 3228). */
+  readonly refusals: number;
   /** True once the keeper moved, so the focus follows to the new view (SC 2.4.3). */
   readonly moved: boolean;
 }
@@ -19,48 +32,55 @@ export interface DeckState {
 export type DeckAction =
   | { type: "no"; card: Card; answeredOn: string; notice: string }
   | { type: "later"; card: Card; answeredOn: string; notice: string }
-  | { type: "yes"; offerId: string; requested: boolean; notice: string }
+  /** `notice` is `null` when the Yes wrote the request (the undo line holds it); else the reason it wrote nothing (US-TAU-03). */
+  | { type: "yes"; offerId: string; notice: string | null }
   | { type: "gone"; notice: string }
-  | { type: "refused"; error: string }
-  | { type: "confirm"; on: boolean }
+  /** `keepsUndo`: a "Rückgängig" failed for a reason that a second try can pass, so its line stays (issue 3248). */
+  | { type: "refused"; error: string; keepsUndo?: boolean }
+  /** The keeper passed the refusal card; nothing else changes (US-TAU-06). */
+  | { type: "dismiss" }
   | { type: "undo" }
   | { type: "reconsider"; offerId: string }
   | { type: "remove"; offerId: string }
   | { type: "again" };
 
+/** The deck as the server gave it; `requested` is the count of my open requests on matching offers (US-TAU-02), so a reload keeps the summary right. */
 export const initialDeck = (
   cards: readonly Card[],
   entries: readonly MatchEntry[] = [],
+  requested = 0,
 ): DeckState => ({
   round: cards,
   pos: 0,
   entries,
-  requested: 0,
+  requested,
   last: null,
   notice: null,
   error: null,
-  confirming: false,
+  refusals: 0,
   moved: false,
 });
 
 /** The cards answered with "Später" that can be decided now. */
 export const laterCards = (s: Pick<DeckState, "entries">): readonly Card[] =>
-  s.entries.flatMap((e) => (e.answer === "later" && e.card ? [e.card] : []));
+  s.entries.flatMap((e) => (e.answer === MATCH_ANSWER_LATER && e.card ? [e.card] : []));
 
 /** Number of entries answered with the given answer. */
 export const countOf = (s: Pick<DeckState, "entries">, answer: "no" | "later") =>
   s.entries.filter((e) => e.answer === answer).length;
 
 /** Moves on to the next card with a notice; the error of an earlier try is gone. */
-const next = (s: DeckState, notice: string, last: DeckState["last"]): DeckState => ({
+const next = (s: DeckState, notice: string | null, last: DeckState["last"]): DeckState => ({
   ...s,
   pos: s.pos + 1,
   notice,
   last,
   error: null,
-  confirming: false,
   moved: true,
 });
+
+/** Whether the last answer is a No or a Later, which the keeper takes back for as long as it is the last (US-TAU-02). */
+export const hasAnswerUndo = (s: Pick<DeckState, "last">) => s.last !== null && s.last !== "yes";
 
 const without = (entries: readonly MatchEntry[], offerId: string) =>
   entries.filter((e) => e.offerId !== offerId);
@@ -88,9 +108,12 @@ function undo(s: DeckState): DeckState {
   return {
     ...s,
     pos: s.pos - 1,
+    // A taken-back Yes leaves no open request, so it is not counted any more (US-TAU-02).
+    requested: s.last === "yes" ? s.requested - 1 : s.requested,
     entries: without(s.entries, card.offerId),
     last: null,
     notice: null,
+    error: null,
     moved: true,
   };
 }
@@ -99,7 +122,7 @@ function undo(s: DeckState): DeckState {
 function reconsider(s: DeckState, offerId: string): DeckState {
   const card = s.entries.find((e) => e.offerId === offerId)?.card;
   const rest = without(s.entries, offerId);
-  if (!card) return { ...s, entries: rest };
+  if (!card) return { ...s, entries: rest, error: null };
   return {
     ...s,
     entries: rest,
@@ -110,35 +133,52 @@ function reconsider(s: DeckState, offerId: string): DeckState {
   };
 }
 
+/** A refused write (P-10): the reason shows, and the line of the last answer stays only where a second try can pass. */
+function refusedState(s: DeckState, a: Extract<DeckAction, { type: "refused" }>): DeckState {
+  const next = { ...s, error: a.error, refusals: s.refusals + 1 };
+  // The notice that lies over the card leaves with its "Rückgängig", so nothing appears above the card (issue 3072).
+  return a.keepsUndo ? next : { ...next, last: null, notice: hasAnswerUndo(s) ? null : s.notice };
+}
+
 /** Pure transitions of the deck, so every rule is testable without the screen (P-02). */
 export function deckReducer(s: DeckState, a: DeckAction): DeckState {
   switch (a.type) {
-    case "no":
-      return next({ ...s, entries: stored(s, a.card, "no", a.answeredOn) }, a.notice, "no");
-    case "later":
-      return next({ ...s, entries: stored(s, a.card, "later", a.answeredOn) }, a.notice, "later");
+    case MATCH_ANSWER_NO:
+      return next(
+        { ...s, entries: stored(s, a.card, MATCH_ANSWER_NO, a.answeredOn) },
+        a.notice,
+        MATCH_ANSWER_NO,
+      );
+    case MATCH_ANSWER_LATER:
+      return next(
+        { ...s, entries: stored(s, a.card, MATCH_ANSWER_LATER, a.answeredOn) },
+        a.notice,
+        MATCH_ANSWER_LATER,
+      );
     case "yes":
       return next(
         {
           ...s,
-          requested: s.requested + (a.requested ? 1 : 0),
+          // Both outcomes leave an open request of mine on the offer, so both count (US-TAU-02).
+          requested: s.requested + 1,
           entries: without(s.entries, a.offerId),
         },
         a.notice,
-        null,
+        a.notice === null ? "yes" : null,
       );
     case "gone":
       return next(s, a.notice, null);
     case "refused":
-      return { ...s, error: a.error, last: null };
-    case "confirm":
-      return { ...s, confirming: a.on };
+      return refusedState(s, a);
+    case "dismiss":
+      return { ...s, error: null };
     case "undo":
       return undo(s);
     case "reconsider":
       return reconsider(s, a.offerId);
     case "remove":
-      return { ...s, entries: without(s.entries, a.offerId) };
+      // A successful write: the reason of an earlier refusal is gone (issue 3228).
+      return { ...s, entries: without(s.entries, a.offerId), error: null };
     case "again": {
       // The Later cards first, then the cards not yet decided (none at the end of the deck), each card once.
       const rest = s.round.slice(s.pos);
@@ -153,4 +193,5 @@ export function deckReducer(s: DeckState, a: DeckAction): DeckState {
 }
 
 /** The name a card goes by: German name, else Latin, else "unknown" (P-08). */
-export const cardTitle = (c: Card) => c.speciesGerman ?? c.speciesLatin ?? "Art unbekannt";
+export const cardTitle = (c: Card) =>
+  c.speciesGerman ?? c.speciesLatin ?? ui("card.unknownSpecies");

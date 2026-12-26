@@ -10,8 +10,8 @@ import { heldBy, unknownProblems } from "./quarantine.mjs";
 export const MAX_FILES = 3000; // the REST list of changed files stops at 3000 entries
 
 // The path filters of the `changes` job in ci.yml, as the same regular expressions (a test reads ci.yml and checks that the
-// text is there). The `changes` job diffs against the base commit of the event, this reading against the PR's files: they
-// differ only when the base moved after the PR branched off.
+// text is there). Both read the PR's own files: this reading from the API, the `changes` job as the diff from the merge base to
+// the PR head, so a base that moved after the PR branched off changes neither (issue 2662).
 export const PATHS = {
   app: /^(app\/|Makefile$|\.github\/|\.nvmrc$|\.claude\/hooks\/)/,
   oneScreen:
@@ -72,7 +72,7 @@ export function requiredJobs({ files, base, draft, defined }) {
   const all = files.length >= MAX_FILES;
   const hit = (re) => all || files.some((f) => re.test(f));
   const jobs = ["changes", "dependency-review", "metadata"];
-  // An app PR runs the layout and docs checks inside app-gates (`npm run gates`), so the jobs `layout` and `docs-gates` are
+  // An app PR runs the layout and docs checks inside app-gates (`pnpm run gates`), so the jobs `layout` and `docs-gates` are
   // required only for a PR without an app path (US-QG-02, ci.yml).
   if (hit(PATHS.app)) {
     jobs.push(...APP_JOBS);

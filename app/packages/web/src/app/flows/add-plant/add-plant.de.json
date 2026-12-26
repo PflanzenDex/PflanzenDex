@@ -1,12 +1,10 @@
 {
   "created": "{name} ist angelegt",
-  "toCollection": "Zur Sammlung",
-  "another": "Noch eine Pflanze",
   "back": "Zurück",
-  "more": "Mehr Angaben",
+  "create": "Anlegen",
   "step": "Schritt {n} von {total}: {title}",
   "stepOf": "Schritt {n} von {total}",
-  "chooseTitle": "Welche Pflanze?",
   "title": "Pflanze anlegen",
-  "backLabel": "Zurück zur Sammlung"
+  "notInCatalog": "„{title}“ ist noch nicht im Katalog. Suche die Art unter ihrem Namen oder schlage sie vor; danach legst du die Pflanze an und der Wunsch wird verknüpft.",
+  "linkFailed": "Die Pflanze ist angelegt, aber die Verknüpfung mit dem Wunsch „{title}“ hat nicht geklappt. {error}"
 }

@@ -1,8 +1,13 @@
-import type { OfferPreview } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { Checkbox } from "@/shared/ui/fields/checkbox/checkbox";
-import { MoreHelp } from "@/shared/ui/display/more-help/more-help";
+import { CARE_PHASE_DORMANCY, type OfferPreview } from "@pflanzendex/core";
+import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { MoreHelp } from "@/shared/ui/more-help";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { healthText } from "../health-text";
+import table from "../../../swap.de.json";
+
+const t = texts(table);
 
 /**
  * What friends will learn and what has to be settled before the offer can be made (US-SOZ-08): the sharing (the offer needs
@@ -18,36 +23,32 @@ export function OfferNotices(props: {
 }) {
   const p = props.preview;
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       {!p.shared && (
         <div className="rounded-lg border border-warning-border p-3">
-          <p>
-            Diese Pflanze ist nicht für Freunde freigegeben. Ein Angebot braucht diese Freigabe.
-          </p>
+          <p>{t("offerNotices.notShared")}</p>
           <Button
             type="button"
             size="touch"
-            variant="outline"
+            variant="tinted"
             disabled={props.busy}
             onClick={props.onShare}
           >
-            Jetzt für Freunde freigeben
+            {t("offerNotices.share")}
           </Button>
         </div>
       )}
       {p.offered && (
-        <p className="rounded-lg border border-border p-3">
-          Dafür gibt es schon ein offenes Angebot.
-        </p>
+        <p className="rounded-lg border border-border p-3">{t("offerNotices.offered")}</p>
       )}
       <p className="text-sm">{healthText(p.health)}</p>
-      {p.phase === "dormancy" && <p className="text-sm">Zurzeit in der Ruhephase.</p>}
+      {p.phase === CARE_PHASE_DORMANCY && <p className="text-sm">{t("card.dormancy")}</p>}
       {p.health.treatmentOpen && (
         <Checkbox checked={props.confirm} onChange={(e) => props.onConfirm(e.target.checked)}>
-          Ich bestätige: Es läuft noch eine Behandlung, ich möchte es trotzdem anbieten.
+          {t("offerNotices.confirm")}
         </Checkbox>
       )}
-      <MoreHelp more={p.notice}>Manche Arten sind geschützt.</MoreHelp>
-    </div>
+      <MoreHelp more={p.notice}>{t("offerNotices.protected")}</MoreHelp>
+    </Stack>
   );
 }

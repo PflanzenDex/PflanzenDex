@@ -3,10 +3,12 @@
 import { useState } from "react";
 import type { MarkerRequest } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Button } from "@/shared/ui/button/button";
-import { Label } from "@/shared/ui/display/label/label";
-import { FormRoot } from "@/shared/ui/fields/form/form";
-import { Input } from "@/shared/ui/fields/input/input";
+import { namedSpecies, nameInText, type NamedSpecies } from "@/shared/species-name/species-name";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
+import { FormRoot } from "@/shared/ui/form";
+import { Input } from "@/shared/ui/input";
 import type { MarkerAnswer } from "../../../import-api";
 import table from "../../../import-page.de.json";
 
@@ -16,6 +18,7 @@ const ui = texts(table);
 function AnswerField(props: {
   speciesId: string;
   missing: { readonly id: string; readonly name: string };
+  species: NamedSpecies | undefined;
   onAnswer: (a: MarkerAnswer) => void;
 }) {
   const { speciesId, missing } = props;
@@ -24,18 +27,21 @@ function AnswerField(props: {
   const text = marker.trim();
   return (
     <FormRoot
-      className="flex flex-col gap-2"
       onSubmit={() => {
         if (text !== "") props.onAnswer({ specimenId: missing.id, speciesId, marker: text });
       }}
     >
-      <Label htmlFor={id}>{ui("markerFor", { name: missing.name })}</Label>
-      <Input id={id} value={marker} onChange={(e) => setMarker(e.target.value)} />
-      <div>
-        <Button type="submit" variant="outline" size="touch" disabled={text === ""}>
-          {ui("markerSave")}
-        </Button>
-      </div>
+      <Stack dense>
+        <Label htmlFor={id}>
+          {nameInText(ui("markerFor", { name: missing.name }), props.species)}
+        </Label>
+        <Input id={id} value={marker} onChange={(e) => setMarker(e.target.value)} />
+        <div>
+          <Button type="submit" variant="tinted" size="touch" disabled={text === ""}>
+            {ui("markerSave")}
+          </Button>
+        </div>
+      </Stack>
     </FormRoot>
   );
 }
@@ -46,24 +52,30 @@ export function MarkerAnswers(props: {
 }) {
   if (props.requests.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3 rounded-control border border-border p-3">
-      <h3 className="m-0 text-base font-semibold">{ui("markersHeading")}</h3>
-      <p className="m-0 text-sm">{ui("markersText")}</p>
-      {props.requests.map((request) => (
-        <div key={request.speciesId} className="flex flex-col gap-3">
-          <p className="m-0 text-sm font-semibold">
-            {ui("markersSpecies", { species: request.speciesName })}
-          </p>
-          {request.missing.map((missing) => (
-            <AnswerField
-              key={missing.id}
-              speciesId={request.speciesId}
-              missing={missing}
-              onAnswer={props.onAnswer}
-            />
-          ))}
-        </div>
-      ))}
+    <section className="rounded-control border border-border p-3">
+      <Stack>
+        <h3 className="m-0 text-base font-semibold">{ui("markersHeading")}</h3>
+        <p className="m-0 text-sm">{ui("markersText")}</p>
+        {props.requests.map((request) => {
+          const species = namedSpecies(request.speciesLatinName, request.speciesName);
+          return (
+            <Stack key={request.speciesId}>
+              <p className="m-0 text-sm font-semibold">
+                {nameInText(ui("markersSpecies", { species: request.speciesName }), species)}
+              </p>
+              {request.missing.map((missing) => (
+                <AnswerField
+                  key={missing.id}
+                  speciesId={request.speciesId}
+                  missing={missing}
+                  species={species}
+                  onAnswer={props.onAnswer}
+                />
+              ))}
+            </Stack>
+          );
+        })}
+      </Stack>
     </section>
   );
 }

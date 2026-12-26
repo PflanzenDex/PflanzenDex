@@ -17,10 +17,11 @@ const row = (latinName: string, extra: Partial<TaxonCardRow> = {}): TaxonCardRow
   imageUrl: "https://upload.example/ficus.jpg",
   pageUrl: "https://de.wikipedia.org/wiki/Ficus",
   genusSpeciesCount: 800,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
   ...extra,
 });
 const facts = (latinName: string, extra: Partial<SpeciesFacts> = {}): SpeciesFacts => ({
+  speciesId: `id-${latinName}`,
   latinName,
   germanName: "Birkenfeige (Zimmerlinde)",
   difficulty: 1,
@@ -39,7 +40,31 @@ const caught = (species: string, extra: Partial<CaughtSpecies> = {}): CaughtSpec
   familyLatin: null,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
   ...extra,
+});
+
+describe("US-POK-03 the card carries the credit of its stored picture", () => {
+  const credit = {
+    fileUrl: "https://commons.wikimedia.org/wiki/File:Ficus.jpg",
+    license: "CC-BY-SA-4.0",
+    author: "Anna Beispiel",
+  } as const;
+
+  it("US-POK-03 passes source, license and author of the picture to the card", () => {
+    const [card] = collectorCards([row("Ficus benjamina", { imageCredit: credit })], [], []);
+    expect(card?.imageCredit).toEqual(credit);
+  });
+
+  it("US-POK-03 P-08 a picture without a known license has no credit; the card never makes one up", () => {
+    const [plain, nullCredit] = collectorCards(
+      [row("Ficus benjamina"), row("Ficus lyrata", { imageCredit: null })],
+      [],
+      [],
+    );
+    expect(plain?.imageCredit).toBeNull();
+    expect(nullCredit?.imageCredit).toBeNull();
+  });
 });
 
 describe("US-POK-01 collector cards", () => {
@@ -188,6 +213,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
   const rarity = (category: "LC" | "VU" | "EW" | "DD") => ({
     iucn: { category, ...source },
     occurrences: { count: 1231, ...source },
+    gbifKey: 42,
   });
 
   it("US-POK-13 carries the values with their sources and flags only threatened categories", () => {
@@ -206,6 +232,16 @@ describe("US-POK-13 rarity in nature on the card", () => {
     expect(cards[0]?.natureRarity.iucn).toEqual({ category: "LC", ...source });
     expect(cards[0]?.natureRarity.occurrences).toEqual({ count: 1231, ...source });
     expect(cards[4]?.natureRarity).toMatchObject({ iucn: null, occurrences: null });
+  });
+
+  it("US-POK-13 carries the GBIF species key of the match, and null (no key) for a species without one (P-08)", () => {
+    const cards = collectorCards(
+      [row("Ficus a", { natureRarity: rarity("LC") }), row("Ficus b")],
+      [],
+      [],
+    );
+    expect(cards[0]?.natureRarity.gbifKey).toBe(42);
+    expect(cards[1]?.natureRarity.gbifKey).toBeNull();
   });
 
   it("US-POK-13 does not change the tree order or the numbers (no sorting by rarity)", () => {

@@ -1,53 +1,33 @@
 import { useSearchParams } from "react-router";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
 import { useAnnounce } from "@/shared/platform/announcer/context";
-import { useFeature } from "@/shared/data";
+import { leaveShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
+import { DISCOVER_VIEW_KEY } from "@/shared/patterns/navigation/nav-item";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./discover-area.de.json";
+import {
+  DISCOVER_VIEW_PARAM,
+  discoverViewOf,
+  useSuggestionsOn,
+  type DiscoverView,
+} from "./discover-mode";
 
-export type DiscoverView = "suggestions" | "catalog";
+/** The mode and its switches, read by the area and by the route's fallback (`discover-mode.ts`, the light part). */
+export { discoverViewOf, useSuggestionsOn, type DiscoverView };
+/** Per-device convenience only: the address always wins, and a failing storage changes nothing (DS-10). The key lives in the navigation (SG-NAV-03). */
+export { DISCOVER_VIEW_KEY };
 
-/** The query parameter of the mode in the address, e.g. `/discover?view=catalog` (US-QS-14). */
-export const DISCOVER_VIEW_PARAM = "view";
-/** Per-device convenience only: the address always wins, and a failing storage changes nothing (DS-10). */
-export const DISCOVER_VIEW_KEY = "pflanzendex.discover-view";
+const ui = texts(table);
 
 export const DISCOVER_VIEWS: readonly { value: DiscoverView; label: string }[] = [
-  { value: "suggestions", label: "Vorschläge" },
-  { value: "catalog", label: "Katalog" },
+  { value: "suggestions", label: ui("view.suggestions") },
+  { value: "catalog", label: ui("view.catalog") },
 ];
-
-const parse = (v: string | null | undefined): DiscoverView | null =>
-  v === "suggestions" || v === "catalog" ? v : null;
-
-/**
- * Whether the suggestions are offered. They are the function "discover" (US-ENT), and every Ja or Nein on a card writes a
- * wish (US-ENT-04): so the keeper's switch of the wishlist (US-ONB-09) hides them as well as the switch of "discover".
- * Without them the catalog stays.
- */
-export function useSuggestionsOn(): boolean {
-  // Both are read before the result, so the hooks run in the same order on every render.
-  const discover = useFeature("discover");
-  const wishlist = useFeature("wishlist");
-  return discover && wishlist;
-}
-
-/**
- * The mode the address, the device and the switches give (US-QS-14), as a plain function: the route's fallback draws the
- * same shape before the area is there (issue 1697). From the address, else the one remembered on this device, else the
- * suggestions; an unknown value falls back like a missing one, and without the suggestions only the catalog is left.
- */
-export function discoverViewOf(
-  search: string,
-  stored: string | null,
-  suggestionsOn: boolean,
-): DiscoverView {
-  const asked =
-    parse(new URLSearchParams(search).get(DISCOVER_VIEW_PARAM)) ?? parse(stored) ?? "suggestions";
-  return asked === "suggestions" && !suggestionsOn ? "catalog" : asked;
-}
 
 /**
  * The mode of the destination "Entdecken" (US-QS-14), see `discoverViewOf`. Switching adds a history entry (back works),
- * remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus).
+ * remembers the choice and tells screen readers; the state `keepFocus` leaves the focus on the control (RouteFocus). A pushed
+ * species page beside the catalog (US-QS-32) changes nothing here: its address keeps the mode of the list (`useOpenPage`).
  */
 export function useDiscoverView(): { view: DiscoverView; choose: (v: DiscoverView) => void } {
   const [params, setParams] = useSearchParams();
@@ -60,9 +40,12 @@ export function useDiscoverView(): { view: DiscoverView; choose: (v: DiscoverVie
   );
   const choose = (next: DiscoverView) => {
     if (next === view) return;
-    writeStored(DISCOVER_VIEW_KEY, next);
-    setParams({ [DISCOVER_VIEW_PARAM]: next }, { state: { keepFocus: true } });
-    announce?.announce(DISCOVER_VIEWS.find((o) => o.value === next)?.label ?? "");
+    // The switch replaces a page beside the catalog: with unsaved input there it asks first (SG-FORM-06).
+    leaveShownPage(() => {
+      writeStored(DISCOVER_VIEW_KEY, next);
+      setParams({ [DISCOVER_VIEW_PARAM]: next }, { state: { keepFocus: true } });
+      announce?.announce(DISCOVER_VIEWS.find((o) => o.value === next)?.label ?? "");
+    });
   };
   return { view, choose };
 }

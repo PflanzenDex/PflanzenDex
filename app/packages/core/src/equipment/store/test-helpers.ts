@@ -7,6 +7,7 @@ import type {
   MaintenanceData,
   SupplyLevel,
 } from "./types";
+import { changeOf } from "./in-memory-change";
 
 /** A valid UUID for the n-th record, as the operations expect. */
 export const equipmentId = (n: number): string =>
@@ -18,6 +19,9 @@ export { InMemoryLampLog } from "./lamp-log-helper";
 export class InMemoryEquipment implements EquipmentStore {
   readonly rows: (EquipmentRow & { userId: string })[] = [];
   writes = 0;
+  /** Pots that hold a plant: deleting one is refused (`in_use`), as the database adapter does. */
+  readonly held = new Set<string>();
+  private created = 0;
 
   /** The light zones each account owns; a zone of another account is unknown (P-04). */
   constructor(
@@ -55,7 +59,7 @@ export class InMemoryEquipment implements EquipmentStore {
       assignedLocationId: null,
       supply: status === null ? ("available" as const) : null,
       agentLink: null,
-      id: equipmentId(this.rows.length + 1),
+      id: equipmentId((this.created += 1)),
       userId,
     };
     this.rows.push(row);
@@ -167,6 +171,26 @@ export class InMemoryEquipment implements EquipmentStore {
     const row = this.own(userId, id);
     if (!row) return "not_found";
     return row.status === null ? "consumable" : this.replace(row, { lastCheckedOn: checkedOn });
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    change: EquipmentValues & { readonly status: EquipmentStatus | null },
+  ): Promise<ChangeResult<"name_taken" | "zone_unknown" | "type_locked">> {
+    const row = this.own(userId, id);
+    if (!row) return "not_found";
+    const next = changeOf(this.rows, this.zones[userId] ?? [], row, change);
+    return typeof next === "string" ? next : this.replace(row, next);
+  }
+
+  async delete(userId: string, id: string): Promise<"deleted" | "not_found" | "in_use"> {
+    const row = this.own(userId, id);
+    if (!row) return "not_found";
+    if (this.held.has(id)) return "in_use";
+    this.writes += 1;
+    this.rows.splice(this.rows.indexOf(row), 1);
+    return "deleted";
   }
 
   async usingZone(userId: string, lightZoneId: string): Promise<readonly EquipmentRow[]> {

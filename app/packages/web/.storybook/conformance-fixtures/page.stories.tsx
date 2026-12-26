@@ -8,7 +8,7 @@ const meta = {
     <main className="m-4 grid gap-4 md:grid-cols-3">
       {["Heute", "Sammlung", "Freunde"].map((name) => (
         <section key={name} className="border bg-muted" style={{ padding }}>
-          <h2 className="text-lg">{name}</h2>
+          <h2 className="text-base">{name}</h2>
           <p>Das Layout dieser Karte folgt der Breite des Fensters.</p>
         </section>
       ))}

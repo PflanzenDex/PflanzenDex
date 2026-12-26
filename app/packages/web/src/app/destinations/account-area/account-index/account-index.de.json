@@ -1,0 +1,14 @@
+{
+  "nav": "Abschnitte von Konto",
+  "group.account": "Konto",
+  "group.data": "Daten",
+  "group.app": "App",
+  "data.due": "Löschung am {date}",
+  "signOut.open": "Abmelden",
+  "signOut.everywhere": "Auf allen Geräten abmelden",
+  "signOut.everywhere.meta": "auch andere Handys und Browser",
+  "signOut.everywhere.busy": "Wird abgemeldet …",
+  "value.inbox": "im Posteingang",
+  "value.off": "aus",
+  "value.unknown": "unbekannt"
+}

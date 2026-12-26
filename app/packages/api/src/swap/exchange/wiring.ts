@@ -1,4 +1,7 @@
 import {
+  SPECIMEN_STATUS_ARCHIVED,
+  isApprovedSpecies,
+  sharedSpecimenName,
   speciesDisplayName,
   wishNameKey,
   type ExchangeDependencies,
@@ -14,6 +17,7 @@ import {
   SpeciesPostgres,
   SpecimenPostgres,
   SwapsPostgres,
+  TaxonomyPostgres,
   WishesPostgres,
   WishVisibilityPostgres,
 } from "@pflanzendex/db";
@@ -24,7 +28,7 @@ import type { Pool } from "pg";
  * answer them; the modules do not know each other, only the app root does. The facts of a friend's specimen are read as
  * the owner, but only after `friend_offers()` released the offer (confirmed friendship, `Share = friends`, nothing while
  * the owner is "Everything private"); only the species and the name leave this function, and only approved species
- * names (a private proposal stays unknown, P-05). The wishlist answers a yes or no per species, never its list
+ * names (a private proposal stays unknown, P-05, and its specimen carries the fixed name `UNKNOWN_SPECIES_NAME`, FR-BES-11). The wishlist answers a yes or no per species, never its list
  * (FR-WUN-07): a wish counts for a species when its folded name equals the folded Latin name.
  */
 export function exchangeDependencies(pool: Pool, offer: OfferDependencies): ExchangeDependencies {
@@ -49,17 +53,18 @@ export function exchangeDependencies(pool: Pool, offer: OfferDependencies): Exch
       // One read of the specimens and one of their species for all IDs of the owner (NFR-12).
       async describe(ownerId, ids) {
         const rows = (await specimens.findMany(ownerId, ids)).flatMap((r) =>
-          r && r.status !== "archived" ? [r] : [],
+          r && r.status !== SPECIMEN_STATUS_ARCHIVED ? [r] : [],
         );
         const read = await speciesOf(
           ownerId,
           rows.map((r) => r.speciesId),
         );
         return rows.map((row, i) => {
-          const s = approvedOf(read[i] ?? null);
+          const found = read[i] ?? null;
+          const s = isApprovedSpecies(found) ? found : null;
           return {
             id: row.id,
-            name: row.marker !== null && s ? speciesDisplayName(s) : row.name,
+            name: sharedSpecimenName(s ? speciesDisplayName(s) : null),
             speciesLatin: s?.latinName ?? null,
             speciesGerman: s?.germanName ?? null,
           };
@@ -68,7 +73,9 @@ export function exchangeDependencies(pool: Pool, offer: OfferDependencies): Exch
     },
     mine: {
       async latinNamesOf(userId) {
-        const active = (await specimens.list(userId)).filter((s) => s.status !== "archived");
+        const active = (await specimens.list(userId)).filter(
+          (s) => s.status !== SPECIMEN_STATUS_ARCHIVED,
+        );
         const read = await speciesOf(userId, [...new Set(active.map((s) => s.speciesId))]);
         return read.flatMap((s) => (s ? [s.latinName] : []));
       },
@@ -102,11 +109,6 @@ export function speciesOncePer(species: Pick<SpeciesPostgres, "findMany">) {
 }
 
 const keyOf = (id: string) => id.toLowerCase();
-
-/** Only an approved species (curated or reviewed) leaves the owner's account; a private proposal stays unknown (P-05). */
-function approvedOf<T extends { reviewStatus: string }>(s: T | null): T | null {
-  return s && (s.reviewStatus === "curated" || s.reviewStatus === "reviewed") ? s : null;
-}
 
 /**
  * The wishlist answers a yes or no per species and the own reasoning of the wish, never its list (FR-WUN-07): a wish counts
@@ -148,9 +150,13 @@ export function matchContext(
   const wishes = new WishesPostgres(pool);
   const offers = new OffersPostgres(pool);
   const visibility = new WishVisibilityPostgres(pool);
+  const taxa = new TaxonomyPostgres(pool);
   return {
     answers: new MatchAnswersPostgres(pool),
     clock,
+    // The catalog pictures of the cards (US-QS-32): public catalog data by Latin name, never a friend's photo (P-05).
+    pictures: { of: (names) => taxa.picturesOf(names) },
+    report: (message, error) => console.warn(message, error),
     // The marked wishes of friends answer only for the species of the keeper's own open offers (DM-TAU-02, FR-WUN-07).
     friendWishes: {
       async wantedBy(userId, latinNames) {

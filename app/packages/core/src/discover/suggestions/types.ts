@@ -1,16 +1,25 @@
 // Discover suggestions (US-ENT-01): derived on every request from the catalog tree, the ownership and the wishes; nothing
 // is stored (P-01, NFR-04). Unknown values stay `null`, the interface shows "unbekannt" (P-08).
-import type { OwnershipDependencies, TaxonCardSource } from "../../pokedex";
+import type { OwnershipDependencies, PictureCredit, TaxonCardSource } from "../../pokedex";
 import type { AttributeFact, AttributeSource, SuggestionAttributes } from "../attributes";
 
 export type { AttributeSource, SuggestionAttributes };
 import type { WishStore, ZoneStockSource } from "../../wishlist";
+import { FIRST_ADULT_ZONE } from "../../light";
 
 /** Starting value of the deck size (DM-ENT-03, assumption, readjustable). */
 export const DECK_SIZE = 10;
 
 /** Starting value of the exploration cards per deck (DM-ENT-03, US-ENT-06, assumption, readjustable). */
 export const EXPLORATION_PER_DECK = 2;
+
+/** The largest deck number a request may name (US-ENT-01); the API refuses a larger one (assumption, starting value). */
+export const DECK_NUMBER_MAX = 1000;
+
+/** The light zones a deck can be filtered to (US-ENT-07): from the first adult zone of light up to the top zone. */
+export const ZONE_FILTER_MIN = FIRST_ADULT_ZONE;
+/** The top zone of the default light zones (four zones, `ZONE_DEFAULT`); no core constant names it, so it is a literal. */
+export const ZONE_FILTER_MAX = 4;
 
 export interface Suggestion {
   /** Latin name of the species. */
@@ -26,6 +35,8 @@ export interface Suggestion {
   readonly difficulty: number | null;
   /** Link to the image only (P-05); `null` = no image known. */
   readonly imageUrl: string | null;
+  /** Source, license and author of the picture (US-POK-03, SG-PHOTO-03); `null` or absent = none known. */
+  readonly imageCredit?: PictureCredit | null;
   /** Source of text and image (Wikipedia, CC BY-SA, FR-POK-07); `null` = unknown. */
   readonly sourceUrl: string | null;
   readonly attributes: SuggestionAttributes;
@@ -37,9 +48,13 @@ export interface Suggestion {
   readonly exploration: boolean;
 }
 
-/** Why there is nothing to suggest, and what to do next (P-09). */
+/**
+ * Why there is nothing to suggest, and what to do next (P-09). The two `zone_` reasons belong to a deck filtered to one
+ * light zone (US-ENT-07): the catalog has no species of the zone, or the account decided all of them.
+ */
 export interface NoSuggestions {
-  readonly reason: "catalog_empty" | "all_decided" | "deck_exhausted";
+  readonly reason:
+    "catalog_empty" | "all_decided" | "deck_exhausted" | "zone_catalog_empty" | "zone_all_decided";
   readonly text: string;
   readonly nextAction: string;
 }

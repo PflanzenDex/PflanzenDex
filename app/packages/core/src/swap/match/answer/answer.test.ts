@@ -7,6 +7,7 @@ import {
   StubFacts,
   StubWishHints,
   friendOffer,
+  swapSide,
 } from "../../exchange/test-helpers";
 import { StubPhases } from "../../offer/test-helpers";
 import { matchAnswer, matchDeck, matchUndo, matchYes } from "../index";
@@ -110,11 +111,15 @@ describe("US-TAU-02 No and Later are stored privately", () => {
   it("US-TAU-02 a Yes after Later replaces the Later: the request is the only record (NFR-04)", async () => {
     const s = setup();
     await answer(s, { offerId: A, answer: "later", timeZone: TZ });
-    const r = await execute(matchYes(s.deps, s.answers), idem(), {
-      context: { userId: "anna" },
-      input: { offerId: A },
-      idempotencyKey: "y",
-    });
+    const r = await execute(
+      matchYes(s.deps, s.answers, () => new Date("2026-10-17T10:00:00.000Z")),
+      idem(),
+      {
+        context: { userId: "anna" },
+        input: { offerId: A },
+        idempotencyKey: "y",
+      },
+    );
     expect(r.ok).toBe(true);
     expect(s.answers.rows["anna"]?.has(A)).toBe(false);
   });
@@ -263,5 +268,17 @@ describe("US-TAU-06 find Later and No again", () => {
     const two = await read(s);
     expect(two).toEqual(one);
     expect(JSON.stringify(one)).not.toMatch(/score|percent|rank|stars/i);
+  });
+});
+
+describe("US-TAU-03 an offer I requested is decided", () => {
+  it("US-TAU-03 No or Later on an offer with my open request is refused as already requested, and nothing is stored", async () => {
+    const s = setup();
+    (s.deps.swaps as InMemoryExchange).sides["anna"] = [
+      swapSide({ swapId: "s-mine", role: "recipient", offerId: A, status: "requested" }),
+    ];
+    const r = await answer(s, { offerId: A, answer: "later", timeZone: TZ });
+    expect(!r.ok && r.error.code).toBe("swap.already_requested");
+    expect(s.answers.rows["anna"]?.size ?? 0).toBe(0);
   });
 });

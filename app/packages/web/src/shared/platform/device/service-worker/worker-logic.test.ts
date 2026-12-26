@@ -3,10 +3,13 @@ import {
   ASSET_PATH,
   CACHE_PREFIX,
   answersFromStore,
+  answersNavigation,
   cacheNameOf,
   installWorker,
   MANIFEST_TOKEN,
   parseManifest,
+  SHELL_KEY,
+  SHELL_REQUEST,
   staleCacheNames,
   type Store,
   type WorkerEvents,
@@ -47,13 +50,27 @@ function waitingEvent() {
 }
 
 /** Event of fetch: records what the worker answers with. */
-function fetchEvent(url: string) {
+function fetchEvent(url: string, request: Request = new Request(url)) {
   const answers: Promise<Response>[] = [];
-  const request = new Request(url);
   return {
     event: { request, respondWith: (answer: Promise<Response>) => answers.push(answer) },
     answers,
   };
+}
+
+/**
+ * A navigation (a page load, a reload or a followed link) as the browser passes it to the worker. Its mode is "navigate",
+ * which the `Request` constructor refuses, so the test builds the object the worker reads (US-QS-30).
+ */
+function navigationRequest(url: string, method = "GET"): Request {
+  return { url, method, mode: "navigate" } as unknown as Request;
+}
+
+/** The network answers the root with a status (the install fetches the app shell from it, US-QS-30). */
+function stubRoot(status = 200) {
+  const fetchSpy = vi.fn(async () => new Response("<!doctype html>", { status }));
+  vi.stubGlobal("fetch", fetchSpy);
+  return fetchSpy;
 }
 
 /** The part of the cache storage the worker uses, with the stored names and the copies of the versions. */
@@ -61,7 +78,11 @@ function fakeStore(initial: string[] = [], failInstall = false) {
   const present = new Set(initial);
   const copies = new Map<
     string,
-    { addAll: ReturnType<typeof vi.fn>; match: ReturnType<typeof vi.fn> }
+    {
+      addAll: ReturnType<typeof vi.fn>;
+      match: ReturnType<typeof vi.fn>;
+      put: ReturnType<typeof vi.fn>;
+    }
   >();
   const store = {
     open: vi.fn(async (name: string) => {
@@ -73,6 +94,7 @@ function fakeStore(initial: string[] = [], failInstall = false) {
             if (failInstall) throw new Error("a file could not be stored");
           }),
           match: vi.fn(async () => undefined),
+          put: vi.fn(async () => undefined),
         };
         copies.set(name, copy);
       }
@@ -134,6 +156,7 @@ describe("US-QS-27 which requests the worker answers from its copy", () => {
 
 describe("US-QS-27 the worker's events", () => {
   it("US-QS-27 the install stores every file of the build in the copy of its version and claims nothing", async () => {
+    stubRoot();
     const { scope, fire, skipWaiting, claim } = fakeScope();
     const { store, copies } = fakeStore();
     installWorker(scope, MANIFEST, store);
@@ -201,6 +224,7 @@ describe("US-QS-27 the worker's events", () => {
     const stored = new Response("gespeichert");
     copies.set(CURRENT, {
       addAll: vi.fn(),
+      put: vi.fn(),
       match: vi.fn(async () => stored),
     });
     const { event, answers } = fetchEvent(`${ORIGIN}/assets/app-1.js`);
@@ -221,7 +245,7 @@ describe("US-QS-27 the worker's events", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("US-QS-27 navigations and API calls are not answered by the worker at all", () => {
+  it("US-QS-27 a request that is no navigation (a plain request for a page, the API, the worker) is not answered by the worker", () => {
     const { scope, fire } = fakeScope();
     const { store } = fakeStore();
     installWorker(scope, MANIFEST, store);
@@ -229,6 +253,166 @@ describe("US-QS-27 the worker's events", () => {
       const { event, answers } = fetchEvent(url);
       fire("fetch", event);
       expect(answers).toHaveLength(0);
+    }
+  });
+});
+
+describe("US-QS-30 which navigations the worker answers", () => {
+  it("US-QS-30 answers a GET navigation of its own origin, but not the API, the worker's script, other origins or other methods", () => {
+    expect(answersNavigation(navigationRequest(`${ORIGIN}/collection`), ORIGIN)).toBe(true);
+    expect(answersNavigation(navigationRequest(`${ORIGIN}/`), ORIGIN)).toBe(true);
+    for (const url of [`${ORIGIN}/api/specimens`, `${ORIGIN}/sw.js`, "https://other.example/"])
+      expect(answersNavigation(navigationRequest(url), ORIGIN)).toBe(false);
+    expect(answersNavigation(navigationRequest(`${ORIGIN}/`, "POST"), ORIGIN)).toBe(false);
+    expect(answersNavigation(new Request(`${ORIGIN}/collection`), ORIGIN)).toBe(false);
+  });
+});
+
+describe("US-QS-30 the app shell", () => {
+  it("US-QS-30 the install stores the app shell under its key in the copy of the version, fetched from the root", async () => {
+    const fetchSpy = stubRoot();
+    const { scope, fire } = fakeScope();
+    const { store, copies } = fakeStore();
+    installWorker(scope, MANIFEST, store);
+    const { event, tasks } = waitingEvent();
+    fire("install", event);
+    await Promise.all(tasks);
+    expect(fetchSpy).toHaveBeenCalledWith(SHELL_REQUEST, { cache: "reload" });
+    expect(copies.get(CURRENT)?.put).toHaveBeenCalledWith(SHELL_KEY, expect.any(Response));
+  });
+
+  it("US-QS-30 the stored shell is a copy without the redirect flag, because a navigation cannot be answered with a redirected response", async () => {
+    const redirected = {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: new Headers({ "content-type": "text/html" }),
+      redirected: true,
+      blob: async () => new Blob(["<!doctype html>Schale"]),
+    } as unknown as Response;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => redirected),
+    );
+    const { scope, fire } = fakeScope();
+    const { store, copies } = fakeStore();
+    installWorker(scope, MANIFEST, store);
+    const { event, tasks } = waitingEvent();
+    fire("install", event);
+    await Promise.all(tasks);
+    const stored = copies.get(CURRENT)?.put.mock.calls[0]?.[1] as Response;
+    expect(stored.redirected).toBe(false);
+    expect(stored.status).toBe(200);
+    expect(await stored.text()).toBe("<!doctype html>Schale");
+  });
+
+  it("US-QS-30 the install fails when the root does not answer OK, so the running version keeps running", async () => {
+    stubRoot(500);
+    const { scope, fire, skipWaiting } = fakeScope();
+    const { store, copies } = fakeStore();
+    installWorker(scope, MANIFEST, store);
+    const { event, tasks } = waitingEvent();
+    fire("install", event);
+    await expect(Promise.all(tasks)).rejects.toThrow(/app shell/);
+    expect(copies.get(CURRENT)?.put).not.toHaveBeenCalled();
+    expect(skipWaiting).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-30 the install fails when the root cannot be fetched at all", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const { scope, fire } = fakeScope();
+    installWorker(scope, MANIFEST, fakeStore().store);
+    const { event, tasks } = waitingEvent();
+    fire("install", event);
+    await expect(Promise.all(tasks)).rejects.toThrow(/Failed to fetch/);
+  });
+
+  it("US-QS-30 a navigation the network answers is answered by the network, unchanged, and the store is not read", async () => {
+    const fetchSpy = vi.fn(async () => new Response("aus dem Netz"));
+    vi.stubGlobal("fetch", fetchSpy);
+    const { scope, fire } = fakeScope();
+    const { store } = fakeStore();
+    installWorker(scope, MANIFEST, store);
+    const request = navigationRequest(`${ORIGIN}/collection`);
+    const { event, answers } = fetchEvent(`${ORIGIN}/collection`, request);
+    fire("fetch", event);
+    expect(await (await answers[0])?.text()).toBe("aus dem Netz");
+    expect(fetchSpy).toHaveBeenCalledWith(request);
+    expect(store.open).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-30 an asset is looked up without its Vary header: the server's Vary: Origin must not miss the copy of a module request", async () => {
+    const { scope, fire } = fakeScope();
+    const { store, copies } = fakeStore();
+    installWorker(scope, MANIFEST, store);
+    const match = vi.fn(async () => new Response("gespeichert"));
+    copies.set(CURRENT, { addAll: vi.fn(), put: vi.fn(), match });
+    const { event, answers } = fetchEvent(`${ORIGIN}/assets/app-1.js`);
+    fire("fetch", event);
+    expect(await (await answers[0])?.text()).toBe("gespeichert");
+    expect(match).toHaveBeenCalledWith(event.request, { ignoreVary: true });
+  });
+
+  it("US-QS-30 a navigation the network fails for is answered with the app shell stored for the version", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const { scope, fire } = fakeScope();
+    const { store, copies } = fakeStore();
+    installWorker(scope, MANIFEST, store);
+    copies.set(CURRENT, {
+      addAll: vi.fn(),
+      put: vi.fn(),
+      match: vi.fn(async (key: string) => (key === SHELL_KEY ? new Response("Schale") : undefined)),
+    });
+    const { event, answers } = fetchEvent(
+      `${ORIGIN}/collection`,
+      navigationRequest(`${ORIGIN}/collection`),
+    );
+    fire("fetch", event);
+    expect(await (await answers[0])?.text()).toBe("Schale");
+    expect(store.open).toHaveBeenCalledWith(CURRENT);
+    expect(copies.get(CURRENT)?.match).toHaveBeenCalledWith(SHELL_KEY);
+  });
+
+  it("US-QS-30 a navigation the network fails for, with no stored shell, ends in a network error at once and does not wait", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const { scope, fire } = fakeScope();
+    installWorker(scope, MANIFEST, fakeStore().store);
+    const { event, answers } = fetchEvent(
+      `${ORIGIN}/collection`,
+      navigationRequest(`${ORIGIN}/collection`),
+    );
+    fire("fetch", event);
+    expect((await answers[0])?.type).toBe("error");
+  });
+
+  it("US-QS-30 the API, the worker's script, other origins and other methods are not answered by the worker, also as navigations", () => {
+    const { scope, fire } = fakeScope();
+    installWorker(scope, MANIFEST, fakeStore().store);
+    const untouched: [url: string, method: string][] = [
+      [`${ORIGIN}/api/specimens`, "GET"],
+      [`${ORIGIN}/sw.js`, "GET"],
+      ["https://other.example/", "GET"],
+      [`${ORIGIN}/`, "POST"],
+    ];
+    for (const [url, method] of untouched) {
+      const { event, answers } = fetchEvent(url, navigationRequest(url, method));
+      fire("fetch", event);
+      expect(answers, `${method} ${url}`).toHaveLength(0);
     }
   });
 });

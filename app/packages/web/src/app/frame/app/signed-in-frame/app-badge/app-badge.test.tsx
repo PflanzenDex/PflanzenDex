@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient, useInvalidate } from "@/shared/data";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
 import { WaterAction } from "@/monitoring";
 import { AppBadge } from "./app-badge";
 
@@ -64,6 +63,8 @@ function server(initial: Partial<Server> = {}): Server {
       switch (pathname) {
         case "/watering/due":
           return json(200, { due: state.due });
+        case "/specimens/s1/watering":
+          return json(200, { lastWateredOn: null });
         case "/treatments":
           return json(200, { treatments: state.treatments });
         case "/specimens/hints":
@@ -111,13 +112,11 @@ function TreatmentLogged() {
 function show(extra?: ReactNode) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <ToastProvider>
-        <AppBadge api={API} token={token} />
-        <Suspense fallback={null}>
-          <WaterAction api={API} token={token} specimen={{ id: "s1", name: "Aloe" }} />
-        </Suspense>
-        {extra}
-      </ToastProvider>
+      <AppBadge api={API} token={token} />
+      <Suspense fallback={null}>
+        <WaterAction api={API} token={token} specimen={{ id: "s1", name: "Aloe" }} />
+      </Suspense>
+      {extra}
     </QueryClientProvider>,
   );
 }

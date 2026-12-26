@@ -15,7 +15,10 @@ export interface PokedexJobDeps {
 }
 
 const taxonomy = (pool: Pool): TaxonomyDependencies => ({
-  names: { latinNames: () => new SpeciesPostgres(pool).approvedLatinNames() },
+  names: {
+    latinNames: () => new SpeciesPostgres(pool).approvedLatinNames(),
+    synonymsOf: () => new SpeciesPostgres(pool).approvedSynonyms(),
+  },
   store: new TaxonomyPostgres(pool),
 });
 

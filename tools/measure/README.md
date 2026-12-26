@@ -12,7 +12,7 @@ Small Playwright tools to check whether a view, layer or dialog fits the window 
 
 ## Setup
 
-1. A worktree with `node_modules` (`make worktree`, `npm ci` in `app/`) and a database seeded like CI: `DEMO_SEED_PROFILE=states` (see "Reseed" below).
+1. A worktree with `node_modules` (`make worktree`, `pnpm install --frozen-lockfile` in `app/`) and a database seeded like CI: `DEMO_SEED_PROFILE=states` (see "Reseed" below).
 2. The app running from that worktree: API and web with the ports of its `.env.worktree`. The web port must be an allowed origin of the shared Keycloak: run `node app/tools/keycloak/web-port.mjs <web port>` from the main checkout.
 3. Point the tools at it with `PDX_WEB` and `PDX_API`; without them they read `PFLANZENDEX_DEV_WEB_PORT` and `PFLANZENDEX_DEV_API_PORT` (so `set -a; . ./.env.worktree; set +a` is enough). The demo password is `testtest12` unless `PDX_PASSWORD` says otherwise.
 
@@ -46,7 +46,7 @@ set -a; . ./.env.worktree; set +a
 SUBJECTS=$(node tools/measure/subjects.mjs)
 cd app && DEMO_SEED_SUBJECTS="$SUBJECTS" DEMO_SEED_PROFILE=states PFLANZENDEX_ENV=local \
   PFLANZENDEX_TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:$PFLANZENDEX_TEST_DB_PORT/pflanzendex_test \
-  npm run seed:demo -w @pflanzendex/api
+  pnpm --filter @pflanzendex/api run seed:demo
 ```
 
 ## Pitfalls

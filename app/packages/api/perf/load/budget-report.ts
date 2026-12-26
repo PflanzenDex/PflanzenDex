@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // Nightly load measurement (NFR-12, FR-QG-09, issue 1250): compares the result of measure.ts with the budgets in
@@ -7,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // summary. Report only (owner decision 2026-11-05): a route past its budget is listed, never fails the run, until the
 // owner switches `perf.blocking` on through its own gate PR. A measurement that is broken (no rows, a route that does not
 // answer 200, a missing budget size) always fails, so a silent gap cannot pass as green (P-10).
-// Usage: npx tsx perf/load/budget-report.ts <measure.json>   (exit 1: broken, or past a budget while blocking)
+// Usage: pnpm exec tsx perf/load/budget-report.ts <measure.json>   (exit 1: broken, or past a budget while blocking)
 
 export type Budget = { maxMedianMs: number; maxP95Ms: number; maxBodyKb: number };
 export type PerfLimits = {
@@ -115,4 +114,5 @@ function main(): void {
 }
 
 // Run as a script (not when the test imports it).
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- argv[1] is the path this file was started with: compared, never read
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();

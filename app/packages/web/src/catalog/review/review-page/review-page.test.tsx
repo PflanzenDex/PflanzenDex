@@ -1,133 +1,44 @@
 // @vitest-environment jsdom
-import { ERROR_TEXTS, type ReviewEntry, type ReviewList } from "@pflanzendex/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, type InitialEntry } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import {
+  Address,
+  NOW,
+  address,
+  decidedEntry,
+  decidedList,
+  entry,
+  list,
+  response,
+  server,
+  token,
+} from "../review.test-helpers";
 import { ReviewPage } from "./review-page";
-import { ageText, flagsOf, issueText, movedText, summaryText } from "../review-text";
-import { delayLoads } from "@/shared/ui/display/skeleton/loading-contract";
 
-const NOW = Date.parse("2026-10-10T12:00:00Z");
-const token = async () => "tok";
-const response = (status: number, body: unknown) =>
-  Promise.resolve(new Response(JSON.stringify(body), { status }));
-
-const species = (over: Record<string, unknown> = {}) => ({
-  id: "s1",
-  latinName: "Echeveria elegans",
-  genus: "Echeveria",
-  epithet: "elegans",
-  cultivar: null,
-  germanName: null,
-  englishName: null,
-  synonyms: [],
-  familyGerman: null,
-  familyLatin: null,
-  difficulty: 2,
-  standardLevel: 3,
-  lightDemandLux: 40000,
-  dormancyFrom: "11-01",
-  dormancyUntil: "02-15",
-  locationHint: null,
-  growthMeasure: "rosette_diameter",
-  etiolationSigns: "Rosette streckt sich.",
-  wateringHint: null,
-  substrate: null,
-  pruning: null,
-  growthHacks: null,
-  successCriteria: "Dichte Rosette.",
-  botanicalStory: null,
-  source: "RHS",
-  reviewStatus: "proposal",
-  createdBy: "user",
-  own: false,
-  version: 1,
-  ...over,
-});
-
-/** One review case; `status` `curated` is an approved operator batch, anything else an open proposal. */
-const entry = (
-  over: Partial<ReviewEntry> = {},
-  status = "proposal",
-  id = "c1",
-  content: Record<string, unknown> = {},
-): ReviewEntry =>
-  ({
-    reviewCase: {
-      id,
-      creatorId: "u1",
-      objectKind: "species",
-      objectId: `s-${id}`,
-      status,
-      reason: null,
-      reviewedBy: null,
-      createdAt: "2026-10-07T08:00:00Z",
-      mergedInto: null,
-    },
-    species: species({ id: `s-${id}`, ...content }),
-    aiCreated: false,
-    issues: [],
-    similar: [],
-    ...over,
-  }) as ReviewEntry;
-const list = (
-  entries: ReviewEntry[],
-  open = entries.filter((e) => e.reviewCase.status !== "curated").length,
-  duplicates: ReviewList["duplicates"] = [],
-): ReviewList => ({
-  open,
-  oldestOpenAt: open > 0 ? "2026-10-07T08:00:00Z" : null,
-  entries,
-  duplicates,
-});
-
-type Posted = { path: string; body: Record<string, unknown>; key: string | undefined };
-function server(initial: ReviewList, write: () => Promise<Response> = () => response(200, {})) {
-  const posts: Posted[] = [];
-  let current = initial;
-  const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
-    const path = new URL(String(url)).pathname;
-    if (path === "/review" && (init?.method ?? "GET") === "GET") return response(200, current);
-    if (init?.method === "POST") {
-      posts.push({
-        path,
-        body: JSON.parse(String(init.body)) as Record<string, unknown>,
-        key: (init.headers as Record<string, string>)["Idempotency-Key"],
-      });
-      current = list([], 0);
-      return write();
-    }
-    return response(404, {});
-  });
-  vi.stubGlobal("fetch", fetchFn);
-  return { posts, fetchFn };
-}
-
-function Address() {
-  const l = useLocation();
-  return (
-    <span data-testid="address" data-keep-focus={String(l.state?.keepFocus === true)}>
-      {l.pathname + l.search}
-    </span>
-  );
-}
-const address = () => screen.getByTestId("address").textContent ?? "";
-const show = (at = "/review") =>
+/** The list at `/review`, with a Konto page behind its chevron and a case page behind its rows. */
+const show = (at: InitialEntry = "/review") =>
   render(
     <MemoryRouter initialEntries={[at]}>
-      <ReviewPage api="http://api" token={token} now={() => NOW} />
+      <Routes>
+        <Route
+          path="/review"
+          element={<ReviewPage api="http://api" token={token} now={() => NOW} />}
+        />
+        <Route path="/review/:caseId" element={<p>Der Fall</p>} />
+        <Route path="/account" element={<p>Konto</p>} />
+      </Routes>
       <Address />
     </MemoryRouter>,
   );
-/** Opens the case with the given name from its compact row (US-QS-15). */
-async function openRow(name: string) {
-  await userEvent.click(
-    await screen.findByRole("button", { name: (accessible) => accessible.includes(name) }),
-  );
-  return screen.findByRole("dialog", { name });
-}
+
+const rowNames = (label: string) =>
+  within(screen.getByRole("grid", { name: label }))
+    .getAllByRole("link")
+    .map((a) => a.textContent ?? "");
 
 beforeAll(() => {
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -139,7 +50,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("US-BES-10 review list shows the open cases", () => {
+describe("US-BES-10 the list shows the open cases", () => {
   it("US-BES-10 the list shows only open proposals by default, with their number and age", async () => {
     server(
       list([
@@ -149,8 +60,35 @@ describe("US-BES-10 review list shows the open cases", () => {
     );
     show();
     expect(await screen.findByText(/1 offener Vorschlag, der älteste vor 3 Tagen/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Echeveria elegans/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Echeveria elegans/ })).toBeTruthy();
     expect(screen.queryByText("Haworthia fasciata")).toBeNull();
+  });
+
+  it("US-BES-10 a row names the kind, the age and what needs attention, and opens the page of its case", async () => {
+    server(
+      list([
+        entry({
+          aiCreated: true,
+          issues: [{ field: "growthMeasure", reason: "missing" }],
+          nearSpelling: [{ id: "t1", latinName: "Echeveria elegance", distance: 2 }],
+        }),
+      ]),
+    );
+    const user = userEvent.setup();
+    show();
+    const row = await screen.findByRole("link", { name: /Echeveria elegans/ });
+    for (const part of [
+      "Nutzervorschlag",
+      "vor 3 Tagen",
+      "KI-erstellt",
+      "Angaben fehlen",
+      "Ähnliche Schreibweise",
+    ])
+      expect(within(row).getByText(part, { exact: false }), part).toBeTruthy();
+    expect(row.getAttribute("href")).toBe("/review/c1");
+    await user.click(row);
+    expect(await screen.findByText("Der Fall")).toBeTruthy();
+    expect(address()).toBe("/review/c1");
   });
 
   it("US-BES-10 the empty state appears only when nothing is open; approved batches are one choice away", async () => {
@@ -160,19 +98,10 @@ describe("US-BES-10 review list shows the open cases", () => {
     expect(await screen.findByText("Keine offenen Vorschläge")).toBeTruthy();
     expect(screen.getByText("Es ist nichts zu prüfen.")).toBeTruthy();
     expect(screen.queryByText("Haworthia fasciata")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Freigegeben" }));
-    expect(address()).toContain("show=approved");
-    expect(await screen.findByRole("button", { name: /Haworthia fasciata/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Entschieden" }));
+    expect(address()).toContain("show=decided");
+    expect(await screen.findByRole("link", { name: /Haworthia fasciata/ })).toBeTruthy();
     expect(screen.queryByText("Keine offenen Vorschläge")).toBeNull();
-  });
-
-  it("US-BES-10 the approved choice without batches says so and offers the open list (P-09)", async () => {
-    server(list([], 0));
-    const user = userEvent.setup();
-    show("/review?show=approved");
-    expect(await screen.findByText("Noch keine freigegebenen Chargen")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Offene Vorschläge ansehen" }));
-    expect(address()).not.toContain("show=");
   });
 
   it("US-BES-10 · DS-48 the empty state offers to reload the list (P-09)", async () => {
@@ -188,66 +117,18 @@ describe("US-BES-10 review list shows the open cases", () => {
     delayLoads();
     show();
     expect(await screen.findAllByRole("status")).toHaveLength(1);
-    await screen.findByRole("button", { name: /Echeveria elegans/ });
+    await screen.findByRole("link", { name: /Echeveria elegans/ });
   });
 
-  it("US-BES-10 a row opens its case in the layer with the fields, source and AI marking", async () => {
-    server(list([entry({ aiCreated: true })]));
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    expect(address()).toContain("sheet=case-c1");
-    expect(within(dialog).getByText("40.000 Lux")).toBeTruthy();
-    expect(within(dialog).getByText("01.11. bis 15.02.")).toBeTruthy();
-    expect(within(dialog).getByText("RHS")).toBeTruthy();
-    expect(within(dialog).getByText(/KI-erstellt, noch nicht geprüft/)).toBeTruthy();
-  });
-
-  it("US-BES-10 a profile without a source cannot be approved and says why (P-09)", async () => {
-    server(
-      list([
-        entry(
-          {
-            issues: [{ field: "source", reason: "source_missing" }],
-          },
-          "proposal",
-          "c1",
-          { source: null },
-        ),
-      ]),
+  it("US-BES-10 a plant keeper gets the server's refusal with a reload option", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        response(403, { error: { code: "access.denied", text: "Darauf hast du keinen Zugriff." } }),
+      ),
     );
     show();
-    const dialog = await openRow("Echeveria elegans");
-    const approve = within(dialog).getByRole("button", { name: "Freigeben" });
-    expect((approve as HTMLButtonElement).disabled).toBe(true);
-    expect(
-      within(dialog).getByText(/Quelle fehlt \(Pflicht für Lichtbedarf und Ruhephase\)/),
-    ).toBeTruthy();
-    expect(within(dialog).getByText("unbekannt", { selector: "dd" })).toBeTruthy();
-  });
-
-  it("US-BES-10 a name that is approved already blocks approval and offers the merge in Entscheiden", async () => {
-    server(
-      list([
-        entry({
-          issues: [{ field: "latinName", reason: "name_approved" }],
-          similar: [
-            { id: "t1", latinName: "Echeveria elegans 'Albicans'", matchedOn: "Echeveria elegans" },
-          ],
-        }),
-      ]),
-    );
-    const user = userEvent.setup();
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    const approve = within(dialog).getByRole("button", { name: "Freigeben" });
-    expect((approve as HTMLButtonElement).disabled).toBe(true);
-    expect(within(dialog).getByText(/Name schon freigegeben/)).toBeTruthy();
-    await user.click(within(dialog).getByRole("tab", { name: "Entscheiden" }));
-    expect(
-      within(dialog).getByRole("button", {
-        name: /Mit Echeveria elegans 'Albicans' zusammenführen/,
-      }),
-    ).toBeTruthy();
+    expect(await screen.findByText(/keinen Zugriff/)).toBeTruthy();
   });
 
   it("US-BES-10 approved Latin names held twice are named read-only on both choices, with the reason (P-09, P-10)", async () => {
@@ -268,284 +149,170 @@ describe("US-BES-10 review list shows the open cases", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Diese Arten lassen sich noch nicht zusammenführen/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /zusammenführen/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Freigegeben" }));
+    await user.click(screen.getByRole("button", { name: "Entschieden" }));
     expect(
       await screen.findByText(/lateinischer Name ist bei mehreren freigegebenen Arten/),
     ).toBeTruthy();
   });
+});
 
-  it("US-BES-10 approving in the layer sends one write with an Idempotency-Key, closes it and reloads the list", async () => {
-    const { posts } = server(list([entry()]));
-    const user = userEvent.setup();
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    await user.click(within(dialog).getByRole("button", { name: "Freigeben" }));
-    expect((await screen.findByRole("status")).textContent).toContain("freigegeben");
-    expect(posts).toHaveLength(1);
-    expect(posts[0]).toMatchObject({ path: "/review/c1/decide", body: { status: "reviewed" } });
-    expect(posts[0]?.key).toBeTruthy();
-    expect(address()).not.toContain("sheet=");
-    expect(await screen.findByText("Keine offenen Vorschläge")).toBeTruthy();
+describe("US-BES-10 Entschieden holds every decided case", () => {
+  const decided = decidedList([
+    decidedEntry({
+      id: "d3",
+      decision: "merged",
+      decidedAt: "2026-10-09T10:00:00Z",
+      latinName: "Aloe verra",
+      mergedInto: "Aloe vera",
+    }),
+    decidedEntry({
+      id: "d2",
+      decision: "rejected",
+      decidedAt: "2026-10-05T10:00:00Z",
+      latinName: "Aloe vera",
+      reason: "Quelle fehlt",
+    }),
+    decidedEntry({ id: "d1", decidedAt: "2026-10-01T10:00:00Z", latinName: "Aloe vera" }),
+  ]);
+  const batch = entry({}, "curated", "b1", { latinName: "Haworthia fasciata" });
+
+  it("US-BES-10 every decision stands in one list, newest first, with the decision and its day; a batch stands among them", async () => {
+    server(list([batch]), undefined, decided);
+    show("/review?show=decided");
+    await screen.findByRole("grid", { name: "Entschiedene Vorschläge" });
+    const rows = rowNames("Entschiedene Vorschläge");
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toContain("Aloe verra");
+    expect(rows[0]).toContain("Zusammengeführt mit Aloe vera");
+    expect(rows[0]).toContain("09.10.2026");
+    // The batch is approved when it is created (2026-10-07), between the merge and the rejection.
+    expect(rows[1]).toContain("Haworthia fasciata");
+    expect(rows[1]).toContain("Freigegeben");
+    expect(rows[1]).toContain("Betreiber-Charge");
+    expect(rows[1]).toContain("angelegt am 07.10.2026");
+    expect(rows[2]).toContain("Zurückgewiesen");
+    expect(rows[2]).toContain("05.10.2026");
+    expect(rows[3]).toContain("Freigegeben");
+    expect(rows[3]).toContain("01.10.2026");
   });
 
-  it("US-BES-10 rejecting in the layer needs a reason and sends it", async () => {
-    const { posts } = server(list([entry()]));
-    const user = userEvent.setup();
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    await user.click(within(dialog).getByRole("tab", { name: "Entscheiden" }));
-    const reject = within(dialog).getByRole("button", { name: "Zurückweisen" });
-    expect((reject as HTMLButtonElement).disabled).toBe(true);
-    await user.type(
-      within(dialog).getByLabelText("Grund für die Zurückweisung"),
-      "  Quelle fehlt ",
-    );
-    await user.click(reject);
-    expect((await screen.findByRole("status")).textContent).toContain("zurückgewiesen");
-    expect(posts[0]).toMatchObject({
-      path: "/review/c1/decide",
-      body: { status: "rejected", reason: "Quelle fehlt" },
-    });
+  it("US-BES-10 two rows of the same name differ by decision and day, and each opens its own case", async () => {
+    server(list([], 0), undefined, decided);
+    show("/review?show=decided");
+    const links = await screen.findAllByRole("link", { name: /^Aloe vera/ });
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/review/d2", "/review/d1"]);
+    expect(links[0]?.textContent).not.toEqual(links[1]?.textContent);
   });
 
-  it("US-BES-10 a duplicate hint in the layer offers the merge; the result names what moved and what was kept (P-10)", async () => {
-    const { posts } = server(
-      list([
-        entry({
-          similar: [
-            { id: "t1", latinName: "Echeveria elegans 'Albicans'", matchedOn: "Echeveria elegans" },
-          ],
-        }),
-      ]),
-      () =>
-        response(200, {
-          reviewCase: {},
-          moved: [
-            { kind: "specimen", moved: 2, kept: 0 },
-            { kind: "care_profile", moved: 0, kept: 1 },
-          ],
-        }),
-    );
-    const user = userEvent.setup();
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    await user.click(within(dialog).getByRole("tab", { name: "Entscheiden" }));
-    expect(within(dialog).getByText(/Mögliche Dublette/)).toBeTruthy();
-    await user.click(
-      within(dialog).getByRole("button", {
-        name: /Mit Echeveria elegans 'Albicans' zusammenführen/,
-      }),
-    );
-    const status = await screen.findByRole("status");
-    expect(status.textContent).toContain("zusammengeführt");
-    expect(status.textContent).toContain("2 Pflanzen übernommen");
-    expect(status.textContent).toContain("1 Pflegeprofil nicht übernommen");
-    expect(posts[0]).toMatchObject({ path: "/review/c1/merge", body: { targetSpeciesId: "t1" } });
-  });
-
-  it("US-BES-10 a refusal stays visible on the page with the German text of its code (approval incomplete)", async () => {
-    server(list([entry()]), () =>
-      response(409, { error: { code: "review.approval_incomplete", text: "Nicht vollständig." } }),
-    );
-    const user = userEvent.setup();
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    await user.click(within(dialog).getByRole("button", { name: "Freigeben" }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      ERROR_TEXTS["review.approval_incomplete"],
-    );
-  });
-
-  it("US-BES-10 an approved operator batch opens without any decision (its layer has no actions)", async () => {
-    server(list([entry({}, "curated", "b1", { latinName: "Haworthia fasciata" })], 0));
-    const user = userEvent.setup();
+  it("US-BES-10 the earlier address ?show=approved leads to the same list", async () => {
+    server(list([], 0), undefined, decided);
     show("/review?show=approved");
-    await user.click(await screen.findByRole("button", { name: /Haworthia fasciata/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Haworthia fasciata" });
-    expect(within(dialog).getByText(/Betreiber-Charge, bereits freigegeben/)).toBeTruthy();
-    expect(within(dialog).getByText("Vergeilungsanzeichen")).toBeTruthy();
-    expect(within(dialog).queryByRole("button", { name: "Freigeben" })).toBeNull();
-    expect(within(dialog).queryByRole("button", { name: "Zurückweisen" })).toBeNull();
-  });
-
-  it("US-BES-10 an entry without content is named as such, in the row and in its layer", async () => {
-    server(list([entry({ species: null })]));
-    show();
-    expect(await screen.findByRole("button", { name: /Unbekannte Art/ })).toBeTruthy();
-    const dialog = await openRow("Unbekannte Art");
-    expect(within(dialog).getByText(/Inhalt dieses Vorschlags ist nicht verfügbar/)).toBeTruthy();
-  });
-
-  it("US-BES-10 a plant keeper gets the server's refusal with a reload option", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        response(403, { error: { code: "access.denied", text: "Darauf hast du keinen Zugriff." } }),
-      ),
+    expect(await screen.findByRole("grid", { name: "Entschiedene Vorschläge" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Entschieden" }).getAttribute("aria-pressed")).toBe(
+      "true",
     );
-    show();
-    expect(await screen.findByText(/keinen Zugriff/)).toBeTruthy();
+  });
+
+  it("US-BES-10 an empty Entschieden names what it would hold and offers the open list (P-09)", async () => {
+    server(list([], 0));
+    const user = userEvent.setup();
+    show("/review?show=decided");
+    expect(await screen.findByText("Noch nichts entschieden")).toBeTruthy();
+    expect(screen.getByText(/freigegebene, zurückgewiesene und zusammengeführte/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Offene Vorschläge ansehen" }));
+    expect(address()).not.toContain("show=");
+  });
+
+  it("US-BES-10 a list cut at the server's limit says so (P-10)", async () => {
+    server(list([], 0), undefined, decidedList([decidedEntry()], true));
+    show("/review?show=decided");
+    expect(await screen.findByText(/zeigt die letzten 1 Entscheidungen/)).toBeTruthy();
+  });
+
+  it("US-BES-10 · DS-48 the loading state of Entschieden is one skeleton status", async () => {
+    server(list([], 0), undefined, decided);
+    delayLoads();
+    show("/review?show=decided");
+    expect(await screen.findAllByRole("status")).toHaveLength(1);
+    await screen.findByRole("grid", { name: "Entschiedene Vorschläge" });
+  });
+
+  it("US-BES-10 a keeper's rejected case shows its Latin name only when the server sends it, else 'Name unbekannt' (P-08)", async () => {
+    server(
+      list([], 0),
+      undefined,
+      decidedList([decidedEntry({ decision: "rejected", latinName: null, reason: "Zu ungenau" })]),
+    );
+    show("/review?show=decided");
+    expect(await screen.findByText("Name unbekannt")).toBeTruthy();
   });
 });
 
-describe("US-QS-15 review list on one screen", () => {
-  it("US-QS-15 the page is marked as one screen (DS-61)", async () => {
-    server(list([entry()]));
-    show();
-    await screen.findByRole("button", { name: /Echeveria elegans/ });
-    expect(document.querySelector("[data-fit-screen]")).not.toBeNull();
-  });
-
-  it("US-QS-15 each case is a compact row; the list is paged in whole rows with the first entry in the address", async () => {
-    const many = Array.from({ length: 10 }, (_, i) =>
-      entry({}, "proposal", `c${i + 1}`, { latinName: `Species ${i + 1}` }),
-    );
-    server(list(many, 10));
-    const user = userEvent.setup();
-    show();
-    const rows = await screen.findByRole("list", { name: "Offene Vorschläge" });
-    expect(within(rows).getAllByRole("button")).toHaveLength(4);
-    expect(screen.getByText("Seite 1 von 3")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Weiter" }));
-    expect(address()).toContain("from=4");
-    expect(screen.getByRole("button", { name: /Species 5/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Species 1$/ })).toBeNull();
-  });
-
-  it("US-QS-15 a changed choice starts the list at the first entry", async () => {
-    const many = Array.from({ length: 10 }, (_, i) =>
-      entry({}, "proposal", `c${i + 1}`, { latinName: `Species ${i + 1}` }),
-    );
-    server(list(many, 10), () => response(200, {}));
-    const user = userEvent.setup();
-    show("/review?from=4");
-    await user.click(await screen.findByRole("button", { name: "Freigegeben" }));
-    expect(address()).not.toContain("from=");
-  });
-
-  it("US-QS-15 a case layer opened by a link reopens at once (deep link ?sheet=case-<id>)", async () => {
-    server(list([entry()]));
-    show("/review?sheet=case-c1");
-    expect(await screen.findByRole("dialog", { name: "Echeveria elegans" })).toBeTruthy();
-  });
-
-  it("US-QS-15 Escape closes the layer and returns the focus to its row", async () => {
-    server(list([entry()]));
-    const user = userEvent.setup();
-    show();
-    await openRow("Echeveria elegans");
-    await user.keyboard("{Escape}");
-    await vi.waitFor(() => expect(address()).not.toContain("sheet="));
-    expect(document.activeElement?.textContent).toContain("Echeveria elegans");
-  });
-
-  it("US-QS-15 the layer's tab is in the address; a link to the decision tab opens it selected", async () => {
-    server(list([entry()]));
-    const user = userEvent.setup();
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    await user.click(within(dialog).getByRole("tab", { name: "Entscheiden" }));
-    expect(address()).toContain("ltab=decide");
-    expect(
-      within(dialog).getByRole("tab", { name: "Entscheiden" }).getAttribute("aria-selected"),
-    ).toBe("true");
-    cleanup();
-    show("/review?sheet=case-c1&ltab=decide");
-    const again = await screen.findByRole("dialog", { name: "Echeveria elegans" });
-    expect(
-      within(again).getByRole("tab", { name: "Entscheiden" }).getAttribute("aria-selected"),
-    ).toBe("true");
-  });
-
-  it("US-QS-08 the choice Offen or Freigegeben keeps the focus on its control (issue 1315)", async () => {
-    server(list([entry()]));
-    const user = userEvent.setup();
-    show();
-    await user.click(await screen.findByRole("button", { name: /Freigegeben/ }));
-    expect(screen.getByTestId("address").getAttribute("data-keep-focus")).toBe("true");
-  });
-
-  it("US-QS-15 the texts tab is in the address too and shows the free texts (issue 1283)", async () => {
-    server(list([entry()]));
-    show("/review?sheet=case-c1&ltab=texts");
-    const dialog = await screen.findByRole("dialog", { name: "Echeveria elegans" });
-    expect(
-      within(dialog).getByRole("tab", { name: "Beschreibung" }).getAttribute("aria-selected"),
-    ).toBe("true");
-    expect(within(dialog).getByText("Vergeilungsanzeichen")).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: "Freigeben" })).toBeTruthy();
-  });
-
-  it("NFR-13 the three tabs of a case wrap at 200 % text instead of scrolling sideways", async () => {
-    server(list([entry()]));
-    show();
-    const dialog = await openRow("Echeveria elegans");
-    const strip = within(dialog).getByRole("tablist", {
-      name: "Angaben, Beschreibung oder Entscheidung",
-    });
-    expect(strip.className.split(" ")).toContain("flex-wrap");
-    expect(strip.className.split(" ")).not.toContain("overflow-x-auto");
-    for (const tab of within(dialog).getAllByRole("tab"))
-      expect(tab.className.split(" ")).toContain("min-w-fit");
-  });
-
-  it("US-QS-15 from 1024 px the case stands beside the list as a pane, not as a dialog", async () => {
-    setViewportWidth(1440);
-    server(list([entry()]));
-    show("/review?sheet=case-c1");
-    const pane = await screen.findByRole("complementary", { name: "Echeveria elegans" });
-    expect(within(pane).getByRole("button", { name: "Freigeben" })).toBeTruthy();
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-});
-
-describe("US-BES-10 texts", () => {
-  it("ages and summaries", () => {
-    expect(ageText("2026-10-10T08:00:00Z", NOW)).toBe("heute");
-    expect(ageText("2026-10-09T08:00:00Z", NOW)).toBe("vor 1 Tag");
-    expect(ageText("2026-10-11T08:00:00Z", NOW)).toBe("heute");
-    expect(summaryText(list([entry(), entry({}, "proposal", "c2")]), NOW)).toContain(
-      "2 offene Vorschläge",
-    );
-    expect(summaryText(list([], 0), NOW)).toBe("");
-  });
-
-  it("flags: a name that is approved already has its own flag, apart from missing fields (P-09)", () => {
-    const nameIssue = { field: "latinName" as const, reason: "name_approved" as const };
-    const sourceIssue = { field: "source" as const, reason: "source_missing" as const };
-    expect(flagsOf(entry({ issues: [nameIssue] }))).toEqual(["Name schon freigegeben"]);
-    expect(flagsOf(entry({ issues: [sourceIssue] }))).toEqual(["Angaben fehlen"]);
-    expect(flagsOf(entry({ issues: [nameIssue, sourceIssue] }))).toEqual([
-      "Angaben fehlen",
-      "Name schon freigegeben",
-    ]);
-    expect(flagsOf(entry())).toEqual([]);
-  });
-
-  it("issues and moved references", () => {
-    expect(issueText({ field: "etiolationSigns", reason: "missing" })).toContain("fehlt");
-    expect(issueText({ field: "growthMeasure", reason: "missing" })).toBe("Wachstumsmaß fehlt");
-    expect(movedText({ reviewCase: entry().reviewCase, moved: [] })).toContain("nichts");
-    expect(
-      movedText({
-        reviewCase: entry().reviewCase,
-        moved: [
-          { kind: "specimen", moved: 1, kept: 0 },
-          { kind: "other_kind", moved: 2, kept: 0 },
-        ],
-      }),
-    ).toBe("1 Pflanze übernommen; 2 other_kind übernommen.");
-  });
-});
-
-describe("US-QS-14 · US-QS-15 the review list is a full-view page: one h1, outside any card", () => {
+describe("US-QS-15 the list is a page of the app", () => {
   it("US-QS-14 the h1 Prüfliste is not inside a bordered card, and it is the only h1", async () => {
     server(list([entry({})]));
     show();
     const title = screen.getByRole("heading", { level: 1, name: "Prüfliste" });
     expect(title.closest(".bg-card")).toBeNull();
+    await screen.findByRole("link", { name: /Echeveria elegans/ });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    await screen.findByRole("button", { name: /Echeveria elegans/ });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("US-ACC-05 the chevron of the Prüfliste is named after Konto and leads there (issue 2798)", async () => {
+    server(list([entry()]));
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: "Zurück zu Konto" }));
+    expect(await screen.findByText("Konto")).toBeTruthy();
+    expect(address()).toBe("/account");
+  });
+
+  it("US-QS-32 · SG-LIST-02 the list flows in the page, with no pages and no position in the address", async () => {
+    setViewportWidth(1024);
+    const many = Array.from({ length: 10 }, (_, i) =>
+      entry({}, "proposal", `c${i + 1}`, { latinName: `Species ${i + 1}` }),
+    );
+    server(list(many, 10));
+    show();
+    const rows = await screen.findByRole("grid", { name: "Offene Vorschläge" });
+    expect(rows.closest("[data-scroll-region]")).toBeNull();
+    expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
+    expect(address()).not.toContain("from=");
+  });
+
+  it("US-QS-15 a changed choice starts the list at the first entry", async () => {
+    server(list([entry()]));
+    const user = userEvent.setup();
+    show("/review?from=4");
+    await user.click(await screen.findByRole("button", { name: "Entschieden" }));
+    expect(address()).not.toContain("from=");
+  });
+
+  it("US-QS-08 the choice Offen or Entschieden keeps the focus on its control (issue 1315)", async () => {
+    server(list([entry()]));
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: "Entschieden" }));
+    expect(screen.getByTestId("address").getAttribute("data-keep-focus")).toBe("true");
+  });
+});
+
+describe("US-BES-10 the list says what a decision did (P-10)", () => {
+  const notice = "Vorschlag freigegeben. Die Art ist jetzt für alle sichtbar.";
+
+  it("US-BES-10 the words a case page left stand above the list, and a reload does not show them again", async () => {
+    server(list([], 0));
+    show({ pathname: "/review", state: { notice } });
+    expect(await screen.findByText(notice)).toBeTruthy();
+    // The history entry holds no notice any more; the words stay while the list is open.
+    await vi.waitFor(() => expect(screen.getByTestId("address").textContent).toBe("/review"));
+    expect(screen.getByText(notice)).toBeTruthy();
+  });
+
+  it("US-BES-10 a list opened without a decision shows no notice", async () => {
+    server(list([], 0));
+    show();
+    await screen.findByText("Keine offenen Vorschläge");
+    expect(screen.queryByText(/Vorschlag freigegeben/)).toBeNull();
   });
 });

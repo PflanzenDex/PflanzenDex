@@ -24,6 +24,11 @@ export interface KeeperStyleChoice {
   readonly chosenOn: string | null;
 }
 
+/** The answer of `onboarding.set_style`: the choice, and the functions this very switch opened (`[]` for any other call). */
+export interface KeeperStyleChange extends KeeperStyleChoice {
+  readonly opened: readonly string[];
+}
+
 /** Port for persistence; the adapter lives in `db` (AB-1) and runs as the account of the caller (P-04). */
 export interface KeeperStyleStore {
   /** `null` while the account never chose (and was not set by the migration). */
@@ -48,8 +53,9 @@ const schema = shape({
 
 /**
  * Sets the style (US-ONB-03). Skipping the question stores `few`. Switching from `few` to `many` records the switch date
- * as the unlock date of every function that is locked at that moment; switching back deletes nothing, so what was open
- * stays open (P-10). Repeating the same style changes nothing but the date of the choice.
+ * as the unlock date of every function that is locked at that moment and answers their ids as `opened`, so the keeper can
+ * take exactly this switch back (`onboarding.undo_style_many`, SG-FEED-03); switching back deletes nothing, so what was
+ * open stays open (P-10). Repeating the same style changes nothing but the date of the choice.
  */
 export const onboardingSetStyle = (deps: {
   styles: KeeperStyleStore;
@@ -63,9 +69,9 @@ export const onboardingSetStyle = (deps: {
     run: async ({ userId }, { style, on, timeZone }) => {
       const before = await readKeeperStyle(deps.styles, userId);
       // The locked functions are read before the style changes: under `many` nothing is locked any more.
-      if (style === "many" && before === "few")
-        for (const id of await deps.lockedFunctions(userId, timeZone))
-          await deps.unlocks.add(userId, id, on, "style_many");
-      return ok(await deps.styles.set(userId, style, on));
+      const opened =
+        style === "many" && before === "few" ? await deps.lockedFunctions(userId, timeZone) : [];
+      for (const id of opened) await deps.unlocks.add(userId, id, on, "style_many");
+      return ok<KeeperStyleChange>({ ...(await deps.styles.set(userId, style, on)), opened });
     },
   });

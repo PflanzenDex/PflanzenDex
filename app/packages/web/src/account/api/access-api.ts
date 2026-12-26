@@ -1,10 +1,18 @@
 import type {
   CreatedInvitation,
   IntroductionFigures,
+  InvitationListPage,
+  InvitationState,
   OperatorCostFigure,
   OperatorOverview,
 } from "@pflanzendex/core";
-import { call, createWrite, currentTimeZone, type Response } from "../../shared/data";
+import {
+  call,
+  createWrite,
+  currentTimeZone,
+  type Response,
+  type WriteOptions,
+} from "../../shared/data";
 
 type FetchFn = typeof fetch;
 
@@ -36,7 +44,7 @@ export interface DeletionEntry {
   readonly completedAt: string | null;
 }
 
-/** The card "Fristen" (US-ACC-04, issue 1673): near and passed deadlines, and the open identity removals. */
+/** The topic "Löschfristen" (US-ACC-04, issue 1673): near and passed deadlines, and the open identity removals. */
 export interface DeletionsView {
   readonly warningDays: number;
   readonly near: readonly DeletionEntry[];
@@ -57,9 +65,9 @@ export async function markIdentityRemoved(
   api: string,
   token: string,
   entryId: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<{ entryId: string; outcome: "marked" | "already" }>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/operator/deletion-log/${entryId}/identity-removed`,
     {},
@@ -69,14 +77,14 @@ export async function markIdentityRemoved(
     : r;
 }
 
-/** Registration with or without invitation code; the repeat-guard key is created per call. */
+/** Registration with or without invitation code; the repeat-guard key is the caller's (`options.key`, US-QS-03). */
 export async function setRegistrationMode(
   api: string,
   token: string,
   invitationOnly: boolean,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<{ invitationOnly: boolean }>> {
-  const r = await createWrite(api, token, fetchFn)("PUT", "/operator/registration", {
+  const r = await createWrite(api, token, options)("PUT", "/operator/registration", {
     invitationOnly,
   });
   return r.ok ? { ok: true, value: r.value as { invitationOnly: boolean } } : r;
@@ -87,9 +95,22 @@ export async function setOperatorCost(
   api: string,
   token: string,
   figure: OperatorCostFigure,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<OperatorCostFigure>> {
-  const r = await createWrite(api, token, fetchFn)("PUT", "/operator/cost", figure);
+  const r = await createWrite(api, token, options)("PUT", "/operator/cost", figure);
+  return r.ok ? { ok: true, value: r.value as OperatorCostFigure } : r;
+}
+
+/**
+ * Takes the monthly figure away (US-ACC-05, issue 2066); the answer is the removed figure, so the screen can put it back
+ * within the undo time with `setOperatorCost`.
+ */
+export async function clearOperatorCost(
+  api: string,
+  token: string,
+  options: WriteOptions,
+): Promise<Response<OperatorCostFigure>> {
+  const r = await createWrite(api, token, options)("POST", "/operator/cost/clear", {});
   return r.ok ? { ok: true, value: r.value as OperatorCostFigure } : r;
 }
 
@@ -98,12 +119,55 @@ export async function createInvitation(
   api: string,
   token: string,
   validForDays: number,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<CreatedInvitation>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/operator/invitations", {
+  const r = await createWrite(api, token, options)("POST", "/operator/invitations", {
     validForDays,
   });
   return r.ok ? { ok: true, value: r.value as CreatedInvitation } : r;
+}
+
+/** One page of the invitations, newest first (US-ACC-05, issue 1613): `offset` counts the entries before it. */
+export const loadInvitationPage = (
+  api: string,
+  token: string,
+  page: { offset: number; limit: number },
+  fetchFn: FetchFn = fetch,
+): Promise<Response<InvitationListPage>> =>
+  call<InvitationListPage>(
+    fetchFn,
+    `${api}/operator/invitations?offset=${page.offset}&limit=${page.limit}`,
+    token,
+  );
+
+/** Withdraws an open invitation code (US-ACC-05, issue 2080); `restoreInvitation` takes it back within 8 seconds. */
+export async function withdrawInvitation(
+  api: string,
+  token: string,
+  id: string,
+  options: WriteOptions,
+): Promise<Response<InvitationState>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/operator/invitations/${encodeURIComponent(id)}/withdraw`,
+    {},
+  );
+  return r.ok ? { ok: true, value: r.value as InvitationState } : r;
+}
+
+/** Takes a withdrawal back (US-ACC-05, issue 2080); after the undo time the server refuses (`invitation.undo_expired`). */
+export async function restoreInvitation(
+  api: string,
+  token: string,
+  id: string,
+  options: WriteOptions,
+): Promise<Response<InvitationState>> {
+  const r = await createWrite(api, token, options)(
+    "POST",
+    `/operator/invitations/${encodeURIComponent(id)}/restore`,
+    {},
+  );
+  return r.ok ? { ok: true, value: r.value as InvitationState } : r;
 }
 
 /** Registers the signed-in identity with an invitation code; there is no account yet, so no repeat-guard key. */

@@ -1,27 +1,49 @@
 import { useCallback } from "react";
+import { useLocation } from "react-router";
 import type { LightLocation, PhasesRow } from "@pflanzendex/core";
-import { LoadFrame, useInvalidate, useQueryClient } from "../../../shared/data";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { careProfileLink } from "@/shared/patterns/navigation/care-profile-link/care-profile-link";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
+import { useInvalidate, useQueryClient } from "../../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { sharedLocations } from "../../../light";
 import { loadCarePhases } from "../../shared/api/care-phases-api";
-import { Entry } from "../../phases/phases-list/entry/entry";
 import { switchedText } from "../../phases/phase-groups";
 import { usePhaseSwitch } from "../../phases/use-phase-switch";
 import { RefusalAlert, StatusNote } from "../../shared/notices/notices";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PhaseRow } from "./phase-row/phase-row";
 import table from "./plant-phase.de.json";
 
 const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 
-const Loading = ({ text }: { text: string }) => (
-  <p role="status" className="text-sm text-muted-foreground">
-    {text}
-  </p>
-);
-
 type Phase = { row: PhasesRow | null; locations: readonly LightLocation[] };
 
-/** The care phase of this plant with "Jetzt umgestellt" (US-PHA-01, US-PHA-03); an unknown phase says so (P-08). */
+/**
+ * A plant without a care phase says so in one line and offers the step that gives it one (P-08, P-09, SG-STATE-01): the page
+ * of its own care profile, the one the section "Pflegeprofil" opens.
+ */
+function UnknownPhase() {
+  const { pathname, search } = useLocation();
+  const link = careProfileLink(pathname, search);
+  return <EmptySection text={ui("unknown")} action={{ label: ui("enterDormancy"), ...link }} />;
+}
+
+/** The one row of the phase at once: nothing below it moves when the phase arrives (US-QS-14, DS-52). */
+const PhaseSkeleton = () => (
+  <SkeletonGroup label={ui("loading")}>
+    <GroupedRowSkeleton />
+  </SkeletonGroup>
+);
+
+/**
+ * The care phase of this plant under its label "Pflegephase" (US-PHA-01, US-PHA-03, issue 1968): one flat row (`PhaseRow`)
+ * with "Umstellen" where the plant has to move; an unknown phase says so (P-08).
+ */
 export function PhaseOfPlant(props: { api: string; token: Token; specimenId: string }) {
   const { api, token, specimenId } = props;
   const again = useInvalidate(["care", "phases"]);
@@ -38,34 +60,36 @@ export function PhaseOfPlant(props: { api: string; token: Token; specimenId: str
     [api, specimenId, client],
   );
   return (
-    <>
-      {move.message ? <StatusNote>{move.message}</StatusNote> : null}
-      {move.error ? <RefusalAlert error={move.error} /> : null}
-      {/* Its own key below the prefix of the grouping's key: the grouping reads the list of rows under ["care", "phases"],
-          this part one row; a shared key handed the grouping the wrong shape (US-PHA-01). The prefix still refreshes both. */}
-      <LoadFrame
-        queryKey={["care", "phases", "plant", specimenId]}
-        token={token}
-        load={load}
-        loadingText={ui("loading")}
-        loadingStatus={<Loading text={ui("loading")} />}
-      >
-        {(data: Phase) =>
-          data.row ? (
-            <Entry
-              bare
-              row={data.row}
-              locations={data.locations}
-              busy={move.running}
-              onConfirm={(ids) =>
-                void move.confirm(ids, switchedText([data.row as PhasesRow], data.locations))
-              }
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">{ui("unknown")}</p>
-          )
-        }
-      </LoadFrame>
-    </>
+    <GroupedList free label={ui("title")} level={2}>
+      <Stack dense>
+        {move.message ? <StatusNote>{move.message}</StatusNote> : null}
+        {move.error ? <RefusalAlert error={move.error} /> : null}
+        {/* Its own key below the prefix of the grouping's key: the grouping reads the list of rows under ["care", "phases"],
+              this part one row; a shared key handed the grouping the wrong shape (US-PHA-01). The prefix still refreshes both. */}
+        <LoadFrame
+          queryKey={["care", "phases", "plant", specimenId]}
+          token={token}
+          load={load}
+          loadingText={ui("loading")}
+          loadingFallback={<PhaseSkeleton />}
+          skeletonAtOnce
+        >
+          {(data: Phase) =>
+            data.row ? (
+              <PhaseRow
+                row={data.row}
+                locations={data.locations}
+                busy={move.running}
+                onConfirm={(ids) =>
+                  void move.confirm(ids, switchedText([data.row as PhasesRow], data.locations))
+                }
+              />
+            ) : (
+              <UnknownPhase />
+            )
+          }
+        </LoadFrame>
+      </Stack>
+    </GroupedList>
   );
 }

@@ -1,5 +1,6 @@
 /** What a keeper can decide per piece of equipment (US-EQU-12): `private` (the default) or `friends`. */
 export const EQUIPMENT_SHARE = ["private", "friends"] as const;
+export const EQUIPMENT_SHARE_FRIENDS = "friends";
 export type EquipmentShare = (typeof EQUIPMENT_SHARE)[number];
 
 /** The limit of the experience note is an assumption (starting value); the database checks the same value. */

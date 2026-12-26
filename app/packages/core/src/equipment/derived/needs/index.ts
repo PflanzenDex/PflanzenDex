@@ -1,2 +1,2 @@
-export { equipmentNeeds } from "./needs";
-export type { Need, NeedKind, NeedsDependencies } from "./needs";
+export { equipmentNeeds, equipmentNeedView } from "./needs";
+export type { Need, NeedBasis, NeedKind, NeedsDependencies, NeedTarget, NeedView } from "./types";

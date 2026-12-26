@@ -64,30 +64,30 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 
 | Epic                             | Stories | ✅     | 🟨      | ⬜     | Requirements ✅ · 🟨 · ⬜ | Tried in the prototype | New     |
 | -------------------------------- | ------- | ------ | ------- | ------ | ------------------------- | ---------------------- | ------- |
-| ACC Accounts                     | 6       | 2      | 3       | 1      | 2 · 0 · 4                 | 0                      | 6       |
-| BES Collection                   | 19      | 2      | 17      | 0      | 2 · 8 · 15                | 8                      | 11      |
-| LIC Light and locations          | 5       | 5      | 0       | 0      | 1 · 5 · 0                 | 4                      | 1       |
+| ACC Accounts                     | 7       | 2      | 4       | 1      | 2 · 0 · 4                 | 0                      | 7       |
+| BES Collection                   | 19      | 2      | 17      | 0      | 3 · 11 · 14               | 8                      | 11      |
+| LIC Light and locations          | 6       | 6      | 0       | 0      | 2 · 5 · 0                 | 4                      | 2       |
 | PHA Care phases                  | 4       | 3      | 1       | 0      | 1 · 0 · 5                 | 4                      | 0       |
-| WAC Growth/photos                | 7       | 5      | 2       | 0      | 5 · 0 · 1                 | 6                      | 1       |
+| WAC Growth/photos                | 8       | 5      | 3       | 0      | 5 · 0 · 1                 | 6                      | 2       |
 | BEH Treatments                   | 4       | 4      | 0       | 0      | 4 · 0 · 2                 | 4                      | 0       |
 | WUN Wishlist                     | 6       | 1      | 5       | 0      | 2 · 0 · 5                 | 5                      | 1       |
-| POK Pokédex                      | 12      | 2      | 10      | 0      | 0 · 0 · 11                | 10                     | 2       |
+| POK Pokédex                      | 12      | 2      | 10      | 0      | 1 · 0 · 10                | 10                     | 2       |
 | MON Reminders/sensors            | 9       | 0      | 7       | 2      | 0 · 0 · 8                 | 0                      | 9       |
-| SOZ Social                       | 13      | 3      | 10      | 0      | 1 · 0 · 10                | 0                      | 13      |
+| SOZ Social                       | 14      | 2      | 12      | 0      | 1 · 0 · 10                | 0                      | 14      |
 | EQU Equipment                    | 12      | 0      | 11      | 1      | 0 · 0 · 10                | 0                      | 12      |
-| KI AI access                     | 17      | 2      | 10      | 5      | 1 · 4 · 18                | 3                      | 14      |
-| QS Cross-cutting                 | 31      | 0      | 28      | 3      | 0 · 0 · 0                 | 6                      | 25      |
+| KI AI access                     | 17      | 3      | 10      | 4      | 1 · 5 · 17                | 3                      | 14      |
+| QS Cross-cutting                 | 33      | 1      | 30      | 2      | 0 · 0 · 0                 | 6                      | 27      |
 | MIG Migration (dropped)          | 0       | 0      | 0       | 0      | 0 · 0 · 0                 | 0                      | 0       |
-| ENT Discover                     | 9       | 0      | 8       | 1      | 0 · 0 · 9                 | 0                      | 9       |
+| ENT Discover                     | 13      | 2      | 9       | 2      | 0 · 0 · 9                 | 0                      | 13      |
 | QG Quality gates                 | 10      | 2      | 8       | 0      | 15 · 10 · 2               | 0                      | 10      |
 | DEV Development process          | 13      | 3      | 10      | 0      | 1 · 3 · 6                 | 0                      | 13      |
 | ACH Achievements                 | 8       | 7      | 1       | 0      | 0 · 0 · 0                 | 0                      | 8       |
-| TAU Swipe matching               | 7       | 1      | 6       | 0      | 1 · 5 · 4                 | 0                      | 7       |
+| TAU Swipe matching               | 7       | 0      | 7       | 0      | 2 · 5 · 3                 | 0                      | 7       |
 | ONB Introduction and unlocking   | 9       | 5      | 4       | 0      | 1 · 0 · 10                | 0                      | 9       |
-| VAR Variegated cultivars         | 8       | 0      | 0       | 8      | 0 · 0 · 9                 | 0                      | 8       |
+| VAR Variegated cultivars         | 8       | 0      | 2       | 6      | 0 · 1 · 8                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 0       | 10     | 0 · 0 · 9                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **225** | **47** | **141** | **37** |                           | **50**                 | **175** |
+| **Total**                        | **235** | **50** | **151** | **34** |                           | **50**                 | **185** |
 
 <!-- spec-status:end -->
 

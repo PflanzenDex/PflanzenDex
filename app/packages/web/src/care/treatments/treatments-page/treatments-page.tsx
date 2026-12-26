@@ -6,23 +6,32 @@ import { OpenTreatments } from "../open-treatments/open-treatments";
 import { TreatmentHistory } from "../treatment-history/treatment-history";
 import { Planning, usePlanning } from "../planning/planning";
 import { loadTreatableSpecimens } from "../../shared/api/treatments-api";
-import { Button } from "@/shared/ui/button/button";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
+import type { EmptyStateAction } from "@/shared/patterns/elements/empty-state/empty-state";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./treatments-page.de.json";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 type View = "open" | "done";
 const VIEWS = [
-  { value: "open", label: "Offen" },
-  { value: "done", label: "Erledigt" },
+  { value: "open", label: ui("views.open") },
+  { value: "done", label: ui("views.done") },
 ] as const;
 
 /**
  * Treatments: the open dates by urgency with "Erledigt" (US-BEH-02, US-BEH-03), the form to plan new ones, one date or
  * a course (US-BEH-01), and the done ones per specimen as history (US-BEH-03).
  * Every view says what to do next (P-09): without a specimen it points to the collection, after saving the list above
- * shows the new date. With `host` (a layer of "Heute", US-QS-14) there is no title of its own, the headings are one
- * level lower, the open and the done treatments are one segment each (US-QS-18), and planning opens the planning layer
- * through `onPlan` (US-BEH-01, the layer owns the form).
+ * shows the new date. With `host` (the body of the page "Behandlungen" of "Heute", US-QS-14, DS-58) the page names the part, so
+ * the list headings are for screen readers only, the open and the done treatments are one segment each (US-QS-18), and
+ * planning opens the sheet through `onPlan` (US-BEH-01, the sheet owns the form).
  */
 export function TreatmentsPage(props: {
   api: string;
@@ -43,6 +52,21 @@ export function TreatmentsPage(props: {
   return <TreatmentsList {...page} />;
 }
 
+/**
+ * The step of the empty open list, only where the screen does not show it yet (SG-STATE-01, owner 2026-11-16, issue
+ * 2233): in the layer "Behandlung planen" stands below the list, so the line carries "Pflanze anlegen" only without a
+ * plant; on the page the planning section carries "Pflanze anlegen" without a plant, so the line names a step only with
+ * one.
+ */
+function emptyStep(
+  host: boolean,
+  canPlan: boolean,
+  plan: () => void,
+): EmptyStateAction | undefined {
+  if (host) return canPlan ? undefined : { label: ui("emptyStep.plant"), href: ADD_PLANT_ADDRESS };
+  return canPlan ? { label: ui("plan"), onClick: plan } : undefined;
+}
+
 function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPlan?: () => void }) {
   const { api, token } = props;
   const host = props.host === true;
@@ -56,14 +80,12 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
   const specimens = request.value ?? [];
   const canPlan = specimens.length > 0;
   const plan = host ? () => props.onPlan?.() : () => firstField.current?.focus();
-  const next = canPlan
-    ? { label: "Behandlung planen", onClick: plan }
-    : { label: "Zur Sammlung", href: "/collection" };
+  const next = emptyStep(host, canPlan, plan);
   if (host)
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <Stack>
         <SegmentedControl
-          label="Behandlungen anzeigen"
+          label={ui("viewsLabel")}
           options={VIEWS}
           value={view}
           onChange={setView}
@@ -74,32 +96,34 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
             {canPlan && (
               <Button
                 type="button"
-                variant="outline"
+                variant="tinted"
                 className="self-start rounded-full"
                 onClick={plan}
               >
-                Behandlung planen
+                {ui("plan")}
               </Button>
             )}
           </>
         ) : (
-          <TreatmentHistory api={api} token={token} specimens={specimens} host />
+          <TreatmentHistory api={api} token={token} host />
         )}
-      </div>
+      </Stack>
     );
   return (
-    <section aria-labelledby="treatments-title" className="flex min-w-0 flex-col gap-6">
-      <h1 id="treatments-title" className="text-2xl font-semibold">
-        Behandlung
-      </h1>
-      <OpenTreatments api={api} token={token} next={next} />
-      <section aria-labelledby="plan-title" className="flex flex-col gap-3">
-        <h2 id="plan-title" className="text-xl font-semibold">
-          Behandlung planen
-        </h2>
-        <Planning request={request} planning={planning} focusRef={firstField} />
-      </section>
-      {canPlan && <TreatmentHistory api={api} token={token} specimens={specimens} />}
+    <section aria-labelledby="treatments-title">
+      <PageSections>
+        <PageHeader headingId="treatments-title" title={ui("pageTitle")} />
+        <OpenTreatments api={api} token={token} next={next} />
+        <section aria-labelledby="plan-title">
+          <Stack>
+            <h2 id="plan-title" className="text-base font-semibold">
+              {ui("plan")}
+            </h2>
+            <Planning request={request} planning={planning} focusRef={firstField} />
+          </Stack>
+        </section>
+        {canPlan && <TreatmentHistory api={api} token={token} />}
+      </PageSections>
     </section>
   );
 }

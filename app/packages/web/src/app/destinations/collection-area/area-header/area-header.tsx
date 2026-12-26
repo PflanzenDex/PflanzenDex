@@ -1,33 +1,43 @@
+import type { ReactNode } from "react";
 import { SammlungHeader } from "@/app/destinations/collection-area/sammlung-header/sammlung-header";
-import { VIEW_LAYER } from "@/collection";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { buttonVariants } from "@/shared/ui/button/button";
-import { cn } from "@/shared/lib/utils";
-import { texts } from "@/shared/lib/text-rules/texts";
 import { SAMMLUNG_VIEWS, useOfferedView, type SammlungView } from "../../../sammlung-view";
 import { useShortcuts } from "@/shared/platform/device/keyboard/shortcut-provider/shortcut-provider";
 import type { ShortcutId } from "@/shared/platform/device/keyboard/register";
-import table from "./area-header.de.json";
+import { ViewMenu } from "../view-menu/view-menu";
+import { barEntries, type ModeBar } from "./mode-bar";
 
-const ui = texts(table);
+/**
+ * The trailing actions of the bar (SG-HEAD-05, at most two): for the modes that arrange their entries the menu "Ansicht",
+ * and last what the mode reports ("+", for the wishlist "Mehr" and "+"), so "+" stands at the same place in every view
+ * (US-QS-32). A mode that reports nothing (an empty list) shows the menu alone; while a list loads, `barEntries` decides.
+ */
+function trailingOf(bar: ModeBar, menu: ReactNode) {
+  const [first, last] = barEntries(bar, menu);
+  if (last) return { actions: [first, last] as const };
+  return first ? { actions: [first] as const } : {};
+}
 
-/** The modes that have a shortcut of their own (US-QS-11): the Pokédex is the species mode, the wishes the wishlist. */
+/** The modes that have a shortcut of their own (US-QS-11): the species mode, the wishes the wishlist. */
 const SHORTCUT_OF_VIEW: Partial<Record<SammlungView, ShortcutId>> = {
   species: "species",
   wishlist: "wishlist",
 };
 
 /**
- * The title area of the Sammlung: the switch and, beside the heading, the opener "Ansicht" of the layer that arranges
- * the plants or the species (issue 1096). Wunschliste and Geräte have nothing to arrange; an invisible stand-in of the
- * same size keeps the header's height, so nothing below it jumps between the modes.
+ * The title area of the Sammlung: the switch and, beside the heading, the menu "Ansicht" that arranges the plants or the
+ * species (SG-HEAD-05, issue 1096, US-QS-32: in the top bar below `lg`). Geräte has nothing to arrange, so it has no
+ * menu: no invisible stand-in keeps an empty row (F-0112). Every mode hands in its "+", the wishlist also "Mehr" (`actions`,
+ * SG-HEAD-05, US-WUN-03); "+" is the last item of the bar. The mode's `body` stands under the switch; with `bare` it stands
+ * alone (`SammlungHeader`).
  */
 export function AreaHeader(props: {
   view: SammlungView;
-  caption: string | null;
   onChoose: (v: SammlungView) => void;
+  /** What the shown mode reports for the bar. */
+  bar: ModeBar;
+  body: ReactNode;
+  bare: boolean;
 }) {
-  const arranged = props.view === "plants" || props.view === "species";
   const { hint } = useShortcuts();
   const offered = useOfferedView();
   // The switch shows the key of the mode it can reach by one (US-QS-11); the other modes show none. A mode the keeper
@@ -42,20 +52,14 @@ export function AreaHeader(props: {
       view={props.view}
       options={options}
       onChoose={props.onChoose}
-      caption={props.caption}
-      action={
-        arranged ? (
-          <LayerOpener id={VIEW_LAYER}>{ui("view")}</LayerOpener>
-        ) : (
-          <span
-            aria-hidden="true"
-            data-testid="view-stand-in"
-            className={cn(buttonVariants({ variant: "outline" }), "invisible")}
-          >
-            {ui("view")}
-          </span>
-        )
-      }
+      body={props.body}
+      bare={props.bare}
+      {...trailingOf(
+        props.bar,
+        props.view === "plants" || props.view === "species" ? (
+          <ViewMenu key="view" view={props.view} />
+        ) : null,
+      )}
     />
   );
 }

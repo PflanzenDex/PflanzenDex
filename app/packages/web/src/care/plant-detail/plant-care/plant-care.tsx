@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
 import type { TreatmentListRow, TreatmentRow } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { LoadFrame, useInvalidate, useWriteAction } from "../../../shared/data";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
+import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import {
   completeTreatment,
   loadOpenTreatments,
@@ -9,27 +11,25 @@ import {
 } from "../../shared/api/treatments-api";
 import { historyKey, OPEN_KEY, TREATMENTS } from "../../shared/api/query-keys";
 import { RefusalAlert, StatusNote } from "../../shared/notices/notices";
-import { Pager } from "@/shared/patterns/responsive/pager/pager";
-import { dateText } from "../../shared/text";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { dateText, UNKNOWN } from "../../shared/text";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
+import { CHECK_GROUP } from "@/shared/lists/grouped-list/row-classes";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { NO_OPEN_TREATMENT } from "@/shared/lib/format";
+import { LineSkeleton } from "./line-skeleton/line-skeleton";
 import { OpenRow } from "./open-row/open-row";
 import { usePlanning } from "../../treatments/planning/planning";
 import { PhaseOfPlant } from "../plant-phase/plant-phase";
 import { TreatmentForm } from "../../treatments/treatment-form/treatment-form";
+import table from "./plant-care.de.json";
 
+const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 type Specimen = { id: string; name: string };
 
-const Loading = ({ text }: { text: string }) => (
-  <p role="status" className="text-sm text-muted-foreground">
-    {text}
-  </p>
-);
-
-/** The address parts of the two lists of the layer: each list keeps its own page (US-QS-23, US-QS-15). */
-const OPEN_PARAM = "ofrom";
-const DONE_PARAM = "efrom";
-
-/** The open treatments of this plant with "Erledigt" (US-BEH-02, US-BEH-03). */
+/** The open treatments of this plant with "Abhaken" (US-BEH-02, US-BEH-03). */
 function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Specimen }) {
   const { api, token, specimen } = props;
   const again = useInvalidate(TREATMENTS);
@@ -43,19 +43,19 @@ function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Spe
         queryKey={OPEN_KEY}
         token={token}
         load={load}
-        loadingText="Offene Behandlungen werden geladen …"
-        loadingStatus={<Loading text="Offene Behandlungen werden geladen …" />}
+        loadingText={ui("openLoading")}
+        loadingFallback={<LineSkeleton label={ui("openLoading")} className="w-1/2 text-base" />}
+        skeletonAtOnce
       >
         {(all: readonly TreatmentListRow[]) => {
           const rows = all.filter((r) => r.specimenId === specimen.id);
-          if (rows.length === 0) return <p className="text-sm">Keine offene Behandlung.</p>;
+          if (rows.length === 0) return <p className="text-base">{NO_OPEN_TREATMENT}</p>;
           return (
-            <Pager
+            <ScrollEntries
               items={rows}
               pageSize={1}
-              label="Offene Behandlungen"
-              param={OPEN_PARAM}
-              replace
+              label={ui("openLabel")}
+              listClassName={CHECK_GROUP}
               getKey={(row) => row.id}
               renderItem={(row) => (
                 <OpenRow
@@ -63,8 +63,9 @@ function OpenTreatmentsOfPlant(props: { api: string; token: Token; specimen: Spe
                   busy={write.running}
                   onDone={() =>
                     void write.run(
-                      (t) => completeTreatment(api, t, row.id),
-                      `„${row.reason}“ bei „${row.specimenName}“ als erledigt eingetragen.`,
+                      (t, opts) => completeTreatment(api, t, row.id, opts),
+                      ui("doneMessage", { reason: row.reason, name: row.specimenName }),
+                      entityKey("treatment", row.id, "complete"),
                     )
                   }
                 />
@@ -89,26 +90,30 @@ function DoneTreatments(props: { api: string; token: Token; specimenId: string }
       queryKey={historyKey(specimenId)}
       token={token}
       load={load}
-      loadingText="Erledigte Behandlungen werden geladen …"
-      loadingStatus={<Loading text="Erledigte Behandlungen werden geladen …" />}
+      loadingText={ui("doneLoading")}
+      loadingFallback={<LineSkeleton label={ui("doneLoading")} className="w-1/2 text-sm" />}
+      skeletonAtOnce
     >
       {(rows: readonly TreatmentRow[]) =>
         rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Noch keine erledigte Behandlung.</p>
+          <p className="text-sm text-muted-foreground">{ui("noDone")}</p>
         ) : (
-          <Pager
+          <ScrollEntries
             items={rows}
             pageSize={3}
-            label="Erledigte Behandlungen"
-            param={DONE_PARAM}
-            replace
-            listClassName="gap-1 text-sm"
+            label={ui("doneLabel")}
+            listClassName="text-sm"
             getKey={(row) => row.id}
-            renderItem={(row) => (
-              <>
-                {row.reason} · erledigt am {row.doneAt ? dateText(row.doneAt) : "unbekannt"}
-              </>
-            )}
+            // The reason and the date break between them and not inside one (`metaParts`, SG-TYPE-05, issue 2675).
+            renderItem={(row) =>
+              metaParts(
+                <>
+                  {row.reason}
+                  {" · "}
+                  {ui("doneOn", { date: row.doneAt ? dateText(row.doneAt) : UNKNOWN })}
+                </>,
+              )
+            }
           />
         )
       }
@@ -134,7 +139,7 @@ function PlanTreatment({
     return ok;
   };
   return (
-    <div className="grid gap-2">
+    <Stack dense>
       {planning.message ? <StatusNote>{planning.message}</StatusNote> : null}
       {planning.error ? <RefusalAlert error={planning.error} /> : null}
       {open ? (
@@ -147,40 +152,43 @@ function PlanTreatment({
       ) : null}
       <Button
         type="button"
-        variant="outline"
-        className="self-start"
+        variant={open ? "plain" : "tinted"}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? "Planen abbrechen" : "Behandlung planen"}
+        {open ? ui("planCancel") : ui("plan")}
       </Button>
-    </div>
+    </Stack>
   );
 }
 
 /**
- * "Pflege" of the plant layer (US-QS-23): the open treatments with "Erledigt", the planning, the done ones, and the care
- * phase with "Jetzt umgestellt". All of it reuses the existing reads and writes (P-03); each part loads and fails on its
- * own, so one broken request does not hide the others (P-10).
+ * "Pflege" of the plant page (US-QS-23, US-QS-32): the open treatments with "Abhaken", the planning and the done ones under
+ * the visible label "Behandlungen", and the care phase with "Umstellen" under "Pflegephase" (SG-HEAD-03, issue 1968, F-0197).
+ * The labels are the headings of the sections of a scrolling tab, which stands without a second segmented control (SG-CTRL-01,
+ * owner answer Q11). All of it reuses the existing reads and writes (P-03); each part loads and fails on its own, so one
+ * broken request does not hide the others (P-10).
  */
-export function PlantCare(props: { api: string; token: Token; specimen: Specimen }) {
+export function PlantCare(props: {
+  api: string;
+  token: Token;
+  specimen: Specimen;
+  /** Whether the plant can have a care phase: a cutting cannot (core lists plants only, FR-PHA-04), so its section is left out. */
+  phase?: boolean;
+}) {
   const { api, token, specimen } = props;
   return (
-    <div className="grid gap-4">
-      <section aria-labelledby="care-treatments" className="grid gap-2">
-        <h3 id="care-treatments" className="sr-only">
-          Behandlungen
-        </h3>
-        <OpenTreatmentsOfPlant api={api} token={token} specimen={specimen} />
-        <PlanTreatment api={api} token={token} specimen={specimen} />
-        <DoneTreatments api={api} token={token} specimenId={specimen.id} />
-      </section>
-      <section aria-labelledby="care-phase" className="grid gap-2">
-        <h3 id="care-phase" className="sr-only">
-          Pflegephase
-        </h3>
+    <>
+      <GroupedList free label={ui("treatments")} level={2}>
+        <Stack dense>
+          <OpenTreatmentsOfPlant api={api} token={token} specimen={specimen} />
+          <PlanTreatment api={api} token={token} specimen={specimen} />
+          <DoneTreatments api={api} token={token} specimenId={specimen.id} />
+        </Stack>
+      </GroupedList>
+      {props.phase === false ? null : (
         <PhaseOfPlant api={api} token={token} specimenId={specimen.id} />
-      </section>
-    </div>
+      )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
-import type { OutsideZone, WishRow, ZoneStock } from "../../types";
-import type { UnfitWish } from "../types";
+import type { WishRow } from "../../types";
+import type { OutsideZone, UnfitWish, ZoneStock } from "../types";
 
 /**
  * The open wishes that do not count in the space question (FR-WUN-03): no target zone, or a zone that is not among
@@ -39,4 +39,4 @@ export function unfitWishes(
 }
 
 const NEXT =
-  "Zone prüfen: Lege den Wunsch mit einer Zone 2 bis 4 neu an, oder entscheide, ihn aus der Liste zu nehmen (Verwerfen; er bleibt unter „Verworfen“ gespeichert).";
+  "Zone prüfen: Öffne den Wunsch und wähle bei „Ziel-Lichtzone“ eine Zone 2 bis 4, oder tippe dort auf „Wunsch verwerfen“. Er bleibt dann unter „Verworfen“ gespeichert.";

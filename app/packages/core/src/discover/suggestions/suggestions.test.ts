@@ -14,7 +14,7 @@ const card = (species: string, extra: Partial<CollectorCard> = {}): CollectorCar
   summaryLanguage: "de",
   genus: species.split(" ")[0] ?? species,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null, threatened: false },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
   appRarity: null,
   speciesPoor: false,
   difficulty: 2,
@@ -37,7 +37,7 @@ const row = (latinName: string, family = "Moraceae"): TaxonCardRow => ({
   imageUrl: null,
   pageUrl: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 const names = (list: readonly { species: string }[]) => list.map((s) => s.species);
 
@@ -49,6 +49,20 @@ describe("US-ENT-01 suggestions", () => {
       card("Aloe vera"),
     ];
     expect(names(candidatesOf(cards, ["Aloe  Vera"]))).toEqual(["Ficus elastica"]);
+  });
+
+  it("US-POK-03 keeps the credit of the picture on the suggestion, and none where the card has none (P-08)", () => {
+    const imageCredit = {
+      fileUrl: "https://commons.wikimedia.org/wiki/File:X.jpg",
+      license: "CC0-1.0",
+      author: null,
+    } as const;
+    const [credited, plain] = candidatesOf(
+      [card("Aloe vera", { imageCredit }), card("Aloe ferox")],
+      [],
+    );
+    expect(credited?.imageCredit).toEqual(imageCredit);
+    expect(plain?.imageCredit).toBeNull();
   });
 
   it("US-QS-14 keeps the language of the summary on the suggestion", () => {
@@ -67,6 +81,21 @@ describe("US-ENT-01 suggestions", () => {
       "Diese Art hast du noch nicht gefangen.",
     ]);
     expect(aloe?.reasons.join(" ")).not.toMatch(/%|match/i);
+  });
+
+  it("US-ENT-01 issue 1985 names a new family in German where the name is known", () => {
+    const [aloe] = candidatesOf(
+      [
+        card("Ficus lyrata", { state: "caught" }),
+        card("Aloe vera", { family: "Asphodelaceae", familyGerman: "Affodillgew\u00e4chse" }),
+      ],
+      [],
+    );
+    expect(aloe?.reasons[0]).toBe(
+      "Neue Familie: Affodillgew\u00e4chse fehlt dir noch im Pok\u00e9dex.",
+    );
+    // The key of the family stays the Latin name.
+    expect(aloe?.family).toBe("Asphodelaceae");
   });
 
   it("US-ENT-01 puts species of a new family first and keeps the tree order otherwise", () => {
@@ -247,6 +276,7 @@ describe("US-ENT-03 reasons from own data", () => {
 
 describe("US-ENT-07 deck filtered to a light zone", () => {
   const facts = (latinName: string, lightZone: number) => ({
+    speciesId: `id-${latinName}`,
     latinName,
     germanName: null,
     difficulty: 2,
@@ -255,6 +285,7 @@ describe("US-ENT-07 deck filtered to a light zone", () => {
   const depsWith = (
     zoneOf: Record<string, number>,
     buffer?: number,
+    wishes = new InMemoryWishes(),
   ): Parameters<typeof suggestions>[0] => ({
     ownership: {
       specimens: { list: async () => [] },
@@ -265,7 +296,7 @@ describe("US-ENT-07 deck filtered to a light zone", () => {
       facts: async () => Object.entries(zoneOf).map(([n, z]) => facts(n, z)),
       appRarity: async () => ({ participants: 0, owners: new Map() }),
     },
-    wishes: new InMemoryWishes(),
+    wishes,
     stock: {
       stock: async () => stock(1, 1, 1),
       ...(buffer === undefined ? {} : { buffer: async () => buffer }),
@@ -305,6 +336,99 @@ describe("US-ENT-07 deck filtered to a light zone", () => {
     });
     expect(deck.suggestions).toEqual([]);
     expect(deck.zoneFilter?.shortfall).not.toBeNull();
+  });
+
+  const wished = async (...species: string[]) => {
+    const wishes = new InMemoryWishes();
+    for (const name of species)
+      await wishes.create("anna", {
+        name,
+        nameKey: wishNameKey(name),
+        german: null,
+        targetZoneId: null,
+        difficulty: null,
+        reasoning: null,
+        imageUrl: null,
+        imageSource: null,
+        license: null,
+      });
+    return wishes;
+  };
+
+  it("US-ENT-07 a catalog without a species of the zone gives its own reason that names the zone (F-0239)", async () => {
+    const deck = await suggestions(depsWith({ "Ficus a": 4 }), "anna", "Europe/Berlin", {
+      zone: 3,
+    });
+    expect(deck.suggestions).toEqual([]);
+    expect(deck.empty?.reason).toBe("zone_catalog_empty");
+    expect(deck.empty?.text).toBe("Im Katalog passt noch keine Art zu Lampe 3.");
+    expect(deck.empty?.nextAction).toContain("vorschlagen");
+  });
+
+  it("US-ENT-07 a zone without a name of the account is called 'Zone n' in the reason", async () => {
+    const deps = { ...depsWith({ "Ficus a": 4 }), stock: { stock: async () => [] } };
+    const deck = await suggestions(deps, "anna", "Europe/Berlin", { zone: 2 });
+    expect(deck.empty?.reason).toBe("zone_catalog_empty");
+    // The label holds a no-break space between "Zone" and the number (US-ENT-07): the line does not break inside it.
+    expect(deck.empty?.text).toBe("Im Katalog passt noch keine Art zu Zone\u00a02.");
+  });
+
+  it("US-ENT-07 an account that decided every species of the zone gets the other reason (F-0239)", async () => {
+    const wishes = await wished("Ficus a", "Ficus c");
+    const deps = depsWith({ "Ficus a": 2, "Ficus b": 3, "Ficus c": 2 }, undefined, wishes);
+    const deck = await suggestions(deps, "anna", "Europe/Berlin", { zone: 2 });
+    expect(deck.suggestions).toEqual([]);
+    expect(deck.empty?.reason).toBe("zone_all_decided");
+    expect(deck.empty?.text).toBe("Du hast alle passenden Arten schon entschieden.");
+    expect(deck.empty?.nextAction).not.toBe("");
+  });
+
+  it("US-ENT-07 the two zone reasons differ from the reason of a deck without a zone filter", async () => {
+    const wishes = await wished("Ficus a");
+    const decided = await suggestions(
+      depsWith({ "Ficus a": 2 }, undefined, wishes),
+      "anna",
+      "Europe/Berlin",
+    );
+    expect(decided.empty?.reason).toBe("all_decided");
+    expect(decided.zoneFilter).toBeNull();
+  });
+
+  it("US-ENT-07 a later deck of a zone with candidates left stays 'deck_exhausted'", async () => {
+    const deps = depsWith({ "Ficus a": 3, "Ficus b": 3, "Ficus c": 3 });
+    const deck = await suggestions(deps, "anna", "Europe/Berlin", { zone: 3, deck: 2 });
+    expect(deck.suggestions).toEqual([]);
+    expect(deck.empty?.reason).toBe("deck_exhausted");
+  });
+
+  it("US-ENT-07 a zone deck with cards has no reason for an empty deck", async () => {
+    const deck = await suggestions(depsWith({ "Ficus a": 3 }), "anna", "Europe/Berlin", {
+      zone: 3,
+    });
+    expect(deck.empty).toBeNull();
+  });
+
+  it("US-ENT-07 the shortfall text says how many species are left and shows no buffer or 'nur 0' (SG-COPY-05)", async () => {
+    const texts = await Promise.all(
+      [{}, { "Ficus a": 3 }, { "Ficus a": 3, "Ficus b": 3 }].map(async (zoneOf, i) => {
+        const deck = await suggestions(
+          depsWith({ "Ficus z": 4, ...zoneOf }, i === 2 ? 3 : 2),
+          "anna",
+          "Europe/Berlin",
+          { zone: 3 },
+        );
+        return deck.zoneFilter?.shortfall;
+      }),
+    );
+    expect(texts.map((t) => t?.text)).toEqual([
+      "Für Lampe 3 ist keine passende Art mehr offen.",
+      "Für Lampe 3 ist nur noch 1 passende Art offen.",
+      "Für Lampe 3 sind nur noch 2 passende Arten offen.",
+    ]);
+    for (const t of texts) {
+      expect(`${t?.text} ${t?.nextAction}`).not.toMatch(/Puffer|nur 0|Katalog, „/);
+      expect(t?.nextAction).toContain("vorschlagen");
+    }
   });
 
   it("US-ENT-07 without a filter the deck carries no zone filter", async () => {

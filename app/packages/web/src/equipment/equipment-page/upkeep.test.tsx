@@ -4,16 +4,12 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { Context } from "@/shared/platform/announcer/context";
 import { EquipmentPage } from "./equipment-page";
 
-/** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. The toast provider is the app shell's (US-QS-07). */
+/** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. */
 const view = (ui: ReactElement, url = "/") =>
-  render(
-    <ToastProvider>
-      <MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>
-    </ToastProvider>,
-  );
+  render(<MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>);
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.
 Element.prototype.setPointerCapture ??= () => undefined;
@@ -88,15 +84,15 @@ afterEach(() => {
 });
 
 describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", () => {
-  it("US-EQU-04 'Jetzt geprüft' and the operation data are sent to the device", async () => {
+  it("US-EQU-04 'Prüfung eintragen' and the operation data are sent to the device", async () => {
     const fetchFn = fakeServer();
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-t1");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/t1");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Jetzt geprüft: Timer A" }));
+    await user.click(await screen.findByRole("button", { name: "Prüfung eintragen: Timer A" }));
     expect((await lastPost(fetchFn)).path).toBe("/equipment/t1/checked");
     const form = screen.getByRole("form", { name: "Betriebsdaten für Timer A" });
-    await user.type(within(form).getByLabelText("Prüfintervall in Tagen (optional)"), "30");
-    await user.click(within(form).getByRole("button", { name: "Betriebsdaten speichern" }));
+    await user.type(within(form).getByRole("textbox", { name: "Prüfintervall (optional)" }), "30");
+    await user.click(within(form).getByRole("button", { name: "Betriebsdaten sichern" }));
     expect(await lastPost(fetchFn)).toMatchObject({
       path: "/equipment/t1/maintenance",
       body: { checkIntervalDays: 30, inOperationSince: null },
@@ -105,7 +101,7 @@ describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", 
 
   it("US-EQU-05 a tap sets the supply, the link text is saved and removable", async () => {
     const fetchFn = fakeServer();
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=item-a1");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/device/a1");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Wird knapp" }));
     expect(await lastPost(fetchFn)).toMatchObject({
@@ -113,22 +109,81 @@ describe("US-EQU-04 US-EQU-05 US-EQU-06 upkeep writes from the equipment page", 
       body: { supply: "low" },
     });
     await user.type(screen.getByLabelText("Text in der Behandlung (optional)"), "Neemöl");
-    await user.click(screen.getByRole("button", { name: "Verknüpfung speichern" }));
+    await user.click(screen.getByRole("button", { name: "Verknüpfung sichern" }));
     expect(await lastPost(fetchFn)).toMatchObject({
       path: "/equipment/a1/agent-link",
       body: { agentLink: "Neemöl" },
     });
   });
 
-  it("US-EQU-06 choosing a specimen for a sensor sends the assignment", async () => {
+  it("US-EQU-06 the page Sensoren with a sensor on it shows its heading once (SG-BASE-01, issue 2168)", async () => {
+    fakeServer();
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
+    const layer = await screen.findByRole("region", { name: "Sensoren" });
+    // The list is loaded once its assignment row is there; only then can its headings be counted.
+    await within(layer).findByRole("button", {
+      name: "Zugeordnet zu Nicht zugeordnet Feuchtesensor",
+    });
+    expect(within(layer).getAllByRole("heading", { name: "Sensoren" })).toHaveLength(1);
+  });
+
+  it("US-EQU-06 · US-QS-32 choosing a specimen for a sensor in its pick list sends the assignment", async () => {
     const fetchFn = fakeServer();
-    view(<EquipmentPage api="http://api" token={token} />, "/?sheet=sensors");
-    await userEvent
-      .setup()
-      .selectOptions(await screen.findByLabelText("Zuordnung von Feuchtesensor"), "specimen:p1");
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Zugeordnet zu Nicht zugeordnet Feuchtesensor" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Aloe" }));
     expect(await lastPost(fetchFn)).toMatchObject({
       path: "/equipment/s1/sensor-target",
       body: { specimenId: "p1", locationId: null },
     });
+  });
+  it("US-EQU-06 · US-QS-32 · SG-FEED-03 on the page an assignment changes the row in place: no notice, and the focus stays on the row", async () => {
+    const fetchFn = fakeServer();
+    const answer = fetchFn.getMockImplementation() as typeof fetch;
+    let target: { kind: string; id: string; name: string } | null = null;
+    fetchFn.mockImplementation(async (url, init) => {
+      if (init?.method === "POST") target = { kind: "specimen", id: "p1", name: "Aloe" };
+      if (new URL(String(url)).pathname === "/equipment/sensors")
+        return response(200, { ...SENSORS, sensors: [{ ...SENSORS.sensors[0], target }] });
+      return answer(url, init);
+    });
+    view(<EquipmentPage api="http://api" token={token} />, "/collection/sensors");
+    const user = userEvent.setup();
+    const row = await screen.findByRole("button", {
+      name: "Zugeordnet zu Nicht zugeordnet Feuchtesensor",
+    });
+    await user.click(row);
+    await user.click(await screen.findByRole("button", { name: "Aloe" }));
+    // The list is read again after the write; the same row then says the new place, so the page did not rebuild it.
+    await vi.waitFor(() => expect(row.textContent).toContain("Aloe"));
+    await vi.waitFor(() => expect(document.activeElement).toBe(row));
+    expect(row.isConnected).toBe(true);
+    expect(screen.getByRole("button", { name: /^Rückgängig: Zuordnung/ })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/gesichert/)).toBeNull();
+  });
+  it("US-QS-32 · SG-FEED-02 a saved assignment is announced once: the write stays quiet and the row says the result", async () => {
+    const fetchFn = fakeServer();
+    const announce = vi.fn();
+    render(
+      <Context.Provider value={{ announce, buffer: vi.fn(), note: null }}>
+        <MemoryRouter initialEntries={["/collection/sensors"]}>
+          <EquipmentPage api="http://api" token={token} />
+        </MemoryRouter>
+      </Context.Provider>,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Zugeordnet zu Nicht zugeordnet Feuchtesensor" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Aloe" }));
+    expect((await lastPost(fetchFn)).path).toBe("/equipment/s1/sensor-target");
+    await vi.waitFor(() =>
+      expect(announce).toHaveBeenCalledWith("Zuordnung von „Feuchtesensor“ gesichert."),
+    );
+    expect(announce).toHaveBeenCalledTimes(1);
   });
 });

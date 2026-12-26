@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import { findOrCreateAccount } from "@pflanzendex/db";
+import { ensureOperatorAccount } from "@pflanzendex/db";
 import { normalize, parseLatin } from "@pflanzendex/core";
 import type { SeedRow } from "./species-list.ts";
 
@@ -17,10 +18,18 @@ async function insertSpecies(
   [latin, german, english, famLatin, famGerman]: SeedRow,
   parsed: NonNullable<ReturnType<typeof parseLatin>>,
 ): Promise<void> {
-  const inserted = await client.query<{ id: string }>(
-    `insert into species (created_by, latin_name, genus, epithet, german_name, english_name, family_latin,
+  // The review case comes first: the species row references it (species_object_kind_id_fkey), while the case names the
+  // species by its id only. So no foreign key is violated and the seed needs no `session_replication_role`, which only a
+  // superuser may set (the test host runs the seed as its schema owner, US-ACC-07).
+  const id = randomUUID();
+  await client.query(
+    "insert into review_case (account_id, object_kind, object_id, status) values ($1, 'species', $2, 'curated')",
+    [owner, id],
+  );
+  await client.query(
+    `insert into species (id, created_by, latin_name, genus, epithet, german_name, english_name, family_latin,
        family_german, source)
-     values ('operator', $1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+     values ($9, 'operator', $1, $2, $3, $4, $5, $6, $7, $8)`,
     [
       parsed.display,
       parsed.genus,
@@ -30,10 +39,9 @@ async function insertSpecies(
       famLatin,
       famGerman,
       SEED_SOURCE,
+      id,
     ],
   );
-  const id = inserted.rows[0]?.id;
-  if (!id) throw new Error(`species not inserted: ${latin}`);
   await client.query(
     `insert into species_name (species_id, field, display, norm)
      select $1, * from unnest($2::text[], $3::text[], $4::text[])`,
@@ -44,10 +52,6 @@ async function insertSpecies(
       [latin, german, english].map(normalize),
     ],
   );
-  await client.query(
-    "insert into review_case (account_id, object_kind, object_id, status) values ($1, 'species', $2, 'curated')",
-    [owner, id],
-  );
 }
 
 /** Adds the species that are not in the catalog yet; returns how many it created and the account that owns them. */
@@ -56,13 +60,13 @@ export async function seedCatalog(
   rows: readonly SeedRow[],
   subject = "catalog-seed",
 ): Promise<{ created: number; owner: string }> {
-  const owner = await findOrCreateAccount(pool, subject);
+  // The batch acts as its operator account (#991): a curated case needs a reviewer, and `is_reviewer()` reads the role rows.
+  const owner = await ensureOperatorAccount(pool, subject);
   let created = 0;
   const client = await pool.connect();
   try {
     await client.query("begin");
-    // species and review_case reference each other; the application path creates them in separate steps.
-    await client.query("set local session_replication_role = replica");
+    await client.query("select set_config('app.account_id', $1, true)", [owner]);
     for (const row of rows) {
       const latin = row[0];
       const parsed = parseLatin(latin);

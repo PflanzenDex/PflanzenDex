@@ -1,7 +1,13 @@
 import type { LightZone, ZoneStore } from "../../light";
 import type { ZoneStock, ZoneStockSource } from "../../wishlist";
-import type { EquipmentRow, EquipmentStatus, EquipmentStore } from "../store/types";
-import { zoneLabel } from "../../light";
+import {
+  EQUIPMENT_STATUS_ACTIVE,
+  EQUIPMENT_TYPE_LAMP,
+  type EquipmentRow,
+  type EquipmentStatus,
+  type EquipmentStore,
+} from "../store/types";
+import { zoneNameAfterZone } from "../../light";
 
 export interface Lamp {
   readonly id: string;
@@ -47,17 +53,18 @@ const lampOf = (e: EquipmentRow): Lamp => ({
 
 function noteFor(zone: LightZone, count: number | null, lamps: readonly Lamp[]): ZoneNote | null {
   if (count === null) return null;
-  const active = lamps.some((l) => l.status === "active");
-  if (count > 0 && !active)
+  const active = lamps.some((l) => l.status === EQUIPMENT_STATUS_ACTIVE);
+  // A daylight zone needs no lamp, so it gets no warning for plants without one (US-LIC-06, Q-103).
+  if (count > 0 && !active && !zone.daylight)
     return {
       kind: "no_active_lamp",
-      text: `Die Lichtzone ${zoneLabel(zone.name)} hat ${plants(count)}, aber keine aktive Lampe.`,
+      text: `Die Lichtzone ${zoneNameAfterZone(zone.name)} hat ${plants(count)}, aber keine aktive Lampe.`,
       nextAction: "Ordne dieser Zone eine aktive Lampe zu oder erfasse eine neue Lampe.",
     };
   if (count === 0 && active)
     return {
       kind: "unused_capacity",
-      text: `Die Lampe der Lichtzone ${zoneLabel(zone.name)} leuchtet für keine Pflanze.`,
+      text: `Die Lampe der Lichtzone ${zoneNameAfterZone(zone.name)} leuchtet für keine Pflanze.`,
       nextAction:
         "Hier ist Platz: Setze eine Pflanze unter diese Lampe oder wünsche dir eine dafür.",
     };
@@ -79,7 +86,7 @@ export async function zoneEquipment(
     deps.equipment.list(userId),
   ]);
   const counts = new Map<string, number>(stock.map((s: ZoneStock) => [s.zoneId, s.count]));
-  const lamps = items.filter((e) => e.type === "Lamp");
+  const lamps = items.filter((e) => e.type === EQUIPMENT_TYPE_LAMP);
   return {
     zones: zones.map((zone) => {
       const own = lamps.filter((e) => e.lightZoneId === zone.id).map(lampOf);

@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { classificationRules, zoneLabel } from "@pflanzendex/core";
-import { Pager } from "@/shared/patterns/responsive/pager/pager";
-import {
-  ResponsiveTable,
-  type ResponsiveColumn,
-} from "@/shared/patterns/responsive/responsive-table/responsive-table";
+import { withUnit } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import type { LightZone } from "../../shared/light-api/light-api";
-import { MoreHelp } from "@/shared/ui/display/more-help/more-help";
+import { MoreHelp } from "@/shared/ui/more-help";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import table from "./rules-view.de.json";
+
+const t = texts(table);
 
 /** The entries cut into pages of `size` (a page is one part of the rules). */
 const pagesOf = <T,>(entries: readonly T[], size: number): T[][] =>
@@ -15,24 +18,32 @@ const pagesOf = <T,>(entries: readonly T[], size: number): T[][] =>
     entries.slice(i * size, (i + 1) * size),
   );
 
-const number = new Intl.NumberFormat("de-DE");
-const H2 = "text-xl font-semibold";
+const H2 = "text-base font-semibold";
 const H3 = "text-base font-semibold";
-const LIST = "m-0 flex flex-col gap-2 pl-5";
 
-const COLUMNS: ResponsiveColumn<LightZone>[] = [
-  { key: "name", header: "Zone", cell: (z) => zoneLabel(z.name) },
-  {
-    key: "lux",
-    header: "Lux-Obergrenze",
-    cell: (z) => <span className="tabular-nums">{number.format(z.luxCeiling)}</span>,
-  },
-  {
-    key: "ppfd",
-    header: "PPFD",
-    cell: (z) => (z.ppfd === null ? "unbekannt" : number.format(z.ppfd)),
-  },
-];
+/** A list of the rules: its entries 8px apart, set in under its heading; the list itself has no markers. */
+function Indented({ children }: { children: ReactNode }) {
+  return (
+    <div className="pl-5">
+      <Stack as="ul" dense>
+        {children}
+      </Stack>
+    </div>
+  );
+}
+
+/**
+ * The reach of a zone as its meta line: "bis 1.500 Lux · PPFD 36 µmol/m²/s" (US-QS-32, SG-FMT-02). The thousands are
+ * grouped and the unit is kept with its number; an unknown PPFD reads "PPFD unbekannt" (P-08).
+ */
+function zoneMeta(z: LightZone): string {
+  const lux = t("zone.lux", { value: withUnit(z.luxCeiling, t("unit.lux")) });
+  const ppfd =
+    z.ppfd === null
+      ? t("zone.ppfdUnknown")
+      : t("zone.ppfd", { value: withUnit(z.ppfd, t("unit.ppfd")) });
+  return `${lux} · ${ppfd}`;
+}
 
 // US-LIC-04: reference on levels, indicators and warning signs. The collection table is the overview above (US-LIC-03).
 // Three parts, one per page (US-QS-19): the zone table, the indicators and the warning signs.
@@ -45,46 +56,44 @@ function rulePartsFor(zones: readonly LightZone[], size: number): ReactNode[] {
     sorted.length === 0
       ? [
           <p key="empty" className="text-sm text-muted-foreground">
-            Deine Stufentabelle erscheint hier, sobald du unten Lichtzonen übernommen oder angelegt
-            hast.
+            {t("zones.empty")}
           </p>,
         ]
       : pagesOf(sorted, size).map((page, i) => (
-          <ResponsiveTable
-            key={`zones-${i}`}
-            caption="Deine Lichtzonen"
-            columns={COLUMNS}
-            rows={page}
-            getRowKey={(z) => z.id}
-          />
+          // One zone is one row: its name once, its reach in the meta line (US-QS-32).
+          <GroupedList key={`zones-${i}`} label={t("zones.label")} level={3}>
+            {page.map((z) => (
+              <GroupedRow key={z.id} title={zoneLabel(z.name)} meta={zoneMeta(z)} />
+            ))}
+          </GroupedList>
         ));
   const warningPages = pagesOf(rules.warnings, size);
   return [
     ...zonePages,
-    <div key="indicators" className="flex min-w-0 flex-col gap-3">
+    <Stack key="indicators">
       <MoreHelp
-        more={`Eine Art steigt auf, wenn ihr Bedarf mindestens ${promoteFromPercent}\u00a0% der Lux-Obergrenze ihrer Zone erreicht; liegt er mehr als ${stayBelowGapPercent}\u00a0% unter der Obergrenze der nächsten Zone, bleibt sie, denn mehr Licht bringt dann Stress.`}
+        more={t("indicators.more", { promote: promoteFromPercent, gap: stayBelowGapPercent })}
       >
-        Die niedrigste Zone ist Stecklingslicht und nie Ziel für erwachsene Pflanzen.
+        {t("indicators.lowest")}
       </MoreHelp>
-      <h3 className={H3}>Indikatoren für höhere Stufen</h3>
-      <ul className={LIST}>
+      <h3 className={H3}>{t("indicators.heading")}</h3>
+      <Indented>
         {rules.indicators.map((i) => (
           <li key={i.key}>{i.text}</li>
         ))}
-      </ul>
-    </div>,
+      </Indented>
+    </Stack>,
     ...warningPages.map((page, i) => (
-      <div key={`warnings-${i}`} className="flex min-w-0 flex-col gap-3">
-        <h3 className={H3}>Warnzeichen</h3>
-        <ul className={LIST}>
+      <Stack key={`warnings-${i}`}>
+        <h3 className={H3}>{t("warnings.heading")}</h3>
+        <Indented>
           {page.map((w) => (
             <li key={w.key}>
               {w.sign}. {w.action}
             </li>
           ))}
-        </ul>
-      </div>
+        </Indented>
+      </Stack>
     )),
   ];
 }
@@ -94,18 +103,19 @@ export function RulesView({ zones }: { zones: readonly LightZone[] }) {
   // Phones: two zones and two warning signs a page, so each page fits a layer at 360 x 640 (US-QS-19).
   const parts = rulePartsFor(zones, md ? 6 : 2);
   return (
-    <section aria-labelledby="rules" className="flex min-w-0 flex-col gap-3">
-      <h2 id="rules" className={H2}>
-        Einstufungsregeln
-      </h2>
-      <Pager
-        items={parts}
-        pageSize={1}
-        label="Teile der Einstufungsregeln"
-        param="rfrom"
-        getKey={(_, i) => i}
-        renderItem={(part) => part}
-      />
+    <section aria-labelledby="rules" className="min-w-0">
+      <Stack>
+        <h2 id="rules" className={H2}>
+          {t("heading")}
+        </h2>
+        <ScrollEntries
+          items={parts}
+          pageSize={1}
+          label={t("parts.label")}
+          getKey={(_, i) => i}
+          renderItem={(part) => part}
+        />
+      </Stack>
     </section>
   );
 }

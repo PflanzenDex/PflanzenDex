@@ -65,6 +65,7 @@ beforeEach(async () => {
     luxCeiling: 30000,
     ppfd: null,
     sortOrder: null,
+    daylight: false,
   });
   zone = typeof z === "string" ? "" : z.id;
   const s = await light
@@ -154,6 +155,23 @@ describe("US-BES-06 Karte: Name, Art, Lichtzone, Status, Standort", () => {
     });
     expect((await specimenCards(deps, "anna", TODAY))[0]?.speciesName).toBe("Aloe vera");
   });
+
+  it("US-BES-06 · SG-TYPE-08 carries the scientific and the German name of the species apart, so the view can set each (issue 2175)", async () => {
+    const lat = "22222222-2222-4222-8222-222222222222";
+    await create("anna", "Aloe", { speciesId: lat });
+    await create("anna", "Geist", { speciesId: INVISIBLE });
+    const deps = dependencies({
+      species: new SpeciesStub([
+        { species: testSpecies(lat, { germanName: "Echte Aloe", latinName: "Aloe vera" }) },
+      ]),
+    });
+    const cards = await specimenCards(deps, "anna", TODAY);
+    expect(cards[0]).toMatchObject({
+      speciesLatinName: "Aloe vera",
+      speciesGermanName: "Echte Aloe",
+    });
+    expect(cards[1]).toMatchObject({ speciesLatinName: null, speciesGermanName: null });
+  });
 });
 
 describe("US-BES-04 card: a cutting stands under cutting light", () => {
@@ -169,9 +187,13 @@ describe("US-BES-04 card: a cutting stands under cutting light", () => {
   });
 
   it("US-BES-04: a cutting at a location of a higher zone still shows the lowest zone", async () => {
-    const high = await light
-      .zoneAdapter()
-      .create("anna", { name: "Zone 4", luxCeiling: 50000, ppfd: null, sortOrder: null });
+    const high = await light.zoneAdapter().create("anna", {
+      name: "Zone 4",
+      luxCeiling: 50000,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     const zoneId = typeof high === "string" ? "" : high.id;
     const s = await light
       .locationAdapter()
@@ -196,9 +218,13 @@ describe("US-BES-04 card: a cutting stands under cutting light", () => {
 describe("US-BES-06 · #592 card: the same effective zone as the distribution", () => {
   // Zone 3 is the cutting light; Zone 4 is the only zone for adult plants.
   const adultZone = async () => {
-    const z = await light
-      .zoneAdapter()
-      .create("anna", { name: "Zone 4", luxCeiling: 50000, ppfd: null, sortOrder: null });
+    const z = await light.zoneAdapter().create("anna", {
+      name: "Zone 4",
+      luxCeiling: 50000,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
     return typeof z === "string" ? "" : z.id;
   };
 

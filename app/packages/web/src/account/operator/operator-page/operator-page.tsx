@@ -1,188 +1,121 @@
 import type { OperatorOverview } from "@pflanzendex/core";
 import { useCallback } from "react";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { LayerHost, LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { MoreHelp } from "@/shared/ui/display/more-help/more-help";
-import { LoadFrame } from "../../../shared/data";
+import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadOverview } from "../../api/access-api";
-import { DeadlineRow, DeletionSection } from "../deletion-section/deletion-section";
-import { IntroductionSection } from "../introduction-section/introduction-section";
-import { CostForm, costPerUserText, moneyText, monthText } from "../operator-cost/operator-cost";
-import { InvitationsArea, ModeSection, OperatorRow } from "../operator-parts/operator-parts";
-import { OperatorPageSkeleton } from "./operator-page.skeleton";
+import { DeadlineRow } from "../deletion-section/deletion-section";
+import { InvitationsArea, OperatorLinkRow, OperatorRow } from "../operator-parts/operator-parts";
+import { sectionPath } from "../operator-parts/operator-sections";
+import { RegistrationSwitch } from "../operator-parts/registration-switch/registration-switch";
+import { OPERATOR_LOADING, OperatorPageSkeleton } from "./operator-page.skeleton";
 import { LayerNotice } from "./layer-notice/layer-notice";
-import { texts } from "@/shared/lib/text-rules/texts";
-import deletionTable from "../deletion-section/deletion-section.de.json";
-import { keepTogether } from "@/shared/lib/format";
 import { OPERATOR_KEY, useOperatorActions, type Actions, type Token } from "./operator-actions";
+import { useOperatorUndo, type OperatorUndo } from "./use-operator-undo";
+import table from "./operator-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
-const deletionText = texts(deletionTable);
+const ui = texts(table);
+const count = plurals(table);
 
-/** The monthly cost as the operator entered it, or "nicht eingetragen" (P-08). */
-const costText = (cost: OperatorOverview["cost"]): string =>
-  cost
-    ? `${moneyText(cost.amountCents, cost.currency)} (${monthText(cost.month)})`
-    : "nicht eingetragen";
-
-function Numbers(props: { overview: OperatorOverview }) {
-  const o = props.overview;
-  return (
-    <section aria-label="Zahlen" className="@container">
-      <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1 @lg:grid-cols-[auto_1fr]">
-        <dt className="text-sm text-muted-foreground sm:text-base">Konten</dt>
-        <dd className="m-0 mb-2 font-semibold @lg:mb-0">{o.accounts}</dd>
-        <dt className="text-sm text-muted-foreground sm:text-base">
-          {keepTogether(`Aktive Nutzer (letzte ${o.activeWindowDays} Tage)`)}
-        </dt>
-        <dd className="m-0 mb-2 font-semibold @lg:mb-0">{o.activeAccounts}</dd>
-        <dt className="text-sm text-muted-foreground sm:text-base">Monatliche Kosten</dt>
-        <dd className="m-0 mb-2 font-semibold [overflow-wrap:anywhere] @lg:mb-0">
-          {costText(o.cost)}
-        </dd>
-        <dt className="text-sm text-muted-foreground sm:text-base">Kosten pro Nutzer</dt>
-        <dd className="m-0 font-semibold [overflow-wrap:anywhere]">
-          {costPerUserText(o.costPerUser)}
-        </dd>
-      </dl>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Du siehst nur Zahlen, nie Inhalte einzelner Konten.
-      </p>
-    </section>
-  );
-}
-
-function CostLayer(props: { overview: OperatorOverview; actions: Actions }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <LayerNotice notice={props.actions.notice} scope="cost" />
-      <MoreHelp more="Die Kosten pro Nutzer sind dieser Betrag geteilt durch die aktiven Nutzer.">
-        Trage die echten Hosting-Kosten eines Monats ein.
-      </MoreHelp>
-      <CostForm
-        cost={props.overview.cost}
-        running={props.actions.running}
-        onSave={(f) => void props.actions.setCost(f)}
-      />
-    </div>
-  );
-}
-
-/** The current value of each topic, shown on the overview row (P-09): the next step is in its layer. */
-function Rows(props: { overview: OperatorOverview; api: string; token: Token }) {
-  const o = props.overview;
+/** The value of the codes row: how many are there, and how many of them are open when the overview knows every one (P-08). */
+function codesValue(o: OperatorOverview): string {
+  if (o.invitationTotal === 0) return ui("row.codes.none");
+  // The overview carries the newest invitations only; the open count is named when they are all there, never guessed.
+  if (o.invitations.length < o.invitationTotal)
+    return ui("row.codes.total", { total: o.invitationTotal });
   const open = o.invitations.filter((i) => i.status === "open").length;
+  return ui("row.codes.counts", { open, total: o.invitationTotal });
+}
+
+/**
+ * One row per topic in one inset grouped list (SG-SHAPE-03), with the current value on it (P-09): the next step is on its
+ * page or in its sheet.
+ */
+function Rows(props: { overview: OperatorOverview; api: string; token: Token; actions: Actions }) {
+  const o = props.overview;
+  const { actions } = props;
   return (
-    <div className="flex min-w-0 max-w-xl flex-1 flex-col">
-      <OperatorRow
-        id="zahlen"
-        title="Zahlen"
-        value={`${o.accounts} Konten · ${o.activeAccounts} aktiv`}
+    <GroupedList>
+      <OperatorLinkRow
+        to={sectionPath("zahlen")}
+        title={ui("row.numbers.title")}
+        value={ui("row.numbers.value", {
+          accounts: count.counted("accounts", o.accounts),
+          active: o.activeAccounts,
+        })}
       />
-      <OperatorRow
-        id="einstieg"
-        title="Einstieg"
-        value="Dauer und Schritte beim Einstieg neuer Konten"
+      <OperatorLinkRow
+        to={sectionPath("einstieg")}
+        title={ui("row.intro.title")}
+        value={ui("row.intro.value")}
       />
-      <OperatorRow id="kosten" title="Monatliche Kosten" value={costText(o.cost)} />
       <DeadlineRow api={props.api} token={props.token} />
-      <OperatorRow
-        id="registrierung"
-        title="Registrierung"
-        value={o.invitationOnly ? "nur mit Einladungscode" : "offen für alle"}
+      {/* The registration mode applies at once, so it is a switch row, not a topic with its own view (US-QS-32, SG-CTRL-02). */}
+      <RegistrationSwitch
+        invitationOnly={o.invitationOnly}
+        running={actions.running}
+        error={actions.notice?.scope === "mode" ? actions.notice.error : null}
+        message={actions.notice?.scope === "mode" ? actions.notice.message : null}
+        onChange={(on) => void actions.setMode(on)}
       />
-      <OperatorRow
-        id="einladungscodes"
-        title="Einladungscodes"
-        value={
-          o.invitations.length === 0
-            ? "noch keine"
-            : `${open} offen · ${o.invitations.length} insgesamt`
-        }
-      />
-    </div>
+      <OperatorRow id="einladungscodes" title={ui("row.codes.title")} value={codesValue(o)} />
+    </GroupedList>
   );
 }
 
-/** Each topic opens as a layer (US-QS-15): the figures, the introduction, the cost, the mode and the codes. */
-function Layers(props: {
-  api: string;
-  token: Token;
-  overview: OperatorOverview;
-  actions: Actions;
-}) {
-  const { api, token, overview, actions } = props;
+/** The codes ask for input (the days, a new code, a withdrawal), so they stay a sheet (HIG). */
+function CodesSheet(props: { api: string; token: Token; actions: Actions; undo: OperatorUndo }) {
+  const { actions } = props;
   return (
-    <>
-      <LayerSheet id="zahlen" title="Zahlen">
-        <Numbers overview={overview} />
-      </LayerSheet>
-      <LayerSheet id="einstieg" title="Einstieg">
-        <IntroductionSection api={api} token={token} />
-      </LayerSheet>
-      <LayerSheet id="kosten" title="Monatliche Kosten">
-        <CostLayer overview={overview} actions={actions} />
-      </LayerSheet>
-      <LayerSheet id="fristen" title={deletionText("layer.title")}>
-        <div className="flex flex-col gap-3">
-          <LayerNotice notice={actions.notice} scope="deletion" />
-          <DeletionSection
-            api={api}
-            token={token}
-            running={actions.running}
-            onMark={(entryId) => void actions.markIdentity(entryId)}
-          />
-        </div>
-      </LayerSheet>
-      <LayerSheet id="registrierung" title="Registrierung">
-        <div className="flex flex-col gap-3">
-          <LayerNotice notice={actions.notice} scope="mode" />
-          <ModeSection
-            invitationOnly={overview.invitationOnly}
-            running={actions.running}
-            onChange={(on) => void actions.setMode(on)}
-          />
-        </div>
-      </LayerSheet>
-      <LayerSheet id="einladungscodes" title="Einladungscodes">
-        <div className="flex flex-col gap-3">
-          <LayerNotice notice={actions.notice} scope="codes" />
-          <InvitationsArea
-            running={actions.running}
-            created={actions.created}
-            invitations={overview.invitations}
-            onCreate={(d) => void actions.create(d)}
-          />
-        </div>
-      </LayerSheet>
-    </>
+    <LayerSheet id="einladungscodes" title={ui("codes.title")}>
+      <Stack>
+        <LayerNotice notice={actions.notice} scope="codes" />
+        <InvitationsArea
+          api={props.api}
+          token={props.token}
+          running={actions.running}
+          created={actions.created}
+          undo={props.undo}
+          onCreate={actions.create}
+        />
+      </Stack>
+    </LayerSheet>
   );
 }
 
 /**
- * The operator area (US-ACC-05, US-QS-15): one row per topic with its current value; each topic opens as a layer. No
- * content of any account (P-05). On a wide screen the layer stands beside the rows. One screen (US-QS-15, DS-61): the
- * page does not scroll, its content region does at a large text size.
+ * The operator area (US-ACC-05, US-QS-15): one row per topic with its current value. The figures, the introduction and
+ * the deadlines are pages of their own below it (HIG: a read view is a page); the codes, which ask for input, open as a
+ * sheet. No content of any account (P-05). The chevron leads to Konto, where the page is opened from (issue 2798).
  */
 export function OperatorPage(props: { api: string; token: Token }) {
   const { api, token } = props;
   const actions = useOperatorActions(api, token);
+  const undo = useOperatorUndo(api, actions);
+  const back = useAccountBack();
   const load = useCallback((t: string) => loadOverview(api, t), [api]);
   return (
-    <div data-fit-screen="" className="flex min-w-0 flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Betreiber</h1>
-      <LoadFrame
-        queryKey={[...OPERATOR_KEY, "overview"]}
-        token={token}
-        load={load}
-        loadingText="Zahlen werden geladen …"
-        loadingFallback={<OperatorPageSkeleton label="Zahlen werden geladen …" />}
-      >
-        {(overview: OperatorOverview) => (
-          <LayerHost>
-            <Rows overview={overview} api={api} token={token} />
-            <Layers api={api} token={token} overview={overview} actions={actions} />
-          </LayerHost>
-        )}
-      </LoadFrame>
-    </div>
+    <LayerHost className="min-h-0 flex-1">
+      <FullView headingId="operator-title" title={ui("title")} back={back}>
+        <LoadFrame
+          queryKey={[...OPERATOR_KEY, "overview"]}
+          token={token}
+          load={load}
+          loadingText={OPERATOR_LOADING}
+          loadingFallback={<OperatorPageSkeleton label={OPERATOR_LOADING} />}
+        >
+          {(overview: OperatorOverview) => (
+            <>
+              <Rows overview={overview} api={api} token={token} actions={actions} />
+              <CodesSheet api={api} token={token} actions={actions} undo={undo} />
+            </>
+          )}
+        </LoadFrame>
+      </FullView>
+    </LayerHost>
   );
 }

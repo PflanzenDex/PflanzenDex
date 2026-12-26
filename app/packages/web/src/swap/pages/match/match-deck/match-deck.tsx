@@ -1,17 +1,27 @@
 import type { EmptyReason, MatchCard as Card, MatchEntry } from "@pflanzendex/core";
 import type { ReactNode, Ref } from "react";
-import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { Banner } from "@/shared/patterns/states/banner/banner";
-import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { OverCard } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
+import {
+  RefusalCard,
+  useRefusal,
+} from "@/shared/patterns/elements/swipe-card/refusal-card/refusal-card";
 import { SwipeCard } from "@/shared/patterns/elements/swipe-card/swipe-card";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../../swap.de.json";
 import { MatchCard } from "../match-card/match-card";
 import { AnswerLists } from "./answer-lists/answer-lists";
-import { countOf, laterCards, type DeckAction, type DeckState } from "./deck-state";
-import { Actions, Confirm, Empty, UndoButton, type Answer } from "./match-actions/match-actions";
-import { useDeck, type OnAnswer, type OnUndo, type OnYes } from "./use-deck";
+import { hasAnswerUndo, type DeckState } from "./deck-state";
+import { noticeText } from "./notice-text";
+import { Empty, UndoButton, type Answer } from "./match-actions/match-actions";
+import { End } from "./deck-end/deck-end";
+import { BelowCard } from "./below-card/below-card";
+import { DeckHelp } from "./deck-help/deck-help";
+import { ResultLine } from "./result-line/result-line";
+import type { OnAnswer, OnUndo, OnYes } from "./answer-writes";
+import { useDeck } from "./use-deck";
 
 const t = texts(table);
 
@@ -23,49 +33,8 @@ const STAMPS: Record<SwipeDirection, string> = {
   down: t("stamp.later"),
 };
 
-function End(props: {
-  calm: boolean;
-  s: DeckState;
-  undo: () => void;
-  lists: ReactNode;
-  dispatch: (a: DeckAction) => void;
-  heading: Ref<HTMLHeadingElement>;
-}) {
-  const { s, dispatch } = props;
-  const later = laterCards(s).length;
-  return (
-    <div className="grid gap-3">
-      {s.notice !== null && (
-        <p role="status" className="m-0 text-center text-sm">
-          {s.notice}
-        </p>
-      )}
-      <EmptyState
-        title={
-          // Calm mode: no counters (US-TAU-07, US-ACH-08).
-          props.calm
-            ? "Für jetzt durch."
-            : `Für jetzt durch. ${s.requested} angefragt, ${later} für später, ${countOf(s, "no")} abgelehnt.`
-        }
-        description={
-          later > 0
-            ? "Die Karten für später kannst du jetzt noch einmal ansehen. Anfragen verfolgst du in der Tauschbörse."
-            : "Deine Anfragen verfolgst du in der Tauschbörse. Neue passende Angebote erscheinen hier von selbst."
-        }
-        titleRef={props.heading}
-        action={
-          later > 0
-            ? { label: "Später-Karten ansehen", onClick: () => dispatch({ type: "again" }) }
-            : { label: "Anfragen ansehen", href: EXCHANGE_PATH }
-        }
-      />
-      {s.last !== null && <UndoButton onClick={props.undo} />}
-      {props.lists}
-    </div>
-  );
-}
-
-function Current(props: {
+/** What the current card of the deck needs from the deck. */
+interface CurrentProps {
   s: DeckState;
   c: Card;
   busy: boolean;
@@ -76,56 +45,87 @@ function Current(props: {
   finish: (d: SwipeDirection) => void;
   /** The direction the card flies to while its answer is written. */
   exit: SwipeDirection | null;
-  ask: (counter: string | null) => void;
+  /** The calm gesture note above the stack while it is due (US-TAU-02, US-ONB-07). */
+  note: ReactNode;
+  /** The line "Angefragt · Rückgängig" is open (US-TAU-02). */
+  yesOpen: boolean;
   undo: () => void;
+  /** The ref of the badge "Angefragt" of the line, which takes the focus after a new request (SG-BASE-01). */
+  badge: Ref<HTMLSpanElement>;
   lists: ReactNode;
-  dispatch: (a: DeckAction) => void;
-}) {
-  const { s, c, dispatch } = props;
+  /** A refused answer or undo as a card on the stack (P-10, US-TAU-06). */
+  refusal: ReturnType<typeof useRefusal>;
+}
+
+function Current(props: CurrentProps) {
+  const { s, c } = props;
   return (
-    <div className="grid min-w-0 gap-3">
-      <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
-        {`Karte ${s.pos + 1} von ${s.round.length}`}
-      </p>
-      {s.notice !== null && (
+    <Stack dense fill>
+      {props.note}
+      {/* The row is as high as the 44 px target of the info button (SG-TOUCH-01), with no negative margin: the whole target and its
+          4 px focus ring stand inside the frame, 4 px clear of the counter text (gap-2) and 4 px clear of the card (the column's
+          gap-2). The 24 px of the taller row come from the card and the list region below it; the column gap, 4 px less than
+          before at its three gaps, gives 12 of them back (US-QS-15, issue 2611). */}
+      <ControlRow nowrap justify="center">
+        <p aria-live="polite" className="m-0 text-center text-sm text-muted-foreground">
+          {t("deck.counter", { pos: s.pos + 1, total: s.round.length })}
+        </p>
+        <DeckHelp />
+      </ControlRow>
+      {/* A notice with no way back ("Schon angefragt: …") stands above the card; the one of "Ablehnen" or "Später" lies over it. */}
+      {s.notice !== null && !hasAnswerUndo(s) && (
         <p role="status" className="m-0 text-center text-sm">
-          {s.notice}
+          {noticeText(s)}
         </p>
       )}
-      <SwipeCard
-        key={c.offerId}
-        exit={props.exit}
-        stamps={STAMPS}
-        stacked={s.pos + 1 < s.round.length}
-        disabled={props.busy}
-        onSwipe={props.swipe}
-        onExited={props.finish}
-        className="mx-auto w-full min-w-0 max-w-md"
+      {/* The last answer lies over the top of the card and takes no room, so nothing moves (US-TAU-02, SG-FEED-05). */}
+      <OverCard
+        className="mx-auto max-w-md flex-none"
+        line={
+          hasAnswerUndo(s) ? (
+            <UndoButton over notice={noticeText(s)} onClick={props.undo} />
+          ) : (
+            <ResultLine over open={props.yesOpen} onUndo={props.undo} badge={props.badge} />
+          )
+        }
       >
-        <MatchCard card={c} />
-      </SwipeCard>
-      {s.confirming && (
-        <Confirm
-          c={c}
-          busy={props.busy}
-          onYes={props.ask}
-          onCancel={() => dispatch({ type: "confirm", on: false })}
-        />
-      )}
-      {s.error !== null && <Banner variant="error">{s.error}</Banner>}
-      {s.last !== null && <UndoButton onClick={props.undo} />}
-      <p className="m-0 text-center text-sm text-muted-foreground">
-        „Ja“ fragt das Angebot an, „Nein“ und „Später“ bleiben bei dir gespeichert. Der Freund
-        erfährt davon nichts. Bei Tauschangeboten ergänzt du die Gegengabe unter Anfragen.
-      </p>
-      <Actions card={c} busy={props.busy} onAnswer={props.answer} />
-      {props.lists}
-    </div>
+        <RefusalCard state={props.refusal}>
+          <SwipeCard
+            key={c.offerId}
+            exit={props.exit}
+            stamps={STAMPS}
+            stacked={s.pos + 1 < s.round.length}
+            disabled={props.busy}
+            onSwipe={props.swipe}
+            onExited={props.finish}
+            // The card keeps the height of its content at every size (issue 2777): a card that takes the free height squeezes
+            // its chips under the frame, and the page scrolls as one view (US-QS-32), as the card of the suggestion deck does.
+            className="flex-none"
+          >
+            <MatchCard card={c} />
+          </SwipeCard>
+        </RefusalCard>
+      </OverCard>
+      <BelowCard
+        c={c}
+        busy={props.busy}
+        answer={props.answer}
+        lists={props.lists}
+        refusal={props.refusal}
+      />
+    </Stack>
+  );
+}
+
+/** A refused write lies on the card as its own card until the keeper passes it (US-TAU-06). */
+function useDeckRefusal({ s, dispatch }: ReturnType<typeof useDeck>) {
+  return useRefusal(s.error === null ? null : { id: s.refusals, text: s.error }, () =>
+    dispatch({ type: "dismiss" }),
   );
 }
 
 /**
- * The match deck, one card at a time (US-TAU-01). "Ja" asks for the offer (US-TAU-03); "Nein" and "Später" are stored
+ * The match deck, one card at a time (US-TAU-01). "Anfragen" asks for the offer (US-TAU-03); "Ablehnen" and "Später" are stored
  * privately (US-TAU-02); every answer stays findable in the lists below the card, an ended offer is marked, and only the
  * keeper removes an entry (US-TAU-06).
  */
@@ -134,21 +134,33 @@ export function MatchDeck(props: {
   entries: readonly MatchEntry[];
   /** Why there is no card, from the server (US-TAU-07). */
   empty?: EmptyReason | null;
+  /** My open requests on matching offers, from the server, so the summary survives a reload (US-TAU-02). */
+  requested?: number;
   /** Calm mode: no counters (US-TAU-07, US-ACH-08). */
   calm?: boolean;
+  /** The calm gesture note above the card stack while it is due (US-TAU-02, US-ONB-07); `null` or absent: no note. */
+  note?: ReactNode;
+  /** A card was answered (Yes, No or Later; swipe or button): the note counts as dismissed (US-TAU-02). */
+  onDecided?: () => void;
   onYes: OnYes;
   onAnswer: OnAnswer;
+  /** Takes a stored No or Later back. */
   onUndo: OnUndo;
+  /** Takes a request back while the line "Angefragt · Rückgängig" is open (US-TAU-02). */
+  onUndoYes: OnUndo;
 }) {
-  const { s, dispatch, busy, current, heading, answer, swipe, finish, exit, ask, undo, takeBack } =
-    useDeck(props);
+  const deck = useDeck(props);
+  const { s, dispatch, busy, current } = deck;
+  const refusal = useDeckRefusal(deck);
   const lists = (
     <AnswerLists
       entries={s.entries}
+      // The end card carries the action for the cards for later itself while nothing is requested (issue 2769 item 7).
+      laterAction={current !== undefined || s.requested > 0}
       busy={busy}
       onShowLater={() => dispatch({ type: "again" })}
-      onReconsider={(offerId) => takeBack(offerId, { type: "reconsider", offerId })}
-      onRemove={(offerId) => takeBack(offerId, { type: "remove", offerId })}
+      onReconsider={(offerId) => deck.takeBack(offerId, { type: "reconsider", offerId })}
+      onRemove={(offerId) => deck.takeBack(offerId, { type: "remove", offerId })}
     />
   );
   if (props.cards.length === 0 && props.entries.length === 0)
@@ -158,10 +170,12 @@ export function MatchDeck(props: {
       <End
         calm={props.calm ?? false}
         s={s}
-        undo={undo}
+        undo={deck.undo}
+        yesOpen={deck.yesOpen}
+        badge={deck.badge}
         lists={lists}
         dispatch={dispatch}
-        heading={heading}
+        heading={deck.heading}
       />
     );
   return (
@@ -169,14 +183,16 @@ export function MatchDeck(props: {
       s={s}
       c={current}
       busy={busy}
-      answer={answer}
-      swipe={swipe}
-      finish={finish}
-      exit={exit}
-      ask={ask}
-      undo={undo}
+      answer={deck.answer}
+      swipe={deck.swipe}
+      finish={deck.finish}
+      exit={deck.exit}
+      note={props.note ?? null}
+      yesOpen={deck.yesOpen}
+      badge={deck.badge}
+      undo={deck.undo}
       lists={lists}
-      dispatch={dispatch}
+      refusal={refusal}
     />
   );
 }

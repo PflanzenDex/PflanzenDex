@@ -1,7 +1,7 @@
 import { defineOperation, appError, ok, failed, idField, shape } from "../../kernel";
 import { isReviewer } from "../permissions";
 import type { SpeciesStore } from "../species";
-import { OPEN, type ReviewStore } from "../types";
+import { isApprovedSpecies, OPEN, type ReviewStore } from "../types";
 
 const mergeSchema = shape({
   proposalId: idField("proposalId"),
@@ -16,8 +16,7 @@ async function validTarget(
   targetId: string,
 ): Promise<boolean> {
   const target = await species.find(userId, targetId);
-  const approved = target?.reviewStatus === "curated" || target?.reviewStatus === "reviewed";
-  return approved && targetId !== proposalSpeciesId;
+  return isApprovedSpecies(target) && targetId !== proposalSpeciesId;
 }
 
 /**

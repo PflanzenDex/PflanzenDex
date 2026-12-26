@@ -1,52 +1,90 @@
-import { useCallback } from "react";
-import type { SharedDevice } from "@pflanzendex/core";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
-import { LoadFrame } from "../../../../shared/data";
+import { useCallback, type ReactElement } from "react";
+import type { NavigateFunction } from "react-router";
+import { EQUIPMENT_TYPE_LAMP, type SharedDevice } from "@pflanzendex/core";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { withUnit } from "@/shared/lib/format";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { BarTextAction } from "@/shared/patterns/navigation/page-header/page-header";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { loadFriendEquipment } from "../../../api/friends-api";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../social.de.json";
 import { FriendEquipmentSkeleton } from "./friend-equipment.skeleton";
 
-/** The German names of the equipment types (the codes stay English; the same names as under "Equipment"). */
 const t = texts(table);
 
-const TYPE_LABELS: Record<string, string> = {
-  Lamp: "Lampe",
-  Timer: "Zeitschaltuhr",
-  Sensor: "Sensor",
-  Ventilation: "Lüftung",
-  Pump: "Pumpe",
-  Pot: "Topf",
-  Substrate: "Substrat",
-  Fertilizer: "Dünger",
-  "Plant agent": "Pflanzenmittel",
-  Other: "Sonstiges",
-};
-/** Devices per page in the layer (starting value, assumption; #1029). */
+/** The German names of the equipment types (the codes stay English; the same names as under "Equipment"). */
+const TYPE_KEYS = {
+  Lamp: "friendEquipment.type.lamp",
+  Timer: "friendEquipment.type.timer",
+  Sensor: "friendEquipment.type.sensor",
+  Ventilation: "friendEquipment.type.ventilation",
+  Pump: "friendEquipment.type.pump",
+  Pot: "friendEquipment.type.pot",
+  Substrate: "friendEquipment.type.substrate",
+  Fertilizer: "friendEquipment.type.fertilizer",
+  "Plant agent": "friendEquipment.type.plantAgent",
+  Other: "friendEquipment.type.other",
+} as const;
+/** Devices per page on the page (starting value, assumption; #1029). */
 const DEVICES_PER_PAGE = 2;
 
-const label = (type: string) => TYPE_LABELS[type] ?? type;
+const label = (type: string) =>
+  type in TYPE_KEYS ? t(TYPE_KEYS[type as keyof typeof TYPE_KEYS]) : type;
+
+/** The address of the page with the devices of one friend: `/friends/<friendId>/devices` (HIG: a list is a pushed page, US-QS-32). */
+export const friendDevicesAddress = (friendId: string) =>
+  `${PATHS.friends}/${encodeURIComponent(friendId)}/devices`;
+
+/**
+ * "Geräte" in the bar of a friend's collection opens the page with the devices the friend shares (US-EQU-12). It is a link as
+ * long as the bar has room; when it has none it moves into the menu "Mehr" of the bar, where `navigate` takes the keeper to the
+ * page (US-QS-15, SG-HEAD-04).
+ */
+export function friendEquipmentAction(friendId: string, navigate: NavigateFunction): ReactElement {
+  const to = friendDevicesAddress(friendId);
+  return (
+    <BarTextAction
+      key="equipment"
+      label={t("friendCollection.devices")}
+      to={to}
+      variant="plain"
+      size="sm"
+      onSelect={() => void navigate(to)}
+    />
+  );
+}
 
 function Device({ d }: { d: SharedDevice }) {
   return (
     <div className="min-w-0 rounded-lg border border-border p-3">
-      <h3 className="break-words font-semibold">{d.name}</h3>
-      <p className="m-0 text-sm text-muted-foreground">{label(d.type)}</p>
-      <dl className="m-0 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt>Modell</dt>
-        <dd className="m-0">{d.model ?? "unbekannt"}</dd>
-        {d.type === "Lamp" ? (
-          <>
-            <dt>Lichtstufe</dt>
-            <dd className="m-0">
-              {d.luxCeiling === null
-                ? "unbekannt"
-                : `bis ${d.luxCeiling.toLocaleString("de-DE")} lx`}
-            </dd>
-          </>
-        ) : null}
-      </dl>
-      {d.note ? <p className="mt-2 break-words text-sm">{d.note}</p> : null}
+      <Stack dense>
+        <TextPair>
+          <h3 className="break-words font-semibold">{d.name}</h3>
+          <p className="m-0 text-sm text-muted-foreground">{label(d.type)}</p>
+        </TextPair>
+        <div className="text-sm">
+          <Columns kind="terms" as="dl">
+            <dt>{t("friendEquipment.model")}</dt>
+            <dd className="m-0">{d.model ?? t("friendEquipment.unknown")}</dd>
+            {d.type === EQUIPMENT_TYPE_LAMP ? (
+              <>
+                <dt>{t("friendEquipment.lightLevel")}</dt>
+                <dd className="m-0">
+                  {d.luxCeiling === null
+                    ? t("friendEquipment.unknown")
+                    : t("friendEquipment.upTo", { value: withUnit(d.luxCeiling, "lx") })}
+                </dd>
+              </>
+            ) : null}
+          </Columns>
+        </div>
+        {d.note ? <p className="break-words text-sm">{d.note}</p> : null}
+      </Stack>
     </div>
   );
 }
@@ -63,12 +101,10 @@ export function FriendEquipment(props: {
   name: string;
 }) {
   const { api, friendId, name } = props;
-  const load = useCallback((t: string) => loadFriendEquipment(api, t, friendId), [api, friendId]);
+  const load = useCallback((tk: string) => loadFriendEquipment(api, tk, friendId), [api, friendId]);
+  // No heading of its own: the page's title is the one heading (US-QS-32, issue 2002, F-0267); the list is named below.
   return (
-    <section aria-labelledby="friend-equipment-title" className="flex min-w-0 flex-col gap-3">
-      <h2 id="friend-equipment-title" className="sr-only">
-        Geräte von {name}
-      </h2>
+    <section className="flex min-w-0 flex-col">
       <LoadFrame
         queryKey={["social", "friend-equipment", friendId]}
         token={props.token}
@@ -78,17 +114,12 @@ export function FriendEquipment(props: {
       >
         {(data) =>
           data.devices.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-3">
-              {name} hat noch kein Gerät freigegeben. Gib selbst unter „Geräte“ ein Gerät für
-              Freunde frei, wenn du deine Erfahrung teilen möchtest.
-            </p>
+            <EmptySection text={t("friendEquipment.none", { name })} />
           ) : (
-            <Pager
+            <ScrollEntries
               items={data.devices}
               pageSize={DEVICES_PER_PAGE}
-              label={`Geräte von ${name}`}
-              param={LAYER_PARAM}
-              replace
+              label={t("friendCollection.devicesOf", { name })}
               getKey={(d) => d.id}
               renderItem={(d) => <Device d={d} />}
             />

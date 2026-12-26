@@ -3,8 +3,8 @@
 # Usage: tools/repo/worktree-new.sh <branch>   e.g. feat/dev-08-parallel
 # The branch starts from origin/dev (or continues origin/<branch> when `make claim` created it).
 # The directory is <main checkout>/.worktrees/<name>/, also when this runs inside another worktree (#1487: it used to nest).
-# Dependencies (#1487): an install with the same package-lock.json is copied when one exists (worktree-env.mjs --deps); then `make setup`
-# runs there: it installs when nothing was copied and skips npm ci when the stamp matches. The worktree is ready to commit in.
+# Dependencies (#1487): an install with the same pnpm-lock.yaml is copied when one exists (worktree-env.mjs --deps); then `make setup`
+# runs there: it installs when nothing was copied and skips pnpm install --frozen-lockfile when the stamp matches. The worktree is ready to commit in.
 # Unique ports and database names go into .worktrees/<name>/.env.worktree (see app/tools/workflow/worktree/worktree-env.mjs).
 set -euo pipefail
 
@@ -36,7 +36,8 @@ if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
   git worktree add -b "$branch" "$dir" "origin/$branch"
   git -C "$dir" branch --set-upstream-to="origin/$branch" "$branch" > /dev/null
 else
-  git worktree add -b "$branch" "$dir" origin/dev
+  # No upstream (#3106): with dev as the upstream and push.default=upstream, `git push origin <branch>` would send the commits to dev.
+  git worktree add --no-track -b "$branch" "$dir" origin/dev
 fi
 node "$here/app/tools/workflow/worktree/worktree-env.mjs" "$branch" > "$dir/.env.worktree"
 
@@ -44,11 +45,11 @@ echo "Worktree: $dir"
 echo "Environment: $dir/.env.worktree"
 cat "$dir/.env.worktree"
 
-# Dependencies (#1487): reuse an install with the same lock file; make setup then checks the stamp (npm ci only when it does not match).
+# Dependencies (#1487): reuse an install with the same lock file; make setup then checks the stamp (pnpm install --frozen-lockfile only when it does not match).
 node "$here/app/tools/workflow/worktree/worktree-env.mjs" --deps "$dir/app" "$here/app" \
   || echo "deps: no copy, make setup installs them" >&2
 if ! make -C "$dir" setup; then
   echo "worktree is there, but make setup failed in $dir: run make setup there before the first commit" >&2
   exit 1
 fi
-echo "Ready to commit in $dir: dependencies match package-lock.json and the git hooks are on."
+echo "Ready to commit in $dir: dependencies match pnpm-lock.yaml and the git hooks are on."

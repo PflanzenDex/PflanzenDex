@@ -96,6 +96,18 @@ async function anyActiveOn(c: PoolClient, specimenIds: readonly string[]): Promi
   return [...statuses.values()].some((status) => status !== "archived");
 }
 
+/** Whether a plant that is not archived sits in the pot now (a pot with only stale placements is free). */
+export async function potHeldOn(c: PoolClient, potId: string): Promise<boolean> {
+  const open = await c.query<{ specimenId: string }>(
+    `select specimen_id as "specimenId" from pot_placement where pot_id = $1 and left_on is null`,
+    [potId],
+  );
+  return anyActiveOn(
+    c,
+    open.rows.map((o) => o.specimenId),
+  );
+}
+
 /** The active pots that no plant which is not archived holds, by name (US-BES-19). */
 export async function freePotsOn(c: PoolClient): Promise<readonly PotRecord[]> {
   const pots = await c.query<PotRecord>(

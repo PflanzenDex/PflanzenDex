@@ -1,0 +1,489 @@
+{
+  "format": 1,
+  "kind": "care",
+  "rows": [
+    {
+      "latin": "Adiantum raddianum",
+      "values": {
+        "substrate": "Gut durchlässige, neutrale bis leicht alkalische Erde."
+      },
+      "sources": {
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Adiantum_raddianum&oldid=1350463040",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Aloe vera",
+      "values": {
+        "wateringHint": "Den Topfballen vor dem nächsten Gießen ganz abtrocknen lassen.",
+        "substrate": "Gut durchlässige, sandige Blumenerde."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Aloe_vera&oldid=1389447803",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Aloe_vera&oldid=1389447803",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Asplenium nidus",
+      "values": {
+        "substrate": "Warmes, feuchtes, aber nicht zu nasses Substrat."
+      },
+      "sources": {
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/w/index.php?title=Nestfarn&oldid=269955719",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Beaucarnea recurvata",
+      "values": {
+        "substrate": "Eine Erdmischung, die Gießwasser gut abfließen lässt."
+      },
+      "sources": {
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Beaucarnea_recurvata&oldid=1358087596",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Begonia rex",
+      "values": {
+        "wateringHint": "Nach dem Abtrocknen des Substrats gießen statt nach festem Plan; Dauernässe schadet Wurzeln und Rhizom.",
+        "substrate": "Gleichmäßig feuchtes, aber gut durchlässiges Substrat."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Begonia_rex&oldid=1381624141",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Begonia_rex&oldid=1381624141",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Chlorophytum comosum",
+      "values": {
+        "difficulty": 1
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Chlorophytum_comosum&oldid=1388960812",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Clivia miniata",
+      "values": {
+        "wateringHint": "Im Sommer relativ viel gießen; ab Herbst und im Winter eher trocken halten, damit die Winterruhe eingehalten wird."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/w/index.php?title=Klivie&oldid=271744342",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Crassula ovata",
+      "values": {
+        "wateringHint": "Im Sommer wenig, im Winter noch weniger gießen; zu viel Wasser schadet vor allem in der kalten Zeit.",
+        "substrate": "Poröses Substrat mit guter Drainage."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Crassula_ovata&oldid=1380935378",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Crassula_ovata&oldid=1380935378",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Dracaena trifasciata",
+      "values": {
+        "difficulty": 1,
+        "wateringHint": "Verträgt unregelmäßiges Gießen; im Winter nur alle paar Monate, bei zu viel Wasser fault sie leicht."
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Dracaena_trifasciata&oldid=1382989996",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Dracaena_trifasciata&oldid=1382989996",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Epipremnum aureum",
+      "values": {
+        "wateringHint": "Erst gießen, wenn sich die Erde trocken anfühlt, meist alle ein bis zwei Wochen."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Epipremnum_aureum&oldid=1392169133",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Ficus benjamina",
+      "values": {
+        "wateringHint": "Im Sommer mäßig gießen, im Winter nur so viel, dass der Ballen nicht austrocknet."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Ficus_benjamina&oldid=1389530826",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Ficus elastica",
+      "values": {
+        "wateringHint": "Erde feucht halten, aber Staunässe vermeiden; Trockenheit wird vertragen."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/w/index.php?title=Gummibaum&oldid=259802799",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Ficus lyrata",
+      "values": {
+        "difficulty": 3
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Ficus_lyrata&oldid=1391588136",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Fittonia albivenis",
+      "values": {
+        "wateringHint": "Regelmäßig gießen; bei Wassermangel welkt sie, erholt sich nach dem Gießen aber schnell.",
+        "substrate": "Nährstoffreiche Erde oder ein Substrat auf Torfbasis."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Fittonia_albivenis&oldid=1354943446",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Fittonia_albivenis&oldid=1354943446",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Hoya carnosa",
+      "values": {
+        "difficulty": 1,
+        "substrate": "Lockeres, luftiges Substrat, das Luft an die Wurzeln lässt."
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://de.wikipedia.org/w/index.php?title=Hoya_carnosa&oldid=265464410",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Hoya_carnosa&oldid=1316785319",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Maranta leuconeura",
+      "values": {
+        "wateringHint": "In Frühjahr und Sommer die Erde feucht halten, im übrigen Jahr etwas trockener.",
+        "substrate": "Gut durchlässige Erde mit hohem Humusanteil."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Maranta_leuconeura&oldid=1391629200",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Maranta_leuconeura&oldid=1391629200",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Monstera deliciosa",
+      "values": {
+        "wateringHint": "Gießen, wenn die Erde leicht abgetrocknet ist, etwa nach ein bis zwei Wochen.",
+        "substrate": "Gut durchlässige, torfbasierte Erde mit Perlit und Rindenstücken."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Monstera_deliciosa&oldid=1385040798",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Monstera_deliciosa&oldid=1385040798",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Nephrolepis exaltata",
+      "values": {
+        "substrate": "Nährstoffreiche Erde, feucht, aber nicht durchnässt."
+      },
+      "sources": {
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Nephrolepis_exaltata&oldid=1327215451",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Pachira aquatica",
+      "values": {
+        "substrate": "Gewöhnliche Blumenerde oder Hydrokultur."
+      },
+      "sources": {
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Pachira_aquatica&oldid=1383668376",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Peperomia obtusifolia",
+      "values": {
+        "wateringHint": "Braucht weder viel noch oft Wasser; zu viel Gießen führt zu Wurzelfäule."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Peperomia_obtusifolia&oldid=1357886976",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Phalaenopsis amabilis",
+      "values": {
+        "difficulty": 1
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Phalaenopsis_amabilis&oldid=1350250551",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Philodendron hederaceum",
+      "values": {
+        "difficulty": 1,
+        "wateringHint": "Die Erde feucht halten."
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Philodendron_hederaceum&oldid=1364805748",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Philodendron_hederaceum&oldid=1364805748",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Pilea peperomioides",
+      "values": {
+        "difficulty": 1
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Pilea_peperomioides&oldid=1357712705",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Schefflera arboricola",
+      "values": {
+        "wateringHint": "Zwischen den Wassergaben abtrocknen lassen und nie im Wasser stehen lassen, sonst faulen die Wurzeln.",
+        "substrate": "Gut durchlässige Erde."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Heptapleurum_arboricola&oldid=1391506261",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Heptapleurum_arboricola&oldid=1391506261",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Sedum morganianum",
+      "values": {
+        "wateringHint": "Das ganze Jahr regelmäßig und mäßig gießen, im Winter nur selten."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Sedum_morganianum&oldid=1382330129",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Senecio rowleyanus",
+      "values": {
+        "wateringHint": "Sehr selten gießen, etwa einmal im Monat.",
+        "substrate": "Sandige Erde mit guter Drainage."
+      },
+      "sources": {
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Curio_rowleyanus&oldid=1370293398",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Curio_rowleyanus&oldid=1370293398",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Syngonium podophyllum",
+      "values": {
+        "substrate": "Humusreiche Erde."
+      },
+      "sources": {
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Syngonium_podophyllum&oldid=1383416254",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    },
+    {
+      "latin": "Zamioculcas zamiifolia",
+      "values": {
+        "difficulty": 1,
+        "wateringHint": "Regelmäßig gießen, die Erde zwischen den Gaben aber abtrocknen lassen.",
+        "substrate": "Gut durchlässige, nährstoffhaltige Blumenerde."
+      },
+      "sources": {
+        "difficulty": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Zamioculcas&oldid=1347618850",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "wateringHint": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Zamioculcas&oldid=1347618850",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        },
+        "substrate": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/w/index.php?title=Zamioculcas&oldid=1347618850",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-18"
+        }
+      }
+    }
+  ]
+}

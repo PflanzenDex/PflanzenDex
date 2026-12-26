@@ -54,6 +54,12 @@ export const ATTRIBUTE_FIELDS = [
   "lightDescription",
 ] as const;
 export type AttributeField = (typeof ATTRIBUTE_FIELDS)[number];
+// Per-value names of the fields, for the checks in `fact-check.ts` (FR-QG-12).
+export const ATTRIBUTE_FIELD_HUMIDITY = "humidity";
+export const ATTRIBUTE_FIELD_GROWTH_SIZE = "growthSize";
+export const ATTRIBUTE_FIELD_LIGHT_DESCRIPTION = "lightDescription";
+export const ATTRIBUTE_FIELD_MIN_TEMPERATURE = "minTemperature";
+export const ATTRIBUTE_FIELD_TOXIC_TO_PETS = "toxicToPets";
 
 /** The citable sources (P-08). Assumption, decided by the PO: no other source and no operator opinion counts. */
 export const ATTRIBUTE_SOURCES = ["gbif", "wikipedia", "wikidata"] as const;
@@ -94,12 +100,6 @@ export interface AttributeFact {
 /** Plausible range of the minimum temperature in degrees Celsius (a value outside is an extraction error, not data). */
 export const MIN_TEMPERATURE_RANGE = { min: -30, max: 30 } as const;
 
-const SCALE = {
-  humidity: ["low", "medium", "high"],
-  growthSize: ["small", "medium", "large"],
-  lightDescription: LIGHT_DESCRIPTIONS,
-} as const;
-
 export type AttributeProblem =
   | "attribute.species_invalid"
   | "attribute.field_unknown"
@@ -112,69 +112,6 @@ export type AttributeProblem =
 export type AttributeCheck =
   | { readonly ok: true; readonly fact: AttributeFact }
   | { readonly ok: false; readonly problems: readonly AttributeProblem[] };
-
-function valueFits(field: unknown, value: unknown): boolean {
-  if (field === "humidity" || field === "growthSize" || field === "lightDescription")
-    return (SCALE[field] as readonly unknown[]).includes(value);
-  if (field === "minTemperature")
-    return (
-      typeof value === "number" &&
-      Number.isFinite(value) &&
-      value >= MIN_TEMPERATURE_RANGE.min &&
-      value <= MIN_TEMPERATURE_RANGE.max
-    );
-  return field === "toxicToPets" && typeof value === "boolean";
-}
-
-function dateFits(d: unknown): boolean {
-  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
-  const parsed = new Date(`${d}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(d);
-}
-
-/** An https link with a host, without credentials or whitespace (no URL parser in `core`: it has no I/O or platform types). */
-function urlFits(u: unknown): boolean {
-  if (typeof u !== "string" || u.length > 2000 || !u.startsWith("https://") || /\s/.test(u))
-    return false;
-  const authority = u.slice("https://".length).split(/[/?#]/, 1)[0] ?? "";
-  return authority.length > 0 && !authority.includes("@");
-}
-
-const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
-const oneOf = (list: readonly unknown[], x: unknown) => list.includes(x);
-
-function factProblems(raw: Record<string, unknown>): AttributeProblem[] {
-  const problems: AttributeProblem[] = [];
-  if (typeof raw.species !== "string" || raw.species.trim().length < 2 || raw.species.length > 160)
-    problems.push("attribute.species_invalid");
-  if (!oneOf(ATTRIBUTE_FIELDS, raw.field)) problems.push("attribute.field_unknown");
-  else if (!valueFits(raw.field, raw.value)) problems.push("attribute.value_invalid");
-  return problems;
-}
-
-function evidenceProblems(ev: Record<string, unknown>): AttributeProblem[] {
-  const checks: [boolean, AttributeProblem][] = [
-    [oneOf(ATTRIBUTE_SOURCES, ev.source), "attribute.source_unknown"],
-    [urlFits(ev.url), "attribute.url_invalid"],
-    [oneOf(ATTRIBUTE_LICENSES, ev.license), "attribute.license_missing"],
-    [dateFits(ev.retrievedAt), "attribute.date_invalid"],
-  ];
-  return checks.filter(([fits]) => !fits).map(([, problem]) => problem);
-}
-
-/**
- * Checks one researched value. Every problem is reported, not only the first (P-10). A field is accepted only with all
- * of: a value of its type and range, one of the citable sources, an https link, a free license and a retrieval date.
- */
-export function checkAttributeFact(input: unknown): AttributeCheck {
-  const raw = isObject(input) ? input : {};
-  const problems = [
-    ...factProblems(raw),
-    ...evidenceProblems(isObject(raw.evidence) ? raw.evidence : {}),
-  ];
-  if (problems.length > 0) return { ok: false, problems };
-  return { ok: true, fact: raw as unknown as AttributeFact };
-}
 
 /** The attributes of the species out of its stored facts; a field without a fact stays `null` ("unbekannt"). */
 export function attributesOf(facts: readonly AttributeFact[]): SuggestionAttributes {

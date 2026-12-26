@@ -85,7 +85,7 @@ describe("US-SOZ-01 sign-in and input", () => {
 });
 
 describe("US-SOZ-01 invite, redeem, request", () => {
-  it("US-SOZ-01 invite answers 201 with a code that is not cached", async () => {
+  it("US-SOZ-01 IL-1 invite answers 201 with a code that is not cached", async () => {
     const r = await call(subA, "POST", "/friends/invitations", {});
     expect(r.status).toBe(201);
     expect(r.headers.get("cache-control")).toBe("no-store");
@@ -94,7 +94,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     expect(new Date(r.body["expiresAt"]).getTime()).toBeGreaterThan(Date.now() + 6.9 * 86_400_000);
   });
 
-  it("US-SOZ-01 redeeming shows the request with the display name to the inviter, not yet a friendship", async () => {
+  it("US-SOZ-01 IL-17 redeeming shows the request with the display name to the inviter, not yet a friendship", async () => {
     const { code } = await invite(subA);
     const r = await redeem(subB, code);
     expect(r).toMatchObject({ status: 201, body: { otherName: "Anna", direction: "sent" } });
@@ -112,7 +112,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     expect(await requests(subC)).toEqual({ incoming: [], outgoing: [] });
   });
 
-  it("US-SOZ-01 a used code answers 409 friend.code_used, an unknown one 404 friend.unknown_code", async () => {
+  it("US-SOZ-01 IL-10 IL-12 a used code answers 409 friend.code_used, an unknown one 404 friend.unknown_code", async () => {
     const { code } = await invite(subC);
     await redeem(subB, code);
     expect(await redeem(subA, code)).toMatchObject({
@@ -125,7 +125,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     });
   });
 
-  it("US-SOZ-01 an own code answers 409 friend.own_code; a duplicate request 409 friend.already_linked", async () => {
+  it("US-SOZ-01 IL-13 IL-14 an own code answers 409 friend.own_code; a duplicate request 409 friend.already_linked", async () => {
     const own = await invite(subA);
     expect(await redeem(subA, own["code"])).toMatchObject({
       status: 409,
@@ -137,7 +137,7 @@ describe("US-SOZ-01 invite, redeem, request", () => {
     });
   });
 
-  it("US-SOZ-01 an expired code answers 409 friend.code_expired", async () => {
+  it("US-SOZ-01 IL-11 IL-12 an expired code answers 409 friend.code_expired", async () => {
     const { code } = await invite(subA);
     await admin.query(
       "update friend_code set created_at = now() - interval '8 days', expires_at = now() - interval '1 day' where created_by in (select id from account where subject = $1)",
@@ -206,6 +206,105 @@ describe("US-SOZ-02 answer through the API", () => {
     const { code } = await invite(subE);
     const sent = await redeem(subB, code);
     expect((await answer(subB, sent.body["id"], "accept")).status).toBe(404);
+  });
+});
+
+describe("US-SOZ-02 withdraw a sent request through the API", () => {
+  const subW = `soz2-${randomUUID()}`;
+  const subX = `soz2-${randomUUID()}`;
+  const subY = `soz2-${randomUUID()}`;
+  NAMES[subW] = "Wiebke";
+  NAMES[subX] = "Xaver";
+  NAMES[subY] = "Yvonne";
+  const withdraw = (sub: string | null, id: string, key?: string | null) =>
+    call(sub, "POST", `/friends/requests/${id}/withdraw`, {}, key);
+  const sentBy = async (sender: string) =>
+    (await requests(sender)).outgoing as { id: string; status: string }[];
+
+  it("US-SOZ-02 SR-1 withdraw without a token: 401, without an Idempotency-Key: 400, nothing written", async () => {
+    await call(subW, "GET", "/account");
+    await call(subX, "GET", "/account");
+    const { code } = await invite(subX);
+    await redeem(subW, code);
+    const id = (await sentBy(subW))[0]?.id as string;
+    expect((await withdraw(null, id)).status).toBe(401);
+    expect(await withdraw(subW, id, null)).toMatchObject({
+      status: 400,
+      body: { error: { code: "idempotency.key_missing" } },
+    });
+    expect((await sentBy(subW)).map((r) => r.id)).toEqual([id]);
+  });
+
+  it("US-SOZ-02 SR-1 the sender withdraws: 200 and the request is gone on both sides", async () => {
+    const id = (await sentBy(subW))[0]?.id as string;
+    expect(await withdraw(subW, id)).toMatchObject({
+      status: 200,
+      body: { status: "withdrawn" },
+    });
+    expect(await requests(subW)).toEqual({ incoming: [], outgoing: [] });
+    expect(await requests(subX)).toEqual({ incoming: [], outgoing: [] });
+  });
+
+  it("US-SOZ-02 SR-3 the receiver, a third account and an unknown id get 404 friend.request_not_found", async () => {
+    await call(subY, "GET", "/account");
+    const { code } = await invite(subX);
+    await redeem(subW, code);
+    const incoming = (await requests(subX)).incoming as { id: string }[];
+    const sent = (await sentBy(subW))[0]?.id as string;
+    expect(await withdraw(subX, incoming[0]?.id as string)).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+    expect(await withdraw(subY, sent)).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+    expect(await withdraw(subW, randomUUID())).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+    expect((await requests(subX)).incoming).toHaveLength(1);
+  });
+
+  it("US-SOZ-02 SR-4 a request the receiver answered: 409 friend.request_answered", async () => {
+    const incoming = (await requests(subX)).incoming as { id: string }[];
+    const sent = (await sentBy(subW))[0]?.id as string;
+    await call(subX, "POST", `/friends/requests/${incoming[0]?.id}/answer`, {
+      decision: "decline",
+    });
+    expect(await withdraw(subW, sent)).toMatchObject({
+      status: 409,
+      body: { error: { code: "friend.request_answered" } },
+    });
+    expect((await sentBy(subW))[0]?.status).toBe("declined");
+  });
+
+  it("US-SOZ-02 SR-5 a repeat of the withdraw with the same key gets the stored first answer; a new key gets 404", async () => {
+    const { code } = await invite(subY);
+    await redeem(subW, code);
+    const id = (await sentBy(subW)).find((r) => r.status === "requested")?.id as string;
+    const key = randomUUID();
+    const first = await withdraw(subW, id, key);
+    expect(first).toMatchObject({ status: 200, body: { status: "withdrawn" } });
+    expect(await withdraw(subW, id, key)).toMatchObject({ status: 200, body: first.body });
+    expect(await withdraw(subW, id)).toMatchObject({
+      status: 404,
+      body: { error: { code: "friend.request_not_found" } },
+    });
+  });
+
+  it("US-SOZ-02 SR-6 the withdrawn request's code stays used: 409 friend.code_used", async () => {
+    const { code } = await invite(subY);
+    await redeem(subW, code);
+    const id = (await sentBy(subW)).find((r) => r.status === "requested")?.id as string;
+    await withdraw(subW, id);
+    expect(await redeem(subW, code)).toMatchObject({
+      status: 409,
+      body: { error: { code: "friend.code_used" } },
+    });
+    const after = await requests(subW);
+    expect(after.incoming).toEqual([]);
+    expect(after.outgoing).not.toContainEqual(expect.objectContaining({ id }));
   });
 });
 

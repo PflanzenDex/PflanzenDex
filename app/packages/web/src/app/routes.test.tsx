@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // A mocked module factory runs only when the module is imported: this records which page chunks a route loads.
@@ -19,7 +20,15 @@ vi.mock("../catalog/species-page/species-page", () => {
 });
 vi.mock("@/app/destinations/today-area/today-area", () => {
   loaded.pages.push("today-area");
-  return { TodayArea: () => <h1>Heute</h1> };
+  // The slot of the notice at the top of the further tasks (issue 2702) is drawn, so a test sees what the route wires into it.
+  return {
+    TodayArea: (props: { lead?: ReactNode }) => (
+      <>
+        <h1>Heute</h1>
+        <div data-testid="today-lead">{props.lead}</div>
+      </>
+    ),
+  };
 });
 vi.mock("@/app/flows/add-plant/add-plant", () => {
   loaded.pages.push("add-plant");
@@ -41,16 +50,33 @@ vi.mock("../pokedex/pokedex-page/pokedex-page", () => {
 });
 
 import { AppRoutes } from "./routes";
+import { HomeRedirect } from "./destinations/area-parts/simple-routes/route-fallback/home-redirect/home-redirect";
+import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 import { AddPlant } from "@/app/flows";
 import { AccountArea, TodayArea } from "@/app/destinations/area-parts/lazy-areas";
+import { captureExpectedErrors } from "@/shared/testing/test-setup/expected-errors";
+import { EMPTY_DISTRIBUTION } from "../collection/insights/distribution-test-helpers";
+import { NO_CARDS_PAGE, NO_CARDS_SUMMARY } from "../collection/specimens/tests/cards-fake";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-const renderAt = (path: string) => {
+// The reads of the collection view answer in their own shapes (an account without plants), the rest with `answer`; a generic
+// answer breaks the view as soon as its request resolves (issue 1629).
+const COLLECTION_READS: Record<string, unknown> = {
+  "/locations": { locations: [] },
+  "/specimens/archived": { archived: [] },
+  "/specimens/cards": NO_CARDS_PAGE,
+  "/specimens/cards/summary": NO_CARDS_SUMMARY,
+  "/specimens/distribution": EMPTY_DISTRIBUTION,
+};
+
+const renderAt = (path: string, answer: unknown = { candidates: [], zones: [], hint: null }) => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => response(200, { candidates: [], zones: [], hint: null })),
+    vi.fn(async (url: RequestInfo | URL) =>
+      response(200, COLLECTION_READS[new URL(String(url)).pathname] ?? answer),
+    ),
   );
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -59,7 +85,6 @@ const renderAt = (path: string) => {
         session={{ token: async () => "tok" } as never}
         account={{ id: "1" } as never}
         onOpen={() => undefined}
-        onOpenProfile={() => undefined}
         handOver={{
           newSpecies: null,
           setNewSpecies: () => undefined,
@@ -77,7 +102,10 @@ const renderAt = (path: string) => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   loaded.pages.length = 0;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 describe("US-QS-07 · DS-08 route-level lazy loading", () => {
@@ -112,11 +140,14 @@ describe("US-QS-07 · DS-08 route-level lazy loading", () => {
   });
 
   it("US-QS-07 · DS-08 a failed page chunk shows an error with retry instead of a blank page", async () => {
+    // The mocked species page chunk throws on purpose; vitest wraps that in its mocking error.
+    const errors = captureExpectedErrors("Failed to fetch dynamically imported module");
     renderAt("/collection?view=species");
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "Die Seite konnte nicht geladen werden.",
+      "Die Seite konnte nicht geladen werden",
     );
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
+    errors.expectBoundaryLogged();
   });
 
   it("US-QS-14 · DS-08 the Sammlung in plants mode does not load the species page chunk", async () => {
@@ -126,11 +157,14 @@ describe("US-QS-07 · DS-08 route-level lazy loading", () => {
   });
 
   it("US-QS-14 · the old Pokédex address and its sub-paths open the species mode of the Sammlung", async () => {
+    // The mocked species page chunk throws on purpose; vitest wraps that in its mocking error.
+    const errors = captureExpectedErrors("Failed to fetch dynamically imported module");
     // The species page chunk is mocked to fail: only the species mode requests it, so an alert proves the redirect.
     renderAt("/pokedex/irgendwas");
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "Die Seite konnte nicht geladen werden.",
+      "Die Seite konnte nicht geladen werden",
     );
+    errors.expectBoundaryLogged();
   });
 
   it("US-QS-16 · DS-08 the root address leads to Heute, whose chunk is in hand once it shows", async () => {
@@ -139,9 +173,13 @@ describe("US-QS-07 · DS-08 route-level lazy loading", () => {
     expect(TodayArea.loaded()).not.toBeNull();
   });
 
-  it("US-QS-16 an unknown address leads to Heute", async () => {
+  it("US-QS-32 an unknown address shows the not-found view inside the frame, not Heute (F-0058)", async () => {
     renderAt("/gibt-es-nicht");
-    expect(await screen.findByRole("heading", { name: "Heute" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Diese Seite gibt es nicht" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Heute" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Zu Heute" })).toBeTruthy();
   });
 
   it("US-QS-07 the new-plant form chunk is requested before the form opens, so the form shows at once (issue 1645)", async () => {
@@ -159,5 +197,53 @@ describe("US-QS-07 · DS-08 route-level lazy loading", () => {
     await screen.findByRole("heading", { name: "Sammlung" });
     // Konto is not on this screen: its chunk comes from the idle preload of the shell (issue 1645).
     await waitFor(() => expect(AccountArea.loaded()).not.toBeNull());
+  });
+});
+
+describe("US-QS-27 · issue 2702 the banner after an update on Heute", () => {
+  it("US-QS-27 · SG-LIST-01 the route wires the banner as the notice at the top of the further tasks, not as a block above the area", async () => {
+    // Every line is unseen and calm mode is off: the banner shows (US-QS-27).
+    window.localStorage.setItem("pflanzendex.news-seen-lines", "[]");
+    renderAt("/today", { calmMode: false });
+    const lead = await screen.findByTestId("today-lead");
+    expect(await within(lead).findByText("Neu in PflanzenDéx")).toBeTruthy();
+    expect(screen.getAllByText("Neu in PflanzenDéx")).toHaveLength(1);
+  });
+});
+
+describe("US-QS-16 · issue 2230 the root address has no empty frame", () => {
+  it("US-QS-16 · issue 2230 the root address holds the skeleton of Heute while it redirects, its title in place", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <HomeRedirect accountId="a1" />
+      </MemoryRouter>,
+    );
+    const title = screen.getByRole("heading", { level: 1, name: "Heute" });
+    expect(title.hasAttribute("data-route-fallback")).toBe(true);
+  });
+
+  it("US-SOZ-01 IL-7 the root address leads to Freunde while a kept link waits, else to Heute", () => {
+    const whereTo = () => {
+      render(
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route path="/" element={<HomeRedirect accountId="a1" />} />
+            <Route path="/friends" element={<p>Freunde-Seite</p>} />
+            <Route path="/today" element={<p>Heute-Seite</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      return screen.queryByText("Freunde-Seite") ? "friends" : "today";
+    };
+    expect(whereTo()).toBe("today");
+    cleanup();
+    window.history.replaceState(null, "", "/#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    try {
+      expect(whereTo()).toBe("friends");
+    } finally {
+      forgetFriendCode();
+      window.sessionStorage.clear();
+    }
   });
 });

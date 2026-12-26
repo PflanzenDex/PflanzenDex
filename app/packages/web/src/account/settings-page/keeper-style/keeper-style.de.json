@@ -1,0 +1,16 @@
+{
+  "kept": "Was du schon geöffnet hast, bleibt offen.",
+  "result.many": "Alles ist jetzt offen.",
+  "result.fewLocked": "Neue Funktionen zeigt dir die App nach und nach.",
+  "result.fewOpen": "Was offen ist, bleibt offen. Weitere Hinweise kommen nicht mehr.",
+  "result.fewUnknown": "Was offen ist, bleibt offen.",
+  "undoSubject": "Alles offen",
+  "question": "Wie nutzt du die App?",
+  "changeAnytime": "Du kannst das jederzeit ändern.",
+  "loading": "Einstellung wird geladen …",
+  "later": "Später",
+  "choice.few.label": "Ich pflege ein paar Pflanzen",
+  "choice.few.hint": "Neue Funktionen zeigt die App dir nach und nach.",
+  "choice.many.label": "Ich verwalte viel, zeig mir alles",
+  "choice.many.hint": "Alles ist sofort offen, ohne Hinweise."
+}

@@ -1,150 +1,95 @@
-import { useState } from "react";
-import { localToday } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { FormRoot } from "@/shared/ui/fields/form/form";
-import { Input } from "@/shared/ui/fields/input/input";
-import { DateField } from "@/shared/ui/fields/input/native-fields/date-field/date-field";
+import { RUNNING_TYPES, localToday, type EquipmentType } from "@pflanzendex/core";
+import { Button } from "@/shared/ui/button";
 import { currentTimeZone } from "../../../../shared/data";
 import type { EquipmentRow } from "../../../equipment-api";
-import type { MaintenanceInput } from "../../../upkeep-api";
-import { wholeNumber } from "../../../lamp-light/parse";
-import { keepTogether } from "@/shared/lib/format";
+import { dateText, keepTogether, numberText, summaryDate } from "@/shared/lib/format";
+import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../../equipment.de.json";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { MaintenanceForm, type MaintenanceActions } from "./maintenance.form";
 
-const LABEL = "flex min-w-0 flex-col gap-1 text-sm";
-const UNKNOWN = "unbekannt";
+export type { MaintenanceActions };
 
-export interface MaintenanceActions {
-  busy: boolean;
-  onSave: (item: EquipmentRow, input: MaintenanceInput) => void;
-  onChecked: (item: EquipmentRow, checkedOn: string) => void;
-}
+const ui = texts(table);
 
-const blank = (text: string): string | null => text.trim() || null;
-
-/** Builds the input from the form fields, or names what to fix. */
-function toInput(f: Record<"since" | "interval" | "value" | "source", string>) {
-  const interval = wholeNumber(f.interval);
-  if (Number.isNaN(interval) || (interval !== null && (interval < 1 || interval > 3650)))
-    return { problem: "Das Prüfintervall ist eine ganze Zahl von 1 bis 3650 Tagen." };
-  const value = blank(f.value);
-  const source = blank(f.source);
-  if ((value === null) !== (source === null))
-    return { problem: "Eine Lebensdauer-Angabe braucht ihre Quelle, und umgekehrt." };
-  const input: MaintenanceInput = {
-    inOperationSince: blank(f.since),
-    checkIntervalDays: interval,
-    lifetimeValue: value,
-    lifetimeSource: source,
-  };
-  return { input };
-}
+const UNKNOWN = ui("upkeep.unknown");
 
 function Values({ item }: { item: EquipmentRow }) {
+  const today = localToday(new Date(), currentTimeZone());
   const lifetime =
     item.lifetimeValue === null
       ? UNKNOWN
-      : `${item.lifetimeValue} (Herstellerangabe, Quelle: ${item.lifetimeSource ?? UNKNOWN})`;
+      : ui("upkeep.lifetime", {
+          value: item.lifetimeValue,
+          source: item.lifetimeSource ?? UNKNOWN,
+        });
   return (
-    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm tabular-nums">
-      <dt>In Betrieb seit</dt>
-      <dd className="m-0">{item.inOperationSince ?? UNKNOWN}</dd>
-      <dt>Prüfintervall</dt>
-      <dd className="m-0">
-        {item.checkIntervalDays === null
-          ? "keins gesetzt"
-          : keepTogether(`alle ${item.checkIntervalDays} Tage`)}
-      </dd>
-      <dt>Zuletzt geprüft</dt>
-      <dd className="m-0">{item.lastCheckedOn ?? "noch nie"}</dd>
-      <dt>Lebensdauer</dt>
-      <dd className="m-0 break-words">{lifetime}</dd>
-    </dl>
+    <div className="text-sm tabular-nums">
+      <Columns kind="terms" as="dl">
+        <dt>{ui("upkeep.since")}</dt>
+        <dd className="m-0">{item.inOperationSince ? dateText(item.inOperationSince) : UNKNOWN}</dd>
+        <dt>{ui("upkeep.interval")}</dt>
+        <dd className="m-0">
+          {item.checkIntervalDays === null
+            ? ui("upkeep.intervalNone")
+            : keepTogether(
+                ui("upkeep.intervalEvery", { days: numberText(item.checkIntervalDays) }),
+              )}
+        </dd>
+        <dt>{ui("upkeep.lastChecked")}</dt>
+        <dd className="m-0">
+          {item.lastCheckedOn ? summaryDate(item.lastCheckedOn, today) : ui("upkeep.never")}
+        </dd>
+        <dt>{ui("upkeep.lifetimeLabel")}</dt>
+        <dd className="m-0 break-words">{lifetime}</dd>
+      </Columns>
+    </div>
   );
 }
 
-function MaintenanceForm(props: { item: EquipmentRow; actions: MaintenanceActions }) {
-  const { item } = props;
-  const [since, setSince] = useState(item.inOperationSince ?? "");
-  const [interval, setInterval] = useState(item.checkIntervalDays?.toString() ?? "");
-  const [value, setValue] = useState(item.lifetimeValue ?? "");
-  const [source, setSource] = useState(item.lifetimeSource ?? "");
-  const [problem, setProblem] = useState<string | null>(null);
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const checked = toInput({ since, interval, value, source });
-    if ("problem" in checked) return setProblem(checked.problem);
-    setProblem(null);
-    props.actions.onSave(item, checked.input);
-  };
-  return (
-    <FormRoot
-      onSubmit={submit}
-      aria-label={`Betriebsdaten für ${item.name}`}
-      className="mt-2 flex flex-col gap-2"
-    >
-      <div className="grid grid-cols-2 gap-2">
-        <label className={LABEL}>
-          In Betrieb seit (optional)
-          <DateField value={since} onChange={(e) => setSince(e.target.value)} />
-        </label>
-        <label className={LABEL}>
-          Prüfintervall in Tagen (optional)
-          <Input
-            inputMode="numeric"
-            value={interval}
-            onChange={(e) => setInterval(e.target.value)}
-          />
-        </label>
-        <label className={LABEL}>
-          Lebensdauer laut Hersteller (optional)
-          <Input value={value} onChange={(e) => setValue(e.target.value)} />
-        </label>
-        <label className={LABEL}>
-          Quelle der Lebensdauer
-          <Input value={source} onChange={(e) => setSource(e.target.value)} />
-        </label>
-      </div>
-      {problem ? (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      ) : null}
-      <Button type="submit" size="touch" variant="secondary" disabled={props.actions.busy}>
-        Betriebsdaten speichern
-      </Button>
-    </FormRoot>
-  );
-}
+/** Whether the record holds an entry of operation or maintenance. */
+const holdsUpkeep = (item: EquipmentRow) =>
+  [
+    item.inOperationSince,
+    item.checkIntervalDays,
+    item.lastCheckedOn,
+    item.lifetimeValue,
+    item.lifetimeSource,
+  ].some((entry) => entry !== null);
 
 /**
  * Operation and maintenance of a device (US-EQU-04): what the keeper entered and the manufacturer's lifetime with its
- * source; what is missing reads "unbekannt", no wear value is invented (P-08). "Jetzt geprüft" restarts the interval.
- * A consumable has none of this.
+ * source; what is missing reads "unbekannt", no wear value is invented (P-08). "Prüfung eintragen" restarts the interval.
+ * The part belongs to the kinds that run (Q-104). A record of another kind keeps it while it holds an entry, so nothing
+ * disappears and a due check can still be confirmed (P-10). A consumable has none of this.
  */
 export function Maintenance(props: { item: EquipmentRow; actions: MaintenanceActions }) {
   const { item, actions } = props;
   if (item.status === null) return null;
+  if (!RUNNING_TYPES.includes(item.type as EquipmentType) && !holdsUpkeep(item)) return null;
   return (
-    <details className="mt-2 text-sm">
-      <summary className="cursor-pointer">Betrieb und Wartung</summary>
-      <div className="mt-2 flex flex-col gap-2">
+    <details className="text-sm">
+      <DisclosureSummary>{ui("upkeep.summary")}</DisclosureSummary>
+      <Stack>
         <Values item={item} />
         <Button
           type="button"
           size="touch"
           variant="secondary"
-          disabled={actions.busy}
-          aria-label={`Jetzt geprüft: ${item.name}`}
+          blocked={actions.busy}
+          aria-label={ui("upkeep.checkedLabel", { name: item.name })}
           onClick={() => actions.onChecked(item, localToday(new Date(), currentTimeZone()))}
         >
-          Jetzt geprüft
+          {ui("upkeep.checked")}
         </Button>
         <MaintenanceForm
           key={`${item.id}:${item.checkIntervalDays}:${item.lifetimeValue}`}
           item={item}
           actions={actions}
         />
-      </div>
+      </Stack>
     </details>
   );
 }

@@ -6,8 +6,9 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { devConfigDir, envValue, inMainCheckout } from "./dev-env.mjs";
+import { isEntryPoint } from "../check/shared/entry-point.mjs";
+import { keycloakComposeArgs } from "../workflow/worktree/image-pull.mjs";
 
 const CONTAINER = "pflanzendex-keycloak";
 const RESTORE =
@@ -70,8 +71,19 @@ function main() {
       .replace(/[^A-Za-z0-9]/g, "");
     writeFileSync(envFile, `KC_ADMIN_PASSWORD=${password}\n`, { mode: 0o600 });
   }
-  const compose = ["compose", "-f", join(dir, "compose.yaml"), "--env-file", envFile, "up", "-d"];
+  // CI (GATE_IMAGE_MIRROR set, issue 2896): the image comes from the GHCR mirror when it can, with a timeout and a fallback.
+  const mirror = keycloakComposeArgs("docker");
+  const compose = [
+    "compose",
+    "-f",
+    join(dir, "compose.yaml"),
+    ...mirror,
+    "--env-file",
+    envFile,
+    "up",
+    "-d",
+  ];
   execFileSync("docker", compose, { stdio: "inherit" });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isEntryPoint(import.meta.url)) main();

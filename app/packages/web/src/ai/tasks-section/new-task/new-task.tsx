@@ -1,94 +1,88 @@
 import { useState } from "react";
-import { Button } from "@/shared/ui/button/button";
-import { Input } from "@/shared/ui/fields/input/input";
-import { Select } from "@/shared/ui/fields/select/select";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TASK_WISH_CANDIDATES } from "@pflanzendex/core";
+import { Banner } from "@/shared/patterns/states/banner/banner";
+import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { copyText } from "@/shared/platform/browser/clipboard";
-import { useWriteAction } from "../../../shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { createKey, useWriteAction } from "../../../shared/data";
 import { createTask, previewTask, type AiTaskType } from "../../api/connections-api";
+import { ConnectButton } from "../../clients-section/connect-step/connect-step";
+import table from "../../ai.de.json";
+import { TaskFields } from "./task-fields/task-fields";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-const TYPES: Record<AiTaskType, { title: string; field: string }> = {
-  species_profile: { title: "Artprofil recherchieren", field: "Name der Art" },
-  wish_candidates: { title: "Wunschkandidaten suchen", field: "Lichtzone" },
-  photo_assessment: { title: "Foto beurteilen", field: "Kennung der Messung" },
-};
-
-function Fields(props: {
-  type: AiTaskType;
-  reference: string;
-  onType: (type: AiTaskType) => void;
-  onReference: (reference: string) => void;
-}) {
-  return (
-    <>
-      <label className="flex flex-col gap-1">
-        Auftrag
-        <Select value={props.type} onChange={(e) => props.onType(e.target.value as AiTaskType)}>
-          {Object.entries(TYPES).map(([value, t]) => (
-            <option key={value} value={value}>
-              {t.title}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <label className="flex flex-col gap-1">
-        {TYPES[props.type].field}
-        {props.type === "wish_candidates" ? (
-          <Select
-            value={props.reference || "2"}
-            onChange={(e) => props.onReference(e.target.value)}
-          >
-            {["2", "3", "4"].map((z) => (
-              <option key={z} value={z}>{`Lichtzone ${z}`}</option>
-            ))}
-          </Select>
-        ) : (
-          <Input value={props.reference} onChange={(e) => props.onReference(e.target.value)} />
-        )}
-      </label>
-    </>
-  );
-}
-
 function TextBox(props: { text: string; onCopy: () => void }) {
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <pre className="m-0 whitespace-pre-wrap break-words rounded-lg border border-border p-3 text-sm">
         {props.text}
       </pre>
       <div>
         <Button type="button" size="sm" onClick={props.onCopy}>
-          Auftrag als Text kopieren
+          {ui("newTask.copy")}
         </Button>
       </div>
-    </div>
+    </Stack>
   );
 }
 
 function NoClient() {
+  return <p className="m-0 rounded-lg border border-border p-3">{ui("newTask.noClient")}</p>;
+}
+
+/** Without a client: the line, then the step to connect one above the disabled "Auftrag anlegen" (FX-81). */
+function NoClientStep() {
   return (
-    <p className="m-0 rounded-lg border border-border p-3">
-      Es ist kein KI-Client verbunden, darum kannst du keinen Auftrag anlegen. Verbinde einen
-      KI-Client oder kopiere den Auftrag als Text und füge ihn selbst in deinen Client ein.
-    </p>
+    <>
+      <NoClient />
+      <ConnectButton className="self-start" />
+    </>
   );
 }
 
-function Messages(props: { error: string | null; status: string | null }) {
+function Messages(props: {
+  write: Pick<ReturnType<typeof useWriteAction>, "error" | "message">;
+  problem: string | null;
+  notice: string | null;
+}) {
+  const { write, problem, notice } = props;
+  const error = write.error?.text ?? problem;
+  const status = write.message ?? notice;
   return (
     <>
-      {props.error && (
-        <p role="alert" className="m-0 rounded-lg border border-destructive p-3">
-          {props.error}
-        </p>
+      {error && (
+        <Banner variant="error" onDismiss={write.error?.dismiss}>
+          {error}
+        </Banner>
       )}
-      {props.status && (
+      {status && (
         <p role="status" className="m-0 rounded-lg border border-border p-3">
-          {props.status}
+          {status}
         </p>
       )}
     </>
+  );
+}
+
+function Actions(props: { disabled: boolean; onCreate: () => void; onShow: () => void }) {
+  // Creating a task is kept until it can be sent; the text of the task is asked of the server at once (US-QS-30).
+  return (
+    <NetworkSlot>
+      <ControlRow>
+        <Button type="button" disabled={props.disabled} onClick={props.onCreate}>
+          {ui("newTask.create")}
+        </Button>
+        <Button type="button" variant="tinted" needsNetwork onClick={props.onShow}>
+          {ui("newTask.show")}
+        </Button>
+      </ControlRow>
+    </NetworkSlot>
   );
 }
 
@@ -108,48 +102,45 @@ export function NewTask(props: {
 
   const preview = async () => {
     const t = await props.token();
-    const r = t ? await previewTask(props.api, t, type, reference) : null;
+    const r = t ? await previewTask(props.api, t, { type, reference }) : null;
     setNotice(null);
     setProblem(r && !r.ok ? r.error.text : null);
     setText(r?.ok ? r.value.prompt : null);
   };
   const copy = async (value: string) => {
-    setNotice((await copyText(value)) ? "Der Text liegt in der Zwischenablage." : null);
+    setNotice((await copyText(value)) ? ui("newTask.copied") : null);
     setProblem(null);
   };
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-      <strong>Neuen Auftrag anlegen</strong>
-      <Fields
-        type={type}
-        reference={reference}
-        onType={(next) => {
-          setType(next);
-          setReference(next === "wish_candidates" ? "2" : "");
-          setText(null);
-        }}
-        onReference={setReference}
-      />
-      {!props.connected && <NoClient />}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
+    <div className="rounded-lg border border-border p-3">
+      <Stack>
+        <strong>{ui("newTask.heading")}</strong>
+        <TaskFields
+          type={type}
+          reference={reference}
+          onType={(next) => {
+            setType(next);
+            setReference(next === TASK_WISH_CANDIDATES ? "2" : "");
+            setText(null);
+          }}
+          onReference={setReference}
+        />
+        {!props.connected && <NoClientStep />}
+        <Actions
           disabled={!props.connected || write.running}
-          onClick={() =>
+          onCreate={() =>
             void write.run(
-              (t) => createTask(props.api, t, type, reference),
-              "Der Auftrag ist angelegt.",
+              (t, opts) => createTask(props.api, t, { type, reference }, opts),
+              ui("newTask.created"),
+              // A create (an AI task is added): the operation only, the type and the reference are the body (US-QS-03).
+              createKey("task", "create"),
             )
           }
-        >
-          Auftrag anlegen
-        </Button>
-        <Button type="button" variant="outline" onClick={() => void preview()}>
-          Auftrag als Text anzeigen
-        </Button>
-      </div>
-      {text && <TextBox text={text} onCopy={() => void copy(text)} />}
-      <Messages error={write.error?.text ?? problem} status={write.message ?? notice} />
+          onShow={() => void preview()}
+        />
+        {text && <TextBox text={text} onCopy={() => void copy(text)} />}
+        <Messages write={write} problem={problem} notice={notice} />
+      </Stack>
     </div>
   );
 }

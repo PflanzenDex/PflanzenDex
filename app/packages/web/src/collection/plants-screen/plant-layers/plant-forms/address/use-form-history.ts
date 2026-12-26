@@ -1,24 +1,41 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type Dispatch,
-  type MutableRefObject,
-  type SetStateAction,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
-import { FROM_APP, GUARD, guardState, listSearch, stateFlag, type FormKind } from "./form-address";
+import { belowFor, type Below } from "@/shared/platform/routing/history-guard/history-guard";
+import { fallbackBelow, formGuard, type FormKind } from "./form-address";
 
 export type Ref<T> = MutableRefObject<T>;
 /** The values of the latest render: the handlers and the effects read them after the render. */
 export type Latest = {
   location: ReturnType<typeof useLocation>;
   current: { kind: FormKind; plantId: string } | null;
+  /** The form stays on screen although the address no longer names it (`isHeldForm`, issue 2145). */
+  held: boolean;
   navigate: ReturnType<typeof useNavigate>;
   type: ReturnType<typeof useNavigationType>;
 };
-/** What the history handling remembers between renders: input unsaved, a guard above the form, a close in progress. */
-export type Refs = { dirty: Ref<boolean>; guarded: Ref<boolean>; leaving: Ref<boolean> };
+/**
+ * The last form the address named: where it was, which form it was, and the entry directly below it, the plant's layer
+ * (issue 2145, US-QS-32).
+ */
+export type Named = {
+  at: { pathname: string; search: string; hash: string };
+  kind: FormKind;
+  plantId: string;
+  below: Below | null;
+};
+/**
+ * What the history handling remembers between renders: input unsaved (the form's own changed state, `changed` of the address),
+ * a guard above the form, a close, a settle (2165) and the entry of the form that a settle pushes again and that is not
+ * committed yet (issue 3064).
+ */
+export type Refs = {
+  dirty: Ref<boolean>;
+  guarded: Ref<boolean>;
+  leaving: Ref<boolean>;
+  named: Ref<Named | null>;
+  settling: Ref<boolean>;
+  pushing: Ref<boolean>;
+};
 
 /** Keeps the values of the latest render for the handlers and the effects. */
 export function useLatest(value: Latest): Ref<Latest> {
@@ -29,55 +46,88 @@ export function useLatest(value: Latest): Ref<Latest> {
   return ref;
 }
 
-/** A form opened without the app (a reload or a link) gets a list entry below it, so Back closes it (US-QS-15). */
-export function useOrdering(latest: Ref<Latest>, fromApp: boolean, key: string, hasForm: boolean) {
-  const ordering = useRef(false);
+/** Keeps the last form the address named, on its own entry and not on the guard above it (issue 2145). */
+export function useKeepNamed(refs: Refs, location: Latest["location"], current: Latest["current"]) {
   useLayoutEffect(() => {
-    const c = latest.current;
-    if (!hasForm || fromApp) {
-      ordering.current = false;
-      return;
-    }
-    if (ordering.current) return;
-    ordering.current = true;
-    const { pathname, hash, search } = c.location;
-    void c.navigate({ pathname, search: listSearch(search), hash }, { replace: true });
-    void c.navigate({ pathname, search, hash }, { state: { [FROM_APP]: true } });
-  }, [key, fromApp, hasForm, latest]);
+    if (!current || formGuard.isGuard(location.state)) return;
+    const { pathname, search, hash } = location;
+    // Without a recorded entry below (the push of a reload is not seen yet), the plant's layer is it (US-QS-32).
+    const below = belowFor(location.state, refs.named.current?.below, () =>
+      fallbackBelow({ pathname, search }, current.plantId),
+    );
+    refs.named.current = {
+      at: { pathname, search, hash },
+      kind: current.kind,
+      plantId: current.plantId,
+      below,
+    };
+  });
 }
 
 /**
- * The guard of the history (US-QS-15): the first input pushes a guard entry above the form. Back from the form then lands
- * on that entry; with unsaved input the person is put back on the form and asked, otherwise the guard is passed. A close
- * walks back out of the form's own entries (its guard and its layers) to the list the form replaced.
+ * Whether this render holds a form the address no longer names (issue 2145): a Back landed on the entry directly below the
+ * form while the input was unsaved. That Back is the second of two quick Backs. The form stays on screen in this very render,
+ * so its input survives; `usePopGuard` puts it back with its question. Same rule as `isHeld` of the layers. The form is held
+ * too while a settle waits for the entry of the form that it pushed again, in every render until that entry commits, so a
+ * render in between (a refetch) does not take the form away (issue 3064).
  */
-export function usePopGuard(
-  latest: Ref<Latest>,
-  refs: Refs,
-  setAsking: Dispatch<SetStateAction<boolean>>,
-  key: string,
-) {
-  useEffect(() => {
-    const c = latest.current;
-    if (refs.leaving.current) {
-      if (c.current) void c.navigate(-1);
-      else refs.leaving.current = false;
-      return;
-    }
-    if (c.type !== "POP" || stateFlag(c.location.state, GUARD)) return;
-    if (!c.current) {
-      // The form was passed in one step (two Backs quickly): nothing is left to ask for.
-      refs.guarded.current = false;
-      refs.dirty.current = false;
-      return;
-    }
-    if (!refs.guarded.current) return;
-    if (!refs.dirty.current) {
-      refs.guarded.current = false;
-      return;
-    }
-    setAsking(true);
-    const { pathname, hash, search } = c.location;
-    void c.navigate({ pathname, search, hash }, { state: guardState(c.location.state) });
-  }, [key, latest, refs, setAsking]);
+export function isHeldForm(p: {
+  enabled: boolean;
+  current: Latest["current"];
+  type: Latest["type"];
+  state: unknown;
+  landed: Below;
+  refs: Refs;
+}): boolean {
+  const { refs } = p;
+  return (
+    p.enabled &&
+    p.current === null &&
+    (refs.settling.current || refs.pushing.current || refs.dirty.current) &&
+    !refs.leaving.current &&
+    formGuard.landedBelow({
+      type: p.type,
+      state: p.state,
+      landed: p.landed,
+      below: refs.named.current?.below ?? null,
+    })
+  );
+}
+
+/**
+ * Pushes the guard above the committed form entry (US-QS-15, issue 2154). The router applies a history change in a
+ * transition, so a Back or a Verwerfen can land before the guard entry commits. A step back then lands on the form
+ * entry already on screen: the location key does not change and `usePopGuard` never runs again. So the form entry is
+ * replaced by a copy of itself first, with a new key. A step back onto the copy settles on another key than the
+ * committed one, and the guard runs. Both changes are made in one handler, so the router applies them as one update.
+ * The copy gets the state a form entry is always pushed with (FROM_APP and the entry below it), and the guard FROM_APP;
+ * not the router's state: right after the mount the router still shows the entry the address came with, which has neither.
+ */
+export function pushGuard(c: Latest, refs: Refs): void {
+  const { pathname, hash, search } = c.location;
+  const below = refs.named.current?.below ?? fallbackBelow(c.location, c.current?.plantId);
+  void c.navigate(
+    { pathname, search, hash },
+    { replace: true, state: formGuard.entryState(below) },
+  );
+  formGuard.pushGuard(c.navigate, { pathname, search, hash }, true);
+}
+
+/**
+ * Arms the guard from the form's own changed state (US-QS-15, SG-FORM-06, issue 3064): the form differs from its start value,
+ * the address names it on its own entry, and no guard entry is above it yet. It pushes the guard entry. The form reports its
+ * state with `changed`; the arm is tried at that moment and again with every committed location (`useArmGuard`), so a change
+ * reported while the address does not name the form (the form is held after a settle, a reload builds its entries) arms
+ * the guard once the entry of the form commits. No timing window decides whether the guard exists.
+ */
+export function armGuard(c: Latest, refs: Refs): void {
+  if (!c.current || !refs.dirty.current || refs.guarded.current) return;
+  if (refs.leaving.current || refs.settling.current || formGuard.isGuard(c.location.state)) return;
+  refs.guarded.current = true;
+  pushGuard(c, refs);
+}
+
+/** Arms the guard of a changed form at every committed location (`armGuard`): the entry of a held form commits here. */
+export function useArmGuard(latest: Ref<Latest>, refs: Refs, key: string) {
+  useEffect(() => armGuard(latest.current, refs), [key, latest, refs]);
 }

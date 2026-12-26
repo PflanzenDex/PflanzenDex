@@ -150,6 +150,21 @@ describe("US-BES-03 rename in the database", () => {
       "not_found",
     );
     expect(await specimens.mark(anna, randomUUID(), { name: "Y", marker: "y" })).toBe("not_found");
+    expect(await specimens.mark(anna, z.id, { name: "Mandant", marker: null })).toBe("not_found");
     expect(await specimens.find(ben, z.id)).toEqual(z);
+  });
+
+  it("an emptied marker is stored as none, the rest stays (issue 2844)", async () => {
+    const z = await made(anna, "Leeren – weg", "weg");
+    const r = await specimens.mark(anna, z.id, { name: "Leeren", marker: null });
+    expect(r).toEqual({ ...z, name: "Leeren", marker: null });
+  });
+
+  it("an emptied marker is refused while another specimen, archived ones included, has the species name", async () => {
+    const plain = await made(anna, "Belegt");
+    await specimens.archive(anna, plain.id, "abgegeben", "2026-10-03");
+    const z = await made(anna, "Belegt – zwei", "zwei");
+    expect(await specimens.mark(anna, z.id, { name: "BELEGT", marker: null })).toBe("name_taken");
+    expect(await specimens.find(anna, z.id)).toEqual(z);
   });
 });

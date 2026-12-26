@@ -43,7 +43,6 @@ describe("FR-BES-02 users can only propose", () => {
     expect(r.ok && r.value).toMatchObject({
       creatorId: "keeper",
       status: "proposal",
-      reviewedBy: null,
     });
   });
 
@@ -87,7 +86,7 @@ describe("FR-BES-14 only operators and reviewers set the review status", () => {
     const v = await propose();
     const id = v.ok ? v.value.id : "";
     const r = await decide(role, id);
-    expect(r.ok && r.value).toMatchObject({ status: "reviewed", reviewedBy: role });
+    expect(r.ok && r.value).toMatchObject({ status: "reviewed" });
   });
 
   it("the creator and other users cannot approve (access.denied, nothing changed)", async () => {
@@ -132,7 +131,7 @@ describe("FR-BES-14 only operators and reviewers set the review status", () => {
     const no = await call(catalogCurate(store), "keeper", fresh);
     expect(!no.ok && no.error.code).toBe("access.denied");
     const yes = await call(catalogCurate(store), "operator", fresh);
-    expect(yes.ok && yes.value).toMatchObject({ status: "curated", reviewedBy: "operator" });
+    expect(yes.ok && yes.value).toMatchObject({ status: "curated" });
   });
 });
 

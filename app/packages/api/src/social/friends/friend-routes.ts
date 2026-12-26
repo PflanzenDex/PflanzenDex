@@ -6,12 +6,15 @@ import {
   friendList,
   friendRequest,
   friendRequests,
+  friendWithdraw,
   sharedSpeciesCount,
+  type ImageReader,
 } from "@pflanzendex/core";
 import { FriendsPostgres, IdempotencyPostgres, SharingPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { body, withoutKey, write, type AuthEnv } from "../../kernel";
+import { friendSharedPhotoRoute } from "../sharing/shared-photo-routes";
 import { friendCollectionRoute, friendSharedRoute } from "../sharing/sharing-routes";
 import { sharingPorts } from "../sharing/wiring";
 
@@ -34,17 +37,23 @@ export const FRIEND_PATHS = ["/friends"] as const;
  *   `outgoing` also holds the requests the other side declined (`status: "declined"`: shown as "not accepted", US-SOZ-02)
  * - POST /friends/requests/:id/answer `{ decision: "accept" | "decline" }` (US-SOZ-02): only the receiver; 404 for any
  *   other id (no leak), 409 `friend.request_answered` when answered the other way before
+ * - POST /friends/requests/:id/withdraw (US-SOZ-02 SR-1 to SR-5): the sender takes back an open request on both sides at
+ *   once; 404 `friend.request_not_found` for an unknown, foreign, received or already withdrawn id; 409 `friend.request_answered`
+ *   when the receiver answered it; the redeemed code stays used
  * - POST /friends/:id/end (US-SOZ-03): ends the friendship on both sides at once; 404 `friend.not_found` for any id that is
  *   not one of the caller's confirmed or ended friendships (no leak); ending twice is a no-op
  * - GET /friends: `{ friends }`, the confirmed friends: display name, since, and `sharedSpecies`, the number of species the
  *   friend shares with me that I have caught too (`null` = unknown, the friend shares nothing, US-SOZ-03); never their collections (P-05)
  * - GET /friends/:id/collection (US-SOZ-07): the friend's shared collection as cards with "you have it"
  * - GET /friends/:id/shared (US-SOZ-04): what this friend shares with the caller, whitelisted facts only
+ * - GET /friends/:id/shared/:specimenId/photo[?size=thumb] (US-SOZ-04, US-WAC-05): the photo of a shared specimen, only with
+ *   `Share_Photos`; every refusal is the same 404
  */
 export function friendRoutes(
   pool: Pool,
   clock: () => Date = () => new Date(),
   afterEnd?: (userId: string) => Promise<void>,
+  images?: ImageReader,
 ): Hono<AuthEnv> {
   const friends = new FriendsPostgres(pool);
   const deps = { idempotency: new IdempotencyPostgres(pool) };
@@ -52,6 +61,7 @@ export function friendRoutes(
   const request = friendRequest({ friends });
   const answer = friendAnswer({ friends });
   const end = friendEnd({ friends, ...(afterEnd ? { afterEnd } : {}) });
+  const withdraw = friendWithdraw({ friends });
   const sharing = new SharingPostgres(pool);
   const ports = sharingPorts(pool);
   const routes = new Hono<AuthEnv>();
@@ -73,10 +83,14 @@ export function friendRoutes(
   routes.post("/friends/requests/:id/answer", async (c) => {
     return write(c, deps, answer, { input: { ...(await body(c)), requestId: c.req.param("id") } });
   });
+  routes.post("/friends/requests/:id/withdraw", async (c) =>
+    write(c, deps, withdraw, { input: { requestId: c.req.param("id") } }),
+  );
   routes.post("/friends/:id/end", async (c) =>
     write(c, deps, end, { input: { friendId: c.req.param("id") } }),
   );
   routes.get("/friends/:id/shared", friendSharedRoute(pool));
+  routes.get("/friends/:id/shared/:specimenId/photo", friendSharedPhotoRoute(pool, images));
   routes.get("/friends/:id/collection", friendCollectionRoute(pool));
   routes.get("/friends", async (c) => {
     const me = c.get("account").id;

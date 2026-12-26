@@ -1,7 +1,11 @@
-// Suggestions (US-ENT-01): the species of the catalog tree that the keeper neither owns nor has a wish for, ordered
-// by the shares they have (space, new family; US-ENT-03, FR-ENT-02), then the tree order (FR-ENT-05: same data, same
-// deck, same order). Reasons name own data only and carry no percentage (FR-ENT-06, P-08).
-import { pokedexOwnership, readCollectorCards, type CollectorCard } from "../../pokedex";
+// Suggestions (US-ENT-01): the catalog species the keeper neither owns nor wishes, ordered by their shares (US-ENT-03,
+// FR-ENT-02), then the tree order (FR-ENT-05). Reasons name own data only, no percentage (FR-ENT-06, P-08).
+import {
+  familyName,
+  pokedexOwnership,
+  readCollectorCards,
+  type CollectorCard,
+} from "../../pokedex";
 import { REPLENISH_BUFFER, wishNameKey, type ZoneStock } from "../../wishlist";
 import {
   preferenceFactor,
@@ -13,18 +17,19 @@ import {
 import { localToday } from "../../kernel";
 import { NO_ATTRIBUTES, withAttributes } from "../attributes";
 import { explorationPlan } from "../exploration";
+import { FIRST_ADULT_ZONE } from "../../light";
 import {
   EXPLORATION_PER_DECK,
   type Suggestion,
   type SuggestionDeck,
   type SuggestionOptions,
   type SuggestionsDependencies,
-  type ZoneFilter,
 } from "./types";
 import { EMPTY_CATALOG, exploringDeckOf } from "./deck";
+import { emptyOf, zoneFilterOf } from "./zone-filter";
 
 /** At most 3 reasons are shown (US-ENT-03). */
-const MAX_REASONS = 3;
+export const MAX_REASONS = 3;
 
 /**
  * The space share of FR-ENT-02 (US-LIC-02): the zone of the species is the zone with the fewest plants of the account.
@@ -32,7 +37,7 @@ const MAX_REASONS = 3;
  * unknown zone, a tie of all zones and an account without a counted plant give no reason (P-08, FR-ENT-04).
  */
 function spaceReason(zone: number | null, stock: readonly ZoneStock[]): string | null {
-  const own = zone === null ? undefined : stock[zone - 2];
+  const own = zone === null ? undefined : stock[zone - FIRST_ADULT_ZONE];
   if (!own || stock.every((z) => z.count === stock[0]?.count)) return null;
   if (own.count !== Math.min(...stock.map((z) => z.count))) return null;
   return own.count === 0
@@ -47,7 +52,7 @@ interface Shares {
   readonly score: number;
 }
 
-function sharesOf(
+export function sharesOf(
   card: CollectorCard,
   newFamily: boolean,
   stock: readonly ZoneStock[],
@@ -57,7 +62,9 @@ function sharesOf(
   const space = spaceReason(card.lightZone, stock);
   if (space) reasons.push(space);
   if (newFamily && card.family !== null)
-    reasons.push(`Neue Familie: ${card.family} fehlt dir noch im Pokédex.`);
+    reasons.push(
+      `Neue Familie: ${familyName(card.familyGerman, card.family)} fehlt dir noch im Pokédex.`,
+    );
   const score = reasons.length;
   // The preference is a factor, not a share (FR-ENT-02): it names the own wishes it comes from (US-ENT-05).
   const preferred = preferenceReason(tally, card);
@@ -66,7 +73,7 @@ function sharesOf(
   return { reasons: reasons.slice(0, MAX_REASONS), score };
 }
 
-function suggestionOf(card: CollectorCard, reasons: readonly string[]): Suggestion {
+export function suggestionOf(card: CollectorCard, reasons: readonly string[]): Suggestion {
   return {
     species: card.species,
     germanName: card.germanName,
@@ -76,6 +83,7 @@ function suggestionOf(card: CollectorCard, reasons: readonly string[]): Suggesti
     lightZone: card.lightZone,
     difficulty: card.difficulty,
     imageUrl: card.imageUrl,
+    imageCredit: card.imageCredit ?? null,
     sourceUrl: card.sourceUrl,
     attributes: NO_ATTRIBUTES,
     reasons,
@@ -108,12 +116,11 @@ export function candidatesOf(
   return scored.sort((a, b) => b.rank - a.rank).map(({ c, reasons }) => suggestionOf(c, reasons));
 }
 
-/** The ordered candidates of the account with the zone stock and the wished names they were derived from (P-04). */
-export async function candidatesFor(
-  deps: SuggestionsDependencies,
-  userId: string,
-  timeZone: string,
-) {
+/**
+ * The account of a request, read live (P-04): the catalog cards with their ownership, the wished names of every status,
+ * the zone stock and the yes and no decisions (the open and bought wishes, the discarded ones). Pure reads, no order.
+ */
+export async function accountOf(deps: SuggestionsDependencies, userId: string, timeZone: string) {
   const { caught } = await pokedexOwnership(deps.ownership, userId, timeZone);
   const [cards, open, bought, discarded, stock] = await Promise.all([
     readCollectorCards(deps.tree, userId, caught),
@@ -124,43 +131,27 @@ export async function candidatesFor(
   ]);
   const names = [...open, ...bought, ...discarded].map((w) => w.name);
   // US-ENT-05: yes = open and bought wishes, no = discarded wishes, derived live on every deck.
-  const decisions = {
-    yes: [...open, ...bought].map((w) => w.name),
-    no: discarded.map((w) => w.name),
-  };
   return {
     catalogEmpty: cards.length === 0,
     cards,
     names,
     stock,
-    candidates: candidatesOf(cards, names, stock, decisions),
+    yes: [...open, ...bought].map((w) => w.name),
+    no: discarded.map((w) => w.name),
   };
 }
 
-/**
- * The zone filter of US-ENT-07: how many candidates the zone has and whether that is fewer than the buffer of the
- * account (US-WUN-02), then the way on is the proposal of a species (P-09). Without a stock the zone has no name.
- */
-function zoneFilterOf(
-  zone: number,
-  available: number,
-  buffer: number,
-  stock: readonly ZoneStock[],
-): ZoneFilter {
-  const name = stock[zone - 2]?.name ?? null;
-  const label = name ?? `Zone ${zone}`;
-  const short = available < buffer;
+/** The ordered candidates of the account with the zone stock and the wished names they were derived from (P-04). */
+export async function candidatesFor(
+  deps: SuggestionsDependencies,
+  userId: string,
+  timeZone: string,
+) {
+  const account = await accountOf(deps, userId, timeZone);
+  const decisions = { yes: account.yes, no: account.no };
   return {
-    zone,
-    name,
-    available,
-    shortfall: short
-      ? {
-          text: `Für ${label} gibt es im Katalog nur ${available} passende ${available === 1 ? "Art" : "Arten"} (Puffer: ${buffer}).`,
-          nextAction:
-            "Du kannst eine neue Art für den Katalog vorschlagen (Katalog, „Art vorschlagen“).",
-        }
-      : null,
+    ...account,
+    candidates: candidatesOf(account.cards, account.names, account.stock, decisions),
   };
 }
 
@@ -191,6 +182,7 @@ export async function suggestions(
   const picked = exploringDeckOf(inZone, plan, deck);
   const result = {
     ...picked,
+    empty: emptyOf(zone, inZone, picked.empty, { cards, stock }),
     suggestions: await withAttributes(picked.suggestions, deps.attributes),
   };
   if (zone === undefined) return result;

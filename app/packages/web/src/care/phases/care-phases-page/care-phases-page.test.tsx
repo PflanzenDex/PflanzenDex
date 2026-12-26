@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CarePhasesPage } from "./care-phases-page";
-import { delayLoads } from "@/shared/ui/display/skeleton/loading-contract";
+import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -45,7 +46,7 @@ describe("US-PHA-01 page of the care phases", () => {
     render(<CarePhasesPage api="http://api" token={token} />);
     expect((await screen.findByRole("status")).textContent).toContain("geladen");
     expect(await screen.findByText("Bogenhanf")).toBeTruthy();
-    expect(screen.getByText("Soll-Phase heute: Ruhephase")).toBeTruthy();
+    expect(screen.getByText("Pflegephase heute: Ruhephase")).toBeTruthy();
     expect(screen.getByText("Standort: Regal Süd")).toBeTruthy();
   });
 
@@ -62,20 +63,25 @@ describe("US-PHA-01 page of the care phases", () => {
     );
   });
 
-  it("US-PHA-01 · DS-26 without any phase the empty state links to the collection", async () => {
+  it("US-QS-32 · US-PHA-01 · DS-26 without any phase the empty state offers one way on, the plants (SG-STATE-01, F-0033)", async () => {
     fakeServer({
       "/care-phases": () => response(200, { phases: [] }),
       "/locations": () => response(200, { locations: [] }),
     });
-    render(<CarePhasesPage api="http://api" token={token} />);
-    const link = await screen.findByRole("link", { name: "Zur Sammlung" });
-    expect(link.getAttribute("href")).toBe("/collection");
+    render(
+      <MemoryRouter>
+        <CarePhasesPage api="http://api" token={token} />
+      </MemoryRouter>,
+    );
+    const link = await screen.findByRole("link", { name: "Alle Pflanzen zeigen" });
+    expect(link.getAttribute("href")).toBe("/collection?view=plants");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
   it("US-PHA-01 without sign-in the request to sign in comes and nothing is queried", async () => {
     const fetchFn = fakeServer({});
     render(<CarePhasesPage api="http://api" token={async () => undefined} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(fetchFn).not.toHaveBeenCalled();
   });
 

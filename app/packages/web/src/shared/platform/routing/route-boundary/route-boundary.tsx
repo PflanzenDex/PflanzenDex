@@ -3,6 +3,10 @@ import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { PageSkeleton } from "@/shared/patterns/states/page-skeleton/page-skeleton";
 import { isOnline } from "@/shared/platform/browser/network";
 import { retryFailedPages } from "@/shared/platform/routing/lazy-page/lazy-page";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./route-boundary.de.json";
+
+const ui = texts(table);
 
 type BoundaryProps = {
   resetKey: string;
@@ -12,8 +16,9 @@ type BoundaryProps = {
 };
 type BoundaryState = { failed: boolean; attempt: number };
 
-const TEXT = "Die Seite konnte nicht geladen werden.";
-const OFFLINE_TEXT = "Du bist offline. Diese Seite wurde noch nicht geladen.";
+const TEXT = ui("failed");
+const OFFLINE_TITLE = ui("offlineTitle");
+const OFFLINE_HINT = ui("offlineHint");
 
 /** Catches a page chunk that cannot be fetched and offers "Erneut versuchen" (DS-08, DS-11, P-09, P-10). */
 export class ChunkErrorBoundary extends Component<BoundaryProps, BoundaryState> {
@@ -48,8 +53,9 @@ export class ChunkErrorBoundary extends Component<BoundaryProps, BoundaryState> 
         this.props.errorView?.(this.retry) ?? (
           <EmptyState
             variant="error"
-            title={isOnline() ? TEXT : OFFLINE_TEXT}
-            action={{ label: "Erneut versuchen", onClick: this.retry }}
+            title={isOnline() ? TEXT : OFFLINE_TITLE}
+            {...(isOnline() ? {} : { description: OFFLINE_HINT })}
+            action={{ label: ui("retry"), onClick: this.retry }}
           />
         )
       );

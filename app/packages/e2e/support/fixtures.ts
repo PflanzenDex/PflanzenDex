@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { createTestAccount, type TestAccount } from "./account";
+import { openTabStart } from "./tabs";
 
 export { expect };
 
@@ -10,8 +11,11 @@ export async function signIn(page: Page, account: TestAccount): Promise<void> {
   await page.locator("#username").fill(account.email);
   await page.locator("#password").fill(account.password);
   await page.locator("#kc-login").click();
-  // The brand link stands on every width: in the top bar on the phone, in the side navigation on desktop.
-  await expect(page.getByRole("link", { name: "PflanzenDéx, zu Heute" })).toBeVisible();
+  // "/" shows the skeleton of Heute (with its heading) until the redirect to "Heute" runs: a click before it is overridden (issue 2535).
+  await expect(page).toHaveURL(/\/today/);
+  // The brand leaves the top bar while a page claims it (US-QS-32): the main region and the page's heading stand on every width.
+  await expect(page.locator("#inhalt")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 }
 
 /** Login, then open the management of locations and light zones (below the plants of the Sammlung, US-QS-14). */
@@ -31,7 +35,6 @@ export const test = base.extend<{ account: TestAccount }>({
   },
 });
 
-/** From any signed-in view: the Sammlung, the layer "Ansicht", then "Standorte und Lichtzonen verwalten" (US-QS-19). */
 /**
  * On a phone one list shows at a time (US-QS-19): the segment "Standorte (n)" is chosen when it is there. The lists render
  * with the data, so the check waits for the segment (phone) or the list heading (desktop, where the segment is hidden):
@@ -45,15 +48,13 @@ export async function showLocations(page: Page): Promise<void> {
 }
 
 /**
- * A confirmation toast lies over the bottom of a phone, where the main actions of a view and the bottom bar stand, and
- * stays about 6 s; under the pointer it stays for good. The keeper closes it with its button (US-QS-07) instead of the
- * test waiting for it to leave by itself.
+ * The result of a write that shows on the same screen is only announced (SG-FEED-01, US-QS-32): the shared polite live
+ * region holds its text and no toast opens. The test reads the result there.
  */
-export async function dismissToast(page: Page, text: string): Promise<void> {
-  const toast = page.getByRole("status").filter({ hasText: text });
-  await expect(toast).toBeVisible();
-  await toast.getByRole("button", { name: "Meldung schließen" }).click();
-  await expect(toast).toBeHidden();
+export async function expectAnnounced(page: Page, text: string | RegExp): Promise<void> {
+  await expect(
+    page.locator('[aria-live="polite"]').filter({ hasText: text }).first(),
+  ).toBeAttached();
 }
 
 /** The "+" of the locations: opens the create layer of a location (US-QS-19). */
@@ -62,15 +63,35 @@ export async function addLocation(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Neuer Standort" }).click();
 }
 
-export async function openLocations(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
-  await page.getByRole("button", { name: "Ansicht" }).click();
-  await page.getByRole("button", { name: "Standorte und Lichtzonen verwalten" }).click();
+/**
+ * A row of the lists of light zones and locations (US-LIC-05, US-QS-19): a button named by its title and facts ("Zone 2
+ * bis 15.000 Lux"). It has no heading; choosing it opens the layer of the entry. Titles here are unique on the page.
+ */
+export function listRow(page: Page, title: string): Locator {
+  return page.getByRole("button", { name: title });
 }
 
-/** The first plant of the Sammlung as a layer with tabs; the overview holds "Messen" (US-QS-19, US-QS-23). */
+/**
+ * A change that stays in its place for the undo window (SG-FEED-03, US-QS-32): the result and "Rückgängig" stand where the
+ * control was. The row leaves when its 8 s end; the check waits for that, no clock is faked.
+ */
+export async function expectUndoInPlace(page: Page, result: string, undo: RegExp): Promise<void> {
+  const button = page.getByRole("button", { name: undo });
+  await expect(button).toBeVisible();
+  await expect(page.getByText(`${result} · Rückgängig`, { exact: true })).toBeVisible();
+  await expect(button).toBeHidden({ timeout: 12_000 });
+}
+
+/** From any signed-in view: the Sammlung, the menu "Ansicht", then its entry "Standorte und Lichtzonen verwalten" (US-QS-19, US-QS-32). */
+export async function openLocations(page: Page): Promise<void> {
+  await openTabStart(page, "Sammlung");
+  await page.getByRole("button", { name: "Ansicht" }).click();
+  await page.getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }).click();
+}
+
+/** The first plant of the Sammlung as its page with tabs; the overview holds "Messen" (US-QS-19, US-QS-23, FX-41.2). */
 export async function openFirstPlant(page: Page): Promise<void> {
-  await page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first().click();
+  await page.getByRole("grid", { name: "Pflanzen" }).getByRole("link").first().click();
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
 }
 
@@ -80,15 +101,24 @@ export async function createLocation(page: Page, name: string): Promise<void> {
   await addLocation(page);
   const form = page.getByRole("form", { name: "Standort anlegen" });
   await form.getByLabel("Name").fill(name);
-  await form.getByRole("button", { name: "Standort anlegen" }).click();
-  await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
+  await page.locator("button[data-form-bar]", { hasText: "Anlegen" }).click();
+  await expect(listRow(page, name)).toBeVisible();
 }
 
-/** The plant whose name contains `name` (a species, or a species with its marker) as its layer with tabs (US-QS-23). */
+/** The plant whose name contains `name` (a species, or a species with its marker) as its page with tabs (US-QS-23, FX-41.2). */
 export async function openPlant(page: Page, name: string): Promise<void> {
-  await page.getByRole("link", { name: "Sammlung", exact: true }).click();
-  await page.getByRole("list", { name: "Pflanzen" }).getByRole("button", { name }).click();
+  await openTabStart(page, "Sammlung");
+  await page.getByRole("grid", { name: "Pflanzen" }).getByRole("link", { name }).click();
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
+}
+
+/**
+ * A layer by its name: the bottom sheet (below 768 px) or the centred dialog (from 768 px, over the split view from
+ * 1024 px), both with the role dialog. The actions of a form are in the bar of the layer, outside the `<form>` element on
+ * a phone (US-QS-32, SG-SHEET-04), so they are found in the layer.
+ */
+export function layerOf(page: Page, name: string): Locator {
+  return page.getByRole("dialog", { name, exact: true });
 }
 
 /**
@@ -101,44 +131,38 @@ export async function proposeSpecies(
   dormancy?: { from: string; until: string },
 ): Promise<void> {
   // The catalog is the mode "Katalog" of Entdecken (US-QS-14).
-  await page.getByRole("link", { name: "Entdecken", exact: true }).click();
+  await openTabStart(page, "Entdecken");
   await page.getByRole("button", { name: "Katalog" }).click();
   await page.getByRole("button", { name: "Art vorschlagen" }).first().click();
-  const proposal = page.getByRole("form", { name: "Art vorschlagen" });
+  // The fields and the bar of the form are in the layer; on a phone the bar is outside the form element (US-QS-32).
+  const proposal = layerOf(page, "Art vorschlagen");
   await proposal.getByLabel("Lateinischer Name").fill(latinName);
   await proposal.getByLabel("Wachstumsmaß").selectOption("rosette_diameter");
   await proposal.getByRole("button", { name: "Weiter" }).click();
-  await proposal.getByLabel("Vergeilung-Anzeichen").fill("Die Rosette streckt sich.");
+  await proposal.getByLabel("Vergeilungsanzeichen").fill("Die Rosette streckt sich.");
   await proposal.getByLabel("Erfolgskriterien").fill("Dichte, flache Rosette.");
   if (dormancy) {
     await proposal.getByText("Mehr Angaben", { exact: true }).click();
-    await proposal.getByLabel("Ruhephase von (Monat-Tag)").fill(dormancy.from);
-    await proposal.getByLabel("Ruhephase bis (Monat-Tag)").fill(dormancy.until);
+    await proposal.getByLabel("Ruhephase von").fill(dormancy.from);
+    await proposal.getByLabel("Ruhephase bis").fill(dormancy.until);
   }
-  await proposal.getByRole("button", { name: "Vorschlag speichern" }).click();
-  await page.getByRole("button", { name: "Diese Art wählen" }).click();
+  await proposal.getByRole("button", { name: "Vorschlag sichern" }).click();
+  await page.getByRole("button", { name: /^(Weitere )?Pflanze anlegen$/ }).click();
 }
 
 /** Chooses a species the catalog already holds, found by its Latin name in the search (the species profile). */
 export async function chooseSpecies(page: Page, latinName: string): Promise<void> {
-  await page.getByRole("link", { name: "Entdecken", exact: true }).click();
+  await openTabStart(page, "Entdecken");
   await page.getByRole("button", { name: "Katalog" }).click();
   await page.getByLabel("Lateinischer oder deutscher Name").fill(latinName);
-  await page.getByRole("button", { name: latinName }).click();
-  await page.getByRole("button", { name: "Diese Art wählen" }).click();
-}
-
-/** Creates the plant of the chosen species ("Pflanze anlegen"); the marker and the cutting are optional. */
-export async function createPlant(
-  page: Page,
-  options: { location: string; marker?: string; cutting?: boolean },
-): Promise<void> {
-  const form = page.getByRole("form", { name: "Pflanze anlegen" });
-  await form.getByLabel("Standort", { exact: true }).selectOption({ label: options.location });
-  if (options.marker) await form.getByLabel(/^Kennzeichen/).fill(options.marker);
-  if (options.cutting) await form.getByLabel("Das ist ein Steckling").check();
-  await form.getByRole("button", { name: "Pflanze anlegen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sammlung" })).toBeVisible();
+  // The list of hits is replaced when the search comes back: a click on the old row is lost, so it is repeated.
+  const choose = page.getByRole("button", { name: /^(Weitere )?Pflanze anlegen$/ });
+  await expect(async () => {
+    if (!(await choose.isVisible()))
+      await page.getByRole("button", { name: latinName }).click({ timeout: 5000 });
+    await expect(choose).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 40_000 });
+  await choose.click();
 }
 
 /** The local calendar date `YYYY-MM-DD` of a zone now, as a UTC midnight date: the day the server computes as "today" (NFR-08). */

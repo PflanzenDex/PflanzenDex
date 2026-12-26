@@ -2,7 +2,7 @@
 // corner. Species of orders or families without a caught species, the group with the fewest species first (like the
 // Explorer milestone, US-POK-11). Pure and deterministic: the same account, day and deck number give the same picks
 // (FR-ENT-05). Nothing is stored (P-01).
-import type { CollectorCard } from "../../pokedex";
+import { familyName, type CollectorCard } from "../../pokedex";
 import { wishNameKey } from "../../wishlist";
 
 export interface ExplorationPick {
@@ -19,10 +19,13 @@ interface Group {
   readonly open: CollectorCard[];
 }
 
+const FNV_OFFSET_BASIS = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+
 /** FNV-1a, 32 bit: a small stable hash, no randomness (FR-ENT-05). */
 function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  let h = FNV_OFFSET_BASIS;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), FNV_PRIME) >>> 0;
   return h;
 }
 
@@ -42,7 +45,7 @@ function groupOf(
   if (c.family !== null && !caught.families.has(c.family))
     return {
       key: `family:${c.family}`,
-      reason: `Aus der Familie ${c.family} hast du noch keine Art im Pokédex.`,
+      reason: `Aus der Familie ${familyName(c.familyGerman, c.family)} hast du noch keine Art im Pokédex.`,
     };
   return null;
 }

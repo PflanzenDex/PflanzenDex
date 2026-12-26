@@ -3,7 +3,7 @@ import {
   type CareProfileReader,
   type TargetLocationSource,
 } from "../../collection";
-import { carePhase, type CarePhase } from "../phases/phase";
+import { CARE_PHASE_GROWTH, carePhase, type CarePhase } from "../phases/phase";
 import type { PhaseLocationSource } from "../phases/phase-location";
 
 async function profileOf(profiles: CareProfileReader, userId: string, speciesId: string) {
@@ -21,7 +21,7 @@ export function careProfileLocations(profiles: CareProfileReader): PhaseLocation
       const p = loaded
         ? (loaded.get(speciesId) ?? null)
         : await profileOf(profiles, userId, speciesId);
-      return (phase === "growth" ? p?.growthLocationId : p?.dormancyLocationId) ?? null;
+      return (phase === CARE_PHASE_GROWTH ? p?.growthLocationId : p?.dormancyLocationId) ?? null;
     },
   };
 }

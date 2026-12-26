@@ -9,6 +9,8 @@ import {
   shape,
   calendarDateField,
   idField,
+  MONTH_DAY_END,
+  MONTH_DAY_START,
 } from "../../kernel";
 import { addDays, type RhythmPause } from "./rhythm";
 
@@ -81,7 +83,7 @@ export function restPauses(
 ): RhythmPause[] {
   if (periods.length === 0 || periods.some((p) => p === null)) return [];
   const rests = (date: string) =>
-    periods.every((p) => p !== null && inDormancy(p, date.slice(5, 10)));
+    periods.every((p) => p !== null && inDormancy(p, date.slice(MONTH_DAY_START, MONTH_DAY_END)));
   const out: { from: string; until: string }[] = [];
   for (let date = first; date <= today; date = addDays(date, 1)) {
     if (!rests(date)) continue;

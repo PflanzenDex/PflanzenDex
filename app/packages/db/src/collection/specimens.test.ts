@@ -11,6 +11,7 @@ import {
 import { LocationPostgres } from "../light/index.ts";
 import { createFixtureSpecimen } from "../fixtures.ts";
 import {
+  ArchiveReasonPostgres,
   SpecimenPostgres,
   SpecimenNotesPostgres,
   specimenCounts,
@@ -199,6 +200,22 @@ describe("US-BES-07 archive in the database", () => {
     });
   });
 
+  it("US-BES-07 · #1977: an archive without a reason stores date and no reason (migration 0004)", async () => {
+    const z = await create(anna, "Archiv Ohne Grund");
+    expect(await specimens.archive(anna, z.id, null, "2026-10-01")).toMatchObject({
+      status: "archived",
+      archivedAt: "2026-10-01",
+      archivedReason: null,
+    });
+    // A plant that is not archived still holds neither a date nor a reason.
+    const active = await create(anna, "Archiv Aktiv");
+    await expect(
+      withAccount(pool, anna, (c) =>
+        c.query("update specimen set archived_reason = 'x' where id = $1", [active.id]),
+      ),
+    ).rejects.toThrow(/specimen_archive_together/);
+  });
+
   it("US-BES-07: restoring sets the previous status and deletes date and reason", async () => {
     const z = await create(anna, "Archiv Zurück");
     await withAccount(pool, anna, (c) =>
@@ -236,6 +253,76 @@ describe("US-BES-07 archive in the database", () => {
     const z = await create(anna, "Archiv Name");
     await specimens.archive(anna, z.id, "verkauft", "2026-10-03");
     expect(await specimens.create(anna, { ...values, name: "archiv name" })).toBe("name_taken");
+  });
+
+  describe("US-BES-07 · #1977 the reason is set later", () => {
+    const reasons = () => new ArchiveReasonPostgres(pool);
+    const archivedWithout = async (account: string, name: string) => {
+      const z = await create(account, name);
+      await specimens.archive(account, z.id, null, "2026-10-01");
+      return z;
+    };
+
+    it("sets, changes and clears the reason; status and date stay", async () => {
+      const z = await archivedWithout(anna, "Grund Später");
+      const set = await reasons().setArchivedReason(anna, z.id, "verkauft");
+      expect(set).toMatchObject({
+        status: "archived",
+        archivedAt: "2026-10-01",
+        archivedReason: "verkauft",
+      });
+      expect(await specimens.find(anna, z.id)).toEqual(set);
+      expect(await reasons().setArchivedReason(anna, z.id, "abgegeben")).toMatchObject({
+        archivedReason: "abgegeben",
+      });
+      expect(await reasons().setArchivedReason(anna, z.id, null)).toMatchObject({
+        status: "archived",
+        archivedAt: "2026-10-01",
+        archivedReason: null,
+      });
+    });
+
+    it("writes the same reason again without a change (idempotent)", async () => {
+      const z = await archivedWithout(anna, "Grund Zweimal");
+      const first = await reasons().setArchivedReason(anna, z.id, "verkauft");
+      expect(await reasons().setArchivedReason(anna, z.id, "verkauft")).toEqual(first);
+    });
+
+    it("a plant that is not archived answers not_archived and keeps no reason", async () => {
+      const z = await create(anna, "Grund Aktiv");
+      expect(await reasons().setArchivedReason(anna, z.id, "verkauft")).toBe("not_archived");
+      expect(await specimens.find(anna, z.id)).toMatchObject({ archivedReason: null });
+    });
+
+    it("an unknown specimen answers not_found", async () => {
+      expect(await reasons().setArchivedReason(anna, randomUUID(), "verkauft")).toBe("not_found");
+    });
+
+    it("P-04: another account cannot set the reason, and the answer is the one of an unknown plant", async () => {
+      const z = await archivedWithout(anna, "Grund Mandant");
+      expect(await reasons().setArchivedReason(ben, z.id, "verkauft")).toBe("not_found");
+      expect(await specimens.find(anna, z.id)).toMatchObject({ archivedReason: null });
+    });
+
+    it("restoring deletes the reason that was set later", async () => {
+      const z = await archivedWithout(anna, "Grund Zurück");
+      await reasons().setArchivedReason(anna, z.id, "verkauft");
+      expect(await specimens.restore(anna, z.id)).toMatchObject({
+        status: "plant",
+        archivedAt: null,
+        archivedReason: null,
+      });
+    });
+
+    it("the database keeps the limit of the reason (1 to 250 characters)", async () => {
+      const z = await archivedWithout(anna, "Grund Grenze");
+      await expect(reasons().setArchivedReason(anna, z.id, "x".repeat(251))).rejects.toMatchObject({
+        code: "23514",
+      });
+      await expect(reasons().setArchivedReason(anna, z.id, "")).rejects.toMatchObject({
+        code: "23514",
+      });
+    });
   });
 });
 

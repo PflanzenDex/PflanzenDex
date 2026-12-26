@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button } from "@/shared/ui/button/button";
+import { Button } from "@/shared/ui/button";
 import { EmptyState } from "../../elements/empty-state/empty-state";
 import { PageSkeleton } from "../../states/page-skeleton/page-skeleton";
 import { ResponsiveTable, type ResponsiveColumn } from "./responsive-table";
@@ -35,7 +35,7 @@ const args: ComponentProps<typeof ResponsiveTable<Row>> = {
   rowAction: {
     label: "Aktion",
     render: (r) => (
-      <Button variant="outline" size="sm" aria-label={`${r.name} öffnen`}>
+      <Button variant="plain" size="sm" aria-label={`${r.name} öffnen`}>
         Öffnen
       </Button>
     ),

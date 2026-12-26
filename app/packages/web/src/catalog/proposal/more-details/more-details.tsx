@@ -1,20 +1,26 @@
 import type { Control } from "react-hook-form";
-import { FormMoreFields } from "@/shared/ui/fields/form/more-fields/more-fields";
+import { FormMoreFields } from "@/shared/ui/form.more-fields";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { AreaField, TextField } from "../field-controls/field-controls";
 import { LightStepFields } from "../required-fields/required-fields";
+import { FIELD_LABELS } from "../../shared/proposal-fields";
 import type { ProposalFields } from "../../shared/schemas";
+import table from "./more-details.de.json";
 
-const TEXTS: [name: keyof ProposalFields, label: string, help?: string][] = [
-  ["germanName", "Deutscher Name"],
-  ["englishName", "Englischer Name"],
-  ["familyGerman", "Familie (deutsch)"],
-  ["familyLatin", "Familie (lateinisch)"],
-  ["locationHint", "Standort-Hinweis", "z. B. „Fensterbank kühl“"],
-  ["wateringHint", "Gießhinweis", "ein Satz"],
-  ["substrate", "Substrat", "ein Satz"],
-  ["pruning", "Rückschnitt", "ein Satz"],
-  ["growthHacks", "Wuchs-Hacks", "ein Satz"],
-  ["source", "Quelle", "Woher stammen die Angaben? Für die Freigabe nötig."],
+const ui = texts(table);
+
+const TEXTS: [name: keyof ProposalFields, help?: string][] = [
+  ["germanName"],
+  ["englishName"],
+  ["familyGerman"],
+  ["familyLatin"],
+  ["locationHint", ui("locationHint.hint")],
+  ["wateringHint", ui("oneSentence.hint")],
+  ["substrate", ui("oneSentence.hint")],
+  ["pruning", ui("oneSentence.hint")],
+  ["growthHacks", ui("oneSentence.hint")],
+  ["source", ui("source.hint")],
 ];
 
 /** Every optional field of step 2: the light demand and the details. A value or a refusal in one opens "Mehr Angaben". */
@@ -33,12 +39,13 @@ const OPTIONAL: readonly (keyof ProposalFields)[] = [
 function DetailFields({ control }: { control: Control<ProposalFields> }) {
   return (
     <>
-      {TEXTS.map(([name, label, help]) => (
+      {TEXTS.map(([name, help]) => (
         <TextField
           key={name}
           control={control}
           name={name}
-          label={label}
+          label={FIELD_LABELS[name]}
+          optional
           maxLength={200}
           autoComplete="off"
           {...(help ? { help } : {})}
@@ -47,29 +54,35 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
       <TextField
         control={control}
         name="dormancyFrom"
-        label="Ruhephase von (Monat-Tag)"
+        label={FIELD_LABELS.dormancyFrom}
+        optional
         inputMode="numeric"
         placeholder="11-15"
+        help={ui("dormancyFrom.hint")}
       />
       <TextField
         control={control}
         name="dormancyUntil"
-        label="Ruhephase bis (Monat-Tag)"
+        label={FIELD_LABELS.dormancyUntil}
+        optional
         inputMode="numeric"
         placeholder="02-28"
-        help="Beide Angaben zusammen oder keine."
+        help={ui("dormancyUntil.hint")}
       />
       <AreaField
         control={control}
         name="synonyms"
-        label="Synonyme (eins pro Zeile)"
+        label={FIELD_LABELS.synonyms}
+        help={ui("synonyms.hint")}
+        optional
         wide
         rows={2}
       />
       <AreaField
         control={control}
         name="botanicalStory"
-        label="Botanische Story"
+        label={FIELD_LABELS.botanicalStory}
+        optional
         wide
         rows={3}
         maxLength={1000}
@@ -84,11 +97,11 @@ function DetailFields({ control }: { control: Control<ProposalFields> }) {
  */
 export function MoreDetails({ control }: { control: Control<ProposalFields> }) {
   return (
-    <FormMoreFields control={control} names={OPTIONAL} className="md:col-span-2">
-      <div className="grid gap-4 md:grid-cols-2">
+    <FormMoreFields control={control} names={OPTIONAL} className="@md:col-span-2">
+      <Columns kind="fields">
         <LightStepFields control={control} />
         <DetailFields control={control} />
-      </div>
+      </Columns>
     </FormMoreFields>
   );
 }

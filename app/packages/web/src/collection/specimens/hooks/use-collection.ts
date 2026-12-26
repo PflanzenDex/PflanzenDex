@@ -5,6 +5,7 @@ import type {
   SpecimenSummary,
 } from "@pflanzendex/core";
 import { useCallback, useEffect } from "react";
+import type { ReportActions } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import { sharedLocations } from "../../../light";
 import { useQueryClient, useRequest, type Request } from "../../../shared/data";
 import { loadArchived } from "../../archived/archived-api";
@@ -48,27 +49,15 @@ export function useCollection(api: string, token: Token): Request<Loaded> {
 }
 
 export type Host = {
-  onCaption: (text: string | null) => void;
   onFullView: (open: boolean) => void;
+  /** The bar of the host takes the trailing action of the plants, "+" (SG-HEAD-05); `null` when the list goes away. */
+  onActions?: ReportActions;
 };
 
-const plantCount = (n: number) => (n === 1 ? "1 Pflanze" : `${n} Pflanzen`);
-
-/** Tells the host what the page shows now: the count of the list and whether a form is open (US-QS-14). */
-export function useHostReport(
-  host: Host | undefined,
-  count: number | undefined,
-  fullView: boolean,
-) {
+/** Tells the host whether a form or a list of its own is open, which takes the title area (US-QS-14). */
+export function useHostReport(host: Host | undefined, fullView: boolean) {
   useEffect(() => {
-    host?.onCaption(count === undefined ? null : plantCount(count));
     host?.onFullView(fullView);
-  }, [host, count, fullView]);
-  useEffect(
-    () => () => {
-      host?.onCaption(null);
-      host?.onFullView(false);
-    },
-    [host],
-  );
+  }, [host, fullView]);
+  useEffect(() => () => host?.onFullView(false), [host]);
 }

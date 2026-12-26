@@ -13,7 +13,9 @@ import {
 const Z2 = "00000000-0000-4000-8000-0000000000a2";
 const anna = { userId: "anna" };
 const zones = {
-  list: async () => [{ id: Z2, name: "Lampe 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2 }],
+  list: async () => [
+    { id: Z2, name: "Lampe 2", luxCeiling: 15000, ppfd: 300, sortOrder: 2, daylight: false },
+  ],
 };
 let equipment: InMemoryEquipment;
 let log: InMemoryLampLog;
@@ -112,6 +114,43 @@ describe("US-EQU-03 measured light intensity per lamp (FR-LIC-06)", () => {
     expect((await view()).lamps[0]?.check).toMatchObject({ deviationPercent: 67 });
     expect(await run(set, { percent: null })).toMatchObject({ ok: true, value: { percent: null } });
     expect((await view()).lamps[0]?.check).toBeNull();
+  });
+
+  it("US-EQU-03 the Check zone sentence writes the measurement date as TT.MM.JJJJ", async () => {
+    const id = await lamp();
+    await measure(id, { measuredOn: "2026-10-05", lux: 6000 });
+    await run(equipmentSetDeviationLimit({ limits: log }), { percent: 20 });
+    const text = (await view()).lamps[0]?.check?.text;
+    expect(text).toContain("am 05.10.2026");
+    expect(text).not.toContain("2026-10-05");
+  });
+
+  it("US-EQU-03 the Zone prüfen sentence names a default zone once and keeps an own zone name", async () => {
+    const id = await lamp();
+    await measure(id, { measuredOn: "2026-10-05", lux: 6000 });
+    await run(equipmentSetDeviationLimit({ limits: log }), { percent: 20 });
+    const text = (await view()).lamps[0]?.check?.text;
+    expect(text).toContain("von der Obergrenze der Zone 2 (15.000 lx) ab.");
+    expect(text).not.toContain("Zone Zone");
+    const own = {
+      list: async () => [
+        {
+          id: Z2,
+          name: "Fensterbank",
+          luxCeiling: 15000,
+          ppfd: 300,
+          sortOrder: 2,
+          daylight: false,
+        },
+      ],
+    };
+    const named = await lampLight(
+      { equipment, zones: own, measurements: log, limits: log },
+      "anna",
+    );
+    expect(named.lamps[0]?.check?.text).toContain(
+      "von der Obergrenze der Zone Fensterbank (15.000 lx) ab.",
+    );
   });
 
   it("US-EQU-03 refuses invalid input and writes nothing", async () => {

@@ -22,6 +22,8 @@ export const JOB_LIMITS = {
 
 export const JOB_STATUS = ["queued", "running", "succeeded", "dead", "expired"] as const;
 export type JobStatus = (typeof JOB_STATUS)[number];
+/** The status of a job that failed for good: no attempt is left (retries run out). */
+export const JOB_STATUS_DEAD = "dead";
 
 export type JsonObject = { readonly [key: string]: unknown };
 

@@ -24,7 +24,7 @@ const card = (species: string, order: string | null, extra: Partial<CollectorCar
     summaryLanguage: null,
     genus: species.split(" ")[0] ?? species,
     genusSpeciesCount: null,
-    natureRarity: { iucn: null, occurrences: null, threatened: false },
+    natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
     appRarity: null,
     speciesPoor: false,
     difficulty: null,
@@ -78,6 +78,17 @@ describe("US-ENT-06 exploration picks", () => {
     expect(morus?.reason).toBe("Aus der Familie Moraceae hast du noch keine Art im Pokédex.");
   });
 
+  it("US-ENT-06 issue 1985 the reason names the family in German where the name is known", () => {
+    const morus = card("Morus alba", "Rosales", {
+      family: "Moraceae",
+      familyGerman: "Maulbeergew\u00e4chse",
+    });
+    const picks = explorationPicks([...cards, morus], [], "anna|2026-10-10", 1, 4);
+    expect(picks.find((p) => p.card.species === "Morus alba")?.reason).toBe(
+      "Aus der Familie Maulbeergew\u00e4chse hast du noch keine Art im Pok\u00e9dex.",
+    );
+  });
+
   it("US-ENT-06 the pick is fixed per account, day and deck number (FR-ENT-05)", () => {
     const again = explorationPicks(cards, [], "anna|2026-10-10", 1, 2);
     expect(species(again)).toEqual(species(explorationPicks(cards, [], "anna|2026-10-10", 1, 2)));
@@ -117,7 +128,7 @@ const row = (latinName: string, order: string, family = `${order}aceae`): TaxonC
   imageUrl: null,
   pageUrl: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 
 describe("US-ENT-06 the deck", () => {

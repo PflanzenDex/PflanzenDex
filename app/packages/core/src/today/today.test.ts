@@ -50,6 +50,8 @@ interface Extra {
   readonly stock?: readonly ZoneStock[];
   /** The buffer of the account (US-WUN-02); without it the default applies. */
   readonly buffer?: number;
+  /** The zone numbers with an undecided catalog species (US-ENT-07); without it the port does not exist. */
+  readonly discoverable?: readonly number[];
   /** Devices of the account (US-EQU-04); only what the check derivation reads. */
   readonly devices?: readonly {
     readonly id: string;
@@ -61,6 +63,8 @@ interface Extra {
   }[];
 }
 const asked: string[][] = [];
+/** The accounts the `discoverable` port was asked for. */
+const askedDiscoverable: string[] = [];
 
 async function setUp(
   rows: readonly SpecimenRow[],
@@ -122,6 +126,14 @@ async function setUp(
     stock: {
       stock: async () => extra.stock ?? [],
       ...(extra.buffer === undefined ? {} : { buffer: async () => extra.buffer as number }),
+      ...(extra.discoverable === undefined
+        ? {}
+        : {
+            discoverable: async (u: string) => {
+              askedDiscoverable.push(u);
+              return extra.discoverable as readonly number[];
+            },
+          }),
     },
   };
   return (zone: unknown = "Europe/Berlin", user = "anna") => todayStatus(deps, user, zone);
@@ -291,10 +303,60 @@ describe("US-QS-04 deviations become visible in the today list", () => {
       id: "buffer:z3",
       specimenId: null,
       specimenName: null,
-      text: "Nachschub nötig: Zone 3 (1 offener Kandidat)",
+      text: "Zone 3 braucht Nachschub (1\u00a0offener Kandidat).",
       target: "wishlist",
     });
     expect(r.value.items[0]?.nextAction).toContain("Zone 3");
+  });
+
+  it("US-WUN-02 US-ENT-07 the Today buffer warning reads the discoverable zones of the account from the same port as the wishlist", async () => {
+    askedDiscoverable.length = 0;
+    const stock = [
+      { zoneId: "z2", name: "Lampe 2", count: 3 },
+      { zoneId: "z3", name: "Lampe 3", count: 1 },
+    ];
+    const wishes = [{ targetZoneId: "z2" }, { targetZoneId: "z2" }];
+    const today = await setUp([row("e1", "Aloe")], [], { stock, wishes, discoverable: [3] });
+    const r = await today();
+    expect(askedDiscoverable).toEqual(["anna"]);
+    expect(kinds(r)).toEqual(["buffer_low:null"]);
+    if (!r.ok) throw new Error("failed");
+    expect(r.value.items[0]).toMatchObject({ id: "buffer:z3", target: "wishlist" });
+  });
+
+  const threeEmptyZones = [2, 3, 4].map((n) => ({
+    zoneId: `z${n}`,
+    name: `Lampe ${n}`,
+    count: 0,
+  }));
+  const discoverZones = async (extra: Extra) => {
+    const r = await (await setUp([], [], extra))();
+    if (!r.ok) throw new Error("failed");
+    return r.value.items.map((i) => [i.id, i.discoverZone]);
+  };
+
+  it("US-WUN-02 US-ENT-07 each warned zone with an undecided species carries the zone Entdecken opens, the others none", async () => {
+    const got = await discoverZones({ stock: threeEmptyZones, wishes: [], discoverable: [3, 4] });
+    expect(got).toEqual([
+      ["buffer:z2", undefined],
+      ["buffer:z3", 3],
+      ["buffer:z4", 4],
+    ]);
+  });
+
+  it("US-WUN-02 US-ENT-07 no buffer item carries a zone for Entdecken without the port or without an undecided species", async () => {
+    for (const discoverable of [undefined, []]) {
+      const r = await (
+        await setUp([], [], {
+          stock: threeEmptyZones,
+          wishes: [],
+          ...(discoverable ? { discoverable } : {}),
+        })
+      )();
+      if (!r.ok) throw new Error("failed");
+      expect(r.value.items).toHaveLength(3);
+      for (const item of r.value.items) expect(item).not.toHaveProperty("discoverZone");
+    }
   });
 
   it("US-QS-04 with enough open candidates in every zone there is no buffer warning", async () => {
@@ -359,9 +421,20 @@ describe("US-EQU-04 a due device check in the today list", () => {
     expect(r.value.items[1]).toMatchObject({
       id: "equipment-check:d1",
       target: "equipment",
-      text: "Prüfung fällig: Timer A – zuletzt geprüft am 01.08.2026.",
+      text: "Timer A wurde zuletzt am 01.08.2026 geprüft.",
     });
-    expect(r.value.items[1]?.nextAction.length).toBeGreaterThan(0);
+    // The next action names the button of "Geräte" (issue 1873).
+    expect(r.value.items[1]?.nextAction).toContain("„Prüfung eintragen“");
+  });
+
+  it("US-EQU-04 · US-QS-32 a device never checked reads 'wurde noch nie geprüft.' as one sentence", async () => {
+    const today = await setUp([], [], { devices: [device({ lastCheckedOn: null })] });
+    const r = await today();
+    if (!r.ok) throw new Error("failed");
+    expect(r.value.items[0]).toMatchObject({
+      id: "equipment-check:d1",
+      text: "Timer A wurde noch nie geprüft.",
+    });
   });
 
   it("US-EQU-04 without an interval, with a recent check or for another account nothing is listed", async () => {

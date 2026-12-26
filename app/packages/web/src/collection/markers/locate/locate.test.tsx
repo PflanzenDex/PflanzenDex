@@ -61,7 +61,7 @@ describe("US-PHA-03 client of the location API", () => {
       "http://api",
       "tok",
       { id: "e 1", locationId: "s1" },
-      fetchFn,
+      { fetchFn: fetchFn, key: "test-key" },
     );
     expect(r).toMatchObject({ ok: true, value: { locationId: "s1" } });
     const [url, init] = fetchFn.mock.calls[0] ?? [];
@@ -74,7 +74,12 @@ describe("US-PHA-03 client of the location API", () => {
     const error = { code: "location.not_found", text: "Diesen Standort gibt es nicht." };
     const fetchFn = vi.fn<typeof fetch>(async () => response(404, { error }));
     expect(
-      await setSpecimenLocation("http://api", "tok", { id: "e1", locationId: "x" }, fetchFn),
+      await setSpecimenLocation(
+        "http://api",
+        "tok",
+        { id: "e1", locationId: "x" },
+        { fetchFn: fetchFn, key: "test-key" },
+      ),
     ).toMatchObject({ ok: false, error: { code: "location.not_found" } });
   });
 });
@@ -95,11 +100,30 @@ describe("US-PHA-03 set the location from the hint 'location missing' (BES-08)",
     expect((await screen.findByRole("status")).textContent).toContain(
       "„Bogenhanf“ steht jetzt am Standort „Flur“.",
     );
-    expect(await screen.findByText(/Keine Hinweise/)).toBeTruthy();
+    expect(await screen.findByText(/Nichts fehlt/)).toBeTruthy();
     expect(screen.queryByText(noLocation.text)).toBeNull();
     expect(posts(fetchFn)).toHaveLength(1);
     expect(String(posts(fetchFn)[0]?.[0])).toBe("http://api/specimens/e1/location");
     expect(JSON.parse(String(posts(fetchFn)[0]?.[1]?.body))).toEqual({ locationId: "s2" });
+  });
+
+  it("US-QS-18 · issue 3080 placing the last plant asks for no count and keeps the status on the page", async () => {
+    const state = {
+      hints: [noLocation],
+      locate: async () => {
+        state.hints = [];
+        return response(200, { id: "e1", locationId: "s2" });
+      },
+    };
+    const fetchFn = fakeServer(state);
+    render(<HintsPage api="http://api" token={token} onOpen={noop} />);
+    await userEvent.selectOptions(await screen.findByLabelText("Standort für „Bogenhanf“"), "s2");
+    await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
+    expect(await screen.findByText(/Nichts fehlt/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("„Bogenhanf“ steht jetzt");
+    expect(fetchFn.mock.calls.map(([url]) => new URL(String(url)).pathname)).not.toContain(
+      "/specimens/count",
+    );
   });
 
   it("US-PHA-03 the location is selected from the own ones, never typed, and nothing is sent before a choice", async () => {
@@ -177,7 +201,7 @@ describe("US-PHA-03 set the location from the hint 'location missing' (BES-08)",
     signedIn = false;
     await userEvent.click(screen.getByRole("button", { name: "Standort setzen: Bogenhanf" }));
     // The refusal by its code (ERROR_TEXTS) or, once the page has reloaded, the load error: both ask to sign in.
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Bitte melde dich/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Melde dich/);
     expect(posts(fetchFn)).toHaveLength(0);
   });
 });

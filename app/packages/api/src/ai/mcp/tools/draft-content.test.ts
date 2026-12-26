@@ -21,7 +21,10 @@ const listed = () => {
 
 describe("US-KI-07 MCP draft schemas list every field", () => {
   it("US-KI-07 every draft type the interface accepts has a content branch in propose_draft", () => {
-    const accepted = Object.keys(draftTypes({} as Pool, { schema: () => null } as never));
+    // The drafts of the write tools (US-KI-14) arrive through those tools, not through propose_draft.
+    const accepted = Object.keys(
+      draftTypes({} as Pool, { schema: () => null } as never, {} as never),
+    );
     expect(Object.keys(listed()).sort()).toEqual(accepted.sort());
   });
 
@@ -58,7 +61,10 @@ describe("US-KI-07 MCP draft schemas list every field", () => {
       dormancyUntil: { type: ["string", "null"] },
       softLeaf: { type: ["boolean", "null"] },
       difficulty: { type: ["integer", "null"], minimum: 1, maximum: 3 },
-      growthMeasure: { type: "string", enum: ["height", "rosette_diameter", "shoot_length"] },
+      growthMeasure: {
+        type: "string",
+        enum: ["height", "rosette_diameter", "shoot_length", "leaf_length"],
+      },
       synonyms: { type: ["array", "null"], maxItems: 20 },
       germanName: { type: ["string", "null"], maxLength: 120 },
     });
@@ -76,7 +82,16 @@ describe("US-KI-07 MCP draft schemas list every field", () => {
       note: { type: ["string", "null"] },
     });
     expect(discover_decision?.["properties"]).toMatchObject({
-      decision: { enum: ["yes", "no", "later"] },
+      decision: { enum: ["yes", "no"] },
     });
+  });
+
+  it("US-ENT-12 a discover_decision draft refuses later when proposed and on adoption; yes and no stay drafts", () => {
+    const types = draftTypes({} as Pool, { schema: () => null } as never, {} as never);
+    const check = types["discover_decision"]?.schema;
+    const content = { species: "Ficus carica", timeZone: "Europe/Berlin" };
+    expect(check?.({ ...content, decision: "later" }).ok).toBe(false);
+    expect(check?.({ ...content, decision: "yes" }).ok).toBe(true);
+    expect(check?.({ ...content, decision: "no" }).ok).toBe(true);
   });
 });

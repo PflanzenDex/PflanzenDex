@@ -5,7 +5,7 @@ import { withAccount } from "../kernel/index.ts";
 import type { LightZone, ZoneValues } from "@pflanzendex/core";
 export type { LightZone, ZoneValues };
 
-const COLUMNS = `id, name, lux_ceiling as "luxCeiling", ppfd, sort_order as "sortOrder"`;
+const COLUMNS = `id, name, lux_ceiling as "luxCeiling", ppfd, sort_order as "sortOrder", daylight`;
 /** PostgreSQL error codes: unique violation, foreign key violation. */
 export const UNIQUE = "23505";
 export const FOREIGN_KEY = "23503";
@@ -27,10 +27,10 @@ export class ZonePostgres {
     try {
       const r = await withAccount(this.pool, userId, (c) =>
         c.query<LightZone>(
-          `insert into light_zone (account_id, name, lux_ceiling, ppfd, sort_order)
-           values ($1, $2, $3, $4, coalesce($5, (select least(coalesce(max(sort_order), 0) + 1, 999) from light_zone)))
+          `insert into light_zone (account_id, name, lux_ceiling, ppfd, sort_order, daylight)
+           values ($1, $2, $3, $4, coalesce($5, (select least(coalesce(max(sort_order), 0) + 1, 999) from light_zone)), $6)
            returning ${COLUMNS}`,
-          [userId, w.name, w.luxCeiling, w.ppfd, w.sortOrder],
+          [userId, w.name, w.luxCeiling, w.ppfd, w.sortOrder, w.daylight],
         ),
       );
       return r.rows[0] as LightZone;
@@ -48,9 +48,9 @@ export class ZonePostgres {
     try {
       const r = await withAccount(this.pool, userId, (c) =>
         c.query<LightZone>(
-          `update light_zone set name = $2, lux_ceiling = $3, ppfd = $4, sort_order = coalesce($5, sort_order)
+          `update light_zone set name = $2, lux_ceiling = $3, ppfd = $4, sort_order = coalesce($5, sort_order), daylight = $6
            where id = $1 returning ${COLUMNS}`,
-          [id, w.name, w.luxCeiling, w.ppfd, w.sortOrder],
+          [id, w.name, w.luxCeiling, w.ppfd, w.sortOrder, w.daylight],
         ),
       );
       return r.rows[0] ?? "not_found";

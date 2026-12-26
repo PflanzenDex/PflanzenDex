@@ -1,0 +1,29 @@
+{
+  "_comment": "FX-41 sheet register (US-QS-32, issue 2748). externalLinks: files whose link may open in a new tab, with the reason (F-0045). This is an exception list, so it is a gate file. The task sheets and the dynamic layer ids are in config/ui/sheet-layers.json (issue 2893), and the read layers in config/gates/baselines/sheet-register-baseline.json, which only shrinks. Checked by tools/check/code/sheet-register/check-sheet-register.mjs; never loosen it to pass.",
+  "externalLinks": [
+    {
+      "file": "packages/web/src/discover/suggestion-card/attribute-view/attribute-view.tsx",
+      "reason": "a source link of an attribute of a species (an external source site, F-0045)"
+    },
+    {
+      "file": "packages/web/src/pokedex/pokedex-detail/pokedex-detail.tsx",
+      "reason": "the source link of a species (an external source site, F-0045)"
+    },
+    {
+      "file": "packages/web/src/pokedex/pokedex-cards/collector-card/sources-row/sources-row.tsx",
+      "reason": "the source links of a collector card (external source sites, F-0045)"
+    },
+    {
+      "file": "packages/web/src/pokedex/pokedex-cards/collector-card/wikipedia-source/wikipedia-source.tsx",
+      "reason": "the Wikipedia source of a collector card (an external source, F-0045)"
+    },
+    {
+      "file": "packages/web/src/wishlist/wish-page/picture/picture.tsx",
+      "reason": "the picture source of a candidate, https only (isPlainHttps), an external source (F-0045)"
+    },
+    {
+      "file": "packages/web/src/wishlist/wish-page/source-credit/source-credit.tsx",
+      "reason": "the host of the picture source on the wish page, https only (isPlainHttps), an external source (F-0045, F-0163)"
+    }
+  ]
+}

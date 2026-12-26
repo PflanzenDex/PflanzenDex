@@ -1,0 +1,6 @@
+{
+  "location": "Standort: {value}",
+  "zone": "Lichtzone: {value}",
+  "zone.change.label": "Lichtzone ändern: {name}",
+  "zone.change": "Lichtzone ändern"
+}

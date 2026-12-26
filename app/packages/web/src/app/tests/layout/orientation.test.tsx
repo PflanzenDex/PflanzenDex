@@ -50,13 +50,12 @@ function renderAt(path: string, answer: (url: string) => unknown = () => undefin
   );
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppShell items={navItems(everyone)} titleOf={viewTitle}>
+      <AppShell items={navItems({})} titleOf={viewTitle}>
         <AppRoutes
           api="http://api.test"
           session={{ token: async () => "tok" } as never}
           account={{ id: "1", displayName: "Lena", email: "l@example.test", ...everyone } as never}
           onOpen={() => undefined}
-          onOpenProfile={() => undefined}
           handOver={{
             newSpecies: null,
             setNewSpecies: () => undefined,
@@ -91,16 +90,17 @@ describe("US-QS-09 · every view has a unique German title (2.4.2)", () => {
 
 describe("US-QS-09 · every view has one main heading and the regions (1.3.1, 2.4.6)", () => {
   it.each(VIEWS)(
-    "US-QS-09 the view %s has exactly one h1 in main, plus header and navigation",
+    "US-QS-09 the view %s has exactly one h1, in main or in the top bar below lg (US-QS-32), plus header and navigation",
     async (_view, path) => {
       renderAt(path);
       const main = screen.getByRole("main");
       // The skeleton shows only after its delay (US-QS-14, DS-57, issue 1697), so the page has settled when it has its one
-      // h1 and no status: waiting for "no status" alone would pass before the delay has run.
+      // h1 and no status: waiting for "no status" alone would pass before the delay has run. A page header below lg sits
+      // in the top bar (SG-HEAD-01), so the one h1 is counted over the whole page.
       await waitFor(
         () => {
           expect(within(main).queryByRole("status")).toBeNull();
-          expect(within(main).getAllByRole("heading", { level: 1 })).toHaveLength(1);
+          expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
         },
         { timeout: 4000 },
       );
@@ -127,7 +127,8 @@ describe("US-QS-09 · the navigation is the same in every view (3.2.3, 3.2.4)", 
       cleanup();
     }
     for (const links of seen) expect(links).toEqual(seen[0]);
-    expect(seen[0]?.length).toBe(Object.keys(PATHS).length);
+    // Every destination but the two role pages, which are rows in "Konto" (SG-NAV-01).
+    expect(seen[0]?.length).toBe(Object.keys(PATHS).length - 2);
   }, 20_000); // renders every view in one test: ~1 s alone, over the 5 s default under machine load (#200)
 
   it("US-QS-09 keyboard only: choosing an entry moves the focus to the heading of the new view", async () => {
@@ -154,24 +155,27 @@ describe("US-QS-09 · a view with nothing to do says so and names the next step 
       "/hints": { hints: [] },
       "/specimens/hints": { hints: [] },
       "/locations": { locations: [] },
-      "/specimens/difficulty": { rows: [] },
+      "/pokedex/ownership": { ownership: { caught: [], unidentified: [] } },
+      "/pokedex/seen": { seen: [] },
+      "/pokedex/tree": { tree: null },
     })[path];
 
-  it("US-QS-09 · US-QS-18 the empty hints (a layer of Heute) say so in text with a button to the next place, under the layer heading", async () => {
+  it("US-QS-09 · US-QS-18 the empty hints (a page of Heute) say so in text with a button to the next place, under the page heading", async () => {
     renderAt("/hints", empty);
-    const layer = await screen.findByRole("dialog", { name: "Fehlt noch" });
+    const page = await screen.findByRole("region", { name: "Fehlt noch" });
     expect(
-      await within(layer).findByRole("heading", { level: 3, name: "Keine Hinweise" }),
+      await within(page).findByRole("heading", { level: 2, name: "Nichts fehlt" }),
     ).toBeTruthy();
-    expect(within(layer).getByRole("button", { name: "Zur Sammlung" })).toBeTruthy();
-    // The page behind keeps its one main heading.
-    expect(screen.getByRole("heading", { level: 1, name: "Heute", hidden: true })).toBeTruthy();
+    expect(within(page).getByRole("button", { name: "Zur Sammlung" })).toBeTruthy();
+    // The page is the one main heading of the view: the title in its bar.
+    expect(screen.getByRole("heading", { level: 1, name: "Fehlt noch" })).toBeTruthy();
   });
 
-  it("US-QS-09 the empty species comparison names what to do in its text", async () => {
+  it("US-QS-09 · US-BES-05 the species ordered by difficulty, while empty, name what to do in their text", async () => {
     renderAt(DIFFICULTY_ADDRESS, empty);
-    await screen.findByRole("heading", { name: "Noch keine Art mit aktiver Pflanze" });
-    expect(screen.getByText(/Lege in der Sammlung eine Pflanze an/)).toBeTruthy();
+    await screen.findByRole("heading", { name: "Noch keine Art gefangen" });
+    expect(screen.getByText(/Lege eine Pflanze mit bestimmter Art an/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pflanze anlegen" })).toBeTruthy();
   });
 
   it("US-QS-09 a view that failed to load shows its heading, the reason and a retry, not a blank page", async () => {

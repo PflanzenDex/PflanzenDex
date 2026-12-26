@@ -1,13 +1,32 @@
 import { appError, failed, ok, type Result } from "../../kernel";
 import { checkApprovalReadiness, type ApprovalIssue } from "./approval";
 import { normalize, withExactBeyondCap, type Species, type SpeciesStore } from "../species";
-import { OPEN, type ApprovedDuplicate, type ReviewCase, type ReviewStore } from "../types";
+import { editDistanceWithin, NEAR_SPELLING_MAX_DISTANCE } from "../species/naming/distance";
+import {
+  isApprovedSpecies,
+  OPEN,
+  PROPOSAL_STATUS_AI_UNREVIEWED,
+  type ApprovedDuplicate,
+  type Reproposal,
+  type ReviewCase,
+  type ReviewStore,
+} from "../types";
 
 /** An existing approved species that looks like the proposal (duplicate hint, US-BES-10). */
 export interface SimilarSpecies {
   readonly id: string;
   readonly latinName: string;
   readonly matchedOn: string;
+}
+
+/**
+ * An approved species whose Latin name is one or two characters away from the proposal's (Q-164, issue 2081): a hint
+ * only, nothing is blocked by it. `distance` is the number of single-character edits.
+ */
+export interface NearSpelling {
+  readonly id: string;
+  readonly latinName: string;
+  readonly distance: number;
 }
 
 export interface ReviewEntry {
@@ -19,6 +38,10 @@ export interface ReviewEntry {
   /** Why it cannot be approved yet (missing fields, missing source). */
   readonly issues: readonly ApprovalIssue[];
   readonly similar: readonly SimilarSpecies[];
+  /** Near-spelling duplicates (Q-164); the merge target of the reviewer's "Mit … zusammenführen" (US-BES-10). */
+  readonly nearSpelling: readonly NearSpelling[];
+  /** Earlier rejections of this case that the creator proposed again, oldest first (US-BES-10, Q-166). */
+  readonly history: readonly Reproposal[];
 }
 
 export interface ReviewList {
@@ -39,6 +62,29 @@ function nameIssues(content: Species, similar: readonly SimilarSpecies[]): Appro
     : [];
 }
 
+/** The approved species whose normalized Latin name is one or two edits away (Q-164); an equal name is not here. */
+async function nearSpellingOf(
+  species: SpeciesStore,
+  userId: string,
+  s: Species,
+): Promise<NearSpelling[]> {
+  const key = normalize(s.latinName);
+  if (key === "") return [];
+  const window = NEAR_SPELLING_MAX_DISTANCE;
+  const candidates = await species.latinCandidates(
+    userId,
+    Math.max(0, key.length - window),
+    key.length + window,
+  );
+  const near: NearSpelling[] = [];
+  for (const c of candidates) {
+    const distance = c.id === s.id ? null : editDistanceWithin(key, c.norm, window);
+    if (distance !== null && distance > 0)
+      near.push({ id: c.id, latinName: c.latinName, distance });
+  }
+  return near.sort((a, b) => a.distance - b.distance || a.latinName.localeCompare(b.latinName));
+}
+
 async function similarTo(species: SpeciesStore, userId: string, s: Species) {
   const keys = new Set([s.latinName, ...s.synonyms].map(normalize).filter((n) => n !== ""));
   const found = new Map<string, SimilarSpecies>();
@@ -48,8 +94,7 @@ async function similarTo(species: SpeciesStore, userId: string, s: Species) {
       species.exact(userId, key),
     );
     for (const hit of hits) {
-      const approved = hit.reviewStatus === "curated" || hit.reviewStatus === "reviewed";
-      if (approved && hit.id !== s.id && hit.hit && !found.has(hit.id)) {
+      if (isApprovedSpecies(hit) && hit.id !== s.id && hit.hit && !found.has(hit.id)) {
         found.set(hit.id, { id: hit.id, latinName: hit.latinName, matchedOn: hit.hit.display });
       }
     }
@@ -70,6 +115,10 @@ export async function catalogList(
   if (userId === null) return failed(appError("access.not_signed_in"));
   if ((await store.roles(userId)).length === 0) return failed(appError("access.denied"));
   const cases = await store.listForReview(userId);
+  const history = await store.reproposals(
+    userId,
+    cases.map((c) => c.id),
+  );
   const entries = await Promise.all(
     cases.map(async (reviewCase): Promise<ReviewEntry> => {
       const content =
@@ -78,15 +127,18 @@ export async function catalogList(
           : null;
       const open = OPEN.includes(reviewCase.status);
       const similar = content && open ? await similarTo(species, userId, content) : [];
+      const nearSpelling = content && open ? await nearSpellingOf(species, userId, content) : [];
       return {
         reviewCase,
         species: content,
-        aiCreated: reviewCase.status === "ai_unreviewed",
+        aiCreated: reviewCase.status === PROPOSAL_STATUS_AI_UNREVIEWED,
         issues:
           content && open
             ? [...checkApprovalReadiness(content), ...nameIssues(content, similar)]
             : [],
         similar,
+        nearSpelling,
+        history: history.filter((h) => h.caseId === reviewCase.id),
       };
     }),
   );

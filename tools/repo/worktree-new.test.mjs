@@ -13,6 +13,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -26,7 +27,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 const FILES = [
   "tools/repo/worktree-new.sh",
   "app/tools/workflow/worktree/worktree-env.mjs",
-  "app/tools/check/supply/check-deps.mjs",
+  "app/tools/check/delivery/supply/check-deps.mjs",
+  "app/tools/check/shared/entry-point.mjs",
 ];
 const LOCK = '{"lockfileVersion":3}\n';
 const made = [];
@@ -50,14 +52,15 @@ function installed(app) {
   mkdirSync(path.join(nm, "left-pad"), { recursive: true });
   writeFileSync(path.join(nm, "left-pad", "index.js"), "module.exports = 1;\n");
   const hash = createHash("sha256")
-    .update(readFileSync(path.join(app, "package-lock.json")))
+    .update(readFileSync(path.join(app, "pnpm-lock.yaml")))
     .digest("hex");
   writeFileSync(path.join(nm, ".setup-lock-hash"), `${hash}\n`);
 }
 
 /** A main checkout with a bare origin that has `dev`, the script files and an installed node_modules (unless `withDeps` is false). */
 function fixture({ withDeps = true } = {}) {
-  const root = mkdtempSync(path.join(tmpdir(), "worktree-new-"));
+  // The real folder: git and the script name the checkout by its real path, and macOS links /var to /private/var (#2290).
+  const root = mkdtempSync(path.join(realpathSync(tmpdir()), "worktree-new-"));
   made.push(root);
   const origin = path.join(root, "origin.git");
   const main = path.join(root, "main");
@@ -69,7 +72,7 @@ function fixture({ withDeps = true } = {}) {
     copyFileSync(path.join(repoRoot, file), path.join(main, file));
   }
   mkdirSync(path.join(main, "app"), { recursive: true });
-  writeFileSync(path.join(main, "app", "package-lock.json"), LOCK);
+  writeFileSync(path.join(main, "app", "pnpm-lock.yaml"), LOCK);
   git(main, "add", "-A");
   git(main, "commit", "-q", "-m", "chore(dev): fixture");
   git(main, "remote", "add", "origin", origin);
@@ -146,7 +149,7 @@ test("US-DEV-08: the new worktree is ready to commit in: its dependencies are an
   assert.ok(makeCalls(log).includes(`-C ${dir} setup`));
   const check = spawnSync(
     "node",
-    [path.join(dir, "app", "tools", "check", "supply", "check-deps.mjs")],
+    [path.join(dir, "app", "tools", "check", "delivery", "supply", "check-deps.mjs")],
     {
       encoding: "utf8",
     },
@@ -171,4 +174,37 @@ test("US-DEV-08: a make setup that fails leaves the worktree, exits 1 and names 
   assert.equal(res.status, 1);
   assert.match(res.stderr, /make setup failed in .*feat-gate-broken: run make setup there/);
   assert.ok(existsSync(path.join(main, ".worktrees", "feat-gate-broken", ".env.worktree")));
+});
+
+test("US-DEV-08: a branch that is not on origin yet gets no upstream, and its first push goes to its own name, never to dev (#3106)", () => {
+  const { root, main } = fixture();
+  const { bin } = stubMake(root);
+  const branch = "feat/gate-upstream";
+  assert.equal(worktreeNew(main, branch, bin).status, 0);
+  assert.equal(
+    git(main, "for-each-ref", "--format=%(upstream)", `refs/heads/${branch}`).trim(),
+    "",
+    "the new branch does not track dev",
+  );
+
+  const dir = path.join(main, ".worktrees", "feat-gate-upstream");
+  const devBefore = git(main, "ls-remote", "origin", "refs/heads/dev");
+  git(dir, "commit", "-q", "--allow-empty", "-m", "chore(dev): first commit");
+  git(dir, "-c", "push.default=upstream", "push", "-q", "-u", "origin", branch);
+  assert.equal(git(main, "ls-remote", "origin", "refs/heads/dev"), devBefore, "dev did not move");
+  assert.match(
+    git(main, "ls-remote", "origin", `refs/heads/${branch}`),
+    new RegExp(`^${git(dir, "rev-parse", "HEAD").trim()}\\s`),
+  );
+});
+
+test("US-DEV-08: a branch from make claim still tracks its own branch on origin (#3106)", () => {
+  const { root, main } = fixture();
+  const { bin } = stubMake(root);
+  git(main, "push", "-q", "origin", "dev:refs/heads/feat/gate-claimed");
+  assert.equal(worktreeNew(main, "feat/gate-claimed", bin).status, 0);
+  assert.equal(
+    git(main, "for-each-ref", "--format=%(upstream)", "refs/heads/feat/gate-claimed").trim(),
+    "refs/remotes/origin/feat/gate-claimed",
+  );
 });

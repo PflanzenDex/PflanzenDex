@@ -2,8 +2,12 @@
 // can return the focus here without loading the focus handling of RouteFocus, which is a chunk of its own (DS-08).
 
 // The heading of a route's loading skeleton is not the view's own (issue 1097): focusing it would lose the focus when the page replaces it.
+// Below `lg` the page's heading may sit in the top bar (US-QS-32, SG-HEAD-01): the bar's heading is the view's own, then the main one.
+// A page that is hidden while its code loads has its row in the bar hidden too (`BarRow`): that heading is not the view's either.
 export const mainHeading = () =>
-  document.querySelector<HTMLElement>("#inhalt h1:not([data-route-fallback])");
+  document.querySelector<HTMLElement>(
+    "[data-app-bar-slot] h1:not([data-route-fallback], [hidden] *)",
+  ) ?? document.querySelector<HTMLElement>("#inhalt h1:not([data-route-fallback])");
 export const mainRegion = () => document.getElementById("inhalt");
 
 /** Focuses `el`; a heading that cannot take the focus gets `tabindex="-1"` first. True when it has the focus afterwards. */
@@ -38,3 +42,25 @@ export function returnFocusOnClose(opener: { readonly current: HTMLElement | nul
     returnFocus(opener.current);
   };
 }
+
+// The control a Back from the entry `left` returns to, when it is not the one that opened it: a page that steps through
+// items (previous and next card) ends on another item than the one it was opened from (US-QS-32).
+const wished = new Map<string, string>();
+export const focusOnBack = (left: string, id: string): void => void wished.set(left, id);
+export const wishedFocus = (left: string): string | undefined => wished.get(left);
+
+// The title a route claims for the page it shows itself (US-QS-09): the not-found view claims its title here, because the address
+// alone does not say that no page exists. RouteFocus reads the claim before it sets the title of an address; the view releases it
+// when it leaves, so the title of the next address counts again.
+let claimed: string | null = null;
+
+/** Claims the title of the page the route shows; the returned function releases it when the route leaves. */
+export function claimTitle(title: string): () => void {
+  claimed = title;
+  return () => {
+    if (claimed === title) claimed = null;
+  };
+}
+
+/** The title a route has claimed, or `null`: the address decides then. */
+export const claimedTitle = (): string | null => claimed;

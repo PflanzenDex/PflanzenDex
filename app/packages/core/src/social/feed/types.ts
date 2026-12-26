@@ -10,6 +10,7 @@ export const FEED_TYPES = [
   "swapped",
 ] as const;
 export type FeedType = (typeof FEED_TYPES)[number];
+export const FEED_TYPE_NEW_SPECIES = "new_species";
 
 /** Default period in days (US-SOZ-05; the spec's starting value). */
 export const FEED_DAYS = 30;
@@ -47,6 +48,13 @@ export interface Feed {
   readonly events: readonly FeedEvent[];
   /** UTC instant (ISO 8601) the data was read; the screen shows it as "Stand" when it can only show an older copy (FR-SOZ-03). */
   readonly asOf: string;
-  /** What to do next (P-09). */
-  readonly hint: { readonly text: string; readonly nextAction: string };
+  /**
+   * What to do next (P-09). `kind` names the state, so the screen can offer the action that fits it: no friend yet, a
+   * friend shares nothing, nothing new in the period, or new things (US-QS-32, F-0258).
+   */
+  readonly hint: {
+    readonly kind: "no_friends" | "nothing_shared" | "nothing_new" | "new";
+    readonly text: string;
+    readonly nextAction: string;
+  };
 }

@@ -33,7 +33,43 @@ export {
   scheduleReminders,
   sendRemindersHandler,
 } from "./daily/daily";
-export { MAX_WATERED, monitoringWater, wateringDue, wateringOccasions } from "./watering/watering";
+export {
+  MAX_WATERED,
+  WATERING_AHEAD_DAYS,
+  monitoringWater,
+  monitoringWaterSchema,
+  wateringAhead,
+  wateringDue,
+  wateringOccasions,
+  wateringPlan,
+} from "./watering/watering";
+export {
+  SWAP_NOTICE_JOB_TYPE,
+  scheduleSwapNotices,
+  swapNoticeHandler,
+  swapNoticeMessage,
+} from "./swap/swap-notice";
+export type {
+  DueSwapNotice,
+  NoticeSwitchSource,
+  NoticeSwitches,
+  SwapNotice,
+  SwapNoticeDependencies,
+  SwapNoticeRoster,
+  SwapNoticeSchedulerDependencies,
+  SwapNoticeStore,
+  SwapOfferType,
+} from "./swap/swap-notice";
+export type { SwapPushDays } from "./swap/swap-notice-cap";
 export { fertilizingOf, monitoringFertilize } from "./fertilizing/fertilizing";
 export type { FertilizedDependencies } from "./fertilizing/fertilizing";
-export type { WateredDependencies, WateringCandidate, WateringDue } from "./watering/watering";
+export type {
+  WateredDependencies,
+  WateringCandidate,
+  WateringDue,
+  WateringPlanned,
+} from "./watering/watering";
+export { wateringOf } from "./watering/watering-of";
+export type { WateringReadDependencies, WateringView } from "./watering/watering-of";
+export { monitoringUnwater } from "./watering/unwater";
+export type { UnwateredDependencies, UnwaterResult } from "./watering/unwater";

@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { InMemoryEquipment, equipmentId } from "../store/test-helpers";
 import { zoneEquipment } from "./index";
 
-const zone = (id: string, name: string, sortOrder: number) => ({
+const zone = (id: string, name: string, sortOrder: number, daylight = false) => ({
   id,
   name,
   luxCeiling: 1000,
   ppfd: null,
   sortOrder,
+  daylight,
 });
 const Z1 = "z1";
 const Z2 = "z2";
@@ -43,6 +44,46 @@ async function lampsIn(equipment: InMemoryEquipment, entries: [string, string, s
       await equipment.setStatus("anna", row.id, status as "defective");
   }
 }
+
+describe("US-LIC-06 · Q-103 devices of a daylight zone", () => {
+  const dayZones = {
+    list: async () => [
+      zone(Z1, "Lampe 1", 1),
+      zone(Z2, "Fenster", 2, true),
+      zone(Z3, "Lampe 3", 3),
+    ],
+  };
+
+  it("US-LIC-06 a daylight zone with plants and no active lamp gets no warning, a zone that is not daylight does", async () => {
+    const equipment = new InMemoryEquipment({ anna: [Z1, Z2, Z3] });
+    await lampsIn(equipment, [["B", Z2, "defective"]]);
+    const view = await zoneEquipment(
+      { equipment, zones: dayZones, stock: stock({ [Z2]: 4, [Z3]: 2 }) },
+      "anna",
+    );
+    expect(view.zones[1]).toMatchObject({ specimens: 4, note: null });
+    expect(view.zones[1]?.lamps).toHaveLength(1);
+    expect(view.zones[2]?.note).toMatchObject({ kind: "no_active_lamp" });
+    expect(view.zones[2]?.note?.text).toBe(
+      "Die Lichtzone 3 hat 2 Pflanzen, aber keine aktive Lampe.",
+    );
+  });
+
+  it("US-LIC-06 an active lamp over an empty daylight zone is still a hint, and the lamp stays listed", async () => {
+    const equipment = new InMemoryEquipment({ anna: [Z1, Z2, Z3] });
+    await lampsIn(equipment, [["A", Z2, "active"]]);
+    const view = await zoneEquipment(
+      { equipment, zones: dayZones, stock: stock({ [Z2]: 0, [Z3]: 0 }) },
+      "anna",
+    );
+    expect(view.zones[1]?.note).toMatchObject({ kind: "unused_capacity" });
+    // An own zone name stays as typed: "Lichtzone Fenster", never "Lichtzone Zone Fenster".
+    expect(view.zones[1]?.note?.text).toBe(
+      "Die Lampe der Lichtzone Fenster leuchtet für keine Pflanze.",
+    );
+    expect(view.zones[1]?.lamps).toEqual([{ id: equipmentId(1), name: "A", status: "active" }]);
+  });
+});
 
 describe("US-EQU-02 devices per light zone", () => {
   it("US-EQU-02 lists per zone the assigned lamps with their state", async () => {

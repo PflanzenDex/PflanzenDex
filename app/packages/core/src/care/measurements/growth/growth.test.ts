@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { DAYS_PER_YEAR, MS_PER_DAY } from "../../../kernel";
 import { GROWTH_DEFAULTS, growthTrend } from "./growth";
+import { MIN_GROWTH_SPAN_DAYS } from "./growth-rate";
 
-const m = (date: string, value: number) => ({ date, value });
+/** The calendar date `n` days after 2026-01-01: the courses below are written in days, so a span is easy to read. */
+const day = (n: number): string => {
+  const d = new Date(Date.UTC(2026, 0, 1) + n * MS_PER_DAY);
+  const two = (v: number) => String(v).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`;
+};
+const m = (n: number, value: number) => ({ date: day(n), value });
+/** Readings 100 days apart: each interval is longer than the minimum span of a growth rate (Q-34). */
+const STEP = MIN_GROWTH_SPAN_DAYS + 10;
 
 describe("US-WAC-03 growth rate and trend against the own average", () => {
   it("zero measurements: no rate, no trend", () => {
@@ -9,7 +19,7 @@ describe("US-WAC-03 growth rate and trend against the own average", () => {
   });
 
   it("one measurement: no rate yet", () => {
-    expect(growthTrend([m("2026-01-01", 10)])).toEqual({
+    expect(growthTrend([m(0, 10)])).toEqual({
       count: 1,
       ratePerYear: null,
       trend: null,
@@ -18,86 +28,66 @@ describe("US-WAC-03 growth rate and trend against the own average", () => {
   });
 
   it("two measurements: overall rate in cm/year = (delta value / delta days) x 365, no trend yet", () => {
-    const r = growthTrend([m("2026-01-01", 10), m("2026-01-11", 11)]);
+    const r = growthTrend([m(0, 10), m(STEP, 11)]);
     expect(r.count).toBe(2);
-    expect(r.ratePerYear).toBeCloseTo(36.5, 10);
+    expect(r.ratePerYear).toBeCloseTo((1 / STEP) * DAYS_PER_YEAR, 10);
     expect(r.trend).toBeNull();
   });
 
   it("the rate runs between the first and the last measurement and can be negative", () => {
-    const r = growthTrend([m("2026-01-01", 10), m("2026-02-01", 14), m("2026-01-11", 9)]);
-    expect(r.ratePerYear).toBeCloseTo(((14 - 10) / 31) * 365, 10);
-    expect(growthTrend([m("2026-01-01", 10), m("2026-01-11", 9)]).ratePerYear).toBeCloseTo(
-      -36.5,
+    const r = growthTrend([m(0, 10), m(2 * STEP, 14), m(STEP, 9)]);
+    expect(r.ratePerYear).toBeCloseTo((4 / (2 * STEP)) * DAYS_PER_YEAR, 10);
+    expect(growthTrend([m(0, 10), m(STEP, 9)]).ratePerYear).toBeCloseTo(
+      (-1 / STEP) * DAYS_PER_YEAR,
       10,
     );
   });
 
   it("sorts by date before evaluating (newest-first input gives the same result)", () => {
-    const asc = [m("2026-01-01", 10), m("2026-01-11", 11), m("2026-01-21", 13)];
+    const asc = [m(0, 10), m(STEP, 11), m(2 * STEP, 13)];
     expect(growthTrend([...asc].reverse())).toEqual(growthTrend(asc));
   });
 
   it("three measurements: last interval rate more than 10 % above the mean of the previous ones is faster", () => {
-    // intervals of 10 days: 1 cm (0.1/day), then 1.2 cm (0.12/day): +20 %
-    expect(
-      growthTrend([m("2026-01-01", 10), m("2026-01-11", 11), m("2026-01-21", 12.2)]).trend,
-    ).toBe("faster");
+    // intervals of 100 days: 1 cm, then 1.2 cm: +20 %
+    expect(growthTrend([m(0, 10), m(STEP, 11), m(2 * STEP, 12.2)]).trend).toBe("faster");
   });
 
   it("more than 10 % below the mean is slower", () => {
-    expect(
-      growthTrend([m("2026-01-01", 10), m("2026-01-11", 12), m("2026-01-21", 12.8)]).trend,
-    ).toBe("slower");
+    expect(growthTrend([m(0, 10), m(STEP, 12), m(2 * STEP, 12.8)]).trend).toBe("slower");
   });
 
   it("within +-10 % is stable", () => {
-    expect(
-      growthTrend([m("2026-01-01", 10), m("2026-01-11", 11), m("2026-01-21", 12.05)]).trend,
-    ).toBe("stable");
-    expect(
-      growthTrend([m("2026-01-01", 10), m("2026-01-11", 11), m("2026-01-21", 11.95)]).trend,
-    ).toBe("stable");
+    expect(growthTrend([m(0, 10), m(STEP, 11), m(2 * STEP, 12.05)]).trend).toBe("stable");
+    expect(growthTrend([m(0, 10), m(STEP, 11), m(2 * STEP, 11.95)]).trend).toBe("stable");
   });
 
   it("uses the mean of ALL previous interval rates, not only the one before", () => {
-    // rates/day: 0.2, 0.0, 0.11 -> mean of previous 0.1 -> +10 % is stable
-    const r = growthTrend([
-      m("2026-01-01", 10),
-      m("2026-01-11", 12),
-      m("2026-01-21", 12),
-      m("2026-01-31", 13.1),
-    ]);
+    // per 100 days: 2, 0, 1.1 -> mean of the previous rates 1 -> +10 % is stable
+    const r = growthTrend([m(0, 10), m(STEP, 12), m(2 * STEP, 12), m(3 * STEP, 13.1)]);
     expect(r.trend).toBe("stable");
-    const faster = growthTrend([
-      m("2026-01-01", 10),
-      m("2026-01-11", 12),
-      m("2026-01-21", 12),
-      m("2026-01-31", 13.2),
-    ]);
+    const faster = growthTrend([m(0, 10), m(STEP, 12), m(2 * STEP, 12), m(3 * STEP, 13.2)]);
     expect(faster.trend).toBe("faster");
   });
 
   it("a mean of 0 counts as stable", () => {
-    expect(growthTrend([m("2026-01-01", 10), m("2026-01-11", 10), m("2026-01-21", 15)]).trend).toBe(
-      "stable",
-    );
+    expect(growthTrend([m(0, 10), m(STEP, 10), m(2 * STEP, 15)]).trend).toBe("stable");
   });
 
   it("two measurements on the same day give no rate", () => {
-    const r = growthTrend([m("2026-01-01", 10), m("2026-01-01", 12)]);
+    const r = growthTrend([m(0, 10), m(0, 12)]);
     expect(r).toEqual({ count: 2, ratePerYear: null, trend: null, signal: null });
   });
 
   it("an interval of zero days is skipped and never divides by zero", () => {
-    const r = growthTrend([m("2026-01-01", 10), m("2026-01-01", 11), m("2026-01-11", 12)]);
-    expect(r.ratePerYear).toBeCloseTo(73, 10);
+    const r = growthTrend([m(0, 10), m(0, 11), m(STEP, 12)]);
+    expect(r.ratePerYear).toBeCloseTo((2 / STEP) * DAYS_PER_YEAR, 10);
     expect(r.trend).toBeNull();
     expect(Number.isFinite(r.ratePerYear)).toBe(true);
   });
 
   it("does not compare with a species average (P-08): the result has no such field", () => {
-    expect(Object.keys(growthTrend([m("2026-01-01", 1), m("2026-02-01", 2)])).sort()).toEqual([
+    expect(Object.keys(growthTrend([m(0, 1), m(STEP, 2)])).sort()).toEqual([
       "count",
       "ratePerYear",
       "signal",
@@ -106,55 +96,88 @@ describe("US-WAC-03 growth rate and trend against the own average", () => {
   });
 });
 
-const q = (date: string, value: number, quality: "healthy" | "etiolated") => ({
-  date,
+describe("US-QS-32 · Q-34 · F-0208 no growth statement before the minimum span between first and last reading", () => {
+  it("US-QS-32 two readings 89 days apart: no rate, however far the value moved", () => {
+    const r = growthTrend([m(0, 10), m(MIN_GROWTH_SPAN_DAYS - 1, 30)]);
+    expect(r).toEqual({ count: 2, ratePerYear: null, trend: null, signal: null });
+  });
+
+  it("US-QS-32 two readings 90 days apart: the rate is known", () => {
+    expect(growthTrend([m(0, 10), m(MIN_GROWTH_SPAN_DAYS, 11)]).ratePerYear).not.toBeNull();
+  });
+
+  it("US-QS-32 · F-0208 a typing slip a day after the last reading (44 cm, then 9999 cm): unknown, not 3.633.575 cm/year", () => {
+    const r = growthTrend([m(0, 44), m(1, 9999)]);
+    expect(r.ratePerYear).toBeNull();
+    expect(r.trend).toBeNull();
+    expect(r.signal).toBeNull();
+  });
+
+  it("US-QS-32 the honest short course of the review (25 to 26 cm in 39 days) is unknown too", () => {
+    expect(growthTrend([m(0, 25), m(39, 26)]).ratePerYear).toBeNull();
+  });
+
+  it("US-QS-32 a trend needs a rate: three readings inside 89 days show no trend, and no success signal follows", () => {
+    // intervals of 40 days: 1 cm, then 1.2 cm would be "faster" if the span counted
+    const r = growthTrend([m(0, 10), m(40, 11), m(80, 12.2)]);
+    expect(r).toEqual({ count: 3, ratePerYear: null, trend: null, signal: null });
+  });
+
+  it("US-QS-32 the span counts from the first to the last reading, not per interval", () => {
+    // three intervals of 40 days: each is short, the whole course is 120 days
+    const r = growthTrend([m(0, 10), m(40, 11), m(80, 12), m(120, 13.5)]);
+    expect(r.ratePerYear).toBeCloseTo((3.5 / 120) * DAYS_PER_YEAR, 10);
+    expect(r.trend).toBe("faster");
+  });
+});
+
+const q = (n: number, value: number, quality: "healthy" | "etiolated") => ({
+  date: day(n),
   value,
   quality,
 });
-// intervals of 10 days: 1 cm, then 1.2 cm: trend faster
-const FASTER = [q("2026-01-01", 10, "healthy"), q("2026-01-11", 11, "healthy")] as const;
+// intervals of 100 days: 1 cm, then 1.2 cm: trend faster
+const FASTER = [q(0, 10, "healthy"), q(STEP, 11, "healthy")] as const;
 
 describe("US-WAC-04 etiolation overrides the trend", () => {
   it("last measurement etiolated: signal etiolated, regardless of the rate (rate stays visible)", () => {
-    const r = growthTrend([...FASTER, q("2026-01-21", 12.2, "etiolated")]);
+    const r = growthTrend([...FASTER, q(2 * STEP, 12.2, "etiolated")]);
     expect(r.signal).toBe("etiolated");
     expect(r.trend).toBe("faster");
-    expect(r.ratePerYear).toBeCloseTo((2.2 / 20) * 365, 10);
+    expect(r.ratePerYear).toBeCloseTo((2.2 / (2 * STEP)) * DAYS_PER_YEAR, 10);
   });
 
   it("etiolated with falling rate or without a trend is still etiolated", () => {
-    expect(
-      growthTrend([q("2026-01-01", 10, "healthy"), q("2026-01-11", 9, "etiolated")]).signal,
-    ).toBe("etiolated");
-    expect(growthTrend([q("2026-01-01", 10, "etiolated")]).signal).toBe("etiolated");
+    expect(growthTrend([q(0, 10, "healthy"), q(STEP, 9, "etiolated")]).signal).toBe("etiolated");
+    expect(growthTrend([q(0, 10, "etiolated")]).signal).toBe("etiolated");
+  });
+
+  it("US-QS-32 an etiolated last measurement stays etiolated with no rate yet: the rating is no growth statement", () => {
+    const r = growthTrend([q(0, 10, "healthy"), q(5, 9, "etiolated")]);
+    expect(r).toEqual({ count: 2, ratePerYear: null, trend: null, signal: "etiolated" });
   });
 
   it("a rising trend is a success signal only together with a healthy last measurement", () => {
-    expect(growthTrend([...FASTER, q("2026-01-21", 12.2, "healthy")]).signal).toBe("success");
+    expect(growthTrend([...FASTER, q(2 * STEP, 12.2, "healthy")]).signal).toBe("success");
   });
 
   it("an earlier etiolated measurement does not override a healthy last one", () => {
     const r = growthTrend([
-      q("2026-01-01", 10, "etiolated"),
-      q("2026-01-11", 11, "healthy"),
-      q("2026-01-21", 12.2, "healthy"),
+      q(0, 10, "etiolated"),
+      q(STEP, 11, "healthy"),
+      q(2 * STEP, 12.2, "healthy"),
     ]);
     expect(r.signal).toBe("success");
   });
 
   it("the last measurement is the latest by date, however the rows are ordered", () => {
-    const r = growthTrend([q("2026-01-21", 12.2, "etiolated"), ...FASTER].reverse());
+    const r = growthTrend([q(2 * STEP, 12.2, "etiolated"), ...FASTER].reverse());
     expect(r.signal).toBe("etiolated");
   });
 
   it("no rising trend and healthy: no success signal; missing quality counts as healthy", () => {
-    expect(growthTrend([...FASTER, q("2026-01-21", 12.05, "healthy")]).signal).toBeNull();
-    expect(
-      growthTrend([
-        { date: "2026-01-01", value: 1 },
-        { date: "2026-01-11", value: 2 },
-      ]).signal,
-    ).toBeNull();
+    expect(growthTrend([...FASTER, q(2 * STEP, 12.05, "healthy")]).signal).toBeNull();
+    expect(growthTrend([m(0, 1), m(STEP, 2)]).signal).toBeNull();
   });
 
   it("no measurement: no signal", () => {
@@ -163,8 +186,8 @@ describe("US-WAC-04 etiolation overrides the trend", () => {
 });
 
 describe("FR-WAC-03 the trend threshold is a central default", () => {
-  // intervals of 10 days: 1 cm, then 1.2 cm: +20 % against the mean of the previous rates
-  const faster = [m("2026-01-01", 10), m("2026-01-11", 11), m("2026-01-21", 12.2)];
+  // intervals of 100 days: 1 cm, then 1.2 cm: +20 % against the mean of the previous rates
+  const faster = [m(0, 10), m(STEP, 11), m(2 * STEP, 12.2)];
 
   it("the default is 10 % and lives in one place", () => {
     expect(GROWTH_DEFAULTS.trendTolerance).toBe(0.1);

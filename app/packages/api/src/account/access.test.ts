@@ -181,6 +181,53 @@ describe("US-ACC-05 · registration only with a valid invitation code", () => {
   });
 });
 
+describe("US-ACC-05 · the registration mode for the sign-up page (public, read only, issue 2765)", () => {
+  const mode = (app: ReturnType<typeof createApp>, origin?: string) =>
+    app.request("/registration/mode", origin ? { headers: { origin } } : {});
+
+  it("US-ACC-05 answers the stored mode with no bearer token: false while the shared database is open", async () => {
+    const r = await mode(open);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ invitationOnly: false });
+  });
+
+  it("US-ACC-05 answers true while the mode is on for this app instance", async () => {
+    const r = await mode(closed);
+    expect(await r.json()).toEqual({ invitationOnly: true });
+  });
+
+  it("US-ACC-05 the answer holds only the flag: no subject, account or code", async () => {
+    const r = await mode(closed);
+    expect(Object.keys((await r.json()) as object)).toEqual(["invitationOnly"]);
+  });
+
+  it("US-ACC-05 the sign-up page's origin may read it: CORS wildcard and a 30-second public cache, also with the web origin set", async () => {
+    const withWebOrigin = createApp({
+      reviewer: verifier,
+      pool,
+      webOrigin: "http://localhost:5173",
+      invitationOnly: true,
+    });
+    for (const origin of ["http://localhost:18081", "http://localhost:5173"]) {
+      const r = await mode(withWebOrigin, origin);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("access-control-allow-origin")).toBe("*");
+      expect(r.headers.get("cache-control")).toBe("public, max-age=30");
+    }
+  });
+
+  it("US-ACC-05 a failed read answers the app's error without the public cache rule or the wildcard", async () => {
+    const down = createApp({
+      reviewer: verifier,
+      pool: { connect: () => Promise.reject(new Error("database down")) } as unknown as Pool,
+    });
+    const r = await mode(down);
+    expect(r.status).toBeGreaterThanOrEqual(500);
+    expect(r.headers.get("cache-control")).toBeNull();
+    expect(r.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
 describe("US-ACC-05 · the operator area (role checked in the operation and in the database)", () => {
   it("US-ACC-05 GET /account tells only the caller whether they are the operator", async () => {
     expect((await call(open, subOperator, "GET", "/account")).body["operator"]).toBe(true);
@@ -305,6 +352,7 @@ describe("US-ACC-05 · the operator area (role checked in the operation and in t
         "cost",
         "costPerUser",
         "invitationOnly",
+        "invitationTotal",
         "invitations",
       ].sort(),
     );
@@ -373,7 +421,7 @@ describe("US-ACC-05 · the operator area (role checked in the operation and in t
     expect([r.status, r.body["error"].code]).toEqual([400, "input.invalid"]);
   });
 
-  it("US-ACC-05 switching to the current value (off) works and is reported back", async () => {
+  it("US-ACC-05 switching to the current value (off) works and is reported back, with no call to the sign-in service (issue 2765)", async () => {
     const r = await call(open, subOperator, "PUT", "/operator/registration", {
       invitationOnly: false,
     });
@@ -461,5 +509,110 @@ describe("US-ACC-05 · redeeming a code is limited per subject and address (issu
       expect((await redeem(free, `valid:${sub}`, WRONG)).body["error"].code).toBe(
         "invitation.invalid",
       );
+  });
+});
+
+describe("US-ACC-05 · withdrawing, restoring, paging and the cost clear over HTTP (Q-162, issues 1613 and 2066)", () => {
+  const UNKNOWN_CODE = "2".repeat(24);
+  const issueCode = async () => {
+    const r = await call(open, subOperator, "POST", "/operator/invitations", {});
+    if (r.status !== 201) throw new Error(JSON.stringify(r.body));
+    return { id: r.body["id"] as string, code: r.body["code"] as string };
+  };
+  const withdrawOne = (id: string) =>
+    call(open, subOperator, "POST", `/operator/invitations/${id}/withdraw`, {});
+  const restoreOne = (id: string) =>
+    call(open, subOperator, "POST", `/operator/invitations/${id}/restore`, {});
+
+  it("US-ACC-05 POST /operator/invitations/:id/withdraw: a withdrawn code registers nobody and is answered like an unknown code", async () => {
+    const { id, code } = await issueCode();
+    const r = await withdrawOne(id);
+    expect([r.status, r.body]).toEqual([200, { id, status: "withdrawn" }]);
+    const sub = fresh();
+    extra.push(sub);
+    const withdrawn = await call(closed, sub, "POST", "/registration/invitation", { code });
+    const unknown = await call(closed, sub, "POST", "/registration/invitation", {
+      code: UNKNOWN_CODE,
+    });
+    expect([withdrawn.status, withdrawn.body["error"].code]).toEqual([403, "invitation.invalid"]);
+    expect([unknown.status, unknown.body["error"].code]).toEqual([
+      withdrawn.status,
+      withdrawn.body["error"].code,
+    ]);
+  });
+
+  it("US-ACC-05 withdrawing twice answers 409 invitation.not_open, an unknown id 404 invitation.not_found", async () => {
+    const { id } = await issueCode();
+    await withdrawOne(id);
+    const twice = await withdrawOne(id);
+    expect([twice.status, twice.body["error"].code]).toEqual([409, "invitation.not_open"]);
+    const unknown = await withdrawOne(randomUUID());
+    expect([unknown.status, unknown.body["error"].code]).toEqual([404, "invitation.not_found"]);
+  });
+
+  it("US-ACC-05 POST restore within the undo time answers 200 and the code works again; later 409 invitation.undo_expired", async () => {
+    const { id } = await issueCode();
+    await withdrawOne(id);
+    const back = await restoreOne(id);
+    expect([back.status, back.body]).toEqual([200, { id, status: "open" }]);
+    await withdrawOne(id);
+    await admin.query(
+      "update invitation set withdrawn_at = now() - interval '9 seconds' where id = $1",
+      [id],
+    );
+    const late = await restoreOne(id);
+    expect([late.status, late.body["error"].code]).toEqual([409, "invitation.undo_expired"]);
+  });
+
+  it("US-ACC-05 a keeper and a reviewer may not withdraw, restore or page the invitations (403 access.denied)", async () => {
+    const { id } = await issueCode();
+    for (const sub of [subKeeper, subReviewer]) {
+      const w = await call(open, sub, "POST", `/operator/invitations/${id}/withdraw`, {});
+      const p = await call(open, sub, "GET", "/operator/invitations");
+      expect([w.status, w.body["error"].code]).toEqual([403, "access.denied"]);
+      expect([p.status, p.body["error"].code]).toEqual([403, "access.denied"]);
+    }
+  });
+
+  it("US-ACC-05 GET /operator/invitations pages through the invitations: limit and offset, the total, no codes", async () => {
+    for (let i = 0; i < 3; i += 1) await issueCode();
+    const page = await call(open, subOperator, "GET", "/operator/invitations?offset=0&limit=2");
+    expect(page.status).toBe(200);
+    expect(page.body["invitations"]).toHaveLength(2);
+    expect(page.body["total"]).toBeGreaterThanOrEqual(3);
+    expect([page.body["offset"], page.body["limit"]]).toEqual([0, 2]);
+    expect(JSON.stringify(page.body)).not.toContain('"code"');
+    const dflt = await call(open, subOperator, "GET", "/operator/invitations");
+    expect(dflt.body["limit"]).toBe(20);
+  });
+
+  it("US-ACC-05 a page above 100, a negative offset or a text instead of a number answers 400 input.invalid", async () => {
+    for (const q of ["limit=101", "offset=-1", "limit=abc"]) {
+      const r = await call(open, subOperator, "GET", `/operator/invitations?${q}`);
+      expect([q, r.status, r.body["error"].code]).toEqual([q, 400, "input.invalid"]);
+    }
+  });
+
+  it("US-ACC-05 POST /operator/cost/clear removes the figure and answers it; the undo puts it back; with none 409 operator_cost.not_set", async () => {
+    const figure = { amountCents: 2500, currency: "EUR", month: "2026-09" };
+    await call(open, subOperator, "PUT", "/operator/cost", figure);
+    const cleared = await call(open, subOperator, "POST", "/operator/cost/clear", {});
+    expect([cleared.status, cleared.body]).toEqual([200, figure]);
+    const overview = await call(open, subOperator, "GET", "/operator/overview");
+    expect(overview.body["cost"]).toBeNull();
+    const again = await call(open, subOperator, "POST", "/operator/cost/clear", {});
+    expect([again.status, again.body["error"].code]).toEqual([409, "operator_cost.not_set"]);
+    const undo = await call(open, subOperator, "PUT", "/operator/cost", cleared.body);
+    expect([undo.status, undo.body]).toEqual([200, figure]);
+  });
+
+  it("US-ACC-05 a reviewer may not clear the monthly cost (403 access.denied) and the figure stays", async () => {
+    const figure = { amountCents: 2500, currency: "EUR", month: "2026-09" };
+    await call(open, subOperator, "PUT", "/operator/cost", figure);
+    const r = await call(open, subReviewer, "POST", "/operator/cost/clear", {});
+    expect([r.status, r.body["error"].code]).toEqual([403, "access.denied"]);
+    const overview = await call(open, subOperator, "GET", "/operator/overview");
+    expect(overview.body["cost"]).toEqual(figure);
+    await call(open, subOperator, "POST", "/operator/cost/clear", {});
   });
 });

@@ -77,5 +77,11 @@ export async function seedSize(world: World, cast: Cast, n: number): Promise<See
   );
   await seedWishes(keeper, [...taxa, ...friendsSpecies]);
   await seedSwaps(api, cast.keeper, cast.friendA, cast.friendB);
-  return { specimen: first(grown.specimens), species: first(grown.species), friend };
+  return {
+    specimen: first(grown.specimens),
+    species: first(grown.species),
+    friend,
+    location: first(grown.locations),
+    zone: first(grown.zones),
+  };
 }

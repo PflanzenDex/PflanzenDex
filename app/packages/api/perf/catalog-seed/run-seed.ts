@@ -3,9 +3,9 @@ import { assertSeedAllowed, SeedRefused } from "../demo-seed/access/guard.ts";
 import { seedCatalog } from "./seed-catalog.ts";
 import { SEED_SPECIES } from "./species-list.ts";
 
-// Usage: PFLANZENDEX_ENV=local npm run seed:catalog -w @pflanzendex/api   (dev and test databases only; idempotent)
+// Usage: PFLANZENDEX_ENV=local pnpm --filter @pflanzendex/api run seed:catalog   (dev and test databases only; idempotent)
 // Same hard lock as the demo seed (#991): the seed uses a superuser connection and starting values, so it never
-// touches production. Production gets its catalog with `npm run catalog:load` (docs/guides/operations/release-and-rollback.md).
+// touches production. Production gets its catalog with `pnpm run catalog:load` (docs/guides/operations/release-and-rollback.md).
 const databaseUrl = testDatabaseUrl();
 try {
   assertSeedAllowed(process.env, databaseUrl);

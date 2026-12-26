@@ -13,9 +13,12 @@ export const NOT_EXPORTED: Record<string, string> = {
   idempotency: "Technical keys that make a repeated request harmless; no content of its own",
   job: "Background job queue; payloads carry ids, never copies of user data (P-05)",
   taxon: "Shared taxonomy cache of the Pokedex catalog, no account",
+  taxon_image: "Shared catalog pictures with Commons file page, license and author, no account",
   taxon_attribute: "Shared researched species attributes with source and license, no account",
   catalog_source_snapshot: "Shared raw answers of the open sources per species, no account",
   catalog_field_provenance: "Shared origin of the catalog values, no account",
+  catalog_seed_history:
+    "Applied catalog seed files of the installation, no account (written by the seed runner)",
   account_role: "Role assignment of the installation operator, not the keeper's data",
   account_feature: "Opening of function groups by the installation operator, not the keeper's data",
   invitation: "Invitation codes of the installation (hashes only), not the keeper's data",
@@ -24,16 +27,27 @@ export const NOT_EXPORTED: Record<string, string> = {
   deletion_log: "Anonymous record of finished deletions (no account), kept for the operator",
   friend_code:
     "Single-use friend codes (hash only, closed to the application role); the friendship is exported",
+  swap_notice_push:
+    "Day of the last swap push per requester, kept for the daily cap (US-SOZ-12); it names another account, which must not leave (P-05), and has no content of its own",
 };
 
-/** Columns that are credentials or access tokens, never exported even though the row is (P-05). */
+/**
+ * Columns that are credentials or access tokens, or that name another person, never exported even though the row is
+ * (P-05). `decided_by` is the operator who took a decision (US-BES-10) or the reviewer who decided a correction
+ * (US-BES-16); `reviewed_by` and `reviewer_id` name the reviewer who decided a catalog case (US-ACC-04, issue 2914).
+ * The creator reads the rows by the tenant rule.
+ */
 export const SECRET_COLUMNS: Record<string, readonly string[]> = {
   delivery_channel: ["endpoint", "p256dh", "auth"],
+  review_decision: ["decided_by"],
+  review_case: ["reviewed_by", "reviewer_id"],
+  catalog_correction: ["decided_by"],
 };
 
 /** Columns that hold the name of a stored photo, as `<account id>/<name>` in the object store (US-WAC-06). */
 export const PHOTO_COLUMNS: readonly { table: string; column: string }[] = [
   { table: "measurement", column: "photo" },
+  { table: "measurement_deleted", column: "photo" },
   { table: "wish", column: "image_object" },
 ];
 

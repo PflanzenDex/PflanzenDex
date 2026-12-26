@@ -1,23 +1,42 @@
 // Public interface of the module `care` (ADR 0003): measurements (US-WAC-01).
 export { measurementView } from "./measurements/view";
 export type { ViewDependencies } from "./measurements/view";
-export { GROWTH_DEFAULTS, growthTrend } from "./measurements/growth";
-export type { GrowthSignal, GrowthTrend, Trend } from "./measurements/growth";
+export {
+  GROWTH_DEFAULTS,
+  GROWTH_SIGNAL_ETIOLATED,
+  MIN_GROWTH_SPAN_DAYS,
+  growthRate,
+  growthTrend,
+} from "./measurements/growth";
+export type { GrowthSignal, GrowthTrend, RatePoint, Trend } from "./measurements/growth";
 export { measurementSource } from "./measurements/capture/source";
 export type { SourceDependencies } from "./measurements/capture/source";
-export { measurementRecord } from "./measurements/write/record";
+export { measurementRecord, measurementRecordSchema } from "./measurements/write/record";
 export {
   measurementAssess,
   measurementAssessSchema,
   measurementPhotoById,
 } from "./measurements/write/assess";
 export type { RecordDependencies } from "./measurements/write/record";
+export { measurementCorrect, measurementCorrectSchema } from "./measurements/edit/correct";
+export type { CorrectDependencies } from "./measurements/edit/correct";
+export { measurementDelete, measurementDeleteSchema } from "./measurements/edit/delete";
+export type { DeleteDependencies } from "./measurements/edit/delete";
+export { measurementRestore, measurementRestoreSchema } from "./measurements/edit/restore";
+export type { RestoreDependencies } from "./measurements/edit/restore";
+export {
+  MEASUREMENT_PURGE_AFTER_MS,
+  MEASUREMENT_PURGE_JOB,
+  measurementPurgeJob,
+  orderMeasurementPurge,
+} from "./measurements/edit/purge";
+export type { PhotoRemoval, PurgeDependencies } from "./measurements/edit/purge";
 export { measurementPhoto } from "./measurements/capture/photo";
 export type { PhotoDependencies, PhotoResult, PhotoStorage } from "./measurements/capture/photo";
 export { measurementPhotoFile } from "./measurements/capture/file";
 export { measurementPhotoPath, photoVersion } from "./measurements/capture/file";
 export type { PhotoFileDependencies, PhotoTarget } from "./measurements/capture/file";
-export { RATED_BY, MEASUREMENT_LIMITS, QUALITIES } from "./measurements/types";
+export { RATED_BY, MEASUREMENT_LIMITS, QUALITIES, QUALITY_ETIOLATED } from "./measurements/types";
 export * from "./leaves";
 export type {
   RatedBy,
@@ -26,8 +45,16 @@ export type {
   MeasurementValues,
   MeasurementRow,
   Quality,
+  RestoreRefusal,
+  RestoreValues,
 } from "./measurements/types";
-export { CARE_PHASES, monthTag, carePhase, nextPhaseChange } from "./phases/phase";
+export {
+  CARE_PHASES,
+  CARE_PHASE_DORMANCY,
+  monthTag,
+  carePhase,
+  nextPhaseChange,
+} from "./phases/phase";
 export type { CarePhase, NextPhaseChange } from "./phases/phase";
 export { NO_PHASE_LOCATION } from "./phases/phase-location";
 export type { PhaseLocationSource } from "./phases/phase-location";
@@ -40,12 +67,17 @@ export { treatmentPlan } from "./treatments/treatment-plan";
 export type { PlanDependencies, PlanResult } from "./treatments/treatment-plan";
 export { treatmentComplete } from "./treatments/treatment-complete";
 export type { CompleteDependencies, CompleteResult } from "./treatments/treatment-complete";
+export { treatmentReopen } from "./treatment-reopen/treatment-reopen";
+export type { ReopenDependencies } from "./treatment-reopen/treatment-reopen";
 export { treatmentHistory } from "./treatments/treatment-history";
 export type { HistoryDependencies } from "./treatments/treatment-history";
+export { treatmentDoneList } from "./treatments/treatment-done-list";
+export type { DoneListDependencies, DoneListRow } from "./treatments/treatment-done-list";
 export { treatmentSource } from "./treatments/treatment-source";
 export type { TreatmentSourceDependencies } from "./treatments/treatment-source";
 export { TREATMENT_LIMITS, COURSE_DEFAULTS } from "./treatment-data/treatment-types";
 export type {
+  CompleteOutcome,
   TreatmentRow,
   TreatmentValues,
   TreatmentStore,

@@ -70,7 +70,10 @@ afterAll(async () => {
 
 describe("US-ONB-08 · P-04 the old switch changes no answer of the functions that read specimens", () => {
   it("US-ONB-08 a foreign specimen as counter-offer stays 'unknown', with or without the switch (no existence oracle)", async () => {
-    const plain = await new SwapsPostgres(pool).request(ben, annaOffer, annaSpecimen, null);
+    const plain = await new SwapsPostgres(pool).request(ben, annaOffer, {
+      specimenId: annaSpecimen,
+      text: null,
+    });
     expect(plain.outcome).toBe("counter_unknown");
     const withSwitch = await withAccount(single, ben, async (c) => {
       await c.query(SWITCH);

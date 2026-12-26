@@ -1,0 +1,22 @@
+{
+  "from": "von",
+  "until": "bis",
+  "month": "Monat",
+  "day": "Tag",
+  "restPart": "Ruhephase {when} ({part}) für „{species}“",
+  "forSpecies": "{label} für „{species}“",
+  "daysUnit": "Tage",
+  "catalogWord": "Katalog gilt",
+  "months.january": "Januar",
+  "months.february": "Februar",
+  "months.march": "März",
+  "months.april": "April",
+  "months.may": "Mai",
+  "months.june": "Juni",
+  "months.july": "Juli",
+  "months.august": "August",
+  "months.september": "September",
+  "months.october": "Oktober",
+  "months.november": "November",
+  "months.december": "Dezember"
+}

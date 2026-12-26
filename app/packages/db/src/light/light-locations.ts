@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { UNIQUE, FOREIGN_KEY, errorCode } from "./light-zones.ts";
 import { withAccount } from "../kernel/index.ts";
 
@@ -14,11 +14,21 @@ export interface ZoneUser {
 const COLUMNS = `id, name, light_zone_id as "lightZoneId", kind`;
 
 /**
+ * A step that runs inside the delete transaction of a location, before the row goes (US-LIC-05): another module
+ * lets go of what it keeps at the location, for example the archived plants. It answers who it released. A refused
+ * delete undoes it with the rest of the transaction.
+ */
+export type LocationRelease = (c: PoolClient, locationId: string) => Promise<readonly ZoneUser[]>;
+
+/**
  * Adapter for locations. The composite foreign key (account_id, light_zone_id) prevents a location from pointing
  * to the zone of another account (the foreign key test also sees rows that the row rule hides).
  */
 export class LocationPostgres {
-  constructor(private readonly pool: Pool) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly releases: readonly LocationRelease[] = [],
+  ) {}
 
   async list(userId: string): Promise<readonly LightLocation[]> {
     const r = await withAccount(this.pool, userId, (c) =>
@@ -63,16 +73,22 @@ export class LocationPostgres {
   }
 
   /**
-   * Deletes a location unless something points to it (P-10). Specimens and care profiles are protected by their
-   * foreign keys; other modules report their usage through the port `LocationUsage` before this runs.
+   * Deletes a location unless something points to it (P-10). Active plants and care profiles are protected by their
+   * foreign keys; other modules report their usage through the port `LocationUsage` before this runs. The releases
+   * (`LocationRelease`, the archived plants) run first in the same transaction: a foreign key that refuses the delete
+   * undoes them, so a refused delete changes nothing. A location of another account is not found, nothing is released.
    */
-  async remove(userId: string, id: string): Promise<"deleted" | "not_found" | "in_use"> {
+  async remove(
+    userId: string,
+    id: string,
+  ): Promise<{ readonly released: readonly ZoneUser[] } | "not_found" | "in_use"> {
     try {
-      const r = await withAccount(this.pool, userId, async (c) => {
+      return await withAccount(this.pool, userId, async (c) => {
+        const released: ZoneUser[] = [];
+        for (const release of this.releases) released.push(...(await release(c, id)));
         const gone = await c.query("delete from location where id = $1", [id]);
-        return gone.rowCount === 1 ? ("deleted" as const) : ("not_found" as const);
+        return gone.rowCount === 1 ? { released } : ("not_found" as const);
       });
-      return r;
     } catch (e) {
       if (errorCode(e) === FOREIGN_KEY) return "in_use";
       throw e;

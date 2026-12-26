@@ -39,7 +39,7 @@ Delimitation from WAC: variegation events sit beside the growth course. They nev
 
 ## User stories
 
-### US-VAR-01 · Find a variegated cultivar by any trade name · ⬜ new
+### US-VAR-01 · Find a variegated cultivar by any trade name · 🟨 new
 
 Issue #1344. As a **plant keeper** I want to find a variegated cultivar under any trade name, so that I find the one entry and not several.
 
@@ -50,15 +50,25 @@ Acceptance criteria:
 - Given the entry is shown, then it names its species (linked) and the cultivar in the form `Monstera deliciosa 'Thai Constellation'`; the species name is the first two words of the Latin name (US-POK-06).
 - Given a keeper proposes an alias that another entry already holds, then the proposal is shown to the reviewer as a duplicate hint (US-BES-10) and nothing changes until the review.
 - Given a search without a hit, then the view says "Nicht im Katalog" and offers to propose the cultivar (P-09).
-- Given a new cultivar, then it enters the catalog as a proposal (like US-BES-01) and becomes visible to everyone only after a reviewer approves it (FR-BES-11). The catalog job does not create cultivars (assumption; see open questions).
+- Given a new cultivar from a keeper, then it enters the catalog as a proposal (like US-BES-01) and becomes visible to everyone only after a reviewer approves it (FR-BES-11).
+- Given a well-documented variegated cultivar, then the operator adds it with a catalog seed as an approved operator batch (FR-BES-28; owner decision 2026-12-17, issue 2967). The fill job of US-BES-12 does not create cultivars.
 
-### US-VAR-02 · Catch a cultivar and see its species as caught · ⬜ new
+**Data model of the cultivar entry** (owner decision 2026-12-17, issue 2967; DM-VAR-01, FR-BES-29). This part is built first; the views of the other VAR stories are not part of it.
+
+- Given a cultivar entry, then its entry kind is `cultivar`, it links to exactly one approved species entry, and its name key is the name key of its whole Latin name, cultivar included.
+- Given `Monstera deliciosa` and `Monstera deliciosa 'Albo Variegata'`, then they are two catalog entries. The cultivar entry links to the species entry and shows its family; it holds no family and no GBIF accepted key of its own.
+- Given a cultivar entry with trade names, when a keeper searches the catalog for one of them, then the search finds the cultivar entry and names the trade name that matched.
+- Given a trade name that another entry already holds as a name or a trade name, when a seed adds it, then the runner does not store it on the second entry and its report names the entry that holds it.
+- Given a cultivar entry whose species is a synonym in the seed, then the link points to the accepted species.
+
+### US-VAR-02 · Catch a cultivar and see its species as caught · 🟨 new
 
 Issue #1344. As a **plant keeper** I want a variegated cultivar I own to count as its species and to have its own card, so that the Pokédex shows both.
 
 Acceptance criteria:
 
 - Given I have an active specimen of 'Thai Constellation', when I open the Pokédex, then Monstera deliciosa and the cultivar both show as caught; the cultivar is an extra card under its species (US-POK-01).
+- Given a specimen that refers to a cultivar entry, when the caught status is derived, then the specimen counts for the cultivar entry and for its linked species. Nothing is stored for it; the status is derived live (data model, owner decision 2026-12-17, issue 2967).
 - Given the cultivar entry is merged into another entry (US-VAR-03), then the caught status and the card follow the remaining entry; nothing is lost (P-10).
 - Given a specimen of the species carries the cultivar only as a chip (no cultivar entry yet), then it counts for the species as today (US-POK-06) and the chip stays.
 - Assumption: the cultivar card does not change the species count of the Pokédex; the owner decided the card, not the counting.
@@ -147,7 +157,7 @@ Acceptance criteria:
 
 ### DM-VAR-01 Cultivar entry (extension of DM-BES-01)
 
-`Species` (required, reference into the catalog), `Cultivar_Name` (without quotes, shown in quotes), `Status` (`proposed | reviewed`, as DM-BES-01), `Aliases` (trade names, each with origin and date: source, reviewer or keeper proposal), `Merged_Into?` (reference of a merged entry; the entry is kept for search). Shared catalog data, not tenant data; no keeper's name is stored on it.
+Entry kind `cultivar` in the catalog (DM-BES-01). `Species` (required, reference to an approved species entry of the catalog; the entry shows its family and uses its GBIF accepted key), `Cultivar_Name` (without quotes, shown in quotes), `Name key` (the normalized whole Latin name, cultivar included, FR-BES-29), `Status` (`proposed | reviewed`, as DM-BES-01), `Aliases` (trade names, each with origin and date: source, reviewer or keeper proposal), `Merged_Into?` (reference of a merged entry; the entry is kept for search). Shared catalog data, not tenant data; no keeper's name is stored on it.
 
 ### DM-VAR-02 Variegation fact (versioned, per cultivar)
 
@@ -165,7 +175,7 @@ Acceptance criteria:
 
 | ID        | Requirement                                                                                                                                                                                                                                         | Status          |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| FR-VAR-01 | Name matching, duplicate merge, alias folding and the species link are pure domain logic without I/O, with tests (P-02, P-06).                                                                                                                      | ⬜              |
+| FR-VAR-01 | Name matching, duplicate merge, alias folding and the species link are pure domain logic without I/O, with tests (P-02, P-06).                                                                                                                      | 🟨              |
 | FR-VAR-02 | Every fact and every price carries its source link and retrieval date (local date, NFR-08), or it shows "unbekannt" (P-08, FR-BES-16).                                                                                                              | ⬜              |
 | FR-VAR-03 | No averages, no ranking and no "the price" across shops, keepers or cultivars. A price is a dated example (FR-BES-17, P-08).                                                                                                                        | ⬜              |
 | FR-VAR-04 | AI output is stored only with a source (facts, prices) or labelled "AI assessment" (photo share). No AI connection approves a fact, a merge or a correction (FR-BES-06, FR-BES-19, FR-KI-09).                                                       | ⬜              |
@@ -177,7 +187,7 @@ Acceptance criteria:
 
 ## Dependencies and build order
 
-Release R2, as placed in `16-releases-and-decisions.md` on 2026-11-05. Priority P2 by the rule of thumb in `CLAUDE.md` for R2 and R3; the owner may overrule per ticket.
+Release R2, as placed in `16-releases-and-decisions.md` on 2026-11-05. Priority P2 by the rule of thumb in `docs/guides/operations/parallel-work.md` for R2 and R3; the owner may overrule per ticket.
 
 | Order | Story     | Release | Depends on                               | Why here                                                    |
 | ----- | --------- | ------- | ---------------------------------------- | ----------------------------------------------------------- |
@@ -207,7 +217,7 @@ Release R2, as placed in `16-releases-and-decisions.md` on 2026-11-05. Priority 
 2. **Scope:** "each cultivar" (#1344) or variegated cultivars only (title, #1316)?
 3. **Visibility of research facts:** are they visible before a reviewer approves them, as assumed here, or only after approval?
 4. **AI share and warnings:** may the AI share of a leaf photo support a warning when the event history is empty or has no green leaves?
-5. **Entry path:** how does a new cultivar enter the catalog? Assumed: a keeper proposal (US-BES-01) that a reviewer approves (US-BES-10). Issue #1344 leaves this open.
+5. **Entry path:** answered in part by the owner on 2026-12-17 (issue 2967): the operator seeds well-documented variegated cultivars as an approved operator batch (FR-BES-28). Still assumed for all other cultivars: a keeper proposal (US-BES-01) that a reviewer approves (US-BES-10).
 
 ## Risks
 

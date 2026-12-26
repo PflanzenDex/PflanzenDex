@@ -24,12 +24,26 @@ export const PlantGrowth = lazyPage(() =>
 export const PlantCourse = lazyPage(() =>
   import("./plant-course/plant-course").then((m) => ({ default: m.PlantCourse })),
 );
+/** The measurements and photos of a plant as a read-only list, newest first, with no action: the history on the page of an archived plant (US-QS-32, issue 1912). */
+export const PlantHistory = lazyPage(() =>
+  import("./plant-detail/plant-history/plant-history").then((m) => ({ default: m.PlantHistory })),
+);
+/** The page "Verlauf" of a plant (`?page=verlauf`): the growth line, the curve and the readings (US-QS-32, F-0204). */
+export const PlantGrowthPage = lazyPage(() =>
+  import("./plant-detail/plant-growth-page/plant-growth-page").then((m) => ({
+    default: m.PlantGrowthPage,
+  })),
+);
 export const PlantCare = lazyPage(() =>
   import("./plant-detail/plant-care/plant-care").then((m) => ({ default: m.PlantCare })),
 );
 // The skeleton of the open treatments in the shape of two entries, the layer's skeleton on "Heute" (US-QS-14, issue 1697).
 export { OpenTreatmentsSkeleton } from "./treatments/open-treatments/open-treatments.skeleton";
-// The skeleton of the care phases, the mode's skeleton of "Sammlung" grouped by phase (US-QS-14, issue 1727).
-export { CarePhasesSkeleton } from "./phases/care-phases-page/care-phases-page.skeleton";
+// The growth line while its chunk loads, in the height of the loaded line: the fallback of the growth slot (US-QS-32, issue 2318).
+export { PlantGrowthSkeleton } from "./plant-detail/plant-growth/plant-growth.skeleton";
 // The open treatments as a count, the same request and key as the layer: the app icon's number (US-QS-29).
 export { useOpenCount } from "./shared/api/open-count/open-count";
+// The measurements of one plant, for the state line of a pot label (US-BES-17, Q-136).
+export { loadMeasurementView } from "./shared/api/measurements-api";
+// The query key of the open treatments and the treatments of the account: a write of them changes "Heute" (SG-FEED-01).
+export { TREATMENTS } from "./shared/api/query-keys";

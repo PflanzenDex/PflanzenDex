@@ -1,70 +1,27 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "pflanzendex": {
+      "source": { "source": "github", "repo": "PflanzenDex/PflanzenDex", "ref": "dev" }
+    }
+  },
+  "enabledPlugins": { "status-panel@pflanzendex": true },
+  "disabledMcpjsonServers": ["chrome-devtools-phone", "playwright"],
   "permissions": {
     "allow": [
-      "Bash(make help)",
-      "Bash(make gates)",
-      "Bash(make ci)",
-      "Bash(make test)",
-      "Bash(make lint)",
-      "Bash(make typecheck)",
-      "Bash(make format)",
-      "Bash(make secrets)",
-      "Bash(make workflows)",
-      "Bash(make release-dry-run)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git show:*)",
-      "Bash(git branch --show-current)",
-      "Bash(gh pr view:*)",
-      "Bash(make merge:*)",
-      "Bash(gh pr checks:*)",
-      "Bash(gh pr diff:*)",
-      "Bash(gh issue view:*)",
-      "Bash(gh run view:*)",
-      "Bash(gh run list:*)",
-      "Bash(git fetch origin)",
-      "Bash(git fetch -q origin)",
-      "Bash(git fetch origin *)",
-      "Bash(git fetch -q origin *)",
-      "Bash(npm view *)",
-      "Bash(npm ls *)",
-      "Bash(npm audit)",
-      "Bash(make commitlint MSG=*)",
+      "Bash(make)",
+      "Bash(make *)",
+      "Bash(git fetch *)",
       "Bash(git ls-tree *)",
+      "Bash(git push origin HEAD)",
+      "Bash(git push -q origin HEAD)",
+      "Bash(pnpm view *)",
+      "Bash(pnpm ls *)",
+      "Bash(pnpm audit)",
       "Bash(gh project field-list *)",
       "Bash(gh project item-list *)",
       "Bash(gh project view *)",
-      "Bash(make ci-wait PR=*)",
-      "Bash(make auto-merge PR=*)",
-      "Bash(make board)",
-      "Bash(make status-check)",
-      "Bash(make layout)",
-      "Bash(make docs-check)",
-      "Bash(make reference-check)",
-      "Bash(make setup)",
-      "Bash(make db-up)",
-      "Bash(make migrate)",
-      "Bash(make worktree BRANCH=*)",
-      "Bash(docker rm -f -v pflanzendex-test-db-*)",
-      "Bash(make claim ISSUE=*)",
-      "Bash(make pr PR=*)",
-      "Bash(git push origin HEAD)",
-      "Bash(git push -q origin HEAD)",
-      "Bash(grep:*)",
-      "Bash(rg:*)",
-      "Bash(sed -n:*)",
-      "Bash(make pr-state PR=*)",
-      "Bash(make issue-read ISSUE=*)",
-      "Bash(make pr-text PR=*)",
-      "Bash(make issue-comment ISSUE=*)",
-      "Bash(make run-jobs RUN=*)",
-      "Bash(make conflicts PR=*)",
-      "Bash(make test-files FILES=*)",
-      "Bash(make format-check FILES=*)",
-      "Bash(make board-item ISSUE=*)",
-      "Bash(make gate-plan FILES=*)"
+      "Bash(docker rm -f -v pflanzendex-test-db-*)"
     ],
     "deny": [
       "Bash(sed -n -i:*)",
@@ -75,6 +32,7 @@
       "Read(**/.env)",
       "Read(**/.env.local)",
       "Read(**/.env.*.local)",
+      "Read(**/.env.worktree)",
       "Edit(**/.env)",
       "Edit(**/.env.local)",
       "Edit(**/.env.*.local)"
@@ -98,6 +56,16 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" guard-bash",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" guard-read",
             "timeout": 10
           }
         ]
@@ -105,7 +73,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -120,7 +88,7 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" after-bash",
-            "timeout": 15
+            "timeout": 20
           }
         ]
       }
@@ -133,6 +101,16 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" subagent-stop",
             "timeout": 900
+          }
+        ]
+      },
+      {
+        "matcher": "implementer|ticket-lead",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" subagent-push",
+            "timeout": 15
           }
         ]
       }

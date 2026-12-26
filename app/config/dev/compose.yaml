@@ -1,13 +1,13 @@
 # Local auth server (E-03: self-hosted Keycloak) plus a mail catcher for the confirmation email.
 # Development only: start-dev with H2. Credentials come from the environment (see `make auth-up`), never from the repo.
-# Images are pinned to an exact version and a digest, the same as the deployment (#761); Renovate keeps them current.
+# Images are pinned to an exact version and a digest, the same as the deployment (#761); Dependabot keeps them current.
 # Memory caps are for a small dev box shared by parallel worktrees (US-DEV-08, #1084), starting values (assumption).
 # Production never reads this file: it has its own limits in config/deploy/docker-compose.yml. To raise them locally,
 # set KC_MEMORY, KC_JAVA_HEAP or MAILPIT_MEMORY in config/dev/.env.
 name: pflanzendex-auth
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43
     container_name: pflanzendex-keycloak
     command: start-dev --import-realm
     environment:
@@ -29,7 +29,7 @@ services:
         limits:
           memory: ${KC_MEMORY:-768m}
   mailpit:
-    image: axllent/mailpit:v1.32.0@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     container_name: pflanzendex-mailpit
     ports:
       - "127.0.0.1:18025:8025"

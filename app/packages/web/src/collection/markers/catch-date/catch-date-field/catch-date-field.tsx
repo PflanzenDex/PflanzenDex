@@ -1,6 +1,7 @@
+import { entityKey, useRepeatKey } from "@/shared/data";
 import { useCallback, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type Control } from "react-hook-form";
+import { type Control } from "react-hook-form";
 import {
   Form,
   FormControl,
@@ -10,10 +11,14 @@ import {
   FormLabel,
   FormMessage,
   FormRoot,
-} from "@/shared/ui/fields/form/form";
-import { DateField } from "@/shared/ui/fields/input/native-fields/date-field/date-field";
+  useFieldForm,
+} from "@/shared/ui/form";
+import { DateField } from "@/shared/ui/input.date-field";
 import type { ApiError } from "../../../../shared/data";
-import { FormButtons, Quiet, TITLE, Warning } from "../../../specimens/cards/parts/parts";
+import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { FormBar } from "@/shared/ui/form-bar";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useEdited, useRefusal } from "../../../specimens/model/refusal";
 import {
   catchDateSchema,
@@ -24,11 +29,14 @@ import { correctCatchDate } from "../../../specimens/model/specimens-api";
 import { UNKNOWN, dateText } from "../../../specimens/model/text";
 import { SIGN_IN, type Token } from "../../../specimens/hooks/use-collection";
 import { texts } from "@/shared/lib/text-rules/texts";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import { useToday } from "../use-today";
 import table from "./catch-date-field.de.json";
 
 const tx = texts(table);
+
+/** The id of the form; the bar of its sheet submits it through the `form` attribute (SG-SHEET-04). */
+const FORM_ID = "catch-date-form";
 
 /** True when the server refused the catch date itself (field `catchDate`). */
 export const refusesCatchDate = (error: ApiError | null): boolean =>
@@ -46,13 +54,11 @@ export function CatchDateField(props: { control: Control<CreateFields>; today: s
       name="catchDate"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Fangdatum</FormLabel>
+          <FormLabel>{tx("label")}</FormLabel>
           <FormControl>
             <DateField {...field} max={props.today} />
           </FormControl>
-          <FormDescription>
-            Ist sie schon länger bei dir, trage ein früheres Datum ein; die Zukunft geht nicht.
-          </FormDescription>
+          <FormDescription>{tx("newHint")}</FormDescription>
           <FormMessage />
         </FormItem>
       )}
@@ -61,7 +67,12 @@ export function CatchDateField(props: { control: Control<CreateFields>; today: s
 }
 
 /** The specimen whose catch date is being corrected (US-BES-11). */
-export type CatchDateTarget = { id: string; name: string; caughtAt: string | null };
+export type CatchDateTarget = {
+  id: string;
+  name: string;
+  caughtAt: string | null;
+  speciesLatinName?: string | null;
+};
 
 /**
  * State and action for correcting the catch date (US-BES-11). After success the page reloads (`after`) and the message
@@ -69,12 +80,16 @@ export type CatchDateTarget = { id: string; name: string; caughtAt: string | nul
  */
 export function useCatchDate(api: string, token: Token, after: () => void, say: Say) {
   const [open, setOpen] = useState<CatchDateTarget | null>(null);
+  const keys = useRepeatKey();
 
   const send = useCallback(
     async (catchDate: string): Promise<ApiError | null> => {
       const t = await token();
       if (!t || !open) return SIGN_IN;
-      const r = await correctCatchDate(api, t, { id: open.id, catchDate });
+      const r = await keys.run(
+        (key) => correctCatchDate(api, t, { id: open.id, catchDate }, { key }),
+        entityKey("specimen", open.id, `catch-date:${catchDate}`),
+      );
       if (!r.ok) return r.error;
       const date = r.value.caughtAt ? dateText(r.value.caughtAt) : UNKNOWN;
       say(tx("corrected", { name: open.name, date }));
@@ -82,7 +97,7 @@ export function useCatchDate(api: string, token: Token, after: () => void, say: 
       after();
       return null;
     },
-    [api, token, open, after, say],
+    [api, token, open, after, say, keys],
   );
 
   return { open, send, setOpen };
@@ -99,11 +114,11 @@ function CorrectedDateField(props: { control: Control<CatchDateFields>; today: s
       name="catchDate"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Fangdatum</FormLabel>
+          <FormLabel>{tx("label")}</FormLabel>
           <FormControl>
             <DateField {...field} max={props.today} />
           </FormControl>
-          <FormDescription>Heute oder ein früheres Datum; die Zukunft geht nicht.</FormDescription>
+          <FormDescription>{tx("correctHint")}</FormDescription>
           <FormMessage />
         </FormItem>
       )}
@@ -113,18 +128,21 @@ function CorrectedDateField(props: { control: Control<CatchDateFields>; today: s
 
 /**
  * Correct the catch date of an existing specimen (US-BES-11): preset to the stored date (or today if it is unknown),
- * never later than the keeper's local today. Only the catch date changes; the Pokédex derives its date from it.
+ * never later than the keeper's local today. Only the catch date changes; the species view derives its date from it.
  */
 export function CatchDateForm(props: {
   state: Pick<ReturnType<typeof useCatchDate>, "send" | "setOpen"> & { open: CatchDateTarget };
+  /** The question "Eingabe verwerfen?" is up (SG-FORM-06). */
+  asking?: boolean;
 }) {
   const { open, send, setOpen } = props.state;
   const today = useToday();
   const [error, setError] = useState<ApiError | null>(null);
-  const form = useForm<CatchDateFields>({
+  const form = useFieldForm<CatchDateFields>({
     resolver: zodResolver(catchDateSchema),
     defaultValues: { catchDate: open.caughtAt ?? today },
   });
+  useUnsavedInput(form.formState.isDirty);
   const alertText = useRefusal(error, form.setError, catchDateFields);
   useEdited(
     form,
@@ -132,35 +150,35 @@ export function CatchDateForm(props: {
   );
   const submit = form.handleSubmit(async (values) => setError(await send(values.catchDate)));
   return (
-    <section aria-labelledby="catch-date-title">
-      <h1 id="catch-date-title" className={TITLE}>
-        Fangdatum korrigieren
-      </h1>
-      <p className="mb-2 text-muted-foreground">„{open.name}“</p>
-      <Quiet className="mb-5">
-        Bisher: {open.caughtAt ? dateText(open.caughtAt) : UNKNOWN}. Nur das Fangdatum ändert sich;
-        der Pokédex rechnet mit dem neuen Datum.
-      </Quiet>
+    <PlantTask
+      title={tx("title")}
+      name={open.name}
+      scientific={open.speciesLatinName}
+      quiet={tx("quiet", { date: open.caughtAt ? dateText(open.caughtAt) : UNKNOWN })}
+      onClose={() => setOpen(null)}
+      asking={props.asking}
+      editsStored
+    >
       <Form {...form}>
-        <FormRoot
-          onSubmit={submit}
-          aria-label="Fangdatum korrigieren"
-          className="flex max-w-xl flex-col gap-4"
-        >
-          <CorrectedDateField control={form.control} today={today} />
-          {alertText !== null && (
-            <Warning>
-              <p>{alertText}</p>
-            </Warning>
-          )}
-          <FormButtons
-            submit="Fangdatum speichern"
-            cancel="Abbrechen"
-            pending={form.formState.isSubmitting}
-            onCancel={() => setOpen(null)}
-          />
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")}>
+          <Stack>
+            <CorrectedDateField control={form.control} today={today} />
+            {alertText !== null && (
+              <ErrorNotice>
+                <p>{alertText}</p>
+              </ErrorNotice>
+            )}
+            <FormBar
+              formId={FORM_ID}
+              confirmName={tx("submitName")}
+              pending={form.formState.isSubmitting}
+              needsNetwork
+            >
+              {tx("submit")}
+            </FormBar>
+          </Stack>
         </FormRoot>
       </Form>
-    </section>
+    </PlantTask>
   );
 }

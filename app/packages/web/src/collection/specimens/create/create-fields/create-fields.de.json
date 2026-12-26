@@ -1,0 +1,12 @@
+{
+  "zoneLabel": "Lichtzone",
+  "zoneDerived": "Aus Standort und Art ableiten",
+  "zoneFailed": "Die Lichtzonen konnten nicht geladen werden. Du kannst die Zone später setzen.",
+  "zoneHint": "Ohne Auswahl wird die Zone abgeleitet.",
+  "cutting": "Das ist ein Steckling",
+  "cuttingHint": "Ein Steckling steht unter Stecklingslicht und fehlt in Phasen und Lichtverteilung.",
+  "placeLabel": "Standort",
+  "placeUnknown": "Standort unbekannt",
+  "species": "Art:",
+  "name": "Name: {name}"
+}

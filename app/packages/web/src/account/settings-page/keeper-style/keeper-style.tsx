@@ -1,45 +1,69 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/shared/ui/button/button";
-import { Skeleton, SkeletonGroup } from "@/shared/ui/display/skeleton/skeleton";
-import { LoadFrame, useInvalidate } from "../../../shared/data";
+import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
+import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
+import { MoreHelp } from "@/shared/ui/more-help";
+import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadKeeperStyle, type KeeperStyleState } from "./keeper-style-api";
-import { Refusal, StyleButtons, StyleSelect, useSaveStyle } from "./style-parts/style-parts";
+import {
+  KEEPER_STYLE_CHOICES,
+  Refusal,
+  StyleButtons,
+  StyleResult,
+  StyleSelect,
+  useSaveStyle,
+} from "./style-parts/style-parts";
+import { useStyleChange } from "./style-change/use-style-change";
+import table from "./keeper-style.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+
+const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
 const styleMessage = (style: string) =>
-  style === "many" ? "Alles ist jetzt offen." : "Neue Funktionen zeigt dir die App nach und nach.";
+  style === "many" ? ui("result.many") : ui("result.fewLocked");
 
 function StyleFieldset(props: { api: string; token: Token; state: KeeperStyleState }) {
-  const [style, setStyle] = useState(props.state.style);
-  const [message, setMessage] = useState<string | null>(null);
-  const refresh = useInvalidate(["onboarding"]);
-  const { save, saving, error } = useSaveStyle(props, (s) => {
-    setStyle(s.style);
-    setMessage(styleMessage(s.style));
-    refresh();
-  });
+  const change = useStyleChange(props, props.state.style);
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col rounded-lg border-2 border-border px-3 pb-2 pt-1">
-      <legend className="sr-only">Wie nutzt du die App?</legend>
-      <StyleSelect value={style} disabled={saving} onPick={(s) => void save(s)} />
-      <p className="mt-1 text-sm text-muted-foreground">
-        Du kannst das jederzeit ändern. Was du schon geöffnet hast, bleibt offen.
-      </p>
-      <Refusal error={error} />
-      {message && (
-        <p role="status" className="mt-2 rounded-lg border border-border p-3">
-          {message}
-        </p>
-      )}
-    </fieldset>
+    <FieldSet className="gap-0">
+      <FieldLegend srOnly>{ui("question")}</FieldLegend>
+      <Stack dense>
+        <div>
+          <StyleSelect
+            value={change.style}
+            busy={change.busy}
+            onPick={change.pick}
+            selectRef={change.field}
+          />
+          {/* One line of hint (SG-COPY-05, US-QS-32); what the chosen style means and what stays open sit behind it. */}
+          <MoreHelp
+            more={
+              <>
+                <p className="m-0">
+                  {KEEPER_STYLE_CHOICES.find((c) => c.style === change.style)?.hint}
+                </p>
+                <p className="m-0">{ui("kept")}</p>
+              </>
+            }
+          >
+            {ui("changeAnytime")}
+          </MoreHelp>
+        </div>
+        <Refusal error={change.error} />
+        <StyleResult line={change.line} onUndo={change.onUndo} busy={change.busy} />
+      </Stack>
+    </FieldSet>
   );
 }
 
 /** "Wie nutzt du die App?" in the profile (US-ONB-03, US-ACC-02): the style can change at any time and takes effect at once. */
 export function KeeperStyleSection(props: { api: string; token: Token }) {
   const load = useCallback((t: string) => loadKeeperStyle(props.api, t), [props.api]);
-  const loading = "Einstellung wird geladen …";
+  const loading = ui("loading");
   return (
     <LoadFrame
       queryKey={["onboarding", "style"]}
@@ -48,7 +72,7 @@ export function KeeperStyleSection(props: { api: string; token: Token }) {
       load={load}
       loadingText={loading}
       loadingFallback={
-        <SkeletonGroup label={loading} className="flex min-w-0 max-w-xl flex-col gap-2">
+        <SkeletonGroup label={loading} className="min-w-0">
           <Skeleton className="h-24 w-full" />
         </SkeletonGroup>
       }
@@ -61,20 +85,26 @@ export function KeeperStyleSection(props: { api: string; token: Token }) {
 function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleState) => void }) {
   const { save, saving, error } = useSaveStyle(props, props.onDone);
   return (
-    <section aria-label="Wie nutzt du die App?" className="flex flex-col gap-2">
-      <h3 className="m-0 text-base font-semibold">Wie nutzt du die App?</h3>
-      <StyleButtons disabled={saving} onPick={(s) => void save(s)} />
-      <Refusal error={error} />
-      <div>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={saving}
-          onClick={() => void save("few")}
-        >
-          Später
-        </Button>
-      </div>
+    <section aria-label={ui("question")}>
+      <Stack dense>
+        <h3 className="m-0 text-base font-semibold">{ui("question")}</h3>
+        {/* One reason line for the two answers and "Später" (US-QS-30). */}
+        <NetworkSlot>
+          <StyleButtons busy={saving} onPick={(s) => void save(s)} />
+          <Refusal error={error} />
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              blocked={saving}
+              needsNetwork
+              onClick={() => void save("few")}
+            >
+              {ui("later")}
+            </Button>
+          </div>
+        </NetworkSlot>
+      </Stack>
     </section>
   );
 }

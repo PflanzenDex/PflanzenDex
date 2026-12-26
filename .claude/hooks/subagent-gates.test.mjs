@@ -60,7 +60,7 @@ test("US-QG-07: the worktree of a transcript is the one entered by its last cd",
 test("US-QG-07: a folder inside a worktree counts for that worktree", (t) => {
   const main = checkoutWithWorktrees(t, ["a"]);
   const workDir = join(main, ".worktrees");
-  const text = transcriptOf(`cd ${join(workDir, "a", "app")} && npm run lint`);
+  const text = transcriptOf(`cd ${join(workDir, "a", "app")} && pnpm run lint`);
   assert.equal(worktreeFromTranscript(text, workDir), join(workDir, "a"));
 });
 
@@ -135,8 +135,8 @@ test("US-QG-07: the failing steps are named from the summary of make gates", () 
     "--- lint: FAILED in 3.1 s",
     "error: unused variable",
     "gates: 2 steps in 9.0 s, at most 4 at a time, 2 failed",
-    "  FAILED lint: re-run: npm run lint",
-    "  FAILED typecheck: re-run: npm run typecheck",
+    "  FAILED lint: re-run: pnpm run lint",
+    "  FAILED typecheck: re-run: pnpm run typecheck",
     "",
   ].join("\n");
   assert.deepEqual(failedSteps(output), ["lint", "typecheck"]);
@@ -180,7 +180,7 @@ const GREEN = () => ({ exit: 0, output: "gates: 9 steps\n", durationMs: 1500 });
 
 test("US-QG-07: a red make gates blocks the end once, naming the failing step and its output", (t) => {
   const { main, worktree, input } = implementerEnded(t);
-  const output = "step output\nerror: unused variable\n  FAILED lint: re-run: npm run lint\n";
+  const output = "step output\nerror: unused variable\n  FAILED lint: re-run: pnpm run lint\n";
   const { deps, runs } = stopDeps(main, () => ({
     exit: 2,
     output,

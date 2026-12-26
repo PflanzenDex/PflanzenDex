@@ -4,6 +4,7 @@ import type { SourceClient, SourceOutcome } from "@pflanzendex/core";
 import {
   ReviewPostgres,
   migrate,
+  holdTaxonLock,
   openFixturePool,
   openOwnerPool,
   withAccount,
@@ -15,6 +16,9 @@ import { catalogFillEnabled, catalogFillStore, checkCatalogFill } from "./index"
 // US-BES-12, FR-BES-18, P-08: the fill job against real PostgreSQL; the sources are a fake (no network).
 let pool: Pool;
 let admin: Pool; // superuser fixture pool: setup and cleanup of shared rows (QG-D1)
+// The approved species of this file change the fingerprint of the taxonomy build, so the file holds the shared taxon
+// lock (see `holdTaxonLock`) while it owns them; the build file waits for it (issue 3040).
+let releaseTaxa: (() => Promise<void>) | undefined;
 const [account, operator, speciesId] = [randomUUID(), randomUUID(), randomUUID()];
 const genus = `Fillapi${randomUUID()
   .replace(/[^a-z]/g, "")
@@ -62,6 +66,7 @@ const sources: SourceClient = {
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
+  releaseTaxa = await holdTaxonLock(admin);
   await migrate(pool);
   await admin.query("insert into account (id) values ($1), ($2)", [account, operator]);
   await admin.query("insert into account_role (account, role) values ($1, 'operator')", [operator]);
@@ -81,6 +86,7 @@ afterAll(async () => {
   await admin.query("delete from species where id = $1", [speciesId]);
   await admin.query("delete from review_case where object_id = $1", [speciesId]);
   await admin.query("delete from account where id = any($1)", [[account, operator]]);
+  await releaseTaxa?.();
   await pool.end();
   await admin.end();
 });
@@ -138,7 +144,8 @@ describe("US-BES-12 the fill job on the database", () => {
     expect(prov.rows).toEqual([
       { field: "botanical_story", source: "wikipedia", license: "CC-BY-SA-4.0", version: 2 },
       { field: "family_latin", source: "gbif", license: "CC0-1.0", version: 2 },
-      { field: "german_name", source: "wikidata", license: "CC0-1.0", version: 2 },
+      // The German article ranks before the Wikidata label for the German name (issue 1851).
+      { field: "german_name", source: "wikipedia", license: "CC-BY-SA-4.0", version: 2 },
     ]);
     // Second run: nothing left to ask for this species, so no further request leaves (repeatable, US-QS-03).
     const asked = requests.length;

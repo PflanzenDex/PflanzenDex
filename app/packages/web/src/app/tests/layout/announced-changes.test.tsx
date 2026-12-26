@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProposalForm } from "../../../catalog/proposal/proposal-form/proposal-form";
 import { PlantOverview } from "../../../collection/plants-screen/plant-layers/plant-layer/plant-overview/plant-overview";
+import { factRows } from "@/shared/testing/fact-rows";
 
 afterEach(cleanup);
 
@@ -52,15 +53,15 @@ describe("US-QS-10 · a form with errors guides to the fix (3.3.1, 3.3.3, DS-38)
     const alerts = await screen.findAllByRole("alert");
     expect(alerts.length).toBeGreaterThan(1);
     for (const alert of alerts) {
-      // Each message starts with what to do ("Bitte gib …", "Bitte wähle …", "Bitte beschreibe …") and names the field.
-      expect(alert.textContent).toMatch(/^Bitte (gib|wähle|beschreibe|nenne)/);
+      // Each message starts with what to do ("Gib …", "Wähle …", "Beschreibe …") and names the field.
+      expect(alert.textContent).toMatch(/^(Gib|Wähle|Beschreibe|Nenne) /);
       const field = document.getElementById(
         (alert.id ?? "").replace(/-message$/, "-control"),
       ) as HTMLElement | null;
       expect(field?.getAttribute("aria-invalid")).toBe("true");
       expect((field?.getAttribute("aria-describedby") ?? "").split(" ")).toContain(alert.id);
     }
-    expect(alerts[0]?.textContent).toBe("Bitte gib den lateinischen Namen an.");
+    expect(alerts[0]?.textContent).toBe("Gib den lateinischen Namen an.");
   });
 });
 
@@ -97,6 +98,6 @@ describe("US-QS-10 · a status is also text (1.4.1, 1.3.3)", () => {
 
   it("US-QS-10 the status of a specimen is spoken as words (care phase of the specimen: plant, cutting, archived)", () => {
     list([card({ status: "cutting" })]);
-    expect(screen.getByText(/Status: Steckling/)).toBeTruthy();
+    expect(factRows()).toContainEqual(["Status", "Steckling"]);
   });
 });

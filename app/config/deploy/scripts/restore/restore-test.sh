@@ -13,7 +13,7 @@ trap cleanup EXIT
 export POSTGRES_USER=pdxtest POSTGRES_DB=pdx_source KEYCLOAK_DB_NAME=pdx_keycloak
 docker run -d --name "$name" -e POSTGRES_USER -e POSTGRES_DB \
   -e POSTGRES_PASSWORD="$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')" \
-  postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395 > /dev/null
+  postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58 > /dev/null
 
 for _ in $(seq 1 60); do
   # pg_isready already reports "ready" for the init server; only a real query after the restart counts.

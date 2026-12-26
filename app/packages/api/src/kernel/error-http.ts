@@ -1,31 +1,54 @@
 import type { AppError, ErrorCode } from "@pflanzendex/core";
-
+import { SWAP_STATUS } from "./error-http-swap";
 type Status = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 503 | 504;
 
 // Stable mapping of error code -> HTTP status (FR-QG-11). Unknown codes are a server error, never a success.
 const STATUS: Partial<Record<ErrorCode, Status>> = {
+  ...SWAP_STATUS,
   "input.invalid": 400,
   "idempotency.key_missing": 400,
   "import.file_unreadable": 400,
   "import.no_species_column": 400,
   "import.column_repeated": 400,
   "import.too_large": 413,
+  "import.date_invalid": 400,
+  "import.date_in_future": 400,
+  "import.marker_too_long": 400,
+  "import.location_too_long": 400,
+  "import.location_symbols_only": 400,
+  "import.notes_too_long": 400,
   "operator_cost.month_in_future": 400,
+  "operator_cost.not_set": 409,
   "privacy.entry_not_found": 404,
   "access.not_signed_in": 401,
+  "access.account_changed": 403,
+  "access.account_in_other_tab": 403,
   "access.denied": 403,
   "account.email_unconfirmed": 403,
+  "account.sign_out_everywhere_failed": 502,
+  "account.sign_out_everywhere_unavailable": 503,
+  "demo.not_available": 403,
+  "demo.reset_unavailable": 503,
   "invitation.invalid": 403,
+  "invitation.not_found": 404,
+  "invitation.not_open": 409,
+  "invitation.not_withdrawn": 409,
+  "invitation.undo_expired": 409,
   "invitation.required": 403,
   "light_zone.not_found": 404,
   "location.not_found": 404,
   "review.not_found": 404,
+  "review.not_rejected": 409,
+  "review.not_yours": 404,
   "species.not_found": 404,
+  "species.invalid_query": 400,
   "specimen.caught_in_future": 400,
   "specimen.repotted_in_future": 400,
   "specimen.repotted_before_caught": 400,
   "specimen.not_found": 404,
   "treatment.not_found": 404,
+  "treatment.not_reopenable": 409,
+  "measurement.exists": 409,
   "measurement.not_found": 404,
   "measurement.photo_not_found": 404,
   "measurement.photo_exists": 409,
@@ -53,6 +76,9 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "review.status_invalid": 409,
   "review.merge_lock_failed": 409,
   "review.reason_missing": 400,
+  "review.approval_in_use": 409,
+  "review.take_back_unavailable": 503,
+  "review.creator_missing": 409,
   "review.approval_incomplete": 409,
   "review.name_approved": 409,
   "review.merge_target_invalid": 409,
@@ -67,6 +93,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "onboarding.locked": 409,
   "onboarding.keeper_off": 409,
   "onboarding.core_feature": 409,
+  "onboarding.style_not_many": 409,
   "onboarding.unknown_occasion": 404,
   "friend.unknown_code": 404,
   "friend.code_used": 409,
@@ -90,24 +117,19 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "friend.request_not_found": 404,
   "friend.request_answered": 409,
   "friend.not_found": 404,
+  "sharing.photo_not_found": 404,
+  "sharing.not_shared": 409,
   "offer.not_shared": 409,
   "offer.already_open": 409,
   "offer.treatment_open": 409,
   "offer.not_found": 404,
-  "swap.not_found": 404,
-  "swap.not_allowed": 409,
-  "swap.wrong_state": 409,
-  "swap.friendship_ended": 409,
-  "swap.own_offer": 409,
-  "swap.already_requested": 409,
-  "swap.counter_not_allowed": 409,
-  "swap.counter_not_shared": 409,
   "offer.not_active": 409,
   "discover.not_suggested": 409,
   "discover.undo_not_last": 409,
   "discover.undo_changed": 409,
   "discover.not_a_decision": 409,
   "wish.name_taken": 409,
+  "wish.reopen_name_taken": 409,
   "equipment.name_taken": 409,
   "equipment.pot_not_found": 404,
   "equipment.pot_taken": 409,
@@ -120,16 +142,20 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "equipment.not_a_consumable": 409,
   "equipment.not_a_plant_agent": 409,
   "equipment.no_status": 409,
+  "equipment.type_locked": 409,
+  "equipment.in_use": 409,
   "wish.not_found": 404,
   "wish.image_source_unsupported": 422,
   "wish.image_not_found": 404,
   "wish.image_license_unsupported": 422,
   "wish.not_open": 409,
   "wish.not_open_for_friends": 409,
+  "wish.not_open_for_zone": 409,
   "wish.not_duplicate": 409,
   "wish.already_bought": 409,
   "wish.not_bought": 409,
   "wish.already_linked": 409,
+  "wish.has_specimen": 409,
   "specimen.marker_taken": 409,
   "specimen.marker_required": 409,
   "specimen.markers_missing": 409,
@@ -152,12 +178,11 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "source.response_invalid": 502,
   "source.request_rejected": 502,
   "source.timeout": 504,
-  // The database did not answer in time or cannot be reached (NFR-12): retry later, the request itself is fine.
-  "system.database_unavailable": 503,
+  "system.database_unavailable": 503, // NFR-12: the database did not answer or cannot be reached; retry later.
 };
-
-export const statusFor = (f: AppError): Status => STATUS[f.code] ?? 500;
-
+/** HTTP 500: an error code without a status in the table is an unexpected failure. */
+const INTERNAL_ERROR_STATUS = 500;
+export const statusFor = (f: AppError): Status => STATUS[f.code] ?? INTERNAL_ERROR_STATUS;
 /** Response body: code for programs, text for humans, `data` e.g. with the users of a zone. Never the cause. */
 export const errorBody = (f: AppError) => ({
   error: {
@@ -167,10 +192,3 @@ export const errorBody = (f: AppError) => ({
     ...(f.data !== undefined ? { data: f.data } : {}),
   },
 });
-
-/**
- * The version of the running API: `APP_VERSION`, the tag the deploy builds from (`deploy.sh`), the same variable the
- * health endpoint reports. `unknown` when none is set (P-08). Error logs name it, so an error report says which build
- * failed (US-DEV-06).
- */
-export const runningVersion = (): string => process.env["APP_VERSION"] || "unknown";

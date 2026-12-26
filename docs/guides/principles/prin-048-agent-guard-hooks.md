@@ -19,4 +19,4 @@ Number of forbidden commands and gate-file edits that reach execution in an agen
 
 ## Evidence
 
-Tests in `.claude/hooks/rules.test.mjs`, run by `npm test`. The hooks run only in Claude Code: a human shell or another tool is not covered. CI and the rulesets repeat the checks that matter (D-02).
+Tests in `.claude/hooks/rules.test.mjs`, run by `pnpm test`. The hooks run only in Claude Code: a human shell or another tool is not covered. CI and the rulesets repeat the checks that matter (D-02).

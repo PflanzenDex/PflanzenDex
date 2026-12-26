@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../views.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+
+const t = texts(table);
 
 /** The three value lines of the frame; the sign-in theme shows the same three (app/config/dev/keycloak-theme, US-QS-14). */
-const VALUE_LINES = [
-  "Sammle deine Pflanzen wie Karten",
-  "Miss Wachstum gegen deine eigene Geschichte",
-  "Tausche Stecklinge mit Freunden",
-] as const;
+const VALUE_LINES = [t("frame.collect"), t("frame.measure"), t("frame.swap")] as const;
 
 /**
  * The shelf of pots as line art in the brand green (US-QS-14, owner decision 2026-10-30). Decorative, so it is hidden
@@ -22,7 +23,7 @@ function ShelfDrawing() {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      className="h-16 w-auto max-w-full text-primary md:h-auto md:w-full md:max-w-[440px]"
+      className="h-12 w-auto max-w-full text-primary md:h-auto md:w-full md:max-w-[440px]"
     >
       <path d="M24 98 H376" strokeWidth={3} />
       <path d="M60 98 L54 112 M340 98 L346 112" />
@@ -52,22 +53,32 @@ function ShelfDrawing() {
 
 /**
  * The frame of the entry pages (US-QS-14): on a wide screen a calm panel with the drawing and the value lines on the
- * left and the content on the right; on a phone a band with the drawing above the content. The sign-in theme of the
- * Keycloak pages uses the same frame, the same tokens and the same German texts. Above 1920 px it keeps its 1920 px
- * layout, centred, like the app shell; its page colour makes the whole column the painted area (US-QS-14, issue 1160).
+ * left and the content on the right; on a phone a band with the drawing and the value lines above the content (owner
+ * decision Q-156, 2026-11-14: the value lines show on every screen). The band does not scroll and is no tab stop: the
+ * page scrolls as one view (US-QS-32), so at a large text size the band grows and the form below it moves down with it.
+ * This replaces the 36 % cap and the band's own scroll of the owner decision 2026-11-14. The band is a named region on
+ * every size (WCAG 4.1.2). The sign-in theme of the Keycloak pages uses the same frame, the same tokens and the same
+ * German texts. Above 1920 px it keeps its 1920 px layout, centred, like the app shell; its page colour makes the whole
+ * column the painted area (US-QS-14, issue 1160).
  */
 export function AuthFrame(props: { children: ReactNode }) {
   return (
     <div className="mx-auto grid min-h-dvh w-full max-w-480 grid-cols-1 content-start bg-background md:grid-cols-2 md:content-stretch">
-      <div className="flex flex-col items-center justify-center gap-3 bg-muted px-4 py-1.5 md:gap-8 md:p-12">
-        <ShelfDrawing />
-        <ul className="hidden list-none text-lg leading-snug text-muted-foreground md:block md:max-w-[440px]">
-          {VALUE_LINES.map((line, index) => (
-            <li key={line} className={index > 0 ? "mt-3" : undefined}>
-              {line}
-            </li>
-          ))}
-        </ul>
+      <div
+        role="region"
+        aria-label={t("frame.region")}
+        className="flex flex-col justify-start bg-muted px-4 py-1 md:justify-center md:p-12"
+      >
+        <Stack align="center">
+          <ShelfDrawing />
+          <div className="text-sm leading-[1.3] text-muted-foreground md:max-w-[440px] md:text-base md:leading-snug">
+            <Stack as="ul" dense>
+              {VALUE_LINES.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </Stack>
+          </div>
+        </Stack>
       </div>
       <main className="flex min-w-0 flex-col items-center px-4 pt-3 pb-4 md:justify-center md:p-12">
         <div className="flex w-full max-w-[26rem] min-w-0 flex-col">{props.children}</div>

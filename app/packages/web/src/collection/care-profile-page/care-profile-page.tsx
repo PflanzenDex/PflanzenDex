@@ -5,7 +5,8 @@ import type {
   LightLocation,
   LightZone,
 } from "@pflanzendex/core";
-import { LoadFrame, useInvalidate, useQueryClient, useWriteAction } from "../../shared/data";
+import { entityKey, useInvalidate, useQueryClient, useWriteAction } from "../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { sharedLocations, sharedZones } from "../../light";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { loadCareProfiles, saveCareProfile } from "../care-profile/care-profile-api";
@@ -27,12 +28,14 @@ const KEY = ["collection", "care-profile"] as const;
  * My own care profile of one species (US-BES-09), a section of the species profile (US-QS-14): the catalog value and
  * my deviation side by side, only for the fields a keeper may deviate in (FR-BES-09). The catalog stays untouched; the
  * profile is private (P-05). Targets are chosen from the own locations, never typed (FR-PHA-03). Every save says what
- * changed, a refusal stays visible (P-10). A profile kept from a proposal that was merged into this species shows here too (US-BES-10). The section sits below a heading of its own, so it has none.
+ * changed, a refusal stays visible (P-10). A profile kept from a proposal that was merged into this species shows here too (US-BES-10). It is the content of a page whose title names it, so it has no heading of its own.
  */
 export function CareProfileSection(props: {
   api: string;
   token: () => Promise<string | undefined>;
   speciesId: string;
+  /** The way out of the form, the same as Back: "Abbrechen" (SG-SHEET-04). */
+  onCancel?: () => void;
 }) {
   const { api, token, speciesId } = props;
   const again = useInvalidate(KEY);
@@ -62,7 +65,12 @@ export function CareProfileSection(props: {
     [api, speciesId, client],
   );
   const save = (speciesId: string, changes: CareProfileChanges, success: string) =>
-    void write.run((t) => saveCareProfile(api, t, { speciesId, changes }), success);
+    void write.run(
+      (t, opts) => saveCareProfile(api, t, { speciesId, changes }, opts),
+      success,
+      // Set-state on the care profile form (a whole form): the operation only, the changes are the body (US-QS-03).
+      entityKey("species", speciesId, "care-profile"),
+    );
   return (
     <div className="min-w-0">
       <LoadFrame
@@ -72,13 +80,11 @@ export function CareProfileSection(props: {
         load={load}
         loadingText={ui("loading")}
         loadingFallback={<CareProfileSectionSkeleton label={ui("loading")} />}
+        // The keeper opened a page for it (under a species or a plant): no frame without the skeleton (US-QS-14, DS-57).
+        skeletonAtOnce
       >
         {(data: Data) => (
-          <ProfileList
-            data={data}
-            write={write}
-            onSave={(speciesId, changes, success) => save(speciesId, changes, success)}
-          />
+          <ProfileList data={data} write={write} onCancel={props.onCancel} onSave={save} />
         )}
       </LoadFrame>
     </div>

@@ -56,11 +56,13 @@ const MODULES = [
     dependsOn: ["kernel", "achievements"], // web only: the calm mode switch sits on the settings page (US-ACH-08)
     ports: [],
   },
+  // The demo account of the test host (US-ACC-07): its seed stays in perf/ and is wired by src/demo-data.ts.
+  { name: "demo", epics: ["ACC"], tables: [], dependsOn: ["kernel", "account"], ports: [] },
   {
     name: "catalog",
     epics: ["BES"],
     // prettier-ignore
-    tables: ["species", "species_name", "species_version", "review_case", "catalog_source_snapshot", "catalog_field_provenance", "catalog_correction", "catalog_correction_vote"],
+    tables: ["species", "species_name", "species_version", "review_case", "review_decision", "catalog_source_snapshot", "catalog_field_provenance", "catalog_correction", "catalog_correction_vote", "catalog_seed_history"],
     dependsOn: ["kernel"],
     // SpeciesRepointer (db): a merge re-points references of higher modules; each implements it for its tables (US-BES-10).
     ports: ["SpeciesRepointer"],
@@ -97,21 +99,21 @@ const MODULES = [
   {
     name: "care",
     epics: ["PHA", "BEH", "WAC"],
-    tables: ["treatment", "measurement", "leaf"],
-    dependsOn: ["kernel", "catalog", "light", "collection", "monitoring", "achievements"],
+    tables: ["treatment", "measurement", "measurement_deleted", "leaf"],
+    dependsOn: ["kernel", "catalog", "light", "collection", "monitoring", "achievements", "jobs"],
     ports: [],
   },
   {
     name: "wishlist",
     epics: ["WUN"],
-    tables: ["wish"],
+    tables: ["wish", "discover_postponement"],
     dependsOn: ["kernel", "catalog", "light", "collection"],
     ports: [],
   },
   {
     name: "pokedex",
     epics: ["POK"],
-    tables: ["taxon", "taxon_attribute", "pokedex_state"],
+    tables: ["taxon", "taxon_attribute", "taxon_image", "pokedex_state"],
     dependsOn: ["kernel", "catalog", "collection"],
     ports: [],
   },
@@ -134,7 +136,7 @@ const MODULES = [
     // Swapping (ADR 0012): no back edge, `social` and `collection` never import it.
     name: "swap",
     epics: [],
-    tables: ["offer", "swap", "swap_match_answer"],
+    tables: ["offer", "swap", "swap_match_answer", "swap_notice_push"],
     dependsOn: ["kernel", "social", "collection", "catalog", "care"],
     ports: [],
   },

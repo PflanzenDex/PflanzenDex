@@ -98,6 +98,20 @@ describe("US-LIC-01 soft-leaf flag of the species", () => {
   });
 });
 
+describe("FR-BES-22 leaf length as a growth measure of the species", () => {
+  it("a species measured by its leaf length is stored and read back; the database refuses any other growth measure", async () => {
+    const leaves = await create(
+      anna,
+      values(name("Monstera leafy "), { growthMeasure: "leaf_length" }),
+    );
+    expect(await species.find(anna, leaves.id)).toMatchObject({ growthMeasure: "leaf_length" });
+    const stem = values(name("Monstera stem "), {
+      growthMeasure: "stem" as SpeciesValues["growthMeasure"],
+    });
+    await expect(species.create(anna, stem, names(stem))).rejects.toThrow();
+  });
+});
+
 describe("species catalog: proposal is private (FR-BES-11, P-04, P-05)", () => {
   it("a proposal lands in review status proposal and is visible only to the creator", async () => {
     const a = await create(anna, values(name("Aloe privata ")));
@@ -271,7 +285,10 @@ describe("species catalog: search and duplicates", () => {
   it("search characters % and _ are text, not wildcards; empty search lists only what is visible", async () => {
     expect((await species.search(ben, "%")).species).toEqual([]);
     const all = (await species.search(ben, null)).species;
-    expect(all.every((x) => x.own || x.reviewStatus === "reviewed")).toBe(true);
+    // "curated" species (the catalog seed) are visible to everyone like "reviewed" ones (row rule "visible").
+    expect(all.every((x) => x.own || ["reviewed", "curated"].includes(x.reviewStatus ?? ""))).toBe(
+      true,
+    );
   });
 });
 
@@ -307,10 +324,47 @@ describe("species catalog and review status (TE-08)", () => {
     expect(listed).not.toContain(noEpithet.latinName);
   });
 
+  it("US-POK-03 the synonyms of the taxonomy build come from approved species only, by their Latin name", async () => {
+    const synonym = name("Aloe altname ");
+    const approved = await create(anna, values(name("Aloe mit synonym "), { synonyms: [synonym] }));
+    await approve(approved.id);
+    const proposal = await create(
+      anna,
+      values(name("Aloe vorschlag-syn "), { synonyms: [name("Aloe vorschlag-alt ")] }),
+    );
+    const cultivar = await create(
+      anna,
+      values(name("Aloe sorte-syn "), { cultivar: "Gelb", synonyms: [name("Aloe sorte-alt ")] }),
+    );
+    await approve(cultivar.id);
+    const synonyms = await species.approvedSynonyms();
+    expect(synonyms.get(approved.latinName)).toEqual([synonym]);
+    expect(synonyms.has(proposal.latinName)).toBe(false);
+    expect(synonyms.has(cultivar.latinName)).toBe(false);
+  });
+
+  it("US-BES-10 Q-164 the near-spelling candidates are approved species inside the length window, no proposals", async () => {
+    const approved = await create(anna, values(name("Aloe nahe ")));
+    await approve(approved.id);
+    const proposal = await create(anna, values(name("Aloe nahf ")));
+    const key = approved.latinName.toLowerCase();
+    const near = await species.latinCandidates(ben, key.length - 2, key.length + 2);
+    expect(near.map((c) => c.id)).toContain(approved.id);
+    expect(near.map((c) => c.id)).not.toContain(proposal.id);
+    const outside = await species.latinCandidates(ben, key.length + 50, key.length + 60);
+    expect(outside.map((c) => c.id)).not.toContain(approved.id);
+  });
+
   it("US-POK-01 gives the Pokédex cards facts of approved species only, no proposals and no cultivars", async () => {
     const approved = await create(
       anna,
-      values(name("Aloe karte "), { germanName: "Kartenaloe", difficulty: 3, standardLevel: 4 }),
+      values(name("Aloe karte "), {
+        germanName: "Kartenaloe",
+        difficulty: 3,
+        standardLevel: 4,
+        familyLatin: "Asphodelaceae",
+        familyGerman: "Affodillgew\u00e4chse",
+      }),
     );
     await approve(approved.id);
     const proposal = await create(anna, values(name("Aloe karte-vorschlag ")));
@@ -318,10 +372,13 @@ describe("species catalog and review status (TE-08)", () => {
     await approve(cultivar.id);
     const facts = await species.approvedFacts(ben);
     expect(facts).toContainEqual({
+      speciesId: approved.id,
       latinName: approved.latinName,
       germanName: "Kartenaloe",
       difficulty: 3,
       lightZone: 4,
+      familyLatin: "Asphodelaceae",
+      familyGerman: "Affodillgew\u00e4chse",
     });
     const names = facts.map((f) => f.latinName);
     expect(names).not.toContain(proposal.latinName);
@@ -346,10 +403,13 @@ describe("species catalog and review status (TE-08)", () => {
     await approve(higher.id);
     await approve(lower.id);
     const expected = [lower, higher].map((s) => ({
+      speciesId: s.id,
       latinName: latin,
       germanName: s.germanName,
       difficulty: s.difficulty,
       lightZone: s.standardLevel,
+      familyLatin: null,
+      familyGerman: null,
     }));
     const read = async () =>
       (await species.approvedFacts(ben)).filter((f) => f.latinName === latin);

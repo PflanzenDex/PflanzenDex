@@ -13,6 +13,9 @@ import {
 import { OFFER_LIMITS } from "../../offer";
 import {
   SWAP_ACTIONS,
+  SWAP_ACTION_CANCEL,
+  SWAP_ACTION_DECLINE,
+  SWAP_ACTION_PROPOSE,
   type SwapAnswerOutcome,
   type ExchangeDependencies,
   type SwapAction,
@@ -25,6 +28,7 @@ const REFUSAL: Record<Exclude<SwapAnswerOutcome, "ok">, ErrorCode> = {
   wrong_state: "swap.wrong_state",
   offer_not_open: "offer.not_active",
   friendship_ended: "swap.friendship_ended",
+  not_visible_yet: "swap.not_visible_yet",
 };
 
 const REASON_LIMITS = { min: 1, max: 200 } as const;
@@ -60,7 +64,7 @@ export const swapAnswer = (deps: Pick<ExchangeDependencies, "swaps">) =>
         reason: orNull(textField("reason", REASON_LIMITS)),
         proposal: orNull(textField("proposal", OFFER_LIMITS.note)),
       })(raw);
-      if (base.ok && base.value.action === "propose" && base.value.proposal === null)
+      if (base.ok && base.value.action === SWAP_ACTION_PROPOSE && base.value.proposal === null)
         return failed(
           appError("input.invalid", { details: [{ field: "proposal", code: "input.invalid" }] }),
         );
@@ -69,8 +73,11 @@ export const swapAnswer = (deps: Pick<ExchangeDependencies, "swaps">) =>
     run: async ({ userId }, input) => {
       const r = await deps.swaps.answer(userId, input.swapId, {
         action: input.action,
-        reason: input.action === "decline" || input.action === "cancel" ? input.reason : null,
-        proposal: input.action === "propose" ? input.proposal : null,
+        reason:
+          input.action === SWAP_ACTION_DECLINE || input.action === SWAP_ACTION_CANCEL
+            ? input.reason
+            : null,
+        proposal: input.action === SWAP_ACTION_PROPOSE ? input.proposal : null,
       });
       return r.outcome === "ok" ? ok({ status: r.status }) : failed(appError(REFUSAL[r.outcome]));
     },

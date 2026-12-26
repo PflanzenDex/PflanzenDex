@@ -42,7 +42,7 @@ const taxon = (latinName: string, family: string | null, order: string | null) =
   },
   text: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 const failure = (latinName: string) => ({ latinName, reason: "taxonomy.no_match" as const });
 const buildOf = (
@@ -116,9 +116,11 @@ async function treeText(app: Hono, sub: string | null = subA): Promise<string> {
 }
 
 interface TreeRowOut {
+  speciesId: string | null;
   latin: string;
   german: string | null;
   family: string | null;
+  familyGerman: string | null;
   genus: string;
   order: string | null;
 }
@@ -174,11 +176,19 @@ describe("US-POK-11 the tree after a build", () => {
     await new TaxonomyPostgres(pool).replace(
       buildOf("tree-fp-1", "2026-10-06T10:00:00Z", taxa, [failure(delta)]),
     );
+    const row = (
+      speciesId: string,
+      latin: string,
+      german: string,
+      family: string | null,
+      genus: string,
+      order: string | null,
+    ) => ({ speciesId, latin, german, family, familyGerman: null, genus, order });
     expect(await speciesOf(newApp())).toEqual([
-      { latin: alpha, german: "Alphakraut", family: famA, genus: genusA, order: ordA },
-      { latin: beta, german: "Betakraut", family: famA, genus: genusA, order: ordA },
-      { latin: epsilon, german: "Epsilonkraut", family: null, genus: genusB, order: null },
-      { latin: gamma, german: "Gammakraut", family: famB, genus: genusB, order: ordA },
+      row(alphaId, alpha, "Alphakraut", famA, genusA, ordA),
+      row(betaId, beta, "Betakraut", famA, genusA, ordA),
+      row(epsilonId, epsilon, "Epsilonkraut", null, genusB, null),
+      row(gammaId, gamma, "Gammakraut", famB, genusB, ordA),
     ]);
   });
 
@@ -205,12 +215,36 @@ describe("US-POK-11 the tree after a build", () => {
     await admin.query("update species set german_name = $2 where id = $1", [betaId, "Betakraut"]);
   });
 
+  it("US-POK-11 issue 1985 a family carries the German name the approved catalog states", async () => {
+    const app = newApp();
+    const set = (latin: string | null, german: string | null) =>
+      admin.query("update species set family_latin = $2, family_german = $3 where id = $1", [
+        alphaId,
+        latin,
+        german,
+      ]);
+    await set(famA, "Testgew\u00e4chse");
+    const rows = await speciesOf(app);
+    expect(rows?.filter((s) => s.familyGerman === "Testgew\u00e4chse").map((s) => s.latin)).toEqual(
+      [alpha, beta],
+    );
+    await set(null, null);
+  });
+
   it("FR-POK-13 a new build shows at the next request, without a restart", async () => {
     await new TaxonomyPostgres(pool).replace(
       buildOf("tree-fp-2", "2026-10-07T10:00:00Z", [taxon(gamma, famB, null)]),
     );
     expect(await speciesOf(newApp())).toEqual([
-      { latin: gamma, german: "Gammakraut", family: famB, genus: genusB, order: null },
+      {
+        speciesId: gammaId,
+        latin: gamma,
+        german: "Gammakraut",
+        family: famB,
+        familyGerman: null,
+        genus: genusB,
+        order: null,
+      },
     ]);
   });
 });

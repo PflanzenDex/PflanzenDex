@@ -6,11 +6,20 @@ import type {
   OfferView,
   SpecimenRow,
 } from "@pflanzendex/core";
-import { call, createWrite, currentTimeZone, type Response } from "../../shared/data";
+import {
+  call,
+  createWrite,
+  currentTimeZone,
+  type Response,
+  type WriteOptions,
+} from "../../shared/data";
 
 type FetchFn = typeof fetch;
 
 export type OwnSpecimenRow = Pick<SpecimenRow, "id" | "name" | "status">;
+
+/** The request of the exchange page and of the pages of my offers: one cached copy for both (US-QS-32). */
+export const OFFERS_KEY = ["swap", "offers"] as const;
 
 /** What the exchange page shows: my offers and my specimens to offer, loaded together (P-10). */
 export interface ExchangeData {
@@ -58,14 +67,14 @@ export interface OfferInput {
   confirmTreatment?: boolean;
 }
 
-/** Creates an offer (US-SOZ-08); the repeat-guard key is created per call. */
+/** Creates an offer (US-SOZ-08); the repeat-guard key is the caller's (`options.key`, US-QS-03). */
 export async function createOffer(
   api: string,
   token: string,
   input: OfferInput,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<OfferRow>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/offers", input);
+  const r = await createWrite(api, token, options)("POST", "/offers", input);
   return r.ok ? { ok: true, value: r.value as OfferRow } : r;
 }
 
@@ -74,9 +83,9 @@ export async function withdrawOffer(
   api: string,
   token: string,
   offerId: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<OfferRow>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/offers/${encodeURIComponent(offerId)}/withdraw`,
     {},
@@ -89,9 +98,9 @@ export async function shareSpecimen(
   api: string,
   token: string,
   specimenId: string,
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<unknown>> {
-  return createWrite(api, token, fetchFn)(
+  return createWrite(api, token, options)(
     "PUT",
     `/sharing/specimens/${encodeURIComponent(specimenId)}`,
     {

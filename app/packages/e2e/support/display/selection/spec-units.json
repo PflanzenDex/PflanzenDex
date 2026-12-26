@@ -1,0 +1,131 @@
+{
+  "tests/accessibility/display/display-checks.device.self-webkit.spec.ts": {
+    "units": [],
+    "support": "tests the cookie and redirect helpers of the WebKit sign-in in the e2e support; opens no page of the web app"
+  },
+  "tests/accessibility/display/display-checks.spec.ts": {
+    "units": [],
+    "support": "builds its own pages with setContent to prove the display checks of the e2e support"
+  },
+  "tests/accessibility/display/motion-and-colors.spec.ts": {
+    "units": ["app"]
+  },
+  "tests/accessibility/display/reflow.rows.spec.ts": {
+    "units": ["app/destinations/today-area", "app/destinations/collection-area", "care"]
+  },
+  "tests/accessibility/display/reflow.spec.ts": {
+    "units": [
+      "app",
+      "app/destinations/today-area",
+      "app/destinations/collection-area",
+      "app/destinations/account-area",
+      "light",
+      "social",
+      "swap"
+    ]
+  },
+  "tests/accessibility/display/text-200.spec.ts": {
+    "units": ["app", "app/destinations/collection-area", "social", "swap"]
+  },
+  "tests/accessibility/display/today-banner.spec.ts": {
+    "units": ["app/destinations/today-area", "app/destinations/area-parts", "news"]
+  },
+  "tests/accessibility/display/today-layout.spec.ts": {
+    "units": ["app/destinations/today-area", "app/destinations/area-parts", "achievements"]
+  },
+  "tests/accessibility/keyboard/focus-while-loading.spec.ts": {
+    "units": ["app/destinations/collection-area", "app/flows"],
+    "core": true
+  },
+  "tests/accessibility/keyboard/form-bar.spec.ts": {
+    "units": ["app/destinations/collection-area", "app/destinations/account-area"]
+  },
+  "tests/accessibility/keyboard/form-keyboard.spec.ts": {
+    "units": ["app/destinations/collection-area"],
+    "core": true
+  },
+  "tests/accessibility/keyboard/keyboard.spec.ts": {
+    "units": ["app/destinations/collection-area", "light"]
+  },
+  "tests/accessibility/keyboard/list-end.spec.ts": {
+    "units": ["app/destinations/collection-area"]
+  },
+  "tests/accessibility/keyboard/shortcut-overview-focus.spec.ts": {
+    "units": ["app/destinations/account-area", "app/destinations/today-area"],
+    "core": true
+  },
+  "tests/accessibility/lists/friends-news-sheet.spec.ts": {
+    "units": ["news", "social", "app/destinations/today-area", "app/flows"]
+  },
+  "tests/accessibility/lists/letter-strip.spec.ts": {
+    "units": ["pokedex", "app/destinations/collection-area", "app/destinations/account-area"],
+    "core": true
+  },
+  "tests/accessibility/lists/pokedex-search-row.spec.ts": {
+    "units": ["pokedex", "app/destinations/collection-area"]
+  },
+  "tests/accessibility/mobile/bottom-bar-labels.spec.ts": {
+    "units": ["app", "app/destinations/collection-area"]
+  },
+  "tests/accessibility/mobile/everyday-flows.spec.ts": {
+    "units": ["app/destinations/today-area", "app/destinations/collection-area"]
+  },
+  "tests/accessibility/mobile/large-title.spec.ts": {
+    "units": ["app"]
+  },
+  "tests/accessibility/mobile/needs-sheet.spec.ts": {
+    "units": ["app/destinations/collection-area"]
+  },
+  "tests/care-phases.spec.ts": {
+    "units": ["care"]
+  },
+  "tests/care-profile-back.spec.ts": {
+    "units": [
+      "catalog",
+      "collection",
+      "app/destinations/collection-area",
+      "app/destinations/discover-area"
+    ]
+  },
+  "tests/light.spec.ts": {
+    "units": ["light"]
+  },
+  "tests/match-card-page.spec.ts": {
+    "units": ["swap", "social", "app/flows", "catalog"]
+  },
+  "tests/measure.spec.ts": {
+    "units": ["care", "app/destinations/collection-area"]
+  },
+  "tests/plants-sticky-heading.spec.ts": {
+    "units": ["collection", "app/destinations/collection-area"]
+  },
+  "tests/route-transition.spec.ts": {
+    "units": ["app", "app/destinations/today-area", "app/destinations/collection-area"],
+    "core": true
+  },
+  "tests/sheet-focus.spec.ts": {
+    "units": ["app/destinations/collection-area"]
+  },
+  "tests/sign-in-back.spec.ts": {
+    "units": ["account", "app/destinations/collection-area"],
+    "core": true
+  },
+  "tests/sign-in.spec.ts": {
+    "units": ["account", "app/destinations/account-area"],
+    "core": true
+  },
+  "tests/sign-out-back.spec.ts": {
+    "units": ["account", "app/destinations/today-area", "app/destinations/collection-area"],
+    "core": true
+  },
+  "tests/species-page-back.spec.ts": {
+    "units": ["catalog", "app/destinations/collection-area", "app/destinations/discover-area"]
+  },
+  "tests/species-page-split.spec.ts": {
+    "units": ["catalog"]
+  },
+  "tests/tab-resume.spec.ts": {
+    "units": ["app/destinations/collection-area", "app/destinations/today-area", "catalog"],
+    "core": true
+  }
+}

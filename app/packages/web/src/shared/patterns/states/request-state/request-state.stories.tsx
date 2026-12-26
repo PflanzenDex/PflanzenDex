@@ -3,7 +3,7 @@ import { EmptyState } from "../../elements/empty-state/empty-state";
 import { RequestState } from "./request-state";
 import { PageSkeleton } from "../page-skeleton/page-skeleton";
 
-// Catalog of the RequestState (US-QS-07, DS-09, DS-26): pending, error, empty, ready and the offline note.
+// Catalog of the RequestState (US-QS-07, DS-09, DS-26): pending, error, empty, ready.
 const meta = {
   title: "shared/RequestState",
   component: RequestState,
@@ -38,5 +38,3 @@ export const Empty: Story = {
 };
 
 export const Default: Story = {};
-
-export const Offline: Story = { args: { offline: true } };

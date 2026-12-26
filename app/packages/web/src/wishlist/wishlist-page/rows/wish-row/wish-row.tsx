@@ -1,58 +1,64 @@
 import type { Candidate } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { LEVELS, UNKNOWN } from "../../../candidate-card/candidate-card";
-import { Discard } from "../../../candidate-card/discard/discard";
+import { zoneLabel } from "@pflanzendex/core";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
+import { wishAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { storedPicturePath } from "../../../schemas";
+import table from "../../../wishlist.de.json";
 
-/** The layer of one wish is named after the wish: `?sheet=wish-<id>` (US-QS-22). */
-export const wishLayerId = (id: string): string => `wish-${id}`;
+const t = texts(table);
 
 /**
- * A compact wish (US-QS-22): the rank, the title, the target zone and the difficulty; choosing the text opens the full
- * card in its layer. "Gekauft" (US-WUN-03) and "Verwerfen" (US-WUN-05, asks first) stay on the row.
+ * The line that says why the wish stands where it stands (F-0161, F-0162, P-09): the zone and the room in it. The thinnest
+ * zone has "am meisten Platz", a zone as full as all the others says so; any other zone shows its stock, which is a fact and no
+ * claim. A wish without a zone says it is unknown (P-08); a zone outside zones 2 to 4 keeps the text of the list.
+ */
+export function reasonOf(c: Candidate): string {
+  if (c.priority.kind === "zone_unknown" || c.zone === null)
+    return c.priority.kind === "zone_outside" ? c.zoneText : t("row.zoneUnknown");
+  const zone = zoneLabel(c.zone.name, { inLine: true });
+  if (c.priority.kind === "thinnest") return `${zone} · ${t("row.reason.thinnest")}`;
+  if (c.priority.kind === "tie") return `${zone} · ${t("row.reason.tie")}`;
+  return c.zoneText;
+}
+
+/**
+ * A wish in the list (US-QS-22, US-QS-32, F-0161, SG-LIST-03): one object row with its thumbnail (the stored picture, else the
+ * drawn placeholder), the name as its title, the reason of the rank as its meta line and the chevron. Choosing the row pushes
+ * the page of the wish (`/collection/wish/<id>`, F-0163), where "Gekauft" and "Wunsch verwerfen" are; the row itself has no
+ * button, no rank number and no difficulty.
  */
 export function WishRow(props: {
   c: Candidate;
-  rank: number;
-  onBuy: (c: Candidate) => void;
-  onDiscard: (c: Candidate) => void;
-  busy: boolean;
+  /** How the stored picture is fetched privately (US-WUN-04, P-05). */
+  access: PhotoAccess;
+  /** Another open wish has this name once folded (FR-WUN-06): the meta line says it. */
+  duplicate?: boolean;
 }) {
-  const { c, rank } = props;
-  const { openLayer, open } = useLayer(wishLayerId(c.id));
-  const level = c.difficulty ? (LEVELS[c.difficulty] ?? UNKNOWN) : UNKNOWN;
+  const { c, access } = props;
+  const [ref, src] = useObjectPhoto(access, storedPicturePath(c.id, c.image));
+  // The name by the one rule of SG-TYPE-08 (`speciesLines`), then the reason of the rank. Another wish has the same name once
+  // folded: the row says so, and the page of the wish has the way to repair it (FR-WUN-06).
+  const { title, meta } = speciesLines(
+    c.name,
+    c.german,
+    reasonOf(c),
+    props.duplicate === true ? t("row.duplicate") : null,
+  );
   return (
-    <div
-      data-priority={c.priority.kind}
-      data-scroll-x="row"
-      className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-card border border-border bg-card p-2 text-card-foreground"
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={`${rank}. ${c.title} ${c.zoneText} · Schwierigkeit: ${level}`}
-        className="h-auto min-w-0 shrink-0 grow basis-28 flex-col items-start justify-start gap-0 whitespace-normal px-1 py-1 text-left"
-        onClick={(event) => openLayer(event.currentTarget)}
-      >
-        <span className="break-words font-semibold">{`${rank}. ${c.title}`}</span>
-        <span className="break-words text-sm font-normal text-muted-foreground">
-          {`${c.zoneText} · Schwierigkeit: ${level}`}
-        </span>
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={props.busy}
-        aria-label={`Gekauft: ${c.title}`}
-        onClick={() => props.onBuy(c)}
-      >
-        Gekauft
-      </Button>
-      <Discard c={c} onDiscard={props.onDiscard} busy={props.busy} compact />
+    <div data-priority={c.priority.kind} className="min-w-0">
+      <ObjectRow
+        rootRef={ref}
+        src={src}
+        title={title}
+        meta={meta}
+        to={wishAddress(c.id)}
+        linkState={pushedState()}
+      />
     </div>
   );
 }

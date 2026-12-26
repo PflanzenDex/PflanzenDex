@@ -1,9 +1,56 @@
 // Public interface of the module `pokedex` (ADR 0003): page with the caught species (US-POK-06), and the parts of the
-// collector cards that other modules show (the difficulty stars and the Wikipedia source of a suggestion card, US-ENT-01).
+// collector cards that other modules show (the Wikipedia source of a suggestion card, US-ENT-01).
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 export const PokedexPage = lazyPage(() =>
   import("./pokedex-page/pokedex-page").then((m) => ({ default: m.PokedexPage })),
 );
-export { DifficultyStars, WikipediaSource } from "./pokedex-cards/collector-card/collector-card";
-// The skeleton of the species mode, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
-export { PokedexPageSkeleton } from "./pokedex-page/pokedex-page.skeleton";
+// The page "Fortschritt", `/collection/progress` (US-QS-32, US-POK-10): lazy, the app's route renders it.
+export const ProgressPage = lazyPage(() =>
+  import("./collector-rank/progress-page/progress-page").then((m) => ({
+    default: m.ProgressPage,
+  })),
+);
+// The page of the milestones, `/collection/milestones` (US-POK-11): lazy, the app's route renders it.
+export const MilestonesPage = lazyPage(() =>
+  import("./milestones/milestones-page/milestones-page").then((m) => ({
+    default: m.MilestonesPage,
+  })),
+);
+// The grid of the collector cards, `/collection/cards` (US-POK-01, issue 1855): lazy, the app's route renders it.
+export const CollectorCardsPage = lazyPage(() =>
+  import("./pokedex-cards/collector-cards/collector-cards").then((m) => ({
+    default: m.CollectorCards,
+  })),
+);
+// The page of the details of one collector card, `/collection/card/<species>` (US-QS-32): lazy, the app's route renders it.
+export const CollectorCardPage = lazyPage(() =>
+  import("./pokedex-cards/collector-card-page/collector-card-page").then((m) => ({
+    default: m.CollectorCardPage,
+  })),
+);
+export { WikipediaSource } from "./pokedex-cards/collector-card/wikipedia-source/wikipedia-source";
+// The credit of a card picture: author, license and Commons file page of a stored picture, else the article link (US-POK-03).
+export { PictureSource } from "./pokedex-cards/collector-card/picture-source/picture-source";
+// The catalog picture of one species with its credit, for the species profile of the catalog (US-POK-03, issue 2979).
+export const SpeciesPicture = lazyPage(() =>
+  import("./pokedex-detail/species-picture/species-picture").then((m) => ({
+    default: m.SpeciesPicture,
+  })),
+);
+export { SpeciesPictureSkeleton } from "./pokedex-detail/species-picture/species-picture.skeleton";
+// What the species page shows of the account's own catch, and the link of its source lines (US-POK-09): the catalog does
+// not import the pokedex, the app hands them over (ADR 0003). Lazy, they belong to the species page.
+export const SpeciesKeeper = lazyPage(() =>
+  import("./pokedex-detail/pokedex-detail").then((m) => ({ default: m.SpeciesKeeper })),
+);
+export const SpeciesSourceLink = lazyPage(() =>
+  import("./pokedex-detail/pokedex-detail").then((m) => ({ default: m.SpeciesSourceLink })),
+);
+// The former address of a species, `?sheet=species-<latin>`: it leads to the page of that species (US-POK-09).
+export const OldSpeciesSheet = lazyPage(() =>
+  import("./caught/old-species-sheet/old-species-sheet").then((m) => ({
+    default: m.OldSpeciesSheet,
+  })),
+);
+// Which species the account has caught: the actions of the species page depend on it (US-POK-06, issue 1873).
+export { OWNERSHIP_KEY, loadOwnership } from "./caught/ownership-api";

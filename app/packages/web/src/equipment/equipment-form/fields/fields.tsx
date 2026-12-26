@@ -1,5 +1,10 @@
 import { useWatch, type Control } from "react-hook-form";
-import { EQUIPMENT_LIMITS, EQUIPMENT_TYPES, zoneLabel } from "@pflanzendex/core";
+import {
+  EQUIPMENT_LIMITS,
+  EQUIPMENT_TYPES,
+  EQUIPMENT_TYPE_LAMP,
+  zoneLabel,
+} from "@pflanzendex/core";
 import {
   FormControl,
   FormDescription,
@@ -7,14 +12,19 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/shared/ui/fields/form/form";
-import { Field } from "@/shared/ui/fields/form/field/field";
-import { Input } from "@/shared/ui/fields/input/input";
-import { DateField } from "@/shared/ui/fields/input/native-fields/date-field/date-field";
-import { Select } from "@/shared/ui/fields/select/select";
-import { Textarea } from "@/shared/ui/fields/textarea/textarea";
+} from "@/shared/ui/form";
+import { Field } from "@/shared/ui/field";
+import { Input } from "@/shared/ui/input";
+import { DateField } from "@/shared/ui/input.date-field";
+import { Select } from "@/shared/ui/select";
+import { Textarea } from "@/shared/ui/textarea";
 import { TYPE_LABELS } from "../../labels";
 import type { EquipmentFields } from "../../schemas";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../../equipment.de.json";
+
+const ui = texts(table);
+const lockedHint = ui("form.typeLocked");
 
 type FieldProps = { control: Control<EquipmentFields> };
 
@@ -25,15 +35,26 @@ function TextField(props: {
   max?: number;
   hint?: string;
   inputMode?: "decimal";
+  grouped?: true;
+  optional?: boolean;
+  suffix?: string;
 }) {
   return (
-    <Field control={props.control} name={props.name} label={props.label} description={props.hint}>
+    <Field
+      control={props.control}
+      name={props.name}
+      label={props.label}
+      description={props.hint}
+      optional={props.optional}
+      suffix={props.suffix}
+    >
       {(field) => (
         <Input
           {...field}
           autoComplete="off"
           {...(props.max ? { maxLength: props.max } : {})}
           {...(props.inputMode ? { inputMode: props.inputMode } : {})}
+          grouped={props.grouped === true}
         />
       )}
     </Field>
@@ -46,17 +67,17 @@ export function ZoneField(props: {
   zones: readonly { zoneId: string; name: string }[];
 }) {
   const type = useWatch({ control: props.control, name: "type" });
-  if (type !== "Lamp") return null;
+  if (type !== EQUIPMENT_TYPE_LAMP) return null;
   return (
     <FormField
       control={props.control}
       name="lightZoneId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Lichtzone</FormLabel>
+          <FormLabel>{ui("lamp.zone")}</FormLabel>
           <FormControl>
             <Select {...field}>
-              <option value="">Bitte wählen</option>
+              <option value="">{ui("field.choose")}</option>
               {props.zones.map((z) => (
                 <option key={z.zoneId} value={z.zoneId}>
                   {zoneLabel(z.name)}
@@ -64,9 +85,7 @@ export function ZoneField(props: {
               ))}
             </Select>
           </FormControl>
-          <FormDescription>
-            Ohne Lichtzonen lege zuerst unter „Standorte verwalten“ die Zonen an.
-          </FormDescription>
+          <FormDescription>{ui("field.zoneHint")}</FormDescription>
           <FormMessage />
         </FormItem>
       )}
@@ -74,7 +93,14 @@ export function ZoneField(props: {
   );
 }
 
-export function RequiredFields({ control }: FieldProps) {
+/**
+ * Art and name. The kind of a recorded piece stays (a change of it would move its zone, size and state between kinds): the
+ * form of a change shows it, disabled, with the reason (US-QS-32).
+ */
+export function RequiredFields({
+  control,
+  lockedType = false,
+}: FieldProps & { lockedType?: boolean }) {
   return (
     <>
       <FormField
@@ -82,10 +108,10 @@ export function RequiredFields({ control }: FieldProps) {
         name="type"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Art</FormLabel>
+            <FormLabel>{ui("field.type")}</FormLabel>
             <FormControl>
-              <Select {...field}>
-                <option value="">Bitte wählen</option>
+              <Select {...field} disabled={lockedType}>
+                <option value="">{ui("field.choose")}</option>
                 {EQUIPMENT_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {TYPE_LABELS[t]}
@@ -93,6 +119,7 @@ export function RequiredFields({ control }: FieldProps) {
                 ))}
               </Select>
             </FormControl>
+            {lockedType ? <FormDescription>{lockedHint}</FormDescription> : null}
             <FormMessage />
           </FormItem>
         )}
@@ -100,9 +127,9 @@ export function RequiredFields({ control }: FieldProps) {
       <TextField
         control={control}
         name="name"
-        label="Name"
+        label={ui("field.name")}
         max={EQUIPMENT_LIMITS.name.max}
-        hint="Der Name ist einmalig. Bei mehreren gleichen Teilen hänge eine Unterscheidung an, zum Beispiel „ – Regal 2“."
+        hint={ui("field.nameHint")}
       />
     </>
   );
@@ -124,54 +151,40 @@ export function OptionalFields({ control }: FieldProps) {
       <TextField
         control={control}
         name="manufacturer"
-        label="Hersteller (optional)"
+        label={ui("field.manufacturer")}
+        optional
         max={EQUIPMENT_LIMITS.manufacturer.max}
       />
       <TextField
         control={control}
         name="model"
-        label="Modell (optional)"
+        label={ui("field.model")}
+        optional
         max={EQUIPMENT_LIMITS.model.max}
       />
       <TextField
         control={control}
         name="productId"
-        label="Produkt-ID (optional)"
+        label={ui("field.productId")}
+        optional
         max={EQUIPMENT_LIMITS.productId.max}
-        hint="GTIN/EAN oder Hersteller und Modell, keine Adresse."
+        hint={ui("field.productIdHint")}
       />
       <TextField
         control={control}
         name="priceEur"
-        label="Preis in Euro (optional)"
+        label={ui("field.price")}
+        optional
+        suffix="€"
         inputMode="decimal"
+        grouped
       />
-      <FormField
-        control={control}
-        name="boughtAt"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Kaufdatum (optional)</FormLabel>
-            <FormControl>
-              <DateField {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <FormField
-        control={control}
-        name="note"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Notiz (optional)</FormLabel>
-            <FormControl>
-              <Textarea {...field} rows={3} maxLength={EQUIPMENT_LIMITS.note.max} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      <Field control={control} name="boughtAt" label={ui("field.boughtAt")} optional>
+        {(field) => <DateField {...field} />}
+      </Field>
+      <Field control={control} name="note" label={ui("field.note")} optional>
+        {(field) => <Textarea {...field} rows={3} maxLength={EQUIPMENT_LIMITS.note.max} />}
+      </Field>
     </>
   );
 }

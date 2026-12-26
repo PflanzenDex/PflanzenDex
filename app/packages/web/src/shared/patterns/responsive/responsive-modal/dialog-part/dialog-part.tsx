@@ -1,11 +1,12 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { Button } from "@/shared/ui/button/button";
+import { Button } from "@/shared/ui/button";
 import { ChunkErrorBoundary } from "@/shared/platform/routing/route-boundary/route-boundary";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
 import { useLoadingWindow } from "@/shared/platform/routing/lazy-page/loading-window";
 import { returnFocusOnClose } from "@/shared/platform/routing/route-focus/view-start";
 import { texts } from "@/shared/lib/text-rules/texts";
+import type { BarState } from "@/shared/ui/form-bar.host";
 import type { DialogModalProps } from "./dialog-modal/dialog-modal";
 import table from "./dialog-part.de.json";
 
@@ -60,7 +61,7 @@ function DialogLoadFailed(props: { onRetry: () => void; onClose: () => void; clo
       className="fixed left-1/2 top-1/2 z-50 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 rounded-card border border-destructive bg-background p-6 text-center text-foreground shadow-elevation-2"
     >
       <p className="text-base font-semibold">{t("dialog.loadFailed")}</p>
-      <Button variant="outline" onClick={props.onRetry}>
+      <Button variant="tinted" onClick={props.onRetry}>
         {t("dialog.retry")}
       </Button>
       <Button variant="ghost" onClick={props.onClose}>
@@ -82,8 +83,30 @@ export type DialogPartProps = {
   onOpenAutoFocus?: ((event: Event) => void) | undefined;
   /** The element the focus returns to when there is no trigger (US-QS-08); the view's start when it has left the page. */
   returnFocusTo?: React.RefObject<HTMLElement | null> | undefined;
+  /** The places of the dialog's top bar, where the form bar of a layer draws its pair (US-QS-32). */
+  bar?: BarState | undefined;
   body: React.ReactNode;
 };
+
+/** The trigger of the dialog: it stays where it is and starts the chunk on pointer, focus or touch (DS-08). */
+const DialogOpener = React.forwardRef<
+  HTMLElement,
+  { open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactElement }
+>(({ open, onOpenChange, children }, ref) => (
+  <Slot
+    ref={ref}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    data-state={open ? "open" : "closed"}
+    onPointerEnter={preloadDialog}
+    onFocus={preloadDialog}
+    onTouchStart={preloadDialog}
+    onClick={() => onOpenChange(!open)}
+  >
+    {children}
+  </Slot>
+));
+DialogOpener.displayName = "DialogOpener";
 
 /**
  * The dialog of md and up. The trigger stays where it is, so it keeps its focus while the dialog code loads; the dialog
@@ -100,6 +123,7 @@ export function DialogPart(props: DialogPartProps) {
     onOpenChange,
     onOpenAutoFocus,
     returnFocusTo,
+    bar,
     body,
   } = props;
   const opener = React.useRef<HTMLElement>(null);
@@ -109,18 +133,9 @@ export function DialogPart(props: DialogPartProps) {
   return (
     <>
       {trigger ? (
-        <Slot
-          ref={opener}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          data-state={open ? "open" : "closed"}
-          onPointerEnter={preloadDialog}
-          onFocus={preloadDialog}
-          onTouchStart={preloadDialog}
-          onClick={() => onOpenChange(!open)}
-        >
+        <DialogOpener ref={opener} open={open} onOpenChange={onOpenChange}>
           {trigger}
-        </Slot>
+        </DialogOpener>
       ) : null}
       {opened ? (
         <ChunkErrorBoundary
@@ -143,6 +158,7 @@ export function DialogPart(props: DialogPartProps) {
             {...(closeLabel ? { closeLabel } : {})}
             {...(onOpenAutoFocus ? { onOpenAutoFocus } : {})}
             {...(closeFocus ? { onCloseAutoFocus: closeFocus } : {})}
+            {...(bar ? { bar } : {})}
           >
             {body}
           </DialogWindow>

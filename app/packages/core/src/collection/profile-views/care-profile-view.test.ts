@@ -15,6 +15,7 @@ const zone = (id: string, sortOrder: number, luxCeiling: number): LightZone => (
   luxCeiling,
   ppfd: null,
   sortOrder,
+  daylight: false,
 });
 // Level 3 for a species with a low need: the derived catalog zone is Zone 3 (z3), see US-LIC-01.
 const ZONES = [
@@ -170,7 +171,7 @@ describe("US-BES-10 a care profile kept on a merged proposal does not vanish (FR
     expect(entries[0]).toMatchObject({
       speciesId: MERGED,
       speciesName: "Bogenhanf",
-      mergedInto: { speciesId: BOGEN, speciesName: "Bogenhanf" },
+      mergedInto: { speciesId: BOGEN, speciesName: "Bogenhanf", speciesGermanName: "Bogenhanf" },
       notice: { code: "proposal_merged" },
       deviates: true,
     });

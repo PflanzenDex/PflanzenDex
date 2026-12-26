@@ -1,9 +1,11 @@
 // Measurements (US-WAC-01, DM-WAC-01). Ports for persistence; adapters live in `db` (AB-1).
 import type { GrowthMeasure } from "../../catalog";
 import type { SpecimenStatus } from "../../collection";
+import { QUALITIES, QUALITY_ETIOLATED } from "../../kernel";
 import type { GrowthTrend } from "./growth";
 
-export const QUALITIES = ["healthy", "etiolated"] as const;
+// The qualities are shared vocabulary of the kernel (FR-QG-12); care exports them under its own names as before.
+export { QUALITIES, QUALITY_ETIOLATED };
 /** `etiolated` is "etiolated/thin" (US-WAC-02); etiolation never counts as success (US-WAC-04). */
 export type Quality = (typeof QUALITIES)[number];
 
@@ -34,6 +36,15 @@ export interface MeasurementRow {
 
 /** A new measurement has no photo yet; the photo is attached by `measurement.photo` (US-WAC-06). */
 export type MeasurementValues = Omit<MeasurementRow, "id" | "photo">;
+
+/** The object name of a processed photo, `<uuid>.webp` (US-WAC-06); the pattern of the database check and of `media`. */
+export const PHOTO_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}\.webp$/;
+
+/** The values a correction sets (US-WAC-08); quality, note, photo and the rater are not part of it. */
+export interface MeasurementChange {
+  readonly date: string;
+  readonly value: number;
+}
 
 /** Every call applies to the account `userId` only (P-04). */
 export interface MeasurementStore {
@@ -79,7 +90,42 @@ export interface MeasurementStore {
   setPhoto(userId: string, measurementId: string, photo: string): Promise<boolean>;
   /** All or nothing; a specimen of another account counts as unknown and writes nothing. */
   create(userId: string, values: MeasurementValues): Promise<MeasurementRow | "specimen_unknown">;
+  /** Sets date and value (US-WAC-08); `null` if the measurement is gone or not the account's (nothing written, P-04). */
+  correct(
+    userId: string,
+    measurementId: string,
+    change: MeasurementChange,
+  ): Promise<MeasurementRow | null>;
+  /**
+   * Removes the account's measurement and keeps it as a deleted row (US-WAC-08) with its photo name and first-created
+   * time, until `purgeDeleted` drops it. Returns the row it had, the snapshot that `measurement.restore` takes back.
+   * `null` if the measurement is gone or not the account's (nothing written, P-04).
+   */
+  remove(userId: string, measurementId: string, deletedAt: Date): Promise<MeasurementRow | null>;
+  /**
+   * Writes a deleted measurement back with its id, values, photo name and first-created time (US-WAC-08): the photo
+   * and the time come from the deleted row, never from the caller. `"not_found"` if the account has no deleted row with
+   * that id; `"id_taken"` if a row with that id exists, of any account; `"specimen_unknown"` if the specimen is not the
+   * account's. Nothing is written in the refusals.
+   */
+  restore(userId: string, values: RestoreValues): Promise<MeasurementRow | RestoreRefusal>;
+  /**
+   * Drops a deleted row for good (US-WAC-08, the purge job). The photo object goes first through `removePhoto`; if that
+   * throws, the row stays and the job retries. `false` if the account has no deleted row with that id and deletion time,
+   * for instance because it was restored or deleted again (nothing written, P-04).
+   */
+  purgeDeleted(
+    userId: string,
+    measurementId: string,
+    deletedAt: Date,
+    removePhoto: (photo: string) => Promise<void>,
+  ): Promise<boolean>;
 }
+
+/** What a restore takes from the caller: the values of the snapshot; the photo and the first-created time are stored. */
+export type RestoreValues = Omit<MeasurementRow, "photo">;
+
+export type RestoreRefusal = "not_found" | "id_taken" | "specimen_unknown";
 
 /** The "Measure" view of a specimen (US-WAC-01); rate and trend are derived in `growth` (US-WAC-03, US-WAC-04). */
 export interface MeasurementView {

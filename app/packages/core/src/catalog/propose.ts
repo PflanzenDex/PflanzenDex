@@ -11,8 +11,11 @@ import {
 import { isReviewer } from "./permissions";
 import { PROPOSAL_STATUS, type ReviewStore } from "./types";
 
+/** Longest kind of a reviewed object (`species`, ...). */
+const OBJECT_KIND_MAX_LENGTH = 40;
+
 const objectFields = {
-  objectKind: identifierField("objectKind", 40),
+  objectKind: identifierField("objectKind", OBJECT_KIND_MAX_LENGTH),
   objectId: idField("objectId"),
 };
 

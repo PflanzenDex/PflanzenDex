@@ -1,26 +1,31 @@
 export {
   ZONE_DEFAULT,
   zoneLabel,
+  zoneNameAfterZone,
+  type ZoneLabelOptions,
   lightZoneUpdate,
   lightZoneCreate,
   lightZoneDelete,
   lightZoneDefault,
 } from "./zones";
+export { lightZoneUsersOf } from "./zone-users";
 export {
   LOCATION_DEFAULT,
   locationDefault,
   locationDelete,
+  locationUsersOf,
   locationUpdate,
   locationSetUp,
 } from "./locations";
 export { locationHints } from "./hints";
 export type { Hint } from "./hints";
-export { LIMITS as LIGHT_LIMITS, LOCATION_KINDS } from "./types";
+export { LIMITS as LIGHT_LIMITS, LOCATION_KIND_INDOOR, LOCATION_KINDS } from "./types";
 export type {
   LightLocation,
   LightLocationStore,
   LightZone,
   LocationKind,
+  LocationRemoved,
   LocationValues,
   ZoneUser,
   ZoneUserKind,
@@ -29,7 +34,14 @@ export type {
   ZoneStore,
   ZoneValues,
 } from "./types";
-export { GAP_MAX, PROMOTE_FROM, lightNeedUnknown, zoneDerive, zoneDeriveReviewed } from "./derive";
+export {
+  FIRST_ADULT_ZONE,
+  GAP_MAX,
+  PROMOTE_FROM,
+  lightNeedUnknown,
+  zoneDerive,
+  zoneDeriveReviewed,
+} from "./derive";
 export type { Derivation, DerivationInput, DerivationReason } from "./derive";
 export {
   recommendPosition,

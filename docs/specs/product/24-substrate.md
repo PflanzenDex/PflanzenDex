@@ -46,7 +46,7 @@ Acceptance criteria:
 - Given I set a component to "empty" ("leer"), when I confirm the offer "Auf die Wunschliste" (put on the wishlist), then an equipment wish for it exists (DM-WUN-01, type `Equipment`). The supply stays "empty" until I change it.
 - Given a component property (drainage, water holding, pH, breaks down over time) without a source, then it shows "unbekannt" (P-08, FR-BES-16).
 - Given a component I need that is not in the catalog, when I propose it, then it goes to the review queue (US-BES-10). It is visible only to me until a reviewer approves it (FR-BES-11).
-- Given I change a supply, then the change is saved with the local date and can be undone with the same toast as US-EQU-05 (P-10).
+- Given I change a supply, then the change is saved with the local date and can be undone with the same "Rückgängig" under its control as US-EQU-05 (US-QS-32, P-10).
 - Given the consumable type "Substrate" of US-EQU-05, then it is replaced by this model. There is no migration job, because no production data exists yet (owner decision).
 
 ### US-SUB-02 · Soil recipes in volume parts with shares and a note · ⬜ new
@@ -202,7 +202,7 @@ Acceptance criteria:
 
 ## Dependencies and build order
 
-Release split (owner decision 2026-11-05): R2 for US-SUB-01 to US-SUB-07; R5 for US-SUB-08 to US-SUB-10, the supports and their reminders, because they need EQU, which is placed in R5 (`16-releases-and-decisions.md`). Priority P2 for R2 and P3 for R5 by the rule of thumb in `CLAUDE.md`; the owner may overrule per ticket.
+Release split (owner decision 2026-11-05): R2 for US-SUB-01 to US-SUB-07; R5 for US-SUB-08 to US-SUB-10, the supports and their reminders, because they need EQU, which is placed in R5 (`16-releases-and-decisions.md`). Priority P2 for R2 and P3 for R5 by the rule of thumb in `docs/guides/operations/parallel-work.md`; the owner may overrule per ticket.
 
 US-SUB-01 keeps the equipment wish in R2: it uses the wish type `Equipment` of DM-WUN-01, not the equipment items of EQU. The order of the R5 stories follows EQU.
 

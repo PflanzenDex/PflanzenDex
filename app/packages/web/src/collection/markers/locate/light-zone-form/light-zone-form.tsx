@@ -1,5 +1,6 @@
+import { entityKey, useRepeatKey } from "@/shared/data";
 import { useCallback, useState } from "react";
-import { useForm, type Control } from "react-hook-form";
+import { type Control } from "react-hook-form";
 import type { LightZone, SpecimenCard } from "@pflanzendex/core";
 import {
   Form,
@@ -9,11 +10,15 @@ import {
   FormItem,
   FormLabel,
   FormRoot,
-} from "@/shared/ui/fields/form/form";
-import { Select } from "@/shared/ui/fields/select/select";
+  useFieldForm,
+} from "@/shared/ui/form";
+import { Select } from "@/shared/ui/select";
 import type { ApiError } from "../../../../shared/data";
 import { loadCard } from "../../../specimens/cards/cards-api";
-import { FormButtons, Quiet, TITLE, Warning } from "../../../specimens/cards/parts/parts";
+import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { FormBar } from "@/shared/ui/form-bar";
 import { useZones } from "../../../specimens/create/use-create";
 import { SIGN_IN, type Token } from "../../../specimens/hooks/use-collection";
 import { refusalText } from "@/shared/lib/error-text";
@@ -21,12 +26,19 @@ import { setLightZone } from "../../../specimens/model/specimens-api";
 import { zoneText } from "../../../specimens/model/text";
 import { zoneLabel } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
-import type { Say } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import type { Say } from "@/shared/platform/announcer/use-say";
 import table from "./light-zone-form.de.json";
 
 type ZoneFields = { lightZoneId: string };
 
 const tx = texts(table);
+
+/** The id of the form; the bar of its sheet submits it through the `form` attribute (SG-SHEET-04). */
+const FORM_ID = "light-zone-form";
+/** The status of a cutting, compared as a value (FR-QG-12). */
+const CUTTING_STATUS = "cutting" as const;
+/** The light zone source of a zone that the keeper set on the plant (FR-LIC-02). */
+const SPECIMEN_SOURCE = "specimen" as const;
 
 /** What the keeper sees after clearing: which zone applies again, from the freshly loaded card (P-09, P-08). */
 async function derivedText(api: string, token: string, id: string, name: string): Promise<string> {
@@ -43,7 +55,7 @@ const setText = (card: SpecimenCard, zone: LightZone): string =>
   tx("set", {
     name: card.name,
     zone: zoneLabel(zone.name),
-    effect: tx(card.status === "cutting" ? "setCutting" : "setPlant"),
+    effect: tx(card.status === CUTTING_STATUS ? "setCutting" : "setPlant"),
   });
 
 /**
@@ -53,13 +65,17 @@ const setText = (card: SpecimenCard, zone: LightZone): string =>
  */
 export function useLightZone(api: string, token: Token, after: () => void, say: Say) {
   const [open, setOpen] = useState<SpecimenCard | null>(null);
+  const keys = useRepeatKey();
   const zones = useZones(api, token, !!open);
 
   const send = useCallback(
     async (lightZoneId: string | null): Promise<ApiError | null> => {
       const t = await token();
       if (!t || !open) return SIGN_IN;
-      const r = await setLightZone(api, t, { id: open.id, lightZoneId });
+      const r = await keys.run(
+        (key) => setLightZone(api, t, { id: open.id, lightZoneId }, { key }),
+        entityKey("specimen", open.id, `zone:${lightZoneId ?? ""}`),
+      );
       if (!r.ok) return r.error;
       const zone = zones.items.find((z) => z.id === lightZoneId);
       say(zone ? setText(open, zone) : await derivedText(api, t, open.id, open.name));
@@ -67,7 +83,7 @@ export function useLightZone(api: string, token: Token, after: () => void, say: 
       after();
       return null;
     },
-    [api, token, open, zones.items, after, say],
+    [api, token, open, zones.items, after, say, keys],
   );
 
   return { open, send, setOpen, zones };
@@ -75,7 +91,7 @@ export function useLightZone(api: string, token: Token, after: () => void, say: 
 
 /** The id of the own zone of the card (empty when the zone is derived). The card names the zone, not its id. */
 const ownZoneId = (card: SpecimenCard, zones: readonly LightZone[]): string =>
-  card.lightZoneSource === "specimen"
+  card.lightZoneSource === SPECIMEN_SOURCE
     ? (zones.find((z) => z.name === card.lightZone)?.id ?? "")
     : "";
 
@@ -87,10 +103,10 @@ function ZoneSelect(props: { control: Control<ZoneFields>; zones: readonly Light
       name="lightZoneId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Eigene Lichtzone</FormLabel>
+          <FormLabel>{tx("label")}</FormLabel>
           <FormControl>
             <Select {...field}>
-              <option value="">Aus Standort und Art ableiten</option>
+              <option value="">{tx("derive")}</option>
               {props.zones.map((z) => (
                 <option key={z.id} value={z.id}>
                   {zoneLabel(z.name)}
@@ -98,10 +114,7 @@ function ZoneSelect(props: { control: Control<ZoneFields>; zones: readonly Light
               ))}
             </Select>
           </FormControl>
-          <FormDescription>
-            Ohne Auswahl wird die Zone wieder abgeleitet; danach siehst du auf der Karte, welche
-            gilt.
-          </FormDescription>
+          <FormDescription>{tx("hint")}</FormDescription>
         </FormItem>
       )}
     />
@@ -116,50 +129,54 @@ export function LightZoneForm(props: {
   state: Pick<ReturnType<typeof useLightZone>, "send" | "setOpen" | "zones"> & {
     open: SpecimenCard;
   };
+  /** The question "Eingabe verwerfen?" is up (SG-FORM-06). */
+  asking?: boolean;
 }) {
   const { open: card, send, setOpen, zones } = props.state;
   const [error, setError] = useState<ApiError | null>(null);
-  const form = useForm<ZoneFields>({ values: { lightZoneId: ownZoneId(card, zones.items) } });
+  const form = useFieldForm<ZoneFields>({ values: { lightZoneId: ownZoneId(card, zones.items) } });
+  useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async ({ lightZoneId }) =>
     setError(await send(lightZoneId === "" ? null : lightZoneId)),
   );
   return (
-    <section aria-labelledby="light-zone-title">
-      <h1 id="light-zone-title" className={TITLE}>
-        Lichtzone ändern
-      </h1>
-      <p className="mb-2 text-muted-foreground">„{card.name}“</p>
-      <Quiet className="mb-5">
-        Jetzt: {zoneText(card)}.{" "}
-        {card.status === "cutting"
-          ? "Ein Steckling steht unter Stecklingslicht; die eigene Zone gilt erst nach dem Eintopfen."
-          : "Die eigene Zone geht vor der Zone von Standort und Art."}
-      </Quiet>
+    <PlantTask
+      title={tx("title")}
+      name={card.name}
+      scientific={card.speciesLatinName}
+      quiet={tx("quiet", {
+        zone: zoneText(card),
+        rule: tx(card.status === CUTTING_STATUS ? "quietCutting" : "quietPlant"),
+      })}
+      onClose={() => setOpen(null)}
+      asking={props.asking}
+      editsStored
+    >
       {zones.failed && (
-        <Warning>
-          <p>Die Lichtzonen konnten nicht geladen werden. Versuche es später noch einmal.</p>
-        </Warning>
+        <ErrorNotice>
+          <p>{tx("zonesFailed")}</p>
+        </ErrorNotice>
       )}
       <Form {...form}>
-        <FormRoot
-          onSubmit={submit}
-          aria-label="Lichtzone ändern"
-          className="flex max-w-xl flex-col gap-4"
-        >
-          <ZoneSelect control={form.control} zones={zones.items} />
-          {error && (
-            <Warning>
-              <p>{refusalText(error)}</p>
-            </Warning>
-          )}
-          <FormButtons
-            submit="Lichtzone speichern"
-            cancel="Abbrechen"
-            pending={form.formState.isSubmitting}
-            onCancel={() => setOpen(null)}
-          />
+        <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")}>
+          <Stack>
+            <ZoneSelect control={form.control} zones={zones.items} />
+            {error && (
+              <ErrorNotice>
+                <p>{refusalText(error)}</p>
+              </ErrorNotice>
+            )}
+            <FormBar
+              formId={FORM_ID}
+              confirmName={tx("submitName")}
+              pending={form.formState.isSubmitting}
+              needsNetwork
+            >
+              {tx("submit")}
+            </FormBar>
+          </Stack>
         </FormRoot>
       </Form>
-    </section>
+    </PlantTask>
   );
 }

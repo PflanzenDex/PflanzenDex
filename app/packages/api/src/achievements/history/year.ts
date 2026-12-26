@@ -1,8 +1,10 @@
 import {
+  YEAR_DIGITS,
   appError,
   evaluateAchievements,
   localToday,
   measurementPhotoPath,
+  growthRate,
   yearInReview,
 } from "@pflanzendex/core";
 import { errorBody, type Ctx } from "../../kernel";
@@ -12,11 +14,14 @@ import type { Keeper } from "../news";
 /** The first year the view offers (assumption); the keeper's data cannot be older than the app. */
 export const YEAR_RANGE = { min: 2000 } as const;
 
+/** A year in the query: digits only, exactly as many as the year part of a date (YEAR_DIGITS). */
+const isYearText = (raw: string) => raw.length === YEAR_DIGITS && /^\d+$/.test(raw);
+
 /** Parses `?year=`; absent = the running year in the keeper's time zone, a future or implausible year = `null`. */
 export function parseYear(raw: string | undefined, today: string): number | null {
-  const current = Number(today.slice(0, 4));
+  const current = Number(today.slice(0, YEAR_DIGITS));
   if (raw === undefined) return current;
-  if (!/^\d{4}$/.test(raw)) return null;
+  if (!isYearText(raw)) return null;
   const year = Number(raw);
   return year >= YEAR_RANGE.min && year <= current ? year : null;
 }
@@ -30,14 +35,19 @@ export async function achievementsYear(src: FactSources, who: Keeper, year: numb
   const { userId, timeZone, now } = who;
   const { facts, measurements } = await readAchievementFacts(src, userId, timeZone);
   const earned = evaluateAchievements(facts, localToday(now, timeZone));
-  const review = yearInReview({
-    year,
-    specimens: facts.specimens,
-    measurements,
-    treatmentCourses: facts.treatmentCourses.map((c) => ({ doneOn: c.dates.map((d) => d.doneOn) })),
-    handoverDates: facts.handovers.map((h) => h.date),
-    earned: earned.filter((s) => s.earned),
-  });
+  const review = yearInReview(
+    {
+      year,
+      specimens: facts.specimens,
+      measurements,
+      treatmentCourses: facts.treatmentCourses.map((c) => ({
+        doneOn: c.dates.map((d) => d.doneOn),
+      })),
+      handoverDates: facts.handovers.map((h) => h.date),
+      earned: earned.filter((s) => s.earned),
+    },
+    growthRate,
+  );
   // The addresses carry the version of each photo, so a replaced one is fetched anew (NFR-12).
   const withUrl = (p: {
     specimenId: string;

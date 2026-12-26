@@ -2,10 +2,11 @@ import { HintsPageSkeleton } from "@/collection";
 import { OpenTreatmentsSkeleton } from "@/care";
 import { WateringListSkeleton } from "@/monitoring";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { DelayedSkeleton } from "@/shared/ui/display/skeleton/delayed-skeleton/delayed-skeleton";
-import { SkeletonGroup } from "@/shared/ui/display/skeleton/skeleton";
+import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
 import type { ReactNode } from "react";
 import table from "./today-area.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -13,8 +14,8 @@ const t = texts(table);
 function LayerSkeleton(props: { label: string; children: ReactNode }) {
   return (
     <DelayedSkeleton>
-      <SkeletonGroup label={props.label} className="flex min-w-0 flex-col gap-3">
-        {props.children}
+      <SkeletonGroup label={props.label} className="min-w-0">
+        <Stack>{props.children}</Stack>
       </SkeletonGroup>
     </DelayedSkeleton>
   );

@@ -1,0 +1,20 @@
+{
+  "maxEntries": 3,
+  "entries": [
+    {
+      "screen": "friends-sheet-add",
+      "rule": "sheet-confirm",
+      "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
+    },
+    {
+      "screen": "collection-view-plants-manage-locations-list-locations",
+      "rule": "back-parity",
+      "reason": "SG-NAV-05: the chevron leaves the parameter list=locations on the address of the Sammlung"
+    },
+    {
+      "screen": "operator-sheet-einladungscodes",
+      "rule": "sheet-confirm",
+      "reason": "SG-SHEET-04: the confirming verb of the register is not in the bar of the sheet (it stands in the content, or there is none)"
+    }
+  ]
+}

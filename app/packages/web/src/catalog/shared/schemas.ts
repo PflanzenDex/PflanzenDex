@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { errorText } from "@/shared/lib/error-text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { parseWhole } from "@/shared/lib/text-rules/typed-number";
 import type { ApiError } from "../../shared/data";
+import table from "./shared.de.json";
 
+const ui = texts(table);
 const LUX_MAX = 200000;
 const required = (message: string) => z.string().trim().min(1, message);
 const optional = z.string().trim();
-const monthDay = optional.refine(
-  (v) => v === "" || /^\d\d-\d\d$/.test(v),
-  "Bitte gib Monat und Tag als MM-TT an, z. B. 11-15.",
-);
+const monthDay = optional.refine((v) => v === "" || /^\d\d-\d\d$/.test(v), ui("schema.monthDay"));
 
 /**
  * The form "Propose species" (FR-BES-05, DM-BES-01, DS-47): fast feedback per field in German. The server operation
@@ -16,17 +17,17 @@ const monthDay = optional.refine(
  */
 export const proposalSchema = z
   .object({
-    latinName: required("Bitte gib den lateinischen Namen an."),
+    latinName: required(ui("schema.latinName")),
     difficulty: optional,
     standardLevel: optional,
     lightDemandLux: optional.refine(
-      (v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= LUX_MAX),
-      "Bitte gib den Lichtbedarf als ganze Zahl zwischen 1 und 200.000 Lux an.",
+      (v) => v === "" || (parseWhole(v) >= 1 && parseWhole(v) <= LUX_MAX),
+      ui("schema.lightDemand"),
     ),
     softLeaf: z.enum(["", "yes", "no"]),
-    growthMeasure: required("Bitte wähle das Wachstumsmaß."),
-    etiolationSigns: required("Bitte beschreibe die Vergeilung-Anzeichen."),
-    successCriteria: required("Bitte beschreibe die Erfolgskriterien."),
+    growthMeasure: required(ui("schema.growthMeasure")),
+    etiolationSigns: required(ui("schema.etiolation")),
+    successCriteria: required(ui("schema.successCriteria")),
     germanName: optional,
     englishName: optional,
     familyGerman: optional,
@@ -46,15 +47,9 @@ export const proposalSchema = z
     const missing = (path: "dormancyFrom" | "dormancyUntil", message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
     if (f.dormancyFrom !== "" && f.dormancyUntil === "")
-      missing(
-        "dormancyUntil",
-        "Beide Angaben zur Ruhephase gehören zusammen: Bitte gib auch das Ende an.",
-      );
+      missing("dormancyUntil", ui("schema.dormancyEnd"));
     if (f.dormancyFrom === "" && f.dormancyUntil !== "")
-      missing(
-        "dormancyFrom",
-        "Beide Angaben zur Ruhephase gehören zusammen: Bitte gib auch den Beginn an.",
-      );
+      missing("dormancyFrom", ui("schema.dormancyStart"));
   });
 
 export type ProposalFields = z.infer<typeof proposalSchema>;
@@ -101,7 +96,7 @@ export function toProposalInput(f: ProposalFields): Record<string, unknown> {
         .split(/\n/)
         .map((z) => z.trim())
         .filter(Boolean);
-    else input[name] = NUMBERS.includes(name) ? Number(text) : text;
+    else input[name] = NUMBERS.includes(name) ? parseWhole(text) : text;
   }
   return input;
 }
@@ -126,7 +121,7 @@ export function refusedFields(
 
 /** The catalog search field (DS-47): the text is limited like the server limits it; searching itself never fails. */
 export const searchSchema = z.object({
-  search: z.string().max(120, "Der Suchtext darf höchstens 120 Zeichen lang sein."),
+  search: z.string().max(120, ui("schema.search")),
 });
 
 export type SearchFields = z.infer<typeof searchSchema>;

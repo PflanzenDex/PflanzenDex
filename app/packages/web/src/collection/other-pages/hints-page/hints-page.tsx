@@ -1,30 +1,29 @@
-import { useCallback, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LightLocation, SpecimenHint } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
-import { LoadFrame, useInvalidate, useQueryClient, useWriteAction } from "../../../shared/data";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useInvalidate, useWriteAction } from "../../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { HintsPageSkeleton } from "./hints-page.skeleton";
-import {
-  GRID,
-  PageFrame,
-  Plain,
-  Quiet,
-  Status,
-  TITLE,
-  Warning,
-} from "../../specimens/cards/parts/parts";
+import { PageFrame, Plain, Status, ErrorNotice } from "../../specimens/cards/parts/parts";
 import { refusalText } from "@/shared/lib/error-text";
-import { sharedLocations } from "../../../light";
-import { loadSpecimenHints } from "../../insights/api/hints-api";
-import { setSpecimenLocation } from "../../specimens/model/specimens-api";
-import { HintCount, type useHintCount } from "../../insights/api/hint-count/hint-count";
+import { locateKey, setSpecimenLocation } from "../../specimens/model/specimens-api";
+import {
+  HintCount,
+  useHintsLoad,
+  type useHintCount,
+} from "../../insights/api/hint-count/hint-count";
 import { HintCard, type HintTarget } from "./hint-card/hint-card";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { NoPlantReturn } from "./no-plant-return/no-plant-return";
+import { MoreHelp } from "@/shared/ui/more-help";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import table from "./hints-page.de.json";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 
 const ui = texts(table);
 export type { HintTarget };
-
 interface Data {
   readonly hints: readonly SpecimenHint[];
   readonly locations: readonly LightLocation[];
@@ -38,7 +37,6 @@ interface Data {
 const KEY = ["collection", "hints"] as const;
 
 type Token = () => Promise<string | undefined>;
-
 /**
  * With `count` the page renders nothing of its own and hands the number of hints to `count` (US-QS-18): the overview
  * of "Heute" shows it on a tile and in its summary. It shares the request and the cached copy with the list.
@@ -72,19 +70,9 @@ function HintsList(props: HintsListProps) {
   const frameClass = host ? FILL : undefined;
   const again = useInvalidate(KEY);
   const place = useWriteAction(token, again);
-  const client = useQueryClient();
-  const load = useCallback(
-    async (t: string) => {
-      const [hints, locations] = await Promise.all([
-        loadSpecimenHints(api, t),
-        sharedLocations(client, api, t),
-      ]);
-      if (!hints.ok) return hints;
-      if (!locations.ok) return locations;
-      return { ok: true as const, value: { hints: hints.value, locations: locations.value } };
-    },
-    [api, client],
-  );
+  // A keeper who placed a plant here has one: no count, and the page keeps its status when the last hint goes (issue 3080).
+  const [placed, setPlaced] = useState(false);
+  const load = useHintsLoad(api);
   return (
     <Frame {...(frameClass ? { className: frameClass } : {})}>
       <LoadFrame
@@ -96,26 +84,35 @@ function HintsList(props: HintsListProps) {
         loadingFallback={<HintsPageSkeleton label={ui("loading")} host={host} />}
       >
         {(data: Data) => (
-          <>
+          <Stack fill={host}>
             {place.message && <Status>{place.message}</Status>}
             {place.error && (
-              <Warning>
+              <ErrorNotice onDismiss={place.error.dismiss}>
                 <p>{refusalText(place.error)}</p>
-              </Warning>
+              </ErrorNotice>
             )}
-            <HintList
-              data={data}
-              busy={place.running}
-              host={host}
-              onOpen={onOpen}
-              onLocate={(specimenId, locationId, success) =>
-                void place.run(
-                  (t) => setSpecimenLocation(api, t, { id: specimenId, locationId }),
-                  success,
-                )
-              }
-            />
-          </>
+            <NoPlantReturn
+              api={api}
+              token={token}
+              ask={!placed && data.hints.length === 0}
+              loading={<HintsPageSkeleton label={ui("loading")} host={host} />}
+            >
+              <HintList
+                data={data}
+                busy={place.running}
+                host={host}
+                onOpen={onOpen}
+                onLocate={(specimenId, locationId, success) => {
+                  setPlaced(true);
+                  void place.run(
+                    (t, opts) => setSpecimenLocation(api, t, { id: specimenId, locationId }, opts),
+                    success,
+                    locateKey(specimenId, locationId),
+                  );
+                }}
+              />
+            </NoPlantReturn>
+          </Stack>
         )}
       </LoadFrame>
     </Frame>
@@ -149,31 +146,29 @@ function HintList(props: {
       aria-labelledby={props.host ? undefined : "hints-title"}
       {...(props.host ? { className: FILL } : {})}
     >
-      {!props.host && (
-        <h1 id="hints-title" className={TITLE}>
-          {ui("heading")}
-        </h1>
-      )}
+      {!props.host && <PageHeader headingId="hints-title" title={ui("heading")} />}
       {props.data.hints.length === 0 ? (
         <EmptyState
           title={ui("emptyTitle")}
-          level={props.host ? 3 : 2}
+          level={2}
           description={ui("emptyDescription")}
           action={{ label: ui("toCollection"), onClick: () => props.onOpen("collection") }}
         />
       ) : (
-        <>
-          <Quiet className="mb-3">{ui("quiet")}</Quiet>
+        <Stack fill={props.host}>
+          <MoreHelp more={ui("quietMore")}>
+            {plurals(table).word("quiet", new Set(props.data.hints.map((h) => h.specimenId)).size)}
+          </MoreHelp>
           {props.host ? (
             <HintPages hints={props.data.hints} card={card} />
           ) : (
-            <ul className={GRID}>
+            <Columns kind="cards" as="ul">
               {props.data.hints.map((h) => (
                 <li key={`${h.specimenId}-${h.kind}`}>{card(h)}</li>
               ))}
-            </ul>
+            </Columns>
           )}
-        </>
+        </Stack>
       )}
     </section>
   );
@@ -185,12 +180,9 @@ function HintPages(props: {
   card: (h: SpecimenHint) => ReactNode;
 }) {
   return (
-    <Pager
+    <ScrollEntries
       items={props.hints}
       pageSize={PAGE_SIZE}
-      fit
-      param={LAYER_PARAM}
-      replace
       label={ui("pager")}
       getKey={(h) => `${h.specimenId}-${h.kind}`}
       renderItem={(h) => props.card(h)}

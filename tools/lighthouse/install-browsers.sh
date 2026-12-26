@@ -52,10 +52,10 @@ if [ -n "$CACHE" ]; then
   sudo tee /etc/apt/apt.conf.d/99pflanzendex-keep-packages > /dev/null <<'CONF'
 Binary::apt::APT::Keep-Downloaded-Packages "true";
 CONF
-  # Restore: the packages of an earlier complete install (`cp -n` never overwrites a file apt has already put there).
+  # Restore: the packages of an earlier complete install (`--update=none` never overwrites a file apt has already put there).
   if ls "$CACHE"/*.deb > /dev/null 2>&1; then
     echo "browsers: restoring the cached system packages from $CACHE"
-    sudo cp -n "$CACHE"/*.deb "$ARCHIVES"/
+    sudo cp --update=none "$CACHE"/*.deb "$ARCHIVES"/
   else
     echo "browsers: no cached system packages in $CACHE, the mirror is used"
   fi
@@ -64,9 +64,9 @@ fi
 # The two parts touch different things (apt and the system packages; the browser in the Playwright cache), so they run at
 # the same time and the install takes as long as the slower one (issue 1667). Each keeps its own limit and retry, and the
 # install fails when either part failed.
-attempt "$SYSTEM_LIMIT" "system packages (apt)" apt npx --no-install playwright install-deps chromium &
+attempt "$SYSTEM_LIMIT" "system packages (apt)" apt pnpm exec playwright install-deps chromium &
 system=$!
-attempt "$DOWNLOAD_LIMIT" "Chromium download" plain npx --no-install playwright install chromium &
+attempt "$DOWNLOAD_LIMIT" "Chromium download" plain pnpm exec playwright install chromium &
 download=$!
 failed=0
 wait "$system" || failed=1

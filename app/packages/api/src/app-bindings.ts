@@ -2,11 +2,13 @@ import type { Hono, MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import type {
   PhaseLocationSource,
+  MeasurementSource,
   ObjectStore,
   ImageProcessor,
   ZoneStockSource,
   ProductEntry,
 } from "@pflanzendex/core";
+import { WateringPostgres } from "@pflanzendex/db";
 import { provenanceSourceFor } from "./swap";
 import { WISH_PATHS, wishRoutes } from "./wishlist";
 import { EQUIPMENT_PATHS, equipmentRoutes } from "./equipment";
@@ -25,8 +27,19 @@ import {
   measuredSourceFor,
   treatmentSourceFor,
   targetLocationFor,
+  measurementPhotoSourceFor,
+  measurementRecordFor,
 } from "./care";
-import { TODAY_PATHS, todayRoutes, type TodayOptions } from "./today";
+import {
+  TODAY_PATHS,
+  todayRoutes,
+  todayStatusSource,
+  wateringOperations,
+  type TodayOptions,
+} from "./today";
+import { discoverRoutes, discoverSourceFor } from "./discover";
+import { collectionReadSourceFor, collectionWriteSourceFor, writeRunnerOf } from "./collection";
+import { appAreaReadsFor } from "./ai-collection-reads";
 
 /** The module `care` (measurements, care phases and treatments): sign-in guard in front of the paths, then the routes. */
 export function bindCareOne(
@@ -37,6 +50,7 @@ export function bindCareOne(
     clock?: () => Date;
     phaseLocation?: PhaseLocationSource;
     media?: { store: ObjectStore; processor: ImageProcessor };
+    measurements?: MeasurementSource;
   },
 ) {
   for (const path of CARE_PATHS) app.use(path, auth);
@@ -70,6 +84,11 @@ export function bindWishlist(app: Hono, pool: Pool, auth: MiddlewareHandler, opt
   app.route("/", wishRoutes(pool, opt.zoneStock ?? zoneStockFor(pool), image));
 }
 
+/** The module `discover` (US-ENT-01): the routes behind the sign-in guard; the stock per zone unless tests replace it. */
+export function bindDiscover(app: Hono, pool: Pool, auth: MiddlewareHandler, opt: AppOptions) {
+  app.route("/", discoverRoutes(pool, auth, opt.zoneStock ?? zoneStockFor(pool)));
+}
+
 /** The module `equipment`: sign-in guard in front of the paths, then the routes (US-EQU-01). */
 export function bindEquipment(
   app: Hono,
@@ -88,12 +107,13 @@ export function bindEquipment(
   );
 }
 
-/** What `care` takes from the app options: clock, location per phase and the media port (photos, US-WAC-06). */
+/** What `care` takes from the app options: clock, location per phase, the media port (photos, US-WAC-06) and the measurements (the rows' photos, US-QS-32). */
 export function careOptions(opt: AppOptions) {
   return {
     ...(opt.clock ? { clock: opt.clock } : {}),
     ...(opt.phaseLocation ? { phaseLocation: opt.phaseLocation } : {}),
     ...(opt.media ? { media: opt.media } : {}),
+    ...(opt.measurements ? { measurements: opt.measurements } : {}),
   };
 }
 
@@ -105,5 +125,29 @@ export function careSources(pool: Pool, opt: AppOptions) {
     measured: measuredSourceFor(pool),
     treatments: opt.treatments ?? treatmentSourceFor(pool),
     provenance: opt.provenance ?? provenanceSourceFor(pool),
+  };
+}
+
+/** The ports of the app the AI client reads and writes through: the same functions as the app's routes (KI-R10). */
+export function aiPorts(
+  pool: Pool,
+  opt: AppOptions,
+  today: Parameters<typeof todayStatusSource>[1],
+  features: FeatureAccess,
+) {
+  const specimens = { clock: opt.clock, ...careSources(pool, opt) };
+  const clock = opt.clock ?? (() => new Date());
+  return {
+    status: todayStatusSource(pool, today),
+    photo: measurementPhotoSourceFor(pool, opt.media),
+    discover: discoverSourceFor(pool, opt.zoneStock ?? zoneStockFor(pool)),
+    collection: collectionReadSourceFor(pool, specimens),
+    writes: collectionWriteSourceFor(pool, specimens, {
+      record_measurement: writeRunnerOf(measurementRecordFor(pool, clock), pool),
+      record_watering: writeRunnerOf(wateringOperations(pool, clock).water, pool),
+    }),
+    watering: new WateringPostgres(pool),
+    areas: appAreaReadsFor(pool, { ...opt, zoneStock: today.zoneStock, features }),
+    ...(opt.wishImage ? { sources: opt.wishImage.sources } : {}),
   };
 }

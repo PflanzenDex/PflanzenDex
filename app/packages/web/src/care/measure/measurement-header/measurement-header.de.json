@@ -1,0 +1,9 @@
+{
+  "last": "Letzte Messung",
+  "none": "noch keine Messung",
+  "cutting": "Steckling",
+  "what": "Was messen?",
+  "measureUnknown": "Wachstumsmaß unbekannt: Wähle selbst Höhe, Rosettendurchmesser, Trieblänge oder Blattlänge und bleib dabei.",
+  "measureKnown": "{measure}.",
+  "measureSame": "Miss immer dasselbe Maß an derselben Stelle, sonst sind die Werte nicht vergleichbar."
+}

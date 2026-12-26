@@ -1,4 +1,10 @@
 import type { Species } from "../types";
+import {
+  DECISION_STATUS_REJECTED,
+  DECISION_STATUS_REVIEWED,
+  PROPOSAL_STATUS_AI_UNREVIEWED,
+  PROPOSAL_STATUS_PROPOSAL,
+} from "../../types";
 
 export interface SpeciesHint {
   readonly text: string;
@@ -16,13 +22,16 @@ function withoutTrailingPunctuation(text: string): string {
 /** Hints on the status and Pokédex effect of a species (FR-BES-11, US-POK-06). Empty if there is nothing to say. */
 export function speciesHints(species: Species): readonly SpeciesHint[] {
   const hints: SpeciesHint[] = [];
-  if (species.reviewStatus === "proposal" || species.reviewStatus === "ai_unreviewed") {
+  if (
+    species.reviewStatus === PROPOSAL_STATUS_PROPOSAL ||
+    species.reviewStatus === PROPOSAL_STATUS_AI_UNREVIEWED
+  ) {
     hints.push({
       text: "Dieses Profil ist ein Vorschlag, nur für dich sichtbar, und zählt noch nicht im Pokédex.",
       nextAction: "Art prüfen lassen, dann zählt sie.",
     });
   }
-  if (species.reviewStatus === "rejected") {
+  if (species.reviewStatus === DECISION_STATUS_REJECTED) {
     hints.push({
       text: `Die Prüfung hat dieses Profil nicht freigegeben${
         species.reviewReason ? `: ${withoutTrailingPunctuation(species.reviewReason)}` : ""
@@ -30,7 +39,7 @@ export function speciesHints(species: Species): readonly SpeciesHint[] {
       nextAction: "Schlage die Art mit korrigierten Angaben erneut vor.",
     });
   }
-  if (species.reviewStatus === "reviewed" && species.own) {
+  if (species.reviewStatus === DECISION_STATUS_REVIEWED && species.own) {
     hints.push({
       text: "Deine Art wurde geprüft und freigegeben. Sie ist jetzt für alle sichtbar und zählt im Pokédex.",
       nextAction: "Schau im Pokédex nach, was sich für dich geändert hat.",

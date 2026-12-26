@@ -2,14 +2,16 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { Pool } from "pg";
-import { COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
-import { ALL_FEATURES, appError } from "@pflanzendex/core";
+import { CAUGHT_SPECIES, COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
+import { ALL_FEATURES, appError, imageReader } from "@pflanzendex/core";
 import {
   OPERATOR_PATHS,
   accountRoutes,
   authentication,
   operatorRoutes,
+  redeemGuard,
   registrationRoutes,
+  signOutRoutes,
   unlockRoutes,
   type TokenVerifier,
 } from "./account";
@@ -18,7 +20,8 @@ import {
   SPECIMEN_PATHS,
   careProfileRoutes,
   careProfileZoneUsageFor,
-  collectionReadSourceFor,
+  specimenLocationReleaseFor,
+  specimenLocationUsageFor,
   specimenZoneUsageFor,
   specimenRoutes,
 } from "./collection";
@@ -49,23 +52,23 @@ import { bindHealth } from "./health";
 import { LIGHT_PATHS, lightRoutes } from "./light";
 import { POKEDEX_PATHS, pokedexRoutes } from "./pokedex";
 import { achievementsRoutes } from "./achievements";
-import { discoverRoutes, discoverSourceFor } from "./discover";
 import { monitoringRoutes } from "./monitoring";
 import { deletionRoutes, exportRoutes, operatorDeletionRoutes } from "./privacy";
 import { aiAccessRoutes } from "./ai";
 import type { AppOptions } from "./app-options";
 import {
   bindCareOne,
+  bindDiscover,
   bindEquipment,
   bindToday,
   bindWishlist,
   careOptions,
   careSources,
+  aiPorts,
   todaySources,
 } from "./app-bindings";
-import { measurementPhotoSourceFor, targetLocationFor } from "./care";
-import { todayStatusSource } from "./today";
-import { appAreaReadsFor } from "./ai-collection-reads";
+import { targetLocationFor } from "./care";
+import { demoRoutes, guardDemoAccount, reviewerWithDemo } from "./demo";
 
 export type { AppOptions } from "./app-options";
 
@@ -81,15 +84,22 @@ function bindAccount(
     pool,
     opt.invitationOnly === undefined ? {} : { invitationOnly: opt.invitationOnly },
   );
+  guardDemoAccount(app);
   app.route(
     "/",
-    registrationRoutes(pool, verifier, opt.redeemLimit ? redeemGate(opt.redeemLimit) : undefined),
+    registrationRoutes(
+      pool,
+      verifier,
+      opt.redeemLimit ? redeemGate(opt.redeemLimit) : undefined,
+      opt.invitationOnly,
+    ),
   );
   // `/account/*` also matches `/account` itself: one registration guards both (NFR-12).
   app.use("/account/*", auth);
   app.route("/account", accountRoutes(pool, opt.access));
   app.route("/account", exportRoutes(pool, opt.media?.store));
   app.route("/account", deletionRoutes(pool, opt.clock));
+  app.route("/account", signOutRoutes(pool, opt.identitySessions));
   for (const path of OPERATOR_PATHS) app.use(`${path}/*`, auth);
   app.route("/", operatorRoutes(pool, opt.clock));
   app.route("/", operatorDeletionRoutes(pool, opt.clock));
@@ -114,11 +124,12 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
         wishZoneUsageFor(pool),
         equipmentZoneUsageFor(pool),
       ],
-      [equipmentLocationUsageFor(pool)],
+      [specimenLocationUsageFor(pool), equipmentLocationUsageFor(pool)],
+      [specimenLocationReleaseFor()],
     ),
   );
   for (const path of SPECIES_PATHS) app.use(`${path}/*`, auth);
-  app.route("/", speciesRoutes(pool));
+  app.route("/", speciesRoutes(pool, CAUGHT_SPECIES));
   for (const path of REVIEW_PATHS) app.use(`${path}/*`, auth);
   app.route("/", reviewRoutes(pool, COLLECTION_REPOINTERS));
   for (const path of GAP_PATHS) app.use(path, auth);
@@ -129,7 +140,7 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
   app.route("/", specimenRoutes(pool, { clock: opt.clock, ...careSources(pool, opt) }));
   for (const path of POKEDEX_PATHS) app.use(`${path}/*`, auth);
   app.route("/", pokedexRoutes(pool));
-  app.route("/", discoverRoutes(pool, auth, opt.zoneStock));
+  bindDiscover(app, pool, auth, opt);
   app.route("/", achievementsRoutes(pool, auth, opt.clock));
   app.route("/", unlockRoutes(pool, auth, features, opt));
   app.route("/", monitoringRoutes(pool, auth, opt.clock));
@@ -140,24 +151,17 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
   const clock = opt.clock ? { clock: opt.clock } : {};
   bindFriends(app, pool, auth, {
     ...clock,
+    ...(opt.redeemLimit ? { redeem: redeemGuard(reviewer, redeemGate(opt.redeemLimit)) } : {}),
     targetLocation: opt.targetLocation ?? targetLocationFor(pool),
     features,
+    ...(opt.media ? { images: imageReader(opt.media.store) } : {}),
   });
   const care = careOptions(opt);
   bindCareOne(app, pool, auth, care);
   const today = { ...care, ...todaySources(pool, opt) };
   bindToday(app, pool, auth, today);
-  app.route(
-    "/",
-    aiAccessRoutes(pool, auth, opt.ai && { version: opt.version, ...opt.ai, features }, {
-      status: todayStatusSource(pool, today),
-      photo: measurementPhotoSourceFor(pool, opt.media),
-      discover: discoverSourceFor(pool, opt.zoneStock),
-      collection: collectionReadSourceFor(pool, { clock: opt.clock, ...careSources(pool, opt) }),
-      areas: appAreaReadsFor(pool, { ...opt, zoneStock: today.zoneStock, features }),
-      ...(opt.wishImage ? { sources: opt.wishImage.sources } : {}),
-    }),
-  );
+  const ai = opt.ai && { version: opt.version, ...opt.ai, features };
+  app.route("/", aiAccessRoutes(pool, auth, ai, aiPorts(pool, opt, today, features)));
 }
 
 /**
@@ -184,11 +188,13 @@ export function createApp(opt: AppOptions = {}): Hono {
       cors({
         origin: opt.webOrigin,
         allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
-        exposeHeaders: ["Content-Disposition", "X-Missing-Photos"],
+        exposeHeaders: ["Content-Disposition", "X-Missing-Photos", "X-Photo-Count"],
       }),
     );
   if (opt.writeLimit) app.use("*", writeLimit(opt.writeLimit));
   bindHealth(app, { pool: opt.pool, version, commit, storage: opt.media !== undefined });
-  if (opt.reviewer && opt.pool) bindApi(app, opt, opt.reviewer, opt.pool);
+  if (opt.demo) app.route("/", demoRoutes(opt.demo));
+  const reviewer = opt.reviewer && reviewerWithDemo(opt.reviewer, opt.demo);
+  if (reviewer && opt.pool) bindApi(app, opt, reviewer, opt.pool);
   return app;
 }

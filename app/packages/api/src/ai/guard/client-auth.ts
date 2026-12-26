@@ -9,6 +9,7 @@ import {
   type ConnectionStore,
   checkDailyLimit,
   DEFAULT_DAILY_LIMIT,
+  MS_PER_SECOND,
 } from "@pflanzendex/core";
 import { admitAccount } from "@pflanzendex/db";
 import type { MiddlewareHandler } from "hono";
@@ -46,7 +47,10 @@ async function overLimit(opt: ClientGuardOptions, userId: string, connectionId: 
     limit: opt.dailyLimit ?? DEFAULT_DAILY_LIMIT,
   });
   if (r.ok) return null;
-  const wait = Math.max(1, Math.ceil(((r.retryAt?.getTime() ?? 0) - now.getTime()) / 1000));
+  const wait = Math.max(
+    1,
+    Math.ceil(((r.retryAt?.getTime() ?? 0) - now.getTime()) / MS_PER_SECOND),
+  );
   return { error: r.error, headers: { "Retry-After": String(wait) } };
 }
 

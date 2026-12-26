@@ -15,6 +15,10 @@ import {
   type ReminderStore,
 } from "../types";
 
+const MS_PER_HOUR = 3_600_000;
+/** Longest error text kept on a failed reminder job. */
+const ERROR_TEXT_MAX = 500;
+
 /** Job type `<module>.<job>` (TE-06). */
 export const REMINDER_JOB_TYPE = "monitoring.send_reminders";
 
@@ -49,7 +53,7 @@ export async function scheduleReminders(deps: SchedulerDependencies, now: Date):
         dedupeKey: `reminders:${userId}:${today}`,
         payload: { userId, date: today, timeZone },
         runAt,
-        expiresAt: new Date(runAt.getTime() + REMINDER_LIMITS.jobExpiryHours * 3_600_000),
+        expiresAt: new Date(runAt.getTime() + REMINDER_LIMITS.jobExpiryHours * MS_PER_HOUR),
         maxAttempts: REMINDER_LIMITS.deliveryAttempts,
       },
     );
@@ -115,7 +119,7 @@ export const sendRemindersHandler =
       await deps.reminders.settle(userId, row.id, {
         status: final ? "failed" : "pending",
         attempts: job.attempts,
-        error: text.slice(0, 500),
+        error: text.slice(0, ERROR_TEXT_MAX),
       });
       throw error;
     }

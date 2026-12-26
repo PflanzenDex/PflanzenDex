@@ -1,5 +1,10 @@
 // Public interface of the `account` module (ADR 0003).
-export { admitAccount, ensureOperatorAccount, findOrCreateAccount } from "./sign-in.ts";
+export {
+  admitAccount,
+  ensureOperatorAccount,
+  findOrCreateAccount,
+  registrationInvitationOnly,
+} from "./sign-in.ts";
 export { AccessPostgres } from "./access.ts";
 export { AccountFeaturesPostgres } from "./features.ts";
 export { ProfilePostgres } from "./profile.ts";

@@ -1,0 +1,149 @@
+import { useCallback, useEffect, useRef } from "react";
+import { FIRST_PLANT_STEPS, type Species } from "@pflanzendex/core";
+import { ImportEntry } from "@/collection";
+import { Button } from "@/shared/ui/button";
+import { FormBar } from "@/shared/ui/form-bar";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import {
+  SpeciesStep,
+  type SpeciesLookup,
+} from "../onboarding/onboarding-wizard/species-step/species-step";
+import { SaveStep } from "../onboarding/onboarding-wizard/save-step/save-step";
+import { useFirstPlant } from "../onboarding/onboarding-wizard/use-first-plant";
+import { PlaceField, usePlaces } from "./place-field/place-field";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./add-plant.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+
+const ui = texts(table);
+
+/** What the quick flow needs from the app. */
+export type FlowProps = {
+  lookup: SpeciesLookup;
+  api: string;
+  token: () => Promise<string | undefined>;
+  /** A species that is not found yet: leaves for the catalog. */
+  onCatalog: () => void;
+};
+
+type Plant = ReturnType<typeof useFirstPlant>;
+type PlaceChoices = ReturnType<typeof usePlaces>;
+
+/**
+ * The action of the second step in the top bar of the sheet (US-QS-32, SG-SHEET-04, SG-SHEET-09): "Anlegen". Step 1 has no
+ * action: a tap on a suggestion is the choice and goes on (F-0181), so the sheet's own close stands in its bar. The confirming
+ * action is inactive, not disabled, while it waits for the zones or the marker rule: it keeps the keyboard focus (PF-045) and
+ * shows the wait (P-10). "Abbrechen" is the sheet's close, which asks "Eingabe verwerfen?" while input is unsaved (SG-FORM-06).
+ */
+function StepBar(props: { f: Plant; species: Species | null }) {
+  const { f } = props;
+  if (f.index === 0 || !props.species) return null;
+  const blocked = f.saving || f.zones === null || f.marker.rule === null;
+  return (
+    <FormBar
+      onConfirm={() => (blocked ? undefined : void f.save())}
+      inactive={blocked}
+      busy={blocked && !f.zonesError}
+      needsNetwork
+    >
+      {ui("create")}
+    </FormBar>
+  );
+}
+
+/**
+ * What the second step offers besides the bar: back to the species (plain, SG-BTN-01). The further fields unfold in place
+ * behind "Mehr Angaben" in the step itself, there is no second form to leave for (F-0194, SG-FORM-04).
+ */
+function StepLinks(props: { f: Plant; species: Species | null }) {
+  const { f, species } = props;
+  if (f.index === 0 || !species) return null;
+  return (
+    <ControlRow stack>
+      <Button type="button" variant="plain" onClick={() => f.setIndex(0)}>
+        {ui("back")}
+      </Button>
+    </ControlRow>
+  );
+}
+
+/** The step that shows: the species search, or the save step with the marker, the place and the further fields. */
+function StepBody(props: FlowProps & { f: Plant; species: Species | null; places: PlaceChoices }) {
+  const { f, species } = props;
+  const stepLabel = ui("stepOf", { n: f.index + 1, total: FIRST_PLANT_STEPS.length });
+  if (!species)
+    return (
+      <SpeciesStep
+        title={FIRST_PLANT_STEPS[0]?.title}
+        headingHidden
+        lookup={props.lookup}
+        api={props.api}
+        token={props.token}
+        text={f.text}
+        onText={f.setText}
+        onPick={f.pick}
+        onCatalog={props.onCatalog}
+        stepLabel={stepLabel}
+      />
+    );
+  return (
+    <SaveStep
+      species={species}
+      zones={f.zones}
+      zonesError={f.zonesError}
+      onRetryZones={f.retryZones}
+      zoneId={f.zoneId}
+      onZone={f.setZoneId}
+      error={f.error}
+      dismiss={f.dismissError}
+      marker={f.marker}
+      further={{ form: f.marker.form }}
+      stepLabel={stepLabel}
+    >
+      <PlaceField places={props.places} value={f.locationId} onChange={f.setLocationId} />
+    </SaveStep>
+  );
+}
+
+/** The content of the sheet: the step caption, the step, its links, and the bar (it draws into the top of the sheet). */
+export function Flow(
+  props: FlowProps & { onCreated: (plant: { id: string; name: string }) => void },
+) {
+  const { api, token, onCreated } = props;
+  const f = useFirstPlant(api, token);
+  const places = usePlaces(api, token, f.setLocationId);
+  // A chosen species or a typed search is input that a close asks about (SG-FORM-06). The system Back from step 2 returns to
+  // step 1 with the pick kept and asks nothing; the Back from step 1 asks (SG-NAV-05, F-0179).
+  const { index, setIndex } = f;
+  const toFirstStep = useCallback(() => setIndex(0), [setIndex]);
+  useUnsavedInput(f.species !== null || f.text.trim() !== "", index === 1 ? toFirstStep : null);
+  // The sheet is told once when the plant is saved, with the latest handler.
+  const told = useRef(onCreated);
+  useEffect(() => {
+    told.current = onCreated;
+  });
+  const created = f.created;
+  useEffect(() => {
+    if (created) told.current(created);
+  }, [created]);
+  const species = f.index === 1 ? f.species : null;
+  return (
+    <div ref={f.box}>
+      <Stack>
+        {/* Not a live region: the focused heading of the step says "Schritt n von m" once (US-ACC-03, issue 1612). */}
+        <p className="m-0 text-sm font-semibold">
+          {ui("step", {
+            n: f.index + 1,
+            total: FIRST_PLANT_STEPS.length,
+            title: FIRST_PLANT_STEPS[f.index]?.title ?? "",
+          })}
+        </p>
+        <StepBody {...props} f={f} species={species} places={places} />
+        <StepLinks f={f} species={species} />
+        <StepBar f={f} species={species} />
+        {species ? null : <ImportEntry />}
+      </Stack>
+    </div>
+  );
+}

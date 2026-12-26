@@ -1,0 +1,16 @@
+{
+  "refused": "Nicht gesendet: {error}",
+  "refusedEntry": "Nicht gesendet: {text}. {reason}",
+  "expired": "Die Änderung ist älter als 60 Tage. Erfasse sie neu.",
+  "friendLink": "Dein Freundeslink wurde nicht erstellt. Erstelle ihn mit Verbindung neu.",
+  "many": "{n} Änderungen nachträglich gesendet.",
+  "one": "Nachträglich gesendet: {text}.",
+  "offline": "Du bist offline. Wird gesendet, sobald du wieder online bist: {text}.",
+  "offlineMany": "Du bist offline. {n} Änderungen werden gesendet, sobald du wieder online bist: {names}.",
+  "waiting": "Noch nicht gesendet. Die App versucht es erneut: {text}.",
+  "waitingMany": "{n} Änderungen sind noch nicht gesendet. Die App versucht es erneut: {names}.",
+  "held": "Noch nicht gesendet: {text}. Wird gesendet, sobald die App wieder verbunden ist.",
+  "heldMany": "{n} Änderungen sind noch nicht gesendet: {names}. Sie werden gesendet, sobald die App wieder verbunden ist.",
+  "names.more": "{names} und {n} weitere",
+  "keepOpen": "Auf diesem Gerät lässt sich nicht alles speichern. Lass die App geöffnet, bis alles gesendet ist."
+}

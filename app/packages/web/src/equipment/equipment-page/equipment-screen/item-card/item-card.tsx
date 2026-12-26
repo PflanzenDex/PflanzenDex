@@ -1,21 +1,39 @@
 import type { EquipmentRow } from "../../../equipment-api";
 import { useFeature } from "../../../../shared/data";
-import { withUnit } from "@/shared/lib/format";
+import { dateText, withUnit } from "@/shared/lib/format";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { LAMP_TYPE, POT_TYPE, STATUS_LABELS, TYPE_LABELS } from "../../../labels";
+import { Badge } from "@/shared/ui/badge";
+import {
+  DEFECTIVE_STATUS,
+  LAMP_TYPE,
+  POT_TYPE,
+  RETIRED_STATUS,
+  STATUS_LABELS,
+  TYPE_LABELS,
+} from "../../../labels";
 import table from "../../../equipment.de.json";
 import { Maintenance, type MaintenanceActions } from "../../parts/maintenance/maintenance";
 import { Supply, type SupplyActions } from "../../parts/supply/supply";
 import { Sharing, type SharingActions } from "../../parts/sharing/sharing";
+import { keepNumbers } from "./keep-numbers";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const t = texts(table);
 
+/**
+ * A fact is a term in the secondary colour and its value in Body (SG-LIST-12); only a word longer than the column breaks
+ * (F-0228, US-QS-32). `Columns kind="facts"` around the facts sets the arrangement.
+ */
 function Fact(props: { label: string; value: string }) {
   return (
-    <>
-      <dt>{props.label}</dt>
-      <dd className="m-0 break-all">{props.value}</dd>
-    </>
+    <TextPair>
+      <dt className="text-muted-foreground">{props.label}</dt>
+      <dd className="m-0 text-base [overflow-wrap:break-word]">{props.value}</dd>
+    </TextPair>
   );
 }
 
@@ -38,6 +56,26 @@ function potRows(item: EquipmentRow): [string, string][] {
   ];
 }
 
+/** The kind, a retirement before it as in the row, and the amber badge of a defect; "Aktiv" is the normal state and shows nothing (Q-103, SG-COLOR-04). */
+function KindLine({ item }: { item: EquipmentRow }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      <MetaLine as="span">
+        <span>
+          {metaParts(
+            item.status === RETIRED_STATUS
+              ? `${STATUS_LABELS.retired} · ${TYPE_LABELS[item.type]}`
+              : TYPE_LABELS[item.type],
+          )}
+        </span>
+        {item.status === DEFECTIVE_STATUS ? (
+          <Badge variant="warning">{STATUS_LABELS.defective}</Badge>
+        ) : null}
+      </MetaLine>
+    </p>
+  );
+}
+
 /** One record: what is missing reads "unbekannt", never a guess (P-08). */
 export function ItemCard(props: {
   item: EquipmentRow;
@@ -48,40 +86,50 @@ export function ItemCard(props: {
 }) {
   const { item, zone } = props;
   const social = useFeature("social");
-  const maker = [item.manufacturer, item.model].filter(Boolean).join(" ");
-  const price = item.priceEur === null ? null : `${item.priceEur.toFixed(2).replace(".", ",")} €`;
+  const maker = keepNumbers([item.manufacturer, item.model].filter(Boolean).join(" "));
+  // The euro sign is the unit of the price: no break before it (US-QS-32, SG-TYPE-07).
+  const price =
+    item.priceEur === null ? null : `${item.priceEur.toFixed(2).replace(".", ",")}\u00a0€`;
   // Known values are rows; what is unknown is folded into one line (P-08), until the shared fold (#1030).
   const all: [string, string | null | undefined][] = [
-    ["Hersteller und Modell", maker || null],
-    ["Produkt-ID", item.productId],
+    [t("fact.maker"), maker || null],
+    [t("fact.productId"), item.productId],
     ...(item.type === LAMP_TYPE
-      ? ([["Lichtzone", zone ?? "ohne Zone"]] as [string, string][])
+      ? ([[t("fact.zone"), zone ?? t("zone.missing")]] as [string, string][])
       : []),
-    ["Preis", price],
-    ["Gekauft am", item.boughtAt],
+    [t("fact.price"), price],
+    [t("fact.boughtAt"), item.boughtAt ? dateText(item.boughtAt) : null],
   ];
   const facts = [...(all.filter(([, v]) => v) as [string, string][]), ...potRows(item)];
   const unknown = all.filter(([, v]) => !v).map(([l]) => l);
   return (
-    <div className="min-w-0 rounded-lg border border-border p-3">
-      <p className="text-sm text-muted-foreground">
-        {TYPE_LABELS[item.type]}
-        {item.status ? ` · ${STATUS_LABELS[item.status]}` : ""}
-      </p>
-      <dl className="m-0 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        {facts.map(([label, value]) => (
-          <Fact key={label} label={label} value={value} />
-        ))}
-      </dl>
-      {unknown.length > 0 ? (
-        <p className="m-0 mt-1 text-sm text-muted-foreground">
-          {t("item.unknown", { list: unknown.join(", ") })}
-        </p>
-      ) : null}
-      {item.note ? <p className="mt-2 break-words text-sm">{item.note}</p> : null}
-      <Supply item={item} actions={props.supply} />
-      <Maintenance item={item} actions={props.maintenance} />
-      {social && <Sharing item={item} actions={props.sharing} />}
+    // The card is the box that its parts measure, as `SegmentedControl` in `Supply` does.
+    <div className="@container min-w-0 rounded-lg border border-border p-3">
+      {/* The blocks of the card are 12 px apart (SG-SHAPE-07). A list without facts is not there: its gap would show twice
+          (SG-SHAPE-09). */}
+      <Stack>
+        <KindLine item={item} />
+        {facts.length > 0 ? (
+          // The facts stack, label over value, in a box narrower than 24 rem (a phone): beside a label column of 150 px a value
+          // like "Beispiel GmbH Grow 100" broke over three lines (as FactGrid, F-0228 and F-0105, US-QS-32).
+          <div className="text-sm">
+            <Columns kind="facts" as="dl">
+              {facts.map(([label, value]) => (
+                <Fact key={label} label={label} value={value} />
+              ))}
+            </Columns>
+          </div>
+        ) : null}
+        {unknown.length > 0 ? (
+          <p className="m-0 text-sm text-muted-foreground">
+            {t("item.unknown", { list: unknown.join(", ") })}
+          </p>
+        ) : null}
+        {item.note ? <p className="break-words text-sm">{item.note}</p> : null}
+        <Supply item={item} actions={props.supply} />
+        <Maintenance item={item} actions={props.maintenance} />
+        {social && <Sharing item={item} actions={props.sharing} />}
+      </Stack>
     </div>
   );
 }

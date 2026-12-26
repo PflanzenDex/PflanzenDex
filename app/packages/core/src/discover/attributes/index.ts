@@ -3,10 +3,10 @@ export {
   ATTRIBUTE_LICENSES,
   ATTRIBUTE_SOURCES,
   attributesOf,
-  checkAttributeFact,
   sourcesOf,
   NO_ATTRIBUTES,
 } from "./attributes";
+export { checkAttributeFact } from "./fact-check";
 export { withAttributes } from "./with-attributes";
 export type {
   AttributeCheck,

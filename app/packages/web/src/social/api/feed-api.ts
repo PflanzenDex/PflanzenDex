@@ -1,5 +1,11 @@
 import type { Banner, Feed, OpenRequests } from "@pflanzendex/core";
-import { call, createWrite, currentTimeZone, type Response } from "../../shared/data";
+import {
+  call,
+  createWrite,
+  currentTimeZone,
+  type Response,
+  type WriteOptions,
+} from "../../shared/data";
 
 export interface FeedFilter {
   /** The friendship id, or `null` for all friends. */
@@ -28,14 +34,14 @@ export const loadBanner = (
   fetchFn: typeof fetch = fetch,
 ): Promise<Response<Banner>> => call<Banner>(fetchFn, `${api}/feed/banner`, token);
 
-/** "Okay" on the banner and the silent creation of the first visit (US-SOZ-06): marks the feed as seen up to `upTo`. */
+/** The mark when a layer of news closes and the silent creation of the first visit (US-SOZ-06): marks the feed as seen up to `upTo`. */
 export async function markFeedSeen(
   api: string,
   token: string,
   upTo: string,
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<{ seenAt: string }>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/feed/seen", { upTo });
+  const r = await createWrite(api, token, options)("POST", "/feed/seen", { upTo });
   return r.ok ? { ok: true, value: r.value as { seenAt: string } } : r;
 }
 

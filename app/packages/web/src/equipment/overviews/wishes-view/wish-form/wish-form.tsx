@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type Control } from "react-hook-form";
+import { type Control } from "react-hook-form";
 import { EQUIPMENT_LIMITS, EQUIPMENT_TYPES } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
+import { Button } from "@/shared/ui/button";
 import {
   Form,
   FormControl,
@@ -10,23 +10,39 @@ import {
   FormLabel,
   FormMessage,
   FormRoot,
-} from "@/shared/ui/fields/form/form";
-import { Input } from "@/shared/ui/fields/input/input";
-import { Select } from "@/shared/ui/fields/select/select";
+  useFieldForm,
+} from "@/shared/ui/form";
+import { Input } from "@/shared/ui/input";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { Select } from "@/shared/ui/select";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { TYPE_LABELS } from "../../../labels";
 import { EMPTY_WISH, toWishInput, wishSchema, type WishFields } from "../../../schemas";
+import table from "../../../equipment.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { EquipmentWishInput } from "../wishes-api";
+
+const ui = texts(table);
 
 type TextName = "name" | "productId" | "priceEur";
 
-const TEXTS: { name: TextName; label: string; max?: number; decimal?: boolean }[] = [
-  { name: "name", label: "Name des Wunsches", max: EQUIPMENT_LIMITS.name.max },
+/** The optional ones say so after the label (SG-FORM-01); a unit stands as the suffix inside the field. */
+const TEXTS: {
+  name: TextName;
+  label: string;
+  optional?: boolean;
+  suffix?: string;
+  max?: number;
+  decimal?: boolean;
+}[] = [
+  { name: "name", label: ui("field.name"), max: EQUIPMENT_LIMITS.name.max },
   {
     name: "productId",
-    label: "Produkt-ID des Wunsches (optional)",
+    label: ui("field.productId"),
+    optional: true,
     max: EQUIPMENT_LIMITS.productId.max,
   },
-  { name: "priceEur", label: "Geplanter Preis in Euro (optional)", decimal: true },
+  { name: "priceEur", label: ui("field.price"), optional: true, suffix: "€", decimal: true },
 ];
 
 function TypeField({ control }: { control: Control<WishFields> }) {
@@ -36,10 +52,10 @@ function TypeField({ control }: { control: Control<WishFields> }) {
       name="type"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Art des Wunsches</FormLabel>
+          <FormLabel>{ui("field.type")}</FormLabel>
           <FormControl>
             <Select {...field}>
-              <option value="">Bitte wählen</option>
+              <option value="">{ui("field.choose")}</option>
               {EQUIPMENT_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {TYPE_LABELS[t]}
@@ -60,45 +76,51 @@ export function WishForm(props: {
   /** Resolves true when the wish was saved, so the form can be emptied. */
   onCreate: (input: EquipmentWishInput) => Promise<boolean>;
 }) {
-  const form = useForm<WishFields>({
+  const form = useFieldForm<WishFields>({
     resolver: zodResolver(wishSchema),
     defaultValues: EMPTY_WISH,
   });
+  // Typed input that is not saved asks before the layer closes (US-QS-32).
+  useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async (values) => {
     if (await props.onCreate(toWishInput(values))) form.reset(EMPTY_WISH);
   });
   return (
     <Form {...form}>
-      <FormRoot
-        onSubmit={submit}
-        className="flex max-w-xl flex-col gap-3"
-        aria-label="Geräte-Wunsch erfassen"
-      >
-        <TypeField control={form.control} />
-        {TEXTS.map((t) => (
-          <FormField
-            key={t.name}
-            control={form.control}
-            name={t.name}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t.label}</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    autoComplete="off"
-                    {...(t.max ? { maxLength: t.max } : {})}
-                    {...(t.decimal ? { inputMode: "decimal" as const } : {})}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        ))}
-        <Button type="submit" size="touch" disabled={props.busy || form.formState.isSubmitting}>
-          Wunsch speichern
-        </Button>
+      <FormRoot onSubmit={submit} aria-label={ui("wishes.create")}>
+        <Stack>
+          <TypeField control={form.control} />
+          {TEXTS.map((t) => (
+            <FormField
+              key={t.name}
+              control={form.control}
+              name={t.name}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel optional={t.optional}>{t.label}</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      autoComplete="off"
+                      suffix={t.suffix}
+                      {...(t.max ? { maxLength: t.max } : {})}
+                      {...(t.decimal ? { inputMode: "decimal" as const, grouped: true } : {})}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ))}
+          <Button
+            type="submit"
+            size="touch"
+            blocked={props.busy}
+            pending={form.formState.isSubmitting}
+          >
+            {ui("wishes.save")}
+          </Button>
+        </Stack>
       </FormRoot>
     </Form>
   );

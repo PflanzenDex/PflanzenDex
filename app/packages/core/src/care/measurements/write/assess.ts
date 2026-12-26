@@ -10,7 +10,7 @@ import {
   shape,
   textField,
 } from "../../../kernel";
-import type { SpecimenStore } from "../../../collection";
+import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../../collection";
 import { measurementPhotoFile, type PhotoFileDependencies } from "../capture/file";
 import { MEASUREMENT_LIMITS, QUALITIES, type MeasurementStore } from "../types";
 
@@ -50,7 +50,8 @@ export const measurementAssess = (deps: AssessDependencies) =>
       if (!m) return failed(appError("measurement.not_found"));
       const specimen = await deps.specimens.find(userId, m.specimenId);
       if (!specimen) return failed(appError("specimen.not_found"));
-      if (specimen.status === "archived") return failed(appError("specimen.archived"));
+      if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
+        return failed(appError("specimen.archived"));
       if (!m.photo) return failed(appError("measurement.photo_not_found"));
       const ratedBy = input.aiSuggestion === true ? ("ai_adopted" as const) : ("keeper" as const);
       const done = await deps.measurements.assess(userId, m.id, {

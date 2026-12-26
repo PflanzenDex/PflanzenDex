@@ -19,7 +19,7 @@ Violations of the design-system rules (IDs DS-nn in `docs/guides/reference/desig
 
 ## Gate
 
-`make gates` (step `npm run design-system`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run design-system`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

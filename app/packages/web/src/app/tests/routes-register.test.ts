@@ -4,14 +4,34 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_SECTIONS } from "@/app/destinations/account-area/account-model/account-model";
 import {
-  ADD_PLANT_PATH,
+  ACCOUNT_TOPICS,
+  accountTopicAddress,
+} from "@/shared/patterns/navigation/navigation/account-address";
+import {
+  COLLECTION_DEVICES_PATH,
   EXCHANGE_PATH,
+  FRIENDS_PAGES,
   IMPORT_PATH,
   LABELS_PATH,
   MATCH_PATH,
+  MILESTONES_PATH,
+  PROGRESS_PATH,
+  ZONES_PATH,
+  ARCHIVE_PATH,
+  CARDS_PATH,
   PATHS,
-  PROFILE_BASE,
+  READ_PAGE_PATHS,
+  TODAY_SECTIONS,
+  friendsPageAddress,
+  todayAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  EXCHANGE_ENTRIES,
+  MATCH_CARD_PATTERN,
+  MATCH_HELP_PATH,
+  exchangeEntryPattern,
+} from "@/shared/patterns/navigation/navigation/friends-address";
+import { PAGE_TABS, pushedPagePattern } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 
 // US-QS-15 (issue 1137): the one-screen gate (QG-U8) measures every route; a route missing from its register fails here.
 describe("US-QS-15 every route is in the register of the one-screen gate", () => {
@@ -29,14 +49,42 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "/unlock/:id",
     "/label/:id",
     ...Object.values(PATHS),
-    ADD_PLANT_PATH,
     LABELS_PATH,
+    MILESTONES_PATH,
+    PROGRESS_PATH,
+    ZONES_PATH,
+    CARDS_PATH,
+    ARCHIVE_PATH,
     IMPORT_PATH,
+    COLLECTION_DEVICES_PATH,
+    ...Object.values(READ_PAGE_PATHS),
     EXCHANGE_PATH,
     MATCH_PATH,
+    MATCH_CARD_PATTERN,
+    MATCH_HELP_PATH,
+    ...EXCHANGE_ENTRIES.map(exchangeEntryPattern),
+    ...FRIENDS_PAGES.map(friendsPageAddress),
     `${PATHS.friends}/:friendId`,
-    `${PROFILE_BASE}/:profileId`,
+    `${PATHS.friends}/:friendId/devices`,
+    `${PATHS.review}/:caseId`,
+    `${PATHS.operator}/:section`,
+    ...PAGE_TABS.flatMap((tab) => [
+      pushedPagePattern(tab, "species"),
+      pushedPagePattern(tab, "card"),
+    ]),
+    pushedPagePattern("collection", "plant"),
+    pushedPagePattern("collection", "wish"),
+    pushedPagePattern("collection", "device"),
     ...Object.values(ACCOUNT_SECTIONS).map((section) => `${PATHS.account}/${section}`),
+    // The topic pages of "Konto" and the page of one function (US-QS-17). "Push-Geräte" is left out: while push is not set
+    // up its address leads back to "Erinnerungen" (US-MON-08), so no screen can show it; account-area.test.tsx tests that.
+    ...Object.entries(ACCOUNT_TOPICS).flatMap(([section, topics]) =>
+      topics
+        .filter((topic) => topic !== "devices")
+        .map((topic) => accountTopicAddress(section as keyof typeof ACCOUNT_TOPICS, topic)),
+    ),
+    `${PATHS.account}/functions/:id`,
+    ...TODAY_SECTIONS.map(todayAddress),
   ].map(norm);
 
   // Every `path=` expression of the route files. A new route adds one: add it to ROUTES above and give the register
@@ -44,6 +92,8 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
   const FILES = [
     "app/routes.tsx",
     "app/destinations/area-parts/simple-routes/simple-routes.tsx",
+    "app/destinations/area-parts/simple-routes/exchange-routes/exchange-routes.tsx",
+    "app/destinations/area-parts/simple-routes/topic-routes/topic-routes.tsx",
     "app/destinations/collection-area/hand-over-routes/hand-over-routes.tsx",
   ];
   const KNOWN_EXPRESSIONS = [
@@ -52,18 +102,36 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     '"/unlock/:id"',
     '"/label/:id"',
     '":friendId"',
-    "ADD_PLANT_PATH",
+    '":friendId/devices"',
+    '":caseId"',
+    '":section"',
     "LABELS_PATH",
+    "MILESTONES_PATH",
+    "PROGRESS_PATH",
+    "ZONES_PATH",
+    "CARDS_PATH",
+    "ARCHIVE_PATH",
     "IMPORT_PATH",
+    "COLLECTION_DEVICES_PATH",
+    "readPage",
     "EXCHANGE_PATH",
     "MATCH_PATH",
+    "MATCH_CARD_PATTERN",
+    "MATCH_HELP_PATH",
     "PATHS.discover",
     "PATHS.friends",
+    "PATHS.review",
+    "PATHS.operator",
     "PATHS.collection",
     "PATHS.today",
-    "PATHS[v]",
     "`${PATHS.account}/*`",
-    "`${PROFILE_BASE}/:profileId`",
+    "pushedPagePattern(tab, kind)",
+    'pushedPagePattern("collection", "plant")',
+    'pushedPagePattern("collection", "wish")',
+    'pushedPagePattern("collection", "device")',
+    "todayAddress(section)",
+    "friendsPageAddress(name)",
+    "exchangeEntryPattern(entry)",
   ];
 
   /** The expression after each `path=`: a quoted string, or the text between the braces (template strings may hold braces). */

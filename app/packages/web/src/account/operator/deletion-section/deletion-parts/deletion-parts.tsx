@@ -1,10 +1,13 @@
-import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
-import { Button } from "@/shared/ui/button/button";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import type { DeletionEntry } from "../../../api/access-api";
-import { BUSY_LOOK } from "../../operator-cost/operator-cost";
+import { BUSY_LOOK } from "@/shared/lib/utils";
 import table from "../deletion-section.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
 const t = texts(table);
 
@@ -25,18 +28,19 @@ export const utcText = (iso: string): string => `${UTC_FORMAT.format(new Date(is
 
 /** One open item: what it is, its request date and deadline, and for an identity removal when it was completed. */
 export function DeletionLine({ entry }: { entry: DeletionEntry }) {
-  const dates = entry.completedAt
-    ? t("item.completedDates", {
-        completed: utcText(entry.completedAt),
-        deadline: utcText(entry.deadline),
-      })
-    : t("item.dates", { requested: utcText(entry.requestedAt), deadline: utcText(entry.deadline) });
+  const first = entry.completedAt
+    ? t("item.completed", { date: utcText(entry.completedAt) })
+    : t("item.requested", { date: utcText(entry.requestedAt) });
+  const dates = `${first} · ${t("item.deadline", { date: utcText(entry.deadline) })}`;
   return (
     <>
       <strong className="block">
         {entry.kind === "request" ? t("item.request") : t("item.identity")}
       </strong>
-      <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">{dates}</span>
+      {/* Each date breaks between the parts and not inside one (`metaParts`, SG-TYPE-05, issue 2675). */}
+      <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">
+        {metaParts(dates)}
+      </span>
     </>
   );
 }
@@ -50,50 +54,53 @@ function IdentityRow(props: {
   const { entry, running, onMark } = props;
   const id = entry.entryId ?? "";
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <DeletionLine entry={entry} />
-      <span className="text-sm [overflow-wrap:anywhere]">
-        {t("identity.subject", { subject: entry.subject ?? "" })}
-      </span>
-      <Button
-        type="button"
-        size="touch"
-        aria-label={t("identity.markFor", { subject: entry.subject ?? "" })}
-        aria-disabled={running || undefined}
-        aria-busy={running || undefined}
-        className={BUSY_LOOK}
-        onClick={() => {
-          if (!running) onMark(id);
-        }}
-      >
-        {t("identity.mark")}
-      </Button>
+    <div className="rounded-lg border border-border p-3">
+      <Stack dense>
+        <DeletionLine entry={entry} />
+        <span className="text-sm [overflow-wrap:anywhere]">
+          {t("identity.subject", { subject: entry.subject ?? "" })}
+        </span>
+        <Button
+          type="button"
+          size="touch"
+          needsNetwork
+          aria-label={t("identity.markFor", { subject: entry.subject ?? "" })}
+          aria-disabled={running || undefined}
+          aria-busy={running || undefined}
+          className={BUSY_LOOK}
+          onClick={() => {
+            if (!running) onMark(id);
+          }}
+        >
+          {t("identity.mark")}
+        </Button>
+      </Stack>
     </div>
   );
 }
 
-/** The identity removals in pages of whole entries (`?lfrom=n` in the layer, as the invitations list does). */
+/** The identity removals, loaded in parts of whole entries as the layer scrolls (SG-LIST-01); the address holds no position. */
 export function IdentityList(props: {
   entries: readonly DeletionEntry[];
   running: boolean;
   onMark: (id: string) => void;
 }) {
-  if (props.entries.length === 0)
-    return (
-      <EmptyState title={t("identity.none.title")} description={t("identity.none.description")} />
-    );
+  if (props.entries.length === 0) return <EmptySection text={t("identity.none.line")} />;
   return (
-    <div className="flex flex-col gap-2">
+    <Stack dense>
       <p className="text-sm text-muted-foreground">{t("identity.description")}</p>
-      <Pager
-        items={props.entries}
-        pageSize={DELETIONS_PAGE_SIZE}
-        label={t("pager.label")}
-        param={LAYER_PARAM}
-        replace
-        getKey={(e) => e.entryId ?? e.requestedAt}
-        renderItem={(e) => <IdentityRow entry={e} running={props.running} onMark={props.onMark} />}
-      />
-    </div>
+      {/* One reason line for every open removal (US-QS-30). */}
+      <NetworkSlot>
+        <ScrollEntries
+          items={props.entries}
+          pageSize={DELETIONS_PAGE_SIZE}
+          label={t("pager.label")}
+          getKey={(e) => e.entryId ?? e.requestedAt}
+          renderItem={(e) => (
+            <IdentityRow entry={e} running={props.running} onMark={props.onMark} />
+          )}
+        />
+      </NetworkSlot>
+    </Stack>
   );
 }

@@ -1,14 +1,14 @@
 // FR-QG-09 (issue 1251): Lighthouse on the signed-in screens /today and /collection, mobile, median of 3 runs each.
 // Report only: nothing here judges a score. This file holds what runs without a browser: the reports of a screen, the check
-// that a report shows the signed-in screen, and the Markdown summary. The browser part is lighthouse-signed-run.mjs (entry:
-// lighthouse-signed.sh). Medians and number formats come from the Lighthouse gate, read only.
+// that a report shows the signed-in screen, and the Markdown summary. The browser part is preview/lighthouse-signed-run.mjs
+// (entry: lighthouse-signed.sh). Medians and number formats come from the Lighthouse gate, read only.
 import fs from "node:fs";
 import path from "node:path";
 import {
   describeEmulation,
   FORMATS,
   medians,
-} from "../../app/tools/check/release/check-lighthouse-summary.mjs";
+} from "../../app/tools/check/delivery/release/check-lighthouse-summary.mjs";
 
 export const RUNS_PER_SCREEN = 3;
 /** The screens measured signed in: `path` is the address Lighthouse opens, `id` names its report files. */

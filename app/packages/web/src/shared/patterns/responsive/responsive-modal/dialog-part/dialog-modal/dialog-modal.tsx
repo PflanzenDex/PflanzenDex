@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Dialog, DialogContent } from "@/shared/ui/overlays/dialog/dialog";
+import { Dialog, DialogContent } from "@/shared/ui/dialog";
+import type { BarState } from "@/shared/ui/form-bar.host";
 
 export type DialogModalProps = {
   open: boolean;
@@ -10,6 +11,8 @@ export type DialogModalProps = {
   onOpenAutoFocus?: (event: Event) => void;
   /** Where the focus goes when the dialog closes; `DialogPart` gives the handler (Radix would focus a trigger that is not rendered here, issue 1247). */
   onCloseAutoFocus?: (event: Event) => void;
+  /** The places of the dialog's top bar, where the form bar of a layer draws its pair (US-QS-32). */
+  bar?: BarState;
   children: React.ReactNode;
 };
 
@@ -25,6 +28,7 @@ export function DialogModal({
   closeLabel,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  bar,
   children,
 }: DialogModalProps) {
   return (
@@ -35,6 +39,7 @@ export function DialogModal({
         {...(closeLabel ? { closeLabel } : {})}
         {...(onOpenAutoFocus ? { onOpenAutoFocus } : {})}
         {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+        {...(bar ? { bar } : {})}
       >
         {children}
       </DialogContent>

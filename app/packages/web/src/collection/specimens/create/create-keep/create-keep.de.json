@@ -1,0 +1,10 @@
+{
+  "fixed": "Nach dem Anlegen lässt sich nicht mehr ändern: {fields}.",
+  "open": "Noch nicht gesichert: {fields}.",
+  "marker": "Kennzeichen",
+  "location": "Standort",
+  "lightZone": "Lichtzone",
+  "catchDate": "Fangdatum",
+  "cutting": "Steckling",
+  "otherMarkers": "Kennzeichen der anderen Pflanzen"
+}

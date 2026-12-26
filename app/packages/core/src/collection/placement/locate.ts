@@ -1,4 +1,13 @@
-import { defineOperation, appError, failed, idField, orNull, shape, ok } from "../../kernel";
+import {
+  defineOperation,
+  appError,
+  failed,
+  idField,
+  idListField,
+  orNull,
+  shape,
+  ok,
+} from "../../kernel";
 import type { SpecimenRow, SpecimenStore } from "../shared/types";
 
 export interface LocateDependencies {
@@ -64,3 +73,50 @@ export const specimenSetLightZone = (deps: SpecimenLightZoneDependencies) =>
       return typeof r === "string" ? failed(appError(LIGHT_ZONE_ERROR[r])) : ok(r);
     },
   });
+
+/**
+ * The write port behind the undo of a location delete: the plants named get the location when they have none now. The
+ * answer names the plants that got it; `"location_unknown"` means the location is not among the account's.
+ */
+export interface SpecimenLocationReattach {
+  reattachLocations(
+    userId: string,
+    locationId: string,
+    specimenIds: readonly string[],
+  ): Promise<readonly string[] | "location_unknown">;
+}
+
+export interface ReattachDependencies {
+  readonly specimens: SpecimenLocationReattach;
+}
+
+/** The most plants one delete of a location can release for its undo: a collection holds far fewer. */
+export const MAX_REATTACHED = 500;
+
+const reattachSchema = shape({
+  locationId: idField("locationId"),
+  specimenIds: idListField("specimenIds", MAX_REATTACHED),
+});
+
+/**
+ * Gives a location back to the plants that lost it with the delete of that location, for its undo (US-LIC-05, owner
+ * decision 2026-12-13: archived plants do not block a delete, they lose the location). Only a plant of the list that
+ * has no location now gets it, whatever its status: a plant that was placed again since stays where it is, and the
+ * answer names the plants that got the location. The location is chosen by ID and tied to the own account by the
+ * foreign key (P-04): a location of another account is `location.not_found`, a plant of another account is not
+ * visible and stays untouched. A repeat finds the plants placed already and changes nothing (US-QS-03).
+ */
+export const specimenReattachLocation = (deps: ReattachDependencies) =>
+  defineOperation({
+    name: "specimen.reattach_location",
+    schema: reattachSchema,
+    run: async ({ userId }, input) => {
+      const r = await deps.specimens.reattachLocations(userId, input.locationId, input.specimenIds);
+      return r === "location_unknown"
+        ? failed(appError("location.not_found"))
+        : ok({ reattached: r });
+    },
+  });
+
+// The checks of the operation, so the AI tools derive their input schema from them (US-KI-14, FR-KI-17).
+export { schema as specimenSetLocationSchema, zoneSchema as specimenSetLightZoneSchema };

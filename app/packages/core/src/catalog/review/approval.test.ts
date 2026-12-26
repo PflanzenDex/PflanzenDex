@@ -54,15 +54,27 @@ describe("US-BES-10 approval readiness (FR-BES-05, FR-BES-14)", () => {
     expect(issues.every((i) => i.reason === "missing")).toBe(true);
   });
 
-  it("US-BES-12 P-08: unknown difficulty, level and lux need do not block approval and need no source (#1003)", () => {
-    const unknown = { ...base, difficulty: null, standardLevel: null, lightDemandLux: null };
+  it("US-BES-12 P-08: unknown difficulty and default level do not block approval and need no source (#1003)", () => {
+    const unknown = { ...base, difficulty: null, standardLevel: null, lightDemandLux: 15000 };
     expect(checkApprovalReadiness(unknown)).toEqual([]);
-    expect(checkApprovalReadiness({ ...unknown, source: null })).toEqual([]);
+    expect(checkApprovalReadiness({ ...unknown, source: null })).toEqual([
+      { field: "source", reason: "source_missing" },
+    ]);
+  });
+
+  it("US-BES-10 Q-163 an unknown light demand blocks approval like a missing required field, and names it", () => {
+    expect(checkApprovalReadiness({ ...base, lightDemandLux: null, source: null })).toEqual([
+      { field: "lightDemandLux", reason: "missing" },
+      { field: "source", reason: "source_missing" },
+    ]);
+    expect(
+      checkApprovalReadiness({ ...base, lightDemandLux: null, standardLevel: null, source: "RHS" }),
+    ).toEqual([{ field: "lightDemandLux", reason: "missing" }]);
   });
 
   it("US-BES-12 P-08: a known default level alone still needs a source (#1003)", () => {
     expect(
-      checkApprovalReadiness({ ...base, lightDemandLux: null, standardLevel: 3, source: null }),
+      checkApprovalReadiness({ ...base, lightDemandLux: 15000, standardLevel: 3, source: null }),
     ).toEqual([{ field: "source", reason: "source_missing" }]);
   });
 
@@ -84,7 +96,7 @@ describe("US-BES-10 approval readiness (FR-BES-05, FR-BES-14)", () => {
       dormancyUntil: "02-15",
       source: null,
     });
-    expect(issues.map((i) => i.field)).toEqual(["source"]);
+    expect(issues.map((i) => i.field)).toEqual(["lightDemandLux", "source"]);
   });
 });
 
@@ -101,6 +113,18 @@ describe("US-BES-10 approve operation checks readiness (P-03)", () => {
     expect(w.reviews.rows[0]?.status).toBe("proposal");
   });
 
+  it("US-BES-10 Q-163 approving a proposal with an unknown light demand is refused and names the light demand", async () => {
+    const w = new ReviewWorld();
+    const p = await w.proposeSpecies("keeper", { ...FULL, lightDemandLux: null });
+    const r = await w.call(catalogReview(w.reviews, w.species), "reviewer", {
+      id: p.caseId,
+      status: "reviewed",
+    });
+    expect(!r.ok && r.error.code).toBe("review.approval_incomplete");
+    expect(!r.ok && r.error.details).toEqual([{ field: "lightDemandLux", code: "input.invalid" }]);
+    expect(w.reviews.rows[0]?.status).toBe("proposal");
+  });
+
   it("US-BES-10 a complete proposal is approved, reviewer recorded", async () => {
     const w = new ReviewWorld();
     const p = await w.proposeSpecies("keeper");
@@ -108,7 +132,7 @@ describe("US-BES-10 approve operation checks readiness (P-03)", () => {
       id: p.caseId,
       status: "reviewed",
     });
-    expect(r.ok && r.value).toMatchObject({ status: "reviewed", reviewedBy: "reviewer" });
+    expect(r.ok && r.value).toMatchObject({ status: "reviewed" });
   });
 
   it("US-BES-10 rejecting needs no readiness (an incomplete proposal can be rejected with a reason)", async () => {

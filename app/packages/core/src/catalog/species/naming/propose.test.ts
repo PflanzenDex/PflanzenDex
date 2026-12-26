@@ -92,6 +92,22 @@ describe("US-BES-01 propose species (path without AI, FR-KI-05)", () => {
     expect(!r.ok && r.error.details?.map((d) => d.field)).toEqual(["lightDemandLux"]);
   });
 
+  it("FR-BES-22: Given a species that grows by leaves, when proposing with growth measure leaf_length, then it is kept; any other measure is refused", async () => {
+    const leaves = await propose({
+      ...profile,
+      latinName: "Monstera deliciosa",
+      synonyms: [],
+      growthMeasure: "leaf_length",
+    });
+    expect(leaves.ok && leaves.value.growthMeasure).toBe("leaf_length");
+    const other = await propose({
+      ...profile,
+      latinName: "Monstera adansonii",
+      growthMeasure: "leaf_width",
+    });
+    expect(!other.ok && other.error.details?.map((d) => d.field)).toEqual(["growthMeasure"]);
+  });
+
   it.each(["latinName", "growthMeasure", "etiolationSigns", "successCriteria"])(
     "required field %s missing: rejected, nothing written (P-03, FR-BES-05)",
     async (field) => {

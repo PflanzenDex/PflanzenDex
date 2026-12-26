@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { pokedexOwnership, readAppRarityBasis, readCollectorCards } from "@pflanzendex/core";
+import {
+  APP_RARITY_MIN_PARTICIPANTS,
+  pokedexOwnership,
+  readAppRarityBasis,
+  readCollectorCards,
+} from "@pflanzendex/core";
 import {
   ActiveSpeciesPostgres,
   createFileDatabase,
@@ -9,6 +14,7 @@ import {
   ReviewPostgres,
   SpecimenPostgres,
   SpeciesPostgres,
+  TaxonImagesPostgres,
   TaxonomyPostgres,
   withAccount,
 } from "@pflanzendex/db";
@@ -17,6 +23,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../app";
 import { countingPool } from "../count-queries";
+import { expectExactKeys, type KeyShape } from "../exact-keys-test-helpers";
 
 // FR-POK-13, NFR-12: the shared part of the collector cards against the real database. The taxonomy tree is read once per
 // build version and reused by every account; caught state, catch dates, app rarity and the catalog facts are read per
@@ -33,6 +40,7 @@ const run = `cc${randomUUID()
 const genus = `Cardcache${run}`;
 const FP1 = `cc-${run}-1`;
 const FP2 = `cc-${run}-2`;
+const FP3 = `cc-${run}-3`;
 const provenance = {
   source: "opentree",
   url: "https://example.test/opentree",
@@ -50,7 +58,7 @@ const taxon = (latinName: string) => ({
   },
   text: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 const buildOf = (fingerprint: string, builtAt: string, names: readonly string[]) => ({
   fingerprint,
@@ -129,8 +137,9 @@ interface Card {
   germanName: string | null;
   appRarity: { owners: number; participants: number; percent: number } | null;
 }
+const cardsFrom = (text: string): Card[] => (JSON.parse(text) as { cards: Card[] }).cards;
 const cardsOf = async (app: Hono, sub: string): Promise<Card[]> =>
-  (JSON.parse(await cardsText(app, sub)) as { cards: Card[] }).cards;
+  cardsFrom(await cardsText(app, sub));
 const cardOf = (cards: readonly Card[], species: string): Card => {
   const card = cards.find((c) => c.species === species);
   if (!card) throw new Error(`no card for ${species}`);
@@ -165,7 +174,27 @@ async function uncachedAnswer(sub: string): Promise<string> {
   return JSON.stringify({ cards });
 }
 
-const isTreeRead = (sql: string) => sql.includes("from taxon where status = 'resolved'");
+/** `count` new accounts that consented to the rarity; the returned function withdraws their consent again. */
+async function consentingAccounts(count: number): Promise<() => Promise<void>> {
+  const ids = Array.from({ length: count }, () => randomUUID());
+  await admin.query("insert into account (id) select unnest($1::uuid[])", [ids]);
+  await admin.query(
+    "insert into account_data (account_id, email, rarity_consent) select id, id || '@example.test', true from unnest($1::uuid[]) as id",
+    [ids],
+  );
+  return async () => {
+    await admin.query(
+      "update account_data set rarity_consent = false where account_id = any($1::uuid[])",
+      [ids],
+    );
+  };
+}
+
+// The card read (`CARDS`): the resolved tree joined with the stored pictures (US-POK-03). The picture read has its own text.
+const isTreeRead = (sql: string) =>
+  sql.includes(
+    "from taxon t left join taxon_image i on i.latin_name = t.latin_name where t.status = 'resolved'",
+  );
 
 beforeAll(async () => {
   database = await createFileDatabase("pflanzendex_pok_cards");
@@ -240,24 +269,30 @@ describe("FR-POK-13 the shared part of the collector cards", () => {
     expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
   });
 
-  it("NFR-12 app rarity is read on every request: a change of consent shows at once, without a catalog build", async () => {
+  it("US-POK-14 · NFR-12 · P-05 app rarity is read on every request: below 20 participating accounts no count leaves the server, the 20th consent shows at once", async () => {
     const app = newApp();
     const consent = (on: boolean) =>
       admin.query(
         "update account_data set rarity_consent = $2 where account_id = (select id from account where subject = $1)",
         [subA, on],
       );
-    const basis = (cards: readonly Card[]) => {
-      const r = cardOf(cards, alpha).appRarity;
-      return { owners: r?.owners ?? 0, participants: r?.participants ?? 0 };
-    };
-    const before = basis(await cardsOf(app, subA));
-    await consent(true);
-    const after = basis(await cardsOf(app, subA));
-    expect(after).toEqual({ owners: before.owners + 1, participants: before.participants + 1 });
-    expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
-    await consent(false);
-    expect(basis(await cardsOf(app, subA))).toEqual(before);
+    // 19 further keepers who consented and own nothing: one short of the minimum (this file has a database of its own).
+    const withdraw = await consentingAccounts(APP_RARITY_MIN_PARTICIPANTS - 1);
+    try {
+      const below = await cardsText(app, subA);
+      expect(cardsFrom(below).map((c) => c.appRarity)).toEqual(cardsFrom(below).map(() => null));
+      expect(below).not.toMatch(/"(owners|participants)"/);
+      await consent(true);
+      const cards = await cardsOf(app, subA);
+      expect(cardOf(cards, alpha).appRarity).toEqual({ owners: 1, participants: 20, percent: 5 });
+      expect(cardOf(cards, beta).appRarity).toEqual({ owners: 0, participants: 20, percent: 0 });
+      expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
+      await consent(false);
+      expect(await cardsText(app, subA)).toBe(below);
+    } finally {
+      await consent(false);
+      await withdraw();
+    }
   });
 
   it("NFR-12 a warm request sends fewer statements than a cold one and does not read the shared tree again", async () => {
@@ -282,6 +317,97 @@ describe("FR-POK-13 the shared part of the collector cards", () => {
       buildOf(FP2, "2026-10-07T10:00:00Z", [alpha, beta, gamma]),
     );
     expect((await cardsOf(app, subA)).map((c) => c.species)).toContain(gamma);
+    expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
+  });
+
+  // QG-D2, US-POK-13: the exact keys of a card. The GBIF species key is public catalog data and names no account; the
+  // card carries the key and no other part of the rarity source (no raw interface answer).
+  it("US-POK-13 QG-D2 the card carries the GBIF species key and exactly the whitelisted keys", async () => {
+    const gbif = {
+      source: "gbif",
+      url: "https://api.gbif.org/v1/x",
+      retrievedAt: "2026-10-16T10:00:00Z",
+    };
+    const keyed = {
+      ...taxon(alpha),
+      natureRarity: {
+        iucn: { category: "VU" as const, provenance: gbif },
+        occurrences: { count: 1231, provenance: gbif },
+        gbifKey: 4242,
+      },
+    };
+    await new TaxonomyPostgres(pool).replace({
+      ...buildOf(FP3, "2026-10-08T10:00:00Z", [beta]),
+      taxa: [keyed, taxon(beta)],
+    });
+    const app = newApp();
+    const cards = await cardsOf(app, subA);
+    const card = cardOf(cards, alpha) as Card & { natureRarity: unknown };
+    const source = { url: true, retrievedAt: true } as const;
+    const shape: KeyShape = {
+      number: true,
+      species: true,
+      state: true,
+      germanName: true,
+      germanNameFull: true,
+      summary: true,
+      summaryLanguage: true,
+      genus: true,
+      genusSpeciesCount: true,
+      speciesPoor: true,
+      difficulty: true,
+      lightZone: true,
+      imageUrl: true,
+      imageCredit: true,
+      sourceUrl: true,
+      family: true,
+      familyGerman: true,
+      order: true,
+      caughtDate: true,
+      specimenCount: true,
+      appRarity: true,
+      natureRarity: {
+        iucn: { category: true, ...source },
+        occurrences: { count: true, ...source },
+        gbifKey: true,
+        threatened: true,
+      },
+    };
+    expectExactKeys(card, shape, "card");
+    expect(card.natureRarity).toMatchObject({ gbifKey: 4242, threatened: true });
+    // A species without a key carries the key as null (P-08): never a guessed one, never a missing field.
+    const plain = cardOf(cards, beta) as Card & { natureRarity: { gbifKey: unknown } };
+    expect(plain.natureRarity.gbifKey).toBeNull();
+    expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
+  });
+
+  // US-POK-03, FR-POK-07: a picture that the backfill stores while the api runs shows at the next request (the version of the
+  // cache holds the state of `taxon_image`), with its credit and exactly these keys (QG-D2). Before it, the card has none.
+  it("US-POK-03 QG-D2 a stored picture shows at the next request with its credit and exactly the credit keys", async () => {
+    const UPLOAD = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Cardcache.jpg";
+    const FILE = "https://commons.wikimedia.org/wiki/File:Cardcache.jpg";
+    const app = newApp();
+    type Pictured = Card & { imageUrl: string | null; imageCredit: unknown };
+    const before = cardOf(await cardsOf(app, subA), alpha) as Pictured;
+    expect(before.imageUrl).toBeNull();
+    expect(before.imageCredit).toBeNull();
+    await new TaxonImagesPostgres(pool).save({
+      latinName: alpha,
+      imageUrl: UPLOAD,
+      fileUrl: FILE,
+      license: "CC-BY-SA-4.0",
+      author: null,
+      retrievedAt: "2026-12-18T10:00:00Z",
+    });
+    const after = cardOf(await cardsOf(app, subA), alpha) as Pictured;
+    expect(after.imageUrl).toBe(UPLOAD);
+    expectExactKeys(
+      after.imageCredit,
+      { fileUrl: true, license: true, author: true },
+      "card.imageCredit",
+    );
+    // Unknown stays unknown: the author is null, never a made-up name (P-08).
+    expect(after.imageCredit).toEqual({ fileUrl: FILE, license: "CC-BY-SA-4.0", author: null });
     expect(await cardsText(app, subA)).toBe(await uncachedAnswer(subA));
   });
 });

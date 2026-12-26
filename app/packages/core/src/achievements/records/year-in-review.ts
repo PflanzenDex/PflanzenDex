@@ -2,8 +2,8 @@
 // and never stored (FR-ACH-02). No percentage, no rating, no comparison with others or with an average (FR-ACH-04,
 // P-08); two years are two plain sets of numbers. Etiolated growth never counts (US-WAC-04). Pure; dates are local
 // calendar dates (NFR-08).
-import { RECORD_LIMITS } from "./records";
-import { MS_PER_DAY } from "../../kernel";
+import type { RateOf } from "./records";
+import { QUALITY_HEALTHY } from "../../kernel";
 
 export interface YearSpecimen {
   readonly id: string;
@@ -69,7 +69,7 @@ export interface YearInReview {
     readonly handovers: number;
     readonly achievementsEarned: number;
   };
-  /** `null` = unknown: fewer than two healthy measurements, a span below the limit or no growth (P-08). */
+  /** `null` = unknown: fewer than two healthy measurements, no rate (a span below the minimum of `growthRate`) or no growth (P-08). */
   readonly growth: YearGrowth | null;
   /** `null` = unknown: no specimen has two photos in the year. */
   readonly photos: YearPhotoPair | null;
@@ -77,16 +77,15 @@ export interface YearInReview {
   readonly hasData: boolean;
 }
 
-const day = (d: string): number => {
-  const [y, m, dd] = d.split("-").map(Number);
-  return Date.UTC(y ?? 0, (m ?? 1) - 1, dd ?? 1) / MS_PER_DAY;
-};
 const inYear = (date: string | null, year: number): boolean =>
   date !== null && date.startsWith(`${year}-`);
 const byDate = <T extends { date: string }>(list: readonly T[]): T[] =>
   [...list].sort((a, b) => a.date.localeCompare(b.date));
 
-/** A treatment course is completed in the year when every date is ticked off and the last tick falls in the year. */
+/**
+ * A treatment course (a single treatment is a course of one date, RR-Q2) is completed in the year when every date is
+ * ticked off and the last tick falls in the year.
+ */
 function completedIn(course: { doneOn: readonly (string | null)[] }, year: number): boolean {
   const done = course.doneOn.filter((d): d is string => d !== null);
   if (done.length === 0 || done.length !== course.doneOn.length) return false;
@@ -96,22 +95,24 @@ function completedIn(course: { doneOn: readonly (string | null)[] }, year: numbe
   );
 }
 
+/** A first and a last photo need at least two photos of the year. */
+const MIN_PHOTOS_FOR_PAIR = 2;
+
 /** Own yearly rate from the first to the last healthy measurement of the year; the best specimen wins. */
-function bestGrowth(input: YearInput): YearGrowth | null {
+function bestGrowth(input: YearInput, rateOf: RateOf): YearGrowth | null {
   let best: YearGrowth | null = null;
   for (const s of input.specimens) {
     const list = byDate(
       input.measurements.filter(
-        (m) => m.specimenId === s.id && m.quality === "healthy" && inYear(m.date, input.year),
+        (m) => m.specimenId === s.id && m.quality === QUALITY_HEALTHY && inYear(m.date, input.year),
       ),
     );
     const first = list[0];
     const last = list[list.length - 1];
     if (!first || !last) continue;
-    const days = day(last.date) - day(first.date);
     const growth = last.value - first.value;
-    if (days < RECORD_LIMITS.minSpanDays || growth <= 0) continue;
-    const ratePerYear = (growth / days) * 365;
+    const ratePerYear = rateOf(first, last);
+    if (ratePerYear === null || growth <= 0) continue;
     if (best === null || ratePerYear > best.ratePerYear) {
       best = {
         specimenId: s.id,
@@ -150,7 +151,10 @@ function photoPair(input: YearInput): YearPhotoPair | null {
   let best: { s: YearSpecimen; photos: PhotoOfYear[] } | null = null;
   for (const s of input.specimens) {
     const photos = photosOfYear(input, s.id);
-    if (photos.length >= 2 && (best === null || photos.length > best.photos.length)) {
+    if (
+      photos.length >= MIN_PHOTOS_FOR_PAIR &&
+      (best === null || photos.length > best.photos.length)
+    ) {
       best = { s, photos };
     }
   }
@@ -165,8 +169,11 @@ function photoPair(input: YearInput): YearPhotoPair | null {
   };
 }
 
-/** The year in review of one calendar year (US-ACH-07). */
-export function yearInReview(input: YearInput): YearInReview {
+/**
+ * The year in review of one calendar year (US-ACH-07). `rateOf` is the rate of the care module (`growthRate`, which this
+ * module cannot import): a growth that it calls unknown is not shown (US-QS-32, P-08).
+ */
+export function yearInReview(input: YearInput, rateOf: RateOf): YearInReview {
   const { year } = input;
   const counts = {
     speciesCaught: input.specimens.filter((s) => inYear(s.caughtOn, year)).length,
@@ -179,7 +186,7 @@ export function yearInReview(input: YearInput): YearInReview {
   return {
     year,
     counts,
-    growth: bestGrowth(input),
+    growth: bestGrowth(input, rateOf),
     photos: photoPair(input),
     hasData: Object.values(counts).some((n) => n > 0),
   };

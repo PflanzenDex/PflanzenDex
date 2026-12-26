@@ -3,6 +3,7 @@ import { ATTRIBUTE_FILL_JOB_TYPE, runAttributeFill } from "@pflanzendex/core";
 import {
   ReviewPostgres,
   TaxonAttributesPostgres,
+  holdTaxonLock,
   migrate,
   openFixturePool,
   openOwnerPool,
@@ -15,6 +16,9 @@ import { attributeFillEnabled, attributeFillStore, checkAttributeFill } from "./
 // US-ENT-09 part 2, P-08: the attribute fill on real PostgreSQL; it reads stored source answers and sends no request.
 let pool: Pool;
 let admin: Pool; // superuser fixture pool: setup and cleanup of shared rows (QG-D1)
+// The approved species of this file change the fingerprint of the taxonomy build, so the file holds the shared taxon
+// lock (see `holdTaxonLock`) while it owns them; the build file waits for it (issue 3040).
+let releaseTaxa: (() => Promise<void>) | undefined;
 const [account, operator, speciesId, plainId] = [
   randomUUID(),
   randomUUID(),
@@ -64,6 +68,7 @@ const addSpecies = async (id: string, epithet: string, name: string, raw: unknow
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
+  releaseTaxa = await holdTaxonLock(admin);
   await migrate(pool);
   await admin.query("insert into account (id) values ($1), ($2)", [account, operator]);
   await admin.query("insert into account_role (account, role) values ($1, 'operator')", [operator]);
@@ -80,6 +85,7 @@ afterAll(async () => {
   await admin.query("delete from species where id = any($1)", [[speciesId, plainId]]);
   await admin.query("delete from review_case where object_id = any($1)", [[speciesId, plainId]]);
   await admin.query("delete from account where id = any($1)", [[account, operator]]);
+  await releaseTaxa?.();
   await pool.end();
   await admin.end();
 });

@@ -1,12 +1,21 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { useOnline } from "@/shared/platform/browser/network";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
-import {
-  DelayedSkeleton,
-  useHeldLoader,
-} from "@/shared/ui/display/skeleton/delayed-skeleton/delayed-skeleton";
+import { DelayedSkeleton, SKELETON_DELAY_MS, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { EmptyState } from "../../elements/empty-state/empty-state";
+import table from "./request-state.de.json";
+
+const ui = texts(table);
+/** The title of a failure while the device is offline: the view is not loaded yet, and the server did not fail (US-QS-32). */
+const offlineTitle = ui("offline");
+const offlineHint = ui("offlineHint");
 
 export type RequestStatus = "pending" | "error" | "empty" | "ready";
+/** The status of a request that came back with nothing: the empty state, not a failure. */
+const REQUEST_EMPTY: RequestStatus = "empty";
 
 export type RequestStateProps = {
   status: RequestStatus;
@@ -16,20 +25,58 @@ export type RequestStateProps = {
   /** Mirrors the view while it loads (DS-52); it carries the one loading status. Never held (DS-57, D5). */
   skeleton?: ReactNode;
   /**
+   * The skeleton shows in the first render, without the delay of DS-57 (US-QS-32, SG-STATE-02, issue 1932). Set it for a view
+   * the keeper opened on purpose, a sheet or a pushed page: the keeper waits for exactly that view, and a title without rows
+   * would move when the rows arrive. Parts of a page that load behind it keep the delay.
+   */
+  skeletonAtOnce?: boolean;
+  /**
    * A shapeless loader instead of a skeleton: a centred status text without a shape (US-QS-14, D5, issue 1772). It is held
    * once it has shown. Without it and without `skeleton` a `PlantLoader` shows.
    */
   loader?: ReactNode;
   /** Shown for `empty`: an `EmptyState` with a next action (P-09). */
   empty?: ReactNode;
-  /** The data on screen is the last loaded copy because the network is down (US-QS-07). */
-  offline?: boolean;
   /** Page level only: the main heading shown above the error, because a failed page has no content that carries it (US-QS-09). */
   heading?: string;
+  /** With `heading`: the chevron back of a pushed page, so a failed page keeps its way back (SG-HEAD-04, US-QS-32). */
+  back?: PageBack;
+  /**
+   * The caller owns the offline failure (US-QS-32, issue 1884): it shows a failed write with its own text and already loads
+   * again when the device is back online. Then the error keeps `errorText` while offline, and coming back online does not
+   * call `onRetry`, so nothing runs twice. Without it an error while offline says the view is not loaded yet, and coming
+   * back online while the error shows calls `onRetry` once. Only the callers that retry on their own set it.
+   */
+  ownOffline?: boolean;
   children?: ReactNode;
 };
 
-export const OFFLINE_NOTE = "Offline - zuletzt geladene Daten";
+/**
+ * The online state, and the one retry of a failure when the device comes back online (issue 1884). Only the moment of
+ * coming back counts, so a failure that arrives online waits for the press. `ownOffline` leaves the retry to the caller.
+ */
+function useRetryOnReconnect(status: RequestStatus, onRetry: () => void, ownOffline?: boolean) {
+  const online = useOnline();
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const reconnected = online && !wasOnline.current;
+    wasOnline.current = online;
+    if (reconnected && status === "error" && !ownOffline) onRetry();
+  }, [online, status, ownOffline, onRetry]);
+  return online;
+}
+
+/** The error state: the text of the failure, or the offline text while the device has no connection, with the retry (P-10). */
+function FailureState(props: { offline: boolean; text: string; onRetry: () => void }) {
+  return (
+    <EmptyState
+      variant="error"
+      title={props.offline ? offlineTitle : props.text}
+      {...(props.offline ? { description: offlineHint } : {})}
+      action={{ label: ui("retry"), onClick: props.onRetry }}
+    />
+  );
+}
 
 /**
  * The one pattern for the four states of a request (DS-09, DS-26): pending shows the skeleton (or the loader) after the
@@ -37,12 +84,32 @@ export const OFFLINE_NOTE = "Offline - zuletzt geladene Daten";
  * soon as the content is there, a shapeless loader stays at least `STATUS_HOLD_MS` once it has shown (US-QS-14, D5, issue
  * 1772); error the text with "Erneut versuchen" (P-10), empty the empty state with its next action (P-09), ready the
  * content, with a note when it is the cached copy. Takes data and callbacks only (DS-44).
+ *
+ * Offline (US-QS-32, issue 1884): a failure while the device has no connection says that the view is not loaded yet and
+ * loads again by itself. The device coming back online while the failure shows calls `onRetry` once; only that moment
+ * counts, so a failure that arrives online waits for the press. `ownOffline` leaves both to the caller.
  */
 export function RequestState(props: RequestStateProps) {
-  const { status, errorText, onRetry, skeleton, loader, empty, offline, heading, children } = props;
+  const {
+    status,
+    errorText,
+    onRetry,
+    skeleton,
+    skeletonAtOnce,
+    loader,
+    empty,
+    heading,
+    back,
+    ownOffline,
+    children,
+  } = props;
   const shaped = skeleton !== undefined && skeleton !== null;
   const held = useHeldLoader(status === "pending" && !shaped);
-  if (status === "pending" && shaped) return <DelayedSkeleton>{skeleton}</DelayedSkeleton>;
+  const online = useRetryOnReconnect(status, onRetry, ownOffline);
+  if (status === "pending" && shaped)
+    return (
+      <DelayedSkeleton delayMs={skeletonAtOnce ? 0 : SKELETON_DELAY_MS}>{skeleton}</DelayedSkeleton>
+    );
   if (held)
     return (
       <DelayedSkeleton>
@@ -52,23 +119,16 @@ export function RequestState(props: RequestStateProps) {
   if (status === "error")
     return (
       <>
-        {heading ? <h1 className="mb-3 text-2xl font-semibold">{heading}</h1> : null}
-        <EmptyState
-          variant="error"
-          title={errorText ?? "Das Laden ist fehlgeschlagen."}
-          action={{ label: "Erneut versuchen", onClick: onRetry }}
+        {heading ? (
+          <PageHeader title={heading} className="mb-3" {...(back ? { back } : {})} />
+        ) : null}
+        <FailureState
+          offline={!online && !ownOffline}
+          text={errorText ?? ui("failed")}
+          onRetry={onRetry}
         />
       </>
     );
-  if (status === "empty") return <>{empty}</>;
-  return (
-    <>
-      {offline ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {OFFLINE_NOTE}
-        </p>
-      ) : null}
-      {children}
-    </>
-  );
+  if (status === REQUEST_EMPTY) return <>{empty}</>;
+  return <>{children}</>;
 }

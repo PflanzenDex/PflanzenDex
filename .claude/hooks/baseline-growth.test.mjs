@@ -2,7 +2,17 @@
 // it needs one. The hook and `make merge` both call these pure functions.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASELINE_FORMATS, baselineGrows, isBaselineFile, textAfter } from "./baseline-growth.mjs";
+import {
+  BASELINE_FORMATS,
+  baselineChanges,
+  baselineGrows,
+  baselineProblems,
+  carriedLimit,
+  isBaselineFile,
+  manifestEditGrowth,
+  manifestGrowth,
+  textAfter,
+} from "./baseline-growth.mjs";
 
 const at = (name) => `app/config/gates/baselines/${name}`;
 const text = (value) => JSON.stringify(value, null, 2);
@@ -74,9 +84,9 @@ const DS_C = { rule: "DS-12", file: "app/packages/web/src/c.tsx", count: 1 };
 const CON_A = { file: "app/packages/api/src/a.ts", numbers: 2 };
 const CON_B = { file: "app/packages/core/src/b.ts", numbers: 1, enums: 1 };
 const CON_C = { file: "app/packages/web/src/c.ts", enums: 1 };
-const UI_A = { file: "app/packages/web/src/a.tsx", count: 6 };
-const UI_B = { file: "app/packages/web/src/b.tsx", count: 4 };
-const UI_C = { file: "app/packages/web/src/c.tsx", count: 1 };
+// FR-QG-17, issue 2430: the scroll region lines outside the shared components.
+const SM_A = { file: "app/packages/web/src/a.tsx", count: 2 };
+const SM_B = { file: "app/packages/web/src/b.tsx", count: 1 };
 // US-QG-06: the quarantine list, one entry per quarantined job of ci.yml.
 const Q_A = {
   job: "lighthouse",
@@ -93,6 +103,43 @@ const Q_B = {
 
 // One sample per format: the base file, variants that grow it and variants that only shrink it.
 const CASES = {
+  "hooks-baseline.json": {
+    base: {
+      "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+      "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+    },
+    grow: {
+      "a new file": {
+        "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+        "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+        "packages/web/src/c.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+      },
+      "a new rule": {
+        "packages/web/src/a.tsx": {
+          "react-hooks/exhaustive-deps": { count: 2 },
+          "react-hooks/rules-of-hooks": { count: 1 },
+        },
+        "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+      },
+      "a higher count": {
+        "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 3 } },
+        "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+      },
+    },
+    shrink: {
+      "a removed file": {
+        "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+      },
+      "a lower count": {
+        "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+        "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+      },
+      "a removed rule": {
+        "packages/web/src/a.tsx": {},
+        "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+      },
+    },
+  },
   "a11y-routes-baseline.json": {
     base: { maxEntries: 2, entries: [A11Y_A, A11Y_B] },
     grow: {
@@ -272,6 +319,77 @@ const CASES = {
       },
     },
   },
+  "sheet-register-baseline.json": {
+    base: {
+      maxEntries: 2,
+      entries: [
+        { kind: "read", file: "a.tsx", id: "x", step: "account" },
+        { kind: "photo", file: "b.tsx", id: "-", step: "foundation", count: 1 },
+      ],
+    },
+    grow: {
+      "a new entry": {
+        maxEntries: 3,
+        entries: [
+          { kind: "read", file: "a.tsx", id: "x", step: "account" },
+          { kind: "photo", file: "b.tsx", id: "-", step: "foundation", count: 1 },
+          { kind: "read", file: "c.tsx", id: "y", step: "account" },
+        ],
+      },
+      "a raised count": {
+        maxEntries: 2,
+        entries: [
+          { kind: "read", file: "a.tsx", id: "x", step: "account" },
+          { kind: "photo", file: "b.tsx", id: "-", step: "foundation", count: 2 },
+        ],
+      },
+    },
+    shrink: {
+      "a removed entry": {
+        maxEntries: 1,
+        entries: [{ kind: "read", file: "a.tsx", id: "x", step: "account" }],
+      },
+    },
+  },
+  "navigation-baseline.json": {
+    base: {
+      maxEntries: 2,
+      entries: [
+        { screen: "species-profile", rule: "tab-stack" },
+        { screen: "unlock-friends", rule: "back-parity", issue: 2755, reason: "no chevron" },
+      ],
+    },
+    grow: {
+      "a new entry": {
+        maxEntries: 3,
+        entries: [
+          { screen: "species-profile", rule: "tab-stack" },
+          { screen: "unlock-friends", rule: "back-parity" },
+          { screen: "unlock-friends", rule: "tab-stack" },
+        ],
+      },
+      "a raised maxEntries": {
+        maxEntries: 3,
+        entries: [
+          { screen: "species-profile", rule: "tab-stack" },
+          { screen: "unlock-friends", rule: "back-parity" },
+        ],
+      },
+    },
+    shrink: {
+      "a removed entry": {
+        maxEntries: 1,
+        entries: [{ screen: "species-profile", rule: "tab-stack" }],
+      },
+      "a changed reason and issue (metadata)": {
+        maxEntries: 2,
+        entries: [
+          { screen: "species-profile", rule: "tab-stack", issue: 2755 },
+          { screen: "unlock-friends", rule: "back-parity", issue: 2756, reason: "x" },
+        ],
+      },
+    },
+  },
   "constants-baseline.json": {
     base: { maxTotal: 4, entries: [CON_A, CON_B] },
     grow: {
@@ -291,20 +409,20 @@ const CASES = {
       "a lowered maxTotal": { maxTotal: 3, entries: [CON_A, CON_B] },
     },
   },
-  "ui-text-baseline.json": {
-    base: { maxTotal: 10, entries: [UI_A, UI_B] },
+  "scroll-markers-baseline.json": {
+    base: { maxTotal: 3, entries: [SM_A, SM_B] },
     grow: {
-      "a new entry": { maxTotal: 11, entries: [UI_A, UI_B, UI_C] },
-      "a higher count": {
-        maxTotal: 11,
-        entries: [{ ...UI_A, count: 7 }, UI_B],
+      "a new entry": {
+        maxTotal: 4,
+        entries: [SM_A, SM_B, { file: "app/packages/web/src/c.tsx", count: 1 }],
       },
-      "a raised maxTotal": { maxTotal: 11, entries: [UI_A, UI_B] },
+      "a higher count": { maxTotal: 4, entries: [{ ...SM_A, count: 3 }, SM_B] },
+      "a raised maxTotal": { maxTotal: 4, entries: [SM_A, SM_B] },
     },
     shrink: {
-      "a removed entry": { maxTotal: 6, entries: [UI_A] },
-      "a lower count": { maxTotal: 9, entries: [{ ...UI_A, count: 5 }, UI_B] },
-      "a lowered maxTotal": { maxTotal: 9, entries: [UI_A, UI_B] },
+      "a removed entry": { maxTotal: 2, entries: [SM_A] },
+      "a lower count": { maxTotal: 2, entries: [{ ...SM_A, count: 1 }, SM_B] },
+      "a lowered maxTotal": { maxTotal: 2, entries: [SM_A, SM_B] },
     },
   },
   "reference-baseline.json": {
@@ -376,9 +494,9 @@ const CASES = {
   },
 };
 
-test("US-QG-07: the eleven baseline files each have a growth format, and the formats name exactly those files", () => {
+test("US-QG-07: every baseline file has a growth format, and the formats name exactly those files", () => {
   assert.deepEqual(Object.keys(BASELINE_FORMATS).sort(), Object.keys(CASES).sort());
-  assert.equal(Object.keys(BASELINE_FORMATS).length, 11);
+  assert.equal(Object.keys(BASELINE_FORMATS).length, 14);
 });
 
 test("US-QG-06: the quarantine list grows on a new entry or a raised maxEntries, and shrinks when an entry is removed", () => {
@@ -402,8 +520,93 @@ test("US-QG-06: the quarantine list grows on a new entry or a raised maxEntries,
   assert.deepEqual(result.reasons, ["new entry e2e"], "the reason names the new job");
 });
 
+test("US-QG-07: hooks-baseline.json grows on a new file, a new rule or a raised count, and names the reason", () => {
+  const before = text({
+    "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+  });
+  assert.deepEqual(grows("hooks-baseline.json", null, before), {
+    grows: true,
+    reasons: ["a new baseline file"],
+  });
+  const newFile = text({
+    "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+    "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+  });
+  assert.deepEqual(grows("hooks-baseline.json", before, newFile).reasons, [
+    "new entry packages/web/src/b.tsx react-hooks/exhaustive-deps",
+  ]);
+  const newRule = text({
+    "packages/web/src/a.tsx": {
+      "react-hooks/exhaustive-deps": { count: 2 },
+      "react-hooks/rules-of-hooks": { count: 1 },
+    },
+  });
+  assert.deepEqual(grows("hooks-baseline.json", before, newRule).reasons, [
+    "new entry packages/web/src/a.tsx react-hooks/rules-of-hooks",
+  ]);
+  const raised = text({
+    "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 3 } },
+  });
+  assert.deepEqual(grows("hooks-baseline.json", before, raised).reasons, [
+    "packages/web/src/a.tsx react-hooks/exhaustive-deps: count rose from 2 to 3",
+  ]);
+});
+
+test("US-QG-07: hooks-baseline.json shrinks on a lower count, a removed rule or a removed file", () => {
+  const before = text({
+    "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+    "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+  });
+  const lowerCount = {
+    "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+    "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+  };
+  const removedRule = {
+    "packages/web/src/a.tsx": {},
+    "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } },
+  };
+  const removedFile = { "packages/web/src/b.tsx": { "react-hooks/exhaustive-deps": { count: 1 } } };
+  for (const after of [lowerCount, removedRule, removedFile])
+    assert.deepEqual(grows("hooks-baseline.json", before, text(after)), {
+      grows: false,
+      reasons: [],
+    });
+});
+
+test("US-QG-07: hooks-baseline.json: a new entry counts as growth even when another entry shrinks", () => {
+  const before = text({
+    "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+  });
+  const after = text({ "packages/web/src/c.tsx": { "react-hooks/exhaustive-deps": { count: 1 } } });
+  assert.deepEqual(grows("hooks-baseline.json", before, after).reasons, [
+    "new entry packages/web/src/c.tsx react-hooks/exhaustive-deps",
+  ]);
+});
+
+test("US-QG-07: hooks-baseline.json: malformed text counts as growth (a count that is no number, an unknown field, a rule or a file that is no object, a top-level array)", () => {
+  const before = text({
+    "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2 } },
+  });
+  const malformed = {
+    "a count that is no number": {
+      "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: -1 } },
+    },
+    "an unknown field": {
+      "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": { count: 2, note: "x" } },
+    },
+    "a rule that is no object": { "packages/web/src/a.tsx": { "react-hooks/exhaustive-deps": 2 } },
+    "a file that is no object of rules": { "packages/web/src/a.tsx": 3 },
+    "a top-level array": [],
+  };
+  for (const [label, value] of Object.entries(malformed)) {
+    const result = grows("hooks-baseline.json", before, text(value));
+    assert.equal(result.grows, true, label);
+    assert.match(result.reasons[0], /^the new text does not parse: /, label);
+  }
+});
+
 test("US-QG-07: isBaselineFile covers the whole baseline folder and nothing else", () => {
-  assert.equal(isBaselineFile(at("ui-text-baseline.json")), true);
+  assert.equal(isBaselineFile(at("scroll-markers-baseline.json")), true);
   assert.equal(isBaselineFile(at("new-thing.txt")), true);
   assert.equal(isBaselineFile("app/config/gates/quality-limits.json"), false);
   assert.equal(isBaselineFile("app/config/gates/baselinesX/x.json"), false);
@@ -467,20 +670,23 @@ test("US-QG-07: a format this module does not know counts as growth, also a name
 });
 
 test("US-QG-07: a new baseline file counts as growth, whatever its text", () => {
-  const result = grows("ui-text-baseline.json", null, text({ maxTotal: 0, entries: [] }));
+  const result = grows("scroll-markers-baseline.json", null, text({ maxTotal: 0, entries: [] }));
   assert.equal(result.grows, true);
   assert.match(result.reasons.join(), /new baseline file/);
 });
 
 test("US-QG-07: a deleted baseline counts as shrinking only when its gate no longer names it, otherwise as growth", () => {
-  const before = text(CASES["ui-text-baseline.json"].base);
+  const before = text(CASES["scroll-markers-baseline.json"].base);
   assert.equal(
-    grows("ui-text-baseline.json", before, null).grows,
+    grows("scroll-markers-baseline.json", before, null).grows,
     true,
     "unclear counts as growth by default",
   );
-  assert.equal(grows("ui-text-baseline.json", before, null, { gateNamesFile: true }).grows, true);
-  assert.deepEqual(grows("ui-text-baseline.json", before, null, { gateNamesFile: false }), {
+  assert.equal(
+    grows("scroll-markers-baseline.json", before, null, { gateNamesFile: true }).grows,
+    true,
+  );
+  assert.deepEqual(grows("scroll-markers-baseline.json", before, null, { gateNamesFile: false }), {
     grows: false,
     reasons: [],
   });
@@ -488,12 +694,12 @@ test("US-QG-07: a deleted baseline counts as shrinking only when its gate no lon
 
 test("US-QG-07: the reason names the entry, the value and the old and new number", () => {
   const result = grows(
-    "ui-text-baseline.json",
-    text(CASES["ui-text-baseline.json"].base),
-    text({ maxTotal: 10, entries: [{ ...UI_A, count: 7 }, UI_B] }),
+    "scroll-markers-baseline.json",
+    text(CASES["scroll-markers-baseline.json"].base),
+    text({ maxTotal: 3, entries: [{ ...SM_A, count: 3 }, SM_B] }),
   );
   assert.equal(result.grows, true);
-  assert.deepEqual(result.reasons, ["app/packages/web/src/a.tsx: count rose from 6 to 7"]);
+  assert.deepEqual(result.reasons, ["app/packages/web/src/a.tsx: count rose from 2 to 3"]);
 });
 
 test("US-QG-07: a missing optional number counts as its default, as the checkers read it", () => {
@@ -532,9 +738,13 @@ test("US-QG-07: a missing optional number counts as its default, as the checkers
 });
 
 test("US-QG-07: a duplicate entry counts as growth, a change of the date alone does not", () => {
-  const dupe = { maxTotal: 10, entries: [UI_A, { ...UI_A, count: 1 }] };
+  const dupe = { maxTotal: 3, entries: [SM_A, { ...SM_A, count: 1 }] };
   assert.equal(
-    grows("ui-text-baseline.json", text(CASES["ui-text-baseline.json"].base), text(dupe)).grows,
+    grows(
+      "scroll-markers-baseline.json",
+      text(CASES["scroll-markers-baseline.json"].base),
+      text(dupe),
+    ).grows,
     true,
   );
   const base = { maxEntries: 1, entries: [QUAL_A] };
@@ -549,12 +759,12 @@ test("US-QG-07: a duplicate entry counts as growth, a change of the date alone d
 });
 
 test("US-QG-07: an unknown field of an entry counts as growth, fail closed", () => {
-  const base = { maxTotal: 10, entries: [UI_A] };
+  const base = { maxTotal: 3, entries: [SM_A] };
   assert.equal(
     grows(
-      "ui-text-baseline.json",
+      "scroll-markers-baseline.json",
       text(base),
-      text({ maxTotal: 10, entries: [{ ...UI_A, note: "x" }] }),
+      text({ maxTotal: 3, entries: [{ ...SM_A, note: "x" }] }),
     ).grows,
     true,
   );
@@ -611,5 +821,235 @@ test("US-QG-07: textAfter applies a Write, an Edit and a MultiEdit exactly like 
     ),
     null,
     "MultiEdit gives up when one edit does not apply",
+  );
+});
+
+test("US-QG-07: one-screen rules per entry may only shrink; issue and reason are metadata; an unknown field refuses by name", () => {
+  const one = (extra) => text({ maxEntries: 2, entries: [{ ...ONE_P, ...extra }, ONE_Q] });
+  const name = "one-screen-baseline.json";
+  const two = one({ rules: ["pager", "title"] });
+  assert.equal(grows(name, two, one({ rules: ["pager"] })).grows, false, "a lost rule");
+  assert.equal(grows(name, two, one({})).grows, false, "all rules lost");
+  assert.equal(grows(name, two, two).grows, false, "unchanged");
+  assert.match(grows(name, one({ rules: ["pager"] }), two).reasons.join(), /new rules entry title/);
+  assert.equal(grows(name, one({}), one({ rules: ["pager"] })).grows, true, "a first rule");
+  assert.equal(
+    grows(
+      name,
+      one({ rules: ["pager"], issue: 1 }),
+      one({ rules: ["pager"], issue: 2, reason: "x" }),
+    ).grows,
+    false,
+    "issue and reason are metadata",
+  );
+  assert.match(grows(name, one({}), one({ bogus: 1 })).reasons.join(), /field bogus/);
+  assert.equal(grows(name, one({}), one({ rules: [1] })).grows, true, "rules must be texts");
+});
+
+// US-QG-09 (LY-1c): a layout manifest (the frontmatter of a README.md) is judged like baseline growth, by make merge.
+const manifestText = (expect, topic = "Plant layer") =>
+  `---\ntopic: ${topic}\nwhy: one feature\nexpect: ${expect}\n---\n# Plant layer\n`;
+const READ_ME = "app/x/README.md";
+// The files of a pull request: `files` are the changed paths; `texts` maps "<base|head>:<path>" to the text on that side.
+function manifestChanges(files, texts) {
+  return baselineChanges(
+    { headRefOid: "head", files: files.map((path) => ({ path })) },
+    {
+      mergeBase: () => "base",
+      readAt: (sha, path) => {
+        const key = `${sha === "head" ? "head" : "base"}:${path}`;
+        if (texts[key] === "THROW") throw new Error("HTTP 500");
+        return texts[key] ?? null;
+      },
+      namedAtHead: () => true,
+    },
+  );
+}
+const problemsOf = (files, texts) => baselineProblems(manifestChanges(files, texts));
+
+test("US-QG-09:a new manifest is growth, and its expect is named", () => {
+  const result = manifestGrowth(null, manifestText(25));
+  assert.equal(result.grows, true);
+  assert.deepEqual(result.reasons, ["a new manifest, expect 25"]);
+});
+
+test("US-QG-09:a raised expect is growth, a lowered or an equal one is not", () => {
+  assert.deepEqual(manifestGrowth(manifestText(25), manifestText(26)), {
+    grows: true,
+    reasons: ["expect rose from 25 to 26"],
+  });
+  assert.deepEqual(manifestGrowth(manifestText(25), manifestText(24)), {
+    grows: false,
+    reasons: [],
+  });
+  assert.deepEqual(manifestGrowth(manifestText(25), manifestText(25, "Plants")), {
+    grows: false,
+    reasons: [],
+  });
+});
+
+test("US-QG-09:a removed manifest passes, and a README without frontmatter is no manifest", () => {
+  assert.deepEqual(manifestGrowth(manifestText(25), null), { grows: false, reasons: [] });
+  assert.deepEqual(manifestGrowth(manifestText(25), "# Plant layer\n"), {
+    grows: false,
+    reasons: [],
+  });
+  assert.deepEqual(manifestGrowth(null, "# Plant layer\n"), { grows: false, reasons: [] });
+});
+
+test("US-QG-09:a manifest that does not parse is growth (fail closed)", () => {
+  const result = manifestGrowth(manifestText(25), manifestText("many"));
+  assert.equal(result.grows, true);
+  assert.match(result.reasons[0], /^the layout manifest does not parse: expect "many"/);
+});
+
+test("US-QG-09:a pull request that adds a manifest is reported as baseline growth", () => {
+  const problems = problemsOf([READ_ME], { [`head:${READ_ME}`]: manifestText(25) });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^baseline grows: app\/x\/README\.md \(.*a new manifest, expect 25/);
+});
+
+test("US-QG-09:a pull request that raises an expect is reported; one that lowers it or removes the manifest is not", () => {
+  const base = { [`base:${READ_ME}`]: manifestText(25) };
+  assert.equal(problemsOf([READ_ME], { ...base, [`head:${READ_ME}`]: manifestText(26) }).length, 1);
+  assert.deepEqual(problemsOf([READ_ME], { ...base, [`head:${READ_ME}`]: manifestText(24) }), []);
+  assert.deepEqual(problemsOf([READ_ME], base), [], "removed: no head text");
+});
+
+test("US-QG-09:a README without a manifest, and a README in a folder with a dot, are not judged", () => {
+  assert.deepEqual(problemsOf([READ_ME], { [`head:${READ_ME}`]: "# Plant layer\n" }), []);
+  assert.deepEqual(
+    problemsOf([".claude/x/README.md"], { "head:.claude/x/README.md": manifestText(25) }),
+    [],
+  );
+});
+
+test("US-QG-09:a manifest version that cannot be read refuses the pull request (fail closed)", () => {
+  const changes = manifestChanges([READ_ME], { [`head:${READ_ME}`]: "THROW" });
+  assert.equal(changes.length, 1);
+  assert.match(changes[0].error, /HTTP 500/);
+  assert.match(baselineProblems(changes)[0], /a version cannot be read/);
+});
+
+// US-QG-09 (FR-QG-21): the fixed per-path limits of the merge base move into manifests. The limit a folder had there carries
+// over, and the README unit that a new manifest adds counts on top of it: such a manifest is no growth.
+const LAYOUT = "app/config/lint/layout.config.mjs";
+const CONFIG = `// the layout config
+export default {
+  maxUnits: 8,
+  dirs: [
+    { path: "app/x", maxUnits: 6 },
+    { path: "app/packages/*/src/*", maxUnits: 10 },
+    { path: "app/p/src", maxUnits: Infinity },
+  ],
+};
+`;
+
+test("US-QG-09 (FR-QG-21): carriedLimit is the per-path limit of the merge base, plus the README unit when the README is new", () => {
+  assert.equal(carriedLimit(CONFIG, "app/x", null), 7);
+  assert.equal(carriedLimit(CONFIG, "app/x", "# x\n"), 6);
+  assert.equal(carriedLimit(CONFIG, "app/packages/web/src/wishlist", null), 11);
+});
+
+test("US-QG-09 (FR-QG-21): carriedLimit carries nothing for a folder without a finite per-path rule, or without a config that runs", () => {
+  assert.equal(carriedLimit(CONFIG, "app/y", null), undefined, "no rule");
+  assert.equal(carriedLimit(CONFIG, "app/p/src", null), undefined, "no limit (Infinity)");
+  assert.equal(carriedLimit(null, "app/x", null), undefined, "no config at the merge base");
+  assert.equal(carriedLimit("export default {", "app/x", null), undefined, "does not run");
+  assert.equal(carriedLimit("const x = 1;", "app/x", null), undefined, "no default export");
+});
+
+test("US-QG-09 (FR-QG-21): a new manifest within the carried limit is no growth, one above it is", () => {
+  assert.deepEqual(manifestGrowth(null, manifestText(7), 7), { grows: false, reasons: [] });
+  assert.deepEqual(manifestGrowth(null, manifestText(8), 7), {
+    grows: true,
+    reasons: ["a new manifest, expect 8"],
+  });
+  assert.deepEqual(
+    manifestGrowth(null, manifestText(25)),
+    {
+      grows: true,
+      reasons: ["a new manifest, expect 25"],
+    },
+    "no carried limit: growth, as before",
+  );
+});
+
+test("US-QG-09 (FR-QG-21): a pull request that moves a per-path limit into a manifest is no growth, one above it is", () => {
+  const base = { [`base:${LAYOUT}`]: CONFIG };
+  assert.deepEqual(problemsOf([READ_ME], { ...base, [`head:${READ_ME}`]: manifestText(7) }), []);
+  const over = problemsOf([READ_ME], { ...base, [`head:${READ_ME}`]: manifestText(8) });
+  assert.equal(over.length, 1);
+  assert.match(over[0], /^baseline grows: app\/x\/README\.md \(a new manifest, expect 8\)/);
+});
+
+test("US-QG-09 (FR-QG-21): a new manifest in a folder without a per-path rule, or with no config at the merge base, is growth", () => {
+  const base = { [`base:${LAYOUT}`]: CONFIG };
+  assert.equal(
+    problemsOf(["app/y/README.md"], { ...base, "head:app/y/README.md": manifestText(7) }).length,
+    1,
+  );
+  assert.equal(problemsOf([READ_ME], { [`head:${READ_ME}`]: manifestText(7) }).length, 1);
+});
+
+test("US-QG-09 (FR-QG-21): a config at the merge base that cannot be read refuses the manifest (fail closed)", () => {
+  const changes = manifestChanges([READ_ME], {
+    [`head:${READ_ME}`]: manifestText(7),
+    [`base:${LAYOUT}`]: "THROW",
+  });
+  assert.equal(changes.length, 1);
+  assert.match(changes[0].error, /HTTP 500/);
+});
+
+test("US-QG-09 (FR-QG-21): a manifest edit is judged against the merge base, a README made on this branch counts its unit as new", () => {
+  const base = { config: CONFIG, readme: null };
+  assert.equal(manifestEditGrowth(READ_ME, null, { content: manifestText(7) }, base), null);
+  assert.equal(
+    manifestEditGrowth(READ_ME, null, { content: manifestText(8) }, base),
+    "a new manifest, expect 8",
+  );
+  // On disk the README exists without frontmatter, but it is new at the merge base: its unit is still the new one.
+  assert.equal(manifestEditGrowth(READ_ME, "# x\n", { content: manifestText(7) }, base), null);
+  // A README that already exists at the merge base has its unit counted: 7 is above the carried 6.
+  assert.equal(
+    manifestEditGrowth(
+      READ_ME,
+      "# x\n",
+      { content: manifestText(7) },
+      { config: CONFIG, readme: "# x\n" },
+    ),
+    "a new manifest, expect 7",
+  );
+});
+
+test("US-QG-09 (FR-QG-21): a raised expect of a manifest on disk is growth, a lowered one and an edit of the body are not", () => {
+  const on = manifestText(11);
+  const base = { config: CONFIG, readme: null };
+  assert.equal(
+    manifestEditGrowth(READ_ME, on, { old_string: "expect: 11", new_string: "expect: 12" }, base),
+    "expect rose from 11 to 12",
+  );
+  assert.equal(
+    manifestEditGrowth(READ_ME, on, { old_string: "expect: 11", new_string: "expect: 10" }, base),
+    null,
+  );
+  assert.equal(
+    manifestEditGrowth(READ_ME, on, { old_string: "# Plant layer", new_string: "# Plants" }, base),
+    null,
+  );
+});
+
+test("US-QG-09 (FR-QG-21): a manifest edit that cannot be placed exactly on the file is growth (fail closed)", () => {
+  assert.equal(
+    manifestEditGrowth(
+      READ_ME,
+      manifestText(11),
+      { old_string: "nowhere", new_string: "x" },
+      {
+        config: CONFIG,
+        readme: null,
+      },
+    ),
+    "the edit cannot be placed exactly on the file",
   );
 });

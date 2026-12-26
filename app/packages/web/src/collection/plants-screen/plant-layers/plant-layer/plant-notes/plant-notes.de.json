@@ -1,19 +1,20 @@
 {
   "open.text": "Notizen",
-  "open.label": "Notizen: {name}",
   "layer.title": "Notizen",
   "layer.hint": "Zu „{name}“. Nur du siehst sie.",
-  "layer.empty": "Noch keine Notiz. Halte fest, was du zu dieser Pflanze wissen willst.",
+  "layer.empty": "Noch keine Notiz.",
   "layer.write": "Notiz schreiben",
   "layer.edit": "Notiz bearbeiten",
   "layer.loading": "Notiz wird geladen …",
   "layer.failed": "Die Notiz konnte nicht geladen werden.",
   "layer.retry": "Erneut versuchen",
   "form.formLabel": "Notiz bearbeiten",
-  "form.label": "Notiz",
-  "form.description": "Bis zu {max} Zeichen. Leer speichern entfernt die Notiz.",
-  "form.submit": "Notiz speichern",
+  "form.label": "Notizen",
+  "form.description": "Bis zu {max} Zeichen. Leer sichern entfernt die Notiz.",
+  "form.submit": "Sichern",
+  "form.submitName": "Notiz sichern",
   "form.cancel": "Abbrechen",
-  "message.saved": "Die Notiz zu „{name}“ ist gespeichert.",
-  "message.cleared": "Die Notiz zu „{name}“ ist entfernt."
+  "message.saved": "Die Notiz zu „{name}“ ist gesichert.",
+  "message.cleared": "Die Notiz zu „{name}“ ist entfernt.",
+  "form.title": "Notizen"
 }

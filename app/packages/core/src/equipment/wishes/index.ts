@@ -1,4 +1,5 @@
 export {
+  equipmentPrefillOf,
   equipmentWishBuy,
   equipmentWishCreate,
   equipmentWishDiscard,

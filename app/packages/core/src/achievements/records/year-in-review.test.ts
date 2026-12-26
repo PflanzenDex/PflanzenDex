@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { yearInReview, type YearInput, type YearMeasurement } from "../index";
+import {
+  yearInReview as review,
+  type RateOf,
+  type YearInput,
+  type YearMeasurement,
+} from "../index";
+
+/**
+ * Stand-in for `growthRate` of the care module (the module `achievements` imports nothing from it; US-QS-32): the rate is
+ * 10 times the growth in cm, unknown for readings of one day or when the first is after the last. The span rule itself is
+ * tested with `growthRate`.
+ */
+const rateOf: RateOf = (first, last) =>
+  last.date > first.date ? (last.value - first.value) * 10 : null;
+const yearInReview = (input: YearInput, rate: RateOf = rateOf) => review(input, rate);
 
 const m = (over: Partial<YearMeasurement> & { id: string; date: string }): YearMeasurement => ({
   specimenId: "a",
@@ -56,7 +70,7 @@ describe("US-ACH-07 year in review", () => {
     expect(r.photos).toBeNull();
   });
 
-  it("US-ACH-07 the largest healthy growth uses the own rate; etiolated, short spans and no growth are unknown", () => {
+  it("US-QS-32 · US-ACH-07 the largest healthy growth uses the own rate; etiolated, a rate the care module calls unknown and no growth are unknown", () => {
     const r = yearInReview({
       ...base,
       measurements: [
@@ -65,16 +79,25 @@ describe("US-ACH-07 year in review", () => {
         // etiolated growth never counts (US-WAC-04)
         m({ id: "3", date: "2025-01-01", specimenId: "b", value: 5 }),
         m({ id: "4", date: "2025-12-01", specimenId: "b", value: 50, quality: "etiolated" }),
-        // span below the limit
-        m({ id: "5", date: "2025-01-01", specimenId: "c", value: 1 }),
+        // no rate: readings of one day
+        m({ id: "5", date: "2025-02-01", specimenId: "c", value: 1 }),
         m({ id: "6", date: "2025-02-01", specimenId: "c", value: 9 }),
       ],
     });
     expect(r.growth?.specimenId).toBe("a");
     expect(r.growth?.growth).toBe(4);
-    expect(r.growth?.ratePerYear).toBeCloseTo((4 / 181) * 365, 5);
+    expect(r.growth?.ratePerYear).toBe(40);
     const none = yearInReview({ ...base, measurements: [m({ id: "1", date: "2025-01-01" })] });
     expect(none.growth).toBeNull();
+  });
+
+  it("US-QS-32 · US-ACH-07 a growth for which the care module has no rate (a span below its minimum) is not shown, however large (P-08)", () => {
+    const measurements = [
+      m({ id: "1", date: "2025-01-01", value: 1 }),
+      m({ id: "2", date: "2025-02-01", value: 90 }),
+    ];
+    expect(yearInReview({ ...base, measurements }, () => null).growth).toBeNull();
+    expect(yearInReview({ ...base, measurements }).growth).toMatchObject({ growth: 89 });
   });
 
   it("US-ACH-07 the photo pair is the first and last photo of the year of one specimen", () => {

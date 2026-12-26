@@ -1,4 +1,5 @@
-import { titleOf } from "../candidates";
+import { imageOf, titleOf } from "../candidates";
+import type { WishImage } from "../candidates/types";
 import type { WishStore } from "../types";
 
 export interface BoughtDependencies {
@@ -10,6 +11,10 @@ export interface BoughtWish {
   readonly name: string;
   /** "German (name)"; just the name while no German name is known (P-08). */
   readonly title: string;
+  /** The German name; `null` while none is known (P-08). A row reads its two lines from it and `name` (US-QS-32). */
+  readonly german: string | null;
+  /** The picture with its source, `null` while there is none (DM-WUN-01); the row shows the stored copy only. */
+  readonly image: WishImage | null;
   /** The specimen the wish became (US-WUN-05); `null` until it is linked. */
   readonly specimenId: string | null;
 }
@@ -47,6 +52,8 @@ export async function wishBought(deps: BoughtDependencies, userId: string): Prom
       id: w.id,
       name: w.name,
       title: titleOf(w),
+      german: w.german,
+      image: imageOf(w),
       specimenId: w.specimenId,
     })),
     hint: hintFor(rows.length),

@@ -1,34 +1,33 @@
 import { Suspense, useMemo, useState, type ReactNode } from "react";
-import { PlantsViewLayer, UnsavedInputDialog, ViewLayer, usePlantForm } from "@/collection";
+import { UnsavedInputDialog, usePlantForm } from "@/collection";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { AddPlant } from "@/app/flows";
 import { AreaHeader } from "./area-header/area-header";
-import {
-  PLANT_GROUPS,
-  SPECIES_SORTS,
-  useManage,
-  usePlantGroup,
-  useSammlungView,
-  useSpeciesSort,
-  type PlantGroup,
-} from "../../sammlung-view";
+import { useModeBar } from "./area-header/mode-bar";
+import { useManage, usePlantGroup, useSpeciesSort, type SammlungView } from "../../sammlung-view";
 import { ModeBody, type AreaProps } from "./wiring/area-modes/area-modes";
-import { CollectionModeSkeleton } from "./collection-area.skeleton";
-import { texts } from "@/shared/lib/text-rules/texts";
-import table from "./collection-area.de.json";
+import { useCollectionFollowsCare } from "./wiring/collection-follows-care/collection-follows-care";
+import { ownsHeader, useAreaView } from "./wiring/area-view/area-view";
+import { Waiting } from "./collection-area.waiting";
 import type { FormAddress } from "@/collection";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
-/** What the shown mode reports to the area: its caption and whether it is a full view with its own heading. */
-function useHostState() {
-  const [caption, setCaption] = useState<string | null>(null);
+/**
+ * What the shown mode reports to the area: whether it is a full view with its own heading, and what its bar holds
+ * (SG-HEAD-05, `useModeBar`). No mode reports a count: it stands in the heading of the list it counts, below the switch
+ * (US-QS-32, issue 3070).
+ */
+function useHostState(view: SammlungView) {
   const [fullView, setFullView] = useState(false);
-  const host = useMemo(() => ({ onCaption: setCaption, onFullView: setFullView }), []);
-  return { caption, fullView, host };
+  const { bar, report } = useModeBar(view);
+  const host = useMemo(() => ({ onFullView: setFullView, onActions: report }), [report]);
+  return { fullView, bar, host };
 }
 
 /**
  * The destination "Sammlung" (US-QS-14): a switch between the plants (`collection`, with measuring from `care`), the
- * species (`pokedex`, or the comparison by difficulty from `collection`) and the wishlist (`wishlist`). The plants can be
+ * species (`pokedex`, one list ordered by name or by difficulty) and the wishlist (`wishlist`). The plants can be
  * grouped by care phase (`care`) or by location, and "Standorte verwalten" opens the locations and light zones (`light`)
  * as a view of its own with a way back. The app wires the modules (they do not know each other); every mode is a lazy
  * part that loads only when it is chosen. The measure view and the forms of a plant are full views with an address
@@ -36,96 +35,91 @@ function useHostState() {
  * of the collection or the measure view replaces the title area, because it has its own heading and a way back. Every
  * mode is one screen (US-QS-19, issue 1029, US-QS-15): its content takes the free height and scrolls inside the frame.
  */
-export function CollectionArea(props: AreaProps) {
-  const { view: chosen, choose } = useSammlungView();
-  const { sort, choose: chooseSort } = useSpeciesSort();
-  const { group, choose: chooseGroup } = usePlantGroup();
+export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
+  const { page, ...area } = props;
+  const areaView = useAreaView();
+  const { view, choose, onPlant, onReference } = areaView;
+  const { sort } = useSpeciesSort();
+  const { group } = usePlantGroup();
   const manage = useManage();
-  // A species handed over from the catalog is created in the plants, whatever mode was remembered (US-BES-02).
-  const view = props.newSpecies ? "plants" : chosen;
-  const plantForm = usePlantForm(props.api, props.token, view === "plants");
+  useCollectionFollowsCare();
+  const plantForm = usePlantForm(area.api, area.token, view === "plants");
   const { form, measureOpen } = plantForm;
-  const { caption, fullView, host } = useHostState();
-  const managing = view === "plants" && manage.open && !props.newSpecies;
-  const own = view === "plants" && (form.kind !== null || fullView || managing);
-  const plantsOnScreen = view === "plants" && !own;
+  const managing = !onPlant && view === "plants" && manage.open;
+  const { fullView, bar, host } = useHostState(view);
+  const own = ownsHeader({ ...areaView, fullView, managing });
+  // The page of the light requirement is a page of the locations: until it is there, their skeleton stands for it.
+  const shape = { view, sort, group, managing: managing || onReference };
   return (
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0" page={page}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {own ? null : <AreaHeader view={view} caption={caption} onChoose={choose} />}
-        <FormFrame form={form}>
-          <Suspense fallback={<CollectionModeSkeleton shape={{ view, sort, group, managing }} />}>
-            <ModeBody
-              {...props}
-              view={view}
-              sort={sort}
-              group={group}
-              managing={managing}
-              onCloseManage={() => manage.setOpen(false)}
-              onOpenManage={() => manage.setOpen(true)}
-              host={host}
-              measure={plantForm.measure}
-              measureOpen={measureOpen}
-              openMeasure={plantForm.openMeasure}
-              leaveMeasure={plantForm.leaveMeasure}
-              measureSaved={plantForm.measureSaved}
-              form={form}
-              formPlant={plantForm.formPlant}
-            />
-          </Suspense>
-        </FormFrame>
-      </div>
-      {plantsOnScreen ? (
-        <GroupLayer group={group} onGroup={chooseGroup} onManage={() => manage.setOpen(true)} />
-      ) : null}
-      {view === "species" ? (
-        <ViewLayer
-          group={sort}
-          options={SPECIES_SORTS}
-          onGroup={chooseSort}
-          label={t("species.order")}
+        <AreaHeader
+          view={view}
+          onChoose={choose}
+          bar={bar}
+          bare={own}
+          body={
+            <FormFrame form={form}>
+              <Suspense fallback={<Waiting report={host.onActions} shape={shape} />}>
+                <ModeBody
+                  {...area}
+                  view={view}
+                  group={group}
+                  managing={managing}
+                  onReference={onReference}
+                  onCloseManage={() => manage.setOpen(false)}
+                  onOpenManage={() => manage.setOpen(true)}
+                  host={host}
+                  measure={plantForm.measure}
+                  measureOpen={measureOpen}
+                  openMeasure={plantForm.openMeasure}
+                  measureStart={plantForm.measureStart}
+                  leaveMeasure={plantForm.leaveMeasure}
+                  measureSaved={plantForm.measureSaved}
+                  form={form}
+                  formPlant={plantForm.formPlant}
+                />
+              </Suspense>
+            </FormFrame>
+          }
         />
+      </div>
+      {view === "plants" && !onPlant && area.addPlant ? (
+        <AddPlantLayer {...area} addPlant={area.addPlant} />
       ) : null}
       <UnsavedInputDialog open={form.asking} onKeep={form.keepEditing} onDiscard={form.discard} />
     </LayerHost>
   );
 }
 
-/**
- * The notice of the last close of a form, and the frame in which input is noted for Back: typed text or a picked file
- * asks before Back leaves the form (US-QS-15).
- */
+/** The notice of the last close of a form, above the mode. The forms report their changed state through `FormGuard` (issue 3064). */
 function FormFrame(p: { form: FormAddress; children: ReactNode }) {
   const { form } = p;
   return (
-    <>
+    <Stack fill>
       {form.notice ? (
-        <Banner variant="warning" className="mb-3">
-          {form.notice}
-        </Banner>
+        // The notice is a failed load (a plant that is not there): the one error tone, never amber (SG-COLOR-04).
+        <Banner variant="error">{form.notice}</Banner>
       ) : null}
-      <div
-        className="flex min-h-0 min-w-0 flex-1 flex-col"
-        onInput={form.typed}
-        onChange={form.typed}
-      >
-        {p.children}
-      </div>
-    </>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{p.children}</div>
+    </Stack>
   );
 }
 
-/** The layer "Ansicht" of the plants, loaded with the plants (US-QS-19). */
-const t = texts(table);
-
-function GroupLayer(props: {
-  group: PlantGroup;
-  onGroup: (g: PlantGroup) => void;
-  onManage: () => void;
-}) {
+/** The sheet "Pflanze anlegen" of the plants (US-QS-32, SG-SHEET-09): a lazy part, as the other layers of the area. */
+function AddPlantLayer(props: AreaProps & { addPlant: NonNullable<AreaProps["addPlant"]> }) {
   return (
     <Suspense fallback={null}>
-      <PlantsViewLayer options={PLANT_GROUPS} label={t("plants.groups")} {...props} />
+      <AddPlant
+        lookup={props.addPlant.lookup}
+        api={props.api}
+        token={props.token}
+        onCatalog={props.onSpeciesChoose}
+        species={props.addPlant.species}
+        onCreated={props.addPlant.onCreated}
+        onDismiss={props.addPlant.onDismiss}
+        {...(props.addPlant.wish ? { wish: props.addPlant.wish } : {})}
+      />
     </Suspense>
   );
 }

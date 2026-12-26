@@ -1,87 +1,95 @@
-import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { useRef } from "react";
 import type { Species, SpeciesHit } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { SearchInput } from "@/shared/ui/fields/input/search-input/search-input";
-import { Label } from "@/shared/ui/display/label/label";
-import { errorText } from "@/shared/lib/error-text";
+import { Button } from "@/shared/ui/button";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { SCIENTIFIC, germanNameOf } from "@/shared/species-name/species-name";
+import { SearchInput } from "@/shared/ui/search-input";
+import { Label } from "@/shared/ui/label";
+import { RecentSearches } from "@/shared/lists/recent-searches/recent-searches";
+import { Banner } from "@/shared/patterns/states/banner/banner";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./species-step.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { usePickSpecies, useSpeciesHits, type SpeciesLookup, type Token } from "./use-species-step";
 
-type Token = () => Promise<string | undefined>;
-type Found<T> = { ok: true; value: T } | { ok: false; error: { code: string } };
+export type { SpeciesLookup };
 
-/** The catalog calls, handed in by the app: the shell does not import the catalog module (ADR 0003). */
-export interface SpeciesLookup {
-  readonly search: (
-    api: string,
-    token: string,
-    text: string,
-  ) => Promise<Found<readonly SpeciesHit[]>>;
-  readonly load: (api: string, token: string, id: string) => Promise<Found<Species>>;
-}
+const ui = texts(table);
 
-/** Hits for the typed text after a short pause; an empty text asks nothing. */
-function useHits(lookup: SpeciesLookup, api: string, token: Token, text: string) {
-  const [state, setState] = useState<{ hits: readonly SpeciesHit[]; failed: boolean }>({
-    hits: [],
-    failed: false,
-  });
-  useEffect(() => {
-    const term = text.trim();
-    if (!term) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      void (async () => {
-        const t = await token();
-        if (!t) return;
-        const r = await lookup.search(api, t, term);
-        if (current) setState({ hits: r.ok ? r.value : [], failed: !r.ok });
-      })();
-    }, 250);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [lookup, api, token, text]);
-  return text.trim() ? state : { hits: [], failed: false };
-}
-
-function HitList(props: {
-  hits: readonly SpeciesHit[];
-  chosen: string | undefined;
-  onPick: (id: string) => void;
-}) {
+/**
+ * The suggestions: one flat group of rows (SG-SHAPE-03, SG-LIST-03). The German name is the title and the scientific name
+ * stands in italics on the meta line; a species without a German name has its scientific name alone, in italics, as the title
+ * (Q-76, SG-TYPE-06). A tap on a row is the choice: it goes straight on, so a row has no picked state (SG-BTN-02, F-0181).
+ */
+function HitList(props: { hits: readonly SpeciesHit[]; onPick: (id: string) => void }) {
   if (props.hits.length === 0) return null;
   return (
-    <ul className="m-0 grid list-none gap-2 p-0" aria-label="Treffer">
-      {props.hits.slice(0, 8).map((h) => (
-        <li key={h.id}>
-          <Button
-            type="button"
-            variant={props.chosen === h.id ? "default" : "secondary"}
-            className="h-auto min-h-12 w-full justify-start whitespace-normal text-left"
-            aria-pressed={props.chosen === h.id}
-            onClick={() => props.onPick(h.id)}
-          >
-            {/* The chosen hit says so in words and a mark, not by its colour alone (issue 1045). */}
-            {props.chosen === h.id ? (
-              <Check aria-hidden="true" className="size-4 shrink-0" />
-            ) : null}
-            <i>{h.latinName}</i>
-            {h.germanName ? ` (${h.germanName})` : ""}
-          </Button>
-        </li>
-      ))}
+    <ul className={OBJECT_GROUP} aria-label={ui("hitsLabel")}>
+      {props.hits.slice(0, 8).map((h) => {
+        const german = germanNameOf(h.latinName, h.germanName);
+        const scientific = <i className={SCIENTIFIC}>{h.latinName}</i>;
+        return (
+          <li key={h.id}>
+            <ObjectRow
+              title={german ?? scientific}
+              meta={german ? scientific : undefined}
+              onClick={() => props.onPick(h.id)}
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-/** What a screen reader hears about the hits. */
-const announcement = (text: string, failed: boolean, count: number) =>
-  !text.trim() || failed
-    ? ""
-    : count === 0
-      ? "Nichts gefunden."
-      : `${Math.min(count, 8)} Treffer, wähle eine Art.`;
+/**
+ * The step's heading: "Schritt n von m" is said once, by the focused heading (US-ACC-03, issue 1612). `hidden` keeps it for
+ * the screen reader and the focus only: the sheet shows the step in its own line and asks no question above the field (Q-118).
+ */
+function StepHeading(props: {
+  title?: string | undefined;
+  stepLabel?: string | undefined;
+  hidden?: boolean | undefined;
+}) {
+  return (
+    <h2 tabIndex={-1} className={props.hidden ? "sr-only" : "text-base font-semibold"}>
+      {props.stepLabel && <span className="sr-only">{`${props.stepLabel}:`}</span>}
+      {props.stepLabel && " "}
+      {props.title ?? ui("title")}
+    </h2>
+  );
+}
+
+/**
+ * The search's status: a search without a hit names the query in one visible line, with "Art vorschlagen" below it; any
+ * other state says only the hit count to a screen reader (issue 1964).
+ */
+function SearchStatus(props: {
+  noHit: boolean;
+  query: string;
+  hits: number;
+  onCatalog: () => void;
+}) {
+  if (!props.noHit)
+    return (
+      <p role="status" className="sr-only">
+        {props.hits > 0 ? ui("hits", { count: Math.min(props.hits, 8) }) : ""}
+      </p>
+    );
+  return (
+    <>
+      <p role="status" className="m-0 text-sm">
+        {ui("noHit", { query: props.query })}
+      </p>
+      <Stack dense align="start">
+        <Button type="button" variant="secondary" onClick={props.onCatalog}>
+          {ui("propose")}
+        </Button>
+      </Stack>
+    </>
+  );
+}
 
 /** Step 1 of the first plant (US-ONB-01): search the species by name; picking one loads its profile. */
 export function SpeciesStep(props: {
@@ -90,58 +98,54 @@ export function SpeciesStep(props: {
   token: Token;
   text: string;
   onText: (text: string) => void;
-  species: Species | null;
+  /** A tap on a suggestion loaded its species: the flow goes on to step 2 with it (F-0181). */
   onPick: (species: Species) => void;
   onCatalog: () => void;
-  title?: string;
+  title?: string | undefined;
+  /** The heading is for the screen reader and the focus only (the sheet names the step in its caption, Q-118). */
+  headingHidden?: boolean;
   /** "Schritt n von m": said once, by the focused heading (US-ACC-03, issue 1612). */
   stepLabel?: string;
 }) {
-  const { api, token, text, species } = props;
-  const { hits, failed } = useHits(props.lookup, api, token, text);
-  const [refused, setRefused] = useState<string | null>(null);
-  const pick = async (id: string) => {
-    const t = await token();
-    if (!t) return;
-    const r = await props.lookup.load(api, t, id);
-    if (r.ok) {
-      setRefused(null);
-      props.onPick(r.value);
-    } else setRefused(errorText(r.error.code));
-  };
+  const { api, token, text } = props;
+  const { hits, failed, answered, retry } = useSpeciesHits(props.lookup, api, token, text);
+  const { refused, pick } = usePickSpecies(props);
+  const field = useRef<HTMLInputElement>(null);
+  // Only the answer for the text typed now counts: no no-hit line and no failure for an older text (issue 1964).
+  const noHit = answered && hits.length === 0 && !failed;
+  const alert = refused ?? (answered && failed ? ui("failed") : null);
   return (
-    <section className="flex flex-col gap-3">
-      <h2 tabIndex={-1} className="text-xl font-semibold">
-        {props.stepLabel && <span className="sr-only">{`${props.stepLabel}:`}</span>}
-        {props.stepLabel && " "}
-        {props.title ?? "Deine erste Pflanze"}
-      </h2>
-      <Label htmlFor="first-plant-search">Name der Pflanze</Label>
-      <SearchInput
-        id="first-plant-search"
-        autoComplete="off"
-        value={text}
-        onChange={(e) => props.onText(e.target.value)}
-        onClear={() => props.onText("")}
-      />
-      <p className="m-0 text-sm text-muted-foreground">
-        Tippe den Namen deiner Pflanze, wir suchen die Art.
-      </p>
-      {(failed || refused) && (
-        <p role="alert">{refused ?? "Die Suche hat nicht geklappt. Versuche es noch einmal."}</p>
-      )}
-      <p role="status" className="sr-only">
-        {announcement(text, failed, hits.length)}
-      </p>
-      <HitList hits={hits} chosen={species?.id} onPick={(id) => void pick(id)} />
-      {text.trim() && hits.length === 0 && !failed && (
-        <p className="m-0 text-sm">
-          Nichts gefunden. Ist der Katalog noch leer oder fehlt die Art?{" "}
-          <Button type="button" variant="link" onClick={props.onCatalog}>
-            Im Katalog suchen oder vorschlagen
-          </Button>
-        </p>
-      )}
+    <section>
+      <Stack>
+        <StepHeading title={props.title} stepLabel={props.stepLabel} hidden={props.headingHidden} />
+        <Label htmlFor="first-plant-search">{ui("label")}</Label>
+        <SearchInput
+          ref={field}
+          id="first-plant-search"
+          placeholder={ui("placeholder")}
+          autoComplete="off"
+          value={text}
+          onChange={(e) => props.onText(e.target.value)}
+          onClear={() => props.onText("")}
+        />
+        <p className="m-0 text-sm text-muted-foreground">{ui("help")}</p>
+        <RecentSearches shown={text.trim() === ""} level={3} onPick={props.onText} field={field} />
+        {alert && (
+          <Banner
+            variant="error"
+            {...(refused ? {} : { action: { label: ui("retry"), onClick: retry } })}
+          >
+            {alert}
+          </Banner>
+        )}
+        <SearchStatus
+          noHit={noHit}
+          query={text.trim()}
+          hits={hits.length}
+          onCatalog={props.onCatalog}
+        />
+        <HitList hits={hits} onPick={(id) => void pick(id)} />
+      </Stack>
     </section>
   );
 }

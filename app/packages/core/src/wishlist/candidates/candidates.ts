@@ -9,8 +9,10 @@ import type {
   CandidatesDependencies,
   DuplicateWish,
   PriorityKind,
+  WishImage,
+  ZoneStock,
 } from "./types";
-import type { WishRow, ZoneStock } from "../types";
+import type { WishRow } from "../types";
 import { zoneLabel } from "../../light";
 
 const plants = (n: number): string => `${n} ${n === 1 ? "Pflanze" : "Pflanzen"}`;
@@ -67,9 +69,23 @@ function priority(
   };
 }
 
-/** "German (name)"; just the name while no German name is known (P-08). */
+/**
+ * "German (name)"; just the name while no German name is known (P-08). A "German" name that is the scientific name
+ * itself is no German name, so the name is not doubled (US-QS-32, F-0067).
+ */
 export const titleOf = (w: Pick<WishRow, "name" | "german">): string =>
-  w.german ? `${w.german} (${w.name})` : w.name;
+  w.german && w.german !== w.name ? `${w.german} (${w.name})` : w.name;
+
+/**
+ * The picture of a wish with its source (DM-WUN-01); a picture without a source is not shown. Every list of wishes (open,
+ * bought, discarded) reads it the same way, so a row never shows a picture another one hides (US-QS-32).
+ */
+export const imageOf = (
+  w: Pick<WishRow, "imageUrl" | "imageSource" | "license" | "imageObject">,
+): WishImage | null =>
+  w.imageUrl && w.imageSource
+    ? { url: w.imageUrl, source: w.imageSource, license: w.license, stored: w.imageObject !== null }
+    : null;
 
 function candidate(w: WishRow, zones: readonly ZoneStock[], s: Standing): Candidate {
   const zone = zones.find((z) => z.zoneId === w.targetZoneId);
@@ -87,16 +103,7 @@ function candidate(w: WishRow, zones: readonly ZoneStock[], s: Standing): Candid
         : "Ziel-Zone unbekannt",
     difficulty: w.difficulty,
     reasoning: w.reasoning,
-    // The source always travels with the picture (DM-WUN-01); a picture without one is not shown.
-    image:
-      w.imageUrl && w.imageSource
-        ? {
-            url: w.imageUrl,
-            source: w.imageSource,
-            license: w.license,
-            stored: w.imageObject !== null,
-          }
-        : null,
+    image: imageOf(w),
     priority: priority(zone, s, w.targetZoneId !== null),
   };
 }
@@ -111,12 +118,14 @@ function byStock(zones: readonly ZoneStock[]) {
     a.id.localeCompare(b.id);
 }
 
-function nextActionFor(first: Candidate, zoneName: string): string {
-  if (first.priority.kind === "thinnest")
-    return `Besorge diese Pflanze zuerst: ${zoneName} hat am meisten Platz.`;
-  if (first.priority.kind === "tie")
-    return "Die Zonen sind gleich belegt: Beginne mit dem Wunsch ganz oben.";
-  return "Beginne mit dem Wunsch ganz oben: seine Zone ist unter deinen Wünschen am wenigsten belegt.";
+/**
+ * The line above the list. None for the thinnest zone: its first card already says "hier ist am meisten Platz" in the
+ * priority text (F-0162), so the page does not repeat it.
+ */
+function nextActionFor(first: Candidate): string | null {
+  if (first.priority.kind === "thinnest") return null;
+  if (first.priority.kind === "tie") return "Die Zonen sind gleich belegt: Beginne oben.";
+  return "Beginne oben: seine Zone ist am wenigsten belegt.";
 }
 
 function hintFor(list: readonly Candidate[]): CandidateList["hint"] {
@@ -129,11 +138,11 @@ function hintFor(list: readonly Candidate[]): CandidateList["hint"] {
   if (!first.zone)
     return {
       text: "Kein offener Wunsch hat eine Ziel-Lichtzone 2 bis 4.",
-      nextAction: "Lege einen Wunsch mit Ziel-Zone an, damit die Liste zeigt, wo Platz ist.",
+      nextAction: "Lege einen Wunsch mit Ziel-Zone an.",
     };
   return {
     text: `Als Nächstes dran: ${first.title} (${first.zoneText}).`,
-    nextAction: nextActionFor(first, zoneLabel(first.zone.name)),
+    nextAction: nextActionFor(first),
   };
 }
 
@@ -143,7 +152,12 @@ const DUPLICATE_HINT: NonNullable<CandidateList["duplicateHint"]> = {
     "Benenne jeden dieser Wünsche um oder lösche ihn, wenn du den anderen Wunsch behältst.",
 };
 
-const duplicate = (w: WishRow): DuplicateWish => ({ id: w.id, name: w.name, title: titleOf(w) });
+const duplicate = (w: WishRow): DuplicateWish => ({
+  id: w.id,
+  name: w.name,
+  german: w.german,
+  title: titleOf(w),
+});
 
 /**
  * The open candidates of the account (`status = wishlist`, FR-WUN-02), sorted ascending by the specimen count of their
@@ -155,12 +169,13 @@ export async function wishCandidates(
   deps: CandidatesDependencies,
   userId: string,
 ): Promise<CandidateList> {
-  const [open, zones, keyless, outside, buffer] = await Promise.all([
+  const [open, zones, keyless, outside, buffer, discoverable] = await Promise.all([
     deps.wishes.open(userId),
     deps.stock.stock(userId),
     deps.wishes.keyless(userId),
     deps.stock.uncounted?.(userId) ?? [],
     deps.stock.buffer?.(userId),
+    deps.stock.discoverable?.(userId) ?? [],
   ]);
   const s = standing(zones);
   const candidates = open.map((w) => candidate(w, zones, s)).sort(byStock(zones));
@@ -171,7 +186,7 @@ export async function wishCandidates(
     hint: hintFor(candidates),
     duplicates,
     unfit: unfitWishes(open, zones, outside, titleOf),
-    replenishment: replenishment(open, zones, buffer),
+    replenishment: replenishment(open, zones, buffer, discoverable),
     duplicateHint: duplicates.length > 0 ? DUPLICATE_HINT : null,
   };
 }

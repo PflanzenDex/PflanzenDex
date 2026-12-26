@@ -1,6 +1,6 @@
 import { daysBetween } from "../../kernel";
 import type { LampMeasurementStore } from "../lamps/measurements/types";
-import type { EquipmentStore } from "../store/types";
+import { EQUIPMENT_STATUS_ACTIVE, type EquipmentStore } from "../store/types";
 
 /** One device whose check is due (US-EQU-04). */
 export interface CheckDue {
@@ -39,7 +39,7 @@ export async function equipmentChecksDue(
   ]);
   const result: CheckDue[] = [];
   for (const e of items) {
-    if (e.status !== "active" || e.checkIntervalDays === null) continue;
+    if (e.status !== EQUIPMENT_STATUS_ACTIVE || e.checkIntervalDays === null) continue;
     const lastMeasured = measured
       .filter((m) => m.equipmentId === e.id)
       .reduce<string | null>((acc, m) => later(acc, m.measuredOn), null);

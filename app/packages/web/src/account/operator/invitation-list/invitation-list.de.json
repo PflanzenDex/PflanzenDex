@@ -1,0 +1,17 @@
+{
+  "label": "Einladungen",
+  "none": "Noch keine Einladung erstellt. Erstelle oben einen Code.",
+  "loading": "Einladungen werden geladen …",
+  "failed": "Die Einladungen konnten nicht geladen werden.",
+  "retry": "Erneut versuchen",
+  "loadingMore": "Weitere Einladungen werden geladen …",
+  "status.open": "offen",
+  "status.redeemed": "eingelöst",
+  "status.withdrawn": "zurückgezogen",
+  "status.expired": "abgelaufen",
+  "created": "erstellt {date}",
+  "expires": "gültig bis {date}",
+  "redeemed": "eingelöst {date}",
+  "withdraw": "Code zurückziehen",
+  "withdrawFor": "Code zurückziehen, erstellt {date}"
+}

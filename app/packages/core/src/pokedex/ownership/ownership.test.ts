@@ -64,6 +64,7 @@ describe("US-POK-06 ownership derived from the specimens", () => {
         familyLatin: null,
         familyGerman: null,
         genusSpeciesCount: null,
+        difficulty: 1,
       },
     ]);
     expect(r.unidentified).toEqual([]);
@@ -104,6 +105,7 @@ describe("US-POK-06 ownership derived from the specimens", () => {
         familyLatin: null,
         familyGerman: null,
         genusSpeciesCount: null,
+        difficulty: 1,
       },
     ]);
   });
@@ -325,5 +327,55 @@ describe("NFR-12 species are read in one batch, not one call per species", () =>
     );
     expect(batch).toEqual(single);
     expect(batch.unidentified.map((x) => x.specimenName)).toEqual(["Fremd"]);
+  });
+});
+
+const MONSTERA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const ALBO = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const THAI = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const variegated = new SpeciesStub([
+  { species: testSpecies(MONSTERA, { latinName: "Monstera deliciosa" }) },
+  { species: testSpecies(ALBO, { latinName: "Monstera deliciosa 'Albo'" }) },
+  { species: testSpecies(THAI, { latinName: "Monstera deliciosa 'Thai Constellation'" }) },
+]);
+
+describe("US-VAR-02 catching a cultivar counts its species", () => {
+  it("US-VAR-02 a cultivar specimen catches its species: one caught entry, the cultivar as chip", async () => {
+    await add("anna", ALBO);
+    const r = await pokedexOwnership({ specimens, species: variegated }, "anna", TZ);
+    expect(r.caught).toHaveLength(1);
+    expect(r.caught[0]?.species).toBe("Monstera deliciosa");
+    expect(r.caught[0]?.genus).toBe("Monstera");
+    expect(r.caught[0]?.chips).toEqual(["'Albo'"]);
+    expect(r.caught[0]?.specimenCount).toBe(1);
+  });
+
+  it("US-VAR-02 two cultivars of one species and the plain species count once, with the plain species as card", async () => {
+    await add("anna", ALBO);
+    await add("anna", THAI);
+    await add("anna", MONSTERA);
+    const r = await pokedexOwnership({ specimens, species: variegated }, "anna", TZ);
+    expect(r.caught).toHaveLength(1);
+    expect(r.caught[0]?.speciesId).toBe(MONSTERA);
+    expect(r.caught[0]?.chips).toEqual(["'Albo'", "'Thai Constellation'"]);
+    expect(r.caught[0]?.specimenCount).toBe(3);
+  });
+});
+
+describe("US-BES-05 the difficulty of a caught species", () => {
+  it("US-BES-05 it is the one of the catalog; an unknown one stays null, never a starting value (P-08)", async () => {
+    const known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const unknown = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const own = new SpeciesStub([
+      { species: testSpecies(known, { latinName: "Ficus lyrata", difficulty: 2 }) },
+      { species: testSpecies(unknown, { latinName: "Aloe vera", difficulty: null }) },
+    ]);
+    await add("anna", known);
+    await add("anna", unknown);
+    const r = await pokedexOwnership({ specimens, species: own }, "anna", TZ);
+    expect(r.caught.map((c) => [c.species, c.difficulty])).toEqual([
+      ["Aloe vera", null],
+      ["Ficus lyrata", 2],
+    ]);
   });
 });

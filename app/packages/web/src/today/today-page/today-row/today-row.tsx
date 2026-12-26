@@ -1,82 +1,147 @@
-import type { ReactNode } from "react";
-import type { TodayItem, TodayKind, TodayTarget } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
+import { Link } from "react-router";
+import type { TodayItem, TodayKind } from "@pflanzendex/core";
 import { cn } from "@/shared/lib/utils";
 import { keepTogether, overdueChip, withoutOverdue } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { useFeature } from "@/shared/data";
+import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
+import { HEADING_TEXT, ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
+import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { todayAddress, viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { Button } from "@/shared/ui/button";
+import { opensOf } from "../../today-destinations";
+import table from "../../today.de.json";
 
-/** Where an action leads: the app wires the destination to a view (the modules do not know each other). */
-export type TodayDestination = TodayTarget | "collection";
+const t = texts(table);
 
-const LABEL: Record<TodayKind, string> = {
-  treatment_overdue: "Überfällig",
-  treatment_due: "Heute fällig",
-  phase_deviation: "Abweichung",
-  measurement_etiolated: "Vergeilt",
-  specimen_incomplete: "Angaben fehlen",
-  buffer_low: "Nachschub",
-  equipment_check_due: "Prüfung fällig",
+/** The text of each kind as the state chip of its row (US-QS-18). */
+const KIND: Record<TodayKind, Parameters<typeof t>[0]> = {
+  treatment_overdue: "kind.treatmentOverdue",
+  treatment_due: "kind.treatmentDue",
+  phase_deviation: "kind.phaseDeviation",
+  measurement_etiolated: "kind.measurementEtiolated",
+  specimen_incomplete: "kind.specimenIncomplete",
+  buffer_low: "kind.bufferLow",
+  equipment_check_due: "kind.equipmentCheckDue",
 };
-const GO: Record<TodayTarget, string> = {
-  treatments: "Zu Behandlung",
-  care_phases: "Zu Pflegephasen",
-  measurements: "Zum Messen",
-  hints: "Zu Hinweisen",
-  wishlist: "Zur Wunschliste",
-  equipment: "Zu den Geräten",
-};
-const CARD =
-  "min-w-0 rounded-card bg-card p-3 text-card-foreground shadow-elevation-1 [overflow-wrap:anywhere]";
-const URGENT = "border-warning-border bg-warning text-warning-foreground";
+
 export const isTreatment = (item: TodayItem) =>
   item.kind === "treatment_overdue" || item.kind === "treatment_due";
 
 /** The state as a short chip ("10 Tage überfällig"), never a repeated heading and sentence (US-QS-18). */
 function chipOf(item: TodayItem): string {
-  return (item.kind === "treatment_overdue" ? overdueChip(item.text) : null) ?? LABEL[item.kind];
+  return (item.kind === "treatment_overdue" ? overdueChip(item.text) : null) ?? t(KIND[item.kind]);
+}
+
+/** The day a due-today treatment names in its sentence; the chip "Heute fällig" says it first (F-0072). */
+const DUE_TODAY_TAIL = /\s*[–-]\s*heute fällig(?=\.?$)/;
+
+/**
+ * The one line under the chip: the item's text without the part the chip already says, so each fact stands once on a row:
+ * "überfällig seit N Tagen" of an overdue treatment and "heute fällig" of one due today (US-QS-32, F-0072).
+ */
+function lineOf(item: TodayItem): string {
+  const text =
+    item.kind === "treatment_overdue"
+      ? withoutOverdue(item.text)
+      : item.kind === "treatment_due"
+        ? item.text.replace(DUE_TODAY_TAIL, "")
+        : item.text;
+  return keepTogether(text);
+}
+
+/** The "Stand" line of the most urgent row when its list is not from today (US-QS-32): a trailing value, or none. */
+const standOf = (date: string | undefined) =>
+  date === undefined ? {} : { trailing: t("stand", { date }) };
+
+type RowProps = {
+  item: TodayItem;
+  /** The date of the list, shown only on the most urgent row when it is not today's (US-QS-32). */
+  date?: string | undefined;
+  /** The row is one of a list of its own (the list of `ScrollEntries` wraps it), so it is no list item of its own. */
+  bare?: boolean | undefined;
+};
+
+/** A row that opens a view or a place of the app: a link to its address, with a chevron (SG-TOUCH-02). */
+function ViewRow(props: RowProps & { to: string }) {
+  return (
+    <GroupedRow
+      {...(props.bare ? { bare: true, dense: true } : {})}
+      to={props.to}
+      title={chipOf(props.item)}
+      meta={lineOf(props.item)}
+      {...standOf(props.date)}
+    />
+  );
 }
 
 /**
- * One item as a compact row: the state chip, the short text and one action (US-QS-18). The action sentence of the item
- * is not repeated on every row; the action's name says where it leads. `date` is shown only for the most urgent item.
+ * A buffer warning whose zone has a species nobody decided on yet (`discoverZone`, US-WUN-02, US-ENT-07): the row still opens the
+ * wishlist, and "Entdecken" stands beside it, never inside the link, with the words and the look of the Wünsche page. It is the
+ * row's one trailing element (SG-LIST-03) and moves below the text where both do not fit, as beside an object row. Without the
+ * suggestions (function "discover" or wishlist switched off, US-ONB-09) there is nothing to open, so the row stands alone (P-12).
  */
-export function TodayRow(props: {
-  item: TodayItem;
-  date?: string;
-  onOpen: (d: TodayDestination) => void;
-  /** Replaces the action: the one "Behandlungen" entry on a treatment (US-QS-18). */
-  action?: ReactNode;
-}) {
-  const { item } = props;
-  const urgent = isTreatment(item);
-  return (
-    // The row wraps the action below the text when the two do not fit side by side at a larger text size (issue 1019);
-    // the text column keeps a basis of 9 rem, so at normal text the row stays one line as before.
-    <div className={cn(CARD, "flex flex-wrap items-center gap-3", urgent && URGENT)}>
-      <div className="flex min-w-0 grow basis-36 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-2">
-          <p className="w-fit rounded-control border border-current px-2 text-sm font-semibold tabular-nums">
-            {chipOf(item)}
-          </p>
-          {props.date && <p className="text-xs opacity-80">Stand: {props.date}</p>}
-        </div>
-        <p className="line-clamp-2 text-sm">
-          {keepTogether(item.kind === "treatment_overdue" ? withoutOverdue(item.text) : item.text)}
-        </p>
+function BufferRow(props: RowProps & { to: string; zone: number }) {
+  const discover = useFeature("discover");
+  const wishlist = useFeature("wishlist");
+  if (!discover || !wishlist) return <ViewRow {...props} />;
+  const row = (
+    <div className="flex min-w-0 flex-wrap items-stretch">
+      <div className={cn("flex min-w-0", HEADING_TEXT)}>
+        <GroupedRow
+          bare
+          hasAction
+          dense={props.bare}
+          to={props.to}
+          title={chipOf(props.item)}
+          meta={lineOf(props.item)}
+          {...standOf(props.date)}
+        />
       </div>
-      {props.action ?? (
-        <Button
-          type="button"
-          variant="outline"
-          // A fixed 12 px side padding that does not grow with the text, so "Zu Pflegephasen" keeps its words whole at
-          // 200 % text (issue 1113).
-          className="max-w-full shrink-0 px-[12px]"
-          // An item about the whole account (buffer, US-WUN-02) has no specimen; its text names the zone instead.
-          aria-label={`${GO[item.target]}: ${item.specimenName ?? item.text}`}
-          onClick={() => props.onOpen(item.target)}
-        >
-          {GO[item.target]}
+      <div className={cn("flex items-center py-1 pr-3", ROW_ACTION)}>
+        <Button asChild variant="plain" size="touch">
+          <Link
+            to={`/discover?view=suggestions&zone=${props.zone}`}
+            aria-label={t("discover.label", { zone: String(props.zone) })}
+          >
+            {t("discover.action")}
+          </Link>
         </Button>
-      )}
+      </div>
     </div>
   );
+  return props.bare ? row : <li className={HAIRLINE}>{row}</li>;
+}
+
+/**
+ * A row that opens a list of "Heute": a link to its page, pushed in the stack of "Heute", with a chevron (US-QS-18, DS-58). The
+ * most urgent treatment has the amber tone.
+ */
+function PageRow(props: RowProps & { to: string }) {
+  return (
+    <GroupedRow
+      {...(props.bare ? { bare: true, dense: true } : {})}
+      to={props.to}
+      linkState={pushedState()}
+      tone={isTreatment(props.item) ? "warning" : "default"}
+      title={chipOf(props.item)}
+      meta={lineOf(props.item)}
+      {...standOf(props.date)}
+    />
+  );
+}
+
+/**
+ * One item as a row of "Heute" (US-QS-18, US-QS-32): the state as its title, one meta line with the item's text, and the whole
+ * row as its target. A row links to the view or the page it opens. A buffer warning with `discoverZone` has the second
+ * action "Entdecken" beside it.
+ */
+export function TodayRow(props: RowProps) {
+  const opens = opensOf(props.item);
+  if ("page" in opens) return <PageRow {...props} to={todayAddress(opens.page)} />;
+  const to = "view" in opens ? viewAddress(opens.view) : opens.address;
+  const zone = props.item.discoverZone;
+  if (zone === undefined) return <ViewRow {...props} to={to} />;
+  return <BufferRow {...props} to={to} zone={zone} />;
 }

@@ -1,6 +1,12 @@
 import { useState } from "react";
-import { Button } from "@/shared/ui/button/button";
-import { Textarea } from "@/shared/ui/fields/textarea/textarea";
+import { Button } from "@/shared/ui/button";
+import { Textarea } from "@/shared/ui/textarea";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import table from "../../../swap.de.json";
+
+const t = texts(table);
 
 /** A small form for a reason (optional) or a proposal (required) of a swap answer (US-SOZ-10). */
 export function ReasonForm(props: {
@@ -14,33 +20,40 @@ export function ReasonForm(props: {
   const [text, setText] = useState("");
   const [missing, setMissing] = useState(false);
   return (
-    <div className="grid gap-2">
-      <label className="grid gap-1 text-sm font-medium">
-        {props.label}
-        <Textarea value={text} rows={2} maxLength={500} onChange={(e) => setText(e.target.value)} />
+    <Stack dense>
+      <label className="text-sm font-semibold">
+        <Stack dense as="span">
+          {props.label}
+          <Textarea
+            value={text}
+            rows={2}
+            maxLength={500}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Stack>
       </label>
       {missing && (
         <p role="alert" className="text-sm text-destructive">
-          Schreibe, was du statt dessen möchtest.
+          {t("reason.missing")}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <ControlRow>
         <Button
           type="button"
           size="touch"
           disabled={props.busy}
           onClick={() => {
-            const t = text.trim();
-            if (props.required && !t) return setMissing(true);
-            props.onSend(t);
+            const typed = text.trim();
+            if (props.required && !typed) return setMissing(true);
+            props.onSend(typed);
           }}
         >
           {props.submit}
         </Button>
-        <Button type="button" size="touch" variant="outline" onClick={props.onCancel}>
-          Abbrechen
+        <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
+          {t("reason.cancel")}
         </Button>
-      </div>
-    </div>
+      </ControlRow>
+    </Stack>
   );
 }

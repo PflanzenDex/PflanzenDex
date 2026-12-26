@@ -270,11 +270,34 @@ test("US-QG-06: make quarantine passes JOB and REASON raw through the environmen
   );
 });
 
-test("US-QG-06: the nightly report names each red job, its CI job and the ready command, and needs lighthouse", () => {
+test("US-QG-06: the nightly report names each red job, its CI job and the ready command, and needs lighthouse and nightly-a11y", () => {
   const nightly = readFileSync(path.join(REPO, ".github/workflows/nightly.yml"), "utf8");
-  assert.match(nightly, /needs: \[suite, e2e, lighthouse-signed, lighthouse\]/);
+  // US-QG-02 (issue 2666): nightly-a11y is a release blocker, so the report names it too; it has no CI job, so no quarantine applies.
+  assert.match(
+    nightly,
+    /needs: \[suite, e2e, lighthouse-signed, lighthouse, nightly-a11y, perf, image-scan\]/,
+  );
   assert.match(nightly, /make quarantine JOB=/);
   assert.doesNotMatch(nightly, /create-pull-request|git push/, "the nightly opens no pull request");
+});
+
+test("US-QG-06: a nightly job cut by its time limit is reported too, and every needed job has its line (#3286)", () => {
+  const nightly = readFileSync(path.join(REPO, ".github/workflows/nightly.yml"), "utf8");
+  const report = nightly.slice(nightly.indexOf("\n  report:\n"));
+  // A job that runs into timeout-minutes ends `cancelled`, and `failure()` is false when no needed job failed.
+  assert.match(
+    report,
+    /\n {4}if: always\(\) && \(contains\(needs\.\*\.result, 'failure'\) \|\| contains\(needs\.\*\.result, 'cancelled'\)\)\n/,
+  );
+  const needs = report.match(/needs: \[([^\]]+)\]/)[1].split(", ");
+  for (const job of needs) {
+    const variable = `NEEDS_${job.toUpperCase().replaceAll("-", "_")}`;
+    assert.ok(
+      report.includes(`${variable}: \${{ needs.${job}.result }}`),
+      `${variable} holds the result of ${job}`,
+    );
+    assert.ok(report.includes(`item ${job} "$${variable}"`), `${job} has its line in the report`);
+  }
 });
 
 test("US-QG-06: the two CI calls of the list are Make targets, declared in .PHONY, and take their input from the environment", () => {

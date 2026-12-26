@@ -32,20 +32,23 @@ test.describe("US-ACC-01 sign-in", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
       await expect(index).toBeVisible();
     }
-    // The index shows name and e-mail in its profile row (US-QS-17); the greeting is in "Profil".
+    // The index shows name and e-mail in its profile row (US-QS-17).
     await expect(index.getByText(account.displayName, { exact: true })).toBeVisible();
     await expect(index.getByText(account.email, { exact: true })).toBeVisible();
     await axeReport(page, info, "account");
     // Only the profile row shows the e-mail; "Einstellungen" shows the name as its value.
     await index.getByRole("link", { name: account.email }).click();
     await expect(page).toHaveURL(/\/account\/profile$/);
-    await expect(page.getByText(`Hallo, ${account.displayName}`)).toBeVisible();
-    // On a wide screen the index shows the e-mail too: check the e-mail in the profile card.
-    const card = page.locator("dl").filter({ hasText: `Hallo, ${account.displayName}` });
-    await expect(card.getByText(account.email, { exact: true })).toBeVisible();
+    // "Profil" shows its facts as plain rows, without a greeting (US-ACC-02, US-QS-32). On a wide screen the index shows name
+    // and e-mail too, so each fact is read in its own row, named by its label.
+    const fact = (label: string) =>
+      page.getByRole("listitem").filter({ has: page.getByText(label, { exact: true }) });
+    await expect(fact("Anzeigename").getByText(account.displayName, { exact: true })).toBeVisible();
+    await expect(fact("E-Mail").getByText(account.email, { exact: true })).toBeVisible();
     await page.reload();
     // After reloading the app is back on Heute, without signing in again at the sign-in service.
-    await expect(page.getByRole("link", { name: "PflanzenDéx, zu Heute" })).toBeVisible();
+    await expect(page.locator("#inhalt")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Anmelden" })).toHaveCount(0);
   });
 
@@ -58,7 +61,8 @@ test.describe("US-ACC-01 sign-in", () => {
     await page.locator("#username").fill(account.email);
     await page.locator("#password").fill("falsches-Passwort-123");
     await page.locator("#kc-login").click();
-    await expect(page.getByText(/Ungültig/)).toBeVisible();
+    // The sign-in service's text says how to go on (US-QS-32, #2190); the refusal is the same for an unknown account.
+    await expect(page.getByText(/E-Mail, Benutzername oder Passwort stimmen nicht/)).toBeVisible();
     // Still at the sign-in service, whichever port it runs on (E2E_KEYCLOAK_URL).
     await expect(page).toHaveURL(/\/realms\/pflanzendex\//);
   });
@@ -66,8 +70,8 @@ test.describe("US-ACC-01 sign-in", () => {
   test("US-ACC-01 signing out ends the session and says so", async ({ page, account }) => {
     await signIn(page, account);
     await page.getByRole("link", { name: "Konto", exact: true }).click();
-    await page.getByRole("button", { name: "Abmelden…", exact: true }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Abmelden", exact: true }).click();
+    // Q-154: no dialog; the row signs out at once.
+    await page.getByRole("button", { name: "Abmelden", exact: true }).click();
     await expect(page.getByText("Du bist abgemeldet.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
   });
@@ -82,14 +86,24 @@ test.describe("US-ACC-01 another account", () => {
     const other = await createTestAccount();
     await signIn(page, account);
     // The state of the bug: the app holds no sign-in any more (cleared storage), the sign-in service still does.
-    // The silent attempt was made once in this tab already, so the welcome page shows.
+    // The silent attempt was made once in this tab already, so the welcome page shows. The tab still knows of the live
+    // session: the sign-in returned a token to it, and sessionStorage survives the reload (US-QS-32).
     await page.evaluate(() => window.localStorage.clear());
     await page.reload();
-    await page.getByRole("button", { name: "Anderes Konto" }).click();
-    // Without an id token the sign-in service asks once before it ends the session, then returns to the app.
+    await page.getByRole("button", { name: "Konto wechseln" }).click();
+    // Without an id token the sign-in service asks once before it ends the session. Then the sign-in form opens for the
+    // other account at once, with no welcome page in between (owner decision 2026-11-14).
     await page.getByRole("button", { name: "Abmelden", exact: true }).click();
-    await expect(page.getByText("Du bist abgemeldet.")).toBeVisible();
-    await signIn(page, other);
+    await expect(page).toHaveURL(/\/realms\/pflanzendex\//);
+    await expect(page.locator("#username")).toBeVisible();
+    await page.locator("#username").fill(other.email);
+    await page.locator("#password").fill(other.password);
+    await page.locator("#kc-login").click();
+    await expect(page.locator("#inhalt")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    // The return lands on "/", which redirects to "Heute" once the session is known; the heading shows before that, and a
+    // click on "Konto" before the redirect is overridden by it (issue 2535, as in signIn).
+    await expect(page).toHaveURL(/\/today/);
     await page.getByRole("link", { name: "Konto", exact: true }).click();
     const index = page.getByRole("navigation", { name: "Abschnitte von Konto" });
     await expect(index.getByText(other.email, { exact: true })).toBeVisible();

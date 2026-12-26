@@ -24,6 +24,7 @@ jobs:
       contents: write # tag and GitHub release
       issues: write
       pull-requests: write
+      statuses: read # `make release` first reads the commit status nightly-a11y of the dev head (US-QG-02, issue 2666)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,12 +33,10 @@ jobs:
           persist-credentials: false
       # semantic-release itself checks that this commit is still the tip of `main`; otherwise it stops without releasing.
       - run: git checkout -B main
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: make setup
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
+      # US-QG-02 (issue 2666): `make release` refuses unless the last nightly-a11y status of the dev head is green; GH_TOKEN reads it.
       - run: make release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

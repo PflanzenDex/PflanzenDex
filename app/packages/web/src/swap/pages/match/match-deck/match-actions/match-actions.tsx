@@ -1,171 +1,171 @@
-import type { EmptyReason, MatchCard as Card } from "@pflanzendex/core";
+import { MATCH_ANSWERS, type EmptyReason, type MatchCard as Card } from "@pflanzendex/core";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { Banner } from "@/shared/patterns/states/banner/banner";
 import {
   EXCHANGE_PATH,
+  MATCH_PATH,
   PATHS,
   WISHLIST_MODE_ADDRESS,
 } from "@/shared/patterns/navigation/navigation/navigation";
-import { Button } from "@/shared/ui/button/button";
+import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
+import { DecisionRow } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row";
+import { overCardSurface } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
+import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { LINE_HIT } from "@/shared/feedback/line-hit";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import table from "../../../../swap.de.json";
 import { cardTitle as title } from "../deck-state";
-
+const t = texts(table);
 export type Answer = "no" | "later" | "yes";
-
-export const SIGN = (c: Card) => `${title(c)} von ${c.ownerName ?? "einem Freund"}`;
-
-/** "Nein · Später · Ja" as buttons with text; the buttons are the way without a swipe (NFR-13, FR-TAU-08). */
+const LATER = MATCH_ANSWERS[1];
+export const SIGN = (c: Card) =>
+  t("match.sign", { title: title(c), name: c.ownerName ?? t("match.someone") });
+/**
+ * "Anfragen", and below it "Ablehnen · Später", as the decision row of the decks; the buttons are the way without a swipe
+ * (NFR-13, FR-TAU-08). Each button names the plant and the friend.
+ */
 export function Actions(props: { card: Card; onAnswer: (a: Answer) => void; busy: boolean }) {
-  const { card: c, busy } = props;
-  const who = SIGN(c);
+  const who = SIGN(props.card);
+  const answer = (label: string, a: Answer) => ({
+    label,
+    name: t("match.action.aria", { action: label, who }),
+    onClick: () => props.onAnswer(a),
+    needsNetwork: true,
+  });
   return (
-    <div className="z-10 border-t border-border bg-background py-2 tall-window:sticky tall-window:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] tall-window:md:bottom-0">
-      <div className="mx-auto flex w-full max-w-md gap-2">
-        <Button
-          variant="outline"
-          size="touch"
-          className="flex-1"
-          disabled={busy}
-          aria-label={`Nein: ${who}`}
-          onClick={() => props.onAnswer("no")}
-        >
-          Nein
-        </Button>
-        <Button
-          variant="secondary"
-          size="touch"
-          className="flex-1"
-          disabled={busy}
-          aria-label={`Später: ${who}`}
-          onClick={() => props.onAnswer("later")}
-        >
-          Später
-        </Button>
-        <Button
-          size="touch"
-          className="flex-1"
-          disabled={busy}
-          aria-label={`Ja, anfragen: ${who}`}
-          onClick={() => props.onAnswer("yes")}
-        >
-          Ja
-        </Button>
-      </div>
-    </div>
+    <DecisionRow
+      yes={answer(t("match.action.yes"), "yes")}
+      no={answer(t("match.action.no"), "no")}
+      later={answer(t("match.action.later"), LATER)}
+      disabled={props.busy}
+    />
   );
 }
 
-const EMPTY_TEXT: Record<EmptyReason, { title: string; description: string }> = {
+/** The text and the one filled action (label and href) of each empty reason (US-TAU-07, P-09); the texts of the two reasons of US-TAU-03 come from the message table. */
+type EmptyText = { title: string; description: string; action: string; href: string };
+const EMPTY_TEXT: Record<EmptyReason, EmptyText> = {
+  // F-0281: the title says the state, the description the reason in one line. The action is the one that names its goal: the
+  // sheet "Freund hinzufügen" of the friends page, as in every other view that asks for a friend (issue 2769 item 1).
   no_friends: {
-    title: "Du hast noch keine Freunde in der App.",
-    description:
-      "Passende Angebote kommen von Freunden. Lade zuerst einen Freund ein; sobald er etwas anbietet, das auf deiner Wunschliste steht, erscheint es hier.",
+    title: t("match.empty.noFriends.title"),
+    description: t("match.empty.noFriends.description"),
+    action: t("match.empty.noFriends.action"),
+    href: `${PATHS.friends}?sheet=add`,
   },
   no_wishes: {
-    title: "Deine Wunschliste ist leer.",
-    description:
-      "Hier erscheinen Angebote deiner Freunde, deren Art auf deiner Wunschliste steht. Lege einen Wunsch an oder entdecke Arten, die dir gefallen könnten.",
+    title: t("match.empty.noWishes.title"),
+    description: t("match.empty.noWishes.description"),
+    action: t("match.empty.noWishes.action"),
+    href: WISHLIST_MODE_ADDRESS,
   },
   no_offers: {
-    title: "Deine Freunde bieten gerade nichts an.",
-    description:
-      "Sobald ein Freund etwas anbietet, das auf deiner Wunschliste steht, erscheint es hier. In der Tauschbörse siehst du alle Angebote.",
+    title: t("match.empty.noOffers.title"),
+    description: t("match.empty.noOffers.description"),
+    action: t("match.empty.noOffers.action"),
+    href: EXCHANGE_PATH,
   },
   no_match: {
-    title: "Zurzeit passt kein Angebot zu deiner Wunschliste.",
-    description:
-      "Hier erscheinen offene Angebote deiner Freunde, deren Art auf deiner Wunschliste steht.",
+    title: t("match.empty.noMatch.title"),
+    description: t("match.empty.noMatch.description"),
+    action: t("match.empty.noMatch.action"),
+    href: EXCHANGE_PATH,
+  },
+  // US-TAU-03: every offer that matches a wish has my open request; the next step is Requests (P-09).
+  all_requested: {
+    title: t("match.empty.allRequested.title"),
+    description: t("match.empty.allRequested.description"),
+    action: t("match.empty.allRequested.action"),
+    href: `${EXCHANGE_PATH}?part=requests`,
+  },
+  // US-TAU-07: no card is left because my No or Later holds the rest; the next step is the deck with its lists (P-09).
+  all_answered: {
+    title: t("match.empty.allAnswered.title"),
+    description: t("match.empty.allAnswered.description"),
+    action: t("match.empty.allAnswered.action"),
+    href: MATCH_PATH,
   },
 };
-
 /** The empty deck names the reason and the next step (US-TAU-07, P-09); one filled action, the other ways stay as text links. */
 export function Empty(props: { reason?: EmptyReason | null }) {
   const reason = props.reason ?? "no_match";
   const text = EMPTY_TEXT[reason];
   const invite = reason === "no_friends";
   return (
-    <div className="grid gap-3">
+    <Stack state>
       <EmptyState
-        className="gap-3 py-6"
         title={text.title}
         description={text.description}
-        action={
-          invite
-            ? { label: "Freund einladen", href: PATHS.friends }
-            : reason === "no_wishes"
-              ? { label: "Wunsch hinzufügen", href: WISHLIST_MODE_ADDRESS }
-              : { label: "Tauschbörse öffnen", href: EXCHANGE_PATH }
-        }
+        action={{ label: text.action, href: text.href }}
       />
-      <div className="flex flex-wrap justify-center gap-x-4">
+      <ControlRow justify="center">
         {reason === "no_wishes" && (
           <Button asChild variant="link" size="touch">
-            <Link to={PATHS.discover}>Arten entdecken</Link>
+            <Link to={PATHS.discover}>{t("match.empty.discover")}</Link>
           </Button>
         )}
         {!invite && reason !== "no_wishes" && (
           <Button asChild variant="link" size="touch">
-            <Link to={WISHLIST_MODE_ADDRESS}>Wunsch hinzufügen</Link>
+            <Link to={WISHLIST_MODE_ADDRESS}>{t("match.empty.addWish")}</Link>
           </Button>
         )}
         {!invite && (
           <Button asChild variant="link" size="touch">
-            <Link to={PATHS.friends}>Freunde einladen</Link>
+            <Link to={PATHS.friends}>{t("match.empty.inviteFriends")}</Link>
           </Button>
         )}
-      </div>
-    </div>
+      </ControlRow>
+    </Stack>
   );
 }
-
-export function UndoButton(props: { onClick: () => void }) {
-  return (
-    <div className="text-center">
-      <Button variant="outline" size="touch" onClick={props.onClick}>
-        Rückgängig
-      </Button>
-    </div>
-  );
-}
-
-/** The question after a swipe to the right: a gesture alone never sends a request (FR-TAU-03). */
-export function Confirm(props: {
-  c: Card;
-  busy: boolean;
-  onYes: (counterSpecimenId: string | null) => void;
-  onCancel: () => void;
+/**
+ * "Rückgängig" of the last "Ablehnen" or "Später" (US-TAU-02). While a card is shown it lies over the top of the card (`over`,
+ * `OverCard`), where the answered card stood, together with the notice of that answer ("Abgelehnt: …"), so the answer takes no
+ * room and moves nothing (issue 3072); after the last card it stands in the flow. The notice is the live region on its own, so
+ * the message is announced without the button. The button stands in the line of the text: its 44 px target takes no height of
+ * its own.
+ */
+export function UndoButton(props: {
+  onClick: () => void;
+  over?: boolean;
+  /** The notice of the answer, shown with the button over the card. */
+  notice?: ReactNode;
 }) {
-  const { c } = props;
-  const both = c.reasons.find((r) => r.kind === "both_ways");
-  const mine = both ? (both.speciesGerman ?? both.speciesLatin ?? "dein Angebot") : null;
-  return (
-    <Banner variant="info">
-      <p className="m-0">{`Bei ${c.ownerName ?? "dem Freund"} anfragen: ${title(c)}?`}</p>
-      {both && (
-        <p className="m-0 mt-1">{`Als Gegengabe schlagen wir dein Angebot vor: ${mine}. Du kannst auch ohne Gegengabe anfragen.`}</p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button
-          size="touch"
-          disabled={props.busy}
-          onClick={() => props.onYes(both ? both.specimenId : null)}
-        >
-          {both ? `Ja, mit ${mine} anfragen` : "Ja, anfragen"}
-        </Button>
-        {both && (
-          <Button
-            variant="outline"
-            size="touch"
-            disabled={props.busy}
-            onClick={() => props.onYes(null)}
-          >
-            Ohne Gegengabe anfragen
+  if (props.over !== true) {
+    return (
+      <div className="text-center">
+        <NetworkSlot className="block">
+          <Button variant="plain" size="touch" needsNetwork onClick={props.onClick}>
+            {t("match.undo")}
           </Button>
-        )}
-        <Button variant="outline" size="touch" onClick={props.onCancel}>
-          Abbrechen
-        </Button>
+        </NetworkSlot>
       </div>
-    </Banner>
+    );
+  }
+  return (
+    <div className={cn("py-3 text-center text-sm", overCardSurface)}>
+      {props.notice != null && (
+        <>
+          <p role="status" className="m-0 inline">
+            {props.notice}
+          </p>{" "}
+        </>
+      )}
+      <NetworkSlot className="block">
+        <Button
+          variant="plain"
+          size="sm"
+          needsNetwork
+          className={cn(LINE_HIT, "px-2 align-middle font-semibold")}
+          onClick={props.onClick}
+        >
+          {t("match.undo")}
+        </Button>
+      </NetworkSlot>
+    </div>
   );
 }

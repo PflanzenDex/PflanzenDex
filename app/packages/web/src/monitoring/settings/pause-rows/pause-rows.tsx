@@ -1,21 +1,28 @@
 import { REMINDER_OCCASIONS, type ReminderOccasion } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { DateField } from "@/shared/ui/fields/input/native-fields/date-field/date-field";
-import { Label } from "@/shared/ui/display/label/label";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
+import { DateField } from "@/shared/ui/input.date-field";
+import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
+import { Label } from "@/shared/ui/label";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { currentTimeZone } from "../../../shared/data";
+import table from "../../monitoring.de.json";
 import { addDays, localToday } from "./pause";
+
+const ui = texts(table);
 
 export type Paused = Readonly<Partial<Record<ReminderOccasion, string>>>;
 
 export const OCCASION_TEXT: Record<ReminderOccasion, string> = {
-  phase: "Pflegephasen",
-  treatment: "Behandlungen",
-  measurement: "Messungen",
-  watering: "Gießen",
-  swap: "Tausch",
-  friends: "Freunde",
-  equipment: "Geräte-Prüfung",
+  phase: ui("occasion.phase"),
+  treatment: ui("occasion.treatment"),
+  measurement: ui("occasion.measurement"),
+  watering: ui("occasion.watering"),
+  swap: ui("occasion.swap"),
+  friends: ui("occasion.friends"),
+  equipment: ui("occasion.equipment"),
 };
 
 /** `paused` with the pause of `o` set to `until`, or removed when `until` is empty. */
@@ -24,7 +31,7 @@ export const withPause = (paused: Paused, o: ReminderOccasion, until: string): P
   return Object.fromEntries(Object.entries(paused).filter(([k]) => k !== o));
 };
 
-/** One row of "Pause je Anlass": a date, "Eine Woche" and, while paused, "Pause beenden". */
+/** One row of "Erinnerungen aussetzen": a date, "Eine Woche" and, while paused, "Pause beenden". */
 export function PauseRow(props: {
   occasion: ReminderOccasion;
   until: string;
@@ -33,32 +40,32 @@ export function PauseRow(props: {
   const { occasion: o, until } = props;
   const id = `pause-${o}`;
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={id}>{OCCASION_TEXT[o]} pausiert bis</Label>
+    <ControlRow align="bottom">
+      <Stack dense>
+        <Label htmlFor={id}>{ui("pause.until", { occasion: OCCASION_TEXT[o] })}</Label>
         <DateField id={id} value={until} onChange={(e) => props.onChange(o, e.target.value)} />
-      </div>
+      </Stack>
       <Button
         type="button"
-        variant="outline"
+        variant="tinted"
         size="sm"
-        aria-label={`${OCCASION_TEXT[o]}: eine Woche pausieren`}
+        aria-label={ui("pause.weekLabel", { occasion: OCCASION_TEXT[o] })}
         onClick={() => props.onChange(o, addDays(localToday(currentTimeZone()), 7))}
       >
-        Eine Woche
+        {ui("pause.week")}
       </Button>
       {until !== "" && (
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          aria-label={`${OCCASION_TEXT[o]}: Pause beenden`}
+          aria-label={ui("pause.endLabel", { occasion: OCCASION_TEXT[o] })}
           onClick={() => props.onChange(o, "")}
         >
-          Pause beenden
+          {ui("pause.end")}
         </Button>
       )}
-    </div>
+    </ControlRow>
   );
 }
 
@@ -71,23 +78,18 @@ export function PauseRows(props: {
   onChange: (o: ReminderOccasion, until: string) => void;
 }) {
   return (
-    <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-      <legend className="mb-1 text-sm font-medium">Pause je Anlass</legend>
-      <p className="m-0 text-sm text-muted-foreground">
-        Eine Pause gilt bis zum gewählten Tag einschließlich. Die Heute-Liste zeigt weiterhin alles,
-        was fällig ist; Daten gehen nicht verloren. Einen Anlass ganz auszuschalten geht unter
-        Einstellungen.
-      </p>
-      <Pager
+    <FieldSet>
+      <FieldLegend srOnly>{ui("pause.legend")}</FieldLegend>
+      <p className="m-0 text-sm text-muted-foreground">{ui("pause.intro")}</p>
+      <ScrollEntries
         items={REMINDER_OCCASIONS}
         pageSize={PAUSE_PAGE}
-        label="Anlässe"
-        param={LAYER_PARAM}
+        label={ui("pause.list")}
         getKey={(o) => o}
         renderItem={(o) => (
           <PauseRow occasion={o} until={props.paused[o] ?? ""} onChange={props.onChange} />
         )}
       />
-    </fieldset>
+    </FieldSet>
   );
 }

@@ -3,7 +3,12 @@ export { evaluateAchievements } from "./evaluate/evaluate";
 export { achievementOverview } from "./evaluate/overview";
 export type { AchievementOverview, OverviewGroup } from "./evaluate/overview";
 export { ACHIEVEMENT_DEFINITIONS } from "./evaluate/definitions";
-export { ACHIEVEMENT_GROUPS, ACHIEVEMENT_IDS, ACHIEVEMENT_LIMITS } from "./types";
+export {
+  ACHIEVEMENT_GROUPS,
+  ACHIEVEMENT_GROUP_COLLECTING,
+  ACHIEVEMENT_IDS,
+  ACHIEVEMENT_LIMITS,
+} from "./types";
 export type {
   AchievementFacts,
   AchievementGroup,
@@ -30,8 +35,15 @@ export type {
   AchievementMarkSeenDependencies,
   SeenReconciliation,
 } from "./seen/seen";
-export { growthMoments, RECORD_LIMITS } from "./records/records";
-export type { GrowthMoment, GrowthMoments, RecordPoint } from "./records/records";
+export { growthMoments } from "./records/records";
+export type {
+  GrowthDerivation,
+  GrowthMoment,
+  GrowthMoments,
+  RateOf,
+  RateReading,
+  RecordPoint,
+} from "./records/records";
 export { anniversaries, ANNIVERSARY_LIMITS } from "./anniversaries/anniversaries";
 export type { Anniversary, AnniversarySpecimen } from "./anniversaries/anniversaries";
 export { careRhythm, RHYTHM_LIMITS } from "./rhythm/rhythm";

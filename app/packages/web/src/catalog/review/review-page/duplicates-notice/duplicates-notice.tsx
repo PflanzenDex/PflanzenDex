@@ -1,6 +1,7 @@
 import type { ApprovedDuplicate } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../review-page.de.json";
+import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 
 const t = texts(table);
 
@@ -27,7 +28,11 @@ export function DuplicatesNotice(props: { duplicates: readonly ApprovedDuplicate
       : t("duplicates.many", { count: duplicates.length, names });
   return (
     <p className="rounded-lg border border-border p-3 text-sm">
-      {lead} {t("duplicates.cannotMerge")}
+      {nameInText(
+        lead,
+        duplicates.flatMap((d) => namedSpecies(d.latinName, null) ?? []),
+      )}{" "}
+      {t("duplicates.cannotMerge")}
     </p>
   );
 }

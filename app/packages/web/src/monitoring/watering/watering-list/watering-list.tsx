@@ -1,126 +1,47 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
+import { useNavigate } from "react-router";
+import { Droplet } from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { Banner } from "@/shared/patterns/states/banner/banner";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { Button } from "@/shared/ui/button/button";
-import { Pager } from "@/shared/patterns/responsive/pager/pager";
-import { keepTogether } from "@/shared/lib/format";
-import { Checkbox } from "@/shared/ui/fields/checkbox/checkbox";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { RequestState } from "@/shared/patterns/states/request-state/request-state";
+import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
+import { SPECIES_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { LoadFrame, useInvalidate, useWriteAction } from "../../../shared/data";
+import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
+import { useRequest, type ApiError } from "../../../shared/data";
 import { DueCountOf, WATERING_KEY, type DueCount } from "../../api/due-count/due-count";
-import { loadWateringDue, markWatered, type WateringDueRow } from "../../api/reminders-api";
+import { loadWateringPlan, type WateringPlanRow } from "../../api/reminders-api";
 import { WateringListSkeleton } from "./watering-list.skeleton";
+import { WateringGroups } from "./watering-groups/watering-groups";
+import { useDueWrite } from "./use-due-write";
 import table from "./watering-list.de.json";
 
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
-const KEY = WATERING_KEY;
 
-/** Rows per page (starting value, assumption; US-QS-18). */
-const PAGE_SIZE = 3;
-
-const sinceText = (d: WateringDueRow) =>
-  d.lastWateredOn === null
-    ? ui("since.never")
-    : keepTogether(ui("since.days", { days: d.daysSince }));
-
-function Row(props: {
-  row: WateringDueRow;
-  checked: boolean;
-  busy: boolean;
-  onToggle: () => void;
-  onWater: () => void;
-}) {
-  const r = props.row;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
-      <Checkbox checked={props.checked} onChange={props.onToggle} rowClassName="min-w-0 flex-1">
-        <span>
-          <span className="font-medium">{r.name}</span>
-          <span className="block text-sm tabular-nums text-muted-foreground">
-            {sinceText(r)},{" "}
-            {ui("interval", { days: keepTogether(ui("days", { count: r.intervalDays })) })}
-          </span>
-        </span>
-      </Checkbox>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={props.busy}
-        aria-label={ui("waterOne", { name: r.name })}
-        onClick={props.onWater}
-      >
-        {ui("water")}
-      </Button>
-    </div>
-  );
-}
-
-function Rows(props: { api: string; token: Token; rows: readonly WateringDueRow[] }) {
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  const again = useInvalidate(KEY);
-  const write = useWriteAction(props.token, again);
-  const toggle = (id: string) =>
-    setChosen((c) => {
-      const next = new Set(c);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  const water = (ids: readonly string[]) => {
-    setChosen(new Set());
-    void write.run((t) => markWatered(props.api, t, ids), ui("done"));
-  };
-  const picked = props.rows.filter((r) => chosen.has(r.specimenId)).map((r) => r.specimenId);
-  return (
-    <div className="flex flex-col gap-3">
-      <Pager
-        items={props.rows}
-        pageSize={PAGE_SIZE}
-        label={ui("pager")}
-        getKey={(r) => r.specimenId}
-        renderItem={(r) => (
-          <Row
-            row={r}
-            checked={chosen.has(r.specimenId)}
-            busy={write.running}
-            onToggle={() => toggle(r.specimenId)}
-            onWater={() => water([r.specimenId])}
-          />
-        )}
-      />
-      <Button
-        size="touch"
-        className="self-start"
-        disabled={write.running || picked.length < 2}
-        onClick={() => water(picked)}
-      >
-        {picked.length < 2 ? ui("pickMore") : ui("pickedCount", { count: picked.length })}
-      </Button>
-      {write.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3">
-          {write.error.text}
-        </p>
-      )}
-      {write.message && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {write.message}
-        </p>
-      )}
-    </div>
-  );
+/** The title and the way back of the page "Gießen" in the stack of "Heute" (DS-58, SG-NAV-04). */
+export interface WateringFrame {
+  readonly title: string;
+  readonly back: PageBack;
 }
 
 /**
- * The plants that are due to be watered today (US-MON-05): last watering plus the interval of the current phase. The
- * intervals are the keeper's own entries in the care profile; without one a plant is not listed (nothing is invented,
- * P-08), and the empty state says where to set it (P-09). "Gegossen" writes today's entry; several can be marked and
- * entered in one step.
+ * The page "Gießen" (US-MON-05 WL-1 to WL-8): the plants with a watering interval in the groups "Überfällig", "Heute" and
+ * "Später" (due within the next 7 days; a plant further out is not listed), each with its one button, and "Alle n eintragen" in
+ * the top bar from two due plants. The intervals are the keeper's own entries in the care profile; without one a plant is not
+ * listed (nothing is invented, P-08). With `frame` the page is a
+ * pushed page with the title and the action in the top bar; without it the list stands in a view of its own (`?tasks=watering`).
  */
 export function WateringList(props: {
   api: string;
   token: Token;
   /** With `count` the list renders nothing of its own and hands the due count to it (US-QS-18). */
   count?: (due: DueCount) => ReactNode;
+  frame?: WateringFrame;
 }) {
   if (props.count)
     return (
@@ -128,26 +49,114 @@ export function WateringList(props: {
         {props.count}
       </DueCountOf>
     );
-  return <DueList api={props.api} token={props.token} />;
+  return (
+    <DuePage api={props.api} token={props.token} {...(props.frame ? { frame: props.frame } : {})} />
+  );
 }
 
-function DueList(props: { api: string; token: Token }) {
-  const load = useCallback((t: string) => loadWateringDue(props.api, t), [props.api]);
+/**
+ * The empty page (US-MON-05 WL-8, F-0025, SG-STATE-01): no plant is due in the next 7 days, or no plant has an interval. The list
+ * cannot tell the two apart, so the title says what the list reckons ("fällig") and the line names the plants it leaves out; the
+ * action leads to the intervals (P-08, P-09, P-10).
+ */
+function NothingToWater() {
+  const navigate = useNavigate();
   return (
-    <LoadFrame
-      queryKey={KEY}
-      token={props.token}
-      load={load}
-      loadingText={ui("loading")}
-      loadingFallback={<WateringListSkeleton label={ui("loading")} />}
+    <EmptyState
+      level={2}
+      icon={Droplet}
+      title={ui("none.title")}
+      description={ui("none.line")}
+      action={{ label: ui("none.action"), onClick: () => void navigate(SPECIES_MODE_ADDRESS) }}
+    />
+  );
+}
+
+/** The refusal of a write stays below the list with the way to dismiss it (P-10, SG-FEED-02). */
+function Refusal(props: { error: ApiError }) {
+  return (
+    <Banner variant="error" onDismiss={props.error.dismiss}>
+      {props.error.text}
+    </Banner>
+  );
+}
+
+/** "Alle n eintragen" (WL-5): one button for every plant due now; a press while a write runs does nothing. */
+function AllButton(props: { count: number; busy: boolean; onAll: () => void }) {
+  return (
+    <Button
+      type="button"
+      variant="tinted"
+      size="sm"
+      aria-disabled={props.busy || undefined}
+      onClick={() => {
+        if (!props.busy) props.onAll();
+      }}
     >
-      {(rows) =>
-        rows.length === 0 ? (
-          <EmptyState level={3} title={ui("none.title")} description={ui("none.description")} />
+      {ui("all", { count: props.count })}
+    </Button>
+  );
+}
+
+/**
+ * The page with its writes. The result of a write is in place (SG-FEED-03, WL-4, WL-6): the plant keeps its row with "Gegossen ·
+ * Rückgängig", or the written plants are one result line; the announcer says the same text once. A refusal is the alert below the
+ * list (P-10, SG-FEED-02).
+ */
+function DuePage(props: { api: string; token: Token; frame?: WateringFrame }) {
+  const { api, token } = props;
+  const load = useCallback((t: string) => loadWateringPlan(api, t), [api]);
+  const request = useRequest({ queryKey: WATERING_KEY, token, load });
+  const due = useDueWrite(api, token);
+  const access = useMemo(() => ({ api, token }), [api, token]);
+  const heldBy = useMemo(() => new Map(due.held.map((h) => [h.key, h] as const)), [due.held]);
+  const shown = placeHeld<WateringPlanRow>(request.value ?? [], due.held, (r) => r.specimenId);
+  const dueNow = shown.filter((r) => r.inDays <= 0 && !heldBy.has(r.specimenId));
+  // From two due plants one write enters all of them (WL-5): all or nothing, with one result line and one undo (WL-6).
+  const all =
+    dueNow.length >= 2 ? (
+      <AllButton
+        count={dueNow.length}
+        busy={due.running}
+        onAll={() => due.water(dueNow.map((row) => ({ row, index: shown.indexOf(row) })))}
+      />
+    ) : null;
+  const body = (
+    <>
+      <RequestState
+        status={request.status}
+        {...(request.error ? { errorText: request.error.text } : {})}
+        onRetry={request.retry}
+        skeleton={<WateringListSkeleton label={ui("loading")} />}
+      >
+        {shown.length === 0 ? (
+          <NothingToWater />
         ) : (
-          <Rows api={props.api} token={props.token} rows={rows} />
-        )
-      }
-    </LoadFrame>
+          <WateringGroups
+            rows={shown}
+            held={heldBy}
+            access={access}
+            busy={due.running}
+            focusKey={due.focusKey}
+            water={due.water}
+            undoGroup={due.undoGroup}
+            onFocused={due.clearFocus}
+          />
+        )}
+      </RequestState>
+      {due.failure && <Refusal error={due.failure} />}
+    </>
+  );
+  if (props.frame)
+    return (
+      <FullView title={props.frame.title} back={props.frame.back} action={all}>
+        {body}
+      </FullView>
+    );
+  return (
+    <Stack>
+      {all && <div className="self-end">{all}</div>}
+      {body}
+    </Stack>
   );
 }

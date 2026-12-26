@@ -2,7 +2,9 @@ import type {
   Species,
   SpeciesCreation,
   SpeciesName,
+  SpeciesPosition,
   SpeciesSearch,
+  SpeciesSearchOptions,
   SpeciesStore,
   SpeciesHit,
   SpeciesValues,
@@ -68,36 +70,55 @@ export class InMemorySpecies implements SpeciesStore {
     return { ...species, own: creator === userId };
   }
 
-  async search(userId: string, norm: string | null): Promise<SpeciesSearch> {
-    const hit: SpeciesHit[] = [];
+  /** The species each account has caught: the input of the `uncaught` filter. */
+  readonly caught = new Map<string, ReadonlySet<string>>();
+
+  /** The visible species with a name that `matches`; `listAll` keeps the others too, without a hit. */
+  private hitsOf(userId: string, matches: (n: SpeciesName) => boolean, listAll = false) {
+    const hits: SpeciesHit[] = [];
     for (const z of this.visible(userId)) {
-      const matching = z.names
-        .filter((n) => norm === null || n.norm.includes(norm))
-        .sort((a, b) => RANK[a.field] - RANK[b.field])[0];
-      if (norm === null || matching)
-        hit.push({
-          ...this.asValue(userId, z),
-          hit: matching ? { field: matching.field, display: matching.display } : null,
-        });
+      const matching = z.names.filter(matches).sort((a, b) => RANK[a.field] - RANK[b.field])[0];
+      const hit = matching ? { field: matching.field, display: matching.display } : null;
+      if (listAll || matching) hits.push({ ...this.asValue(userId, z), hit });
     }
-    const all = hit.sort((a, b) => a.latinName.localeCompare(b.latinName));
+    return hits;
+  }
+
+  async search(
+    userId: string,
+    norm: string | null,
+    options: SpeciesSearchOptions = {},
+  ): Promise<SpeciesSearch> {
+    const hits = this.hitsOf(userId, (n) => norm === null || n.norm.includes(norm), norm === null);
+    const order = (a: SpeciesPosition, b: SpeciesPosition) =>
+      a.latinName.localeCompare(b.latinName) || a.id.localeCompare(b.id);
+    const { difficulty, own, uncaught, after } = options;
+    const all = hits
+      .filter(
+        (z) =>
+          (difficulty === undefined || z.difficulty === difficulty) &&
+          (!own || z.own) &&
+          (!uncaught || !this.caught.get(userId)?.has(z.id)) &&
+          (!after || order(z, after) > 0),
+      )
+      .sort(order);
     return { species: all.slice(0, this.cap), more: all.length > this.cap };
   }
 
   /** Like the adapter: a name equal to `norm` as a whole, no cap (FR-BES-24). */
   async exact(userId: string, norm: string): Promise<SpeciesHit[]> {
-    const hit: SpeciesHit[] = [];
-    for (const z of this.visible(userId)) {
-      const matching = z.names
-        .filter((n) => n.norm === norm)
-        .sort((a, b) => RANK[a.field] - RANK[b.field])[0];
-      if (matching)
-        hit.push({
-          ...this.asValue(userId, z),
-          hit: { field: matching.field, display: matching.display },
-        });
-    }
-    return hit.sort((a, b) => a.latinName.localeCompare(b.latinName));
+    return this.hitsOf(userId, (n) => n.norm === norm).sort((a, b) =>
+      a.latinName.localeCompare(b.latinName),
+    );
+  }
+
+  async latinCandidates(userId: string, minLength: number, maxLength: number) {
+    return this.visible(userId)
+      .filter(
+        (z) =>
+          isApproved(z) && latinKeyOf(z).length >= minLength && latinKeyOf(z).length <= maxLength,
+      )
+      .map((z) => ({ id: z.id, latinName: z.latinName, norm: latinKeyOf(z) }));
   }
 
   async find(userId: string, id: string): Promise<Species | null> {
@@ -144,6 +165,33 @@ export class InMemorySpecies implements SpeciesStore {
       names,
     };
     this.rows.push(row);
+    return { kind: "fresh", value: this.asValue(userId, row) };
+  }
+
+  /** As the database (US-BES-10, Q-166): a duplicate first, then the refusals; the row keeps its id, takes the new values. */
+  async repropose(
+    userId: string,
+    id: string,
+    w: SpeciesValues,
+    names: readonly SpeciesName[],
+  ): Promise<SpeciesCreation | "not_found" | "not_rejected" | "not_yours"> {
+    const key = names.filter((n) => n.field === "latin" || n.field === "synonym");
+    const dup = this.visible(userId).find(
+      (z) =>
+        z.id !== id &&
+        z.names.some(
+          (n) =>
+            (n.field === "latin" || n.field === "synonym") && key.some((k) => k.norm === n.norm),
+        ),
+    );
+    if (dup) return { kind: "duplicate", value: this.asValue(userId, dup) };
+    const i = this.rows.findIndex((x) => x.id === id);
+    const z = this.rows[i];
+    if (!z) return "not_found";
+    if (z.creator !== userId) return "not_yours";
+    if (z.reviewStatus !== "rejected") return "not_rejected";
+    const row: Row = { ...z, ...w, reviewStatus: "proposal", reviewReason: null, names };
+    this.rows[i] = row;
     return { kind: "fresh", value: this.asValue(userId, row) };
   }
 }

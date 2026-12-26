@@ -9,6 +9,8 @@ const SP_EASY = "11111111-1111-4111-8111-111111111111";
 const SP_MEDIUM = "22222222-2222-4222-8222-222222222222";
 const SP_HARD = "33333333-3333-4333-8333-333333333333";
 const SP_HARD_A = "44444444-4444-4444-8444-444444444444";
+const SP_HARD_GERMAN = "66666666-6666-4666-8666-666666666666"; // shown by its German name (US-QS-32)
+const SP_FAMILY = "77777777-7777-4777-8777-777777777777"; // has a family (US-QS-32, SG-LIST-03)
 const SP_FOREIGN = "99999999-9999-4999-8999-999999999999"; // visible only to ben
 const SP_NO_NEED = "55555555-5555-4555-8555-555555555555"; // no lux need, no default level (US-LIC-01)
 
@@ -44,6 +46,22 @@ const species = new SpeciesStub([
   },
   { species: testSpecies(SP_HARD, { latinName: "Zed hard", germanName: null, difficulty: 3 }) },
   { species: testSpecies(SP_HARD_A, { latinName: "Abe hard", germanName: null, difficulty: 3 }) },
+  {
+    species: testSpecies(SP_HARD_GERMAN, {
+      latinName: "Zz hard",
+      germanName: "Anker",
+      difficulty: 3,
+    }),
+  },
+  {
+    species: testSpecies(SP_FAMILY, {
+      latinName: "Ficus lyrata",
+      germanName: "Geigenfeige",
+      difficulty: 2,
+      familyGerman: "Maulbeergewächse",
+      familyLatin: "Moraceae",
+    }),
+  },
   { species: testSpecies(SP_FOREIGN, { latinName: "Bens", difficulty: 1 }), only: "ben" },
 ]);
 
@@ -55,9 +73,13 @@ const deps = () => ({ specimens, species, zones: light.zoneAdapter() });
 const zones = async (userId: string, names: readonly string[]) => {
   const ceilings = [1_500, 15_000, 100_000, 110_000];
   for (const [i, name] of names.entries())
-    await light
-      .zoneAdapter()
-      .create(userId, { name, luxCeiling: ceilings[i] ?? 1, ppfd: null, sortOrder: null });
+    await light.zoneAdapter().create(userId, {
+      name,
+      luxCeiling: ceilings[i] ?? 1,
+      ppfd: null,
+      sortOrder: null,
+      daylight: false,
+    });
 };
 const plant = async (userId: string, speciesId: string, status?: "archived") => {
   n += 1;
@@ -106,6 +128,18 @@ describe("US-BES-05: difficulty overview", () => {
     ]);
   });
 
+  it("US-QS-32 ties are ordered by the name shown: the German name where the species has one (F-0119)", async () => {
+    await plant("anna", SP_HARD_GERMAN);
+    await plant("anna", SP_HARD);
+    await plant("anna", SP_HARD_A);
+    // Shown: Abe hard, Anker (the species Zz hard), Zed hard; by the Latin name Zz hard would come last.
+    expect((await rows("anna")).map((r) => r.botanicalName)).toEqual([
+      "Abe hard",
+      "Zz hard",
+      "Zed hard",
+    ]);
+  });
+
   it("carries the columns: species, botanical name, zone, watering, substrate, pruning, success", async () => {
     await plant("anna", SP_EASY);
     const [row] = await rows("anna");
@@ -120,6 +154,18 @@ describe("US-BES-05: difficulty overview", () => {
       successCriteria: "Neue Blätter.",
       difficulty: 1,
     });
+  });
+
+  it("US-QS-32 carries the family of the species, German and Latin, for the meta line of the row (SG-LIST-03)", async () => {
+    await plant("anna", SP_FAMILY);
+    const [row] = await rows("anna");
+    expect(row).toMatchObject({ familyGerman: "Maulbeergewächse", familyLatin: "Moraceae" });
+  });
+
+  it("US-QS-32 an unknown family stays null instead of a guess (P-08)", async () => {
+    await plant("anna", SP_EASY);
+    const [row] = await rows("anna");
+    expect(row).toMatchObject({ familyGerman: null, familyLatin: null });
   });
 
   it("keeps unknown values as null instead of inventing them (P-08)", async () => {

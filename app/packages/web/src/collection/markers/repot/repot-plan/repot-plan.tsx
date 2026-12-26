@@ -1,34 +1,23 @@
-import { Link } from "react-router";
-import {
-  GENERAL_STARTING_VALUE,
-  REPOT_INTERVAL_STARTING_MONTHS,
-  type PlanPot,
-  type RepotHint,
-  type RepotPlan,
-  type SpecimenCard,
-} from "@pflanzendex/core";
-import { useRequest, type Request } from "@/shared/data";
-import { dateText } from "@/shared/lib/format";
+import type { SpecimenCard } from "@pflanzendex/core";
+import { todayLocal, useRequest, type Request } from "@/shared/data";
+import { summaryDate } from "@/shared/lib/format";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { Button } from "@/shared/ui/button/button";
-import { useHeldLoader } from "@/shared/ui/display/skeleton/delayed-skeleton/delayed-skeleton";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { useReportFailure } from "@/shared/patterns/elements/empty-state/empty-state.report";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
+import { useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { LoadingNote, Quiet, Warning } from "../../../specimens/cards/parts/parts";
+import { LoadingNote, ErrorNotice } from "../../../specimens/cards/parts/parts";
 import { loadRepotPlan, REPOT_PLAN_KEY, type RepotPlanView } from "../repot-api";
-import { signLabel } from "./observations/observations";
-import { potItemText, potSizeText } from "./pot-text";
+import { SignsGroup } from "./signs-group/signs-group";
+import { FreePots } from "./free-pots/free-pots";
+import { CurrentPot, HintList } from "./plan-lines/plan-lines";
 import table from "../repot.de.json";
 
 const t = texts(table);
-
-/** The mode "Geräte" of the Sammlung, where the keeper adds a pot (US-BES-19, US-EQU-01). */
-const EQUIPMENT_MODE_ADDRESS = `${PATHS.collection}?view=equipment`;
-
-/** The id of the layer "Beobachtungen" of a plant in the address (US-BES-19, like `profil-<id>` and `notes-<id>`). */
-export const signsLayerId = (specimenId: string): string => `signs-${specimenId}`;
 
 /** No token while no access is given: a cutting has no repot part, so its plan is never read (US-BES-04). */
 const noToken = async () => undefined;
@@ -50,147 +39,107 @@ export function useRepotPlan(
   });
 }
 
+/** The section's frame: its visible label, the one heading of the section (SG-HEAD-03, issue 1968). */
+function Frame(props: { children: React.ReactNode }) {
+  return (
+    <GroupedList free label={t("plan.title")} level={2}>
+      {props.children}
+    </GroupedList>
+  );
+}
+
 /**
- * The part "Umtopfen" of a plant (US-BES-19, FR-BES-27): the last repot, the current pot, the repot hints with their reason
- * and source, the season, the free pots, the observations in one line, and the two actions in one row. The observations
- * are ticked in their own layer (`signsLayerId`), so the part stays short on a phone (issue 1328). The part is named by its
- * segment, so the section is a labelled region without a second heading.
+ * The anchor of the section: an address with `&teil=umtopfen` scrolls to it. The element exists only while the section does, so a
+ * plan that is off (`hidden`) leaves no empty cell in the tab and no gap that shows and goes (issue 1889).
+ */
+function Anchored(props: { id: string | undefined; children: React.ReactNode }) {
+  if (props.id === undefined) return <>{props.children}</>;
+  return (
+    <div id={props.id} className="scroll-mt-4">
+      {props.children}
+    </div>
+  );
+}
+
+/** The lines of the plan: the last repot and the pot, the time hint, the action "Umtopfen eintragen" and the group of the signs. */
+function PlanLines(props: { view: RepotPlanView; onRepot: () => void }) {
+  const { view } = props;
+  return (
+    <div className="text-sm">
+      <Stack>
+        <div>
+          <p>
+            {view.lastRepot === null
+              ? t("plan.lastUnknown")
+              : t("plan.lastKnown", { date: summaryDate(view.lastRepot, todayLocal()) })}
+          </p>
+          <CurrentPot pot={view.currentPot} />
+        </div>
+        <HintList hints={view.hints} season={view.seasonAdvice} />
+        <ControlRow>
+          <Button type="button" variant="tinted" onClick={props.onRepot}>
+            {t("plan.repot")}
+          </Button>
+        </ControlRow>
+        <SignsGroup hints={view.hints} />
+      </Stack>
+    </div>
+  );
+}
+
+/**
+ * The section "Umtopfen" of the tab Pflege (US-BES-19, FR-BES-27): the last repot, the current pot, the time hint with its
+ * source, the season, the action "Umtopfen eintragen" and the group "Beobachtungen"; the free pots follow as a section of
+ * their own (`FreePots`). Each fact stands once (issue 1967, Q14): a ticked observation is one row of that group. The
+ * observations are ticked on their own page (`?page=signs`), so the section stays short on a phone (issue 1328). Its label is the
+ * heading of the section of a scrolling tab, no second segmented control (issue 1968, Q11).
  */
 export function RepotPlanSection(props: {
   card: SpecimenCard;
   plan: Request<RepotPlanView>;
+  access: PhotoAccess;
   onRepot: () => void;
+  /** The id of the element that an address `&teil=umtopfen` scrolls to. */
+  anchorId?: string | undefined;
 }) {
-  const { card, plan } = props;
+  const { plan } = props;
+  // The failed plan keeps its own look and says so to the frame: `?sheet=new-pot` gets no notice beside it (US-QS-32).
+  useReportFailure(plan.status === "error" && plan.value === undefined);
   const loading = useHeldLoader(plan.status === "pending");
-  if (loading) return <LoadingNote>{t("plan.loading")}</LoadingNote>;
+  if (loading)
+    return (
+      <Anchored id={props.anchorId}>
+        <Frame>
+          <LoadingNote>{t("plan.loading")}</LoadingNote>
+        </Frame>
+      </Anchored>
+    );
   if (plan.status === "error")
     return (
-      <section aria-label={t("plan.title")} className="grid gap-2">
-        <Warning>
-          <p>{t("plan.failed")}</p>
-          {plan.error ? <p>{refusalText(plan.error)}</p> : null}
-          <Button type="button" variant="outline" onClick={plan.retry}>
-            {t("plan.retry")}
-          </Button>
-        </Warning>
-      </section>
+      <Anchored id={props.anchorId}>
+        <Frame>
+          <ErrorNotice>
+            <p>{t("plan.failed")}</p>
+            {plan.error ? <p>{refusalText(plan.error)}</p> : null}
+            <Button type="button" variant="tinted" onClick={plan.retry}>
+              {t("plan.retry")}
+            </Button>
+          </ErrorNotice>
+        </Frame>
+      </Anchored>
     );
   const view = plan.value;
   if (view === undefined || view.hidden) return null;
   return (
-    <section aria-label={t("plan.title")} className="grid gap-2 text-sm">
-      <div>
-        <p>
-          {view.lastRepot === null
-            ? t("plan.lastUnknown")
-            : t("plan.lastKnown", { date: dateText(view.lastRepot) })}
-        </p>
-        <CurrentPot pot={view.currentPot} />
-      </div>
-      <HintList hints={view.hints} season={view.seasonAdvice} />
-      {view.equipmentOff ? null : <FreePots pots={view.freePots} />}
-      <SignsLine hints={view.hints} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={props.onRepot}>
-          {t("plan.repot")}
-        </Button>
-        <LayerOpener id={signsLayerId(card.id)}>{t("plan.signsOpen")}</LayerOpener>
-      </div>
-    </section>
-  );
-}
-
-/** The hints of the plan, or "Gerade kein Grund zum Umtopfen." (P-09); the season advice follows the hints. */
-function HintList(props: { hints: readonly RepotHint[]; season: RepotPlan["seasonAdvice"] }) {
-  if (props.hints.length === 0) return <Quiet>{t("plan.none")}</Quiet>;
-  return (
-    <div className="grid gap-1">
-      <ul aria-label={t("plan.hints")} className="m-0 grid list-none gap-2 p-0">
-        {props.hints.map((hint) => (
-          <li key={hint.reason} className="grid gap-0.5">
-            <HintText hint={hint} />
-          </li>
-        ))}
-      </ul>
-      {props.season === "spring" ? <p>{t("season.spring")}</p> : null}
-      {props.season === "phase_unknown" ? <p>{t("season.unknown")}</p> : null}
-    </div>
-  );
-}
-
-/** One hint: the time hint names how long ago and its source; an observation names itself and its day (P-08). */
-function HintText({ hint }: { hint: RepotHint }) {
-  if (hint.reason !== "interval")
-    return (
-      <span>
-        {t("hint.sign", { label: signLabel(hint.reason), date: dateText(hint.tickedOn) })}
-      </span>
-    );
-  return (
     <>
-      <span>
-        {hint.monthsAgo === 1
-          ? t("plan.intervalOne", { months: hint.monthsAgo })
-          : t("plan.intervalOther", { months: hint.monthsAgo })}
-      </span>
-      <Quiet>
-        {hint.source === GENERAL_STARTING_VALUE
-          ? t("plan.general", { months: REPOT_INTERVAL_STARTING_MONTHS })
-          : t("plan.source", { source: hint.source })}
-      </Quiet>
+      <Anchored id={props.anchorId}>
+        <Frame>
+          <PlanLines view={view} onRepot={props.onRepot} />
+        </Frame>
+      </Anchored>
+      {view.equipmentOff ? null : (
+        <FreePots pots={view.freePots} access={props.access} specimenId={props.card.id} />
+      )}
     </>
-  );
-}
-
-/** The pot the plant sits in; without a recorded pot the line says so (P-08). */
-function CurrentPot(props: { pot: PlanPot | null }) {
-  const { pot } = props;
-  if (pot === null) return <p>{t("pot.currentNone")}</p>;
-  return (
-    <p>
-      {pot.diameterCm === null
-        ? t("pot.currentUnknownSize", { name: pot.name })
-        : t("pot.current", { name: pot.name, size: potSizeText(pot) })}
-    </p>
-  );
-}
-
-/**
- * The free pots in the order the API gives. With none, one line says so and links to the equipment, on the same line
- * (P-09); with pots, they are listed (US-BES-19).
- */
-function FreePots(props: { pots: readonly PlanPot[] }) {
-  if (props.pots.length === 0)
-    return (
-      <div className="flex flex-wrap items-center gap-x-2">
-        <p>{t("free.none")}</p>
-        <Link
-          to={EQUIPMENT_MODE_ADDRESS}
-          className="inline-flex min-h-[44px] items-center underline"
-        >
-          {t("free.link")}
-        </Link>
-      </div>
-    );
-  return (
-    <div className="grid gap-1">
-      <h4 className="font-semibold">{t("free.heading")}</h4>
-      <ul aria-label={t("free.heading")} className="m-0 grid list-none gap-1 p-0">
-        {props.pots.map((pot) => (
-          <li key={pot.id}>{potItemText(pot)}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** The ticked observations on one line: "Beobachtungen: keine" or their names (US-BES-19, DM-BES-09). */
-function SignsLine(props: { hints: readonly RepotHint[] }) {
-  const names = props.hints.flatMap((h) => (h.reason === "interval" ? [] : [signLabel(h.reason)]));
-  return (
-    <p>
-      {names.length === 0 ? t("plan.signsNone") : t("plan.signsList", { list: names.join(", ") })}
-    </p>
   );
 }

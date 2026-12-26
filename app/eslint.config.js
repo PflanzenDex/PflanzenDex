@@ -3,12 +3,16 @@ import globals from "globals";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 import fs from "node:fs";
+import { matchesGlob } from "node:path";
 import sonarjs from "eslint-plugin-sonarjs";
 import security from "eslint-plugin-security";
-import { minimatch } from "minimatch";
 import { walkCode, hasMarker } from "./tools/check/code/check-boundaries.mjs";
 import uiText from "./tools/check/code/ui-text/eslint-ui-text.mjs";
 import { constantsConfigs } from "./tools/check/code/constants/constants-config.mjs";
+import pluginQuery from "@tanstack/eslint-plugin-query";
+import reactHooks from "eslint-plugin-react-hooks";
+import storybook from "eslint-plugin-storybook";
+import { layoutDistanceConfig } from "./tools/check/code/design-system/eslint-layout-distances.mjs";
 
 // Files with `MAX_LINES_IGNORE: <reason>` in their first 5 lines are exempt from max-lines (US-QG-03).
 // Thresholds live once in quality-limits.json (FR-QG-16); per-area overrides are merged over `default`.
@@ -44,7 +48,7 @@ const baseline =
       ).entries;
 const baselineOverrides = [...new Set(baseline.map((e) => e.file))].map((file) => {
   const own = baseline.filter((e) => e.file === file);
-  const area = areaOverrides.find((a) => minimatch(file, a.files[0]));
+  const area = areaOverrides.find((a) => matchesGlob(file, a.files[0]));
   const current = area?.rules ?? rulesFor(limits.default);
   const rules = {};
   for (const rule of new Set(own.map((e) => e.rule))) {
@@ -57,9 +61,8 @@ const baselineOverrides = [...new Set(baseline.map((e) => e.file))].map((file) =
   return { files: [file], rules };
 });
 
-// UI texts come from message tables (FR-QG-26, QG-C8). Known literals are counted per file in ui-text-baseline.json;
-// a listed file may keep up to its count. tools/check/code/ui-text/check-ui-text.mjs runs with UI_TEXT_BASELINE=off and
-// keeps the list exact. Tests, stories and the story harness hold sample data, not UI texts.
+// UI texts come from message tables (FR-QG-26, QG-C8); no file has an allowance (issue 2944). Tests, stories and the
+// story harness hold sample data, not UI texts.
 const uiTextFiles = ["packages/web/src/**/*.ts", "packages/web/src/**/*.tsx"];
 const uiTextIgnores = [
   "**/*.test.ts",
@@ -70,19 +73,16 @@ const uiTextIgnores = [
   "packages/web/src/app/stories/screens/**",
   "packages/web/src/shared/testing/test-setup/**",
 ];
-const uiTextBaseline =
-  process.env.UI_TEXT_BASELINE === "off"
-    ? []
-    : JSON.parse(
-        fs.readFileSync(
-          new URL("./config/gates/baselines/ui-text-baseline.json", import.meta.url),
-          "utf8",
-        ),
-      ).entries;
-const uiTextOverrides = uiTextBaseline.map((e) => ({
-  files: [e.file],
-  rules: { "ui-text/no-literal-text": ["error", { max: e.count }] },
-}));
+// Plain .ts modules that only tests and stories load: helpers, fakes, play functions and what they measure, and the list
+// of retired words that a test compares the message tables with. They hold sample data or search terms (issue 3038).
+const uiTextTestModules = [
+  "packages/web/src/**/*{.,-}test-helpers.ts",
+  "packages/web/src/**/*-fake.ts",
+  "packages/web/src/**/*.play.ts",
+  "packages/web/src/shared/patterns/elements/swipe-card/decision-row/decision-row.measure.ts",
+  "packages/web/src/shared/testing/**/*.ts",
+  "packages/web/src/shared/lib/text-rules/term-table.ts",
+];
 
 // Files with `COMPLEXITY_IGNORE: <reason>` in the first 5 lines are exempt from the function metric rules (US-QG-08).
 const complexityIgnored = walkCode("packages")
@@ -140,11 +140,13 @@ export default defineConfig([
   ...baselineOverrides,
   {
     files: uiTextFiles,
-    ignores: uiTextIgnores,
+    ignores: [...uiTextIgnores, ...uiTextTestModules],
     plugins: { "ui-text": uiText },
     rules: { "ui-text/no-literal-text": "error" },
   },
-  ...uiTextOverrides,
+  // Pages set no distance between blocks; the layout parts do (SG-SHAPE-07, issue 3121). hooks-baseline.json lists what
+  // is left to convert: a temporary work list, not exceptions.
+  layoutDistanceConfig(uiTextIgnores),
   ...constantsConfigs,
   ...(maxLinesIgnored.length ? [{ files: maxLinesIgnored, rules: { "max-lines": "off" } }] : []),
   ...(complexityIgnored.length
@@ -161,4 +163,37 @@ export default defineConfig([
         },
       ]
     : []),
+  // Hooks (issue 2512, US-QG-01): the two classic rules for web sources. The React Compiler rules stay off (owner decision
+  // 2026-11-19); the exhaustive-deps hits are in config/gates/baselines/hooks-baseline.json,
+  // the ESLint suppressions file that also holds the layout distances.
+  {
+    files: ["packages/web/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: { "react-hooks/rules-of-hooks": "error", "react-hooks/exhaustive-deps": "error" },
+  },
+  // TanStack Query (issue 2512, US-QG-01): the recommended rules of the web sources, with an empty baseline.
+  ...pluginQuery.configs["flat/recommended"].map((config) => ({
+    ...config,
+    files: ["packages/web/src/**/*.{ts,tsx}"],
+  })),
+  // Storybook (issue 2512, US-QG-01): the recommended rules of the stories and csf-component for them. The main rule of
+  // .storybook/main.ts is set here (the recommended glob is relative to app/); rules-of-hooks is off for stories, .storybook and the story frame.
+  ...storybook.configs["flat/recommended"],
+  {
+    files: ["**/*.stories.@(ts|tsx|js|jsx|mjs|cjs)"],
+    rules: { "storybook/csf-component": "error" },
+  },
+  {
+    files: ["packages/web/.storybook/main.ts"],
+    rules: {
+      "storybook/no-uninstalled-addons": [
+        "error",
+        { packageJsonLocation: "packages/web/package.json" },
+      ],
+    },
+  },
+  {
+    files: ["**/*.stories.tsx", "packages/web/{.storybook,src/shared/testing/story-frame}/*.tsx"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
 ]);

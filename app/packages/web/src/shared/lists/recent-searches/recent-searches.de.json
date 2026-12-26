@@ -1,0 +1,10 @@
+{
+  "title": "Zuletzt gesucht",
+  "removeAll": "Alle löschen",
+  "remove": "Suche „{query}“ löschen",
+  "removed": "„{query}“ gelöscht",
+  "allRemoved": "Alle gelöscht",
+  "undoOne": "„{query}“",
+  "undoAll": "alle Suchen",
+  "restored": "Rückgängig gemacht."
+}

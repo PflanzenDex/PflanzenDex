@@ -1,54 +1,7 @@
-import {
-  BookOpen,
-  CalendarClock,
-  Heart,
-  Leaf,
-  Lightbulb,
-  Package,
-  Settings,
-  Sprout,
-  type LucideIcon,
-} from "lucide-react";
 import type { NavItem } from "../../../shared/patterns/navigation/nav-item";
+import { navItems } from "../../../shared/patterns/navigation/navigation/navigation";
 
-// Shared sample data for the shell stories (TE-18): sample texts are German.
-const icons: LucideIcon[] = [
-  Package,
-  Sprout,
-  BookOpen,
-  Leaf,
-  Lightbulb,
-  CalendarClock,
-  Heart,
-  Settings,
-];
-const labels = [
-  "Sammlung",
-  "Behandlung",
-  "Pokédex",
-  "Arten",
-  "Hinweise",
-  "Pflegephasen",
-  "Wunschliste",
-  "Einstellungen",
-];
-const paths = [
-  "/collection",
-  "/treatments",
-  "/pokedex",
-  "/species",
-  "/hints",
-  "/care-phases",
-  "/wishlist",
-  "/settings",
-];
-export const items: NavItem[] = labels.map((label, i) => {
-  const Icon = icons[i] ?? Package;
-  return {
-    href: paths[i] ?? "/collection",
-    label,
-    icon: <Icon aria-hidden="true" className="size-5 shrink-0" />,
-  };
-});
+// Shared sample data for the shell stories (TE-18): the five tabs of the app, as the shell shows them (SG-NAV-01). Sample texts are German.
+export const items: NavItem[] = navItems({});
 
 export { withRouter } from "@/shared/testing/story-frame/story-frame";

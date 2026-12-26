@@ -3,227 +3,567 @@
     "id": "today",
     "account": "test2",
     "path": "/today",
-    "title": "Heute"
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": null,
+    "family": "today",
+    "title": "Heute",
+    "expect": {
+      "text": "offen"
+    }
   },
   {
-    "id": "today-sheet-treatments",
+    "id": "today-treatments",
     "account": "test2",
-    "path": "/today?sheet=treatments",
-    "layerFile": "app/destinations/today-area/today-area.tsx",
+    "path": "/today/treatments",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "title": "Behandlungen"
   },
   {
     "id": "collection-view-plants-group-phase",
     "account": "test2",
     "path": "/collection?view=plants&group=phase",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
     "id": "collection-view-species",
     "account": "test2",
     "path": "/collection?view=species",
-    "title": "Sammlung"
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-species"
   },
   {
-    "id": "collection-view-species-sheet-view",
+    "id": "collection-species-empty",
+    "account": "test7",
+    "path": "/collection?view=species",
+    "kind": "list",
+    "state": "empty",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-species",
+    "expect": {
+      "text": "Noch keine Art gefangen"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "collection-species-one",
+    "account": "test5",
+    "path": "/collection?view=species",
+    "kind": "list",
+    "state": "one",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-species",
+    "expect": {
+      "css": "ul[aria-label=\"Gefangene Arten\"] li",
+      "count": 1
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "collection-species-error",
     "account": "test2",
-    "path": "/collection?view=species&sheet=view",
-    "layerFile": "collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
-    "title": "Ansicht"
+    "path": "/collection?view=species",
+    "kind": "list",
+    "state": "error",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-species",
+    "fail": "/pokedex/ownership",
+    "expect": {
+      "text": "Erneut versuchen"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
     "id": "collection-view-plants",
     "account": "test2",
     "path": "/collection?view=plants",
-    "title": "Sammlung"
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-plants"
+  },
+  {
+    "id": "collection-plants-empty",
+    "account": "test7",
+    "path": "/collection?view=plants",
+    "kind": "list",
+    "state": "empty",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-plants",
+    "expect": {
+      "text": "Noch keine Pflanze"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "collection-plants-one",
+    "account": "test5",
+    "path": "/collection?view=plants",
+    "kind": "list",
+    "state": "one",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-plants",
+    "expect": {
+      "css": "ul[aria-label=\"Pflanzen\"] li",
+      "count": 1
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "collection-plants-error",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "list",
+    "state": "error",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "family": "collection-plants",
+    "fail": "/specimens/cards",
+    "expect": {
+      "text": "Erneut versuchen"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
     "id": "collection-labels",
     "account": "test2",
     "path": "/collection/labels",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection",
     "title": "Etiketten drucken"
   },
   {
     "id": "collection-import",
     "account": "test2",
     "path": "/collection/import",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection",
     "title": "Pflanzen importieren"
   },
   {
     "id": "collection-view-wishlist",
     "account": "test2",
     "path": "/collection?view=wishlist",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
+  },
+  {
+    "id": "wishlist-empty",
+    "account": "test5",
+    "path": "/collection?view=wishlist",
+    "kind": "list",
+    "state": "empty",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "expect": {
+      "text": "Noch keine Wünsche"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "wishlist-error",
+    "account": "test2",
+    "path": "/collection?view=wishlist",
+    "kind": "list",
+    "state": "error",
+    "tab": "collection",
+    "parent": null,
+    "title": "Sammlung",
+    "fail": "/wishes/candidates",
+    "expect": {
+      "text": "Erneut versuchen"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
   },
   {
     "id": "collection-view-equipment",
     "account": "test2",
     "path": "/collection?view=equipment",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
-    "id": "collection-view-species-sheet-progress",
+    "id": "collection-progress",
     "account": "test2",
-    "path": "/collection?view=species&sheet=progress",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
+    "path": "/collection/progress",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "title": "Fortschritt"
   },
   {
-    "id": "collection-view-species-sheet-milestones",
+    "id": "collection-milestones",
     "account": "test2",
-    "path": "/collection?view=species&sheet=milestones",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
+    "path": "/collection/milestones",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/progress",
     "title": "Meilensteine"
   },
   {
     "id": "collection-view-species-sheet-filters",
     "account": "test2",
     "path": "/collection?view=species&sheet=filters",
-    "layerFile": "pokedex/pokedex-browse/pokedex-browse.tsx",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
+    "layerFile": "pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
     "title": "Filter"
-  },
-  {
-    "id": "collection-species-layer",
-    "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
-    "layerFile": "pokedex/pokedex-browse/pokedex-browse.tsx",
-    "title": "Frauenhaarfarn"
   },
   {
     "id": "discover",
     "account": "test2",
     "path": "/discover",
+    "kind": "overview",
+    "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken"
   },
   {
     "id": "discover-view-catalog",
     "account": "test2",
     "path": "/discover?view=catalog",
+    "kind": "list",
+    "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken"
   },
   {
     "id": "friends",
     "account": "test2",
     "path": "/friends",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": null,
     "title": "Freunde"
   },
   {
     "id": "friends-sheet-add",
     "account": "test2",
     "path": "/friends?sheet=add",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
     "title": "Freund hinzufügen"
   },
   {
-    "id": "friends-sheet-help",
+    "id": "friends-help",
     "account": "test2",
-    "path": "/friends?sheet=help",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
+    "path": "/friends/help",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Freunde und Freigaben"
   },
   {
     "id": "friends-exchange",
     "account": "test2",
     "path": "/friends/exchange",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
   },
   {
     "id": "friends-exchange-sheet-offer",
     "account": "test2",
     "path": "/friends/exchange?sheet=offer",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange",
     "layerFile": "swap/pages/exchange/exchange.tsx",
-    "title": "Zum Tausch anbieten"
+    "title": "Angebot anlegen"
   },
   {
     "id": "friends-match",
     "account": "test2",
     "path": "/friends/match",
-    "title": "Passende Angebote"
+    "kind": "deck",
+    "state": "empty",
+    "tab": "friends",
+    "parent": "/friends/exchange",
+    "title": "Passende Angebote",
+    "expect": {
+      "css": "article[aria-labelledby='match-title']",
+      "absent": true
+    },
+    "family": "friends-match"
+  },
+  {
+    "id": "friends-match-card",
+    "account": "test3",
+    "path": "/friends/match",
+    "kind": "deck",
+    "state": "card",
+    "tab": "friends",
+    "parent": "/friends/exchange",
+    "family": "friends-match",
+    "title": "Passende Angebote",
+    "expect": {
+      "css": "article[aria-labelledby='match-title']"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "friends-match-card-requested",
+    "account": "test3",
+    "path": "/friends/match",
+    "kind": "deck",
+    "state": "card",
+    "tab": "friends",
+    "parent": "/friends/exchange",
+    "family": "friends-match",
+    "title": "Passende Angebote",
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Ablehnen:"
+      }
+    ],
+    "reply": {
+      "method": "PUT",
+      "path": "/exchange/match/*/answer",
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "swap.already_requested",
+          "text": "The offer has an open request."
+        }
+      }
+    },
+    "expect": {
+      "text": "Schon angefragt:"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "friends-match-help",
+    "account": "test2",
+    "path": "/friends/match/help",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/match",
+    "title": "So funktionieren Anfragen"
+  },
+  {
+    "id": "friends-match-card-page",
+    "account": "test3",
+    "path": "/friends/match",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/match",
+    "steps": [{ "role": "button", "re": "^Mehr: ", "nth": 0 }],
+    "route": "/friends/match/card/:id"
   },
   {
     "id": "friends-exchange-part-friends",
     "account": "test2",
     "path": "/friends/exchange?part=friends",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
   },
   {
     "id": "friends-exchange-part-requests",
     "account": "test2",
     "path": "/friends/exchange?part=requests",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
   },
   {
     "id": "friends-exchange-part-history",
     "account": "test2",
     "path": "/friends/exchange?part=history",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Tauschbörse"
+  },
+  {
+    "id": "friends-exchange-offer-page",
+    "account": "test2",
+    "path": "/friends/exchange",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/offers/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/offers/:id",
+    "title": "Angebot"
+  },
+  {
+    "id": "friends-exchange-friend-offer-page",
+    "account": "test2",
+    "path": "/friends/exchange?part=friends",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange?part=friends",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/friend-offers/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/friend-offers/:id",
+    "title": "Angebot eines Freundes"
+  },
+  {
+    "id": "friends-exchange-request-page",
+    "account": "test2",
+    "path": "/friends/exchange?part=requests",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/exchange?part=requests",
+    "steps": [
+      {
+        "css": "main a[href^=\"/friends/exchange/requests/\"]",
+        "nth": 0
+      }
+    ],
+    "route": "/friends/exchange/requests/:id",
+    "title": "Anfrage"
   },
   {
     "id": "account",
     "account": "test2",
     "path": "/account",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": null,
     "title": "Konto"
-  },
-  {
-    "id": "account-measured",
-    "account": "test2",
-    "path": "/account/measured",
-    "title": "Nutzungsdaten"
   },
   {
     "id": "account-functions",
     "account": "test2",
     "path": "/account/functions",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Was die App kann"
   },
   {
     "id": "account-news",
     "account": "test2",
     "path": "/account/news",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Neu in PflanzenDéx"
   },
   {
     "id": "account-data",
     "account": "test2",
     "path": "/account/data",
-    "title": "Meine Daten"
-  },
-  {
-    "id": "account-dialog-sign-out",
-    "account": "test2",
-    "path": "/account",
-    "steps": [
-      {
-        "role": "button",
-        "name": "Abmelden…",
-        "nth": 0
-      }
-    ],
-    "title": "Abmelden?"
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
+    "title": "Daten und Datenschutz"
   },
   {
     "id": "account-settings",
     "account": "test2",
     "path": "/account/settings",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Einstellungen"
   },
   {
     "id": "collection-view-plants-manage-locations",
     "account": "test2",
     "path": "/collection?view=plants&manage=locations",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "title": "Standorte und Lichtzonen"
   },
   {
     "id": "unlock-friends",
     "account": "test2",
     "path": "/unlock/friends",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "route": "/unlock/:id",
     "title": "Freunde"
   },
   {
     "id": "today-sheet-plan",
     "account": "test2",
-    "path": "/today?sheet=plan",
+    "path": "/today/treatments?sheet=plan",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today/treatments",
     "layerFile": "care/treatments/planning/plan-layer/plan-layer.tsx",
     "title": "Behandlung planen"
   },
@@ -231,12 +571,20 @@
     "id": "collection-view-species-sort-difficulty",
     "account": "test2",
     "path": "/collection?view=species&sort=difficulty",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
     "id": "collection-view-species-sort-family",
     "account": "test2",
     "path": "/collection?view=species",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -254,94 +602,214 @@
     "title": "Sammlung"
   },
   {
-    "id": "collection-view-plants-sheet-view",
+    "id": "collection-zones",
     "account": "test2",
-    "path": "/collection?view=plants&sheet=view",
-    "layerFile": "collection/plants-screen/plant-layers/view-layer/view-layer.tsx",
-    "title": "Ansicht"
-  },
-  {
-    "id": "collection-view-plants-sheet-zones",
-    "account": "test2",
-    "path": "/collection?view=plants&sheet=zones",
-    "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
+    "path": "/collection/zones",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "title": "Lichtzonen"
   },
   {
-    "id": "collection-view-plants-sheet-archive",
+    "id": "collection-zone-plants",
     "account": "test2",
-    "path": "/collection?view=plants&sheet=archive",
-    "layerFile": "collection/plants-screen/plant-layers/plant-layers.tsx",
+    "path": "/collection/zones",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/zones",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen je Lichtzone\"] a",
+        "nth": 0
+      }
+    ],
+    "title": "Pflanzen in einer Lichtzone"
+  },
+  {
+    "id": "collection-archive",
+    "account": "test2",
+    "path": "/collection/archive",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "title": "Archiv"
   },
   {
-    "id": "collection-new",
+    "id": "collection-plant-archived",
+    "account": "test3",
+    "path": "/collection/archive",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/archive",
+    "steps": [
+      {
+        "css": "main ul a",
+        "nth": 0
+      }
+    ],
+    "expect": {
+      "text": "archiviert am"
+    },
+    "route": "/collection/plant/:id",
+    "title": "Steckling"
+  },
+  {
+    "id": "collection-view-plants-sheet-new-plant",
     "account": "test2",
-    "path": "/collection/new",
+    "path": "/collection?view=plants&sheet=new-plant",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
+    "layerFile": "app/flows/add-plant/add-plant.tsx",
     "title": "Pflanze anlegen"
   },
   {
     "id": "collection-plant-layer",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
-    "title": "Birkenfeige"
+    "title": "Birkenfeige",
+    "route": "/collection/plant/:id"
   },
   {
     "id": "collection-view-wishlist-sheet-new-wish",
     "account": "test2",
     "path": "/collection?view=wishlist&sheet=new-wish",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
+    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
     "title": "Neuer Wunsch"
   },
   {
-    "id": "collection-view-wishlist-sheet-hints",
-    "account": "test2",
-    "path": "/collection?view=wishlist&sheet=hints",
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Hinweise"
-  },
-  {
-    "id": "wishlist-wish-layer",
+    "id": "wishlist-wish-page",
     "account": "test2",
     "path": "/collection?view=wishlist",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
     "steps": [
       {
-        "css": "ul[aria-label=\"Offene Kandidaten\"] button",
+        "css": "ul[aria-label=\"Offene Kandidaten\"] a",
         "nth": 0
       }
     ],
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Wunsch"
+    "title": "Wunsch",
+    "route": "/collection/wish/:id"
+  },
+  {
+    "id": "collection-card-page",
+    "account": "test2",
+    "path": "/collection/card/Ficus%20benjamina",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/cards",
+    "route": "/collection/card/:id"
+  },
+  {
+    "id": "discover-card-page",
+    "account": "test2",
+    "path": "/discover?view=suggestions",
+    "kind": "overview",
+    "state": "many",
+    "tab": "discover",
+    "parent": "/discover?view=suggestions",
+    "steps": [
+      {
+        "role": "button",
+        "re": "^Mehr: ",
+        "nth": 0
+      }
+    ],
+    "route": "/discover/card/:id"
+  },
+  {
+    "id": "wishlist-list-bought",
+    "account": "test3",
+    "path": "/collection?view=wishlist&list=bought",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
+    "title": "Gekauft"
+  },
+  {
+    "id": "wishlist-list-discarded",
+    "account": "test3",
+    "path": "/collection?view=wishlist&list=discarded",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=wishlist",
+    "title": "Verworfen"
   },
   {
     "id": "collection-view-equipment-sheet-new",
     "account": "test2",
     "path": "/collection?view=equipment&sheet=new",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
+    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
     "title": "Neues Gerät"
   },
   {
-    "id": "collection-view-species-sheet-cards",
+    "id": "collection-cards",
     "account": "test2",
-    "path": "/collection?view=species&sheet=cards",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
+    "path": "/collection/cards",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "title": "Sammlerkarten"
   },
   {
     "id": "species-profile",
+    "tab": "collection",
+    "parent": "/collection?view=species",
     "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
+    "path": "/collection?view=species",
+    "kind": "sheet",
+    "state": "many",
     "steps": [
       {
         "role": "button",
-        "name": "Zum Artprofil"
+        "re": "Adiantum raddianum"
+      }
+    ],
+    "route": "/collection/species/:id",
+    "title": "Adiantum raddianum"
+  },
+  {
+    "id": "species-profile-discover",
+    "tab": "discover",
+    "parent": "/discover?view=catalog",
+    "account": "test2",
+    "path": "/discover?view=catalog",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "role": "button",
+        "re": "Adiantum raddianum"
       }
     ],
     "route": "/discover/species/:id",
@@ -351,12 +819,20 @@
     "id": "discover-view-suggestions",
     "account": "test2",
     "path": "/discover?view=suggestions",
+    "kind": "deck",
+    "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken"
   },
   {
     "id": "discover-view-catalog-sheet-propose",
     "account": "test2",
     "path": "/discover?view=catalog&sheet=propose",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "discover",
+    "parent": "/discover?view=catalog",
     "layerFile": "catalog/species-page/species-page.tsx",
     "title": "Art vorschlagen"
   },
@@ -364,6 +840,10 @@
     "id": "discover-view-catalog-sheet-filters",
     "account": "test2",
     "path": "/discover?view=catalog&sheet=filters",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "discover",
+    "parent": "/discover?view=catalog",
     "layerFile": "catalog/search-view/search-filters/search-filters.tsx",
     "title": "Filter"
   },
@@ -371,68 +851,71 @@
     "id": "collection-view-plants-manage-locations-list-locations",
     "account": "test2",
     "path": "/collection?view=plants&manage=locations&list=locations",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "title": "Standorte und Lichtzonen"
   },
   {
     "id": "collection-view-plants-manage-locations-sheet-new-zone",
     "account": "test2",
     "path": "/collection?view=plants&manage=locations&sheet=new-zone",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Neue Lichtzone"
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations",
+    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
+    "title": "Lichtzone"
   },
   {
     "id": "light-zone-edit",
     "account": "test2",
     "path": "/collection?view=plants&manage=locations",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations",
     "steps": [
       {
         "role": "button",
-        "name": "Zone 2 ändern"
+        "re": "^Zone 2\\b"
       }
     ],
     "layerFile": "light/zones/zone-layer/zone-layer.tsx",
-    "title": "Lichtzone bearbeiten"
+    "title": "Lichtzone ändern"
   },
   {
-    "id": "collection-view-plants-manage-locations-sheet-hints",
+    "id": "collection-light-reference",
     "account": "test2",
-    "path": "/collection?view=plants&manage=locations&sheet=hints",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Hinweise"
-  },
-  {
-    "id": "collection-view-plants-manage-locations-sheet-reference",
-    "account": "test2",
-    "path": "/collection?view=plants&manage=locations&sheet=reference",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Lichthunger und Einstufung"
+    "path": "/collection/light-reference",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations",
+    "title": "Lichtbedarf und Einstufung"
   },
   {
     "id": "collection-view-plants-group-location",
     "account": "test2",
     "path": "/collection?view=plants&group=location",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
-  },
-  {
-    "id": "species-compare",
-    "account": "test2",
-    "path": "/collection?view=species&sort=difficulty",
-    "steps": [
-      {
-        "css": "button[aria-label^=\"Vergleichswerte\"]",
-        "nth": 0
-      }
-    ],
-    "layerFile": "collection/other-pages/difficulty-page/difficulty-page.tsx",
-    "title": "Frauenhaarfarn"
   },
   {
     "id": "collection-plant-overview",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -440,16 +923,19 @@
         "name": "Überblick"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-course",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -457,16 +943,19 @@
         "name": "Verlauf"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-leaves",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -478,16 +967,19 @@
         "name": "Blätter"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-care",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -495,37 +987,63 @@
         "name": "Pflege"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-repot",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
         "role": "tab",
         "name": "Pflege"
-      },
-      {
-        "role": "button",
-        "name": "Umtopfen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "collection-plant-repot-signs",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=pflege",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      },
+      {
+        "role": "tab",
+        "name": "Pflege"
+      },
+      {
+        "role": "link",
+        "name": "Beobachtungen notieren"
+      }
+    ],
+    "title": "Beobachtungen"
+  },
+  {
+    "id": "collection-plant-new-pot",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=pflege",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -534,23 +1052,24 @@
       },
       {
         "role": "button",
-        "name": "Umtopfen"
-      },
-      {
-        "role": "button",
-        "name": "Beobachtungen notieren"
+        "name": "Topf erfassen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
-    "title": "Beobachtungen"
+    "layerFile": "collection/markers/repot/repot-plan/pot-step/pot-step.tsx",
+    "sizes": ["360x640", "360x640@200%", "390x844"],
+    "title": "Topf erfassen"
   },
   {
     "id": "collection-plant-location",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -558,13 +1077,16 @@
         "name": "Standort"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Birkenfeige"
   },
   {
     "id": "discover-view-suggestions-zone-2",
     "account": "test2",
     "path": "/discover?view=suggestions&zone=2",
+    "kind": "deck",
+    "state": "many",
+    "tab": "discover",
+    "parent": null,
     "title": "Entdecken",
     "unstable": "The deck is seeded by account id and date (FR-ENT-05); a fresh database has new account ids, so the cards and their height change between runs."
   },
@@ -572,187 +1094,286 @@
     "id": "collection-view-plants-manage-locations-list-locations-sheet-new-location",
     "account": "test2",
     "path": "/collection?view=plants&manage=locations&list=locations&sheet=new-location",
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations&list=locations",
+    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
     "title": "Neuer Standort"
   },
   {
     "id": "light-location-edit",
     "account": "test2",
     "path": "/collection?view=plants&manage=locations&list=locations",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants&manage=locations&list=locations",
     "steps": [
       {
         "role": "button",
-        "name": "Bad ändern"
+        "re": "^Bad\\b"
       }
     ],
     "layerFile": "light/zones/location-layer/location-layer.tsx",
-    "title": "Standort bearbeiten"
+    "title": "Standort ändern"
   },
   {
-    "id": "collection-view-plants-manage-locations-list-locations-sheet-hints",
-    "account": "test2",
-    "path": "/collection?view=plants&manage=locations&list=locations&sheet=hints",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Hinweise"
-  },
-  {
-    "id": "collection-view-plants-manage-locations-list-locations-sheet-reference",
-    "account": "test2",
-    "path": "/collection?view=plants&manage=locations&list=locations&sheet=reference",
-    "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Lichthunger und Einstufung"
-  },
-  {
-    "id": "today-sheet-hints",
+    "id": "today-hints",
     "account": "test3",
-    "path": "/today?sheet=hints",
-    "layerFile": "app/destinations/today-area/today-area.tsx",
+    "path": "/today/hints",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "title": "Fehlt noch"
   },
   {
     "id": "review",
     "account": "test3",
     "path": "/review",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": null,
     "title": "Prüfliste"
   },
   {
-    "id": "review-show-approved",
+    "id": "review-show-decided",
     "account": "test3",
-    "path": "/review?show=approved",
+    "path": "/review?show=decided",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": null,
     "title": "Prüfliste"
   },
   {
     "id": "operator",
     "account": "test3",
     "path": "/operator",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": null,
     "title": "Betreiber"
   },
   {
-    "id": "collection-view-wishlist-sheet-bought",
+    "id": "operator-zahlen",
     "account": "test3",
-    "path": "/collection?view=wishlist&sheet=bought",
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Gekauft"
+    "path": "/operator/zahlen",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator",
+    "route": "/operator/:id",
+    "title": "Zahlen"
   },
   {
-    "id": "collection-view-wishlist-sheet-discarded",
+    "id": "operator-einstieg",
     "account": "test3",
-    "path": "/collection?view=wishlist&sheet=discarded",
-    "layerFile": "wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
-    "title": "Verworfen"
+    "path": "/operator/einstieg",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator",
+    "route": "/operator/:id",
+    "title": "Einstieg"
   },
   {
-    "id": "today-sheet-locked",
+    "id": "operator-fristen",
+    "account": "test3",
+    "path": "/operator/fristen",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator",
+    "route": "/operator/:id",
+    "title": "Löschfristen"
+  },
+  {
+    "id": "today-locked",
     "account": "test",
-    "path": "/today?sheet=locked",
-    "layerFile": "app/flows/unlock/locked-rows/collapsed-rows/collapsed-rows.tsx",
+    "path": "/today/locked",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "title": "Weitere Funktionen"
   },
   {
-    "id": "today-sheet-news",
+    "id": "today-news",
     "account": "test",
-    "path": "/today?sheet=news",
-    "layerFile": "social/feed/friends-news/friends-news.tsx",
+    "path": "/today/news",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "title": "Neu bei Freunden"
   },
   {
-    "id": "today-sheet-anniversaries",
+    "id": "today-anniversaries",
     "account": "test2",
-    "path": "/today?sheet=anniversaries",
-    "layerFile": "achievements/anniversaries/anniversary-tile/anniversary-tile.tsx",
+    "path": "/today/anniversaries",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "title": "Jubiläen"
   },
   {
-    "id": "friends-sheet-requests",
+    "id": "friends-requests",
     "account": "test",
-    "path": "/friends?sheet=requests",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
+    "path": "/friends/requests",
+    "kind": "list",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Anfragen"
   },
   {
-    "id": "friends-sheet-news",
+    "id": "friends-news",
     "account": "test",
-    "path": "/friends?sheet=news",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
+    "path": "/friends/news",
+    "kind": "list",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Neu bei Freunden"
   },
   {
-    "id": "today-sheet-watering",
+    "id": "today-watering",
     "account": "test2",
-    "path": "/today?sheet=watering",
-    "layerFile": "app/destinations/today-area/today-area.tsx",
+    "path": "/today/watering",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "title": "Gießen"
   },
   {
-    "id": "collection-view-species-sheet-uncounted",
+    "id": "collection-devices",
     "account": "test2",
-    "path": "/collection?view=species&sheet=uncounted",
-    "layerFile": "pokedex/pokedex-page/pokedex-page.tsx",
-    "title": "Noch nicht gezählt"
-  },
-  {
-    "id": "collection-view-equipment-sheet-items",
-    "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "path": "/collection/devices",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "title": "Geräte"
   },
   {
-    "id": "collection-view-equipment-sheet-costs",
+    "id": "collection-costs",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=costs",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "path": "/collection/costs",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "title": "Kosten"
   },
   {
-    "id": "collection-view-equipment-sheet-needs",
+    "id": "collection-devices-unpriced",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=needs",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "path": "/collection/devices?tab=unpriced",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
+    "title": "Geräte"
+  },
+  {
+    "id": "collection-needs",
+    "account": "test2",
+    "path": "/collection/needs",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "title": "Bedarf"
   },
   {
-    "id": "collection-view-equipment-sheet-lamps",
+    "id": "collection-lamps",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=lamps",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "path": "/collection/lamps",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "title": "Lampen und Zonen"
   },
   {
-    "id": "collection-view-equipment-sheet-sensors",
+    "id": "collection-sensors",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=sensors",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "path": "/collection/sensors",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "title": "Sensoren"
   },
   {
-    "id": "collection-view-equipment-sheet-wishes",
+    "id": "collection-equipment-wishes",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=wishes",
-    "layerFile": "equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+    "path": "/collection/equipment-wishes",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
     "title": "Geräte-Wünsche"
   },
   {
-    "id": "friends-sheet-friends",
+    "id": "collection-equipment-wish",
     "account": "test2",
-    "path": "/friends?sheet=friends",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
-    "title": "Meine Freunde"
+    "path": "/collection/equipment-wishes",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/equipment-wishes",
+    "steps": [
+      {
+        "css": "main [id^='equipment-wish-'][id$='-opener']",
+        "nth": 0
+      }
+    ],
+    "layerFile": "equipment/overviews/wishes-view/wish-row/wish-row.tsx",
+    "title": "Pflanzenlampe Wohnzimmer"
   },
   {
-    "id": "friends-sheet-sharing",
+    "id": "friends-error",
     "account": "test2",
-    "path": "/friends?sheet=sharing",
-    "layerFile": "social/pages/friends-page/friend-layers/layer/layer.tsx",
+    "path": "/friends",
+    "kind": "list",
+    "state": "error",
+    "tab": "friends",
+    "parent": null,
+    "title": "Freunde",
+    "fail": "/friends",
+    "expect": {
+      "text": "Erneut versuchen"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
+  },
+  {
+    "id": "friends-sharing",
+    "account": "test2",
+    "path": "/friends/sharing",
+    "kind": "list",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "title": "Was Freunde sehen"
   },
   {
     "id": "friend-collection",
     "account": "test2",
-    "path": "/friends?sheet=friends",
+    "path": "/friends",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends",
     "steps": [
       {
-        "css": "[role=dialog] a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]), [data-layer-pane] a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
+        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]):not([href$=requests]):not([href$=news]):not([href$=sharing]):not([href$=help])"
       }
     ],
     "route": "/friends/:friendId",
@@ -763,58 +1384,161 @@
     "id": "account-profile",
     "account": "test2",
     "path": "/account/profile",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Profil"
   },
   {
     "id": "account-achievements",
     "account": "test2",
     "path": "/account/achievements",
-    "title": "Erfolge"
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
+    "title": "Erfolge und Rückblick"
   },
   {
     "id": "account-reminders",
     "account": "test2",
     "path": "/account/reminders",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "Erinnerungen"
+  },
+  {
+    "id": "account-reminders-inbox",
+    "account": "test2",
+    "path": "/account/reminders/inbox",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/reminders",
+    "title": "Posteingang"
   },
   {
     "id": "account-ai-clients",
     "account": "test2",
     "path": "/account/ai-clients",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account",
     "title": "KI-Clients"
   },
   {
-    "id": "account-settings-sheet-profile",
+    "id": "account-ai-clients-howto",
     "account": "test2",
-    "path": "/account/settings?sheet=profile",
-    "layerFile": "account/settings-page/settings-page.tsx",
-    "title": "Einstellungen: Profil"
+    "path": "/account/ai-clients/howto",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "So verbindest du einen KI-Client"
   },
   {
-    "id": "account-settings-sheet-notifications",
+    "id": "account-ai-clients-clients",
     "account": "test2",
-    "path": "/account/settings?sheet=notifications",
-    "layerFile": "account/settings-page/settings-page.tsx",
+    "path": "/account/ai-clients/clients",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Verbundene KI-Clients"
+  },
+  {
+    "id": "account-ai-clients-tasks",
+    "account": "test2",
+    "path": "/account/ai-clients/tasks",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Aufträge"
+  },
+  {
+    "id": "account-ai-clients-drafts",
+    "account": "test2",
+    "path": "/account/ai-clients/drafts",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Entwürfe"
+  },
+  {
+    "id": "account-ai-clients-log",
+    "account": "test2",
+    "path": "/account/ai-clients/log",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/ai-clients",
+    "title": "Protokoll"
+  },
+  {
+    "id": "account-profile-sheet",
+    "account": "test2",
+    "path": "/account/profile?sheet=profile",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/profile",
+    "layerFile": "account/profile-page/profile-page.tsx",
+    "title": "Profil: Bearbeiten"
+  },
+  {
+    "id": "account-settings-notifications",
+    "account": "test2",
+    "path": "/account/settings/notifications",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "title": "Einstellungen: Benachrichtigungen"
   },
   {
-    "id": "account-settings-sheet-privacy",
+    "id": "account-settings-privacy",
     "account": "test2",
-    "path": "/account/settings?sheet=privacy",
-    "layerFile": "account/settings-page/settings-page.tsx",
+    "path": "/account/settings/privacy",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "title": "Einstellungen: Datenschutz und Empfehlungen"
   },
   {
-    "id": "account-settings-sheet-style",
+    "id": "account-settings-style",
     "account": "test2",
-    "path": "/account/settings?sheet=style",
-    "layerFile": "account/settings-page/settings-page.tsx",
+    "path": "/account/settings/style",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "title": "Einstellungen: Wie nutzt du die App?"
+  },
+  {
+    "id": "account-settings-control",
+    "account": "test2",
+    "path": "/account/settings/control",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
+    "title": "Einstellungen: Bedienung"
   },
   {
     "id": "account-settings-sheet-wishlist",
     "account": "test2",
     "path": "/account/settings?sheet=wishlist",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Wunschliste"
   },
@@ -822,6 +1546,10 @@
     "id": "account-settings-sheet-light",
     "account": "test2",
     "path": "/account/settings?sheet=light",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/settings",
     "layerFile": "account/settings-page/settings-page.tsx",
     "title": "Einstellungen: Licht"
   },
@@ -829,6 +1557,10 @@
     "id": "account-dialog-delete-account",
     "account": "test2",
     "path": "/account/data",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/data",
     "steps": [
       {
         "role": "button",
@@ -841,9 +1573,13 @@
     "id": "plant-menu-more",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -857,9 +1593,13 @@
     "id": "plant-dialog-marker",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -877,9 +1617,13 @@
     "id": "plant-dialog-caught-date",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -894,32 +1638,16 @@
     "title": "Fangdatum korrigieren"
   },
   {
-    "id": "plant-dialog-archive",
-    "account": "test2",
-    "path": "/collection?view=plants",
-    "steps": [
-      {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
-        "nth": 0
-      },
-      {
-        "role": "button",
-        "re": "^mehr"
-      },
-      {
-        "role": "menuitem",
-        "re": "archiv"
-      }
-    ],
-    "title": "Pflanze archivieren"
-  },
-  {
     "id": "plant-measure",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -927,13 +1655,16 @@
         "re": "^messen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-layer.tsx",
     "title": "Messen"
   },
   {
     "id": "unlock-unbekannt",
     "account": "test2",
     "path": "/unlock/unbekannt",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today",
     "route": "/unlock/:id",
     "title": "Freischalten: unbekannt"
   },
@@ -941,48 +1672,33 @@
     "id": "label-unbekannt",
     "account": "test2",
     "path": "/label/unbekannt",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
     "route": "/label/:id",
-    "title": "Pflanze nicht gefunden"
-  },
-  {
-    "id": "operator-sheet-zahlen",
-    "account": "test3",
-    "path": "/operator?sheet=zahlen",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Zahlen"
-  },
-  {
-    "id": "operator-sheet-einstieg",
-    "account": "test3",
-    "path": "/operator?sheet=einstieg",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Einstieg"
+    "title": "Etikett ohne Pflanze"
   },
   {
     "id": "operator-sheet-kosten",
     "account": "test3",
-    "path": "/operator?sheet=kosten",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Monatliche Kosten"
-  },
-  {
-    "id": "operator-sheet-fristen",
-    "account": "test3",
-    "path": "/operator?sheet=fristen",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Fristen"
-  },
-  {
-    "id": "operator-sheet-registrierung",
-    "account": "test3",
-    "path": "/operator?sheet=registrierung",
-    "layerFile": "account/operator/operator-page/operator-page.tsx",
-    "title": "Betreiber: Registrierung"
+    "path": "/operator/zahlen?sheet=kosten",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator/zahlen",
+    "route": "/operator/:id",
+    "layerFile": "account/operator/operator-numbers/operator-numbers.tsx",
+    "title": "Zahlen: Monatliche Kosten"
   },
   {
     "id": "operator-sheet-einladungscodes",
     "account": "test3",
     "path": "/operator?sheet=einladungscodes",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "account",
+    "parent": "/operator",
     "layerFile": "account/operator/operator-page/operator-page.tsx",
     "title": "Betreiber: Einladungscodes"
   },
@@ -990,12 +1706,20 @@
     "id": "welcome",
     "account": "anon",
     "path": "/",
+    "kind": "overview",
+    "state": "many",
+    "tab": null,
+    "parent": null,
     "title": "Willkommen (abgemeldet)"
   },
   {
     "id": "welcome-keycloak-anmelden",
     "account": "anon",
     "path": "/",
+    "kind": "overview",
+    "state": "many",
+    "tab": null,
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -1009,6 +1733,10 @@
     "id": "welcome-keycloak-registrieren",
     "account": "anon",
     "path": "/",
+    "kind": "overview",
+    "state": "many",
+    "tab": null,
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -1025,6 +1753,10 @@
     "id": "welcome-keycloak-passwort-vergessen",
     "account": "anon",
     "path": "/",
+    "kind": "overview",
+    "state": "many",
+    "tab": null,
+    "parent": null,
     "steps": [
       {
         "role": "button",
@@ -1040,76 +1772,116 @@
   {
     "id": "account-achievements-earned",
     "account": "test2",
-    "path": "/account/achievements?sheet=earned",
-    "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
+    "path": "/account/achievements/earned",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "title": "Erfolge"
   },
   {
     "id": "account-achievements-rhythm",
     "account": "test2",
-    "path": "/account/achievements?sheet=rhythm",
-    "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
+    "path": "/account/achievements/rhythm",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "title": "Pflegerhythmus"
   },
   {
     "id": "account-achievements-year",
     "account": "test2",
-    "path": "/account/achievements?sheet=year",
-    "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
+    "path": "/account/achievements/year",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "title": "Jahresrückblick"
   },
   {
     "id": "account-achievements-pause",
     "account": "test2",
     "path": "/account/achievements?sheet=pause",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/achievements",
     "layerFile": "shared/patterns/responsive/layer-sheet/layer-part/layer-part.tsx",
-    "title": "Pause eintragen"
+    "title": "Urlaub eintragen"
   },
   {
-    "id": "today-tasks",
+    "id": "account-functions-today",
     "account": "test2",
-    "path": "/today?sheet=tasks",
-    "layerFile": "today/today-page/today-page.tsx",
-    "title": "Weitere Aufgaben"
-  },
-  {
-    "id": "account-functions-fn-today",
-    "account": "test2",
-    "path": "/account/functions",
-    "steps": [
-      {
-        "role": "button",
-        "re": "^Heute"
-      }
-    ],
-    "layerFile": "app/flows/onboarding/function-overview/function-layer/function-layer.tsx",
+    "path": "/account/functions/today",
+    "route": "/account/functions/:id",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/account/functions",
     "title": "Funktion: Heute"
   },
   {
     "id": "species-profile-care",
+    "tab": "collection",
+    "parent": "/collection/species/*?tab=care",
     "account": "test2",
-    "path": "/collection?view=species&sheet=species-Adiantum+raddianum",
+    "path": "/collection?view=species",
+    "kind": "overview",
+    "state": "many",
     "steps": [
       {
         "role": "button",
-        "name": "Zum Artprofil"
+        "re": "Adiantum raddianum"
       },
       {
-        "role": "button",
+        "role": "tab",
+        "name": "Pflege"
+      },
+      {
+        "role": "link",
         "re": "pflegeprofil"
       }
     ],
-    "layerFile": "catalog/species-page/species-page.tsx",
-    "title": "Mein Pflegeprofil",
-    "route": "/discover/species/:id"
+    "route": "/collection/species/:id",
+    "title": "Mein Pflegeprofil"
+  },
+  {
+    "id": "species-profile-repropose",
+    "tab": "discover",
+    "parent": "/discover/species/*",
+    "account": "test2",
+    "path": "/discover?view=catalog&q=Hoya+lacunosa",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "role": "button",
+        "re": "Hoya lacunosa"
+      },
+      {
+        "role": "button",
+        "name": "Erneut vorschlagen"
+      }
+    ],
+    "expect": {
+      "text": "Grund der Zurückweisung"
+    },
+    "route": "/discover/species/:id",
+    "layerFile": "catalog/species-page/repropose/repropose.tsx",
+    "title": "Art vorschlagen"
   },
   {
     "id": "collection-plants-care-profile",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=pflege",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1117,24 +1889,23 @@
         "name": "Pflege"
       },
       {
-        "role": "button",
-        "re": "^Pflegeprofil"
-      },
-      {
-        "role": "button",
-        "name": "Pflegeprofil bearbeiten"
+        "role": "link",
+        "name": "Ruhephase eintragen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-care-tab/plant-care-tab.tsx",
     "title": "Pflegeprofil"
   },
   {
     "id": "collection-plant-notes",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=ueberblick",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1142,20 +1913,47 @@
         "name": "Überblick"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Notizen"
       }
     ],
-    "layerFile": "collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx",
     "title": "Notizen"
+  },
+  {
+    "id": "collection-plant-history",
+    "account": "test2",
+    "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?tab=verlauf",
+    "steps": [
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      },
+      {
+        "role": "tab",
+        "name": "Verlauf"
+      },
+      {
+        "role": "link",
+        "name": "Wachstum und Kurve"
+      }
+    ],
+    "title": "Verlauf"
   },
   {
     "id": "collection-plant-notes-form",
     "account": "test2",
     "path": "/collection?view=plants",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/plant/*?page=notes&tab=ueberblick",
     "steps": [
       {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
+        "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
       {
@@ -1163,7 +1961,7 @@
         "name": "Überblick"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Notizen"
       },
       {
@@ -1175,245 +1973,382 @@
     "title": "Notizen"
   },
   {
-    "id": "collection-plants-course",
-    "account": "test2",
-    "path": "/collection?view=plants",
-    "steps": [
-      {
-        "css": "ul[aria-label=\"Pflanzen\"] button",
-        "nth": 0
-      },
-      {
-        "role": "button",
-        "re": "^messen"
-      },
-      {
-        "role": "button",
-        "re": "verlauf"
-      }
-    ],
-    "layerFile": "care/measure/measure-page/course-layer/course-layer.tsx",
-    "title": "Verlauf: Pflanze"
-  },
-  {
     "id": "collection-equipment-item",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button"
+        "css": "main ul a"
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-substrate-aroid-mix",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "main ul a",
         "nth": 0
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
+  },
+  {
+    "id": "collection-equipment-item-edit",
+    "account": "test2",
+    "path": "/collection/devices",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/device/*",
+    "steps": [
+      {
+        "css": "main ul a",
+        "nth": 0
+      },
+      {
+        "role": "button",
+        "name": "Bearbeiten"
+      }
+    ],
+    "layerFile": "equipment/equipment-page/equipment-screen/device-page/edit-layer/edit-layer.tsx",
+    "title": "Gerät bearbeiten"
   },
   {
     "id": "collection-equipment-item-sensor-bodenfeuchte",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "main ul a",
         "nth": 1
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-fertilizer-fluessigduenger",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "main ul a",
         "nth": 2
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-growbox",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "main ul a",
         "nth": 3
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-substrate-kakteenerde",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "main ul a",
         "nth": 4
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-plant-agent-neemoel",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
+        "css": "main ul a",
         "nth": 5
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-pflanzenlampe-led",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 0
+        "css": "main ul a",
+        "nth": 6
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-regallampe",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 1
+        "css": "main ul a",
+        "nth": 7
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-lamp-stecklingslampe",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 2
+        "css": "main ul a",
+        "nth": 8
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "collection-equipment-item-timer-zeitschaltuhr",
     "account": "test2",
-    "path": "/collection?view=equipment&sheet=items&lpage=2",
+    "path": "/collection/devices",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/devices",
     "steps": [
       {
-        "css": "[role=dialog] ul button, [data-layer-pane] ul button",
-        "nth": 3
+        "css": "main ul a",
+        "nth": 9
       }
     ],
-    "layerFile": "equipment/equipment-page/equipment-screen/item-layer/item-layer.tsx",
-    "title": "Geräte-Eintrag"
+    "title": "Gerät",
+    "route": "/collection/device/:id"
   },
   {
     "id": "review-case",
     "account": "test3",
     "path": "/review",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/review",
     "steps": [
       {
-        "css": "main ul button"
+        "css": "main a[href^=\"/review/\"]",
+        "nth": 0
       }
     ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
+    "route": "/review/:id",
     "title": "Prüffall"
   },
   {
-    "id": "review-case-texts",
-    "account": "test3",
-    "path": "/review",
-    "steps": [
-      {
-        "css": "main ul button"
-      },
-      {
-        "role": "tab",
-        "name": "Beschreibung"
-      }
-    ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
-    "title": "Prüffall"
-  },
-  {
-    "id": "review-case-decide",
-    "account": "test3",
-    "path": "/review",
-    "steps": [
-      {
-        "css": "main ul button"
-      },
-      {
-        "role": "tab",
-        "name": "Entscheiden"
-      }
-    ],
-    "layerFile": "catalog/review/review-layer/review-layer.tsx",
-    "title": "Prüffall"
-  },
-  {
-    "id": "friend-equipment",
+    "id": "friend-devices",
     "account": "test2",
-    "path": "/friends?sheet=friends",
+    "path": "/friends",
+    "kind": "list",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/*",
     "steps": [
       {
-        "css": "[role=dialog] a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]), [data-layer-pane] a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match])"
+        "css": "main a[href^=\"/friends/\"]:not([href*=exchange]):not([href*=match]):not([href$=requests]):not([href$=news]):not([href$=sharing]):not([href$=help])"
       },
       {
-        "role": "button",
+        "role": "link",
         "re": "^Geräte"
       }
     ],
-    "layerFile": "social/pages/friend-collection/friend-collection.tsx",
-    "title": "Geräte von Clara",
-    "route": "/friends/:friendId"
+    "route": "/friends/:friendId/devices",
+    "title": "Geräte von Clara"
   },
   {
     "id": "collection",
     "account": "test2",
     "path": "/collection",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
     "id": "collection-view-plants-page-2",
     "account": "test4",
     "path": "/collection?view=plants&from=6",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
   },
   {
     "id": "collection-view-plants-last-page",
     "account": "test4",
     "path": "/collection?view=plants&from=99999",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": null,
     "title": "Sammlung"
+  },
+  {
+    "id": "collection-plant-layer-hint",
+    "account": "test5",
+    "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "due-hints",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
+    "steps": [
+      {
+        "loaded": "/onboarding/hints?"
+      },
+      {
+        "loaded": "hint-note"
+      },
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      }
+    ],
+    "title": "Fensterblatt",
+    "expect": {
+      "text": "Miss sie, um ihr Wachstum zu sehen."
+    }
+  },
+  {
+    "id": "collection-plant-course-hint",
+    "account": "test6",
+    "path": "/collection?view=plants",
+    "kind": "overview",
+    "state": "due-hints",
+    "tab": "collection",
+    "parent": "/collection?view=plants",
+    "steps": [
+      {
+        "loaded": "/onboarding/hints?"
+      },
+      {
+        "loaded": "hint-note"
+      },
+      {
+        "css": "ul[aria-label=\"Pflanzen\"] a",
+        "nth": 0
+      },
+      {
+        "role": "tab",
+        "name": "Verlauf"
+      }
+    ],
+    "title": "Fensterblatt",
+    "expect": {
+      "text": "Foto und Größe zeigen ihr Wachstum."
+    }
+  },
+  {
+    "id": "today-hint",
+    "account": "test5",
+    "path": "/today",
+    "hold": {
+      "request": "/onboarding/hints?",
+      "until": "hint-note"
+    },
+    "kind": "overview",
+    "state": "due-hints",
+    "tab": "today",
+    "parent": null,
+    "family": "today",
+    "title": "Heute",
+    "expect": {
+      "text": "Was die App kann"
+    }
+  },
+  {
+    "id": "today-news-banner",
+    "account": "test2",
+    "path": "/today",
+    "kind": "overview",
+    "state": "due-hints",
+    "tab": "today",
+    "parent": null,
+    "family": "today",
+    "title": "Heute",
+    "storage": {
+      "pflanzendex.news-seen-lines": "[]"
+    },
+    "expect": {
+      "text": "Neu in PflanzenDéx"
+    },
+    "sizes": ["360x640", "390x844", "768x1024", "1024x768", "1920x1080", "360x640@200%"]
+  },
+  {
+    "id": "today-new-keeper",
+    "account": "test7",
+    "path": "/today",
+    "kind": "overview",
+    "state": "empty",
+    "tab": "today",
+    "parent": null,
+    "family": "today",
+    "title": "Heute",
+    "expect": {
+      "text": "Schritt 1 von 2"
+    },
+    "sizes": ["360x640", "360x640@200%", "390x844"]
   }
 ]

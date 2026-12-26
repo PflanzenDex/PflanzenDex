@@ -1,41 +1,16 @@
-import type { AccountProfile } from "../../api/account-api";
-import { visibleOccasions } from "../../settings-fields/settings-fields";
+import { deviceTimeZone } from "../../../shared/data";
+import { texts } from "../../../shared/lib/text-rules/texts";
+import table from "../../views/views.de.json";
 
-/** What a row shows when a value cannot be read (P-08). */
-export const UNKNOWN = "unbekannt";
+const ui = texts(table);
 
-const known = (text: string | null | undefined) => (text ? text : UNKNOWN);
-
-/** Row "Profil": display name and time zone, which may break after its slash at 200 % text (issue 1315). */
-export const profileValue = (p: AccountProfile) =>
-  `${known(p.displayName)} · ${known(p.timeZone).replaceAll("/", "/\u200b")}`;
-
-/** Row "Benachrichtigungen": how many of the occasions that have a switch are on. */
-export function notificationsValue(p: AccountProfile, social: boolean): string {
-  const occasions = visibleOccasions(social);
-  const on = occasions.filter((o) => p.notifications[o]).length;
-  return `${on} von ${occasions.length} an`;
-}
-
-/** Row "Datenschutz und Empfehlungen": "Standard" while nothing deviates, otherwise what is on. */
-export function privacyValue(p: AccountProfile): string {
-  const on = [
-    p.everythingPrivate ? "alles privat" : null,
-    p.noRecommendations ? "keine Empfehlungen" : null,
-    p.rarityConsent ? "Seltenheit zählt mit" : null,
-  ].filter((x) => x !== null);
-  return on.length === 0 ? "Standard" : on.join(" · ");
-}
-
-/** Row "Wunschliste". */
-export const wishlistValue = (p: AccountProfile) => `mind. ${p.replenishBuffer} je Zone`;
-
-/** Row "Licht": the thresholds are the standard ones while none are stored (P-08). */
-export const lightValue = (p: AccountProfile) =>
-  p.positionThresholds === null ? "Standard-Schwellen" : "eigene Schwellen";
-
-/** Row "Wie nutzt du die App?": the chosen style and, while it is on, calm mode. */
-export function styleValue(style: "few" | "many", calm: boolean | undefined): string {
-  const text = style === "many" ? "viel, alles offen" : "ein paar Pflanzen";
-  return calm === true ? `${text} · Ruhemodus an` : text;
+/**
+ * The time zone of a row (F-0315, SG-STATE-06, owner answers Q08 and Q23): the saved zone; while none is saved the device's
+ * zone, named as the device's ("Zeitzone vom Gerät", the profile form prefills it); "Zeitzone unbekannt" only when the device
+ * gives none. Never a bare "unbekannt".
+ */
+export function timeZoneValue(saved: string | null | undefined): string {
+  if (saved) return saved;
+  const device: string | undefined = deviceTimeZone();
+  return device ? ui("row.zoneFromDevice") : ui("row.zoneUnknown");
 }

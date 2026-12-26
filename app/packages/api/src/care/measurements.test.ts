@@ -159,10 +159,18 @@ describe("US-WAC-01 record and view a measurement", () => {
   it("US-WAC-03 the view carries rate and trend of the own measurements", async () => {
     const e = await newSpecimen(subA, "Rate");
     await measure(subA, e, { value: 10, date: "2026-01-01" });
-    await measure(subA, e, { value: 11, date: "2026-01-11" });
+    await measure(subA, e, { value: 11, date: "2026-04-11" });
     const a = await call(subA, "GET", `/specimens/${e}/measurements`);
     expect(a.body["growth"]).toMatchObject({ count: 2, trend: null });
-    expect(a.body["growth"].ratePerYear).toBeCloseTo(36.5, 5);
+    expect(a.body["growth"].ratePerYear).toBeCloseTo((1 / 100) * 365, 5);
+  });
+
+  it("US-QS-32 · F-0208 the view carries no rate while the first and the last reading are less than 90 days apart (also for the AI read)", async () => {
+    const e = await newSpecimen(subA, "Kurz");
+    await measure(subA, e, { value: 25, date: "2026-09-01" });
+    await measure(subA, e, { value: 26, date: "2026-10-01" });
+    const a = await call(subA, "GET", `/specimens/${e}/measurements`);
+    expect(a.body["growth"]).toEqual({ count: 2, ratePerYear: null, trend: null, signal: null });
   });
 
   it("the same time is still the previous day in New York; a back-filled date is kept", async () => {
@@ -187,6 +195,30 @@ describe("US-WAC-01 record and view a measurement", () => {
       status: 409,
       body: { error: { code: "idempotency.key_conflict" } },
     });
+  });
+
+  it("US-QS-03 a conflict after the first measurement is done answers 409 with the saved measurement in error.data.saved; another account's key never does", async () => {
+    const e = await newSpecimen(subA, "Gespeichert");
+    const key = randomUUID();
+    const first = await measure(subA, e, { value: 9, date: "2026-10-01" }, key);
+    const conflict = await measure(subA, e, { value: 10, date: "2026-10-01" }, key);
+    expect(conflict).toMatchObject({
+      status: 409,
+      body: {
+        error: {
+          code: "idempotency.key_conflict",
+          data: { saved: { id: first.body["id"], value: 9, date: "2026-10-01" } },
+        },
+      },
+    });
+    expect(
+      (await call(subA, "GET", `/specimens/${e}/measurements`)).body["measurements"],
+    ).toHaveLength(1);
+    // Account B has no measurement of this specimen; its own write with A's key is fresh and carries no result of A.
+    const foreign = await measure(subB, e, { value: 11, date: "2026-10-01" }, key);
+    expect(foreign.status).not.toBe(409);
+    expect(foreign.body["error"]?.data).toBeUndefined();
+    expect(JSON.stringify(foreign.body)).not.toContain(first.body["id"]);
   });
 });
 

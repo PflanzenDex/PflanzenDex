@@ -1,10 +1,17 @@
-import type {
-  EquipmentPrefill,
-  EquipmentWishBuyResult,
-  EquipmentWishList,
-  EquipmentWishRow,
+import {
+  localToday,
+  type EquipmentPrefill,
+  type EquipmentWishBuyResult,
+  type EquipmentWishList,
+  type EquipmentWishRow,
 } from "@pflanzendex/core";
-import { call, createWrite, type Response } from "../../../shared/data";
+import {
+  call,
+  createWrite,
+  currentTimeZone,
+  type Response,
+  type WriteOptions,
+} from "../../../shared/data";
 
 export type { EquipmentPrefill, EquipmentWishBuyResult, EquipmentWishList, EquipmentWishRow };
 
@@ -30,23 +37,27 @@ export async function createEquipmentWish(
   api: string,
   token: string,
   input: EquipmentWishInput,
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<EquipmentWishRow>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/equipment/wishes", input);
+  const r = await createWrite(api, token, options)("POST", "/equipment/wishes", input);
   return r.ok ? { ok: true, value: (r.value as { wish: EquipmentWishRow }).wish } : r;
 }
 
-/** "Gekauft": the answer carries the prefill for the equipment form (US-EQU-08). */
+/**
+ * Marks the wish bought once the device is saved (US-EQU-08): idempotent, the answer says whether it changed. The request names
+ * the purchase date `on`, the local calendar date of the keeper (NFR-08, never the UTC date); a repeated call keeps the first
+ * date. The prefill of the answer is the AI interface's; the app builds its own from the wish row (`equipmentPrefillOf`).
+ */
 export async function buyEquipmentWish(
   api: string,
   token: string,
   wishId: string,
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<EquipmentWishBuyResult>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/equipment/wishes/${encodeURIComponent(wishId)}/buy`,
-    {},
+    { on: localToday(new Date(), currentTimeZone()) },
   );
   return r.ok ? { ok: true, value: r.value as EquipmentWishBuyResult } : r;
 }
@@ -56,9 +67,9 @@ export async function discardEquipmentWish(
   api: string,
   token: string,
   wishId: string,
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<EquipmentWishRow>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/equipment/wishes/${encodeURIComponent(wishId)}/discard`,
     {},

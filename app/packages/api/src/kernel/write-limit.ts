@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono";
-import { appError } from "@pflanzendex/core";
+import { MS_PER_SECOND, appError } from "@pflanzendex/core";
 import { errorBody, statusFor } from "./error-http";
 
 /** `max` counted hits per `windowMs` (a fixed window). */
@@ -74,7 +74,7 @@ function fixedWindows(limit: WriteLimit) {
     room(key: string, t: number): number | undefined {
       const w = live(key, t);
       if (!w || w.count < limit.max) return undefined;
-      return Math.max(1, Math.ceil((w.start + limit.windowMs - t) / 1000));
+      return Math.max(1, Math.ceil((w.start + limit.windowMs - t) / MS_PER_SECOND));
     },
     count(key: string, t: number): void {
       let w = live(key, t);

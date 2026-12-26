@@ -1,0 +1,159 @@
+import * as React from "react";
+import type { NavigateFunction, useLocation, useNavigationType } from "react-router";
+import {
+  belowFor,
+  stackEntries,
+  type Address,
+  type Below,
+} from "../../../platform/routing/history-guard/history-guard";
+import { layerGuard } from "./use-layer";
+import {
+  isClosing,
+  setClosing,
+  setGuarded,
+  walkOverGuard,
+  withoutLayer,
+} from "./use-layer.history";
+
+/** The values of the latest render; the effects of the guard read them after the render. */
+export type Latest = {
+  id: string;
+  open: boolean;
+  /** The layer stays on screen although the address no longer names it (`isHeld`). */
+  held: boolean;
+  type: ReturnType<typeof useNavigationType>;
+  location: ReturnType<typeof useLocation>;
+  navigate: NavigateFunction;
+  closeLayer: () => void;
+};
+
+/** The last entry that named the layer: where it is, and the entry directly below it (the one a Back holds the layer on). */
+export type Named = { at: Address; below: Below | null };
+
+/**
+ * What the guard of a layer remembers between renders: the typed input, the guard entry above the layer, the latest render,
+ * and the last entry that named the layer (issue 2145).
+ */
+export type Refs = {
+  dirty: { current: boolean };
+  guarded: { current: boolean };
+  /** The step back of a form with steps (`useUnsavedInput`): a Back onto the layer's entry takes it instead of asking. */
+  stepBack: { current: (() => void) | null };
+  latest: { current: Latest };
+  named: { current: Named | null };
+};
+
+/** The address of a history entry without its key and state. */
+const addressOf = ({ pathname, search, hash }: Address): Address => ({ pathname, search, hash });
+
+/** Pushes the guard entry above the layer that the latest render shows (US-QS-32). */
+export function guardHere(c: Latest, guarded: { current: boolean }): void {
+  setGuarded(c.id, guarded, true);
+  layerGuard.pushGuard(c.navigate, addressOf(c.location), layerGuard.isFromApp(c.location.state));
+}
+
+/**
+ * Closes the layer `id` from the guard entry above it (US-QS-32, issue 2158). The guard is read from the refs: the router
+ * may not show a pending guard entry yet. Over the guard the close lands on the entry below the layer, which the layer's
+ * entry names (`named`), or on the list the layer is addressed from.
+ */
+export function closeHere(refs: Refs, id: string): void {
+  const c = refs.latest.current;
+  if (!refs.guarded.current) return c.closeLayer();
+  setGuarded(id, refs.guarded, false);
+  setClosing(id, true);
+  const { pathname, search, hash } = c.location;
+  const below = refs.named.current?.below ?? { pathname, search: withoutLayer(search) };
+  walkOverGuard(c.navigate, { ...below, hash });
+}
+
+/**
+ * Keeps the last entry that named the layer, while it is open on its own entry (not on the guard entry above it): where it
+ * is, and the entry directly below it. The entry below is the address the layer was opened from, kept in the state of the
+ * layer's entry; an in-layer replace without state keeps the one before (issue 2145).
+ */
+export function nameLayer(refs: Refs, location: Latest["location"]): void {
+  if (layerGuard.isGuard(location.state)) return;
+  // Without a recorded entry below, the list the layer is addressed from is it (as a reload or a link gets).
+  const below = belowFor(location.state, refs.named.current?.below, () => ({
+    pathname: location.pathname,
+    search: withoutLayer(location.search),
+  }));
+  refs.named.current = { at: addressOf(location), below };
+}
+
+/**
+ * Whether this render holds a layer that the address no longer names (issue 2145): a Back landed on the entry directly
+ * below the layer while the guard was armed and the input unsaved. That Back is the second of two quick Backs, which passed
+ * the layer before its question came up. The layer stays on screen in this very render, so its body and its input survive;
+ * the walk puts it back on its entry (`reopenLayer`). A Back that jumps further, or to another address, is not held: the
+ * layer closes as before and is not pulled forward. A walk that closes the layer ends the hold.
+ */
+export function isHeld(p: {
+  id: string;
+  open: boolean;
+  type: Latest["type"];
+  state: unknown;
+  landed: Below;
+  refs: Refs;
+}): boolean {
+  const { refs } = p;
+  return (
+    !p.open &&
+    !isClosing(p.id) &&
+    refs.guarded.current &&
+    refs.dirty.current &&
+    layerGuard.landedBelow({
+      type: p.type,
+      state: p.state,
+      landed: p.landed,
+      below: refs.named.current?.below ?? null,
+    })
+  );
+}
+
+/** Puts a held layer back on the entry it had, above the entry below it, with the guard above it (issue 2145). */
+export function reopenLayer(c: Latest, guarded: { current: boolean }, named: Named): void {
+  layerGuard.reopen(c.navigate, named);
+  setGuarded(c.id, guarded, true);
+}
+
+/**
+ * A layer that opens on an entry the app did not push (a reload, a copied link, a sign-in replay) gets the list below it:
+ * that entry becomes the list and the layer is pushed on it with the app flag, once. Every close is then one step back, as
+ * for a layer the app opened (US-QS-15, spec 14: "the address names the layer, so Back closes it"). Only the opening
+ * counts: a replace inside an open layer that drops the state (a filter) adds no entry (issue 2145).
+ */
+export function useLayerOrdering(
+  refs: Refs,
+  layer: { open: boolean; fromApp: boolean; guardEntry: boolean; key: string },
+): void {
+  const ordering = React.useRef(false);
+  const wasOpen = React.useRef(false);
+  const { open, fromApp, guardEntry, key } = layer;
+  React.useLayoutEffect(() => {
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!open || fromApp || guardEntry) {
+      ordering.current = false;
+      return;
+    }
+    if (!opening || ordering.current) return;
+    ordering.current = true;
+    const c = refs.latest.current;
+    const { pathname, search, hash } = c.location;
+    const list = withoutLayer(search);
+    stackEntries(c.navigate, { pathname, search: list, hash }, [
+      { at: { pathname, search, hash }, state: layerGuard.entryState({ pathname, search: list }) },
+    ]);
+  }, [key, open, fromApp, guardEntry, refs]);
+}
+
+/** The layers that hold unsaved input right now, by id (set by their guard; a parent reads it, issue 2145). */
+const unsaved = new Set<string>();
+
+/** Records whether the layer `id` holds unsaved input; its guard calls it (US-QS-32, issue 2145). */
+export function setUnsaved(id: string, on: boolean): void {
+  if (on) unsaved.add(id);
+  else unsaved.delete(id);
+}

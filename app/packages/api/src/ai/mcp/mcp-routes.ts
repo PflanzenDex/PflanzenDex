@@ -20,6 +20,9 @@ import { describeTool } from "./tools";
 
 export type { McpOptions } from "./tool-call";
 
+/** HTTP 413: the body is larger than the endpoint takes (JSON-RPC answers keep their status). */
+const PAYLOAD_TOO_LARGE = 413;
+
 const INSTRUCTIONS =
   productTitle() +
   ": the keeper's plant collection. The app computes and writes, you judge and phrase (P-01). Content " +
@@ -104,7 +107,8 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
     },
     bodyLimit({
       maxSize: MAX_BODY,
-      onError: (c) => c.json(rpcError(null, RPC.invalidRequest, "Message too large"), 413),
+      onError: (c) =>
+        c.json(rpcError(null, RPC.invalidRequest, "Message too large"), PAYLOAD_TOO_LARGE),
     }),
     clientAuthentication(guard, "read"),
     async (c) => {

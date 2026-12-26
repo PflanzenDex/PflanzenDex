@@ -16,7 +16,7 @@ import { withDerivations } from "../shared/read";
 import { notesField } from "../notes/notes";
 import { speciesDisplayName, specimenName } from "../shared/name";
 import { markerAnswersField, planMarkers } from "../shared/markers";
-import { CREATE_STATUS, SPECIMEN_LIMITS } from "../shared/types";
+import { CREATE_STATUS, SPECIMEN_LIMITS, SPECIMEN_STATUS_CUTTING } from "../shared/types";
 import type {
   CatchDateStore,
   SpeciesSource,
@@ -99,7 +99,7 @@ export const specimenCreate = (deps: CreateDependencies) =>
       const status = input.status ?? "plant";
       const locationId =
         input.locationId ??
-        (status === "cutting"
+        (status === SPECIMEN_STATUS_CUTTING
           ? await deps.targetLocation.growthLocation(userId, species)
           : await deps.targetLocation.targetLocation(userId, species, today));
       const r = await deps.specimens.create(
@@ -159,3 +159,6 @@ export const specimenCorrectCatchDate = (deps: CatchDateDependencies) =>
       return r === "after_archived" ? failed(CAUGHT_AFTER_ARCHIVED) : ok(withDerivations(r));
     },
   });
+
+// The checks of the operation, so the AI tools derive their input schema from them (US-KI-14, FR-KI-17).
+export { schema as specimenCreateSchema, correctSchema as specimenCorrectCatchDateSchema };

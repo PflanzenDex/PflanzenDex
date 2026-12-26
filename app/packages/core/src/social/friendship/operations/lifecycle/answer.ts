@@ -1,10 +1,13 @@
 import {
+  ANSWER_ACCEPT,
+  ANSWER_DECLINE,
   appError,
   defineOperation,
   failed,
   idField,
   ok,
   shape,
+  type AnswerDecision,
   type ErrorDetail,
 } from "../../../../kernel";
 import type { FriendStore } from "../../types";
@@ -14,7 +17,7 @@ export interface AnswerDependencies {
 }
 
 const decision = (field: string) => (value: unknown) =>
-  value === "accept" || value === "decline"
+  value === ANSWER_ACCEPT || value === ANSWER_DECLINE
     ? value
     : ({ field, code: "input.invalid" } as ErrorDetail);
 
@@ -27,13 +30,17 @@ const decision = (field: string) => (value: unknown) =>
  */
 export const friendAnswer = (deps: AnswerDependencies) =>
   defineOperation<
-    { requestId: string; decision: "accept" | "decline" },
+    { requestId: string; decision: AnswerDecision },
     { status: "confirmed" | "declined" }
   >({
     name: "friend.answer",
     schema: shape({ requestId: idField("requestId"), decision: decision("decision") }),
     run: async ({ userId }, input) => {
-      const r = await deps.friends.answer(userId, input.requestId, input.decision === "accept");
+      const r = await deps.friends.answer(
+        userId,
+        input.requestId,
+        input.decision === ANSWER_ACCEPT,
+      );
       if (r === "not_found") return failed(appError("friend.request_not_found"));
       if (r === "not_open") return failed(appError("friend.request_answered"));
       return ok({ status: r === "accepted" ? "confirmed" : "declined" });

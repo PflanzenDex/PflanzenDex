@@ -1,21 +1,24 @@
 import { useCallback, useEffect } from "react";
-import { Button } from "@/shared/ui/button/button";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
-import { useToast } from "@/shared/patterns/states/toast/toast-provider/toast-provider";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { useInvalidate, useRequest, type ApiError } from "@/shared/data";
 import { OPEN_KEY, SPECIMENS_KEY } from "../../../shared/api/query-keys";
 import { RefusalAlert } from "../../../shared/notices/notices";
 import { loadTreatableSpecimens, type TreatmentInput } from "../../../shared/api/treatments-api";
-import { TreatmentFormSkeleton } from "../../treatments-page/treatments-page.skeleton";
 import { usePlanning } from "../planning";
-import { PLAN_FORM_ID, PlanForm } from "./plan-form/plan-form";
+import { PlanForm } from "./plan-form/plan-form";
+import { PlanSheetSkeleton } from "./plan-layer.skeleton";
+import table from "./plan-layer.de.json";
 
 type Token = () => Promise<string | undefined>;
 /** The layer's address value, `?sheet=plan` (US-QS-18). */
 const PLAN_LAYER = "plan";
-const LOADING = "Pflanzen werden geladen …";
+const ui = texts(table);
+const LOADING = ui("loading");
 
 /** The form with the plants of the account; it loads only while the layer is open (a closed layer loads nothing). */
 function PlanBody(props: {
@@ -34,15 +37,14 @@ function PlanBody(props: {
       status={request.status === "ready" && specimens.length === 0 ? "empty" : request.status}
       {...(request.error ? { errorText: request.error.text } : {})}
       onRetry={request.retry}
-      skeleton={<TreatmentFormSkeleton label={LOADING} />}
+      skeleton={<PlanSheetSkeleton label={LOADING} />}
+      skeletonAtOnce
       empty={
-        <EmptyState
-          title="Du hast noch keine Pflanze."
-          description="Lege zuerst eine Pflanze in der Sammlung an."
-          action={{ label: "Zur Sammlung", href: "/collection" }}
+        <EmptySection
+          text={ui("empty.line")}
+          action={{ label: ui("empty.action"), href: ADD_PLANT_ADDRESS }}
         />
       }
-      offline={request.offline}
     >
       {props.error && <RefusalAlert error={props.error} />}
       <PlanForm specimens={specimens} running={props.running} onSend={props.onSend} />
@@ -51,37 +53,31 @@ function PlanBody(props: {
 }
 
 /**
- * "Behandlung planen" as a layer above the treatments (US-QS-18, A-04): plants with search, location filter and pages,
- * the term in a second view, and the save button in the footer, so it stays in view. A successful save closes the layer
- * (back to the layer Behandlungen) and confirms it as a toast; a refusal stays in the layer with its German text (P-10).
+ * "Behandlung planen" as a layer above the treatments (US-QS-18, A-04): plants with search, location filter and one scroll list,
+ * the term in a second view, and "Abbrechen" and the save in the bar of the layer at every width (SG-SHEET-04: the sheet's bar above its title, the bar pinned under the list in a dialog). A successful save closes the layer
+ * (back to the layer Behandlungen), where the planned treatment shows, and says the result (US-QS-32); a refusal stays
+ * in the layer with its German text (P-10).
  */
 export function PlanLayer(props: { api: string; token: Token }) {
   const { api, token } = props;
   const { open, closeLayer } = useLayer(PLAN_LAYER);
-  const toast = useToast();
+  const say = useSay();
   const refreshOpen = useInvalidate(OPEN_KEY);
   const planning = usePlanning(api, token, (message) => {
     refreshOpen();
-    toast.show({ message });
+    say(message);
   });
+  const { reset } = planning;
   useEffect(() => {
-    if (!open) planning.reset();
-  }, [open, planning.reset]);
+    if (!open) reset();
+  }, [open, reset]);
   const send = async (input: TreatmentInput) => {
     const ok = await planning.send(input);
     if (ok) closeLayer();
     return ok;
   };
   return (
-    <LayerSheet
-      id={PLAN_LAYER}
-      title="Behandlung planen"
-      primaryAction={
-        <Button type="submit" form={PLAN_FORM_ID} size="touch" disabled={planning.running}>
-          Behandlung speichern
-        </Button>
-      }
-    >
+    <LayerSheet id={PLAN_LAYER} title={ui("layerTitle")}>
       <PlanBody
         api={api}
         token={token}

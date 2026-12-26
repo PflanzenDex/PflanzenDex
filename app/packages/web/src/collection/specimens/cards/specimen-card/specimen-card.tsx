@@ -1,20 +1,33 @@
 import { cva } from "class-variance-authority";
-import type { SpecimenCard, MeasurementQuality } from "@pflanzendex/core";
+import {
+  localToday,
+  QUALITY_ETIOLATED,
+  type SpecimenCard,
+  type MeasurementQuality,
+} from "@pflanzendex/core";
 import { Quiet } from "../parts/parts";
 import { dateText, valueText } from "../../model/text";
-import { overdueChip } from "@/shared/lib/format";
+import { overdueChip, summaryDate } from "@/shared/lib/format";
+import { currentTimeZone } from "../../../../shared/data";
+import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./specimen-card.de.json";
+
+const ui = texts(table);
 
 // The facts of a specimen card (US-BES-06): the last measurement, the open treatment and the provenance. The plant layer
 // (US-QS-23) places them in its tabs; derived data only.
 
 export const STATUS_TEXT = {
-  plant: "Pflanze",
-  cutting: "Steckling",
-  archived: "Archiviert",
+  plant: ui("status.plant"),
+  cutting: ui("status.cutting"),
+  archived: ui("status.archived"),
 } as const;
 const QUALITY_TEXT: Record<MeasurementQuality, string> = {
-  healthy: "Gesund",
-  etiolated: "Vergeilt/dünn",
+  healthy: ui("quality.healthy"),
+  etiolated: ui("quality.etiolated"),
 };
 
 /** Etiolated growth is marked by the warning tokens plus the word, never by colour alone (DS-38, P-08). */
@@ -27,7 +40,7 @@ const qualityMark = cva("", {
 const dueMark = cva("", {
   variants: {
     kind: {
-      overdue: "border-b-2 border-warning-border bg-warning px-1 font-bold",
+      overdue: "border-b-2 border-warning-border bg-warning px-1 font-semibold",
       today: "",
       soon: "",
     },
@@ -37,26 +50,29 @@ const dueMark = cva("", {
 
 export function Measurement({ card }: { card: SpecimenCard }) {
   const m = card.lastMeasurement;
-  if (!m) return <Quiet>noch keine Messung</Quiet>;
+  if (!m) return <Quiet>{ui("noMeasurement")}</Quiet>;
+  // Within 7 days the relative word stands alone ("vor 6 Tagen"); beyond, the absolute date keeps its "am" (SG-FMT-01).
+  const when = summaryDate(m.date, localToday(new Date(), currentTimeZone()));
   return (
     <>
-      <p>
-        Letzte Messung: {valueText(m.value)} ·{" "}
-        <strong data-quality={m.quality} className={qualityMark({ quality: m.quality })}>
-          {QUALITY_TEXT[m.quality]}
-        </strong>{" "}
-        am {dateText(m.date)}
-      </p>
-      {m.quality === "etiolated" && (
-        <p className="border-l-4 border-warning-border bg-warning px-2 py-1.5 text-sm text-warning-foreground">
-          Vergeilt/dünn: kein Erfolgssignal, auch bei Wachstum. Siehe Erfolgskriterien der Art.
+      {/* Two lines and no " · " between facts (issue 2200): the value, then the quality word with its date. */}
+      <TextPair>
+        <p>{ui("last", { value: valueText(m.value) })}</p>
+        <p>
+          <strong data-quality={m.quality} className={qualityMark({ quality: m.quality })}>
+            {QUALITY_TEXT[m.quality]}
+          </strong>{" "}
+          {when === dateText(m.date) ? ui("on", { date: when }) : when}
+        </p>
+      </TextPair>
+      {m.quality === QUALITY_ETIOLATED && (
+        <p className="border-l-4 border-warning-border bg-warning px-2 py-2 text-sm text-warning-foreground">
+          {ui("etiolatedNote")}
         </p>
       )}
       {m.note && (
         <details>
-          <summary className="flex min-h-[44px] cursor-pointer items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Notiz der Messung
-          </summary>
+          <DisclosureSummary className="rounded-md">{ui("noteSummary")}</DisclosureSummary>
           <p>{m.note}</p>
         </details>
       )}
@@ -64,28 +80,33 @@ export function Measurement({ card }: { card: SpecimenCard }) {
   );
 }
 
-/** From whom a received specimen came and when (US-SOZ-13); an own specimen has no such line. */
-export function Provenance({ value }: { value: SpecimenCard["provenance"] }) {
-  if (!value) return null;
-  return (
-    <Quiet>
-      Erhalten von {value.from ?? "einem Freund"} am {dateText(value.date.slice(0, 10))}
-    </Quiet>
-  );
-}
+/** From whom a received specimen came and when (US-SOZ-13): the value of the row "Erhalten von". */
+export const provenanceText = (value: NonNullable<SpecimenCard["provenance"]>): string =>
+  ui("received", { from: value.from ?? ui("aFriend"), date: dateText(value.date.slice(0, 10)) });
 
+/** The value of the row "Behandlung": the open treatment with its due state and the count of further ones, or "keine offene". */
 export function Treatment({ card }: { card: SpecimenCard }) {
   const b = card.treatment;
-  if (!b) return <Quiet>keine offene Behandlung</Quiet>;
+  if (!b) return <>{ui("treatmentNone")}</>;
   return (
-    <p>
-      Behandlung: {b.reason} ·{" "}
-      <span data-due={b.dueDate.kind} className={dueMark({ kind: b.dueDate.kind })}>
+    // The three parts are text of the value, with no " · " (issue 2200): they wrap between each other and keep the
+    // alignment of their row, and the due state stays whole.
+    <>
+      <span className="inline-block">{b.reason}</span>{" "}
+      <span
+        data-due={b.dueDate.kind}
+        className={cn("inline-block", dueMark({ kind: b.dueDate.kind }))}
+      >
         {(b.dueDate.kind === "overdue" ? overdueChip(b.dueDate.text) : null) ?? b.dueDate.text}
       </span>
-      {card.moreTreatments > 0 && (
-        <span className="text-muted-foreground"> · +{card.moreTreatments} weitere</span>
-      )}
-    </p>
+      {card.moreTreatments > 0 ? (
+        <>
+          {" "}
+          <span className="inline-block text-muted-foreground">
+            {ui("moreTreatments", { count: card.moreTreatments })}
+          </span>
+        </>
+      ) : null}
+    </>
   );
 }

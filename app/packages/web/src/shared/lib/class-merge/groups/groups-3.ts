@@ -105,11 +105,24 @@ export const GROUPS_3: Config<string, string>["classGroups"] = {
     },
   ],
   "pointer-events": [{ "pointer-events": ["auto", "none"] }],
+  // Scroll snapping, for a sideways row whose items snap to its start.
+  "snap-type": [{ snap: ["none", "x", "y", "both"] }],
+  "snap-strictness": [{ snap: ["mandatory", "proximity"] }],
+  "snap-align": [{ snap: ["start", "end", "center", "align-none"] }],
   "scroll-mt": [{ "scroll-mt": scaleUnambiguousSpacing() }],
   "scroll-mb": [{ "scroll-mb": scaleUnambiguousSpacing() }],
   "scroll-py": [{ "scroll-py": scaleUnambiguousSpacing() }],
+  "scroll-pt": [{ "scroll-pt": scaleUnambiguousSpacing() }],
+  // The room of the bottom bar at the end of a scroll region (`Table`, `--bar-clearance`, SG-LIST-02, issue 2420).
+  "scroll-pb": [{ "scroll-pb": scaleUnambiguousSpacing() }],
+  // The width of the sticky first column at the start of a scroll region (`Table`, `--table-first-col`, issue 2573).
+  "scroll-pl": [{ "scroll-pl": scaleUnambiguousSpacing() }],
+  // The room of a focus ring at the right edge of a scroll region (`Table`, `scroll-pr-2`, issue 2601).
+  "scroll-pr": [{ "scroll-pr": scaleUnambiguousSpacing() }],
+  touch: [{ touch: ["auto", "none", "manipulation"] }],
   "touch-x": [{ "touch-pan": ["x", "left", "right"] }],
   "touch-y": [{ "touch-pan": ["y", "up", "down"] }],
+  "touch-pz": ["touch-pinch-zoom"],
   select: [{ select: ["none", "text", "all", "auto"] }],
   resize: [{ resize: ["none", "", "y", "x"] }],
   fill: [{ fill: ["none", ...scaleColor()] }],

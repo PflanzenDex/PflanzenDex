@@ -19,7 +19,7 @@ Number of components in `app/packages/web/src/shared/ui`, `app/packages/web/src/
 
 ## Gate
 
-`make gates` (step `npm run stories`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
+`make gates` (step `pnpm run stories`), repeated in `make ci`; in CI the job `app-gates` of `.github/workflows/ci.yml` runs it (`make ci-gates`) and `ci-status` requires it.
 
 ## Evidence
 

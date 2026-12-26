@@ -1,18 +1,23 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { OfferView } from "@pflanzendex/core";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import {
   LayerHost,
   LayerSheet,
   useLayer,
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { dropPageParts, PAGE_PARAM } from "@/shared/patterns/responsive/pager/pager";
-import { Button } from "@/shared/ui/button/button";
+import { dropPageParts, PAGE_PARAM } from "@/shared/patterns/responsive/entry-list/paging/address";
+import { Button } from "@/shared/ui/button";
+import { useSay } from "@/shared/platform/announcer/use-say";
+import {
+  AddAction,
+  ReportCount,
+} from "@/shared/patterns/navigation/page-header/add-action/add-action";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { errorText } from "@/shared/lib/error-text";
-import { LoadFrame, useInvalidate, useWriteAction } from "../../../shared/data";
-import { loadExchange, withdrawOffer, type ExchangeData } from "../../api/offers-api";
+import { useInvalidate } from "../../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { loadExchange, OFFERS_KEY, type ExchangeData } from "../../api/offers-api";
 import { SwapRequests } from "../../parts/swap-requests/swap-requests";
 import { FriendOffers } from "../../parts/friend-offers/friend-offers";
 import { SwapHistory } from "../../parts/swap-history/swap-history";
@@ -20,15 +25,18 @@ import { OfferForm } from "../../parts/offer-form/offer-form";
 import { OfferList } from "../../parts/offer-list/offer-list";
 import { ExchangeSkeleton } from "./exchange.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../swap.de.json";
 
 const t = texts(table);
 
-const KEY = ["swap", "offers"] as const;
 type Token = () => Promise<string | undefined>;
 
 const OFFER_LAYER = "offer";
-const PART_VALUES = ["mine", "friends", "requests", "history"] as const;
+// The part "friends" lists the offers of friends: a page part, not the core sharing value of the same word.
+const PART_FRIENDS = "friends";
+const PART_VALUES = ["mine", PART_FRIENDS, "requests", "history"] as const;
 type Part = (typeof PART_VALUES)[number];
 const isPart = (v: string | null): v is Part => PART_VALUES.some((p) => p === v);
 
@@ -49,74 +57,77 @@ function usePart(): [Part, (value: Part) => void] {
   return [part, choose];
 }
 
-/** "Zum Tausch anbieten" next to the heading: it opens the layer `?sheet=offer` that the loaded page holds. */
-function OfferOpener() {
+/**
+ * The "+" in the bar (SG-HEAD-05): named after what it creates, "Angebot anlegen" (the offer; owner decision 2026-12-17 replaces Q-71). It opens the layer `?sheet=offer` that
+ * the loaded page holds, and it is the same step as the one of the empty list. It waits inactive until the offers are there.
+ */
+function OfferAction({ ready }: { ready: boolean }) {
   const layer = useLayer(OFFER_LAYER);
   return (
-    <Button
-      type="button"
-      size="touch"
-      className="w-auto"
-      aria-haspopup="dialog"
-      onClick={(event) => layer.openLayer(event.currentTarget)}
-    >
-      {t("exchange.offer")}
-    </Button>
+    <AddAction
+      label={t("exchange.offer")}
+      opensDialog
+      onAdd={ready ? (from) => layer.openLayer(from) : undefined}
+    />
   );
 }
 
-function Body(props: { data: ExchangeData; api: string; token: Token; onWritten: () => void }) {
+/**
+ * The actions of the bar. My empty list carries the one action in its empty state, so the bar has no "+" then (SG-LIST-02);
+ * the other parts of the switch have no such step and keep it.
+ */
+function useOfferActions(count: number | null): PageActions | undefined {
+  const [part] = usePart();
+  if (part === "mine" && count === 0) return undefined;
+  return [<OfferAction key="offer" ready={count !== null} />];
+}
+
+function Body(props: {
+  data: ExchangeData;
+  api: string;
+  token: Token;
+  onWritten: () => void;
+  onCount: (count: number | null) => void;
+}) {
   const { api } = props;
-  const withdraw = useWriteAction(props.token, props.onWritten);
   const layer = useLayer(OFFER_LAYER);
+  const say = useSay();
   const [part, choose] = usePart();
   return (
     // The part's list takes the free height of the page, page by page (US-QS-20, issue 1157).
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      {withdraw.message && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {withdraw.message}
-        </p>
-      )}
-      {withdraw.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">
-          {errorText(withdraw.error.code)}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
+    <Stack dense fill>
+      <ReportCount count={props.data.offers.length} onChange={props.onCount} />
+      <ControlRow>
         <SegmentedControl
           label={t("exchange.parts")}
           options={PART_VALUES.map((value) => ({ value, label: t(`exchange.part.${value}`) }))}
           value={part}
           onChange={choose}
         />
-      </div>
+      </ControlRow>
       {part === "mine" && (
         <OfferList
           offers={props.data.offers}
-          busy={withdraw.running}
-          onWithdraw={(o: OfferView) =>
-            void withdraw.run(
-              (t) => withdrawOffer(api, t, o.id),
-              t("exchange.withdrawn", { name: o.specimenName ?? t("exchange.plant") }),
-            )
-          }
+          access={{ api, token: props.token }}
+          onOffer={(button) => layer.openLayer(button)}
         />
       )}
       {part === "requests" && <SwapRequests api={api} token={props.token} />}
-      {part === "friends" && <FriendOffers api={api} token={props.token} />}
+      {part === PART_FRIENDS && <FriendOffers api={api} token={props.token} />}
       {part === "history" && <SwapHistory api={api} token={props.token} />}
       <LayerSheet id={OFFER_LAYER} title={t("exchange.offer")}>
-        {layer.open ? (
-          <OfferForm
-            api={api}
-            token={props.token}
-            specimens={props.data.specimens}
-            onChanged={props.onWritten}
-          />
-        ) : null}
+        <OfferForm
+          api={api}
+          token={props.token}
+          specimens={props.data.specimens}
+          onChanged={props.onWritten}
+          onCreated={(message) => {
+            layer.closeLayer();
+            say(message);
+          }}
+        />
       </LayerSheet>
-    </div>
+    </Stack>
   );
 }
 
@@ -128,31 +139,36 @@ function Body(props: { data: ExchangeData; api: string; token: Token; onWritten:
  */
 export function ExchangePage(props: { api: string; token: Token }) {
   const { api, token } = props;
-  const reload = useInvalidate(KEY);
+  const reload = useInvalidate(OFFERS_KEY);
   const load = useCallback((t: string) => loadExchange(api, t), [api]);
+  // How many offers of mine there are; unknown while they load or after a failed load.
+  const [count, setCount] = useState<number | null>(null);
+  const actions = useOfferActions(count);
   return (
     // One screen (US-QS-15, issue 1157): the frame fills the window and the lists page by the free height.
-    <LayerHost className="min-h-0" data-fit-screen="" data-fit-fill="">
+    <LayerHost className="min-h-0">
       <FullView
         headingId="exchange-title"
         title={t("exchange.title")}
         back={{ label: t("exchange.back"), to: "/friends" }}
-        action={<OfferOpener />}
+        {...(actions ? { actions } : {})}
       >
         <div>
-          <Button asChild variant="outline" size="touch" className="w-auto">
+          <Button asChild variant="plain" size="touch" className="w-auto">
             <Link to="/friends/match">{t("exchange.match")}</Link>
           </Button>
         </div>
-        <p className="hidden text-muted-foreground md:block">{t("exchange.privacy")}</p>
+        <p className="text-sm text-muted-foreground">{t("exchange.privacy")}</p>
         <LoadFrame
-          queryKey={KEY}
+          queryKey={OFFERS_KEY}
           token={token}
           load={load}
           loadingText={t("exchange.loading")}
           loadingFallback={<ExchangeSkeleton label={t("exchange.loading")} />}
         >
-          {(data: ExchangeData) => <Body data={data} api={api} token={token} onWritten={reload} />}
+          {(data: ExchangeData) => (
+            <Body data={data} api={api} token={token} onWritten={reload} onCount={setCount} />
+          )}
         </LoadFrame>
       </FullView>
     </LayerHost>

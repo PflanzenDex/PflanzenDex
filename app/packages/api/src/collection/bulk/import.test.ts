@@ -22,7 +22,8 @@ const reviewer: TokenVerifier = async (token) => {
 };
 // 2026-11-07 10:00 UTC: already the 7th in Berlin (NFR-08).
 const NOW = new Date("2026-11-07T10:00:00Z");
-const HEADER = "Art,Spitzname,Standort,Kaufdatum,Notizen";
+// The words of the app (issue 1948); the older "Spitzname" and "Kaufdatum" read the same (core tests).
+const HEADER = "Art,Kennzeichen,Standort,Fangdatum,Notizen";
 // Letters only: a Latin name takes letters and hyphens per word (DM-BES-01), so no digit from a UUID.
 const run = randomUUID()
   .replace(/-/g, "")
@@ -158,7 +159,7 @@ describe("US-BES-18 the preview writes nothing and says why a row is flagged", (
       catchDate: "2026-03-01",
     });
     expect(r.body["rows"][1]["reasons"]).toEqual([
-      { code: "import.species_not_found", field: "species" },
+      { code: "import.species_not_found", field: "species", value: `Kaktus ${run}` },
     ]);
     expect(r.body["newLocations"]).toEqual(["Balkon"]);
     expect((await call(subA, "GET", "/specimens")).body["specimens"]).toEqual([]);
@@ -178,7 +179,7 @@ describe("US-BES-18 the preview writes nothing and says why a row is flagged", (
       species: { id: null, candidates: [] },
     });
     expect(foreign.body["rows"][0]["reasons"]).toEqual([
-      { code: "import.species_not_found", field: "species" },
+      { code: "import.species_not_found", field: "species", value: `Hoya${run} kerrii` },
     ]);
   });
 
@@ -339,7 +340,7 @@ describe("US-BES-18 the keeper's fixes in the preview (overrides)", () => {
       const r = await preview(subA, csv, { overrides: [{ line: 2, speciesId }] });
       expect(r.body["rows"][0]).toMatchObject({ state: "flagged", species: { id: null } });
       expect(r.body["rows"][0]["reasons"]).toEqual([
-        { code: "import.species_not_found", field: "species" },
+        { code: "import.species_not_found", field: "species", value: `Yucca${run}` },
       ]);
     }
   });

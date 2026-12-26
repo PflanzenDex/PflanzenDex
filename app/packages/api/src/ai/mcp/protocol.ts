@@ -31,9 +31,15 @@ export const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
 export type RpcId = string | number;
 export type Params = Readonly<Record<string, unknown>>;
 
+/** HTTP 406: the `Accept` header does not admit JSON. */
+const NOT_ACCEPTABLE = 406;
+/** HTTP 415: the `Content-Type` is not JSON. */
+const UNSUPPORTED_MEDIA_TYPE = 415;
+
 /** One answer of the endpoint: HTTP status and either a JSON-RPC body or none (202). */
 export interface Reply {
-  readonly status: 200 | 202 | 400 | 403 | 404 | 406 | 415;
+  readonly status:
+    200 | 202 | 400 | 403 | 404 | typeof NOT_ACCEPTABLE | typeof UNSUPPORTED_MEDIA_TYPE;
   readonly body?: object;
 }
 
@@ -94,10 +100,15 @@ export interface WireHeaders {
 /** Content type JSON and an `Accept` that admits JSON (we never open an SSE stream); else 415 or 406. */
 export function checkMedia(h: WireHeaders): Reply | null {
   if (!/^application\/json\b/i.test(h.contentType ?? ""))
-    return fail(415, null, RPC.invalidRequest, "Content-Type must be application/json");
+    return fail(
+      UNSUPPORTED_MEDIA_TYPE,
+      null,
+      RPC.invalidRequest,
+      "Content-Type must be application/json",
+    );
   const accept = h.accept;
   if (accept !== undefined && accept !== "" && !/application\/json|\*\/\*/i.test(accept))
-    return fail(406, null, RPC.invalidRequest, "Accept must admit application/json");
+    return fail(NOT_ACCEPTABLE, null, RPC.invalidRequest, "Accept must admit application/json");
   return null;
 }
 

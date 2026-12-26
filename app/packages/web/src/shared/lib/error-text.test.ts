@@ -12,6 +12,7 @@ describe("error-text (US-QS-07 · DS-49, FR-QG-11)", () => {
     expect(errorText(undefined)).toBe(GENERIC_ERROR_TEXT);
     expect(errorText("toString")).toBe(GENERIC_ERROR_TEXT);
     expect(GENERIC_ERROR_TEXT).toMatch(/[Ff]ehler/);
+    expect(GENERIC_ERROR_TEXT).not.toContain("Bitte");
   });
 
   it("US-QS-07 · DS-49 puts a detail code on its field and the main code on the form", () => {
@@ -52,5 +53,24 @@ describe("error-text (US-QS-07 · DS-49, FR-QG-11)", () => {
     expect(refusalText({ code: "network.not_reachable", text: "Keine Verbindung." })).toBe(
       "Keine Verbindung.",
     );
+  });
+
+  it("US-QS-03 a key conflict that the repeat guard described shows its text, which names what is saved", () => {
+    expect(
+      refusalText({
+        code: "idempotency.key_conflict",
+        text: "raw server text",
+        conflictText:
+          "Gesichert ist: 12 cm am 22.11.2026. Deine Änderung ist noch nicht gesichert.",
+      }),
+    ).toBe("Gesichert ist: 12 cm am 22.11.2026. Deine Änderung ist noch nicht gesichert.");
+  });
+
+  it("US-QS-03 a key conflict without a description says the first entry is saved, and names no key (P-10)", () => {
+    const text = refusalText({ code: "idempotency.key_conflict", text: "raw server text" });
+    expect(text).toBe(
+      "Deine erste Eingabe ist gesichert. Deine Änderung ist noch nicht gesichert.",
+    );
+    expect(text).not.toMatch(/Schlüssel|vielleicht/);
   });
 });

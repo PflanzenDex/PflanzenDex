@@ -9,8 +9,14 @@ import { createSharpProcessor } from "../../src/media/index.ts";
 import { seedCatalog } from "../catalog-seed/seed-catalog.ts";
 import { SEED_SPECIES } from "../catalog-seed/species-list.ts";
 import { Caller } from "./access/caller.ts";
+import {
+  resetDemoFriends,
+  resetDemoMatchAnswers,
+  resetDeviceCheckRows,
+} from "./access/reset-demo.ts";
 import { parseSubjects } from "./access/subjects.ts";
 import { seedAll } from "./accounts/seed-all.ts";
+import { seedEmptyAccount } from "./accounts/common/empty-account.ts";
 import { speciesByLatin } from "./accounts/common/shared.ts";
 
 // US-DEV-01 / #924: the demo seed runs against a scratch database (migrated like the dev database, superuser
@@ -20,6 +26,12 @@ const DB = `demo_seed_${randomUUID()
   .replace(/[0-9-]/g, "")
   .slice(0, 8)}`;
 const SUBJECTS = parseSubjects(`test=demo-anna-${DB},test2=demo-ben-${DB},test3=demo-clara-${DB}`);
+// The empty account test7 (issue 2500): its subject bypasses Keycloak, as the subjects of the three accounts do. Its rows of
+// plants, wishes and friendships, counted on the owner connection: zero for an empty account.
+const EMPTY_SUBJECT = `demo-empty-${DB}`;
+const EMPTY_ROWS_SQL = `select (select count(*) from specimen s join account a on a.id = s.account_id where a.subject = $1)
+  + (select count(*) from wish w join account a on a.id = w.account_id where a.subject = $1)
+  + (select count(*) from friendship f join account a on a.id = f.account_id where a.subject = $1) n`;
 const RUNNER = fileURLToPath(new URL("./run-demo-seed.ts", import.meta.url));
 let admin: Pool;
 let pool: Pool;
@@ -52,6 +64,8 @@ const counts = async (): Promise<Record<string, number>> => {
 };
 const accountId = async (sub: string): Promise<string> =>
   (await pool.query("select id from account where subject = $1", [sub])).rows[0].id;
+const count = async (sql: string, args: unknown[] = []): Promise<number> =>
+  Number((await pool.query(sql, args)).rows[0].n);
 const own = (sub: string, table: string) =>
   accountId(sub).then((id) =>
     withAccount(pool, id, async (c) =>
@@ -75,12 +89,15 @@ afterAll(async () => {
 
 describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
   let first: Record<string, number>;
-  const run = () =>
-    seedAll(pool, {
+  // The order of run-demo-seed.ts: the three accounts, then the empty account (issue 2500), then the states profile.
+  const run = async () => {
+    await seedAll(pool, {
       subjects: SUBJECTS,
       withPhotos: true,
       media: { store, processor: createSharpProcessor() },
     });
+    await seedEmptyAccount(pool, { env: { DEMO_SEED_EMPTY_SUBJECT: EMPTY_SUBJECT } });
+  };
 
   it("US-DEV-01 the first run creates the content of each account", async () => {
     await run();
@@ -169,6 +186,159 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     expect(await counts()).toEqual(first);
   }, 180_000);
 
+  it("US-DEV-01 a run after a check that accepted Ben's request makes it open again; the other confirmed friends and the foreign rows stay", async () => {
+    const api = new Caller(pool, new Map());
+    type Request = { id: string; otherName: string; status: string };
+    const requests = async (sub: string) =>
+      (await api.ok(sub, "GET", "/friends/requests")) as Record<string, Request[] | undefined>;
+    const named = (list: Request[] | undefined, name: string) =>
+      (list ?? []).find((r) => r.otherName === name);
+    // The friendship rows of account `sub` with the account `other` (the subjects), with their ids and `since`.
+    const pairRows = async (sub: string, other: string) =>
+      (
+        await pool.query(
+          "select f.id, f.status, f.since from friendship f join account a on a.id = f.account_id join account o on o.id = f.other_id where a.subject = $1 and o.subject = $2 order by f.id",
+          [sub, other],
+        )
+      ).rows;
+    // A device check answers Ben's request: Anna accepts it. The pair is confirmed then, and `befriend` skips a confirmed pair.
+    const asked = named((await requests(SUBJECTS.test))["incoming"], "Ben");
+    expect(asked?.status).toBe("requested");
+    await api.ok(SUBJECTS.test, "POST", `/friends/requests/${asked?.id}/answer`, {
+      decision: "accept",
+    });
+    expect((await pairRows(SUBJECTS.test, SUBJECTS.test2)).map((r) => r["status"])).toEqual([
+      "confirmed",
+    ]);
+    // A foreign account, not one of the three demo accounts: a confirmed friendship with Anna and a friend code.
+    const FOREIGN = `foreign-${DB}`;
+    const foreignId = randomUUID();
+    await pool.query("insert into account (id, subject) values ($1, $2)", [foreignId, FOREIGN]);
+    await pool.query(
+      `insert into friendship (account_id, other_id, other_name, direction, status, since)
+       select a.id, f.id, 'Fremd', 'sent', 'confirmed', now() from account a, account f where a.subject = $1 and f.subject = $2
+       union all
+       select f.id, a.id, 'Anna', 'received', 'confirmed', now() from account a, account f where a.subject = $1 and f.subject = $2`,
+      [SUBJECTS.test, FOREIGN],
+    );
+    await pool.query(
+      "insert into friend_code (code_hash, created_by, expires_at) values (sha256(convert_to('foreign-code', 'UTF8')), $1, now() + interval '7 days')",
+      [foreignId],
+    );
+    const annaClara = await pairRows(SUBJECTS.test, SUBJECTS.test3);
+    const foreignFriendship = await pairRows(SUBJECTS.test, FOREIGN);
+    const foreignCodes = await count(
+      "select count(*) n from friend_code where created_by = (select id from account where subject = $1)",
+      [FOREIGN],
+    );
+
+    await resetDemoFriends(pool, SUBJECTS);
+    await run();
+
+    // Ben's request is open again: Ben sent it and Anna has not answered it (one row per side).
+    expect(named((await requests(SUBJECTS.test))["incoming"], "Ben")?.status).toBe("requested");
+    expect(named((await requests(SUBJECTS.test2))["outgoing"], "Anna")?.status).toBe("requested");
+    expect((await pairRows(SUBJECTS.test, SUBJECTS.test2)).map((r) => r["status"])).toEqual([
+      "requested",
+    ]);
+    expect((await pairRows(SUBJECTS.test2, SUBJECTS.test)).map((r) => r["status"])).toEqual([
+      "requested",
+    ]);
+    // Anna and Clara stay confirmed, with the same rows and the same start (the feed counts from it, US-SOZ-06).
+    expect(await pairRows(SUBJECTS.test, SUBJECTS.test3)).toEqual(annaClara);
+    // The foreign account's rows are not touched.
+    expect(await pairRows(SUBJECTS.test, FOREIGN)).toEqual(foreignFriendship);
+    expect(
+      await count(
+        "select count(*) n from friend_code where created_by = (select id from account where subject = $1)",
+        [FOREIGN],
+      ),
+    ).toBe(foreignCodes);
+  }, 300_000);
+
+  it("US-DEV-01 a run after a check that declined and postponed match cards removes those answers of the demo accounts only (issue 2649)", async () => {
+    const FOREIGN = `foreign-answers-${DB}`;
+    const foreignId = randomUUID();
+    await pool.query("insert into account (id, subject) values ($1, $2)", [foreignId, FOREIGN]);
+    const offer = (await pool.query("select id from offer limit 1")).rows[0]?.["id"];
+    const other =
+      (await pool.query("select id from offer offset 1 limit 1")).rows[0]?.["id"] ?? offer;
+    const insert = (subject: string, offerId: string, answer: string) =>
+      pool.query(
+        "insert into swap_match_answer (account_id, offer_id, answer, answered_on) select id, $2, $3, current_date from account where subject = $1 on conflict do nothing",
+        [subject, offerId, answer],
+      );
+    await insert(SUBJECTS.test3, offer, "no");
+    await insert(SUBJECTS.test3, other, "later");
+    await insert(FOREIGN, offer, "no");
+    const mine =
+      "select count(*) n from swap_match_answer where account_id in (select id from account where subject = $1)";
+    expect(await count(mine, [SUBJECTS.test3])).toBeGreaterThan(0);
+
+    await resetDemoMatchAnswers(pool, SUBJECTS);
+    expect(await count(mine, [SUBJECTS.test3])).toBe(0);
+    expect(await count(mine, [FOREIGN])).toBe(1);
+    await resetDemoMatchAnswers(pool, SUBJECTS); // idempotent
+    expect(await count(mine, [SUBJECTS.test3])).toBe(0);
+  }, 300_000);
+
+  it("US-DEV-01 a run after a device check removes the DC rows of the demo accounts and test7's friends unlock, and nothing else (issue 2878)", async () => {
+    const FOREIGN = `foreign-dc-${DB}`;
+    await pool.query("insert into account (id, subject) values ($1, $2)", [randomUUID(), FOREIGN]);
+    const byDemo = (table: string, column: string, subject: string) =>
+      `select count(*) n from ${table} where ${column} like 'DC %' and account_id = (select id from account where subject = '${subject}')`;
+    // The rows a flow writes: a plant of the create sheet, a wish, a device, a measurement and a friends unlock (test7).
+    await pool.query(
+      "insert into specimen (account_id, species_id, name, marker, status, location_id) select account_id, species_id, 'DC plant', 'DC plant', 'plant', location_id from specimen where account_id = (select id from account where subject = $1) limit 1",
+      [SUBJECTS.test2],
+    );
+    await pool.query(
+      "insert into wish (account_id, name) select id, 'DC wish' from account where subject = $1",
+      [SUBJECTS.test2],
+    );
+    await pool.query(
+      "insert into equipment (account_id, type, name) select id, 'Substrate', 'DC device' from account where subject in ($1, $2)",
+      [SUBJECTS.test2, FOREIGN],
+    );
+    await pool.query(
+      "insert into measurement (account_id, specimen_id, date, value, note) select account_id, specimen_id, date, value, 'DC note' from measurement where account_id = (select id from account where subject = $1) limit 1",
+      [SUBJECTS.test],
+    );
+    await pool.query(
+      "insert into account_unlock (account_id, function_id, unlocked_on, source) select id, 'friends', current_date, 'tap' from account where subject = $1 on conflict do nothing",
+      [EMPTY_SUBJECT],
+    );
+    const specimens =
+      "select count(*) n from specimen where account_id = (select id from account where subject = $1)";
+    const before = await count(specimens, [SUBJECTS.test2]);
+    expect(await count(byDemo("specimen", "marker", SUBJECTS.test2))).toBe(1);
+    expect(await count(byDemo("wish", "name", SUBJECTS.test2))).toBe(1);
+    expect(await count(byDemo("equipment", "name", SUBJECTS.test2))).toBe(1);
+    expect(await count(byDemo("measurement", "note", SUBJECTS.test))).toBe(1);
+
+    await resetDeviceCheckRows(pool, SUBJECTS, EMPTY_SUBJECT);
+    expect(await count(byDemo("specimen", "marker", SUBJECTS.test2))).toBe(0);
+    expect(await count(byDemo("wish", "name", SUBJECTS.test2))).toBe(0);
+    expect(await count(byDemo("equipment", "name", SUBJECTS.test2))).toBe(0);
+    expect(await count(byDemo("measurement", "note", SUBJECTS.test))).toBe(0);
+    // Only the flow's own plant goes: Ben keeps every seeded plant, and the foreign device is not touched.
+    expect(await count(specimens, [SUBJECTS.test2])).toBe(before - 1);
+    expect(
+      await count(
+        "select count(*) n from equipment where name = 'DC device' and account_id = (select id from account where subject = $1)",
+        [FOREIGN],
+      ),
+    ).toBe(1);
+    expect(
+      await count(
+        "select count(*) n from account_unlock where account_id = (select id from account where subject = $1) and function_id = 'friends'",
+        [EMPTY_SUBJECT],
+      ),
+    ).toBe(0);
+    await resetDeviceCheckRows(pool, SUBJECTS, EMPTY_SUBJECT); // idempotent
+    expect(await count(specimens, [SUBJECTS.test2])).toBe(before - 1);
+  }, 300_000);
+
   it("US-DEV-01 the tenants stay apart after the seed (P-04)", async () => {
     // Each account sees only its own rows through row security, and a foreign specimen looks like an unknown one.
     expect(await own(SUBJECTS.test, "measurement")).toBeLessThan(first["measurement"] ?? 0);
@@ -189,6 +359,32 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     expect(foreign.status).toBe(404);
     expect((await api.ok(SUBJECTS.test, "GET", "/wishes/candidates"))["candidates"]).toEqual([]);
   });
+
+  it("US-DEV-01 the empty account test7 has no plant, wish or friend after the seed, and a second run changes none (issue 2500)", async () => {
+    // Counted on the owner connection: row security does not apply to it, so every row of the account is seen.
+    const emptyRows = async () =>
+      Object.fromEntries(
+        Object.entries(
+          (
+            await pool.query(
+              `select (select count(*) from specimen s join account a on a.id = s.account_id where a.subject = $1) as specimen,
+                      (select count(*) from wish w join account a on a.id = w.account_id where a.subject = $1) as wish,
+                      (select count(*) from friendship f join account a on a.id = f.account_id where a.subject = $1) as friendship`,
+              [EMPTY_SUBJECT],
+            )
+          ).rows[0] ?? {},
+        ).map(([name, value]) => [name, Number(value)]),
+      );
+    expect(await count("select count(*) n from account where subject = $1", [EMPTY_SUBJECT])).toBe(
+      1,
+    );
+    expect(await emptyRows()).toEqual({ specimen: 0, wish: 0, friendship: 0 });
+    await seedEmptyAccount(pool, { env: { DEMO_SEED_EMPTY_SUBJECT: EMPTY_SUBJECT } });
+    expect(await emptyRows()).toEqual({ specimen: 0, wish: 0, friendship: 0 });
+    expect(await count("select count(*) n from account where subject = $1", [EMPTY_SUBJECT])).toBe(
+      1,
+    );
+  }, 180_000);
 
   it("US-DEV-01 the command refuses prod and an unknown environment and writes nothing", () => {
     const attempt = (env: string | undefined) => {
@@ -224,4 +420,78 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
       message: expect.stringContaining("not set"),
     });
   }, 60_000);
+
+  it("US-QS-15 the command refuses an unknown DEMO_TAXON_FIXTURE before it touches the tree (issue 2488)", () => {
+    let stderr = "";
+    try {
+      execFileSync(process.execPath, ["--import", "tsx", RUNNER], {
+        env: {
+          ...process.env,
+          PFLANZENDEX_ENV: "local",
+          DATABASE_URL: scratchUrl(),
+          DEMO_TAXON_FIXTURE: "resset",
+        },
+        stdio: "pipe",
+        encoding: "utf8",
+      });
+    } catch (error) {
+      stderr = (error as { stderr: string }).stderr;
+    }
+    expect(stderr).toContain("unknown DEMO_TAXON_FIXTURE 'resset'");
+  }, 60_000);
+
+  // #3170: a realm re-import gives the three demo users new Keycloak ids, so the seed creates new account rows while the open
+  // catalog correction of the old Clara row stays. The seed must run again on that database: the correction is reused, the
+  // catalog holds no second open proposal of the same value (US-BES-14), and the new accounts get their content.
+  it("US-DEV-01 a run after a realm re-import (new subjects) reuses the open catalog correction and seeds the accounts again (#3170, US-BES-14)", async () => {
+    const reimported = parseSubjects(
+      `test=demo-anna-re-${DB},test2=demo-ben-re-${DB},test3=demo-clara-re-${DB}`,
+    );
+    await seedAll(pool, {
+      subjects: reimported,
+      withPhotos: true,
+      media: { store, processor: createSharpProcessor() },
+    });
+    expect(
+      await count("select count(*) n from account where subject = any($1)", [
+        Object.values(reimported),
+      ]),
+    ).toBe(3);
+    expect(await count("select count(*) n from catalog_correction")).toBe(
+      first["catalog_correction"],
+    );
+    expect(await count("select count(*) n from catalog_correction where status = 'open'")).toBe(1);
+    expect(await own(reimported.test3, "specimen")).toBeGreaterThanOrEqual(5);
+  }, 300_000);
+
+  // Last, because the command writes the same scratch database: it proves that run-demo-seed.ts calls the empty account in the
+  // base profile (issue 2500), and that a second command run keeps test7 empty. The object store is not configured here (S3_*
+  // are left out), so the command seeds no photos and warns about it.
+  it("US-DEV-01 the command seeds the empty account test7 in the base profile, and a second command run keeps it empty (issue 2500)", async () => {
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith("S3_")),
+    );
+    const runCommand = () =>
+      execFileSync(process.execPath, ["--import", "tsx", RUNNER], {
+        env: {
+          ...env,
+          PFLANZENDEX_ENV: "local",
+          DATABASE_URL: scratchUrl(),
+          DEMO_SEED_PROFILE: "base",
+          DEMO_SEED_SUBJECTS: `test=${SUBJECTS.test},test2=${SUBJECTS.test2},test3=${SUBJECTS.test3}`,
+          DEMO_SEED_EMPTY_SUBJECT: EMPTY_SUBJECT,
+        },
+        stdio: "pipe",
+        encoding: "utf8",
+      });
+    const output = runCommand();
+    expect(output).toContain("Empty account test7");
+    expect(output).toContain("Demo seed done (base)");
+    expect(await count("select count(*) n from account where subject = $1", [EMPTY_SUBJECT])).toBe(
+      1,
+    );
+    expect(await count(EMPTY_ROWS_SQL, [EMPTY_SUBJECT])).toBe(0);
+    runCommand();
+    expect(await count(EMPTY_ROWS_SQL, [EMPTY_SUBJECT])).toBe(0);
+  }, 600_000);
 });

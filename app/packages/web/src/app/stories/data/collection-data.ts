@@ -1,12 +1,6 @@
 import { cardReads } from "../card-reads";
-import type {
-  CandidateList,
-  Distribution,
-  LightLocation,
-  LightZone,
-  Ownership,
-  SpecimenCard,
-} from "@pflanzendex/core";
+import type { CandidateList, Ownership, SpecimenCard } from "@pflanzendex/core";
+import { distribution, locations, zones } from "./zone-data";
 
 // Fixture data of "Sammlung" (US-QS-14): plants as cards, caught species, the wishlist. Names are German.
 const card = (id: string, name: string, species: string, where: [string, string]) =>
@@ -53,6 +47,7 @@ const caught = (id: string, latin: string, german: string, family: string) => ({
   familyLatin: family,
   familyGerman: null,
   genusSpeciesCount: null,
+  difficulty: null,
 });
 
 const ownership: Ownership = {
@@ -62,33 +57,6 @@ const ownership: Ownership = {
     caught("c", "Dracaena trifasciata", "Bogenhanf", "Asparagaceae"),
   ],
   unidentified: [],
-};
-
-const zone = (id: string, name: string, luxCeiling: number, sortOrder: number): LightZone => ({
-  id,
-  name,
-  luxCeiling,
-  ppfd: null,
-  sortOrder,
-});
-const zones = [
-  zone("z1", "Zone 1", 20000, 1),
-  zone("z2", "Zone 2", 8000, 2),
-  zone("z3", "Zone 3", 4000, 3),
-];
-const locations: LightLocation[] = [
-  { id: "l1", name: "Fensterbank Süd", lightZoneId: "z3", kind: "indoor" },
-  { id: "l2", name: "Regal Wohnzimmer", lightZoneId: "z2", kind: "indoor" },
-];
-const distribution: Distribution = {
-  zones: [
-    { zone: zones[1] as LightZone, count: 2 },
-    { zone: zones[2] as LightZone, count: 1 },
-  ],
-  thinnest: [zones[2] as LightZone],
-  notCounted: { cuttingLight: 0, archived: 0, zoneUnknown: 0 },
-  lightNeedUnknown: [],
-  hint: { text: "Zone 3 ist am dünnsten besetzt.", nextAction: "Prüfe, ob dort noch Platz ist." },
 };
 
 const wish = (
@@ -125,7 +93,8 @@ const candidates: CandidateList = {
   replenishment: {
     buffer: 3,
     zones: [],
-    actions: { discover: true, suggestions: false },
+    discoverZone: null,
+    actions: { discover: false, suggestions: false },
     nextAction: null,
   },
 };

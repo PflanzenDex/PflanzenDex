@@ -1,5 +1,11 @@
 import type { RepotPlan, RepotSign } from "@pflanzendex/core";
-import { call, createWrite, currentTimeZone, type Response } from "../../../shared/data";
+import {
+  call,
+  createWrite,
+  currentTimeZone,
+  type Response,
+  type WriteOptions,
+} from "../../../shared/data";
 import { COLLECTION_KEY } from "../../specimens/hooks/use-collection";
 
 type FetchFn = typeof fetch;
@@ -33,16 +39,33 @@ export async function loadRepotPlan(
   );
 }
 
-/** Ticks or clears one observation of a plant (US-BES-19); the repeat-guard key is created per call. */
+/** Ticks or clears one observation of a plant (US-BES-19); the repeat-guard key is the caller's (`options.key`, US-QS-03). */
 export async function setRepotSign(
   api: string,
   token: string,
   input: { id: string; sign: RepotSign; ticked: boolean },
-  fetchFn: FetchFn = fetch,
+  options: WriteOptions,
 ): Promise<Response<unknown>> {
-  return createWrite(api, token, fetchFn)(
+  return createWrite(api, token, options)(
     "POST",
     `/specimens/${encodeURIComponent(input.id)}/repot-signs`,
     { sign: input.sign, ticked: input.ticked, timeZone: currentTimeZone() },
   );
+}
+
+/** The equipment type "Topf", as the API names it (core `EQUIPMENT_TYPES`; the web does not import the equipment module). */
+const POT_TYPE = "Pot";
+
+/**
+ * Records a pot (US-BES-19, DM-EQU-05) through the validating operation of the equipment (`POST /equipment`, the one that
+ * "Gerät erfassen" uses, P-03): a name and the optional diameter in centimetres; what is unknown stays out (P-08). The
+ * repeat-guard key is the caller's (`options.key`, US-QS-03).
+ */
+export async function recordPot(
+  api: string,
+  token: string,
+  input: { name: string; diameterCm?: number },
+  options: WriteOptions,
+): Promise<Response<unknown>> {
+  return createWrite(api, token, options)("POST", "/equipment", { type: POT_TYPE, ...input });
 }

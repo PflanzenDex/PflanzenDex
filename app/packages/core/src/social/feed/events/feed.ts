@@ -2,7 +2,13 @@ import type { FriendStore } from "../../friendship";
 import { friendView, type FriendViewDependencies } from "../../sharing";
 import { localToday } from "../../../kernel";
 import { daysBetween, deriveEvents, swappedEvents, type SwappedFact } from "./derive";
-import { FEED_DAYS, type Feed, type FeedEvent, type FeedQuery } from "../types";
+import {
+  FEED_DAYS,
+  FEED_TYPE_NEW_SPECIES,
+  type Feed,
+  type FeedEvent,
+  type FeedQuery,
+} from "../types";
 
 /**
  * Port: the handed-over swaps the viewer took part in (US-SOZ-11); the app root fills it from `swap` (ADR 0012: `social`
@@ -38,21 +44,25 @@ const inPeriod = (e: FeedEvent, q: FeedQuery) => {
 function hintFor(friends: number, events: number, shared: number): Feed["hint"] {
   if (friends === 0)
     return {
-      text: "Du hast noch keine Freunde.",
+      kind: "no_friends",
+      text: "Noch keine Freunde.",
       nextAction: "Lade jemanden mit einem Code ein oder gib einen erhaltenen Code ein.",
     };
   if (shared === 0)
     return {
-      text: "Deine Freunde haben noch nichts freigegeben.",
+      kind: "nothing_shared",
+      text: "Deine Freunde teilen noch nichts.",
       nextAction:
         "Bitte sie, Pflanzen unter „Was Freunde sehen“ freizugeben, und gib selbst etwas frei.",
     };
   if (events === 0)
     return {
-      text: "In diesem Zeitraum gibt es nichts Neues bei deinen Freunden.",
+      kind: "nothing_new",
+      text: "Nichts Neues in diesem Zeitraum.",
       nextAction: "Wähle einen anderen Filter oder schau dir die Sammlung eines Freundes an.",
     };
   return {
+    kind: "new",
     text: "Das ist neu bei deinen Freunden.",
     nextAction: "Schau dir die Sammlung eines Freundes an.",
   };
@@ -90,7 +100,7 @@ export async function friendFeed(
   ]);
   const events = all
     .filter((e) => inPeriod(e, query))
-    .filter((e) => !query.onlyNewSpecies || e.type === "new_species")
+    .filter((e) => !query.onlyNewSpecies || e.type === FEED_TYPE_NEW_SPECIES)
     .sort(order);
   const shared = views.reduce((n, v) => n + v.view.specimens.length, 0);
   return {

@@ -37,11 +37,6 @@ vi.mock("../../../wishlist/wishlist-page/wishlist-page", () => {
   return { WishlistPage: () => null };
 });
 
-vi.mock("../../../collection/other-pages/difficulty-page/difficulty-page", () => {
-  loaded.pages.push("difficulty");
-  return { DifficultyPage: () => null };
-});
-
 vi.mock("../../destinations/collection-area/collection-area", () => {
   loaded.pages.push("collection-area");
   return { CollectionArea: () => null };
@@ -72,7 +67,7 @@ vi.mock("../../flows/unlock/locked-rows/locked-rows", () => {
   return { LockedRows: () => null };
 });
 
-vi.mock("@/shared/ui/overlays/dialog/dialog", () => {
+vi.mock("@/shared/ui/dialog", () => {
   loaded.pages.push("dialog");
   return { Dialog: () => null, DialogContent: () => null, DialogTrigger: () => null };
 });
@@ -93,10 +88,9 @@ describe("#451 · DS-08 the entry bundle stays small", () => {
     expect(loaded.pages).not.toContain("pokedex");
   });
 
-  it("US-QS-14 · DS-08 the Sammlung with its modes (wishlist, comparison by difficulty) loads only when its route opens", async () => {
+  it("US-QS-14 · DS-08 the Sammlung with its modes (wishlist) loads only when its route opens", async () => {
     await import("../../frame/app/app");
-    for (const part of ["collection-area", "wishlist", "difficulty"])
-      expect(loaded.pages).not.toContain(part);
+    for (const part of ["collection-area", "wishlist"]) expect(loaded.pages).not.toContain(part);
   });
 
   it("US-QS-14 · DS-08 Heute with its sections (treatments, hints) loads only when its route opens", async () => {

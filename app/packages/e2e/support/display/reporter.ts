@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import type { FullConfig, FullResult, Reporter, Suite } from "@playwright/test/reporter";
 import { SIZES, type Baseline, type Result } from "./one-screen/judge";
 import { buildBaseline, entryOf, judgeBaseline } from "./one-screen/baseline";
-import { SCREENS } from "./one-screen/register";
+import { SCREENS, selectedScreens } from "./one-screen/register";
+import { measurementsOf } from "./one-screen/register.check";
+import { activeSizeSet, sizesIn } from "./selection/size-set";
 import {
   SHIFT_SIZES,
   buildShiftBaseline,
@@ -12,6 +14,7 @@ import {
   type ShiftBaseline,
   type ShiftResult,
 } from "./one-screen/judge.shift";
+import { navigationVerdict } from "./navigation/report";
 
 // Playwright reporter of the one-screen gate (issue 1137, QG-U8): after the run it merges the results of all workers,
 // writes the table for the job summary, checks the baseline itself and, with ONE_SCREEN_WRITE=1, rewrites the baseline.
@@ -26,11 +29,12 @@ const cell = (r: Result | undefined, baseline: Baseline): string => {
 
 /** The table for the job summary: page/inner per screen and size, failures marked. The merge of the shards uses it too (US-QG-01). */
 export function reportMarkdown(results: readonly Result[], baseline: Baseline): string {
-  const names = SIZES.map((s) => s.name);
+  // The columns are the sizes this run measures (ONE_SCREEN_SIZES, US-QG-02 issue 2666): all of them unless the set says otherwise.
+  const names = sizesIn(activeSizeSet()).map((s) => s.name);
   const lines = [
     "## One screen (US-QS-15, QG-U8)",
     "",
-    "Cells show page/inner (height of the content divided by the height of the window or region) and, after the arrow, page/inner sideways (width likewise); all must be at most 1.00 (1 px tolerance).",
+    "Cells show page/inner (height of the content divided by the height of the window or region) and, after the arrow, page/inner sideways (width likewise); all must be at most 1.00 (1 px tolerance); below 768 px the heights of a view with a list and of Heute are shown only, and the first screen of every view is judged (title, first rows and primary action whole and not under a fixed bar; at 200 % text only the title).",
     "",
     "| size | measured | failing | listed in the baseline |",
     "| --- | --- | --- | --- |",
@@ -113,7 +117,7 @@ function readShiftResults(): ShiftResult[] {
 function shiftVerdict(status: FullResult["status"]): { status: FullResult["status"] } | undefined {
   const results = readShiftResults();
   if (results.length === 0) return undefined;
-  const complete = results.length === SCREENS.length * SHIFT_SIZES.length;
+  const complete = results.length === selectedScreens().length * SHIFT_SIZES.length;
   if (process.env["ONE_SCREEN_WRITE"] === "1") {
     if (!complete) {
       console.error(
@@ -154,17 +158,19 @@ export default class OneScreenReporter implements Reporter {
   onBegin(_config: FullConfig, suite: Suite): void {
     this.active = suite.suites.some((s) => s.project()?.name === PROJECT);
     if (!this.active) return;
-    rmSync(new URL("results/", REPORT_DIR), { recursive: true, force: true });
-    rmSync(new URL("shift/", REPORT_DIR), { recursive: true, force: true });
+    for (const dir of ["results/", "shift/", "navigation/"])
+      rmSync(new URL(dir, REPORT_DIR), { recursive: true, force: true });
   }
 
   async onEnd(result: FullResult): Promise<{ status: FullResult["status"] } | undefined> {
     if (!this.active) return undefined;
     mkdirSync(REPORT_DIR, { recursive: true });
     const shift = shiftVerdict(result.status);
+    const navigation = navigationVerdict(shift?.status ?? result.status); // US-QS-32: its own results and baseline
     const results = readResults();
-    if (results.length === 0) return shift; // only the self-test ran, or the layout-shift tests alone
-    const complete = results.length === SCREENS.length * SIZES.length;
+    if (results.length === 0) return shift ?? navigation; // only the self-test, layout-shift or navigation tests ran
+    // A full run measures every selected screen at every size of the run (UI_SCREENS, ONE_SCREEN_SIZES; US-QG-02 issue 2666).
+    const complete = results.length === measurementsOf(selectedScreens());
     if (process.env["ONE_SCREEN_WRITE"] === "1") {
       if (!complete) {
         console.error(
@@ -189,6 +195,6 @@ export default class OneScreenReporter implements Reporter {
     );
     for (const p of problems) console.error(`one-screen: ${p} (${BASELINE_FILE.pathname})`);
     if (problems.length > 0 && result.status === "passed") return { status: "failed" };
-    return shift;
+    return shift ?? navigation;
   }
 }

@@ -29,8 +29,8 @@ beforeAll(async () => {
   await migrate(pool);
   await createFixtureSpeciesAt();
   for (const id of [mine, other]) await admin.query("insert into account (id) values ($1)", [id]);
-  await fillAccountWithFixtures(pool, FIXTURES, mine);
-  await fillAccountWithFixtures(pool, FIXTURES, other);
+  await fillAccountWithFixtures(pool, FIXTURES, mine, admin);
+  await fillAccountWithFixtures(pool, FIXTURES, other, admin);
   await attachPhotos(admin, mine, ["m-photo.webp", "w-photo.webp"]);
   await createCatalogContributions(admin, mine, { shared, proposal });
 });
@@ -85,6 +85,13 @@ describe("US-ACC-04 AccountDataSource: export of all own data", () => {
     const rows = snapshot?.tables["fertilizing_log"] ?? [];
     expect(rows.length).toBeGreaterThan(0);
     expect(JSON.stringify(rows[0])).toContain("2026-10-10");
+    expect(JSON.stringify(rows)).not.toContain(other);
+  });
+
+  it("US-ENT-12 the export carries the Später records of the keeper (DM-ENT-02), and none of another account", async () => {
+    const snapshot = await new AccountDataPostgres(pool).read(mine);
+    const rows = snapshot?.tables["discover_postponement"] ?? [];
+    expect(rows.length).toBeGreaterThan(0);
     expect(JSON.stringify(rows)).not.toContain(other);
   });
 });

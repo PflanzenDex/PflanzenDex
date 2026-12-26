@@ -3,11 +3,20 @@ import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { speciesPropose } from "./species/naming/propose";
 import { InMemorySpecies } from "./species/test-helpers";
 import { catalogPropose } from "./propose";
+import { takeBackFake } from "./review/take-back-fake";
+import { decidedFake } from "./review/decided-fake";
+import { FULL } from "./review/review-sample";
+
+export { FULL };
 import {
   OPEN,
+  type ApprovalUse,
   type ApprovedDuplicate,
   type ApprovedTwin,
+  type DecidedRow,
   type MergeMoved,
+  type Reproposal,
+  type ReviewDecision,
   type MergeOutcome,
   type ReviewStatus,
   type ReviewCase,
@@ -43,7 +52,6 @@ export class InMemoryReview implements ReviewStore {
       creatorId: userId,
       ...v,
       reason: null,
-      reviewedBy: v.status === "curated" ? userId : null,
       createdAt: `2026-10-0${(this.rows.length % 9) + 1}T08:00:00Z`,
       mergedInto: null,
     };
@@ -64,6 +72,10 @@ export class InMemoryReview implements ReviewStore {
       : [];
   }
 
+  async listDecided(userId: string, limit: number): Promise<readonly DecidedRow[]> {
+    return decidedFake(this.rows, await this.roles(userId), limit);
+  }
+
   async decide(
     userId: string,
     id: string,
@@ -73,7 +85,7 @@ export class InMemoryReview implements ReviewStore {
     const i = this.rows.findIndex((z) => z.id === id);
     const alt = this.rows[i];
     if (!alt) return null;
-    const fresh = { ...alt, status, reason, reviewedBy: userId };
+    const fresh = { ...alt, status, reason };
     this.rows[i] = fresh;
     return fresh;
   }
@@ -100,6 +112,22 @@ export class InMemoryReview implements ReviewStore {
   /** Simulates a species row that cannot be locked. */
   lockFails = false;
 
+  /** References of other keepers per species (the object id); the adapter counts them across all accounts. */
+  readonly usage: Record<string, ApprovalUse> = {};
+  readonly decisions: ReviewDecision[] = [];
+  /** The earlier rejections the list shows (US-BES-10, Q-166); tests fill it. */
+  readonly history: Reproposal[] = [];
+  reproposals = async (_userId: string, caseIds: readonly string[]) =>
+    this.history.filter((h) => caseIds.includes(h.caseId));
+
+  async takeBack(
+    userId: string,
+    id: string,
+    reason: string,
+  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null> {
+    return takeBackFake(this, userId, id, reason);
+  }
+
   async merge(
     userId: string,
     proposalId: string,
@@ -114,27 +142,11 @@ export class InMemoryReview implements ReviewStore {
       ...existing,
       status: "merged",
       mergedInto: targetSpeciesId,
-      reviewedBy: userId,
     };
     this.rows[i] = merged;
     return { reviewCase: merged, moved: this.moved };
   }
 }
-
-/** Two plant keepers, an operator and a reviewer share one catalog; used by the review tests (US-BES-10). */
-export const FULL = {
-  latinName: "Dracaena trifasciata",
-  germanName: "Bogenhanf",
-  synonyms: ["Sansevieria trifasciata"],
-  difficulty: 1,
-  standardLevel: 2,
-  lightDemandLux: 15000,
-  softLeaf: false,
-  growthMeasure: "height",
-  etiolationSigns: "Blätter werden schmal und kippen zur Seite.",
-  successCriteria: "Neue Blätter wachsen aufrecht und kräftig gefärbt.",
-  source: "RHS",
-};
 
 export class ReviewWorld {
   readonly species: InMemorySpecies;

@@ -1,12 +1,13 @@
 // Decision on a suggestion (US-ENT-04): Yes puts the species on the wishlist, No keeps it there as discarded, Later
-// writes nothing. The wish takes its values from the suggestion the server derives itself (P-01, P-03): the client
-// names only the species and the decision, so a made-up card cannot be written.
+// puts it off (a postponement, US-ENT-12, no wish). The wish takes its values from the suggestion the server derives
+// itself (P-01, P-03): the client names only the species and the decision, so a made-up card cannot be written.
 import {
   choiceField,
   appError,
   defineOperation,
   failed,
   localToday,
+  MATCH_ANSWER_LATER,
   ok,
   shape,
   textField,
@@ -15,15 +16,18 @@ import {
 import { WISH_LIMITS, wishNameKey, type WishStore } from "../../wishlist";
 import { candidatesFor } from "../suggestions/suggestions";
 import type { Suggestion, SuggestionsDependencies } from "../suggestions";
+import type { PostponementStore } from "../postponement";
+import { FIRST_ADULT_ZONE } from "../../light";
 
 export interface DecideDependencies extends Omit<SuggestionsDependencies, "wishes"> {
   readonly wishes: Pick<WishStore, "open" | "bought" | "discarded" | "create">;
+  readonly postponements: Pick<PostponementStore, "postpone">;
   readonly clock: () => Date;
 }
 
 export interface DecideResult {
   readonly decision: "yes" | "no" | "later";
-  /** False for Later and when the species had a wish already: nothing was written (FR-WUN-06). */
+  /** False only when the species had a wish already: nothing was written (FR-WUN-06). */
   readonly saved: boolean;
 }
 
@@ -31,6 +35,17 @@ export interface DecideResult {
 export const discoverDecideSchema = shape({
   species: textField("species", { min: 1, max: 200 }),
   decision: choiceField("decision", ["yes", "no", "later"] as const),
+  timeZone: timeZoneField("timeZone"),
+});
+
+/**
+ * The content of a `discover_decision` draft (US-ENT-08, US-ENT-12): "yes" or "no" only. A postponement is never stored
+ * by an adopted draft, because the app names none for it; "later" is saved by `discover.decide` on the write path only.
+ * Checked when the draft is proposed and again when the keeper adopts it, so an old draft cannot slip through either.
+ */
+export const discoverDecisionDraftSchema = shape({
+  species: textField("species", { min: 1, max: 200 }),
+  decision: choiceField("decision", ["yes", "no"] as const),
   timeZone: timeZoneField("timeZone"),
 });
 
@@ -49,18 +64,18 @@ function image(s: Suggestion) {
 }
 
 /**
- * `discover.decide` (US-ENT-04). Assumptions, decided by the PO: the "catalog reference" of the wish is the Latin name
- * (the wish has no species column yet; the name key makes it unique, FR-WUN-06); the target zone is the account's zone
+ * `discover.decide` (US-ENT-04, US-ENT-12). Assumptions, decided by the PO: the "catalog reference" of the wish is the Latin
+ * name (the wish has no species column yet; the name key makes it unique, FR-WUN-06); the target zone is the account's zone
  * n-th (as in US-ENT-03); the license stays unknown because the card carries none (P-08); the reasons are those the
- * keeper saw, joined into one text. A species that already has a wish of any status gets no second one
- * (`saved: false`); a species that is not among the account's suggestions is refused with `discover.not_suggested`.
+ * keeper saw, joined into one text. A species that already has a wish of any status gets no second one (`saved: false`);
+ * a species that is not among the account's suggestions is refused with `discover.not_suggested`. A Later records one
+ * postponement per species (the same record counts one more time and takes the new moment).
  */
 export const discoverDecide = (deps: DecideDependencies) =>
   defineOperation({
     name: "discover.decide",
     schema: discoverDecideSchema,
     run: async ({ userId }, input) => {
-      if (input.decision === "later") return ok<DecideResult>({ decision: "later", saved: false });
       const { candidates, names, stock } = await candidatesFor(deps, userId, input.timeZone);
       const key = wishNameKey(input.species);
       const found = candidates.find((c) => wishNameKey(c.species) === key);
@@ -69,7 +84,15 @@ export const discoverDecide = (deps: DecideDependencies) =>
           return ok<DecideResult>({ decision: input.decision, saved: false });
         return failed(appError("discover.not_suggested"));
       }
-      const zone = found.lightZone === null ? undefined : stock[found.lightZone - 2];
+      if (input.decision === MATCH_ANSWER_LATER) {
+        await deps.postponements.postpone(userId, {
+          name: found.species,
+          nameKey: key,
+          at: deps.clock(),
+        });
+        return ok<DecideResult>({ decision: MATCH_ANSWER_LATER, saved: true });
+      }
+      const zone = found.lightZone === null ? undefined : stock[found.lightZone - FIRST_ADULT_ZONE];
       const r = await deps.wishes.create(userId, {
         name: found.species,
         nameKey: key,

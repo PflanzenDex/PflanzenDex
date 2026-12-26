@@ -48,13 +48,18 @@ export {
   taskReference,
 } from "./tasks/tasks";
 export type { TaskDependencies } from "./tasks/tasks";
-export { TASK_DRAFT_TYPE, TASK_EXPIRY_DAYS, TASK_TYPES } from "./tasks/model";
+export { TASK_DRAFT_TYPE, TASK_EXPIRY_DAYS, TASK_TYPES, TASK_WISH_CANDIDATES } from "./tasks/model";
 export type { AiTask, TaskStatus, TaskStore, TaskTransition, TaskType } from "./tasks/model";
 export { taskPrompt } from "./tasks/prompt/prompt";
 export type { PromptTask } from "./tasks/prompt/prompt";
 export { TASK_INSTRUCTIONS, TASK_TITLES } from "./tasks/prompt/texts";
-export { aiDiscoverDecide, aiDiscoverSuggestions } from "./results/discover";
-export type { DiscoverCall, DiscoverOutcome, DiscoverSource } from "./results/discover";
+export { aiDiscoverDecide, aiDiscoverStream, aiDiscoverSuggestions } from "./results/discover";
+export type {
+  DiscoverCall,
+  DiscoverOutcome,
+  DiscoverSource,
+  DiscoverStreamOptions,
+} from "./results/discover";
 export { aiCheckImageSource } from "./results/image-source";
 // Rule discovery (US-KI-13, FR-KI-17).
 export {
@@ -95,6 +100,26 @@ export {
   listSpecimensSchema,
   resolveSpecimen,
 } from "./reads/collection/collection-reads";
+// Keeping the specimens through the AI client (US-KI-14, KI-R10, FR-KI-14).
+export {
+  MARKER_WRITE,
+  REFERENCE_LENGTH,
+  SPECIMEN_WRITES,
+  SPECIMEN_WRITE_SPECS,
+  WATERING_WRITE,
+} from "./writes/specimen-write-specs";
+export type { SpecimenWrite } from "./writes/specimen-write-specs";
+export { resolveWrite } from "./writes/specimen-writes";
+export type { ResolvedWrite } from "./writes/specimen-writes";
+export { writeInputSchema } from "./writes/write-schema";
+export { aiSpecimenWrite } from "./writes/write-call";
+export type {
+  SpecimenWriteSource,
+  WriteCall,
+  WriteDependencies,
+  WriteOutcome,
+  WriteRunner,
+} from "./writes/write-call";
 // Every other area (US-KI-12) and the calls that are never released (FR-KI-10, FR-KI-22).
 export { aiAreaRead, aiNotReleased, areaSchema } from "./reads/areas/area-reads";
 export type { AreaReadDependencies } from "./reads/areas/area-reads";

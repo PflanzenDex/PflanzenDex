@@ -2,8 +2,12 @@ import type { LightZone } from "../../light";
 import type { DistributionHint, ZoneCount } from "./distribution-types";
 import { zoneLabel } from "../../light";
 
+/** From two names on, the last one is joined with "und" (German list rule). */
+const CONJUNCTION_MIN_NAMES = 2;
 const name = (names: readonly string[]): string =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} und ${names.at(-1)}`;
+  names.length < CONJUNCTION_MIN_NAMES
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} und ${names.at(-1)}`;
 
 const specimens = (n: number) => `${n} ${n === 1 ? "Pflanze" : "Pflanzen"}`;
 
@@ -18,8 +22,7 @@ export function distributionHint(
   if (zones.length === 0)
     return {
       text: "Es gibt keine Lichtzone für erwachsene Pflanzen.",
-      nextAction:
-        "Lege unter „Licht“ mindestens zwei Lichtzonen an oder übernimm die Standard-Zonen.",
+      nextAction: "Lege unter „Licht“ mindestens zwei Lichtzonen an.",
     };
   const count = zones.find((z) => z.zone.id === thinnest[0]?.id)?.count;
   if (count === undefined)

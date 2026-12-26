@@ -1,9 +1,18 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- the shard folders are the artifacts of this CI run; the paths come from the arguments and the register */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCREENS } from "../../../support/display/one-screen/register";
-import { SIZES, type Result as OneScreenResult } from "../../../support/display/one-screen/judge";
+import { selectedScreens } from "../../../support/display/one-screen/register";
+import { sizesOf } from "../../../support/display/one-screen/register.check";
+import { type Result as OneScreenResult } from "../../../support/display/one-screen/judge";
+import { activeSizeSet, sizesIn } from "../../../support/display/selection/size-set";
 import { A11Y_SIZES, type Result as A11yResult } from "../../../support/display/a11y/findings";
 import {
   REPORT_DIR as ONE_SCREEN_DIR,
@@ -26,7 +35,7 @@ import {
 // shard per runner. Each shard writes the results of its screens into its own report folder; this CLI merges them into the report of the whole run for the job
 // summary and the results.json the baseline is built from. It fails unless every screen and size of the register was
 // measured exactly once, so a shard that did not run, or a screen that no shard picked up, turns the gate red.
-// `npm run merge-shards -w @pflanzendex/e2e -- <gate> <folder with one folder per shard>` (Makefile: one-screen-merge,
+// `pnpm --filter @pflanzendex/e2e run merge-shards <gate> <folder with one folder per shard>` (Makefile: one-screen-merge,
 // a11y-routes-merge).
 
 /** One measurement as the reporters write it: every result has a screen and a size. */
@@ -37,14 +46,18 @@ export interface Measured {
 
 /**
  * The screen and size pairs that are missing, repeated or not in the register. An empty list means every screen and
- * every size was measured exactly once.
+ * every size was measured exactly once. `sizesFor` names the sizes of one screen when they differ per screen (a new
+ * one-screen state runs at three sizes, issue 2431); without it every screen is due at every size.
  */
 export function coverageProblems(
   measured: readonly Measured[],
   screens: readonly string[],
   sizes: readonly string[],
+  sizesFor?: (screen: string) => readonly string[],
 ): string[] {
-  const expected = new Set(screens.flatMap((s) => sizes.map((z) => `${s} @ ${z}`)));
+  const expected = new Set(
+    screens.flatMap((s) => (sizesFor ? sizesFor(s) : sizes).map((z) => `${s} @ ${z}`)),
+  );
   const count = new Map<string, number>();
   for (const m of measured) {
     const key = `${m.screen} @ ${m.size}`;
@@ -99,7 +112,8 @@ const GATES = new Map<string, Gate>([
     {
       dir: ONE_SCREEN_DIR,
       report: "one-screen-report",
-      sizes: SIZES.map((s) => s.name),
+      // The sizes of this run (ONE_SCREEN_SIZES, US-QG-02 issue 2666): every size unless the set names another.
+      sizes: sizesIn(activeSizeSet()).map((s) => s.name),
       markdown: (rows) => oneScreenMarkdown(rows as OneScreenResult[], oneScreenBaseline()),
     },
   ],
@@ -133,8 +147,15 @@ export function mergeGate(gate: string, shardsDir: string): number {
   const measured = shards.flatMap((shard) => shard.rows);
   for (const shard of shards)
     console.log(`${gate}: ${shard.file}: ${shard.rows.length} measurements`);
-  const screens = SCREENS.map((s) => s.id);
-  const problems = coverageProblems(measured, screens, spec.sizes);
+  // The screens of this run: all of them, or the ones that UI_SCREENS selects (a pull request's own set, US-QG-02 issue 2666).
+  const selected = selectedScreens();
+  const screens = selected.map((s) => s.id);
+  const own = (id: string) => {
+    const screen = selected.find((s) => s.id === id);
+    return screen ? sizesOf(screen).map((z) => z.name) : spec.sizes;
+  };
+  const sizesFor = gate === "one-screen" ? own : () => spec.sizes;
+  const problems = coverageProblems(measured, screens, spec.sizes, sizesFor);
   mkdirSync(spec.dir, { recursive: true });
   writeFileSync(new URL("results.json", spec.dir), JSON.stringify(measured));
   const shift = gate === "one-screen" ? shiftShardRows(shardsDir) : [];
@@ -148,7 +169,7 @@ export function mergeGate(gate: string, shardsDir: string): number {
     console.error(
       `${gate}: layout shift: ${shiftExpected - shift.length} loads not measured (reported, not blocking)`,
     );
-  const expected = screens.length * spec.sizes.length;
+  const expected = screens.reduce((n, id) => n + sizesFor(id).length, 0);
   console.log(`${gate}: ${shards.length} shards, ${measured.length} of ${expected} measurements`);
   for (const problem of problems) console.error(`${gate}: ${problem}`);
   if (problems.length > 0) return 1;
@@ -156,5 +177,5 @@ export function mergeGate(gate: string, shardsDir: string): number {
   return 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url))
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
   process.exitCode = mergeGate(process.argv[2] ?? "", process.argv[3] ?? "");

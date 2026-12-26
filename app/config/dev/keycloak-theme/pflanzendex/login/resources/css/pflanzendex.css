@@ -85,24 +85,25 @@
   line-height: 1.45;
 }
 
-/* One screen (US-QS-15, DS-61, NFR-13): the page is the viewport. At a large text size the form column (.pdx-content)
-   scrolls inside its own region and the page does not; the band above it keeps its height. */
+/* One scroll view (US-QS-32, DS-61): the page is at least the window high and grows with its content, so at a large text
+   size the whole page scrolls. The band above the form on a phone and the form column do not scroll inside. */
 .pdx-page {
-  height: 100dvh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-content: start;
 }
 
-/* Left panel on a wide screen, band above the form on a phone. */
+/* Left panel on a wide screen, band above the form on a phone. The band does not scroll and is no tab stop: it grows with
+   its text and the page scrolls (US-QS-32, which replaces the 36 % cap of the owner decision 2026-11-14). */
 .pdx-side {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 3px 16px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 16px;
   background: var(--muted);
   min-width: 0;
 }
@@ -110,23 +111,26 @@
 .pdx-drawing {
   display: block;
   width: auto;
-  height: 64px;
+  height: 48px;
   max-width: 100%;
   color: var(--primary);
 }
 
+/* The three value lines show on every screen (owner decision Q-156, 2026-11-14): on a phone in the band under the drawing,
+   at the size of the app's phone frame (14 px, a 48 px drawing), so the sign-in and registration forms below still fit
+   360 x 640 at 100 % text (US-QS-14); the wide screen below sets the larger size. */
 .pdx-values {
-  display: none;
+  display: block;
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--muted-foreground);
-  font-size: 1.125rem;
-  line-height: 1.4;
+  font-size: 0.875rem;
+  line-height: 1.3;
 }
 
 .pdx-values li + li {
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .pdx-content {
@@ -135,9 +139,6 @@
   align-items: center;
   padding: 8px 16px 12px;
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .pdx-card {
@@ -280,7 +281,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .pf-v5-c-helper-text__item-text.pf-m-error {
@@ -302,22 +303,6 @@
   background: transparent;
   color: var(--foreground);
   box-shadow: none;
-}
-
-/* Registration: first and last name side by side, so the six-field form with a message stays within 640 px at 360 px (US-QS-14). */
-#kc-register-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 12px;
-}
-
-#kc-register-form > * {
-  grid-column: 1 / -1;
-}
-
-#kc-register-form > .pf-v5-c-form__group:has(#firstName),
-#kc-register-form > .pf-v5-c-form__group:has(#lastName) {
-  grid-column: auto;
 }
 
 /* PatternFly draws a second border on buttons in an ::after layer; our borders carry the boundary. */
@@ -415,7 +400,11 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
+/* The submit and the way back stand 12 px apart (US-QS-32, F-0319, SG-TOUCH-01: neighbours at least 8 px apart). */
 .pf-v5-c-form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin: 0;
   padding: 0;
 }
@@ -426,15 +415,11 @@ select:focus-visible {
   row-gap: 0;
 }
 
-.pf-v5-c-form__label-required {
-  color: var(--destructive);
-}
-
 /* Footer: text and the outline link to the registration. */
 .pdx-footer {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin-top: 12px;
 }
 
@@ -475,7 +460,7 @@ a {
   align-items: flex-start;
   gap: 8px;
   margin: 0 0 16px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--card);
@@ -518,13 +503,88 @@ a {
   line-height: 1.4;
 }
 
+/* A box and its text are one 44 px target (US-QS-32, F-0319, SG-TOUCH-01). */
+.pf-v5-c-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
 .pf-v5-c-check__input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
   accent-color: var(--primary);
 }
 
 .pf-v5-c-check__label {
   color: var(--foreground);
   font-size: 0.9375rem;
+}
+
+/* A link of a form ("Passwort vergessen?") is a 44 px target on its own row. */
+.pdx-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* After a refused sign-in the reset link stands right under the message, which then has no gap below it. */
+.pdx-after-message {
+  margin: 0 0 8px;
+}
+
+.pf-v5-c-alert:has(+ #kc-form .pdx-after-message) {
+  margin-bottom: 0;
+}
+
+/* The page text of the info and error pages ends in a link or a filled action; the link is a 44 px target. */
+#kc-info-message a:not(.pf-v5-c-button),
+#kc-error-message a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.pdx-resend-hint {
+  margin-bottom: 8px;
+}
+
+/* A send in progress (US-QS-32, F-0385, SG-BTN-04): the button keeps its look, shows a spinner and its busy text, and cannot be tapped. */
+.pf-v5-c-button:disabled {
+  cursor: progress;
+}
+
+.pdx-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: pdx-spin 0.8s linear infinite;
+}
+
+@keyframes pdx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pdx-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 #kc-info,
@@ -536,6 +596,19 @@ a {
 .instruction {
   margin: 0 0 16px;
   color: var(--foreground);
+}
+
+/* Long words wrap inside the column, an e-mail address at 200 % text too (US-QS-32, F-0330). */
+.instruction,
+.pf-v5-c-alert__title,
+.kc-feedback-text,
+#kc-info.pdx-info-above {
+  overflow-wrap: anywhere;
+}
+
+/* The explanation of the reset page stands above its field, with a gap to it (US-QS-32, F-0321). The id rule of #kc-info resets the margin, so the id is named too. */
+#kc-info.pdx-info-above {
+  margin: 0 0 16px;
 }
 
 /* Forced colours (WCAG 1.4.11, 2.4.7): the system colours carry the boundaries and the focus. */
@@ -559,25 +632,46 @@ a {
   .pf-v5-c-button {
     transition: none;
   }
+
+  .pdx-spinner {
+    animation: none;
+  }
+}
+
+/* With the keyboard open the window of a phone is short (interactive-widget=resizes-content in template.ftl): the drawing band leaves
+   the page, so the field in use and the submit stay in view (US-QS-32, F-0320, SG-FORM-02). On a wide screen the band is a column
+   beside the form and stays. */
+@media (max-height: 500px) and (max-width: 767px) {
+  .pdx-side {
+    display: none;
+  }
+
+  .pdx-page {
+    grid-template-rows: auto;
+  }
+
+  .pdx-content {
+    padding-top: 4px;
+  }
+
+  .pdx-title {
+    margin-bottom: 8px;
+  }
 }
 
 /* Wide screen: the frame becomes two columns, the drawing with the three value lines on the left. */
 @media (min-width: 768px) {
   .pdx-page {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto;
     align-content: stretch;
   }
 
-  /* The panel and the form are the two regions of the one screen. Centred, but an overflow starts at the top (safe),
-     so it can still be scrolled to; a browser without `safe` keeps the centring alone. */
+  /* The panel and the form sit side by side and are as tall as the page, which grows with its content. */
   .pdx-side {
     justify-content: center;
-    justify-content: safe center;
     padding: 48px;
     gap: 32px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   .pdx-drawing {
@@ -589,11 +683,16 @@ a {
   .pdx-values {
     display: block;
     max-width: 440px;
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+
+  .pdx-values li + li {
+    margin-top: 12px;
   }
 
   .pdx-content {
     justify-content: center;
-    justify-content: safe center;
     padding: 48px;
   }
 

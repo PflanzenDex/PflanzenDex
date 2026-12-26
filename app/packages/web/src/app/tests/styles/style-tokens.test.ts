@@ -3,6 +3,7 @@
 // The contrast of every pair is in style-contrast.test.ts; this file pins the values and the structure of tokens.css.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PAGE_MARGIN } from "@/shared/patterns/layout/page-sections/page-margin";
 
 const css = readFileSync(new URL("../../../styles/tokens.css", import.meta.url), "utf8");
 const darkAt = css.search(/^@media \(prefers-color-scheme: dark\)/m);
@@ -112,22 +113,6 @@ describe("US-QS-14 · ADR 0011 decision 3 typography", () => {
   it("US-QS-14 the font stack falls back to system-ui and sans-serif", () => {
     expect(css).toContain('--font-sans: "Figtree", system-ui, sans-serif;');
   });
-  it("US-QS-14 the type scale is 12, 13, 14, 16, 18, 22, 28, 32, 40 px in rem", () => {
-    const scale = ["xs", "label", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"].map((n) =>
-      decl(css, `text-${n}`),
-    );
-    expect(scale).toEqual([
-      "0.75rem",
-      "0.8125rem",
-      "0.875rem",
-      "1rem",
-      "1.125rem",
-      "1.375rem",
-      "1.75rem",
-      "2rem",
-      "2.5rem",
-    ]);
-  });
   it("US-QS-14 body text has line height 1.45 and headings 1.25", () => {
     const base = /@layer base\s*{([\s\S]*?)\n}/.exec(css)?.[1] ?? "";
     expect(/body\s*{[^}]*line-height:\s*1\.45/.test(base)).toBe(true);
@@ -193,34 +178,46 @@ describe("US-QS-15 the one-screen frame rule is valid CSS", () => {
     const selectors = [...css.matchAll(/^\s*([^{}\n/*]*:has\([^{\n]*)\{/gm)].map((m) => m[1] ?? "");
     expect(selectors.length).toBeGreaterThan(0);
     for (const sel of selectors) expect(sel).not.toMatch(/:has\([^)]*:has\(/);
-    expect(css).toContain("div:has(> div > main [data-fit-screen])");
+    expect(css).not.toContain("data-fit-screen");
   });
 });
 
-describe("US-QS-15 the filling view at a larger text size (issue 1113)", () => {
-  const rule = (media: string) => {
-    const at = media ? css.indexOf(media) : 0;
-    const from = css.indexOf("main > div > [data-fit-fill] {", at);
-    return css.slice(from, css.indexOf("}", from));
-  };
+describe("US-QS-32 the page has no filling view (DS-58): the frame rules of the fixed page are gone", () => {
   const shell = readFileSync(
     new URL("../../frame/app-shell/app-shell.tsx", import.meta.url),
     "utf8",
   );
 
-  it("US-QS-15 the filling view scrolls inside itself, so its last line ends above the bottom bar, and reaches into the padding of main by as much as it pads itself", () => {
-    const base = rule("");
-    // Base style: the bleed and the padding hold in every window; the height and the inner scroll come with the tall window
-    // (from 30 rem of height, the variant), below it the page scrolls.
-    expect(base).toContain("margin: -0.5rem -1rem;");
-    expect(base).toContain("padding: 0.5rem 1rem;");
-    expect(base).toContain("overflow-y: visible;");
-    expect(rule("@variant tall-window")).toContain("height: calc(100% + 1rem);");
-    expect(rule("@variant tall-window")).toContain("overflow-y: auto;");
-    expect(rule("@media (width >= 48rem)")).toContain("margin-inline: -1.5rem;");
-    expect(rule("@media (width >= 80rem)")).toContain("margin-inline: -2.5rem;");
-    // The bleed matches the side padding of main: 1 rem, 1.5 rem from md, 2.5 rem from xl.
-    expect(shell).toMatch(/className="flex-1 px-4 [^"]*md:px-6[^"]*xl:px-10"/);
+  it("US-QS-32 no rule of the frame holds the page to the window: the filling view and the one-screen markers are gone", () => {
+    expect(css).not.toContain("data-fit-fill");
+    expect(css).not.toContain("data-fit-screen");
+    // The side padding of main keeps its gutters: 1 rem, 1.5 rem from md, 2.5 rem from xl (`PAGE_MARGIN`, issue 3121).
+    expect(PAGE_MARGIN.inside).toMatch(/^px-4 [^"]*md:px-6[^"]*xl:px-10$/);
+    expect(shell).toMatch(/className=\{cn\(\s*"flex-1 [^"]*",\s*PAGE_MARGIN\.inside,?\s*\)\}/);
+  });
+});
+
+describe("US-QS-32 · SG-LIST-02 a list that scrolls on a phone stays clear of the bottom bar (issue 1854)", () => {
+  const tall = css.slice(css.indexOf("@variant tall-window"));
+  const box = (selector: string) => {
+    const from = tall.indexOf(`${selector} {`);
+    return tall.slice(from, tall.indexOf("}", from));
+  };
+
+  it("US-QS-32 · SG-LIST-02 main is no scroll box: the document scrolls, and the bottom padding of main keeps the last row above the bar", () => {
+    expect(css).not.toContain("main:has(");
+    const shell = readFileSync(
+      new URL("../../frame/app-shell/app-shell.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(shell).toContain(
+      "tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]",
+    );
+  });
+
+  it("US-QS-32 · SG-LIST-02 the page keeps its scroll padding for both bars, and the padding follows the measured height", () => {
+    expect(box("html")).toContain("scroll-padding-top: var(--header-clearance, 0px);");
+    expect(box("html")).toContain("scroll-padding-bottom: var(--bar-clearance, 0px);");
   });
 });
 

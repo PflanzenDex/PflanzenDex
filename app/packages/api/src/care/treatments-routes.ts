@@ -1,8 +1,10 @@
 import {
   treatmentComplete,
+  treatmentDoneList,
   treatmentHistory,
   treatmentOpenList,
   treatmentPlan,
+  treatmentReopen,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres, SpecimenPostgres, TreatmentsPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
@@ -20,7 +22,8 @@ export type TreatmentOptions = {
 /**
  * Treatments (US-BEH-01, US-BEH-02, US-BEH-03). Writing goes only through `treatment.plan` and `treatment.complete`
  * (P-03, with `Idempotency-Key`); a foreign or unknown specimen or treatment looks the same: 404, and nothing is
- * written (P-04). The list of open treatments and the history per specimen are read only and derived on every
+ * written (P-04). The list of open treatments, the history per specimen and the done treatments of all plants
+ * (`GET /treatments/done`, the segment "Erledigt" of the page "Behandlungen") are read only and derived on every
  * request; `timeZone` (IANA name) decides what "today" is (NFR-08).
  */
 export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<AuthEnv> {
@@ -30,6 +33,12 @@ export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<Au
     newId: () => crypto.randomUUID(),
   });
   const complete = treatmentComplete({
+    treatments: new TreatmentsPostgres(pool),
+    specimens: new SpecimenPostgres(pool),
+    clock: opt.clock ?? (() => new Date()),
+  });
+  // The undo of "Erledigt" (US-QS-32): the same ports and clock as the tick-off it reverts.
+  const reopen = treatmentReopen({
     treatments: new TreatmentsPostgres(pool),
     specimens: new SpecimenPostgres(pool),
     clock: opt.clock ?? (() => new Date()),
@@ -45,7 +54,11 @@ export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<Au
     const r = await treatmentOpenList(list, c.get("account").id, c.req.query("timeZone"));
     return r.ok ? c.json({ treatments: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
   });
-  // Before `/treatments/:id/...`: the history is a fixed path.
+  // Before `/treatments/:id/...`: the history and the list of all done treatments are fixed paths.
+  routes.get("/treatments/done", async (c) => {
+    const r = await treatmentDoneList(list, c.get("account").id);
+    return r.ok ? c.json({ treatments: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
+  });
   routes.get("/treatments/history", async (c) => {
     const r = await treatmentHistory(
       { specimens: list.specimens, treatments: list.treatments },
@@ -56,6 +69,9 @@ export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<Au
   });
   routes.post("/treatments/:id/complete", async (c) =>
     write(c, deps, complete, { input: { ...(await body(c)), id: c.req.param("id") } }),
+  );
+  routes.post("/treatments/:id/reopen", async (c) =>
+    write(c, deps, reopen, { input: { ...(await body(c)), id: c.req.param("id") } }),
   );
   routes.post("/treatments", async (c) =>
     write(c, deps, plan, { input: await body(c), success: 201 }),

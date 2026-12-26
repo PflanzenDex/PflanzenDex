@@ -1,29 +1,25 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
-import { cleanup, render as mount, screen } from "@testing-library/react";
+import { cleanup, render as mount, screen, within } from "@testing-library/react";
 import { createQueryClient, deviceTimeZone, setProfileTimeZone } from "../../shared/data";
 import { renderToString as render } from "react-dom/server";
-import { ToastProvider } from "../../shared/patterns/states/toast/toast-provider/toast-provider";
 import { localToday, type MeasurementView, type MeasurementRow } from "@pflanzendex/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { measurementSchema, toMeasurementInput } from "../shared/schemas";
-import { MeasurementFacts, MeasurementHeader } from "./measurement-header/measurement-header";
+import { MeasureHint, MeasurementHeader } from "./measurement-header/measurement-header";
 import { MeasureForm } from "./measure-form/measure-form";
 import { MeasurePage } from "./measure-page/measure-page";
-import { MeasurementList } from "./measurement-list/measurement-list";
 import { recordMeasurement, loadMeasurementView } from "../shared/api/measurements-api";
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
-// The toast provider is mounted as the app shell mounts it for every page (the results of the writes are toasts).
-const renderToString = (e: Parameters<typeof render>[0]) =>
-  render(<ToastProvider>{e}</ToastProvider>).replaceAll("<!-- -->", "");
-/** The fact line and the facts together, as the measure view and its course layer show them. */
+const renderToString = (e: Parameters<typeof render>[0]) => render(e).replaceAll("<!-- -->", "");
+/** The fact line and the hint together, as the measure sheet shows them. */
 function Both({ view }: { view: MeasurementView }) {
   return (
     <>
       <MeasurementHeader view={view} />
-      <MeasurementFacts view={view} />
+      <MeasureHint view={view} />
     </>
   );
 }
@@ -67,17 +63,20 @@ const fields = (extra: Record<string, string> = {}) => ({
   ...extra,
 });
 
-const PHOTO = { api: "http://api", token: async () => "tok", specimenId: "e1" };
-
 afterEach(cleanup);
 
 describe("US-WAC-01 client of the measure API", () => {
   it("records with bearer token, time zone of the device and a fresh Idempotency-Key", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => response(201, measurement()));
-    const r = await recordMeasurement({ api: "http://api", token: "tok", fetchFn }, "e1", {
-      value: 12.5,
-      quality: "healthy",
-    });
+    const r = await recordMeasurement(
+      { api: "http://api", token: "tok", fetchFn },
+      "e1",
+      {
+        value: 12.5,
+        quality: "healthy",
+      },
+      { key: "test-key" },
+    );
     expect(r).toMatchObject({ ok: true, value: { value: 12.5 } });
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(String(url)).toBe("http://api/specimens/e1/measurements");
@@ -94,10 +93,15 @@ describe("US-WAC-01 client of the measure API", () => {
     const fetchFn = vi.fn<typeof fetch>(async () => response(201, measurement()));
     setProfileTimeZone("Pacific/Kiritimati");
     try {
-      await recordMeasurement({ api: "http://api", token: "tok", fetchFn }, "e1", {
-        value: 12.5,
-        quality: "healthy",
-      });
+      await recordMeasurement(
+        { api: "http://api", token: "tok", fetchFn },
+        "e1",
+        {
+          value: 12.5,
+          quality: "healthy",
+        },
+        { key: "test-key" },
+      );
     } finally {
       setProfileTimeZone(null);
     }
@@ -108,10 +112,15 @@ describe("US-WAC-01 client of the measure API", () => {
   it("an error of the API stays an error with code and text", async () => {
     const error = { code: "specimen.not_found", text: "Die Pflanze gibt es nicht." };
     const fetchFn = vi.fn<typeof fetch>(async () => response(404, { error }));
-    const r = await recordMeasurement({ api: "http://api", token: "tok", fetchFn }, "e1", {
-      value: 1,
-      quality: "healthy",
-    });
+    const r = await recordMeasurement(
+      { api: "http://api", token: "tok", fetchFn },
+      "e1",
+      {
+        value: 1,
+        quality: "healthy",
+      },
+      { key: "test-key" },
+    );
     expect(r).toMatchObject({ ok: false, error: { code: "specimen.not_found" } });
   });
 
@@ -135,6 +144,15 @@ describe("US-WAC-01 checking the input before sending", () => {
       ok: true,
       input: { value: 7.5, quality: "etiolated", note: "Neuer Trieb" },
     });
+  });
+
+  it.each([
+    ["1.500", 1500],
+    ["1,5", 1.5],
+    ["1.5", 1.5],
+    ["10.000", 10000],
+  ])("SG-FMT-02 · issue 1961 %j is read as %d, never as another number", (value, number) => {
+    expect(checkInput(fields({ value }))).toMatchObject({ ok: true, input: { value: number } });
   });
 
   it.each(["", "abc", "-1", "-0,5", "1e3", "12,3", "1,2,3", "20000"])(
@@ -193,41 +211,76 @@ describe("US-WAC-01 default date in the profile's time zone (NFR-08, US-ACC-02)"
 });
 
 describe("US-WAC-01 Ansicht „Messen“", () => {
-  it('shows "Was messen?", last measurement and last rating', () => {
+  // The keeper's today is fixed: the fact line says "am 03.10.2026" beyond 7 days (US-QS-32).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("US-QS-32 the fact line reads 'vor 6 Tagen' within 7 days and the value keeps its unit", () => {
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    const m = measurement();
+    const page = render(<MeasurementHeader view={view({ measurements: [m], last: m })} />);
+    expect(page).toContain("Letzte Messung");
+    expect(page).toContain("12,5\u00a0cm vor 6\u00a0Tagen");
+    expect(page).not.toContain("am 03.10.2026");
+  });
+
+  it('shows "Was messen?" and the last measurement', () => {
     const m = measurement({ quality: "etiolated" });
     const html = renderToString(
       <Both view={view({ measurements: [m], last: m, lastRating: "etiolated" })} />,
     );
     expect(html).toContain("Was messen?");
     expect(html).toContain("Rosettendurchmesser");
+    expect(html).toContain("Miss immer dasselbe Maß an derselben Stelle");
     expect(html).toContain("12,5\u00a0cm am 03.10.2026");
-    expect(html).toContain("Vergeilt/dünn");
   });
 
-  it("US-WAC-05 the last assessment shows date and note of the last measurement", () => {
+  it("US-WAC-01 · F-0204 Messen reads no rating, growth or trend: those are read on the page Verlauf of the plant", () => {
+    const m = measurement({ note: "Blätter wirken blass", quality: "etiolated" });
     const html = renderToString(
       <Both
         view={view({
-          last: measurement({ note: "Blätter wirken blass", quality: "etiolated" }),
+          measurements: [m, measurement({ id: "m0", date: "2026-01-03" })],
+          last: m,
           lastRating: "etiolated",
+          growth: { count: 2, ratePerYear: 36.5, trend: null, signal: "etiolated" },
         })}
       />,
     );
-    expect(html).toContain("Vergeilt/dünn");
-    expect(html).toContain("03.10.2026");
-    expect(html).toContain("Blätter wirken blass");
+    for (const text of [
+      "Letzte Qualität",
+      "Vergeilt/dünn",
+      "Blätter wirken blass",
+      "Wachstum",
+      "Rate",
+      "Trend",
+      "cm/Jahr",
+    ])
+      expect(html, text).not.toContain(text);
   });
 
-  it("US-WAC-01 the page shows one fact line (value and date); the facts are in the layer of the course", () => {
+  it("US-WAC-01 the fact line shows value and date and the action beside it; the hint stands apart from it", () => {
     const m = measurement();
     const v = view({ measurements: [m], last: m, lastRating: "healthy" });
-    const page = renderToString(<MeasurementHeader view={v} />);
+    const page = renderToString(
+      <MeasurementHeader view={v} action={<a href="/x">Verlauf ansehen</a>} />,
+    );
     expect(page).toContain("Letzte Messung");
     expect(page).toContain("12,5\u00a0cm am 03.10.2026");
+    expect(page).toContain("Verlauf ansehen");
     expect(page).not.toContain("Was messen?");
-    const facts = renderToString(<MeasurementFacts view={v} />);
-    expect(facts).toContain("Was messen?");
-    expect(facts).toContain("Letzte Bewertung");
+    expect(renderToString(<MeasureHint view={v} />)).toContain("Was messen?");
+  });
+
+  it("US-QS-15 · DS-63 the hint wraps and breaks a long word at 200 % text instead of widening the sheet (360 px, one-screen)", () => {
+    const html = renderToString(<MeasureHint view={view()} />);
+    expect(html).toMatch(/<dd class="[^"]*\bhyphens-auto\b[^"]*\[overflow-wrap:anywhere\][^"]*"/);
+    expect(html).toContain("Rosettendurchmesser");
   });
 
   it("FR-WAC-05 a cutting is marked as Steckling in the growth view, a plant is not", () => {
@@ -240,30 +293,17 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
   it('without measurement: "noch keine Messung", and without species the measure stays "unknown" (P-08)', () => {
     const html = renderToString(<Both view={view({ growthMeasure: null })} />);
     expect(html).toContain("noch keine Messung");
-    expect(html).toContain("noch keine Bewertung");
-    expect(html).toContain("unbekannt");
+    expect(html).not.toContain("noch keine Bewertung");
     // US-BES-12 (#1005): an unknown growth measure names the next step instead of a guessed "Höhe" (P-09).
-    expect(html).toContain("Wähle selbst Höhe, Rosettendurchmesser oder Trieblänge");
-  });
-
-  it("the course names value, date, quality and note of a measurement (US-WAC-01)", () => {
-    const list = renderToString(
-      <MemoryRouter>
-        <MeasurementList
-          measurements={[measurement({ note: "nach dem Umtopfen" })]}
-          photo={PHOTO}
-          onPhotoSaved={() => undefined}
-        />
-      </MemoryRouter>,
-    );
-    expect(list).toContain("12,5\u00a0cm · 03.10.2026");
-    expect(list).toContain("Gesund");
-    expect(list).toContain("nach dem Umtopfen");
+    expect(html).toContain("Wähle selbst Höhe, Rosettendurchmesser, Trieblänge oder Blattlänge");
   });
 
   it("the form has number, date, quality (healthy preset), note and the optional photo (US-WAC-05)", () => {
     const html = renderToString(<MeasureForm unit="cm" onSend={async () => null} />);
-    expect(html).toContain("Messwert (cm, in Schritten von 0,5)");
+    // SG-FORM-01, Q-35: the label names the value, the unit is a suffix in the field, the step only in the error.
+    expect(html).toMatch(/>Messwert</);
+    expect(html).toMatch(/aria-hidden="true"[^>]*>cm</);
+    expect(html).not.toContain("in Schritten von");
     expect(html).toMatch(/<input[^>]*placeholder="TT.MM.JJJJ"[^>]*>/);
     expect(html).toMatch(/<input[^>]*value="\d{2}\.\d{2}\.\d{4}"[^>]*>/);
     expect(html).toMatch(/<option value="healthy" selected/);
@@ -272,14 +312,21 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
     expect(html).toContain("Foto (optional)");
   });
 
+  it("US-WAC-01 a value that is no number is refused with the step in the error text (SG-FORM-01, Q-35)", () => {
+    expect(measurementSchema.shape.value.safeParse("abc").error?.issues[0]?.message).toBe(
+      "Gib eine Zahl ab 0 an, in Schritten von 0,5, zum Beispiel 12,5.",
+    );
+  });
+
   it('US-WAC-02 the quality choice offers healthy (preset) and etiolated/thin with "Wie erkennen?" closed', () => {
     const html = renderToString(
       <MeasureForm unit="cm" signs="Rosette streckt sich." onSend={async () => null} />,
     );
     expect(html).toMatch(/<option value="healthy" selected[^>]*>Gesund<\/option>/);
     expect(html).toMatch(/<option value="etiolated"[^>]*>Vergeilt\/dünn<\/option>/);
-    expect(html).toMatch(/<details(?![^>]*\sopen)[^>]*>\s*<summary[^>]*>Wie erkennen\?<\/summary>/);
-    expect(html).toContain("Vergeilung-Anzeichen dieser Art: Rosette streckt sich.");
+    // The summary holds the text and then the decorative chevron icon (US-QS-32 · SG-ICON-01); it stays closed.
+    expect(html).toMatch(/<details(?![^>]*\sopen)[^>]*>\s*<summary[^>]*>Wie erkennen\?<svg/);
+    expect(html).toContain("Vergeilungsanzeichen dieser Art: Rosette streckt sich.");
   });
 
   it("US-WAC-02 without etiolation signs (or from an older server) the form shows no disclosure", () => {
@@ -291,13 +338,13 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
     }
   });
 
-  it('the page shows "wird geladen" first and offers the way back', async () => {
+  it('the sheet shows "wird geladen" first and offers the way out in its top bar', async () => {
     // The loading status waits for the delay of DS-57 (issue 1726): the request never answers, so the status stays.
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined)),
     );
-    const { container } = mount(
+    mount(
       <QueryClientProvider client={createQueryClient()}>
         <MemoryRouter>
           <MeasurePage
@@ -309,10 +356,12 @@ describe("US-WAC-01 Ansicht „Messen“", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole("status")).toBeTruthy();
-    const html = container.innerHTML;
-    expect(html).toContain("Messen: Bogenhanf");
+    const sheet = await screen.findByRole("dialog", { name: "Messen" });
+    expect(await within(sheet).findByRole("status")).toBeTruthy();
+    // The title is "Messen" and the plant name is the line under it (US-QS-32).
+    const html = sheet.innerHTML;
+    expect(html).toContain("Bogenhanf");
     expect(html).toContain("Messungen werden geladen");
-    expect(html).toContain("Zurück zur Sammlung");
+    expect(within(sheet).getByRole("button", { name: "Schließen" })).toBeTruthy();
   });
 });

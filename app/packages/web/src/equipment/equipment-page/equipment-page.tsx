@@ -1,120 +1,167 @@
-import { useCallback, useEffect } from "react";
-import { useSearchParams } from "react-router";
-import { LoadFrame, useFeature, useInvalidate } from "../../shared/data";
-import { Button } from "@/shared/ui/button/button";
+import { useCallback, useRef } from "react";
+import { useFeature, useInvalidate } from "../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadEquipment, type EquipmentData } from "../equipment-api";
-import { LampOutcome, useLampActions } from "./lamp-actions/lamp-actions";
-import { useWishActions } from "../overviews/wishes-view/use-wish-actions";
-import { useRecord } from "./equipment-screen/use-record/use-record";
-import { EquipmentLayers } from "./equipment-screen/layers/equipment-layers/equipment-layers";
-import { EquipmentTiles } from "./equipment-screen/tiles/equipment-tiles/equipment-tiles";
+import {
+  EquipmentBody,
+  type Host,
+  type Opener,
+} from "./equipment-screen/equipment-body/equipment-body";
+import { PageTitleBar } from "./equipment-screen/devices-page/devices-page";
+import {
+  PART_TITLES,
+  useEquipmentPart,
+  type EquipmentPart,
+} from "./equipment-screen/part-page/part-page";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
+import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
+import { useCountedAdd } from "@/shared/patterns/navigation/page-header/add-action/add-action";
+import {
+  useDevicePageId,
+  useDevicesPage,
+} from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import table from "../equipment.de.json";
 
+const t = texts(table);
 const KEY = ["equipment", "list"] as const;
 type Token = () => Promise<string | undefined>;
+
+/** What the address names: the equipment itself, a page of one of its topics, of its list or of one device. */
+function useShownPage() {
+  const device = useDevicePageId();
+  const list = useDevicesPage();
+  const part = useEquipmentPart();
+  if (device !== null)
+    return { device, part: null, kind: "device" as const, loading: t("device.loading") };
+  if (part !== null) return { device, part, kind: "part" as const, loading: t("page.loading") };
+  return { device, part, kind: list ? ("list" as const) : undefined, loading: t("page.loading") };
+}
+
 /**
- * The equipment on one screen (US-QS-22): the outcome of the last write, the tiles with their counts and the one
- * primary action "Equipment erfassen". "Gekauft" on an equipment wish fills the form and opens it (US-EQU-08).
+ * The "+" of the bar (SG-HEAD-05): the one add action of a view. The screen and the page of the list add a device ("Gerät
+ * erfassen"), the page of the wishes a wish; the other pages have none. It is inactive until the list is there and none
+ * without an entry, whose empty state has its own action (SG-LIST-02). The screen gives it to its host; a page has a bar of
+ * its own and takes it. It opens the form blank.
  */
-function Body(props: { data: EquipmentData; api: string; token: Token; onWritten: () => void }) {
-  const { write, send, prefill, fill, openLayer } = useRecord(
-    props.api,
-    props.token,
-    props.onWritten,
-  );
-  // A write inside a layer shows its outcome there, because the screen behind the layer is covered (P-10).
-  const layered = useSearchParams()[0].has("sheet");
-  const lamps = useLampActions(props.api, props.token, props.onWritten, props.data.sharing);
-  const wishes = useWishActions(props.api, props.token, props.onWritten, fill);
-  const outcome = (
-    <>
-      <LampOutcome message={lamps.message} error={lamps.error} />
-      <LampOutcome message={wishes.message} error={wishes.error} />
-    </>
-  );
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      {write.message ? (
-        <p role="status" className="rounded-lg border border-border p-2">
-          {write.message}
-        </p>
-      ) : null}
-      {layered ? null : outcome}
-      <Button type="button" aria-haspopup="dialog" onClick={(e) => openLayer(e.currentTarget)}>
-        Gerät erfassen
-      </Button>
-      {props.data.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Noch kein Gerät erfasst. Nur Art und Name sind nötig.
-        </p>
-      ) : null}
-      <EquipmentTiles data={props.data} />
-      <EquipmentLayers
-        data={props.data}
-        lamps={lamps}
-        wishes={wishes}
-        prefill={prefill}
-        outcome={layered ? outcome : null}
-        running={write.running}
-        error={write.error}
-        onSend={send}
-      />
-    </div>
+function useBarAdd(
+  host: Host | undefined,
+  kind: "device" | "list" | "part" | undefined,
+  part: EquipmentPart | null,
+) {
+  const opener = useRef<Opener>(null);
+  const wishes = part === "equipmentWishes";
+  const without = kind === "device" || (kind === "part" && !wishes);
+  const add = useCountedAdd({
+    report: kind === "list" || kind === "part" ? undefined : host?.onActions,
+    label: t(wishes ? "wishes.create" : "items.none.action"),
+    onAdd: without ? undefined : (from) => opener.current?.open(from),
+    opensDialog: true,
+  });
+  return { ...add, opener };
+}
+
+/** Below the title of a destination the heading is a section name; on its own the screen has its header, with the "+". */
+function Title(props: { hosted: boolean; actions: PageActions | undefined }) {
+  return props.hosted ? (
+    <h2 id="equipment-title" className="sr-only">
+      {t("page.title")}
+    </h2>
+  ) : (
+    <PageHeader
+      headingId="equipment-title"
+      title={t("page.title")}
+      {...(props.actions ? { actions: props.actions } : {})}
+    />
   );
 }
 
-type Host = { onCaption: (text: string | null) => void };
-
-function ReportCaption({ host, count }: { host: Host | undefined; count: number }) {
-  useEffect(() => {
-    host?.onCaption(count === 1 ? "1 Teil" : `${count} Teile`);
-    return () => host?.onCaption(null);
-  }, [host, count]);
-  return null;
+/** What stands above the load state: the header of a page, or the title and the help of the screen (SG-STATE-02). */
+function Head(props: {
+  kind: "device" | "list" | "part" | undefined;
+  part: EquipmentPart | null;
+  hosted: boolean;
+  actions: PageActions | undefined;
+}) {
+  const { kind, part, actions } = props;
+  if (kind === "device") return null;
+  if (kind !== undefined)
+    return (
+      <PageTitleBar
+        headingId="equipment-title"
+        title={t(part === null ? "page.title" : PART_TITLES[part])}
+        actions={actions}
+      />
+    );
+  return (
+    <>
+      <Title hosted={props.hosted} actions={actions} />
+      <p className="text-sm text-muted-foreground">{t("page.help")}</p>
+    </>
+  );
 }
 
 /**
  * Equipment (US-EQU-01): the list of what the keeper owns and the form to record more. It works without any
- * recommendation (FR-EQU-01) and is private to the account (P-05). The destination "Sammlung" shows it below its title.
+ * recommendation (FR-EQU-01) and is private to the account (P-05). The destination "Sammlung" shows it below its title; the
+ * page of the list, the page of a device (`/collection/device/<id>`) and the pages of its topics (`/collection/costs` and so
+ * on) replace it there, with a header of their own and the free height of the destination. The header of the list page and of
+ * a topic page stands above its load state (SG-STATE-02).
  */
 export function EquipmentPage(props: { api: string; token: Token; host?: Host }) {
   const { api, token, host } = props;
+  const { device, part, kind, loading } = useShownPage();
   const reload = useInvalidate(KEY);
   const social = useFeature("social");
   const recommendations = useFeature("recommendations");
   const load = useCallback(
-    (t: string) => loadEquipment(api, t, fetch, { sharing: social, recommendations }),
+    (tok: string) => loadEquipment(api, tok, fetch, { sharing: social, recommendations }),
     [api, social, recommendations],
   );
+  const page = kind !== undefined;
+  const add = useBarAdd(host, kind, part);
   return (
-    <div className={host ? "min-w-0" : "rounded-2xl border border-border bg-card px-4 py-6 md:p-7"}>
-      <section aria-labelledby="equipment-title" className="flex min-w-0 flex-col gap-3">
-        {host ? (
-          <h2 id="equipment-title" className="sr-only">
-            Geräte
-          </h2>
-        ) : (
-          <h1 id="equipment-title" className="text-2xl font-semibold">
-            Geräte
-          </h1>
-        )}
-        <p className="text-sm text-muted-foreground">
-          Alles für die Pflege außer den Pflanzen; Fehlendes bleibt „unbekannt“.
-        </p>
-        <LoadFrame
-          queryKey={KEY}
-          token={token}
-          load={load}
-          loadingText="Geräte werden geladen …"
-          loadingFallback={<EquipmentPageSkeleton label="Geräte werden geladen …" />}
-        >
-          {(data: EquipmentData) => (
-            <>
-              <ReportCaption host={host} count={data.items.length} />
-              <Body data={data} api={api} token={token} onWritten={reload} />
-            </>
-          )}
-        </LoadFrame>
+    <div
+      className={
+        page
+          ? "flex min-h-0 min-w-0 flex-1 flex-col"
+          : host
+            ? "min-w-0"
+            : "rounded-2xl border border-border bg-card px-4 py-6 md:p-7"
+      }
+    >
+      <section
+        {...(kind === "device" ? {} : { "aria-labelledby": "equipment-title" })}
+        className={page ? "flex min-h-0 min-w-0 flex-1 flex-col" : "min-w-0"}
+      >
+        <Stack fill={page}>
+          <Head kind={kind} part={part} hosted={host !== undefined} actions={add.actions} />
+          <LoadFrame
+            queryKey={KEY}
+            token={token}
+            load={load}
+            loadingText={loading}
+            loadingFallback={<EquipmentPageSkeleton label={loading} page={kind} />}
+            {...(kind === "device" ? { heading: t("device.title") } : {})}
+            {...(kind === "part" ? { skeletonAtOnce: true } : {})}
+            onFailed={add.setFailed}
+          >
+            {(data: EquipmentData) => (
+              <EquipmentBody
+                data={data}
+                api={api}
+                token={token}
+                onWritten={reload}
+                host={host}
+                device={device}
+                part={part}
+                opener={add.opener}
+                onCount={add.setCount}
+              />
+            )}
+          </LoadFrame>
+        </Stack>
       </section>
     </div>
   );

@@ -126,6 +126,7 @@ describe("US-SOZ-09 the exchange list", () => {
         otherId: "ben",
         otherName: "Ben",
         offerId: A1,
+        specimenName: null,
         speciesLatin: "Aloe vera",
         speciesGerman: null,
         type: "cutting",
@@ -134,6 +135,7 @@ describe("US-SOZ-09 the exchange list", () => {
         counterText: null,
         status: "requested",
         requestedAt: "2026-10-09T10:00:00.000Z",
+        visibleFrom: "2026-10-09T10:00:00.000Z",
         reason: null,
         cause: null,
         proposal: false,
@@ -143,6 +145,7 @@ describe("US-SOZ-09 the exchange list", () => {
         givenSpecimenId: null,
         receivedSpecimenId: null,
         handedOverAt: null,
+        counterChangedAt: null,
       },
     ];
     const r = await list(deps);
@@ -160,6 +163,7 @@ describe("US-SOZ-09 the exchange list", () => {
   });
 });
 
+const NOW = new Date("2026-10-17T10:00:00.000Z");
 describe("US-SOZ-09 requesting an offer", () => {
   const run = (
     deps: ExchangeDependencies,
@@ -168,7 +172,7 @@ describe("US-SOZ-09 requesting an offer", () => {
     key = "k1",
   ) =>
     execute(
-      swapRequest(deps),
+      swapRequest(deps, () => NOW),
       { idempotency: new InMemoryIdempotencyStore() },
       {
         context: { userId: user },
@@ -181,7 +185,7 @@ describe("US-SOZ-09 requesting an offer", () => {
     const { deps, swaps } = setup();
     const r = await run(deps, { offerId: A1, counterText: "  Ein Ableger bitte  " });
     expect(r.ok && r.value).toEqual({ swapId: "s-1" });
-    expect(swaps.requests).toEqual([
+    expect(swaps.requests).toMatchObject([
       { userId: "anna", offerId: A1, counter: null, text: "Ein Ableger bitte" },
     ]);
   });
@@ -219,18 +223,22 @@ describe("US-SOZ-09 requesting an offer", () => {
       const r = await run(deps, input);
       expect(!r.ok && r.error.code, JSON.stringify(input)).toBe("input.invalid");
     }
-    expect(swaps.requests).toEqual([]);
+    expect(swaps.requests).toMatchObject([]);
   });
 
   it("needs sign-in, and the same Idempotency-Key replays the first answer without a second request", async () => {
     const { deps, swaps } = setup();
     const idem = { idempotency: new InMemoryIdempotencyStore() };
     const call = () =>
-      execute(swapRequest(deps), idem, {
-        context: { userId: "anna" },
-        input: { offerId: A1 },
-        idempotencyKey: "same",
-      });
+      execute(
+        swapRequest(deps, () => NOW),
+        idem,
+        {
+          context: { userId: "anna" },
+          input: { offerId: A1 },
+          idempotencyKey: "same",
+        },
+      );
     await call();
     await call();
     expect(swaps.requests).toHaveLength(1);

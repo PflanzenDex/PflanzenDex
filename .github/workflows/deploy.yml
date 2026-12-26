@@ -1,15 +1,55 @@
-# Deploy with GitHub Actions (TE-19, #749, E-14, FR-QG-14): manual only. Pick the environment (`test` or `prod`) and
-# a ref; a GitHub-hosted runner joins the owner's tailnet as a short-lived node (`tag:ci`) and runs
-# `app/config/deploy/scripts/deploy.sh <sha>` on that environment's host over Tailscale SSH (after `apply-env.sh` has
-# written the allowlisted GitHub environment settings into the host's .env, #1013). The script backs up,
-# migrates, smoke-tests and rolls back by itself; a non-zero exit turns this run red.
-#   test: any branch, tag or commit of this repository; snapshot versions (`git describe` = vX.Y.Z-N-g<sha>) are fine.
+# Deploy with GitHub Actions (TE-19, TE-21, TE-22, TE-23, #749, #2832, #2965, #3219, E-14, FR-QG-14, ADR 0022).
+# Started by hand (workflow_dispatch) or by deploy-test.yml after a marked merge into dev (workflow_call, TE-23). Pick the
+# environment (`test` or `prod`) and a ref. A test run starts from dev: the GitHub environment `test` allows only the
+# branch dev (owner setting, ADR 0022), so the run is `gh workflow run deploy.yml --ref dev -f environment=test
+# -f ref=<branch>`. A change to this file is tried on the test host only after it is on dev. Jobs:
+#   target     resolves the ref to a full commit SHA and checks the environment rules (prod: a stable release tag on `main`;
+#              reset-db: test only). An automatic run (event push, from deploy-test.yml) names the test environment, the ref
+#              dev and the task deploy, and nothing else (TE-23, AC 8). Nothing connects to the host before this job passes.
+#   plan       (not for the task keycloak-mcp) computes the seven content tags of the commit (TE-22,
+#              app/config/deploy/scripts/image-tags.sh) and asks GHCR for each one. The images that GHCR lacks go to the
+#              build matrix. For the images that GHCR has, it copies the release tag (when the commit has one) and writes
+#              their records (artifact image-state-reused, TE-23, #3219): nothing is pulled for them, so the run summary
+#              shows no size or history for a reused image. It has `packages: write` for that copy.
+#   check-host (not for keycloak-mcp; TE-23, #3219) joins the tailnet and runs remote-deploy.sh check-host: the Docker
+#              engine (25 or newer), the free space and the database volume, in one container. It changes nothing on the
+#              host. It runs in parallel with the build.
+#   build      one matrix job per image that GHCR lacks, for linux/arm64 from that commit. Pushes the content tag and the
+#              release tag (when the commit has one). It has `packages: write`, and the variables of the environment (the
+#              web image bakes in the sign-in and API addresses). Build jobs are outside the deploy queue (TE-23): only
+#              the deploy job holds the concurrency group.
+#   deploy     joins the owner's tailnet as a short-lived node (`tag:ci`), writes the allowlisted settings of the environment
+#              to a file on the runner (compose-env.sh) and runs app/config/deploy/scripts/remote-deploy.sh on the runner, one
+#              subcommand per step (preflight, pull, up, wait, jobs, smoke, prune; #2855), so the run page shows each phase
+#              live. `docker compose` talks to the host's Docker daemon over Tailscale SSH (DOCKER_HOST); the SSH connection
+#              is shared by the steps of the job (TE-23). The host has no checkout; it pulls the images from GHCR. Each
+#              compose service takes its own content tag (IMAGE_TAG_<NAME>, TE-22), so `up -d` recreates only the services
+#              whose image changed. A failed phase turns the run red and the step `rollback` (if: failure()) starts the set
+#              of tags that ran before; `remote-deploy.sh all <sha>` does the same in one call, by hand. A failed prune
+#              turns the run red too, but never starts a rollback: the deploy is live when the prune runs (TE-23).
+#              TE-23 (ADR 0022), in this order, before any change on the host: read the recorded deployed commit (the host
+#              record); `order` skips an automatic run whose commit is an ancestor of the recorded one (the recorded one lies on
+#              dev), and asks for a backup when the run brings a migration (no record, or a change under the migrations
+#              folder or the Keycloak and db-init inputs); `backup` (migration-backup.sh, test only) runs before the reset and
+#              before the migration, and when it fails the run stops before any change on the host. After a green smoke
+#              test the record is written (the commit that is live), then the prune runs.
+#              Concurrency: group deploy-<environment>, never cancel in progress (it could stop in the middle of a migration).
+#   notice     writes a job summary when the deploy job did not run or was cancelled (P-10: nothing disappears silently).
+#   comment    (TE-23, AC 5) after a green deploy of dev to the test environment: one comment per issue that the pull requests
+#              new on the test environment name, with the date, the time and the version. Idempotent per commit (a hidden
+#              marker). It needs only the read of the repository and the write of comments; it has no host and no tailnet.
+#   test: any branch, tag or commit of this repository as the ref (the run itself starts from dev, see the top); snapshot
+#   versions (`git describe` = vX.Y.Z-N-g<sha>) are fine.
 #   prod: only a commit on `main` that carries a stable release tag `vX.Y.Z` (no suffix, not the seed tag v0.0.0).
-# The guard runs on the runner before anything connects. Secrets and variables live in the GitHub environments
-# `test` and `prod` (same names in both), never in the repo.
+#   An automatic run (event push) is refused for prod, for any ref other than dev and for any task other than deploy.
+# Secrets and variables live in the GitHub environments `test` and `prod` (same names in both), never in the repo.
 # Setup: docs/guides/operations/staging-deploy-and-backup.md, section "Deploying with GitHub Actions (TE-19)".
 # Task `keycloak-mcp` deploys nothing: it runs only the one-shot `keycloak-mcp` (MCP readiness of the realm, US-KI-07)
-# on the version the host runs now. Every deploy runs it anyway (deploy.sh); this is for a realm changed by hand.
+# on the version the host runs now. Every deploy runs it anyway; this is for a realm changed by hand. It needs no build,
+# no plan, no host check.
+# Task `reset-db` (test only, issue 2519): stops the api, drops and creates only the app database (POSTGRES_DB) as the
+# cluster user inside the db container, then deploys the ref as always. The volume, the sign-in database and all roles
+# stay. The app data of the test host is lost; prod is refused before any connection.
 name: Deploy
 
 on:
@@ -26,56 +66,84 @@ on:
         type: string
         required: false
       task:
-        description: "deploy: the ref, as always. keycloak-mcp: only the realm setup for MCP, on the running version"
+        description: "deploy: the ref, as always. keycloak-mcp: only the realm setup for MCP, on the running version. reset-db (test only): empty the app database, then deploy the ref"
         type: choice
-        options: [deploy, keycloak-mcp]
+        options: [deploy, keycloak-mcp, reset-db]
         default: deploy
         required: true
+  # TE-23 (#3219, ADR 0022): called by deploy-test.yml after a marked merge into dev. An automatic run names test and dev.
+  workflow_call:
+    inputs:
+      environment:
+        description: "Target environment; an automatic run names test"
+        type: string
+        required: true
+      ref:
+        description: "Branch to deploy; an automatic run names dev"
+        type: string
+        required: false
+      task:
+        description: "deploy (the only task of an automatic run)"
+        type: string
+        required: false
+        default: deploy
 
-# One deploy per environment at a time; a running deploy is never cancelled (it could stop in the middle of a migration).
-concurrency:
-  group: deploy-${{ inputs.environment }}
-  cancel-in-progress: false
-
+# TE-23 (#3219): the concurrency group is on the deploy job only, so builds and host checks of a second run do not wait for
+# a running deploy. The group is per environment; a running deploy is never cancelled.
 permissions:
   contents: read
 
 jobs:
-  deploy:
+  target:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     environment: ${{ inputs.environment }}
     permissions:
-      contents: read # fetch the history and tags for the guard; nothing is written
+      contents: read # the history and tags for the guard; nothing is written
+    outputs:
+      sha: ${{ steps.target.outputs.sha }}
+      short_sha: ${{ steps.target.outputs.short_sha }}
+      version: ${{ steps.target.outputs.version }}
+      release: ${{ steps.target.outputs.release }}
+      app_version: ${{ steps.target.outputs.app_version }}
+      ref: ${{ steps.target.outputs.ref }}
     steps:
       # actions/checkout v7.0.1; full history and tags so the guard can look at `main` and the release tags.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      # Resolve the ref to a full SHA, check the environment rules and the configuration. No network contact with the
-      # host happens before this step passes.
+      # Resolve the ref to a full SHA, check the environment rules and the configuration. The host name is a secret of the
+      # environment: it is only checked here, never printed.
       - id: target
         env:
+          EVENT_NAME: ${{ github.event_name }}
           TARGET_ENV: ${{ inputs.environment }}
           INPUT_REF: ${{ inputs.ref }}
           DISPATCH_REF: ${{ github.ref_name }}
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_REPO_PATH: ${{ vars.DEPLOY_REPO_PATH }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          TASK: ${{ inputs.task }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
           case "$TARGET_ENV" in test | prod) ;; *) fail "Unknown environment." ;; esac
-          if [ -z "$DEPLOY_HOST" ]; then
-            fail "Variable DEPLOY_HOST is not set in the GitHub environment $TARGET_ENV (the host does not exist yet?)."
+          if [ "${TASK:-deploy}" = "reset-db" ] && [ "$TARGET_ENV" != "test" ]; then
+            fail "reset-db empties the app database and runs on test only."
           fi
-          printf '%s' "$DEPLOY_HOST" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$' || fail "DEPLOY_HOST is invalid."
-          repo_path="${DEPLOY_REPO_PATH:-/opt/pflanzendex}"
-          printf '%s' "$repo_path" | grep -Eq '^/[A-Za-z0-9._/-]+$' || fail "DEPLOY_REPO_PATH is invalid."
-
+          if [ -z "$DEPLOY_HOST" ]; then
+            fail "The host secret of the environment $TARGET_ENV is not set (the host does not exist yet?)."
+          fi
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$ ]] || fail "The host secret of the environment $TARGET_ENV is invalid."
           ref="${INPUT_REF:-$DISPATCH_REF}"
           printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$' || fail "Invalid ref."
+          # TE-23 (#3219, AC 8): an automatic run (called by deploy-test.yml, event push) names one target only: the test
+          # environment, the branch dev and the task deploy. Prod is refused here, before any connection to the host.
+          if [ "$EVENT_NAME" = push ]; then
+            [ "$TARGET_ENV" = test ] || fail "An automatic deploy goes to the test environment only; prod is refused."
+            [ "$ref" = dev ] || fail "An automatic deploy deploys dev only."
+            [ "${TASK:-deploy}" = deploy ] || fail "An automatic deploy runs the task deploy only."
+          fi
           sha="$(git rev-parse --verify --quiet "refs/remotes/origin/$ref^{commit}" \
             || git rev-parse --verify --quiet "refs/tags/$ref^{commit}" \
             || git rev-parse --verify --quiet "$ref^{commit}" || true)"
@@ -92,36 +160,400 @@ jobs:
             [ -n "$release" ] \
               || fail "prod refused: $sha is a snapshot, not a stable release tag (vX.Y.Z) on main."
           fi
+          # The version the images carry (OCI label, /health/details); the smoke test expects the version of the api image.
+          app_version="$(git describe --tags --always "$sha")"
           {
             echo "sha=$sha"
+            echo "short_sha=${sha:0:7}"
             echo "version=${release:-snapshot}"
+            echo "release=$release"
+            echo "app_version=$app_version"
             echo "ref=$ref"
           } >> "$GITHUB_OUTPUT"
 
-      # tailscale/github-action v4.2.0, pinned to the commit.
-      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd
+  # TE-23 (#3219): decides per image whether GHCR has the content tag (TE-22). Only the images that it lacks are built; the
+  # others are reused. A failed check is never a reuse: the image is built, and the build fails the same way when GHCR
+  # refuses it. The mapping of an image to its Dockerfile and target lives here only; the build legs take it from the output.
+  plan:
+    needs: target
+    if: ${{ inputs.task != 'keycloak-mcp' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      # Job-level scope: `docker buildx imagetools inspect` reads GHCR; the release tag copy of the reused images writes it.
+      packages: write
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      has_build: ${{ steps.plan.outputs.has_build }}
+      reuse: ${{ steps.plan.outputs.reuse }}
+      has_reuse: ${{ steps.plan.outputs.has_reuse }}
+    steps:
+      # actions/checkout v7.0.1, at the commit that the target job resolved: the content tags are computed from its files.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+
+      # docker/login-action v4.8.0 (GITHUB_TOKEN, the packages of this repository). Before the check below: GHCR needs the login.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # docker/setup-buildx-action v4.4.1.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - id: plan
+        name: Which images GHCR has (reuse) and which it lacks (build)
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          AUTH_URL: ${{ vars.AUTH_URL }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          tags_out="$(app/config/deploy/scripts/image-tags.sh tags)" \
+            || fail "The content tags cannot be computed; the log above names the missing input (for web: AUTH_URL and APP_URL)."
+          build='{"include":[]}'
+          reuse='{"include":[]}'
+          for name in api web proxy proxy-mail keycloak db-init tailscale; do
+            case "$name" in
+              api) dockerfile=app/config/deploy/docker/api/Dockerfile; target="" ;;
+              web) dockerfile=app/config/deploy/docker/edge/Dockerfile; target=web ;;
+              proxy) dockerfile=app/config/deploy/docker/edge/Dockerfile; target=proxy ;;
+              proxy-mail) dockerfile=app/config/deploy/docker/edge/Dockerfile; target=proxy-mail ;;
+              keycloak) dockerfile=app/config/deploy/docker/keycloak/Dockerfile; target="" ;;
+              db-init) dockerfile=app/config/deploy/docker/db-init/Dockerfile; target="" ;;
+              tailscale) dockerfile=app/config/deploy/docker/tailscale/Dockerfile; target="" ;;
+            esac
+            case "$name" in
+              web) image="pflanzendex-web-$ENVIRONMENT" ;;
+              *) image="pflanzendex-$name" ;;
+            esac
+            var="IMAGE_TAG_${name^^}"
+            var="${var//-/_}"
+            tag="$(grep "^$var=" <<< "$tags_out" | cut -d= -f2- || true)"
+            [ -n "$tag" ] || fail "No content tag for $name."
+            ref="ghcr.io/pflanzendex/$image:$tag"
+            if docker buildx imagetools inspect "$ref" > /dev/null 2>&1; then
+              state=reused
+              reuse="$(jq -c --arg name "$name" --arg image "$image" --arg tag "$tag" --arg ref "$ref" \
+                '.include += [{name: $name, image: $image, tag: $tag, ref: $ref}]' <<< "$reuse")"
+            else
+              state=built
+              build="$(jq -c --arg name "$name" --arg dockerfile "$dockerfile" --arg target "$target" \
+                '.include += [{name: $name, dockerfile: $dockerfile, target: $target}]' <<< "$build")"
+            fi
+            echo "$name: $state ($tag)"
+          done
+          has_build=false
+          if [ "$(jq '.include | length' <<< "$build")" -gt 0 ]; then has_build=true; fi
+          has_reuse=false
+          if [ "$(jq '.include | length' <<< "$reuse")" -gt 0 ]; then has_reuse=true; fi
+          {
+            echo "build=$build"
+            echo "has_build=$has_build"
+            echo "reuse=$reuse"
+            echo "has_reuse=$has_reuse"
+          } >> "$GITHUB_OUTPUT"
+
+      # docker/login-action and docker/setup-buildx-action above serve the copy below too. TE-23 (#3219): the images that
+      # GHCR has are not built and not pulled, so a reused image has no size and no history block in the run summary. Its
+      # release tag (when the commit has one) is a copy of the same manifest in the registry; its record is state=reused.
+      - name: Reused images (release tag, records)
+        if: ${{ steps.plan.outputs.has_reuse == 'true' }}
+        env:
+          RELEASE: ${{ needs.target.outputs.release }}
+          REUSE: ${{ steps.plan.outputs.reuse }}
+          RECORDS: ${{ runner.temp }}/image-state-reused
+        run: |
+          set -euo pipefail
+          mkdir -p "$RECORDS"
+          lines="$(jq -r '.include[] | [.name, .image, .tag, .ref] | @tsv' <<< "$REUSE")"
+          while IFS=$'\t' read -r name image tag ref; do
+            if [ -n "$RELEASE" ]; then
+              docker buildx imagetools create --tag "ghcr.io/pflanzendex/$image:$RELEASE" "$ref"
+            fi
+            printf 'state=reused\ntag=%s\n' "$tag" > "$RECORDS/$name.txt"
+            echo "$name: reused ($tag), not pulled"
+          done <<< "$lines"
+
+      # actions/upload-artifact v7.0.2 (one artifact for all reused images; the deploy job reads it for the run summary).
+      - name: Upload the records of the reused images
+        if: ${{ steps.plan.outputs.has_reuse == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-state-reused
+          path: ${{ runner.temp }}/image-state-reused/
+          if-no-files-found: error
+          retention-days: 1
+
+  # TE-23 (#3219): the host checks of the deploy, in their own job, parallel to the build. Nothing on the host changes. The
+  # deploy job needs this job's success.
+  check-host:
+    needs: target
+    if: ${{ inputs.task != 'keycloak-mcp' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v7.0.1, at the commit that the target job resolved: the compose file (the postgres major) and the script.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+
+      # tailscale/github-action v4.2.0, pinned to the commit. The node joins with the tag of the policy rule tag:ci -> deploy.
+      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
 
-      # Tailscale SSH authenticates both sides through the tailnet (WireGuard node keys, policy rule tag:ci -> deploy),
-      # so there is no key or password and no known_hosts file on the runner. `accept-new` records the host key on first
-      # contact without asking; a changed key on a later contact would still be refused. `BatchMode` never prompts.
-      # Settings from the GitHub environment (#1013): variables and secrets whose names are in
-      # .github/deploy-env-allowlist.txt and that are set (non-empty) are written into the host's
-      # app/config/deploy/.env before deploy.sh runs. Unknown names are never sent. The values travel over the SSH
-      # stdin only (not in argv, not in a log); secrets are masked first. The host script is taken from this checkout and
-      # passed as base64 text, so it also works on a host whose checkout is older than the script (public code, not a
-      # secret). The step prints key names and changed/unchanged only. If it fails, the deploy step does not run.
-      # Secrets: only the `secret` entries of the allowlist are mapped below, one `SECRET_<KEY>` each (never the whole
-      # secrets context, which would hand every organization, repository and environment secret to this step, #1049).
-      # A test keeps this list equal to the allowlist. Variables are not secret and come in as `toJSON(vars)`.
-      - id: apply_env
+      # The SSH settings of the job (see the deploy job, "Configure SSH").
+      - name: Configure SSH
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          mux_dir="$RUNNER_TEMP/ssh-mux"
+          mkdir -m 700 "$mux_dir"
+          printf '%s\n' 'Host *' '  BatchMode yes' '  ConnectTimeout 30' '  StrictHostKeyChecking accept-new' \
+            '  ControlMaster auto' '  ControlPersist 10m' "  ControlPath $mux_dir/%C" >> "$HOME/.ssh/config"
+          chmod 600 "$HOME/.ssh/config"
+
+      # The Docker host of the environment (see the deploy job, "Point Docker at the host").
+      - name: Point Docker at the host
         env:
-          TARGET_ENV: ${{ inputs.environment }}
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_REPO_PATH: ${{ vars.DEPLOY_REPO_PATH }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "::error::The host secret of this environment is not set."
+            exit 1
+          fi
+          echo "::add-mask::$DEPLOY_HOST"
+          echo "DOCKER_HOST=ssh://deploy@$DEPLOY_HOST" >> "$GITHUB_ENV"
+
+      # Engine version (25 or newer: the api healthcheck uses start_interval), free space of the Docker root and the database
+      # volume against the postgres major of docker-compose.yml, in ONE container. Changes nothing; refuses before any change.
+      - id: host
+        name: "0 Check the host: engine, free space, database volume"
+        working-directory: app/config/deploy
+        run: scripts/remote-deploy.sh check-host
+
+  # The images that GHCR lacks (TE-22). One job per image; the matrix comes from the plan job. Runs outside the deploy queue.
+  build:
+    needs: [target, plan]
+    if: ${{ needs.plan.result == 'success' && needs.plan.outputs.has_build == 'true' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      packages: write # push the images to GHCR; the only write scope of the build jobs
+    strategy:
+      matrix: ${{ fromJSON(needs.plan.outputs.build) }}
+    steps:
+      # actions/checkout v7.0.1, at the commit that the target job resolved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+
+      # The content tag and the build arguments of this image (TE-22). The tag is computed from the files of this checkout
+      # by scripts/image-tags.sh, the same script and the same values as the plan job uses. The web image carries the
+      # environment in its name (pflanzendex-web-<env>) and bakes in the sign-in and API addresses of the environment.
+      - id: prep
+        env:
+          NAME: ${{ matrix.name }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          SHA: ${{ needs.target.outputs.sha }}
+          APP_VERSION: ${{ needs.target.outputs.app_version }}
+          AUTH_URL: ${{ vars.AUTH_URL }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          case "$NAME" in
+            web) image="pflanzendex-web-$ENVIRONMENT" ;;
+            *) image="pflanzendex-$NAME" ;;
+          esac
+          tags_out="$(app/config/deploy/scripts/image-tags.sh tags)" \
+            || fail "The content tags cannot be computed; the log above names the missing input (for web: AUTH_URL and APP_URL)."
+          var="IMAGE_TAG_${NAME^^}"
+          var="${var//-/_}"
+          tag="$(grep "^$var=" <<< "$tags_out" | cut -d= -f2- || true)"
+          [ -n "$tag" ] || fail "No content tag for $NAME."
+          build_out="$(app/config/deploy/scripts/image-tags.sh build-args "$NAME")" \
+            || fail "The build arguments of $NAME cannot be computed."
+          {
+            echo "image=$image"
+            echo "tag=$tag"
+            echo "ref=ghcr.io/pflanzendex/$image:$tag"
+            echo "args<<BUILD_ARGS"
+            if [ -n "$build_out" ]; then echo "$build_out"; fi
+            # Labels of the build, not inputs of the tag (TE-22): the commit and the version that the image reports.
+            case "$NAME" in
+              api) echo "GIT_SHA=$SHA"; echo "APP_VERSION=$APP_VERSION" ;;
+              web | proxy | proxy-mail) echo "APP_VERSION=$APP_VERSION" ;;
+            esac
+            echo "BUILD_ARGS"
+          } >> "$GITHUB_OUTPUT"
+
+      # docker/login-action v4.8.0 (GITHUB_TOKEN, the packages of this repository).
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # docker/setup-buildx-action v4.4.1.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # docker/build-push-action v7.4.0. The Dockerfile path is relative to the repository root (the working directory);
+      # the build context is app/. One arm64 manifest per image: no provenance attestation. The cache is per environment
+      # and image, so a web build of test does not reuse a web build of prod.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: app
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          platforms: linux/arm64
+          build-args: ${{ steps.prep.outputs.args }}
+          tags: ${{ steps.prep.outputs.ref }}
+          push: true
+          provenance: false
+          cache-from: type=gha,scope=${{ inputs.environment }}-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.environment }}-${{ matrix.name }}
+
+      # The release tag (vX.Y.Z, only when the commit has one) names the same manifest as the content tag: a copy in the
+      # registry, no rebuild.
+      - name: Release tag of the image
+        if: ${{ needs.target.outputs.release != '' }}
+        env:
+          IMAGE: ${{ steps.prep.outputs.image }}
+          REF: ${{ steps.prep.outputs.ref }}
+          RELEASE: ${{ needs.target.outputs.release }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create --tag "ghcr.io/pflanzendex/$IMAGE:$RELEASE" "$REF"
+
+      # The record of this image for the run summary of the deploy job (built), and the job summary: the size of the image
+      # as GHCR has it. The image is pulled from GHCR first, as the host will pull it.
+      - name: Record the image
+        env:
+          NAME: ${{ matrix.name }}
+          STATE: built
+          TAG: ${{ steps.prep.outputs.tag }}
+          REF: ${{ steps.prep.outputs.ref }}
+          RECORDS: ${{ runner.temp }}/image-state
+        run: |
+          set -euo pipefail
+          mkdir -p "$RECORDS"
+          printf 'state=%s\ntag=%s\n' "$STATE" "$TAG" > "$RECORDS/$NAME.txt"
+          docker pull --quiet --platform linux/arm64 "$REF"
+          size="$(docker image inspect --format '{{.Size}}' "$REF")"
+          {
+            echo "### Image $NAME ($STATE)"
+            echo
+            echo "Ref: \`$REF\`"
+            echo "Unpacked size: $size bytes"
+            echo
+            echo '```text'
+            docker history --format '{{.Size}} {{.CreatedBy}}' "$REF"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # actions/upload-artifact v7.0.2 (one small file per image; the deploy job reads them for the run summary).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-state-${{ matrix.name }}
+          path: ${{ runner.temp }}/image-state/${{ matrix.name }}.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: [target, plan, check-host, build]
+    # A failed target job (the ref, the prod rules, a missing host secret) stops every task, keycloak-mcp included. For the
+    # other tasks the plan job must succeed: when it failed or was cancelled, the build job is skipped too and an image would
+    # be missing (TE-23, #3219). The build job is skipped when no image needs one (no build, or keycloak-mcp): a skipped job
+    # is fine, a failed one is not. The check-host job is skipped for keycloak-mcp, which runs on the version the host runs now.
+    if: ${{ !cancelled() && needs.target.result == 'success' && (inputs.task == 'keycloak-mcp' || (needs.plan.result == 'success' && needs.check-host.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped'))) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    # TE-23 (#3219): one deploy per environment at a time. The build and check jobs above run outside this queue.
+    # A pending deploy that a newer run replaces is cancelled by GitHub; a running one is never cancelled.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      # TE-23 (#3219): the commit the host recorded before this run (empty: none), and the commit this run recorded as live
+      # (`yes` after a green smoke test). The comment job reads both.
+      previous: ${{ steps.record_read.outputs.recorded }}
+      deployed: ${{ steps.record_write.outputs.deployed }}
+    steps:
+      # actions/checkout v7.0.1, at the commit that the target job resolved: the compose files and scripts of the run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+
+      # tailscale/github-action v4.2.0, pinned to the commit. The node joins with the tag of the policy rule tag:ci -> deploy.
+      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      # Tailscale SSH authenticates both sides through the tailnet (WireGuard node keys, policy rule tag:ci -> deploy), so
+      # there is no key or password and no known_hosts file on the runner. `accept-new` records the host key on first
+      # contact without asking; a changed key on a later contact is still refused. `BatchMode` never prompts.
+      # TE-23 (#3219): one SSH connection per job, shared by the docker and compose calls of its steps (ControlMaster auto,
+      # ControlPersist 10m). The control socket is in a folder of the runner only (0700) and named by a hash of the connection
+      # (%C): no host name in the path or in the logs. With ControlMaster auto, a refused or stale shared connection falls
+      # back to a normal connection.
+      - name: Configure SSH
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          mux_dir="$RUNNER_TEMP/ssh-mux"
+          mkdir -m 700 "$mux_dir"
+          printf '%s\n' 'Host *' '  BatchMode yes' '  ConnectTimeout 30' '  StrictHostKeyChecking accept-new' \
+            '  ControlMaster auto' '  ControlPersist 10m' "  ControlPath $mux_dir/%C" >> "$HOME/.ssh/config"
+          chmod 600 "$HOME/.ssh/config"
+
+      # The Docker host of the environment: `docker` and `docker compose` in the steps below run against its daemon. The
+      # host name is masked before it is used; it is never printed (DOCKER_HOST goes to GITHUB_ENV only).
+      - name: Point Docker at the host
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "::error::The host secret of this environment is not set."
+            exit 1
+          fi
+          echo "::add-mask::$DEPLOY_HOST"
+          echo "DOCKER_HOST=ssh://deploy@$DEPLOY_HOST" >> "$GITHUB_ENV"
+
+      # The settings of the run: the allowlisted variables and secrets of the environment, in the file that remote-deploy.sh
+      # reads (compose-env.sh: validated, quoted, mode 0600, the runner's temporary folder only). Unknown names are never
+      # sent. A secret is mapped by one line of its own here (never toJSON of the whole secrets context, #1049); every
+      # other value comes in through toJSON(vars). The values travel as environment variables and on the standard input
+      # of compose-env.sh only, never in an argument; each secret is masked before it is used.
+      - id: env_file
+        name: Write the settings of the run
+        env:
           VARS_JSON: ${{ toJSON(vars) }}
           SECRET_DB_OWNER_PASSWORD: ${{ secrets.DB_OWNER_PASSWORD }}
           SECRET_KEYCLOAK_DB_PASSWORD: ${{ secrets.KEYCLOAK_DB_PASSWORD }}
@@ -131,99 +563,389 @@ jobs:
           SECRET_MAIL_UI_HASH: ${{ secrets.MAIL_UI_HASH }}
           SECRET_IDENTITY_TOKEN_URL: ${{ secrets.IDENTITY_TOKEN_URL }}
           SECRET_IDENTITY_ADMIN_CLIENT_SECRET: ${{ secrets.IDENTITY_ADMIN_CLIENT_SECRET }}
-          # 1 only for the one deploy after the rotation steps of the runbook ("Rotating a password"), then delete it.
-          ALLOW_PASSWORD_ROTATION: ${{ vars.ALLOW_PASSWORD_ROTATION }}
+          SECRET_POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          SECRET_MINIO_ROOT_PASSWORD: ${{ secrets.MINIO_ROOT_PASSWORD }}
+          SECRET_SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          # #2872: the auth key of the Funnel nodes, for a registration only; sent while the GitHub secret exists.
+          SECRET_TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
-          case "${ALLOW_PASSWORD_ROTATION:-0}" in 0 | 1) rotation="${ALLOW_PASSWORD_ROTATION:-0}" ;; *) fail "ALLOW_PASSWORD_ROTATION must be 0 or 1." ;; esac
-          if [ "$rotation" = 1 ]; then echo "::warning::ALLOW_PASSWORD_ROTATION=1: guarded passwords may replace host values. Delete the variable after this deploy."; fi
-          repo_path="${DEPLOY_REPO_PATH:-/opt/pflanzendex}"
           payload=""
           count=0
           while read -r key kind; do
             case "$key" in "" | "#"*) continue ;; esac
-            printf '%s' "$key" | grep -Eq '^[A-Z][A-Z0-9_]{0,63}$' || fail "Invalid key in deploy-env-allowlist.txt."
+            [[ "$key" =~ ^[A-Z][A-Z0-9_]{0,63}$ ]] || fail "Invalid key in .github/deploy-env-allowlist.txt."
             case "$kind" in
               secret)
                 secret_var="SECRET_$key"
-                [ -n "${!secret_var+set}" ] || fail "Secret $key is allowlisted but not mapped in the apply_env step."
+                [ -n "${!secret_var+set}" ] || fail "Secret $key is allowlisted but not mapped in this step."
                 value="${!secret_var}"
                 ;;
               var)
-                # A NUL byte would be dropped silently by the command substitution (secrets arrive as env values,
-                # which cannot hold one).
-                if jq -e --arg k "$key" '(.[$k] // "") | tostring | contains("\u0000")' <<< "$VARS_JSON" > /dev/null; then
-                  fail "The value of $key contains a NUL byte; not sent."
-                fi
+                # A NUL byte cannot live in a shell variable (the command substitution would drop it): refused.
+                has_nul="$(jq -r --arg k "$key" '(.[$k] // "") | tostring | contains("\u0000")' <<< "$VARS_JSON")"
+                [ "$has_nul" = false ] || fail "The value of $key contains a NUL byte; not sent."
                 value="$(jq -r --arg k "$key" '.[$k] // ""' <<< "$VARS_JSON")"
                 ;;
-              *) fail "Unknown kind for $key in deploy-env-allowlist.txt." ;;
+              *) fail "Unknown kind for $key in .github/deploy-env-allowlist.txt." ;;
             esac
             [ -n "$value" ] || continue
             # One mask command per line: the runner reads a workflow command up to the line break only.
             if [ "$kind" = secret ]; then
               while IFS= read -r part; do [ -z "$part" ] || echo "::add-mask::$part"; done <<< "$value"
             fi
-            if [[ "$value" =~ [[:cntrl:]] || "$value" == *"'"* ]]; then
-              fail "The value of $key contains a control character or a single quote; not sent."
-            fi
             payload+="$key=$value"$'\n'
             count=$((count + 1))
           done < .github/deploy-env-allowlist.txt
-          if [ "$count" -eq 0 ]; then
-            echo "No allowlisted variable or secret is set in the environment $TARGET_ENV; the host .env stays as it is."
-            exit 0
-          fi
-          script_b64="$(base64 -w0 app/config/deploy/scripts/apply-env.sh)"
-          remote="ALLOW_PASSWORD_ROTATION=$rotation bash -c \"\$(echo $script_b64 | base64 -d)\" apply-env $(printf '%q' "$repo_path/app/config/deploy/.env")"
-          status=0
-          printf '%s' "$payload" | ssh -o BatchMode=yes -o ConnectTimeout=30 -o StrictHostKeyChecking=accept-new \
-            "deploy@$DEPLOY_HOST" -- "$remote" > "$RUNNER_TEMP/apply-env.log" 2>&1 || status=$?
-          cat "$RUNNER_TEMP/apply-env.log"
-          {
-            echo "### Settings applied to the $TARGET_ENV host ($count keys sent)"
-            echo
-            echo '```text'
-            cat "$RUNNER_TEMP/apply-env.log"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          [ "$status" -eq 0 ] || fail "apply-env failed (exit $status); the deploy was not started."
+          # compose-env.sh refuses control characters, single quotes, a trailing backslash and a repeated key (no value is
+          # printed; it names the keys it writes).
+          printf '%s' "$payload" | app/config/deploy/scripts/compose-env.sh "$RUNNER_TEMP/deploy.env"
+          echo "Settings written for the run: $count keys (values not shown)."
 
-      - id: deploy
+      # The settings of the phase steps below, kept in GITHUB_ENV (never in the settings file). The Compose overlays of the
+      # environment are set here, and the seven content tags of this commit (TE-22): the same values the build jobs used
+      # (scripts/image-tags.sh tags, computed from this checkout). Compose needs all seven for every command; each service
+      # takes its own. Assumption (TE-21): prod runs the base stack only (no test mail, Funnel or store overlay); a prod
+      # overlay is a later decision, the prod host does not exist yet. The settings of the stack come from the file above.
+      - name: Set the environment of the phases
         env:
-          TARGET_ENV: ${{ inputs.environment }}
-          SHA: ${{ steps.target.outputs.sha }}
-          VERSION: ${{ steps.target.outputs.version }}
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_REPO_PATH: ${{ vars.DEPLOY_REPO_PATH }}
+          DEPLOY_ENV: ${{ inputs.environment }}
           TASK: ${{ inputs.task }}
+          AUTH_URL: ${{ vars.AUTH_URL }}
+          APP_URL: ${{ vars.APP_URL }}
         run: |
           set -euo pipefail
-          repo_path="${DEPLOY_REPO_PATH:-/opt/pflanzendex}"
-          case "${TASK:-deploy}" in
-            deploy) remote="cd $(printf '%q' "$repo_path") && app/config/deploy/scripts/deploy.sh $(printf '%q' "$SHA")" ;;
-            # The admin password stays in the host's .env; the job prints names and counts only.
-            keycloak-mcp) remote="cd $(printf '%q' "$repo_path")/app/config/deploy && docker compose --env-file .env run --rm keycloak-mcp" ;;
-            *) echo "::error::Unknown task."; exit 1 ;;
+          case "$DEPLOY_ENV" in
+            test) compose_file="docker-compose.yml:docker-compose.test.yml:docker-compose.funnel.yml:docker-compose.store.yml" ;;
+            prod) compose_file="docker-compose.yml" ;;
+            *) echo "::error::Unknown environment."; exit 1 ;;
           esac
-          status=0
-          ssh -o BatchMode=yes -o ConnectTimeout=30 -o StrictHostKeyChecking=accept-new \
-            "deploy@$DEPLOY_HOST" -- "$remote" > "$RUNNER_TEMP/deploy.log" 2>&1 || status=$?
-          echo "--- last 60 lines of the deploy output ---"
-          tail -n 60 "$RUNNER_TEMP/deploy.log"
+          if [ "$TASK" = reset-db ] && [ "$DEPLOY_ENV" != test ]; then
+            echo "::error::reset-db runs on test only."
+            exit 1
+          fi
+          app/config/deploy/scripts/image-tags.sh tags >> "$GITHUB_ENV" \
+            || { echo "::error::The content tags of this commit cannot be computed (see the log above)."; exit 1; }
           {
-            echo "### ${TASK:-deploy} on $TARGET_ENV"
-            echo "Commit: \`$SHA\` (release: $VERSION)"
+            echo "COMPOSE_FILE=$compose_file"
+            echo "DEPLOY_ENV=$DEPLOY_ENV"
+            echo "DEPLOY_ENV_FILE=$RUNNER_TEMP/deploy.env"
+          } >> "$GITHUB_ENV"
+
+      # TE-23 (#3219, AC 7): the commit that the host records as live, read before any change on the host. `read` prints
+      # nothing when no record exists (the first run of the host), and fails when the stored value is not a commit.
+      - id: record_read
+        name: "0a Read the recorded deployed commit (TE-23)"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        run: |
+          set -euo pipefail
+          recorded="$(scripts/deploy-record.sh read)"
+          echo "recorded=$recorded" >> "$GITHUB_OUTPUT"
+
+      # TE-23 (#3219, AC 6 and 7, FR-QG-14): before any change on the host. An automatic run whose commit is an ancestor of
+      # the recorded commit, and the recorded commit lies on dev, is skipped and says so (a newer commit is never replaced).
+      # A branch deployed by hand is not such an ancestor, so the next marked merge replaces it. A run that brings a migration
+      # (no record, or a change under app/packages/db/migrations/ or the Keycloak and db-init inputs) asks for the backup
+      # step. Runs in the job, not in a script on the host: the compare API reads the repository's history (contents: read).
+      - id: order
+        name: "0b Order check: skip a stale automatic run, backup before a migration (TE-23)"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ needs.target.outputs.sha }}
+          RECORDED_SHA: ${{ steps.record_read.outputs.recorded }}
+          AUTOMATIC: ${{ github.event_name == 'push' && 'yes' || 'no' }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: make deploy-test-order
+
+      # The phases of remote-deploy.sh (TE-21, #2855), one step each, so the run page shows the phase, its duration and its
+      # result while it runs. The output goes live to the log (no redirect); the script opens a `::group::` per part.
+      # remote-deploy.sh runs on the runner (working directory app/config/deploy) against the host's Docker daemon.
+      # TE-23 (#3219): the host checks (engine, free space, database volume) ran in the job check-host, which the deploy
+      # needs. `preflight` only reads the running set and the keycloak container, so it changes nothing on the host. The set of
+      # tags that runs now travels as the output `previous` of `preflight`, and the keycloak container as `keycloak-before`
+      # (TE-22: the keycloak jobs run only when it was recreated or the realm differs). Every phase step below runs only when
+      # the order check did not skip the run.
+      - id: preflight
+        name: "1 Preflight: running version"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh preflight "$SHA"
+
+      # TE-23 (#3219, AC 4): a run that brings a migration takes a verified backup of the app and the sign-in database first
+      # (migration-backup.sh: backup.sh on the runner dumps into a temporary folder; the host volume pflanzendex_backups gets
+      # both dumps under temporary names, each checked by size and sha256 before its final name; the newest three of each kind
+      # are kept). It runs before the reset and before `up`, which runs the migrations: a failed backup stops the run before any
+      # change on the host, the reset and the pull are skipped, and the rollback does not start. Test only: prod takes its
+      # backup by the release checklist, and the run summary of the order check says so.
+      - id: backup
+        name: "1b Back up before a migration (TE-23)"
+        if: ${{ inputs.environment == 'test' && steps.order.outputs.migrate == 'yes' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        run: scripts/migration-backup.sh
+
+      # Task reset-db (test only, issue 2519): after the preflight and the backup, before any pull. A failed backup skips it.
+      - id: reset
+        name: Empty the app database (reset-db)
+        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        run: scripts/remote-deploy.sh reset
+
+      # Pull (TE-22): an image that the host has under its tag is unchanged; the others are pulled. The output host-<name>
+      # says which, for each GHCR image of the stack. The database volume is checked here too (rollback uses it).
+      - id: pull
+        name: "2 Pull the images"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh pull "$SHA"
+
+      - id: up
+        name: "3 Start the stack (migrations run inside)"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh up "$SHA"
+
+      - id: wait
+        name: "4 Wait for api, keycloak and the realm"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh wait "$SHA"
+
+      - id: jobs
+        name: "5 Keycloak setup jobs (master realm, MCP)"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+          # The keycloak container before this deploy (preflight). Empty when keycloak did not run; the jobs then run.
+          KEYCLOAK_BEFORE: ${{ steps.preflight.outputs['keycloak-before'] }}
+        run: scripts/remote-deploy.sh jobs "$SHA"
+
+      # TE-23 (#3219): the realm was checked unchanged by the jobs phase (no keycloak change): the smoke test does not read it
+      # back a second time. After a real change the jobs phase leaves the output empty and the smoke test reads it back.
+      - id: smoke
+        name: "6 Smoke test"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+          REALM_CHECKED: ${{ steps.jobs.outputs['realm-checked'] }}
+        run: scripts/remote-deploy.sh smoke "$SHA"
+
+      # TE-23 (#3219, AC 7): the commit that is live is recorded on the host after the green smoke test ("Deploy ok"). A
+      # failed or rolled-back deploy leaves the record as it was. Written for manual deploys too: the record names the live commit.
+      - id: record_write
+        name: "6b Record the deployed commit (TE-23)"
+        if: ${{ steps.smoke.outcome == 'success' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          scripts/deploy-record.sh write "$SHA"
+          echo "deployed=yes" >> "$GITHUB_OUTPUT"
+
+      # Only after a green smoke test: the images that the previous set does not need go (TE-22: the set of tags of the
+      # environment and of the previous run are kept). TE-23 (#3219): the deploy is reported ("Deploy ok") before the prune.
+      # An image in use is kept and is not a failure. Any other failed removal or a failed dangling prune turns this step red;
+      # the deploy is live, so the run is red without a rollback.
+      - id: prune
+        name: "7 Prune old images"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+          PREVIOUS: ${{ steps.preflight.outputs.previous }}
+        run: scripts/remote-deploy.sh prune "$SHA" "$PREVIOUS"
+
+      # The automatic rollback: runs when a phase after the preflight failed and the smoke test did not pass. It starts the
+      # set of image tags that ran before (the same phases) and prunes down to it (TE-22). Forward-only migrations are not
+      # undone. The step is green when the old version is live again (the run is red by the failed phase); red on ROLLBACK
+      # FAILED, and when the host had no GHCR version to go back to. A failed prune (after a green smoke test) never reaches
+      # this step: the smoke test passed, so the deploy is live (TE-23). A failed backup never starts it either (TE-23): the
+      # host was not changed by this run.
+      - id: rollback
+        name: Roll back to the running version
+        if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' && steps.backup.outcome != 'failure' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+          PREVIOUS: ${{ steps.preflight.outputs.previous }}
+        run: scripts/remote-deploy.sh rollback "$SHA" "$PREVIOUS"
+
+      # Task keycloak-mcp: the realm job on the version the host runs now, nothing else.
+      - id: keycloak_mcp
+        name: Run keycloak-mcp on the running version
+        if: ${{ inputs.task == 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        run: scripts/remote-deploy.sh keycloak-mcp
+
+      # The image records of the build job (built) and of the plan job (reused), for the run summary below. Both jobs
+      # succeeded (or the build job was skipped: no image to build): the deploy job needs them.
+      - name: Read the image records
+        if: ${{ always() && !cancelled() && inputs.task != 'keycloak-mcp' }}
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: image-state-*
+          path: ${{ runner.temp }}/image-state
+          merge-multiple: true
+
+      # The job summary (TE-22): the commit, the app version that the images carry and the deployed version, each image as
+      # the build made it (built or reused) and as the host has it (pulled or unchanged), then one line per phase with its
+      # result. No log text: the log is live in the steps above. TE-23: the plan, check-host and build job results are listed too,
+      # and the read of the record, the order check, the backup and the write of the record.
+      - name: Summary
+        if: ${{ always() && !cancelled() }}
+        env:
+          TASK: ${{ inputs.task }}
+          DEPLOY_ENV: ${{ inputs.environment }}
+          SHA: ${{ needs.target.outputs.sha }}
+          VERSION: ${{ needs.target.outputs.version }}
+          APP_VERSION: ${{ needs.target.outputs.app_version }}
+          RECORDS: ${{ runner.temp }}/image-state
+          SKIP: ${{ steps.order.outputs.skip }}
+          RESULTS: >-
+            plan=${{ needs.plan.result }}
+            check-host=${{ needs.check-host.result }}
+            build=${{ needs.build.result }}
+            record-read=${{ steps.record_read.outcome }}
+            order=${{ steps.order.outcome }}
+            preflight=${{ steps.preflight.outcome }}
+            backup=${{ steps.backup.outcome }}
+            reset=${{ steps.reset.outcome }}
+            pull=${{ steps.pull.outcome }}
+            up=${{ steps.up.outcome }}
+            wait=${{ steps.wait.outcome }}
+            jobs=${{ steps.jobs.outcome }}
+            smoke=${{ steps.smoke.outcome }}
+            record=${{ steps.record_write.outcome }}
+            prune=${{ steps.prune.outcome }}
+            rollback=${{ steps.rollback.outcome }}
+            keycloak-mcp=${{ steps.keycloak_mcp.outcome }}
+          DEPLOYED: ${{ steps.smoke.outputs.version }}
+          HOST_API: ${{ steps.pull.outputs['host-api'] }}
+          HOST_WEB: ${{ steps.pull.outputs['host-web'] }}
+          HOST_PROXY: ${{ steps.pull.outputs['host-proxy'] }}
+          HOST_PROXY_MAIL: ${{ steps.pull.outputs['host-proxy-mail'] }}
+          HOST_KEYCLOAK: ${{ steps.pull.outputs['host-keycloak'] }}
+          HOST_DB_INIT: ${{ steps.pull.outputs['host-db-init'] }}
+          HOST_TAILSCALE: ${{ steps.pull.outputs['host-tailscale'] }}
+        run: |
+          set -euo pipefail
+          failed=""
+          for pair in $RESULTS; do
+            if [ "${pair#*=}" = failure ]; then failed="${pair%%=*}"; break; fi
+          done
+          result="ok"
+          if [ -n "$failed" ]; then
+            result="FAILED in phase \`$failed\`"
+            case " $RESULTS " in
+              *" rollback=success "*) result="$result; rolled back to the running version, which is live again" ;;
+              *" rollback=failure "*) result="$result; ROLLBACK FAILED or no previous GHCR version, see the step log" ;;
+            esac
+            # TE-23 (#3219, AC 4): the backup runs before any change on the host; a failed backup leaves the app unchanged.
+            if [ "$failed" = backup ]; then result="$result; the backup failed before any change to the app: the app is unchanged and nothing was rolled back"; fi
+          fi
+          # TE-23 (#3219, AC 6): an automatic run whose commit is older than the deployed one changes nothing and says so.
+          if [ -z "$failed" ] && [ "$SKIP" = yes ]; then
+            result="not deployed: this commit is older than the deployed one (automatic run; nothing changed on the host)"
+          fi
+          {
+            echo "### ${TASK} on ${DEPLOY_ENV}"
             echo
-            if [ "$status" -eq 0 ]; then
-              echo "Result: ok. $(grep -E '^Deploy ok: ' "$RUNNER_TEMP/deploy.log" | tail -n 1)"
-            else
-              echo "Result: FAILED (exit $status). \`deploy.sh\` rolls back to the previous version by itself; see the log."
+            echo "Commit: \`$SHA\` (version: $VERSION, app version: $APP_VERSION)"
+            echo
+            echo "Result: $result"
+            if [ -n "$DEPLOYED" ]; then echo; echo "Deployed version: $DEPLOYED"; fi
+            if [ "$TASK" != keycloak-mcp ]; then
+              echo
+              echo "| Image | Content tag | Build | Host |"
+              echo "| --- | --- | --- | --- |"
+              for name in api web proxy proxy-mail keycloak db-init tailscale; do
+                state="not built"
+                tag="-"
+                if [ -f "$RECORDS/$name.txt" ]; then
+                  state="$(sed -n 's/^state=//p' "$RECORDS/$name.txt")"
+                  tag="$(sed -n 's/^tag=//p' "$RECORDS/$name.txt")"
+                fi
+                var="HOST_${name^^}"
+                var="${var//-/_}"
+                host="${!var:-not reported}"
+                echo "| $name | $tag | $state | $host |"
+              done
             fi
             echo
             echo '```text'
-            tail -n 30 "$RUNNER_TEMP/deploy.log"
+            for pair in $RESULTS; do echo "${pair%%=*}: ${pair#*=}"; done
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+
+  # TE-23 (#3219, AC 5): after a green deploy of dev to the test environment, one comment per issue that the pull requests
+  # new on the test environment name. The comment is written by comment.mjs with the default checkout of this run (the
+  # script of this workflow's own commit). A rerun for the same commit posts nothing new (a hidden marker per issue).
+  comment:
+    needs: [target, deploy]
+    if: ${{ always() && needs.deploy.outputs.deployed == 'yes' && inputs.environment == 'test' && needs.target.outputs.ref == 'dev' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # the comment on each issue
+      pull-requests: read # the pull requests of the commits
+    steps:
+      # actions/checkout v7.0.1 (the default ref of this run: the branch the workflow runs from, dev for a test run, ADR 0022).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Comment on the issues of the deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED_SHA: ${{ needs.target.outputs.sha }}
+          PREVIOUS_SHA: ${{ needs.deploy.outputs.previous }}
+          APP_VERSION: ${{ needs.target.outputs.app_version }}
+        run: make deploy-test-comment
+
+  # TE-23 (P-10): the deploy job did not run or was cancelled. A cancelled deploy is a pending run that a newer run for the
+  # environment replaced, or a run cancelled by hand; a skipped one has a job before it that did not succeed. Nothing
+  # here changes the host.
+  notice:
+    needs: [target, plan, check-host, build, deploy]
+    if: ${{ always() && (needs.deploy.result == 'cancelled' || needs.deploy.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Say why the deploy did not run
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          PLAN: ${{ needs.plan.result }}
+          CHECK_HOST: ${{ needs.check-host.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Deploy did not run"
+            echo
+            echo "Commit: \`${SHA:-unknown}\`"
+            echo
+            echo "Results: deploy=$DEPLOY_RESULT, plan=$PLAN, check-host=$CHECK_HOST, build=$BUILD"
+            echo
+            if [ "$DEPLOY_RESULT" = cancelled ]; then
+              echo "The deploy job was cancelled. Either a newer run for this environment replaced this one while it waited in the queue, or the run was cancelled by hand. A cancel never starts a rollback. If it was cancelled during a step, the host may be in the middle of a phase: read the last step log and the version on the host before the next run."
+            else
+              echo "The deploy job was skipped because a job before it did not succeed (see the results above). Nothing was changed on the host."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

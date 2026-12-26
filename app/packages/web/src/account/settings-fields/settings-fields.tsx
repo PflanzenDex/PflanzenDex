@@ -6,21 +6,31 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/shared/ui/fields/form/form";
-import { MoreHelp } from "@/shared/ui/display/more-help/more-help";
-import { Input } from "@/shared/ui/fields/input/input";
-import { POSITION_THRESHOLD_DEFAULTS as DEFAULTS } from "@pflanzendex/core";
+} from "@/shared/ui/form";
+import { MoreHelp } from "@/shared/ui/more-help";
+import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
+import { Input } from "@/shared/ui/input";
+import { Stepper } from "@/shared/ui/stepper";
+import {
+  POSITION_THRESHOLD_DEFAULTS as DEFAULTS,
+  REPLENISH_BUFFER_LIMITS as BUFFER,
+} from "@pflanzendex/core";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { OCCASIONS, type Occasion } from "../api/account-api";
-import { formatLux, parseLux, type ProfileFields as Fields } from "../schemas";
+import { formatLux, type ProfileFields as Fields } from "../schemas";
+import table from "./settings-fields.de.json";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+
+const ui = texts(table);
 
 export const OCCASION_TEXT: Record<Occasion, string> = {
-  phase: "Pflegephasen",
-  treatment: "Behandlungen",
-  measurement: "Messungen",
-  watering: "Gießen",
-  swap: "Tausch",
-  friends: "Freunde",
-  equipment: "Geräte-Prüfung",
+  phase: ui("occasion.phase"),
+  treatment: ui("occasion.treatment"),
+  measurement: ui("occasion.measurement"),
+  watering: ui("occasion.watering"),
+  swap: ui("occasion.swap"),
+  friends: ui("occasion.friends"),
+  equipment: ui("occasion.equipment"),
 };
 
 const zones = (): string[] => {
@@ -30,7 +40,11 @@ const zones = (): string[] => {
 
 type FieldProps = { control: Control<Fields> };
 
-/** The buffer of the wishlist warning (US-WUN-02), an account setting next to the time zone. */
+/**
+ * The buffer of the wishlist warning (US-WUN-02), an account setting next to the time zone. A whole number from 0 to 10 is a
+ * stepper (US-QS-32, SG-CTRL-04): no keyboard opens and no wrong number can be typed. The form keeps the number as text, as
+ * the other fields do; the group still saves it with "Sichern".
+ */
 export function BufferField({ control }: FieldProps) {
   return (
     <FormField
@@ -38,13 +52,16 @@ export function BufferField({ control }: FieldProps) {
       name="replenishBuffer"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Mindestzahl offener Wünsche je Zone</FormLabel>
           <FormControl>
-            <Input {...field} inputMode="numeric" autoComplete="off" />
+            <Stepper
+              label={ui("bufferLabel")}
+              min={BUFFER.min}
+              max={BUFFER.max}
+              value={Number(field.value)}
+              onChange={(n) => field.onChange(String(n))}
+            />
           </FormControl>
-          <MoreHelp more="Die Wunschliste warnt, wenn eine Zone 2 bis 4 weniger offene Wünsche hat. Ganze Zahl von 0 bis 10, 2 ist die Vorgabe; 0 schaltet die Warnung aus.">
-            Die Wunschliste warnt bei zu wenigen offenen Wünschen.
-          </MoreHelp>
+          <MoreHelp more={ui("bufferMore")}>{ui("bufferHelp")}</MoreHelp>
           <FormMessage />
         </FormItem>
       )}
@@ -54,19 +71,21 @@ export function BufferField({ control }: FieldProps) {
 
 /** The labels of the four thresholds, from the highest to the lowest (US-LIC-03, FR-LIC-05). */
 const POSITION_LABELS = [
-  "Direkt unter der Lampe ab",
-  "Sehr nah ab",
-  "Nah ab",
-  "Mittlerer Abstand ab",
+  ui("thresholds.direct"),
+  ui("thresholds.veryNear"),
+  ui("thresholds.near"),
+  ui("thresholds.middle"),
 ] as const;
 
 /** The four thresholds of the position recommendation: one labelled field each, German grouping, the unit Lux. */
 export function ThresholdsField({ control }: FieldProps) {
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-      <legend className="p-0 text-sm font-medium">Schwellen der Positionsempfehlung</legend>
-      <MoreHelp more={`Vorgabe: ${DEFAULTS.map(formatLux).join(", ")} Lux (eine Annahme).`}>
-        Vier Lux-Werte von hoch nach niedrig.
+    <FieldSet>
+      <FieldLegend variant="label" className="mb-0">
+        {ui("thresholds.legend")}
+      </FieldLegend>
+      <MoreHelp more={ui("thresholds.default", { values: DEFAULTS.map(formatLux).join(", ") })}>
+        {ui("thresholds.help")}
       </MoreHelp>
       {POSITION_LABELS.map((label, i) => (
         <FormField
@@ -76,28 +95,24 @@ export function ThresholdsField({ control }: FieldProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>{label}</FormLabel>
-              <div className="flex items-center gap-2">
+              <ControlRow nowrap>
                 <FormControl>
                   <Input
                     {...field}
                     inputMode="numeric"
                     autoComplete="off"
                     className="tabular-nums"
-                    onBlur={() => {
-                      const n = parseLux(field.value);
-                      if (n !== null) field.onChange(formatLux(n));
-                      field.onBlur();
-                    }}
+                    grouped
                   />
                 </FormControl>
-                <span className="whitespace-nowrap">Lux</span>
-              </div>
+                <span className="whitespace-nowrap">{ui("thresholds.unit")}</span>
+              </ControlRow>
               <FormMessage />
             </FormItem>
           )}
         />
       ))}
-    </fieldset>
+    </FieldSet>
   );
 }
 
@@ -109,13 +124,11 @@ export function NameFields({ control, fromDevice }: FieldProps & { fromDevice: b
         name="displayName"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Anzeigename</FormLabel>
+            <FormLabel>{ui("name.label")}</FormLabel>
             <FormControl>
               <Input {...field} autoComplete="nickname" maxLength={80} />
             </FormControl>
-            <MoreHelp more="Freunde finden dich über eine Einladung, nicht über den Namen.">
-              Jeder Name geht, er darf aber nicht leer sein.
-            </MoreHelp>
+            <MoreHelp more={ui("name.more")}>{ui("name.help")}</MoreHelp>
             <FormMessage />
           </FormItem>
         )}
@@ -125,7 +138,7 @@ export function NameFields({ control, fromDevice }: FieldProps & { fromDevice: b
         name="timeZone"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Zeitzone</FormLabel>
+            <FormLabel>{ui("zone.label")}</FormLabel>
             <FormControl>
               <Input {...field} list="time-zones" autoComplete="off" />
             </FormControl>
@@ -135,9 +148,7 @@ export function NameFields({ control, fromDevice }: FieldProps & { fromDevice: b
               ))}
             </datalist>
             <FormDescription>
-              {fromDevice
-                ? "Vom Gerät übernommen. Speichere, um sie festzulegen."
-                : "Pflegephasen, Termine und „heute“ richten sich nach dieser Zeitzone."}
+              {fromDevice ? ui("zone.fromDevice") : ui("zone.hint")}
             </FormDescription>
             <FormMessage />
           </FormItem>

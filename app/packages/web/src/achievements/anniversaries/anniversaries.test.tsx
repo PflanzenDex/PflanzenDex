@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/data";
 import { Anniversaries, anniversaryText } from "./anniversaries";
+import { plain } from "@/shared/testing/plain-text";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
 
 afterEach(() => {
   cleanup();
@@ -40,11 +42,13 @@ function server(list: { status: number; body: unknown }) {
   );
   return paths;
 }
-const show = (onOpen = () => undefined) =>
+const show = () =>
   render(
-    <QueryClientProvider client={createQueryClient()}>
-      <Anniversaries api="http://api" token={token} onOpen={onOpen} />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={createQueryClient()}>
+        <Anniversaries api="http://api" token={token} />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 
 describe("US-ACH-06 anniversaries on the Today list", () => {
@@ -57,15 +61,43 @@ describe("US-ACH-06 anniversaries on the Today list", () => {
 
   it("US-ACH-06 shows '<Specimen> is 1 year with you' with the first and the latest photo and a next step (P-09)", async () => {
     const paths = server({ status: 200, body: { calmMode: false, items: [item()] } });
-    const onOpen = vi.fn();
-    show(onOpen);
+    show();
     expect(await screen.findByText("„Aloe“ ist 1 Jahr bei dir.")).toBeTruthy();
     expect(screen.getByText(/Seit dem 10\.04\.2025/)).toBeTruthy();
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
     expect(paths).toContain("/specimens/s1/measurements/m1/photo");
     expect(paths).toContain("/specimens/s1/measurements/m2/photo");
-    await userEvent.click(screen.getByRole("button", { name: /Aloe/ }));
-    expect(onOpen).toHaveBeenCalled();
+  });
+
+  it("US-QS-32 each anniversary row is one link to its plant, named by its visible text, with a chevron and no 'Zur Sammlung' (SG-NAV-04)", async () => {
+    server({ status: 200, body: { calmMode: false, items: [item()] } });
+    show();
+    const row = await screen.findByRole("link", { name: /„Aloe“ ist 1 Jahr bei dir/ });
+    expect(row.getAttribute("href")).toBe("/collection/plant/s1");
+    expect(plain(row.textContent)).toContain("Jubiläum · Seit dem 10.04.2025.");
+    // US-QS-15, SG-TYPE-05 (issue 2675): the text of the table is one string with its dot, so the row splits it in two parts.
+    expectWholeParts(row.querySelector("[data-row-meta]") as HTMLElement, [
+      "Jubiläum ·",
+      "Seit dem 10.04.2025.",
+    ]);
+    expect(row.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /Zur Sammlung/ })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-SHAPE-03 the anniversaries are rows of one group with a hairline, not a card each", async () => {
+    server({
+      status: 200,
+      body: { calmMode: false, items: [item(), item({ specimenId: "s2", name: "Ficus" })] },
+    });
+    show();
+    const rows = await screen.findAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect((rows[0]?.parentElement as HTMLElement).className).toContain("bg-card");
+    for (const row of rows) {
+      expect(row.className).toContain("before:");
+      expect(row.className).not.toContain("shadow");
+      expect(row.className).not.toContain("rounded");
+    }
   });
 
   it("US-ACH-06 without a photo no image is shown", async () => {

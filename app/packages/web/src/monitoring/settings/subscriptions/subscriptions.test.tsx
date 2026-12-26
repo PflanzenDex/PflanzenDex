@@ -4,10 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../../shared/data";
+import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { Subscriptions } from "./subscriptions";
-import { expectOneLoadingStatus } from "@/shared/ui/display/skeleton/loading-contract";
+import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "../../monitoring.de.json";
 import { SubscriptionsSkeleton } from "./subscriptions.skeleton";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -60,6 +62,19 @@ describe("US-MON-08 push subscription management", () => {
     expect(screen.queryByText("Browser über push.example")).toBeNull();
     expect(screen.getByText("Browser über other.example")).toBeTruthy();
   });
+
+  it("US-QS-32 · SG-BTN-02 each browser row has one tinted 'Abmelden' without a border, and the list has no filled button", async () => {
+    fakeServer(["https://push.example/abc", "https://other.example/def"]);
+    const { container } = show();
+    const buttons = await screen.findAllByRole("button", { name: /abmelden$/ });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect(button.textContent).toBe("Abmelden");
+      expect(isTinted(button)).toBe(true);
+      expect(hasOwnBorder(button)).toBe(false);
+    }
+    expect(filledIn(container)).toEqual([]);
+  });
 });
 
 describe("US-QS-14 issue 1697 · the push devices show their shaped skeleton once", () => {
@@ -68,4 +83,23 @@ describe("US-QS-14 issue 1697 · the push devices show their shaped skeleton onc
       <SubscriptionsSkeleton label={table["subscriptions.loading"]} />,
       table["subscriptions.loading"],
     ));
+});
+
+describe("US-QS-32 · SG-STATE-03 a refused removal of a browser", () => {
+  it("US-QS-32 · SG-STATE-03 is the error notice with its mark", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) =>
+        init?.method === "DELETE"
+          ? response(500, { error: { code: "internal", text: "x" } })
+          : response(200, { subscriptions: [{ endpoint: "https://push.example/abc" }] }),
+      ),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.click(
+      await screen.findByRole("button", { name: "Browser über push.example abmelden" }),
+    );
+    expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+  });
 });

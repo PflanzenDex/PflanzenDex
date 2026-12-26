@@ -14,7 +14,7 @@ const card = (species: string, extra: Partial<CollectorCard> = {}): CollectorCar
   summaryLanguage: null,
   genus: species.split(" ")[0] ?? species,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null, threatened: false },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null, threatened: false },
   appRarity: null,
   speciesPoor: false,
   difficulty: 2,
@@ -112,6 +112,19 @@ describe("US-ENT-05 the deck follows the decisions", () => {
     expect(first?.reasons.join(" ")).not.toMatch(/%|match/i);
   });
 
+  it("US-ENT-05 issue 1985 names a liked family in German where the name is known", () => {
+    const moraceae = { familyGerman: "Maulbeergew\u00e4chse" };
+    const list = candidatesOf(
+      [card("Ficus lyrata", moraceae), card("Morus alba", moraceae)],
+      ["Ficus lyrata"],
+      [],
+      { yes: ["Ficus lyrata"], no: [] },
+    );
+    expect(list[0]?.reasons.join(" ")).toContain(
+      "Du hast 1 Art der Familie Maulbeergew\u00e4chse auf der Wunschliste.",
+    );
+  });
+
   it("US-ENT-05 gives no preference reason for a family with more No than Yes", () => {
     const decided = ["Sedum a", "Sedum b"];
     const list = candidatesOf(cards, decided, [], { yes: ["Sedum a"], no: ["Sedum b"] });
@@ -138,7 +151,7 @@ const row = (latinName: string, family: string): TaxonCardRow => ({
   imageUrl: null,
   pageUrl: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 
 describe("US-ENT-05 derived live from the own wishes", () => {

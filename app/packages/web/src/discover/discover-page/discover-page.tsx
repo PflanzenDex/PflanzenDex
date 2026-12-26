@@ -1,31 +1,15 @@
-import type { SuggestionDeck } from "@pflanzendex/core";
-import { useCallback, useState } from "react";
-import { LoadFrame, type Response } from "../../shared/data";
 import { DeckView } from "../deck-view/deck-view";
-import { DiscoverPageSkeleton } from "./discover-page.skeleton";
-import { decideSuggestion, loadSuggestions, undoSuggestionDecision } from "./discover-api";
 import table from "../discover.de.json";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { NO_NOTE, type DeckNoteHost } from "@/shared/patterns/elements/swipe-card/deck-note";
 
 const t = texts(table);
 
-const SIGN_IN_NEEDED = {
-  ok: false as const,
-  error: { code: "access.not_signed_in", text: t("page.signIn") },
-};
-
-/** Runs a write with the token of the keeper; without a sign-in the answer says so (P-10). */
-async function signedIn<T>(
-  token: () => Promise<string | undefined>,
-  write: (t: string) => Promise<Response<T>>,
-): Promise<Response<T>> {
-  const t = await token();
-  return t ? write(t) : SIGN_IN_NEEDED;
-}
-
 /**
- * Discover (US-ENT-01): species of the catalog that the keeper neither owns nor has a wish for, one at a time as a card.
- * Derived on every request, nothing stored (P-01). "Neuer Stapel" asks for the next deck.
+ * Discover (US-ENT-01, US-ENT-12): species of the catalog that the keeper neither owns nor has a wish for, one at a time as a
+ * card of a stack that goes on as long as the catalog has one. The stack of the account is kept outside the page, so a tab
+ * switch or the page of a card shows the same card again.
  */
 export function DiscoverPage(props: {
   api: string;
@@ -34,23 +18,16 @@ export function DiscoverPage(props: {
   embedded?: boolean;
   /** Only species of this light zone 2 to 4 (US-ENT-07, "Discover for <zone>" from the buffer warning). */
   zone?: number;
+  /** The host of the calm gesture note above the card stack (US-ENT-01, US-ONB-07); the app wires it. Absent: no note. */
+  noteHost?: DeckNoteHost;
+  /**
+   * The signed-in account (US-ENT-12): its stack is its own and the unfiltered one is kept on this device, so it opens at
+   * the card it showed, never at a card of another account. Absent: nothing is kept or read.
+   */
+  account?: string;
 }) {
-  const { api, token, embedded, zone } = props;
-  const [deck, setDeck] = useState(1);
-  // Not `fresh`: a return to the view shows the last deck at once and the new one replaces it (US-ENT-01, issue 1652).
-  const load = useCallback(
-    (t: string) => loadSuggestions(api, t, zone === undefined ? { deck } : { deck, zone }),
-    [api, deck, zone],
-  );
-  const decide = useCallback(
-    (species: string, decision: "yes" | "no") =>
-      signedIn(token, (t) => decideSuggestion(api, t, { species, decision })),
-    [api, token],
-  );
-  const undo = useCallback(
-    (species: string) => signedIn(token, (t) => undoSuggestionDecision(api, t, species)),
-    [api, token],
-  );
+  const { api, token, embedded, zone, account } = props;
+  const withNote = props.noteHost ?? NO_NOTE;
   return (
     <section
       {...(embedded
@@ -58,32 +35,19 @@ export function DiscoverPage(props: {
         : { "aria-labelledby": "discover-title" })}
       className="flex min-w-0 flex-1 flex-col"
     >
-      <LoadFrame
-        queryKey={["discover", deck, zone ?? null]}
-        token={token}
-        load={load}
-        loadingText={t("page.loading")}
-        {...(embedded ? {} : { heading: t("page.title") })}
-        loadingFallback={<DiscoverPageSkeleton label={t("page.loading")} />}
-      >
-        {(value: SuggestionDeck) => (
-          <>
-            {embedded ? null : (
-              <h1 id="discover-title" className="mb-2 text-2xl font-semibold">
-                {t("page.title")}
-              </h1>
-            )}
-            <DeckView
-              key={deck}
-              takeFocus={deck > 1}
-              deck={value}
-              onDecide={decide}
-              onUndo={undo}
-              onNewDeck={() => setDeck((d) => d + 1)}
-            />
-          </>
-        )}
-      </LoadFrame>
+      {embedded ? null : <PageHeader large headingId="discover-title" title={t("page.title")} />}
+      {/* The host asks for the note while the stack loads, so the two requests run side by side (US-ENT-01). */}
+      {withNote(({ note, decided }) => (
+        <DeckView
+          key={`${account ?? ""}:${zone ?? "all"}`}
+          api={api}
+          token={token}
+          account={account}
+          zone={zone}
+          note={note}
+          onDecided={decided}
+        />
+      ))}
     </section>
   );
 }

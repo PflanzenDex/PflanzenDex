@@ -25,8 +25,8 @@ const badZone = (c: Ctx) =>
 /**
  * Calm hints and the end of the first-plant guide (US-ONB-07, DM-ONB-03). `GET /onboarding/hints?timeZone=&applicable=a,b`
  * answers `{ hint, guideEnded }`: `hint` is the one occasion that may show now among the applicable ones (or `null`; none
- * in calm mode or under style `many`, none after a dismissal or after 7 days), `guideEnded` is the stored end of the
- * guide, per account and not per device. `PUT /onboarding/hints/:occasion` with `{ state: "shown" | "dismissed",
+ * in calm mode or after a dismissal; under style `many` or after 7 days only a standing note, see `pickHint`), `guideEnded`
+ * is the stored end of the guide, per account and not per device. `PUT /onboarding/hints/:occasion` with `{ state: "shown" | "dismissed",
  * timeZone }` stores it through `onboarding.show_hint` / `onboarding.dismiss_hint` (P-03, with `Idempotency-Key`); the
  * guide uses the occasion `first_plant_guide`. Only the own account is read or written (P-04).
  */

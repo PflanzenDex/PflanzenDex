@@ -1,47 +1,30 @@
 import { useCallback } from "react";
-import { Button } from "@/shared/ui/button/button";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
-import { LoadFrame, useInvalidate, useWriteAction } from "../../shared/data";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Button } from "@/shared/ui/button";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { entityKey, useInvalidate, useWriteAction } from "../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { adoptDraft, discardDraft, loadDrafts, type AiDraftRow } from "../api/connections-api";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
+import { title, titleSpecies } from "./drafts-section.titles";
+import { nameInText } from "@/shared/species-name/species-name";
 import { DraftsSkeleton } from "./drafts-section.skeleton";
+import { EmptySheet, NEW_TASK_LAYER } from "../clients-section/connect-step/connect-step";
+import { WriteNotes } from "../write-notes/write-notes";
 
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
 const KEY = ["ai", "drafts"] as const;
 
-const TYPE_TEXT: Record<string, string> = {
-  wish: "Wunsch",
-  species: "Artprofil",
-  photo_assessment: "Fotobeurteilung",
-  discover_decision: "Entscheidung bei Entdecken",
-};
-const DECISION_TEXT: Record<string, string> = { yes: "Ja", no: "Nein" };
-const QUALITY_TEXT: Record<string, string> = { healthy: "gesund", etiolated: "vergeilt" };
 const STATUS_TEXT: Record<AiDraftRow["status"], string> = {
-  open: "Offen",
-  adopted: "Übernommen",
-  discarded: "Verworfen",
-  expired: "Abgelaufen",
-};
-
-const title = (d: AiDraftRow) => {
-  const content = d.content as {
-    name?: unknown;
-    latinName?: unknown;
-    quality?: unknown;
-    species?: unknown;
-    decision?: unknown;
-  } | null;
-  const decided = content?.species
-    ? `${String(content.species)} (${DECISION_TEXT[String(content.decision)] ?? ""})`
-    : undefined;
-  const label =
-    content?.name ?? content?.latinName ?? decided ?? QUALITY_TEXT[String(content?.quality)];
-  const name = typeof label === "string" ? label : "";
-  return `${TYPE_TEXT[d.type] ?? d.type}${name ? `: ${name}` : ""}`;
+  open: ui("drafts.status.open"),
+  adopted: ui("drafts.status.adopted"),
+  discarded: ui("drafts.status.discarded"),
+  expired: ui("drafts.status.expired"),
 };
 
 function Draft(props: {
@@ -52,40 +35,50 @@ function Draft(props: {
 }) {
   const { api, row, busy, run } = props;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <strong className="break-all">{title(row)}</strong>
-        <span>{STATUS_TEXT[row.status]}</span>
-      </div>
-      <p className="m-0 text-sm text-muted-foreground">
-        KI-Entwurf von {row.clientName}, noch nicht geprüft. Quelle:{" "}
-        <span className="break-all">{row.source}</span>
-      </p>
-      {row.status === "open" && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={busy}
-            aria-label={`${title(row)} übernehmen`}
-            onClick={() =>
-              void run((t) => adoptDraft(api, t, row.id), "Der Entwurf ist übernommen.")
-            }
-          >
-            Übernehmen
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            aria-label={`${title(row)} verwerfen`}
-            onClick={() =>
-              void run((t) => discardDraft(api, t, row.id), "Der Entwurf ist verworfen.")
-            }
-          >
-            Verwerfen
-          </Button>
-        </div>
-      )}
+    <div className="rounded-lg border border-border p-3">
+      <Stack dense>
+        <MetaLine justify="split" align="baseline">
+          <strong className="break-words">{nameInText(title(row), titleSpecies(row))}</strong>
+          <span>{STATUS_TEXT[row.status]}</span>
+        </MetaLine>
+        <p className="m-0 text-sm text-muted-foreground">
+          {ui("drafts.from", { name: row.clientName })}{" "}
+          <span className="break-all">{row.source}</span>
+        </p>
+        {row.status === "open" && (
+          <ControlRow>
+            <Button
+              size="sm"
+              disabled={busy}
+              aria-label={ui("drafts.adoptLabel", { title: title(row) })}
+              onClick={() =>
+                void run(
+                  (t, opts) => adoptDraft(api, t, row.id, opts),
+                  ui("drafts.adopted"),
+                  entityKey("draft", row.id, "adopt"),
+                )
+              }
+            >
+              {ui("drafts.adopt")}
+            </Button>
+            <Button
+              variant="plain"
+              size="sm"
+              disabled={busy}
+              aria-label={ui("drafts.discardLabel", { title: title(row) })}
+              onClick={() =>
+                void run(
+                  (t, opts) => discardDraft(api, t, row.id, opts),
+                  ui("drafts.discarded"),
+                  entityKey("draft", row.id, "discard"),
+                )
+              }
+            >
+              {ui("drafts.discard")}
+            </Button>
+          </ControlRow>
+        )}
+      </Stack>
     </div>
   );
 }
@@ -94,36 +87,28 @@ function List(props: { api: string; token: Token; rows: readonly AiDraftRow[] })
   const again = useInvalidate(KEY);
   const write = useWriteAction(props.token, again);
   return (
-    <div className="flex max-w-xl flex-col gap-3">
-      <p className="m-0 text-sm text-muted-foreground">
-        Ergebnisse deines KI-Clients zählen erst, wenn du sie übernimmst. Offene Entwürfe verfallen
-        nach 14&nbsp;Tagen und bleiben danach sichtbar.
-      </p>
+    <Stack>
+      <p className="m-0 text-sm text-muted-foreground">{ui("drafts.intro")}</p>
       {props.rows.length === 0 ? (
-        <p className="m-0">Keine Entwürfe vorhanden.</p>
+        <EmptySheet
+          title={ui("drafts.emptyTitle")}
+          description={ui("drafts.empty")}
+          layer={NEW_TASK_LAYER}
+          label={ui("step.newTask")}
+        />
       ) : (
-        <Pager
+        <ScrollEntries
           items={props.rows}
           pageSize={2}
-          label="KI-Entwürfe"
-          param={LAYER_PARAM}
+          label={ui("drafts.label")}
           getKey={(row) => row.id}
           renderItem={(row) => (
             <Draft api={props.api} row={row} busy={write.running} run={write.run} />
           )}
         />
       )}
-      {write.error && (
-        <p role="alert" className="rounded-lg border border-destructive p-3">
-          {write.error.text}
-        </p>
-      )}
-      {write.message && (
-        <p role="status" className="rounded-lg border border-border p-3">
-          {write.message}
-        </p>
-      )}
-    </div>
+      <WriteNotes error={write.error} status={write.message} />
+    </Stack>
   );
 }
 

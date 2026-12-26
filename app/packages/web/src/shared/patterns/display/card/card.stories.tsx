@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Badge } from "@/shared/ui/display/badge/badge";
+import { Badge } from "@/shared/ui/badge";
 import { Card } from "./card";
 
 // Catalog of the Card variants (TE-18, US-QS-07). Light and dark come from the theme toolbar. The link and button cards
@@ -21,7 +21,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const picture = (
-  <span aria-hidden="true" className="flex h-28 items-center justify-center bg-accent text-4xl">
+  <span aria-hidden="true" className="flex h-28 items-center justify-center bg-accent text-xl">
     🌱
   </span>
 );

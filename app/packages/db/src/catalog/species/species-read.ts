@@ -1,4 +1,6 @@
-import type { SpeciesValues } from "@pflanzendex/core";
+import type { PoolClient } from "pg";
+import type { CaughtSpecies } from "./caught-species.ts";
+import type { Species, SpeciesSearchOptions, SpeciesValues } from "@pflanzendex/core";
 
 // The read model of the species catalog (NFR-12, #1235): the columns, the rows a caller may see and the species search.
 // The row rules themselves live in the database (migration 0102: plain predicates on the stored review status and creator).
@@ -50,13 +52,14 @@ export const VISIBLE =
 export const NOT_MERGED = `not exists (select from review_case v where v.object_kind = 'species' and v.object_id = a.id and v.status = 'merged')`;
 
 /**
- * The Pokedex facts of the approved species (US-POK-01): German name, difficulty and standard light zone, no cultivars.
+ * The Pokedex facts of the approved species (US-POK-01): German name, difficulty, standard light zone and family, no
+ * cultivars.
  * Ordered by Latin name and id, so the rows come in the same order on every read (two approved species may share a
  * Latin name; the cards take the first). `SpeciesPostgres.approvedFacts` runs it; the NFR-12 scaling gate measures this
  * statement, so the two never drift.
  */
-export const APPROVED_FACTS = `select a.latin_name as "latinName", a.german_name as "germanName", a.difficulty,
-                a.standard_level as "lightZone"
+export const APPROVED_FACTS = `select a.id as "speciesId", a.latin_name as "latinName", a.german_name as "germanName", a.difficulty,
+                a.standard_level as "lightZone", a.family_latin as "familyLatin", a.family_german as "familyGerman"
            from species a
           where a.cultivar is null and a.review_status in ('curated', 'reviewed')
           order by a.latin_name, a.id`;
@@ -64,35 +67,84 @@ export const APPROVED_FACTS = `select a.latin_name as "latinName", a.german_name
 const mask = (norm: string) => `%${norm.replace(/[\\%_]/g, "\\$&")}%`;
 
 /**
- * The visible cap of the species search (FR-BES-24): at most this many hits are shown. A starting value (assumption).
- * The search reads one row more to learn whether more species match; the rows past the cap are never shown.
+ * The field a search hit reports. A trade name (US-VAR-02, `species_name` field `trade`) is reported as `synonym`: the
+ * hit list has no label for it yet, and a cultivar found by its trade name shows that name as the hit text.
+ */
+const HIT_FIELD = "case when n.field = 'trade' then 'synonym' else n.field end";
+
+/**
+ * The visible cap of one part of the species search (FR-BES-24): at most this many hits are shown per part. A starting
+ * value (assumption). The search reads one row more to learn whether more species match; the rows past the cap are never
+ * shown.
  */
 export const SEARCH_LIMIT = 50;
 
 /** The rows of the species of a page (the ids and the matched name), read with the columns of `SELECTION`. */
 const withSelection = (page: string) =>
   `select ${SELECTION}, p.field, p.display from (${page}) p
-     join species a on a.id = p.id order by a.latin_name`;
+     join species a on a.id = p.id order by a.latin_name, a.id`;
 
 /**
- * The species list and the search (`norm` null: the first visible species by name; otherwise the species with a name
- * that contains the normalized term). The search reads `species_name` first and only then the visible species; no
- * trigram index serves it under row security (open question, docs/guides/reference/app.md). Sorting and the cut come
- * before the per-species columns are read: the columns are computed for at most SEARCH_LIMIT + 1 species, never for the
- * whole visible catalog.
+ * The conditions of the filters and of the cursor, and their values (FR-BES-24). `first` is the number of the first free
+ * placeholder. They run in SQL over all visible species, so a filter never works on a part that was cut before.
  */
-export function searchQuery(norm: string | null): { text: string; values: unknown[] } {
+function conditions(
+  options: SpeciesSearchOptions,
+  first: number,
+  caught: CaughtSpecies | undefined,
+): { sql: string; values: unknown[] } {
+  const parts: string[] = [];
+  const values: unknown[] = [];
+  const bind = (value: unknown, type: string) => {
+    values.push(value);
+    return "$" + String(first + values.length - 1) + "::" + type;
+  };
+  if (options.difficulty !== undefined)
+    parts.push(`a.difficulty = ${bind(options.difficulty, "int")}`);
+  if (options.own) parts.push("a.review_account = current_account()");
+  if (options.uncaught) {
+    // A search that asks for `uncaught` without the port is a wiring mistake: it is refused, never answered unfiltered (P-10).
+    if (!caught)
+      throw new Error("The filter uncaught needs the port CaughtSpecies of the module collection");
+    parts.push(`not ${caught.condition("a")}`);
+  }
+  if (options.after) {
+    const name = bind(options.after.latinName, "text");
+    parts.push(`(a.latin_name, a.id) > (${name}, ${bind(options.after.id, "uuid")})`);
+  }
+  return { sql: parts.map((p) => ` and ${p}`).join(""), values };
+}
+
+/**
+ * The species list and the search (`norm` null: the visible species by name; otherwise the species with a name that
+ * contains the normalized term), one part of SEARCH_LIMIT species in the order of the Latin name and the ID. `options`
+ * filters in SQL (difficulty, own, uncaught) and `after` continues behind the last species of the part before (keyset, so
+ * a change between two parts neither repeats nor skips a species). The search reads `species_name` first and only then
+ * the visible species; no trigram index serves it under row security (open question, docs/guides/reference/app.md).
+ * Sorting and the cut come before the per-species columns are read: the columns are computed for at most
+ * SEARCH_LIMIT + 1 species, never for the whole visible catalog.
+ */
+export function searchQuery(
+  norm: string | null,
+  options: SpeciesSearchOptions = {},
+  caught?: CaughtSpecies,
+): { text: string; values: unknown[] } {
+  const filter = conditions(options, norm === null ? 1 : 2, caught);
+  const order = `order by a.latin_name, a.id limit ${SEARCH_LIMIT + 1}`;
   const page =
     norm === null
       ? `select a.id, null::text as field, null::text as display from species a
-          where ${VISIBLE} order by a.latin_name limit ${SEARCH_LIMIT + 1}`
+          where ${VISIBLE}${filter.sql} ${order}`
       : `select a.id, t.field, t.display from species a
-           join lateral (select n.field, n.display from species_name n
+           join lateral (select ${HIT_FIELD} as field, n.display from species_name n
               where n.species_id = a.id and n.norm like $1::text
-              order by array_position(array['latin','german','english','synonym'], n.field) limit 1) t on true
-          where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm like $1::text)
-          order by a.latin_name limit ${SEARCH_LIMIT + 1}`;
-  return { text: withSelection(page), values: norm === null ? [] : [mask(norm)] };
+              order by array_position(array['latin','german','english','synonym','trade'], n.field) limit 1) t on true
+          where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm like $1::text)${filter.sql}
+          ${order}`;
+  return {
+    text: withSelection(page),
+    values: norm === null ? filter.values : [mask(norm), ...filter.values],
+  };
 }
 
 /**
@@ -102,9 +154,29 @@ export function searchQuery(norm: string | null): { text: string; values: unknow
  */
 export function exactQuery(norm: string): { text: string; values: unknown[] } {
   const page = `select a.id, t.field, t.display from species a
-           join lateral (select n.field, n.display from species_name n
+           join lateral (select ${HIT_FIELD} as field, n.display from species_name n
               where n.species_id = a.id and n.norm = $1::text
-              order by array_position(array['latin','german','english','synonym'], n.field) limit 1) t on true
+              order by array_position(array['latin','german','english','synonym','trade'], n.field) limit 1) t on true
           where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm = $1::text)`;
   return { text: withSelection(page), values: [norm] };
+}
+
+/** The species a merged proposal of the account went into (`$1`: the proposal; US-BES-10). */
+export const MERGED_INTO = `select t.id, t.latin_name as "latinName" from review_case v
+     join species t on t.id = v.merged_into
+    where v.object_kind = 'species' and v.object_id = $1 and v.status = 'merged'
+      and v.account_id = current_account()`;
+
+/** The species with `id` if the caller can see it (`where` is `VISIBLE` or `NOT_MERGED`); `null` otherwise. */
+export async function load(
+  c: PoolClient,
+  id: string | undefined,
+  where: string,
+): Promise<Species | null> {
+  if (!id) return null;
+  const r = await c.query<Species>(
+    `select ${SELECTION} from species a where a.id = $1 and ${where}`,
+    [id],
+  );
+  return r.rows[0] ?? null;
 }

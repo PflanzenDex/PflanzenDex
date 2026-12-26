@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The sign-in service is a foreign system: UserManager is replaced, app and modules run for real.
 const mgr = vi.hoisted(() => ({ getUser: vi.fn() }));
@@ -19,11 +27,15 @@ vi.mock("oidc-client-ts", () => ({
     getUser = mgr.getUser;
     removeUser = vi.fn(async () => undefined);
     signinRedirect = vi.fn(async () => undefined);
+    // The sign-in manager of the app wraps this method for the shared renewal (issue 2274, api/renewal.ts).
+    signinSilent = vi.fn(async () => undefined);
     signoutRedirect = vi.fn(async () => undefined);
   },
 }));
 
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { byTextContent } from "@/shared/testing/by-text-content";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { App } from "../../frame/app/app";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { NO_CARDS_PAGE, NO_CARDS_SUMMARY } from "../../../collection/specimens/tests/cards-fake";
@@ -32,6 +44,27 @@ import { NO_CARDS_PAGE, NO_CARDS_SUMMARY } from "../../../collection/specimens/t
 // the catalog search with the wish name; the wish is linked to the specimen it became ("bought → specimen").
 // The way loads its parts on demand (DS-08); on a busy machine (coverage run) a chunk can take longer than one second.
 configure({ asyncUtilTimeout: 5000 });
+
+// The parts of the way are lazy chunks (DS-08): the signed-in shell and its routes, the areas it opens, the wishlist with
+// its bought sheet (a phone sheet, so its own chunk too), the add-plant flow and the catalog. They load first (#444, the
+// pattern of collection-area.test.tsx), so the waits in `open` depend on the data only (issue 2136).
+beforeAll(async () => {
+  await Promise.all([
+    import("@/app/frame/app/signed-in-frame/signed-in-frame"),
+    import("@/app/frame/app/signed-in-frame/app-badge/app-badge"),
+    import("@/app/routes"),
+    import("@/app/destinations/today-area/today-area"),
+    import("@/app/destinations/collection-area/collection-area"),
+    import("@/app/destinations/discover-area/discover-area"),
+    import("@/collection/collection-page/collection-page"),
+    import("@/catalog/species-page/species-page"),
+    import("@/wishlist/wishlist-page/wishlist-page"),
+    import("@/wishlist/actions/actions"),
+    import("@/social/pages/friends-page/friends-page"),
+    import("@/shared/ui/sheet.panel"),
+    import("@/app/flows/add-plant/add-plant"),
+  ]);
+}, 30_000);
 
 const response = (status: number, body: unknown = {}) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -82,6 +115,7 @@ const READS: Record<string, unknown> = {
     replenishment: {
       buffer: 2,
       zones: [],
+      discoverZone: null,
       actions: { discover: false, suggestions: false },
       nextAction: null,
     },
@@ -129,17 +163,27 @@ const sent = (f: ReturnType<typeof server>, path: string) =>
   f.mock.calls.filter(([u, i]) => i?.method === "POST" && new URL(String(u)).pathname === path);
 
 /** The main navigation of the shared shell lists every destination as a link (DS-25). */
+const SIGNED_IN_KEY = "oidc.user:http://auth/realm:pflanzendex-web";
 const tab = (name: string) =>
   within(screen.getByRole("navigation", { name: "Hauptnavigation" })).getByRole("link", { name });
 
 const open = async () => {
-  mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+  // The keeper signed in: the sign-in library keeps the user with its profile, so the tab's writes are checked against it (US-QS-07).
+  mgr.getUser.mockResolvedValue({
+    access_token: "tok",
+    expired: false,
+    profile: { sub: "keeper" },
+  });
+  window.localStorage.setItem(
+    SIGNED_IN_KEY,
+    JSON.stringify({ access_token: "tok", profile: { sub: "keeper" } }),
+  );
   render(
     <MemoryRouter initialEntries={["/collection?view=wishlist&sheet=bought"]}>
       <App />
     </MemoryRouter>,
   );
-  const list = await screen.findByRole("list", { name: "Gekaufte Wünsche" });
+  const list = await screen.findByRole("grid", { name: "Gekaufte Wünsche" });
   await userEvent.click(within(list).getByRole("button", { name: /^Pflanze anlegen: / }));
 };
 
@@ -151,67 +195,112 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  goOnline();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  window.localStorage.removeItem(SIGNED_IN_KEY);
 });
 
+/** The create sheet with the long form for the species of the wish (US-QS-32, SG-SHEET-09). */
+const createSheet = () => screen.findByRole("dialog", { name: "Pflanze anlegen" });
+const save = async () => {
+  const sheet = await createSheet();
+  await userEvent.click(await within(sheet).findByRole("button", { name: "Anlegen" }));
+};
+
 describe("US-WUN-05 the species is preselected from the catalog", { timeout: 20000 }, () => {
-  it("US-WUN-05 the form opens with the species of the wish and says which wish it belongs to", async () => {
+  it("US-WUN-05 · US-QS-32 the create sheet opens with the long form for the species of the wish and says which wish it belongs to", async () => {
     server();
     await open();
-    expect(await screen.findByRole("heading", { name: "Pflanze anlegen" })).toBeTruthy();
-    expect(screen.getByText(/Dracaena trifasciata/, { selector: "i, em, h2 *" })).toBeTruthy();
-    expect(screen.getByText(/Wunsch „Dracaena trifasciata“/)).toBeTruthy();
+    const sheet = await createSheet();
+    expect(await within(sheet).findByText(/Dracaena trifasciata/, { selector: "i" })).toBeTruthy();
+    // The line of the page is behind the modal sheet, so the sheet names the wish itself (P-10).
+    const note = within(sheet).getByText(byTextContent(/Wunsch „Dracaena trifasciata“/));
+    expect(within(note).getByText(WISH.name).tagName).toBe("I");
+    expect(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" })).toBeTruthy();
   });
 
-  it("US-WUN-05 after creating, the wish is linked to the new specimen and the page says so (P-10)", async () => {
+  it("US-WUN-05 after creating, the wish is linked to the new specimen and the page of the new plant says so (P-10)", async () => {
     const f = server();
     await open();
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    await save();
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1));
     expect(JSON.parse(String(sent(f, "/wishes/w1/specimen")[0]?.[1]?.body))).toEqual({
       specimenId: "s1",
     });
-    expect(await screen.findByText(LINK_HINT)).toBeTruthy();
+    // The line stands on the page of the new plant, as a status the keeper sees where they land (P-10).
+    const lines = await screen.findAllByText(byTextContent(LINK_HINT));
+    const status = lines.find((line) => line.closest("[role='status']") !== null) as HTMLElement;
+    expect(status).toBeTruthy();
+    // #2175 · SG-TYPE-06: the scientific name in the line is italic.
+    expect(within(status).getByText(WISH.name).tagName).toBe("I");
     expect(screen.queryByText(/legst gerade/)).toBeNull();
   });
 
-  it("US-WUN-05 a failing link says so in German and offers a retry; the specimen stays (P-10)", async () => {
+  it("US-WUN-05 a failing link says so in German and offers a retry on the page of the new plant; the specimen stays (P-10)", async () => {
     const f = server({ linkFails: true });
     await open();
-    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Pflanze ist angelegt");
+    await save();
+    await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1));
+    // The alert of the link stands on the page of the plant; other alerts may stand beside it (the page of the new plant has
+    // no data in this fake server): the one of the link.
+    const alert = await waitFor(() => {
+      const found = screen
+        .queryAllByRole("alert")
+        .find((el) => el.textContent?.includes("Pflanze ist angelegt"));
+      expect(found).toBeTruthy();
+      return found as HTMLElement;
+    });
     expect(alert.textContent).toContain("schon mit einer anderen Pflanze verknüpft");
     expect(alert.textContent).not.toContain("roh vom Server");
-    await userEvent.click(within(alert).getByRole("button", { name: "Erneut verknüpfen" }));
+    fireEvent.click(await within(alert).findByRole("button", { name: "Erneut verknüpfen" }));
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(2));
     expect(sent(f, "/specimens")).toHaveLength(1);
   });
 
-  it("US-WUN-05 'Abbrechen' drops the link: the next specimen is not linked", async () => {
+  it("US-QS-30 · US-WUN-05 offline 'Erneut verknüpfen' says why and sends nothing; online it is active", async () => {
+    const f = server({ linkFails: true });
+    await open();
+    await save();
+    const retry = await screen.findByRole("button", { name: "Erneut verknüpfen" });
+    goOffline();
+    expectInactiveOffline(retry);
+    await userEvent.click(retry);
+    expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1);
+    goOnline();
+    expect(retry.hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("US-WUN-05 'Verknüpfung abbrechen' in the sheet drops the link: the next specimen is not linked", async () => {
     const f = server();
     await open();
-    await screen.findByRole("heading", { name: "Pflanze anlegen" });
-    await userEvent.click(screen.getByRole("button", { name: "Verknüpfung abbrechen" }));
+    const sheet = await createSheet();
+    await userEvent.click(
+      await within(sheet).findByRole("button", { name: "Verknüpfung abbrechen" }),
+    );
     expect(screen.queryByText(/legst gerade/)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
-    await screen.findByText(/ist angelegt/);
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Anlegen" }));
+    await waitFor(() => expect(sent(f, "/specimens")).toHaveLength(1));
     expect(sent(f, "/wishes/w1/specimen")).toHaveLength(0);
   });
 
   it("US-WUN-05 leaving the creation drops the link, so an unrelated specimen is never linked", async () => {
     const f = server();
     await open();
-    await screen.findByRole("heading", { name: "Pflanze anlegen" });
+    const sheet = await createSheet();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Abbrechen" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
+    );
     await userEvent.click(tab("Freunde"));
     await screen.findByRole("heading", { name: "Freunde" });
     await userEvent.click(tab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
-    await screen.findByRole("heading", { name: "Art wählen" });
+    await screen.findByRole("heading", { name: "Katalog" });
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
-    await screen.findByText(/ist angelegt/);
+    await save();
+    await waitFor(() => expect(sent(f, "/specimens")).toHaveLength(1));
     expect(sent(f, "/wishes/w1/specimen")).toHaveLength(0);
   });
 });
@@ -223,7 +312,7 @@ describe(
     it("US-WUN-05 the catalog search opens with the wish name and says what to do next (P-09)", async () => {
       const f = server({ inCatalog: false });
       await open();
-      expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
       const search = screen.getByRole("searchbox", { name: /Name/ }) as HTMLInputElement;
       expect(search.value).toBe("Dracaena trifasciata");
       expect(await screen.findByText(/noch nicht im Katalog/)).toBeTruthy();

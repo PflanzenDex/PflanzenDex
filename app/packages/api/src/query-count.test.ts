@@ -31,13 +31,18 @@ const EXCLUDED: Record<string, string> = {
   "/operator/introduction": "operator role: keepers have none; the operator area has its own tests",
   "/operator/overview": "operator role: keepers have none; the operator area has its own tests",
   "/operator/deletions": "operator role: keepers have none; the operator area has its own tests",
+  "/operator/invitations": "operator role: keepers have none; the operator area has its own tests",
   "/review":
     "reviewer role; the open list is installation-wide, so its rows depend on parallel test files",
+  "/review/decided":
+    "reviewer role; the decided list is installation-wide, like the open list of /review",
   "/catalog/corrections":
     "reviewer role; the open correction list is installation-wide (as /review)",
   "/catalog/gaps": "reviewer role; the gap list reads the installation-wide catalog (as /review)",
   "/specimens/:id/measurements/:measurementId/photo":
     "photo download: 502 without the media store of the app",
+  "/friends/:id/shared/:specimenId/photo": "photo download: 502 without the media store of the app",
+  "/sharing/preview/:specimenId/photo": "photo download: 502 without the media store of the app",
   "/wishes/:id/image": "image download: 502 without the wish image sources of the app",
 };
 

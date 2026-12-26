@@ -9,7 +9,13 @@ import { WhatsNewPage } from "../whats-new-page/whats-new-page";
 import { WhatsNewHint } from "./whats-new-hint";
 
 const SEEN = "pflanzendex.news-seen-lines";
-const ALL_KEYS = NEWS_ENTRIES.map((entry) => lineKey(entry.text));
+const ALL_KEYS = NEWS_ENTRIES.map((entry) => lineKey(entry.line));
+/** Positions of the lines in display order, by what the dialog does with them (US-QS-27). */
+const positions = (keep: (entry: (typeof NEWS_ENTRIES)[number]) => boolean) =>
+  NEWS_ENTRIES.flatMap((entry, index) => (keep(entry) ? [index] : []));
+const PLAIN_FEATURES = positions((entry) => entry.kind === "feature" && !entry.highlight);
+const HIGHLIGHTS = positions((entry) => entry.highlight === true);
+const FIXES = positions((entry) => entry.kind === "fix");
 const token = async () => "tok";
 
 /** The seen set with exactly the lines at `unseen` (positions in the list) not seen (US-DEV-06). */
@@ -63,7 +69,7 @@ function renderHint() {
 const bannerTitle = () => screen.queryByText("Neu in PflanzenDéx", { selector: "p" });
 const summary = (count: number) =>
   screen.queryByText(`Version 1.2.3: ${count} ${count === 1 ? "Neuerung" : "Neuerungen"}`);
-const textsOf = (entries: readonly { text: string }[]) => entries.map((entry) => entry.text);
+const linesAt = (indices: readonly number[]) => indices.map((index) => NEWS_ENTRIES[index]?.line);
 
 /** Lets the calm mode request settle and the effects run (the banner decides after it). */
 async function settle() {
@@ -84,6 +90,30 @@ describe("US-QS-27 the banner on Heute after an update (US-DEV-06)", () => {
     renderHint();
     expect(await screen.findByText("Neu in PflanzenDéx", { selector: "p" })).toBeTruthy();
     expect(summary(3)).toBeTruthy();
+  });
+
+  it("US-ACC-04 US-QS-27 SG-SYS-02 while a deletion is requested the news wait: no banner, and the lines stay unseen", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input) =>
+        String(input).endsWith("/account/deletion")
+          ? new Response(
+              JSON.stringify({
+                requested: true,
+                requestedAt: "2026-11-14T08:00:00.000Z",
+                dueAt: "2026-11-21T08:00:00.000Z",
+              }),
+              { status: 200 },
+            )
+          : new Response(JSON.stringify({ calmMode: false }), { status: 200 }),
+      ),
+    );
+    unseenAt([0, 1, 2]);
+    renderHint();
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(bannerTitle()).toBeNull();
+    expect(unseenEntries()).toHaveLength(3);
   });
 
   it("US-QS-27 says one Neuerung in the singular", async () => {
@@ -136,32 +166,79 @@ describe("US-QS-27 the banner on Heute after an update (US-DEV-06)", () => {
     expect(unseenEntries()).toHaveLength(3);
   });
 
-  it("US-QS-27 Neuerungen ansehen opens the new lines in a dialog with the link to the full page, and ends the banner at once", async () => {
-    unseenAt([0, 1]);
+  /** The lines the dialog shows, as text, in order. */
+  const dialogTexts = (dialog: HTMLElement) =>
+    within(dialog)
+      .queryAllByRole("listitem")
+      .map((item) => item.querySelector("p")?.textContent);
+
+  it("US-QS-27 Neuerungen ansehen opens the new features in a dialog with the link to the full page, and ends the banner at once", async () => {
+    const [first, second] = PLAIN_FEATURES as [number, number];
+    unseenAt([first, second]);
     renderHint();
     await userEvent.click(await screen.findByRole("button", { name: "Neuerungen ansehen" }));
     const dialog = await screen.findByRole("dialog", { name: "Neu in PflanzenDéx" });
-    const items = within(dialog).getAllByRole("listitem");
-    expect(items.map((item) => item.querySelector("p")?.textContent)).toEqual(
-      textsOf(NEWS_ENTRIES.slice(0, 2)),
+    expect(dialogTexts(dialog)).toEqual(linesAt([first, second]));
+    expect(within(dialog).getByRole("link", { name: "Alle Neuerungen" }).getAttribute("href")).toBe(
+      "/account/news",
     );
-    expect(
-      within(dialog).getByRole("link", { name: "Alle Neuigkeiten" }).getAttribute("href"),
-    ).toBe("/account/news");
     expect(bannerTitle()).toBeNull();
     expect(unseenEntries()).toEqual([]);
   });
 
-  it("US-QS-27 the dialog shows the unseen lines themselves, not the first lines of the list", async () => {
-    unseenAt([10, 11]);
+  it("US-QS-27 the dialog shows the unseen features themselves, not the first lines of the list", async () => {
+    const later = [PLAIN_FEATURES[8], PLAIN_FEATURES[9]] as [number, number];
+    unseenAt(later);
     renderHint();
     await userEvent.click(await screen.findByRole("button", { name: "Neuerungen ansehen" }));
     const dialog = await screen.findByRole("dialog", { name: "Neu in PflanzenDéx" });
-    const shown = within(dialog)
-      .getAllByRole("listitem")
-      .map((item) => item.querySelector("p")?.textContent);
-    expect(shown).toEqual(textsOf(NEWS_ENTRIES.slice(10, 12)));
-    expect(shown).not.toContain(NEWS_ENTRIES[0]?.text);
+    expect(dialogTexts(dialog)).toEqual(linesAt(later));
+    expect(dialogTexts(dialog)).not.toContain(NEWS_ENTRIES[0]?.line);
+  });
+
+  it("US-QS-27 the dialog shows no fix, and the banner still counts it", async () => {
+    const feature = PLAIN_FEATURES[0] as number;
+    const fixes = [FIXES[0], FIXES[1]] as [number, number];
+    unseenAt([feature, ...fixes]);
+    renderHint();
+    expect(await screen.findByText("Version 1.2.3: 3 Neuerungen")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Neuerungen ansehen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Neu in PflanzenDéx" });
+    expect(dialogTexts(dialog)).toEqual(linesAt([feature]));
+    expect(unseenEntries()).toEqual([]);
+  });
+
+  it("US-QS-27 the dialog shows at most three lines, the marked feature first and the newest features after it", async () => {
+    const marked = HIGHLIGHTS[0] as number;
+    const plain = PLAIN_FEATURES.slice(0, 4);
+    unseenAt([...plain, marked].sort((a, b) => a - b));
+    renderHint();
+    await userEvent.click(await screen.findByRole("button", { name: "Neuerungen ansehen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Neu in PflanzenDéx" });
+    expect(dialogTexts(dialog)).toEqual(linesAt([marked, plain[0] as number, plain[1] as number]));
+    expect(unseenEntries()).toEqual([]);
+  });
+
+  it("US-QS-27 the dialog has no heading of a version: the lines stand alone, newest first", async () => {
+    unseenAt([PLAIN_FEATURES[0] as number, PLAIN_FEATURES[1] as number]);
+    renderHint();
+    await userEvent.click(await screen.findByRole("button", { name: "Neuerungen ansehen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Neu in PflanzenDéx" });
+    expect(within(dialog).queryByText("Noch nicht veröffentlicht")).toBeNull();
+    expect(within(dialog).queryAllByRole("heading", { level: 3 })).toEqual([]);
+  });
+
+  it("US-QS-27 a batch of fixes only gives one short sentence and the link, no list", async () => {
+    unseenAt([FIXES[0] as number, FIXES[1] as number]);
+    renderHint();
+    await userEvent.click(await screen.findByRole("button", { name: "Neuerungen ansehen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Neu in PflanzenDéx" });
+    expect(within(dialog).getByText("Diesmal gab es nur kleinere Verbesserungen.")).toBeTruthy();
+    expect(within(dialog).queryAllByRole("listitem")).toEqual([]);
+    expect(within(dialog).getByRole("link", { name: "Alle Neuerungen" }).getAttribute("href")).toBe(
+      "/account/news",
+    );
+    expect(unseenEntries()).toEqual([]);
   });
 
   it("US-QS-27 closing the dialog returns the focus to the start of the view, as the banner is gone", async () => {
@@ -181,7 +258,7 @@ describe("US-QS-27 the banner on Heute after an update (US-DEV-06)", () => {
     renderHint();
     await userEvent.click(await screen.findByRole("button", { name: "Neuerungen ansehen" }));
     const dialog = await screen.findByRole("dialog", { name: "Neu in PflanzenDéx" });
-    await userEvent.click(within(dialog).getByRole("link", { name: "Alle Neuigkeiten" }));
+    await userEvent.click(within(dialog).getByRole("link", { name: "Alle Neuerungen" }));
     expect(screen.getByText("Version 1.2.3")).toBeTruthy();
     expect(unseenEntries()).toEqual([]);
   });

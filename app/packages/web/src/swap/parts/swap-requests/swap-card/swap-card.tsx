@@ -1,39 +1,20 @@
 import { useState } from "react";
-import type { SwapSide } from "@pflanzendex/core";
-import { Badge } from "@/shared/ui/display/badge/badge";
-import { Button } from "@/shared/ui/button/button";
+import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanzendex/core";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { ScientificLine } from "@/shared/species-name/species-name";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { AnswerInput } from "../../../api/swaps-api";
-import { MODE_TEXT, TYPE_TEXT } from "../../offer-form/health-text";
 import { HandoverBox } from "../handover-box/handover-box";
 import { ReasonForm } from "../reason-form/reason-form";
-import { CAUSE_TEXT, STATUS_TEXT, swapTitle } from "../swap-text";
+import { RequesterActions, type CounterEdit } from "../requester-actions/requester-actions";
+import { STATUS_TEXT, isWaiting, swapTitle } from "../swap-text";
+import { Facts } from "./swap-card.facts";
+import table from "../../../swap.de.json";
 
-/** What the card says about the state: the reason of a decline, the cause of an automatic end, the giver's proposal. */
-function Facts({ s }: { s: SwapSide }) {
-  const who = s.otherName ?? "Ein Freund";
-  return (
-    <>
-      <span className="text-sm">
-        {who} · {TYPE_TEXT[s.type]} · {MODE_TEXT[s.mode]}
-      </span>
-      {s.proposal && s.role === "recipient" && s.counterText && (
-        <span className="text-sm">
-          Vorschlag von {who}: {s.counterText}
-        </span>
-      )}
-      {!(s.proposal && s.role === "recipient") && s.counterName && (
-        <span className="text-sm">Gegenangebot: {s.counterName}</span>
-      )}
-      {!(s.proposal && s.role === "recipient") && s.counterText && (
-        <span className="text-sm">
-          {s.proposal ? "Dein Vorschlag" : "Angebot"}: {s.counterText}
-        </span>
-      )}
-      {s.cause && <span className="text-sm text-muted-foreground">{CAUSE_TEXT[s.cause]}.</span>}
-      {s.reason && <span className="text-sm text-muted-foreground">Grund: {s.reason}</span>}
-    </>
-  );
-}
+const t = texts(table);
 
 type Mode = "decline" | "propose" | "cancel" | null;
 
@@ -45,37 +26,35 @@ function OpenButtons(props: {
 }) {
   const { title } = props;
   return (
-    <div className="flex flex-wrap gap-2">
+    <ControlRow>
       <Button
         type="button"
-        size="touch"
-        className="w-auto flex-1"
+        className="flex-1"
         disabled={props.busy}
-        aria-label={`Annehmen: ${title}`}
+        aria-label={t("swap.acceptAria", { title })}
         onClick={props.onAccept}
       >
-        Annehmen
+        {t("swap.accept")}
       </Button>
       <Button
         type="button"
-        size="touch"
-        variant="outline"
-        className="w-auto flex-1"
-        aria-label={`Ablehnen: ${title}`}
+        variant="plain"
+        className="flex-1"
+        aria-label={t("swap.declineAria", { title })}
         onClick={() => props.onMode("decline")}
       >
-        Ablehnen
+        {t("swap.decline")}
       </Button>
       <Button
         type="button"
-        size="touch"
-        variant="outline"
-        aria-label={`Anderes vorschlagen: ${title}`}
+        variant="plain"
+        className="w-full sm:w-auto"
+        aria-label={t("swap.proposeAria", { title })}
         onClick={() => props.onMode("propose")}
       >
-        Anderes vorschlagen
+        {t("swap.propose")}
       </Button>
-    </div>
+    </ControlRow>
   );
 }
 
@@ -88,25 +67,25 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
     setMode(null);
     props.onAnswer(input);
   };
-  if (mode === "decline")
+  if (mode === SWAP_ACTION_DECLINE)
     return (
       <ReasonForm
-        label="Grund (optional)"
-        submit="Ablehnung senden"
+        label={t("swap.declineLabel")}
+        submit={t("swap.declineSubmit")}
         required={false}
         busy={props.busy}
-        onSend={(t) => send(t ? { action: "decline", reason: t } : { action: "decline" })}
+        onSend={(text) => send(text ? { action: "decline", reason: text } : { action: "decline" })}
         onCancel={() => setMode(null)}
       />
     );
-  if (mode === "propose")
+  if (mode === SWAP_ACTION_PROPOSE)
     return (
       <ReasonForm
-        label="Was möchtest du statt dessen?"
-        submit="Vorschlag senden"
+        label={t("swap.proposeLabel")}
+        submit={t("swap.proposeSubmit")}
         required
         busy={props.busy}
-        onSend={(t) => send({ action: "propose", proposal: t })}
+        onSend={(text) => send({ action: "propose", proposal: text })}
         onCancel={() => setMode(null)}
       />
     );
@@ -114,13 +93,13 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
     return (
       <Button
         type="button"
-        size="touch"
-        variant="outline"
+        variant="plain"
+        className="w-full sm:w-auto"
         disabled={props.busy}
-        aria-label={`Zusage zurückziehen: ${title}`}
+        aria-label={t("swap.cancelAria", { title })}
         onClick={() => send({ action: "cancel" })}
       >
-        Zusage zurückziehen
+        {t("swap.cancel")}
       </Button>
     );
   if (s.status !== "requested") return null;
@@ -134,36 +113,47 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
   );
 }
 
-/** One swap as its owner sees it: the state in words, the facts and the actions that are possible now. */
+/**
+ * One swap as its owner sees it, as the body of its page (US-QS-32, issue 2050): the state in words, the facts and the actions that
+ * are possible now. The page's heading names the plant, so the body does not repeat it. At most one button is filled (issue 2051):
+ * the next step of the waiting request.
+ */
 export function SwapCard(props: {
   s: SwapSide;
   busy: boolean;
+  /** The server asked for a marker of the new plant: the field of the handover shows (issue 2005). */
+  markerNeeded?: boolean;
+  /** The change of my counter-offer (US-SOZ-10, issue 2999); without it the request has no such action. */
+  counter?: CounterEdit;
   onAnswer: (a: AnswerInput) => void;
   onHandover: (marker: string | null) => void;
 }) {
   const { s } = props;
-  const waiting = s.status === "requested" || s.status === "accepted";
+  const waiting = isWaiting(s);
   return (
-    <div className="grid min-w-0 gap-1 break-words rounded-lg border border-border p-3">
-      <span className="font-semibold">{swapTitle(s)}</span>
-      <Facts s={s} />
-      <span className="mt-1 flex flex-wrap items-center gap-2">
-        <Badge variant={waiting ? "default" : "outline"}>{STATUS_TEXT[s.status]}</Badge>
+    <div className="min-w-0 break-words">
+      <Stack dense>
+        <span className="flex">
+          <Badge variant={waiting ? "default" : "outline"}>{STATUS_TEXT[s.status]}</Badge>
+        </span>
+        <ScientificLine scientific={s.speciesLatin} german={s.speciesGerman} />
+        <Facts s={s} />
         {s.role === "recipient" && waiting && (
-          <Button
-            type="button"
-            size="touch"
-            variant="outline"
-            disabled={props.busy}
-            aria-label={`Anfrage zurückziehen: ${swapTitle(s)}`}
-            onClick={() => props.onAnswer({ action: "withdraw" })}
-          >
-            Anfrage zurückziehen
-          </Button>
+          <RequesterActions
+            s={s}
+            busy={props.busy}
+            counter={props.counter}
+            onWithdraw={() => props.onAnswer({ action: "withdraw" })}
+          />
         )}
-      </span>
-      <HandoverBox s={s} busy={props.busy} onConfirm={props.onHandover} />
-      {s.role === "giver" && <GiverActions s={s} busy={props.busy} onAnswer={props.onAnswer} />}
+        <HandoverBox
+          s={s}
+          busy={props.busy}
+          markerNeeded={props.markerNeeded ?? false}
+          onConfirm={props.onHandover}
+        />
+        {s.role === "giver" && <GiverActions s={s} busy={props.busy} onAnswer={props.onAnswer} />}
+      </Stack>
     </div>
   );
 }

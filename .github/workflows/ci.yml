@@ -41,6 +41,13 @@ jobs:
       one-screen: ${{ steps.filter.outputs.one-screen }}
       docs: ${{ steps.filter.outputs.docs }}
       ui: ${{ steps.filter.outputs.ui }}
+      # US-QG-02 (issue 2666): the screens that the diff touches (empty: every screen) and the matrix of the job ui-shard.
+      ui-screens: ${{ steps.screens.outputs.ui-screens }}
+      ui-shards: ${{ steps.screens.outputs.ui-shards }}
+      # US-QG-02 (issue 2289): the specs of make e2e that the diff touches (empty: the full set), the matrix of the job e2e and its count.
+      e2e-specs: ${{ steps.specs.outputs.e2e-specs }}
+      e2e-shards: ${{ steps.specs.outputs.e2e-shards }}
+      e2e-count: ${{ steps.specs.outputs.e2e-count }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,40 +55,77 @@ jobs:
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
+        # A pull request run checks out the merge commit: HEAD^1 is dev, HEAD^2 the head. Three dots give the pull request's own
+        # files, the list the merge verdict reads. The base in the event can be older than dev, so its diff held foreign files
+        # and the verdict disagreed with this job (issue 2662).
         run: |
-          base="$PUSH_BEFORE"
-          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; fi
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+          range=""
+          if [ "$EVENT" = "pull_request" ]; then
+            range="HEAD^1...HEAD^2"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            range="$PUSH_BEFORE..HEAD"
+          fi
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+          if [ -z "$range" ]; then
             { echo "app=true"; echo "one-screen=true"; echo "docs=true"; echo "ui=true"; } >> "$GITHUB_OUTPUT"; exit 0
           fi
+          files="$(git diff --name-only "$range")" # a range that git cannot read fails the job here, it never reads as "no change"
           # QG-U8: the one-screen run only when the UI, the e2e package, the demo seed it measures or the gate files change
           # (issues 1137, 1164).
-          if git diff --name-only "$base" HEAD | grep -qE '^(app/packages/(web|e2e)/|app/packages/api/perf/(demo-seed|catalog-seed)/|app/config/gates/|Makefile$|\.github/)'; then
+          if grep -qE '^(app/packages/(web|e2e)/|app/packages/api/perf/(demo-seed|catalog-seed)/|app/config/gates/|Makefile$|\.github/)' <<< "$files"; then
             echo "one-screen=true" >> "$GITHUB_OUTPUT"
           else
             echo "one-screen=false" >> "$GITHUB_OUTPUT"
           fi
-          if git diff --name-only "$base" HEAD | grep -qE '^(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)'; then
+          if grep -qE '^(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)' <<< "$files"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
           # US-QG-02 (issue 1389): documentation changed, so the docs and spec gates run (job `docs-gates`). Every `.md` file
           # counts, the link check reads all of them; `.agents/` and `.claude/skills/` hold the skill check.
-          if git diff --name-only "$base" HEAD | grep -qE '^(docs/|\.agents/|\.claude/skills/|\.markdownlint-cli2\.jsonc$)|\.md$'; then
+          if grep -qE '^(docs/|\.agents/|\.claude/skills/|\.markdownlint-cli2\.jsonc$)|\.md$' <<< "$files"; then
             echo "docs=true" >> "$GITHUB_OUTPUT"
           else
             echo "docs=false" >> "$GITHUB_OUTPUT"
           fi
           # US-QG-02 (issue 1608): the UI gates (`app-ui`, `ds-snapshots`, `lighthouse`) run for an app change that is not
           # workflow or dev tooling, a hook, documentation or Markdown. A file counts when it is an app path and not in that set.
-          if git diff --name-only "$base" HEAD | grep -qP '^(?!(app/tools/workflow/|app/tools/dev/|\.claude/hooks/|docs/|\.agents/|\.claude/skills/)|.*\.md$)(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)'; then
+          if grep -qP '^(?!(app/tools/workflow/|app/tools/dev/|\.claude/hooks/|docs/|\.agents/|\.claude/skills/)|.*\.md$)(app/|Makefile$|\.github/|\.nvmrc$|\.claude/hooks/)' <<< "$files"; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           else
             echo "ui=false" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # US-QG-02 (issue 2666): the screens that the diff touches, by the touched-screens mapper (it reads the diff itself, by the
+      # range of the step `filter`). It prints ui-screens (empty: every screen), ui-shards (the matrix of ui-shard: one shard per
+      # 17 screens, at most MAX_SHARDS) and ui-count. No web, e2e or gate path: no screen and no shard. A workflow_dispatch run has no
+      # range: every screen.
+      - id: screens
+        env:
+          ONE_SCREEN: ${{ steps.filter.outputs.one-screen }}
+          RANGE: ${{ steps.filter.outputs.range }}
+        run: |
+          if [ "$ONE_SCREEN" != "true" ]; then
+            { echo "ui-screens="; echo "ui-shards=[]"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BASE="$RANGE" make touched-screens >> "$GITHUB_OUTPUT"
+      # US-QG-02 (issue 2289): the specs of make e2e that the diff touches, by the select-specs mapper (the register spec-units.json and the
+      # import graphs of the web and of the e2e tree). It prints e2e-specs, e2e-shards (one shard per 34 tests, at most three) and e2e-count.
+      # A pull request into dev takes its range; a pull request into main, a dispatch and a push take the full set (empty BASE).
+      - id: specs
+        env:
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ github.base_ref }}
+          RANGE: ${{ steps.filter.outputs.range }}
+        run: |
+          base="$RANGE"
+          if [ "$EVENT" != "pull_request" ] || [ "$TARGET" = "main" ]; then base=""; fi
+          BASE="$base" make touched-specs >> "$GITHUB_OUTPUT"
 
   # US-QG-02 (issue 404): a title/body edit starts a run on an unchanged commit. A green `app-*`, `ds-snapshots`, `one-screen`,
   # `a11y-routes` or `lighthouse` job of that head commit is reused (issue 1184: the two gates were skipped on edits without
@@ -96,10 +140,12 @@ jobs:
       && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # actions: read lists the earlier ci.yml runs of the same commit (issue 2861).
     permissions:
       contents: read
       checks: read
       pull-requests: read
+      actions: read
     outputs:
       superseded: ${{ steps.reuse.outputs.superseded }}
       app-gates: ${{ steps.reuse.outputs['app-gates'] }}
@@ -126,7 +172,7 @@ jobs:
   # 10 to 15 minutes and was cancelled at its 15-minute limit although every step passed. The parts call the targets
   # `make ci` chains locally, so nothing is dropped. A title or body edit does not rerun them when `reuse` found a green result
   # for the same commit; `ready_for_review` runs everything, since `reuse` does not run for it (issue 1608). `!cancelled()`
-  # because `reuse` is skipped on most events. `app-gates` also runs the layout check and the docs and spec checks (`npm run gates`
+  # because `reuse` is skipped on most events. `app-gates` also runs the layout check and the docs and spec checks (`pnpm run gates`
   # has every step of `make ci-docs`), so `layout` and `docs-gates` do not run for an app change (US-QG-02).
   app-gates:
     needs: [changes, reuse]
@@ -153,12 +199,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: tools/lint/tool.sh gitleaks
+      # Issue 2863: the ESLint and Prettier caches (app/.cache/gates, content strategy, so a warm run still lints every changed
+      # file) survive between runs. The key holds the hashes of both configs and the lockfile, so a change starts cold; the
+      # run id makes each run save its own state, and restore-keys picks the newest one with the same config hash.
+      # Issue 2864: the Turborepo cache (app/.cache/turbo) rides along, so the typecheck of an unchanged package is a cache hit.
+      # Turborepo keys its entries by the content of the inputs, so a restored entry is only used for the same inputs.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            app/.cache/gates
+            app/.cache/turbo
+          key: gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/pnpm-lock.yaml', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-${{ github.run_id }}
+          restore-keys: |
+            gates-cache-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/pnpm-lock.yaml', 'app/eslint.config.js', 'app/.prettierrc.json', 'app/.prettierignore') }}-
       - run: make ci-gates
       # US-QG-08: the five most complex functions in the job summary. Report only: it runs after a failure too, and a
       # failing report never fails the job; the summary then gets one line instead of nothing (P-10).
       - name: Health report
         if: always()
         run: make health-report >> "$GITHUB_STEP_SUMMARY" || echo "Health report unavailable (report only), see the step log." >> "$GITHUB_STEP_SUMMARY"
+
+      # Issue 2520, report only: `docker build --check` lints both Dockerfiles without building an image. The output goes to
+      # the job log and to the job summary; a warning never fails the job (E-30: a gate needs a finding first).
+      - name: Dockerfile check
+        continue-on-error: true
+        run: make docker-check
 
   app-tests:
     needs: [changes, reuse]
@@ -171,7 +236,7 @@ jobs:
     # Database tests (TE-02): real PostgreSQL as in production (E-01); same port as `make db-up`.
     services:
       postgres:
-        image: postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: pflanzendex_test
@@ -305,15 +370,27 @@ jobs:
           if-no-files-found: ignore
 
   # QG-T3 + QG-U1 (axe blocks on serious/critical): Playwright against the real stack, mobile and desktop. Release PRs into `main` and manual runs only (E-15).
+  # US-QG-02 (issue 2289): a pull request into dev runs the specs that its diff touches, a release PR into main and a dispatch run the full
+  # set. Playwright splits the selected specs over the shards (the matrix of `changes`, one job per shard, `make e2e SHARD=<i>/<n>`).
+  # The result of every shard is the result of this job; ci-status reads it.
   e2e:
+    needs: [changes, reuse]
     if: >-
-      (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-      && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.e2e-shards != '[]'
+      && (github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'dev')
+      && !github.event.pull_request.draft))
+      && needs.reuse.outputs.superseded != 'true'
+      && (github.event_name == 'workflow_dispatch' || needs.reuse.outputs.results != 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.e2e-shards) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: pflanzendex_test
@@ -327,24 +404,35 @@ jobs:
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
       - run: make ci-db-tune
       - uses: ./.github/actions/setup-app
-      - run: make e2e
+      # The specs of the pull request (E2E_SPECS, empty: the full set) and this shard of them (Playwright splits by test count).
+      - name: Shard of the e2e specs
+        env:
+          E2E_SPECS: ${{ needs.changes.outputs.e2e-specs }}
+        run: make e2e SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.shard }}-of-${{ strategy.job-total }}
           path: |
             app/packages/e2e/playwright-report
             app/packages/e2e/test-results
           if-no-files-found: ignore
           retention-days: 14
 
-  # QG-U8 (US-QS-15, DS-58, issue 1137) and QG-U7 (FR-QG-24, issue 467): every view and layer fits the window at 360x640 to
-  # 1920x1080 and under the 1920 px width cap (one-screen), and axe and the keyboard walk pass over every view and layer
-  # (a11y-routes). Both are blocking from the first PR; known failures sit in the baselines (FR-QG-17). Read-only runs. They run
+  # QG-U8 (US-QS-15, DS-58, issues 1137 and 1854) and QG-U7 (FR-QG-24, issue 467): every view and layer fits the window from
+  # 768 px to 1920x1080 and under the 1920 px width cap (one-screen; below 768 px only a list and Heute may scroll, and the
+  # first screen shows the title, the first rows and the primary action), and axe and the keyboard walk pass over every view
+  # and layer (a11y-routes). Both are blocking; known failures sit in the baselines (FR-QG-17). Read-only runs. They run
   # for PRs into `dev` and `main` when the UI, the e2e package or the gate files change (the `one-screen` output of `changes`),
   # and by hand.
+  # US-QG-02 (issue 2666): a pull request runs the gates for the screens that its diff touches only
+  # (`ui-screens` of `changes`, the touched-screens mapper; empty: every screen, as a dispatch runs), at the six fit and cap sizes:
+  # no 200 % text size (ONE_SCREEN_SIZES=gate). The blocking nightly run `nightly-a11y` (nightly.yml) measures every screen at the
+  # same sizes and `make conformance`; the warning run `nightly-a11y-report` measures reduced motion (no 200 % text and no forced colors in any nightly job, owner decision 2026-12-25)
+  # and never fails. The shard count follows the touched screens: `ui-shards` is the matrix, one shard per 17 screens, at most five;
+  # a pull request with no touched screen has no shard (`ui-shards` is `[]`, the job is skipped).
   # US-QG-01 (owner decision 2026-11-07): one job per shard runs both gates for the screens of its shard, so the stack (Postgres,
-  # Keycloak, migrations, browsers, demo seed) starts once per shard instead of once per gate. The screens are split by measured
+  # Keycloak, migrations, the pinned browser image, demo seed) starts once per shard instead of once per gate. The screens are split by measured
   # weight (app/packages/e2e/support/display/one-screen/register.weights.json, `make ui-gates SHARD=<i>/5`): every screen runs in
   # exactly one shard. Each shard uploads the reports and results of both gates; the job `results` below merges them, and it is
   # the result these gates report to `ci-status`. Both gates run in one Playwright run per shard (issue 1698): one server start, and
@@ -356,7 +444,7 @@ jobs:
   ui-shard:
     needs: [changes, reuse]
     if: >-
-      !cancelled() && needs.changes.result == 'success'
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.ui-shards != '[]'
       && (github.event_name == 'workflow_dispatch'
       || (github.event_name == 'pull_request' && needs.changes.outputs.one-screen == 'true'
       && needs.reuse.outputs.superseded != 'true'
@@ -364,13 +452,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: ${{ fromJSON(needs.changes.outputs.ui-shards) }}
     name: ui shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Issue 2896: the images come from the GHCR mirror (mirror-images.yml) when it has them; the original registry is the fallback.
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
     services:
       postgres:
-        image: postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: pflanzendex_test
@@ -384,55 +478,71 @@ jobs:
           persist-credentials: false
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
       - run: make ci-db-tune
+      # Issue 2896: the login for the mirror. A pull request from a fork has no package access: the pulls then fall back to the
+      # original registry (a failed login ends nothing; the pull that needs the mirror falls back and says so in its log).
+      - name: Log in to the image mirror
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin || echo "no mirror login, the images come from their registries"
       # US-QG-01 (issue 1667): Keycloak takes the longest of the stack (pull and boot, about 40 s), so it starts now, in the
       # background, while the job installs node_modules; `auth-up` inside `make ui-gates` waits for it on one lock.
       - run: make auth-up-background
+      # Issue 2896: the pull of the Playwright image (about 1.5 GB) starts now too, so it overlaps the install of node_modules;
+      # `gate-browser-image` inside `make ui-gates` waits for it on one lock. Own timeout and one retry; a failure says "image pull".
+      - run: make gate-browser-image-background
       - uses: ./.github/actions/setup-app
-      # US-QG-01 (issue 1485): the system packages of the browser install come from a cache of the same Playwright version,
-      # saved on `dev` (deps-cache.yml) or by an earlier run of this branch. A miss runs the full install, slowly if the
-      # mirror is throttled. Only a complete install is saved, after the browser is proved present (install-browsers.sh).
-      - id: playwright
-        run: echo "version=$(make -s playwright-version)" >> "$GITHUB_OUTPUT"
-      - id: apt-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/apt-debs
-          key: apt-debs-${{ runner.os }}-pw${{ steps.playwright.outputs.version }}
-      - run: make ui-gates SHARD=${{ matrix.shard }}/${{ strategy.job-total }} -j3 -Otarget
+      # US-QG-01 (issue 2429): the browser of the UI gates runs in the pinned Playwright container, which the background pull above
+      # fetches (and `make ui-gates` pulls when it is missing). No host Chromium and no apt packages are installed for this job.
+      # US-QG-02 (issue 2666): the screens are the touched ones (`ui-screens`, empty: every screen) and the sizes are the gate sizes
+      # (ONE_SCREEN_SIZES=gate: the six fit and cap sizes, no 200 % text size on a pull request). The shards split the same screens.
+      - name: UI gates of the shard
         env:
-          PFLANZENDEX_APT_CACHE: ${{ runner.temp }}/apt-debs
+          UI_SCREENS: ${{ needs.changes.outputs.ui-screens }}
+          ONE_SCREEN_SIZES: gate
+        run: make ui-gates SHARD=${{ matrix.shard }}/${{ strategy.job-total }} -j3 -Otarget
       - name: Output of the background auth-up
         if: always()
         run: cat "$RUNNER_TEMP/pflanzendex-auth-up-background.log" || echo "no background auth-up log"
-      - id: apt-complete
-        if: always() && steps.apt-cache.outputs.cache-hit != 'true'
-        run: |
-          if [ -f "$RUNNER_TEMP/apt-debs/COMPLETE" ]; then echo "complete=true" >> "$GITHUB_OUTPUT"; else echo "complete=false" >> "$GITHUB_OUTPUT"; fi
-      - if: always() && steps.apt-complete.outputs.complete == 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/apt-debs
-          key: apt-debs-${{ runner.os }}-pw${{ steps.playwright.outputs.version }}
-      # Each gate uploads its own folders: the one-screen and a11y-routes outputs of the same shard are separate artifacts.
-      - uses: actions/upload-artifact@v7
+      - name: Output of the background image pull
         if: always()
+        run: cat "$RUNNER_TEMP/pflanzendex-gate-image-background.log" || echo "no background image pull log"
+      # Each gate uploads its own folders: the one-screen and a11y-routes outputs of the same shard are separate artifacts.
+      # Issue 2899: a cancelled shard uploads no partial report, and a rerun's report replaces the one of an earlier
+      # attempt (`overwrite`), so a failed-jobs rerun merges only the new reports. A failed shard still uploads, and a
+      # missing report still fails the merge.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: one-screen-shard-${{ matrix.shard }}
           path: |
             app/packages/e2e/one-screen-report
             app/packages/e2e/test-results/one-screen
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: a11y-routes-shard-${{ matrix.shard }}
           path: |
             app/packages/e2e/a11y-routes-report
             app/packages/e2e/test-results/a11y-routes
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
+      # Issue 3052: shard 1 runs the offline start (US-QS-30, OFFLINE_SHELL_HERE). A failed shard 1 keeps its traces and the
+      # Playwright report, so a red offline-shell run can be inspected without a rerun.
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() && matrix.shard == 1 }}
+        with:
+          name: offline-shell-shard-${{ matrix.shard }}
+          path: |
+            app/packages/e2e/playwright-report
+            app/packages/e2e/test-results/offline-shell
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
 
   # The end of the app suite in one job (issue 1608). The coverage ratchet (`make ci-coverage`, once both test jobs passed),
   # the merge of the one-screen shards and the merge of the a11y-routes shards (US-QG-01) were three jobs, each queued on its
@@ -445,11 +555,11 @@ jobs:
   # The web coverage is merged here (issue 1682): the two web test shards upload their blob reports, and `make ci-tests-web-merge`
   # merges them into the coverage of the whole web suite before the ratchet and the CRAP check read it.
   results:
-    needs: [changes, reuse, app-tests, app-tests-web, ui-shard]
+    needs: [changes, reuse, app-tests, app-tests-web, ui-shard, e2e]
     if: >-
       !cancelled() && needs.changes.result == 'success'
       && (needs.app-tests.result != 'skipped' || needs.app-tests-web.result != 'skipped'
-      || needs.ui-shard.result != 'skipped')
+      || needs.ui-shard.result != 'skipped' || needs.e2e.result != 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -517,6 +627,10 @@ jobs:
         id: merge-one-screen
         if: always() && needs.ui-shard.result != 'skipped'
         continue-on-error: ${{ steps.quarantine.outputs.ui == 'true' }}
+        # US-QG-02 (issue 2666): the same selection and sizes as the shards, so the proof covers the screens the shards ran.
+        env:
+          UI_SCREENS: ${{ needs.changes.outputs.ui-screens }}
+          ONE_SCREEN_SIZES: gate
         run: make one-screen-merge
       - name: One-screen ratio table per screen and size
         if: always() && needs.ui-shard.result != 'skipped'
@@ -542,6 +656,8 @@ jobs:
         id: merge-a11y-routes
         if: always() && needs.ui-shard.result != 'skipped'
         continue-on-error: ${{ steps.quarantine.outputs.ui == 'true' }}
+        env:
+          UI_SCREENS: ${{ needs.changes.outputs.ui-screens }}
         run: make a11y-routes-merge
       - name: Findings per rule and screen
         if: always() && needs.ui-shard.result != 'skipped'
@@ -565,6 +681,7 @@ jobs:
           COVERAGE: ${{ steps.coverage.outcome }}
           WEB_MERGE: ${{ steps.web-merge.outcome }}
           UI_SHARDS: ${{ needs.ui-shard.result }}
+          E2E: ${{ needs.e2e.result }}
           UI_QUARANTINED: ${{ steps.quarantine.outputs.ui }}
           ONE_SCREEN_MERGE: ${{ steps.merge-one-screen.outcome }}
           A11Y_ROUTES_MERGE: ${{ steps.merge-a11y-routes.outcome }}
@@ -573,6 +690,8 @@ jobs:
           for r in "$APP_TESTS" "$APP_TESTS_WEB"; do
             case "$r" in success | skipped) ;; *) bad="$bad test-job=$r" ;; esac
           done
+          # US-QG-02 (issue 2289): the browser specs (job e2e, one job per shard) passed or ran no spec of this diff.
+          case "$E2E" in success | skipped) ;; *) bad="$bad e2e=$E2E" ;; esac
           # The coverage part is due wherever its steps run (the same condition): app-tests passed, and app-tests-web passed or
           # was skipped for a change without UI.
           web_due=false
@@ -618,12 +737,12 @@ jobs:
       - env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_BASE_REF: ${{ github.base_ref }}
-        run: make changelog-check
+        # HEAD is the merge commit, its first parent the dev it was made with (issue 2662).
+        run: PR_BASE_SHA="$(git rev-parse HEAD^1)" make changelog-check
 
   # QG-C4: the file layout is checked for every change without an app path, also when only `docs/` or the repo root changed
-  # (the `app-*` jobs are skipped for those). `app-gates` runs the same check (`npm run gates` has the `layout` step) for an
+  # (the `app-*` jobs are skipped for those). `app-gates` runs the same check (`pnpm run gates` has the `layout` step) for an
   # app change, so this job is skipped then (US-QG-02). The check needs no dependencies; the full history gives it `origin/dev`
   # for the "baseline must not grow" comparison (a missing ref fails in CI).
   layout:
@@ -636,13 +755,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
+      # `make layout` runs `pnpm run layout`, so the job needs pnpm (issue 2864); node_modules comes from the cache.
+      - uses: ./.github/actions/setup-app
       - run: make layout
 
   # US-QG-02 (issue 1389): the docs and spec gates for a change that touches documentation (the `docs` output of `changes`)
-  # and no app path. `app-gates` runs the same checks for an app change (`npm run gates` has every step of `make ci-docs`), so
+  # and no app path. `app-gates` runs the same checks for an app change (`pnpm run gates` has every step of `make ci-docs`), so
   # this job is skipped then; without it, markdownlint, the link check and the spec checks ran only in pre-push and the
   # nightly for a documentation change. Same targets as the docs part of `make gates` (`make ci-docs`); light: no database,
   # no browser, no build. Not in `reuse`, and no draft clause of its own: `changes` skips it on a draft (issue 1608). It runs

@@ -61,6 +61,11 @@ beforeAll(async () => {
   app = createApp({ reviewer, pool });
 });
 afterAll(async () => {
+  // Specimens first: the reference to the species is on delete restrict (AB-10).
+  await admin.query(
+    "delete from specimen where account_id in (select id from account where subject = any($1))",
+    [[subA, subB]],
+  );
   await admin.query(
     `delete from species where id in (select object_id from review_case
        where account_id in (select id from account where subject = any($1)))`,
@@ -143,9 +148,24 @@ describe("US-BES-01 propose, search and view species", () => {
   it("invalid id: 404 instead of server error", async () => {
     expect((await call(subA, "GET", "/species/no-uuid")).status).toBe(404);
   });
+
+  it("US-POK-09 the read of a species carries the open sources of its fields (issue 1985)", async () => {
+    const id = (await call(subA, "POST", "/species", profile(`Gasteria ${run}`))).body["id"];
+    await admin.query(
+      `insert into catalog_field_provenance
+         (species_id, field, version, value, origin, source, link, license, retrieved_on)
+       values ($1, 'family_latin', 1, 'Asphodelaceae', 'source', 'gbif', $2, 'CC0-1.0', '2026-10-18')`,
+      [id, "https://www.gbif.org/species/1"],
+    );
+    expect((await call(subA, "GET", `/species/${id}`)).body["fieldSources"]).toEqual([
+      { field: "family_latin", source: "gbif", link: "https://www.gbif.org/species/1" },
+    ]);
+  });
 });
 
-describe("FR-BES-24 visible cap of the species search over HTTP", () => {
+// The tests of these two blocks propose 50 to 60 species over HTTP one by one; under load that
+// takes more than the default 5 s.
+describe("FR-BES-24 visible cap of the species search over HTTP", { timeout: 30_000 }, () => {
   // Letters only, one per species: the epithet of the proposal.
   const suffix = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
   const term = (base: string) => `${base}${run}`;
@@ -183,5 +203,104 @@ describe("FR-BES-24 visible cap of the species search over HTTP", () => {
     const theirs = await call(subB, "GET", `/species?q=${t}`);
     expect(theirs.body["species"]).toHaveLength(3);
     expect(theirs.body["more"]).toBe(false);
+  });
+});
+
+describe("FR-BES-24 paged species search and server filters over HTTP", { timeout: 30_000 }, () => {
+  const suffix = (i: number) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
+  const term = (base: string) => `${base}${run}`;
+  const propose = async (sub: string, t: string, count: number, extra = {}, from = 0) => {
+    const ids: string[] = [];
+    for (let i = from; i < from + count; i++) {
+      const r = await call(sub, "POST", "/species", profile(`${t}${suffix(i)} sp`, extra));
+      expect(r.status).toBe(201);
+      ids.push(r.body["id"]);
+    }
+    return ids;
+  };
+  const ids = (r: Response) => (r.body["species"] as { id: string }[]).map((s) => s.id);
+
+  it("FR-BES-24 the cursor `next` leads to the second part; the last part has `next: null`", async () => {
+    const t = term("Pagea");
+    await propose(subA, t, 60);
+    const first = await call(subA, "GET", `/species?q=${t}`);
+    expect(first.body["species"]).toHaveLength(50);
+    expect(first.body["more"]).toBe(true);
+    expect(typeof first.body["next"]).toBe("string");
+    const second = await call(
+      subA,
+      "GET",
+      `/species?q=${t}&after=${encodeURIComponent(first.body["next"])}`,
+    );
+    expect(second.status).toBe(200);
+    expect(second.body["species"]).toHaveLength(10);
+    expect(second.body).toMatchObject({ more: false, next: null });
+    expect(new Set([...ids(first), ...ids(second)]).size).toBe(60);
+  });
+
+  it("FR-BES-24 the answer of a single part has `next: null` and keeps `more: false`", async () => {
+    const t = term("Pageb");
+    await propose(subA, t, 3);
+    const r = await call(subA, "GET", `/species?q=${t}`);
+    expect(r.body).toMatchObject({ more: false, next: null });
+  });
+
+  it("FR-BES-24 difficulty runs on the server over all species and counts more over the filtered set", async () => {
+    const t = term("Filta");
+    await propose(subA, t, 52, { difficulty: 3 });
+    await propose(subA, t, 4, { difficulty: 1 }, 52);
+    const hard = await call(subA, "GET", `/species?q=${t}&difficulty=3`);
+    expect(hard.body["species"]).toHaveLength(50);
+    expect(hard.body["more"]).toBe(true);
+    const easy = await call(subA, "GET", `/species?q=${t}&difficulty=1`);
+    expect(easy.body["species"]).toHaveLength(4);
+    expect(easy.body).toMatchObject({ more: false, next: null });
+  });
+
+  it("FR-BES-24 own never shows the proposals of another account (P-04, P-05)", async () => {
+    const t = term("Filtb");
+    const [mine] = await propose(subA, t, 1);
+    const [theirs] = await propose(subB, t, 1, {}, 5);
+    const forA = await call(subA, "GET", `/species?q=${t}&own=1`);
+    expect(ids(forA)).toEqual([mine]);
+    const forB = await call(subB, "GET", `/species?q=${t}&own=1`);
+    expect(ids(forB)).toEqual([theirs]);
+    expect(ids(await call(subB, "GET", `/species?q=${t}`))).toEqual([theirs]);
+  });
+
+  it("FR-BES-24 uncaught leaves out the species of the account's own specimens and never reads another account's (P-04)", async () => {
+    const t = term("Filtc");
+    const [caught, free] = await propose(subA, t, 2);
+    const made = await call(subA, "POST", "/specimens", {
+      speciesId: caught,
+      timeZone: "Europe/Berlin",
+    });
+    expect(made.status).toBe(201);
+    expect(ids(await call(subA, "GET", `/species?q=${t}&uncaught=1`))).toEqual([free]);
+    // Another account sees no proposal of A at all, and the specimen of A hides nothing there.
+    expect(ids(await call(subB, "GET", `/species?q=${t}&uncaught=1`))).toEqual([]);
+  });
+
+  it.each([
+    ["difficulty", "difficulty=9"],
+    ["difficulty", "difficulty=leicht"],
+    ["own", "own=ja"],
+    ["uncaught", "uncaught=0"],
+    ["after", "after=kaputt"],
+    ["after", `after=${encodeURIComponent('{"latinName":"A","id":"nope"}')}`],
+  ])(
+    "FR-BES-24 a refused %s (%s): 400 species.invalid_query naming the field, nothing is corrected",
+    async (field, query) => {
+      const r = await call(subA, "GET", `/species?q=aloe&${query}`);
+      expect(r.status).toBe(400);
+      expect(r.body["error"]).toMatchObject({
+        code: "species.invalid_query",
+        details: [{ field, code: "species.invalid_query" }],
+      });
+    },
+  );
+
+  it("FR-BES-24 the filters need the sign-in like the search itself", async () => {
+    expect((await call(null, "GET", "/species?own=1")).status).toBe(401);
   });
 });

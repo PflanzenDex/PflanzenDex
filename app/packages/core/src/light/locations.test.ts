@@ -7,6 +7,7 @@ import {
   lightZoneDefault,
   locationDefault,
   locationDelete,
+  locationUsersOf,
   locationUpdate,
   locationSetUp,
   locationHints,
@@ -171,5 +172,72 @@ describe("US-ONB-02 default location and removal", () => {
     const r = await call(locationDelete(store.locationAdapter(), [sensor]), { id: made.value.id });
     expect(!r.ok && r.error.code).toBe("location.in_use");
     expect(store.listLocations("anna")).toHaveLength(1);
+  });
+
+  it("US-LIC-05 the refusal carries what stands at the location, so the screen can count the plants", async () => {
+    const made = await call(setUp(), { name: "Bad", kind: "indoor" });
+    if (!made.ok) throw new Error("setup");
+    const plants = {
+      user: async () => [
+        { kind: "specimen" as const, id: "s1", name: "Monstera" },
+        { kind: "specimen" as const, id: "s2", name: "Efeu" },
+      ],
+    };
+    const r = await call(locationDelete(store.locationAdapter(), [plants]), { id: made.value.id });
+    expect(!r.ok && r.error.code).toBe("location.in_use");
+    expect(!r.ok && r.error.data).toEqual([
+      { kind: "specimen", id: "s1", name: "Monstera" },
+      { kind: "specimen", id: "s2", name: "Efeu" },
+    ]);
+    expect(store.listLocations("anna")).toHaveLength(1);
+  });
+
+  it("US-LIC-05 a delete answers with the archived plants that lost the location (owner decision 2026-12-13)", async () => {
+    const made = await call(setUp(), { name: "Bad", kind: "indoor" });
+    if (!made.ok) throw new Error("setup");
+    store.released.set(made.value.id, [{ kind: "specimen", id: "s9", name: "Alter Efeu" }]);
+    const r = await call(locationDelete(store.locationAdapter(), []), { id: made.value.id });
+    expect(r.ok && r.value).toEqual({
+      id: made.value.id,
+      released: [{ kind: "specimen", id: "s9", name: "Alter Efeu" }],
+    });
+    expect(store.listLocations("anna")).toHaveLength(0);
+  });
+
+  it("US-LIC-05 a delete of a location without archived plants lists nobody as released", async () => {
+    const made = await call(setUp(), { name: "Flur", kind: "indoor" });
+    if (!made.ok) throw new Error("setup");
+    const r = await call(locationDelete(store.locationAdapter(), []), { id: made.value.id });
+    expect(r.ok && r.value).toEqual({ id: made.value.id, released: [] });
+  });
+
+  it("US-LIC-05 a refused delete releases nobody: the refusal names the active plants only", async () => {
+    const made = await call(setUp(), { name: "Bad", kind: "indoor" });
+    if (!made.ok) throw new Error("setup");
+    store.released.set(made.value.id, [{ kind: "specimen", id: "s9", name: "Alter Efeu" }]);
+    store.occupied.add(made.value.id);
+    const active = {
+      user: async () => [{ kind: "specimen" as const, id: "s1", name: "Monstera" }],
+    };
+    const r = await call(locationDelete(store.locationAdapter(), [active]), { id: made.value.id });
+    expect(!r.ok && r.error.code).toBe("location.in_use");
+    expect(!r.ok && r.error.data).toEqual([{ kind: "specimen", id: "s1", name: "Monstera" }]);
+    expect(store.listLocations("anna")).toHaveLength(1);
+  });
+
+  it("US-LIC-05 lists what stands at a location from every source, for an own location only (P-04)", async () => {
+    const made = await call(setUp(), { name: "Bad", kind: "indoor" });
+    if (!made.ok) throw new Error("setup");
+    const plant = { user: async () => [{ kind: "specimen" as const, id: "s1", name: "Efeu" }] };
+    const sensor = { user: async () => [{ kind: "equipment" as const, id: "q1", name: "Sensor" }] };
+    const usages = [plant, sensor];
+    const own = await locationUsersOf(store.locationAdapter(), usages, "anna", made.value.id);
+    expect(own.ok && own.value.map((u) => u.kind)).toEqual(["specimen", "equipment"]);
+    const foreign = await locationUsersOf(store.locationAdapter(), usages, "ben", made.value.id);
+    expect(!foreign.ok && foreign.error.code).toBe("location.not_found");
+    const unknown = await locationUsersOf(store.locationAdapter(), usages, "anna", "nope");
+    expect(!unknown.ok && unknown.error.code).toBe("location.not_found");
+    const empty = await locationUsersOf(store.locationAdapter(), [], "anna", made.value.id);
+    expect(empty.ok && empty.value).toEqual([]);
   });
 });

@@ -1,25 +1,23 @@
-import { Link } from "react-router";
-import {
-  BRAND_HREF,
-  BRAND_LINK_LABEL,
-  DISPLAY_NAME,
-} from "../../../shared/patterns/navigation/nav-item";
+import { topBar } from "../../../shared/patterns/navigation/nav-item";
+import { useAppBarSlot } from "../../../shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot";
 
 /**
- * Top bar below `md` (US-QS-07, US-QS-14, DS-25): only the brand, which links home. The destinations are in the
- * bottom bar there; from `md` the rail or the sidebar carries the brand and the destinations, so the header is hidden.
- * It scrolls with the content (US-QS-14); from 30 rem of window height (the `tall-window` variant) it is sticky at the top.
+ * Top bar below `lg` (US-QS-07, US-QS-14, US-QS-32, DS-25), with the bottom bar: at 360 to 1023 px. A page with a header
+ * (`PageHeader`) claims it: its title, its way back and its actions fill the bar (SG-HEAD-01). The bar shows no brand, claimed
+ * or not (SG-HEAD-02): while no page claims it, it stays empty and holds the height of a title row, so it does not jump when a
+ * page claims it. The destinations are in the bottom bar there. From `lg` (1024 px) the header is hidden, the page head
+ * stands in the content, and the sidebar carries the brand and the destinations (US-QS-32, no rail). It scrolls with the
+ * content (US-QS-14); from 30 rem of window height (the `tall-window` variant) it is sticky at the top.
  */
 export function GlobalHeader() {
+  const bar = useAppBarSlot();
   return (
-    <header className="top-0 z-40 flex items-center gap-4 border-b border-border bg-card px-4 pt-[env(safe-area-inset-top)] tall-window:sticky md:hidden">
-      <Link
-        to={BRAND_HREF}
-        aria-label={BRAND_LINK_LABEL}
-        className="flex min-h-[44px] items-center text-lg font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {DISPLAY_NAME}
-      </Link>
+    <header data-global-header="" className={topBar}>
+      <div
+        data-app-bar-slot=""
+        ref={bar?.setElement}
+        className="flex min-h-[44px] min-w-0 flex-1 items-center"
+      />
     </header>
   );
 }

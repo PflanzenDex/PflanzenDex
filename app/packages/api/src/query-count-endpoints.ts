@@ -47,12 +47,14 @@ export const MEASURED: Record<string, Query> = {
   "/friends/requests": none,
   "/hints": none,
   "/light-zones": none,
+  "/light-zones/:id/users": none,
   "/light-zones/derivation": () => ({
     lightDemandLux: "40000",
     standardLevel: "3",
     softLeaf: "false",
   }),
   "/locations": none,
+  "/locations/:id/users": none,
   "/offers": zone,
   "/offers/preview": ofSpecimen,
   "/onboarding/hints": zone,
@@ -62,11 +64,14 @@ export const MEASURED: Record<string, Query> = {
   "/pokedex/cards": zone,
   "/pokedex/ownership": zone,
   "/pokedex/seen": none,
+  "/pokedex/species/:speciesId/picture": none,
   "/pokedex/tree": none,
+  "/registration/mode": none,
   "/reminders": none,
   "/reminders/settings": none,
   "/reminders/subscriptions": none,
   "/sharing": none,
+  "/sharing/preview": none,
   "/species": () => ({ q: "" }),
   "/species/:id": none,
   "/specimens": none,
@@ -85,12 +90,15 @@ export const MEASURED: Record<string, Query> = {
   "/specimens/:id/leaves": none,
   "/specimens/:id/measurements": zone,
   "/specimens/:id/repot-plan": zone,
+  "/specimens/:id/watering": none,
   "/swaps": none,
   "/swaps/history": none,
   "/today": zone,
   "/treatments": zone,
+  "/treatments/done": none,
   "/treatments/history": ofSpecimen,
   "/watering/due": zone,
+  "/watering/plan": zone,
   "/wishes/bought": none,
   "/wishes/candidates": none,
   "/wishes/discarded": none,
@@ -104,6 +112,8 @@ function paramOf(pattern: string, name: string, ids: SeedIds): string {
   if (pattern.startsWith("/onboarding/unlocks/")) return "today";
   if (name.startsWith("species") || pattern.startsWith("/species/")) return ids.species;
   if (name.startsWith("specimen") || pattern.startsWith("/specimens/")) return ids.specimen;
+  if (pattern.startsWith("/light-zones/")) return ids.zone;
+  if (pattern.startsWith("/locations/")) return ids.location;
   if (pattern.startsWith("/friends/") || pattern.startsWith("/equipment/friends/"))
     return ids.friend;
   throw new Error(`no seeded value for :${name} of ${pattern}`);

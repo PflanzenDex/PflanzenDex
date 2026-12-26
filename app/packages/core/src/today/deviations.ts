@@ -1,6 +1,7 @@
 // Deviations of US-QS-04 in the today list: an etiolated last measurement (US-WAC-02) and a zone below the buffer of
 // open candidates (US-WUN-02). Both reuse the derivation of their module; this file only turns them into items with a
 // next action (P-09). Read only, nothing is stored (P-01).
+import { QUALITY_ETIOLATED } from "../care";
 import { isActive, type MeasurementSource, type SpecimenRow } from "../collection";
 import { replenishment, type WishStore, type ZoneStockSource } from "../wishlist";
 import type { TodayItem } from "./today-types";
@@ -30,7 +31,7 @@ export async function etiolatedItems(
   );
   return active.flatMap((r): TodayItem[] => {
     const last = views.get(r.id)?.last;
-    if (last?.quality !== "etiolated") return [];
+    if (last?.quality !== QUALITY_ETIOLATED) return [];
     return [
       {
         id: `etiolated:${r.id}`,
@@ -45,17 +46,21 @@ export async function etiolatedItems(
   });
 }
 
-/** One item per zone 2 to 4 below the buffer of open candidates, with the action of the wishlist (US-WUN-02). */
+/**
+ * One item per zone 2 to 4 below the buffer of open candidates, with the action of the wishlist (US-WUN-02). The warning
+ * is derived like the one of the wishlist, with the zones that have an undecided catalog species (US-ENT-07).
+ */
 export async function bufferItems(
   deps: DeviationDependencies,
   userId: string,
 ): Promise<TodayItem[]> {
-  const [open, zones, buffer] = await Promise.all([
+  const [open, zones, buffer, discoverable] = await Promise.all([
     deps.wishes.open(userId),
     deps.stock.stock(userId),
     deps.stock.buffer?.(userId),
+    deps.stock.discoverable?.(userId) ?? ([] as readonly number[]),
   ]);
-  const r = replenishment(open, zones, buffer);
+  const r = replenishment(open, zones, buffer, discoverable);
   if (r.nextAction === null) return [];
   const nextAction = r.nextAction;
   return r.zones.map((z) => ({
@@ -66,5 +71,6 @@ export async function bufferItems(
     text: z.text,
     nextAction,
     target: "wishlist",
+    ...(discoverable.includes(z.zoneNumber) ? { discoverZone: z.zoneNumber } : {}),
   }));
 }

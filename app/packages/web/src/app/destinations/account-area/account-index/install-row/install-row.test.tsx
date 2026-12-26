@@ -7,6 +7,7 @@ import type {
   InstallOffer,
 } from "@/shared/platform/device/service-worker/install-prompt";
 import { InstallRow } from "./install-row";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // The store is replaced by a switch, so the offer and the refusal can be set per test (US-QS-28). Re-rendering with
 // `rerender` shows what the row draws from the store; the store's own rules are tested in install-prompt.test.ts.
@@ -37,11 +38,12 @@ afterEach(() => {
 });
 
 describe("US-QS-28 the install row of Konto", () => {
-  it("US-QS-28 with the install on offer the index has the row App installieren, a button with its chevron", () => {
+  it("US-QS-32 · issue 2053 with the install on offer the group App has the row App installieren, a button row of the grouped list", () => {
     install.offer = "promptable";
     render(list());
     const row = screen.getByRole("button", { name: "App installieren" });
-    expect(row.querySelector("svg")).not.toBeNull();
+    expect(row.closest("li")?.className).toContain("before:bg-border");
+    expect(row.className).toContain("min-h-11");
   });
 
   it("US-QS-28 choosing the row asks the browser for the install", async () => {
@@ -68,20 +70,21 @@ describe("US-QS-28 the install row of Konto", () => {
     install.offer = "none";
     install.refused = true;
     render(list());
-    const status = screen.getByRole("status");
-    expect(status.textContent).toContain("Der Browser hat die Installation nicht geöffnet");
-    expect(status.textContent).toContain("Menü des Browsers");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Der Browser hat die Installation nicht geöffnet");
+    expect(alert.textContent).toContain("Menü des Browsers");
+    expect(hasErrorMark(alert)).toBe(true); // SG-STATE-03
   });
 
   it("US-QS-28 the refusal text goes when a new install event arrives and the row is back", () => {
     install.offer = "none";
     install.refused = true;
     const { rerender } = render(list());
-    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
     install.offer = "promptable";
     install.refused = false;
     rerender(list());
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: "App installieren" })).toBeTruthy();
   });
 

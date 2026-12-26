@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { InMemoryObjectStore } from "@pflanzendex/core";
+import { InMemoryObjectStore, SPECIMEN_WRITES } from "@pflanzendex/core";
 import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -615,4 +615,54 @@ describe("US-QS-03 the AI client's write routes refuse a call without the key", 
     expect((await bare(`/mcp/tasks/${declined}/decline`)).status).toBe(400);
     expect([await taskStatus(claimed), await taskStatus(declined)]).toEqual(["open", "open"]);
   });
+});
+
+describe("US-KI-14 a watering draft arises only through its tool", () => {
+  const inbox = async () => JSON.stringify((await call(web(subA), "GET", "/ai/drafts")).body);
+
+  it("US-KI-14 POST /mcp/drafts refuses record_watering (input.invalid on type) and stores nothing", async () => {
+    const [connection] = (await list(subA)).filter(
+      (c: { clientId: string }) => c.clientId === CLIENT,
+    );
+    await call(web(subA), "PUT", `/ai/connections/${connection.id}/rights`, { rights: "drafts" });
+    const before = await inbox();
+    const r = await call(ai(subA, "pflanzen:draft"), "POST", "/mcp/drafts", {
+      type: "record_watering",
+      source: "https://example.test/watering",
+      content: { specimenIds: [], timeZone: "Europe/Berlin", date: "2026-10-01" },
+    });
+    expect(r.status).toBe(400);
+    expect(r.body["error"]).toMatchObject({
+      code: "input.invalid",
+      details: [{ field: "type", code: "input.invalid" }],
+    });
+    expect(await inbox()).toBe(before);
+  });
+
+  it("US-KI-14 issue 3233 GET /mcp/draft-types lists the other types and no change of a plant", async () => {
+    const r = await call(ai(subA, "pflanzen:read"), "GET", "/mcp/draft-types");
+    expect(r.status).toBe(200);
+    expect([...r.body["types"]].sort()).toEqual([
+      "discover_decision",
+      "photo_assessment",
+      "species",
+      "wish",
+    ]);
+  });
+
+  it.each(SPECIMEN_WRITES)(
+    "US-KI-14 issue 3233 POST /mcp/drafts refuses %s (input.invalid on type)",
+    async (type) => {
+      const r = await call(ai(subA, "pflanzen:draft"), "POST", "/mcp/drafts", {
+        type,
+        source: "https://example.test/change",
+        content: { specimenId: randomUUID(), timeZone: "Europe/Berlin" },
+      });
+      expect(r.status).toBe(400);
+      expect(r.body["error"]).toMatchObject({
+        code: "input.invalid",
+        details: [{ field: "type", code: "input.invalid" }],
+      });
+    },
+  );
 });

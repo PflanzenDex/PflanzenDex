@@ -1,7 +1,8 @@
 import type {
   PrivacySwitch,
+  SharedFact,
   SharedFacts,
-  SharedSpecimen,
+  SharedPhotos,
   SharingRow,
   SharingRowSince,
   SharingStore,
@@ -32,6 +33,26 @@ export class InMemorySharing implements SharingStore {
         this.rows.set(`${userId}:${id}`, photos);
         if (!this.sharedAt.has(`${userId}:${id}`)) this.sharedAt.set(`${userId}:${id}`, this.now);
       } else this.rows.delete(`${userId}:${id}`);
+  }
+
+  /** Like the database: a row that exists keeps its photo choice (`on conflict do nothing`). */
+  async shareMany(userId: string, ids: readonly string[]) {
+    this.writes += 1;
+    for (const id of ids) {
+      const key = `${userId}:${id}`;
+      if (this.rows.has(key)) continue;
+      this.rows.set(key, false);
+      if (!this.sharedAt.has(key)) this.sharedAt.set(key, this.now);
+    }
+  }
+
+  /** One statement like the database: `false` and no write when the specimen is not shared. */
+  async setPhotos(userId: string, specimenId: string, photos: boolean): Promise<boolean> {
+    const key = `${userId}:${specimenId}`;
+    if (!this.rows.has(key)) return false;
+    this.writes += 1;
+    this.rows.set(key, photos);
+    return true;
   }
 
   async list(userId: string): Promise<readonly SharingRow[]> {
@@ -77,10 +98,23 @@ export class InMemoryPrivacy implements PrivacySwitch {
 
 /** Facts per specimen id; a specimen id that is missing is left out like an archived one. */
 export class InMemoryFacts implements SharedFacts {
-  constructor(
-    private readonly table: Readonly<Record<string, Omit<SharedSpecimen, "photoShared">>>,
-  ) {}
+  constructor(private readonly table: Readonly<Record<string, SharedFact>>) {}
   async describe(_ownerId: string, ids: readonly string[]) {
     return ids.flatMap((id) => (this.table[id] ? [this.table[id]] : []));
+  }
+}
+
+/** The stored photo name per `owner:specimen`; counts the reads, so a test proves a private photo is never asked for. */
+export class InMemorySharedPhotos implements SharedPhotos {
+  readonly names = new Map<string, string>();
+  readonly asked: string[][] = [];
+  async of(ownerId: string, specimenIds: readonly string[]) {
+    this.asked.push([...specimenIds]);
+    return new Map(
+      specimenIds.flatMap((id) => {
+        const name = this.names.get(`${ownerId}:${id}`);
+        return name === undefined ? [] : [[id, name] as const];
+      }),
+    );
   }
 }

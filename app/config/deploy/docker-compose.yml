@@ -1,6 +1,9 @@
-# Local, test and staging (E-01: one host, Docker Compose). All values come from the environment, see .env.example.
-# Start: docker compose --env-file config/deploy/.env -f config/deploy/docker-compose.yml up -d --build
-# Test environment with a mail catcher: add `-f config/deploy/docker-compose.test.yml` (or set COMPOSE_FILE in .env).
+# Test, staging and local (E-01: one host, Docker Compose, TE-21). All values come from the environment, see .env.example.
+# No service builds an image here: every image comes from ghcr.io/pflanzendex/pflanzendex-<name>:${IMAGE_TAG_<NAME>} (one
+# content tag per image, TE-22; CI builds them, the deploy workflow runs compose on the runner against the host's daemon,
+# remote-deploy.sh). Local builds:
+# docker-compose.build.yml. Start with the stack's variables set (see .env.example): `docker compose -f docker-compose.yml up -d`.
+# Test environment with a mail catcher: add `-f docker-compose.test.yml` (or set COMPOSE_FILE in .env).
 # Memory limits (`deploy.resources.limits`) are starting values for a 3 GB host (assumption, TE-03); measure and adjust.
 name: pflanzendex
 # Every service keeps at most 3 log files of 10 MB (TE-03, #762; starting values, assumption): a noisy client cannot
@@ -13,13 +16,13 @@ x-logging: &logging
 # Every service runs without extra privileges (TE-03, #761): `no-new-privileges` (no setuid escalation), every Linux
 # capability dropped, and a non-root user (from the image or `user:` below). Nothing needs a capability back: Docker lets
 # unprivileged users bind ports below 1024 inside a container, so the proxy listens on 80/443 as the user `caddy`.
-# Images are pinned to an exact version and a digest; Renovate keeps both current (FR-QG-15, `config:best-practices`).
+# Images are pinned to an exact version and a digest; Dependabot keeps both current (FR-QG-15).
 services:
   db:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+    image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
     restart: unless-stopped
     # The image's own user (uid 70): the entrypoint skips its root-only steps; the data directory already belongs to it.
     user: postgres
@@ -59,7 +62,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+    image: ghcr.io/pflanzendex/pflanzendex-db-init:${IMAGE_TAG_DB_INIT:?IMAGE_TAG_DB_INIT is missing}
     restart: "no"
     user: postgres
     entrypoint: ["sh", "/init-db.sh"]
@@ -71,8 +74,6 @@ services:
       KC_DB_NAME: ${KEYCLOAK_DB_NAME:-keycloak}
       KC_DB_USER: ${KEYCLOAK_DB_USER:-keycloak}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD is missing}
-    volumes:
-      - ./keycloak/init-db.sh:/init-db.sh:ro
     depends_on:
       db:
         condition: service_healthy
@@ -87,7 +88,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: postgres:18.6-alpine3.24@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+    image: ghcr.io/pflanzendex/pflanzendex-db-init:${IMAGE_TAG_DB_INIT:?IMAGE_TAG_DB_INIT is missing}
     restart: "no"
     user: postgres
     entrypoint: ["sh", "/db-roles/init-db-roles.sh"]
@@ -98,30 +99,27 @@ services:
       APP_DB: ${POSTGRES_DB}
       DB_OWNER_USER: ${DB_OWNER_USER:-pflanzendex_owner}
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?DB_OWNER_PASSWORD is missing (see .env.example)}
-    volumes:
-      - ./docker/db-roles:/db-roles:ro
+    # After keycloak-db, never next to it: both change the pg_database row of the app database (owner, connect
+    # grants), and two concurrent updates of one catalog row fail with "tuple concurrently updated" (#2853).
     depends_on:
       db:
         condition: service_healthy
+      keycloak-db:
+        condition: service_completed_successfully
     deploy:
       resources:
         limits:
           memory: 64m
   # One-shot: applies pending migrations (forward only, advisory lock) before the api starts (#201, US-DEV-07).
-  # A failing migration fails `up`, so deploy.sh rolls back the code and the api never serves a half-migrated schema.
+  # A failing migration fails `up`, so the deploy rolls back the code and the api never serves a half-migrated schema.
   migrate:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    build:
-      context: ../..
-      dockerfile: config/deploy/docker/api.Dockerfile
-      args:
-        GIT_SHA: ${GIT_SHA:-unknown}
-        APP_VERSION: ${APP_VERSION:-unknown}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: "no"
     working_dir: /srv/app/packages/db
-    command: ["npx", "tsx", "src/kernel/migrate-cli.ts"]
+    command: ["node", "dist/kernel/migrate-cli.mjs"]
     environment:
       # The schema owner, never the cluster user (#907). DB_ROLE_CHECK=enforce refuses a superuser or BYPASSRLS role.
       DATABASE_URL: postgres://${DB_OWNER_USER:-pflanzendex_owner}:${DB_OWNER_PASSWORD:?DB_OWNER_PASSWORD is missing}@db:5432/${POSTGRES_DB}
@@ -142,9 +140,9 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    image: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+    image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG_KEYCLOAK:?IMAGE_TAG_KEYCLOAK is missing}
     restart: unless-stopped
-    command: ["start", "--import-realm"]
+    command: ["start", "--optimized", "--import-realm"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/${KEYCLOAK_DB_NAME:-keycloak}
@@ -158,7 +156,7 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       # MCP access (US-KI-07, TE-15/TE-16): RFC 8707 `resource` (experimental in Keycloak 26.8, so test every Keycloak
-      # update against it). The realm settings come from `keycloak-mcp`. `cimd` stays off: once discovery announces it,
+      # update against it). The realm settings come from `keycloak-realm` and `keycloak-mcp`. `cimd` stays off: once discovery announces it,
       # Claude Code sends its metadata URL as client_id and Keycloak answers "Client not found" (no CIMD client policy;
       # the spike saw Claude's document refused). Clients then register by DCR instead. Open item of TE-16 (#181).
       KC_FEATURES: resource-indicators
@@ -180,9 +178,6 @@ services:
     # Loopback of the host only, never a public interface: the admin console over an SSH tunnel.
     ports:
       - "127.0.0.1:${KEYCLOAK_ADMIN_PORT:-8180}:8080"
-    volumes:
-      - ./keycloak/pflanzendex-realm.json:/opt/keycloak/data/import/pflanzendex-realm.json:ro
-      - ../dev/keycloak-theme/pflanzendex:/opt/keycloak/themes/pflanzendex:ro
     healthcheck:
       # The image has no curl; the management port 9000 answers /health/ready.
       test:
@@ -205,13 +200,14 @@ services:
   # One-shot: makes the realm `pflanzendex` ready for the MCP endpoint (US-KI-07, TE-16), idempotently: the pflanzen:*
   # scopes with their audience mapper, the resource client (resource_url = APP_URL/api/mcp), the anonymous registration
   # policies and PKCE S256. Profile `setup`, so `up` leaves it alone: deploy.sh runs it after Keycloak is healthy and
-  # fails the deploy if it fails; by hand: `docker compose --env-file .env run --rm keycloak-mcp` (runbook).
+  # fails the deploy if it fails; by hand: `docker compose run --rm keycloak-mcp` (runbook). The script is baked into the api
+  # image (/mcp, TE-21), so the one-shot runs the version that is deployed.
   keycloak-mcp:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     profiles: [setup]
-    image: node:26.13.0-alpine3.24@sha256:c6ad9e9c1d80f6eb607c26b4b0a132ff7a2344fad1c78ea3baa2a7d4c8de6d94
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: "no"
     user: node
     command: ["node", "/mcp/setup.mjs"]
@@ -221,8 +217,34 @@ services:
       KC_ADMIN_USER: ${KEYCLOAK_SETUP_USER:-${KEYCLOAK_ADMIN_USER:-admin}}
       KC_ADMIN_PASSWORD: ${KEYCLOAK_SETUP_PASSWORD:-${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is missing}}
       AI_RESOURCE_URL: ${APP_URL:?APP_URL is missing}/api/mcp
-    volumes:
-      - ./keycloak/mcp:/mcp:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+  # One-shot: applies the realm settings of keycloak/pflanzendex-realm.json to the running realm `pflanzendex` (US-QS-32,
+  # #2881), idempotently: the password policy, the sign-in and session settings, the events, the user profile, and the web
+  # client's URLs and web origins. Profile `setup`, so `up` leaves it alone: deploy.sh runs it in the jobs phase and reads it
+  # back in the smoke phase (`node /realm/job.mjs check`); a difference fails the deploy. The script and the realm file are
+  # baked into the api image (/realm, /pflanzendex-realm.json, TE-21), so the one-shot runs the version that is deployed.
+  keycloak-realm:
+    logging: *logging
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    profiles: [setup]
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
+    restart: "no"
+    user: node
+    command: ["node", "/realm/job.mjs"]
+    environment:
+      KC_URL: http://keycloak:8080
+      # The same sign-in as keycloak-mcp: the setup user after the admin handover, else the bootstrap admin.
+      KC_ADMIN_USER: ${KEYCLOAK_SETUP_USER:-${KEYCLOAK_ADMIN_USER:-admin}}
+      KC_ADMIN_PASSWORD: ${KEYCLOAK_SETUP_PASSWORD:-${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD is missing}}
+      # The placeholder of the realm file for the web client (keycloak above takes the same value).
+      WEB_BASE_URL: ${APP_URL:?APP_URL is missing}
     depends_on:
       keycloak:
         condition: service_healthy
@@ -234,12 +256,7 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    build:
-      context: ../..
-      dockerfile: config/deploy/docker/api.Dockerfile
-      args:
-        GIT_SHA: ${GIT_SHA:-unknown}
-        APP_VERSION: ${APP_VERSION:-unknown}
+    image: ghcr.io/pflanzendex/pflanzendex-api:${IMAGE_TAG_API:?IMAGE_TAG_API is missing}
     restart: unless-stopped
     environment:
       # The schema owner, never the cluster user (#907); it also runs the background jobs, the requests switch to the
@@ -260,6 +277,9 @@ services:
       CATALOG_FILL: ${CATALOG_FILL:-}
       ATTRIBUTE_FILL: ${ATTRIBUTE_FILL:-}
       TAXONOMY_BUILD: ${TAXONOMY_BUILD:-}
+      # Catalog pictures with source and license (US-POK-03, issue 2979): `on` starts the backfill from Wikipedia, Wikidata
+      # and Wikimedia Commons for species without a stored picture. Empty: off.
+      TAXON_IMAGES: ${TAXON_IMAGES:-}
       # Removal of the user at the sign-in service (US-ACC-04, issue 1673): all four or none; empty keeps it manual.
       IDENTITY_ADMIN_URL: ${IDENTITY_ADMIN_URL:-}
       IDENTITY_TOKEN_URL: ${IDENTITY_TOKEN_URL:-}
@@ -278,25 +298,23 @@ services:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      # TE-23 (#3219): during the start period the engine checks every 2 s (start_interval, Docker 25 or newer on the host; the
+      # deploy refuses an older host before any change). Failures in the start period do not count toward the retries.
       interval: 15s
+      start_interval: 2s
+      start_period: 60s
       timeout: 5s
       retries: 5
     deploy:
       resources:
         limits:
           memory: 512m
+  # The web image is built per environment: the sign-in and API addresses are compiled into the bundle (DEPLOY_ENV).
   web:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    build:
-      context: ../..
-      dockerfile: config/deploy/docker/web.Dockerfile
-      args:
-        APP_VERSION: ${APP_VERSION:-unknown}
-        VITE_OIDC_AUTHORITY: ${AUTH_URL:?AUTH_URL is missing}/realms/pflanzendex
-        VITE_OIDC_CLIENT_ID: pflanzendex-web
-        VITE_API_URL: ${APP_URL}/api
+    image: ghcr.io/pflanzendex/pflanzendex-web-${DEPLOY_ENV:?DEPLOY_ENV is missing}:${IMAGE_TAG_WEB:?IMAGE_TAG_WEB is missing}
     restart: unless-stopped
     deploy:
       resources:
@@ -307,11 +325,8 @@ services:
     logging: *logging
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
-    # The unprivileged Caddy stage of the web image (user `caddy`, web.Dockerfile); the Caddyfile stays a mount.
-    build:
-      context: ../..
-      dockerfile: config/deploy/docker/web.Dockerfile
-      target: caddy
+    # The unprivileged Caddy with the Caddyfile baked in (docker/edge/Dockerfile, target proxy; user `caddy`).
+    image: ghcr.io/pflanzendex/pflanzendex-proxy:${IMAGE_TAG_PROXY:?IMAGE_TAG_PROXY is missing}
     restart: unless-stopped
     environment:
       CADDY_SCHEME: ${CADDY_SCHEME:-}
@@ -326,7 +341,6 @@ services:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
     volumes:
-      - ./proxy.Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
     depends_on:
       - api

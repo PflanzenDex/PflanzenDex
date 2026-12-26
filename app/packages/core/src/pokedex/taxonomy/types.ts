@@ -23,6 +23,45 @@ export interface TaxonText {
   readonly provenance: Provenance;
 }
 
+/**
+ * The license id of a stored catalog picture (US-POK-03): a free license of the shared rule `isFreeLicense`, written as
+ * `PD`, `CC0-1.0` or `CC-BY[-SA]-<version>[-<PORT>]`. The table `taxon_image` checks the same form; any other license
+ * stays unknown and the picture is not stored (P-08).
+ */
+export type ImageLicense = "PD" | "CC0-1.0" | `CC-BY-${string}`;
+
+/** What a card shows under a catalog picture (SG-PHOTO-03): the Commons file page, the license and the author. */
+export interface PictureCredit {
+  /** The file page on Commons, a page a keeper can read (SG-PHOTO-04). */
+  readonly fileUrl: string;
+  readonly license: ImageLicense;
+  /** `null` = the file page names no author we can show (P-08); the link leads to it. */
+  readonly author: string | null;
+}
+
+/** A catalog picture with its credit, found by the backfill (US-POK-03); stored apart from the replaced tree. */
+export interface TaxonImage extends PictureCredit {
+  /** Name as the catalog writes it: the key of the row, like `Taxon.latinName`. */
+  readonly latinName: string;
+  /** The original on `upload.wikimedia.org`. */
+  readonly imageUrl: string;
+  /** ISO timestamp of the retrieval. */
+  readonly retrievedAt: string;
+}
+
+/** A catalog name without a stored picture and the name to ask Wikipedia for (the accepted name of the tree, else the same). */
+export interface ImageCandidate {
+  readonly latinName: string;
+  readonly lookupName: string;
+}
+
+export interface TaxonImageStore {
+  /** Of the catalog names those without a stored picture, in the order given. */
+  missing(latinNames: readonly string[]): Promise<readonly ImageCandidate[]>;
+  /** Stores one picture at once (never one transaction at the end); a species that has one keeps it. */
+  save(image: TaxonImage): Promise<void>;
+}
+
 export interface GenusCount {
   readonly value: number;
   readonly provenance: Provenance;
@@ -37,6 +76,8 @@ export interface NatureRarity {
   readonly iucn: { readonly category: IucnCategory; readonly provenance: Provenance } | null;
   /** GBIF occurrence records of the species; 0 counts as unknown. */
   readonly occurrences: { readonly count: number; readonly provenance: Provenance } | null;
+  /** GBIF species key of the exact match (the card links gbif.org/species/<key> by it); `null` = no key, never guessed. */
+  readonly gbifKey: number | null;
 }
 
 export interface Taxon {
@@ -75,9 +116,17 @@ export interface TaxonomyStore {
   replace(build: TaxonomyBuild): Promise<void>;
 }
 
+/** Synonyms per catalog Latin name: the other names the catalog holds for the same species (US-POK-03). */
+export type SynonymMap = ReadonlyMap<string, readonly string[]>;
+
 /** Latin species names of the approved catalog (cultivars and species without epithet excluded). */
 export interface CatalogNames {
   latinNames(): Promise<readonly string[]>;
+  /**
+   * The synonyms of the catalog names (US-POK-03): the build looks a name up under them when OpenTree does not know the
+   * catalog name. Optional: a source without it gives no fallback, and the names alone decide the fingerprint.
+   */
+  synonymsOf?(): Promise<SynonymMap>;
 }
 
 /** Reads a path out of unknown JSON; `undefined` when any step is missing. */

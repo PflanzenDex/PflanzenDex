@@ -1,5 +1,12 @@
 // One HTTP exchange with a source and the turning of its answer into a SourceOutcome (TE-09).
-import { SOURCE_POLICY, appError, classifyStatus, failed, ok } from "@pflanzendex/core";
+import {
+  SOURCE_POLICY,
+  STATUS_CLASS_REJECTED,
+  appError,
+  classifyStatus,
+  failed,
+  ok,
+} from "@pflanzendex/core";
 import type {
   ErrorCode,
   Result,
@@ -73,7 +80,8 @@ export async function finish(
   attempts: number,
 ): Promise<Result<SourceOutcome>> {
   const kind = classifyStatus(response.status);
-  if (kind === "rejected") return fail("source.request_rejected", call, attempts, response.status);
+  if (kind === STATUS_CLASS_REJECTED)
+    return fail("source.request_rejected", call, attempts, response.status);
   const provenance = {
     source: call.request.source,
     url: call.url,

@@ -1,11 +1,11 @@
 // Hints after `post-merge`/`post-checkout` (US-DEV-02): names the follow-up steps but never runs them.
 // Usage: node git-hook-hints.mjs <old-commit> <new-commit>
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "../check/shared/entry-point.mjs";
 
 const RULES = [
   {
-    pattern: /^app\/(package-lock\.json|packages\/[^/]+\/package\.json|package\.json)$/,
+    pattern: /^app\/(pnpm-lock\.yaml|packages\/[^/]+\/package\.json|package\.json)$/,
     hint: "Dependencies changed: run make setup",
   },
   { pattern: /^app\/packages\/db\/migrations\//, hint: "New migrations: run make migrate" },
@@ -19,7 +19,7 @@ export function hintsFor(changedFiles) {
   );
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   const [from, to] = process.argv.slice(2);
   if (!from || !to || from === to) process.exit(0);
   try {

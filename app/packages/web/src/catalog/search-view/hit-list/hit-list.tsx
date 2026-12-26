@@ -1,78 +1,114 @@
-import { Leaf } from "lucide-react";
-import type { SpeciesHit, NameField } from "@pflanzendex/core";
-import { Pager } from "@/shared/patterns/responsive/pager/pager";
-import { Button } from "@/shared/ui/button/button";
-import { badge, difficultyText } from "../../shared/text";
+import {
+  DECISION_STATUS_REJECTED,
+  PROPOSAL_STATUS_PROPOSAL,
+  type SpeciesHit,
+  type NameField,
+} from "@pflanzendex/core";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
+import { badge } from "../../shared/text";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../search-view.de.json";
 
-/** Hits per page without a layout: three compact rows fit a 360 x 640 px screen with the search above (starting value, assumption; US-QS-21). With a layout the page takes the free height (issue 1029). */
-export const HITS_PER_PAGE = 3;
+const ui = texts(table);
+
+/** Hits asked for past the loaded ones in one step (the server part decides how many arrive, FR-BES-24). */
+const HITS_PER_PAGE = 3;
 
 const FOUND: Record<NameField, string> = {
-  latin: "lateinischen Namen",
-  german: "deutschen Namen",
-  english: "englischen Namen",
-  synonym: "Synonym",
+  latin: ui("found.latin"),
+  german: ui("found.german"),
+  english: ui("found.english"),
+  synonym: ui("found.synonym"),
 };
 
-/** The one fact of a row: how it was found when that deviates, a proposal's status, else the difficulty (P-08). */
-function fact(t: SpeciesHit): string {
-  // Searching by the own Latin/German name is self-evident; explain only what deviates.
-  if (t.hit && t.hit.field !== "latin" && t.hit.field !== "german")
-    return `Gefunden über ${FOUND[t.hit.field]}: ${t.hit.display}`;
-  if (t.reviewStatus === "proposal" || t.reviewStatus === "rejected") return badge(t);
-  return `Schwierigkeit: ${difficultyText(t.difficulty)}`;
+/**
+ * The parts of a row's meta line after the family: how it was found when that deviates (searching by the own Latin or German
+ * name is self-evident), and the status of an own proposal or a rejected one (P-10: nothing disappears silently). The difficulty
+ * is not on the row; it stays on the page of the species (owner decision 2026-12-15, F-0243).
+ */
+function facts(t: SpeciesHit): string[] {
+  const found =
+    t.hit && t.hit.field !== "latin" && t.hit.field !== "german"
+      ? ui("hit.foundVia", { field: FOUND[t.hit.field], display: t.hit.display })
+      : null;
+  const status =
+    t.reviewStatus === PROPOSAL_STATUS_PROPOSAL || t.reviewStatus === DECISION_STATUS_REJECTED
+      ? badge(t)
+      : null;
+  return [found, status].filter((part): part is string => part !== null);
 }
 
 /**
- * A row narrower than 14rem only happens at a large text size (18.5rem at normal text on a 360 px phone): there the
- * thumbnail slot goes and the padding tightens, so a word like "Schwierigkeit:" never breaks inside (issue 1116).
+ * One hit as an object row (US-QS-32, SG-LIST-03, SG-TYPE-08): the drawn placeholder (species carry no photo yet, so none is
+ * invented, P-08), the German name, then the scientific name in italics, the family and the deviating facts on one meta line that
+ * wraps between its parts, and the chevron. The focus ring of the row lies inside it, so the list that clips its rows keeps it.
  */
 function Hit({ t, onOpen }: { t: SpeciesHit; onOpen: (id: string) => void }) {
-  return (
-    <div className="@container rounded-xl border border-border bg-card text-card-foreground">
-      <Button
-        type="button"
-        variant="ghost"
-        className="flex h-auto min-h-14 w-full justify-start gap-3 px-3.5 py-2 text-left font-normal @max-[14rem]:px-2"
-        onClick={() => onOpen(t.id)}
-      >
-        {/* A fixed thumbnail slot keeps every name on the same left edge; species carry no photo yet, so no image is invented. */}
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground @max-[14rem]:hidden"
-        >
-          <Leaf className="size-5" />
-        </span>
-        <span className="grid min-w-0 flex-1 justify-items-start gap-0">
-          <span className="text-base font-semibold [overflow-wrap:anywhere]">
-            <i>{t.latinName}</i>
-          </span>
-          <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {t.germanName ? `${t.germanName} · ` : ""}
-            {fact(t)}
-          </span>
-        </span>
-      </Button>
-    </div>
+  const { title, meta } = speciesLines(
+    t.latinName,
+    t.germanName,
+    familyOf(t.familyGerman, t.familyLatin),
+    ...facts(t),
   );
+  return <ObjectRow title={title} meta={meta} onClick={() => onOpen(t.id)} />;
 }
 
-/** A page of compact results (name, scientific name, one fact); the page is in the address (US-QS-21, US-QS-15). */
+/**
+ * The parts of the hits that the server still holds (FR-BES-24): `available` says that a next part follows the loaded
+ * hits, `loading` that it is on its way, `failure` (the German text of the refusal) that it failed, and the loaded hits
+ * stay on screen then (P-10).
+ */
+export type MoreHits = {
+  available: boolean;
+  loading: boolean;
+  failure?: string | undefined;
+  onMore: () => void;
+  onRetry: () => void;
+};
+
+/**
+ * The paging of the list for `ScrollEntries`. The server counts no hits (no count over the whole catalog, NFR-12), so
+ * the total is not invented (P-08): while a part follows, the list is told of one entry past the loaded ones, which asks for
+ * the next part as the end comes near and shows no end marker; when no part follows, the loaded hits are the whole list
+ * and the marker names their true count.
+ */
+function pagingOf(more: MoreHits, loaded: number): EntriesPaging {
+  return {
+    total: more.available ? loaded + 1 : loaded,
+    loading: more.loading,
+    ...(more.failure === undefined ? {} : { failure: more.failure }),
+    onMore: more.onMore,
+    onRetry: more.onRetry,
+    loadingText: ui("hits.loading"),
+    retryText: ui("hits.retry"),
+  };
+}
+
+/**
+ * The compact results (name, scientific name, family) in one scrolling list: the next part loads while the keeper scrolls
+ * (US-QS-21, US-QS-15, FR-BES-24). Without `more` the list holds every hit it is given (the picker lists).
+ */
 export function HitList(props: {
   hit: readonly SpeciesHit[];
   onOpen: (id: string) => void;
-  /** A changed search text or filter starts at page 1. */
+  /** A changed search text or filter starts at the first hit. */
   resetKey: string;
+  more?: MoreHits | undefined;
 }) {
   return (
-    <Pager
+    <ScrollEntries
       items={props.hit}
       pageSize={HITS_PER_PAGE}
-      fit
-      label="Treffer"
+      label={ui("hits.label")}
       resetKey={props.resetKey}
       getKey={(t) => t.id}
+      listClassName={OBJECT_GROUP}
       renderItem={(t) => <Hit t={t} onOpen={props.onOpen} />}
+      {...(props.more ? { paging: pagingOf(props.more, props.hit.length) } : {})}
     />
   );
 }

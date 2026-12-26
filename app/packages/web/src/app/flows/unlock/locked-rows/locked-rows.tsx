@@ -1,86 +1,74 @@
-import { Link } from "react-router";
-import { LAYER_PARAM, Pager } from "@/shared/patterns/responsive/pager/pager";
+import { useLocation } from "react-router";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { cn } from "@/shared/lib/utils";
+import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import table from "../../flows.de.json";
-import { isShownLocked, lockAddress, lockMark, lockLine } from "../model/unlock-texts";
+import { purposeOf } from "../../onboarding/function-overview/function-purposes/function-purposes";
+import {
+  functionName,
+  isShownLocked,
+  lockAddress,
+  lockSentence,
+  waitsOnlyForTime,
+} from "../model/unlock-texts";
 import type { UnlockEntry } from "../model/unlock-api";
 import { useUnlocks } from "../model/unlocks/unlocks";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 
 const t = texts(table);
 
-/** Rows per page in the layer until the layout measures its free height (starting value, assumption; issue 1156). */
-const PAGE_SIZE = 4;
-
 /**
- * The functions that are not open yet, as rows with the same marking as in the navigation (US-ONB-05): text "Bald" or
- * "Noch gesperrt", then reason and way as a plain fact. A row opens the lock page. Renders nothing while nothing is
- * locked, so an account in style "many" sees exactly what it saw before (FR-ONB-06). Switched-off functions and, in
- * calm mode, the achievement functions never appear (FR-ONB-03, US-ACH-08). With `only` the rows of a destination
- * show the locked parts inside it (AI access, the achievement sections), same marking.
+ * The functions that are really held back, as grouped rows (US-ONB-05, US-QS-32, F-0099), each in three levels (SG-LIST-04):
+ * the function's name, what it does, and the condition as one sentence ("Braucht noch 4 Pflanzen oder 28 Tage."), with the
+ * chevron, because a row opens the lock page (SG-TOUCH-02, SG-STATE-04). The full page `/today/locked` says in the headings
+ * how its rows open (Q-53): first those that plants can open, then those that only wait; a group without rows does not show.
+ * Renders nothing while nothing is locked, so an account in style "many" sees exactly what it saw before (FR-ONB-06).
+ * Switched-off functions and, in calm mode, the achievement functions never appear (FR-ONB-03, US-ACH-08), and a function
+ * that works never does (FR-ONB-04).
  */
-export function LockedRows(props: {
-  only?: readonly string[];
-  /**
-   * Inside its own layer the layer title names the part, so the heading is only for screen readers (US-QS-18, A-05), and
-   * the rows page by the free height of the layer instead of scrolling it (US-QS-15, issue 1156).
-   */
-  inLayer?: boolean;
-}) {
-  const { only, inLayer } = props;
-  const locked = useUnlocks()
-    .entries.filter(isShownLocked)
-    .filter((e) => !only || only.includes(e.id));
+export function LockedRows() {
+  const locked = useUnlocks().entries.filter(isShownLocked);
   if (locked.length === 0) return null;
-  // Inside a destination (`only`) the rows sit below the heading of their part: one level down, one id per place.
-  const Heading = only ? "h3" : "h2";
-  const id = only ? `locked-title-${only.join("-")}` : "locked-title";
+  // A function that only time opens is marked "Bald" (`lockMark`) and listed under time.
+  const groups = [
+    { label: t("locked.group.plants"), entries: locked.filter((e) => !waitsOnlyForTime(e)) },
+    { label: t("locked.group.time"), entries: locked.filter((e) => waitsOnlyForTime(e)) },
+  ].filter((g) => g.entries.length > 0);
   return (
-    <section
-      aria-labelledby={id}
-      className={cn("flex flex-col gap-2", inLayer && "min-h-0 flex-1")}
-    >
-      <Heading
-        id={id}
-        className={inLayer ? "sr-only" : only ? "text-lg font-semibold" : "text-xl font-semibold"}
-      >
-        {t("locked.title")}
-      </Heading>
-      {inLayer ? (
-        <Pager
-          items={locked}
-          pageSize={PAGE_SIZE}
-          fit
-          param={LAYER_PARAM}
-          replace
-          label={t("locked.title")}
-          getKey={(e) => e.id}
-          renderItem={(e) => <LockedRow entry={e} />}
-        />
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {locked.map((e) => (
-            <li key={e.id}>
-              <LockedRow entry={e} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <PageSections>
+      {groups.map((g) => (
+        <LockedGroup key={g.label} label={g.label} entries={g.entries} />
+      ))}
+    </PageSections>
   );
 }
 
-/** One locked function: its marking, then reason and way; it opens the lock page (US-ONB-05). */
-function LockedRow({ entry: e }: { entry: UnlockEntry }) {
+function LockedGroup(props: { label: string; entries: readonly UnlockEntry[] }) {
   return (
-    <Link
+    <GroupedList label={props.label} level={2}>
+      {props.entries.map((e) => (
+        <LockedRow key={e.id} entry={e} />
+      ))}
+    </GroupedList>
+  );
+}
+
+/**
+ * One locked function: its name, its purpose and the condition as a sentence; it opens the lock page, so the chevron stands
+ * at its trailing edge (US-ONB-05, SG-TOUCH-02, issue 2389). The row has no action of its own.
+ */
+function LockedRow(props: { entry: UnlockEntry }) {
+  const { entry: e } = props;
+  const { pathname, search } = useLocation();
+  const purpose = purposeOf(e.id);
+  const sentence = lockSentence(e);
+  return (
+    <GroupedRow
       to={lockAddress(e.id)}
-      className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-border px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <span className="rounded-control border border-border px-2 text-sm font-semibold">
-        {lockMark(e)}
-      </span>
-      <span>{lockLine(e)}</span>
-    </Link>
+      linkState={lockPageState(pathname + search)}
+      title={functionName(e.id)}
+      {...(purpose ? { body: purpose } : {})}
+      {...(sentence ? { meta: sentence } : {})}
+    />
   );
 }

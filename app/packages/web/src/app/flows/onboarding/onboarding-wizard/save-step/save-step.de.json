@@ -1,7 +1,5 @@
 {
-  "title": "Pflanze speichern",
-  "zoneLabel": "Lichtbedarf",
-  "derived": "{name} (laut Art)",
-  "unknown": "Unbekannt, die Art nennt keinen Wert",
-  "hint": "Der Lichtbedarf kommt von der Art. Du kannst ihn ändern."
+  "title": "Pflanze sichern",
+  "hintTaken": "Von der Art übernommen.",
+  "hintNone": "Die Art nennt keinen Lichtbedarf. Trage ihn ein, wenn du ihn kennst."
 }

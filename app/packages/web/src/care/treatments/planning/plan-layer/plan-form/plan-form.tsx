@@ -1,10 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { localToday } from "@pflanzendex/core";
-import { useEffect, useRef, useState } from "react";
-import { useForm, useWatch, type FieldErrors, type UseFormReturn } from "react-hook-form";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useWatch, type FieldErrors, type UseFormReturn } from "react-hook-form";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
-import { Form, FormRoot } from "@/shared/ui/fields/form/form";
+import { FormBar } from "@/shared/ui/form-bar";
+import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { currentTimeZone } from "@/shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { cn } from "@/shared/lib/utils";
 import { CourseFields, TermFields } from "../../../treatment-form/treatment-form";
 import type { TreatableSpecimen, TreatmentInput } from "../../../../shared/api/treatments-api";
@@ -15,14 +18,25 @@ import {
   type TreatmentFields,
 } from "../../../../shared/schemas";
 import { SpecimenPicker } from "../specimen-picker/specimen-picker";
+import table from "./plan-form.de.json";
 
-/** The id of the form: the save button of the layer's footer submits it from outside, so it stays in view (US-QS-15). */
+const ui = texts(table);
+
+/** The id of the form: the confirming action in the bar of the layer submits it from outside the content (SG-SHEET-04, US-QS-15). */
 export const PLAN_FORM_ID = "plan-treatment-form";
 
 type View = "pick" | "terms";
 /** The fields in the order the form asks for them: the first one that fails decides which view opens. */
 const ORDER: readonly (keyof TreatmentFields)[] = [
   "specimenIds",
+  "reason",
+  "agent",
+  "date",
+  "count",
+  "intervalDays",
+];
+/** The fields of the segment "Termin" (the term and the course). */
+const TERMS: readonly (keyof TreatmentFields)[] = [
   "reason",
   "agent",
   "date",
@@ -37,6 +51,19 @@ function firstInvalid(errors: FieldErrors<TreatmentFields>): keyof TreatmentFiel
 }
 
 /**
+ * The mark and the count of each segment that holds errors (F-0106, US-QS-32): "Termin, 1 Angabe fehlt" and
+ * "Pflanzen (0), 1 Angabe fehlt". A segment without errors gets no mark.
+ */
+function alertsOf(errors: FieldErrors<TreatmentFields>) {
+  const missing = (n: number) =>
+    n === 0 ? undefined : ui(n === 1 ? "missing.one" : "missing.other", { count: n });
+  return {
+    pick: missing(errors.specimenIds ? 1 : 0),
+    terms: missing(TERMS.filter((name) => errors[name]).length),
+  };
+}
+
+/**
  * The view of the form and the focus after a refused save: the view of the first failing field opens and that field
  * takes the focus (P-10). A new object per refusal, so the focus moves on every attempt.
  */
@@ -44,7 +71,8 @@ function usePlanView(form: UseFormReturn<TreatmentFields>) {
   const [view, setView] = useState<View>("pick");
   const [refused, setRefused] = useState<{ field: keyof TreatmentFields } | null>(null);
   const firstPlant = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
+  // A layout effect: the focus moves in the commit that sets the refusal, not a frame later (SC 2.4.3, P-10).
+  useLayoutEffect(() => {
     if (!refused) return;
     if (refused.field === "specimenIds") firstPlant.current?.focus();
     else form.setFocus(refused.field);
@@ -59,6 +87,24 @@ function usePlanView(form: UseFormReturn<TreatmentFields>) {
 }
 
 /**
+ * The bar of the plan (SG-SHEET-04). The loading shape of the layer draws it too, with the save disabled, so the header
+ * keeps its height and its title place when the plants arrive (DS-52, US-QS-14).
+ */
+export function PlanBar(props: { running?: boolean; disabled?: boolean }) {
+  return (
+    <FormBar
+      formId={PLAN_FORM_ID}
+      confirmName={ui("saveName")}
+      pending={props.running === true}
+      disabled={props.disabled === true}
+      needsNetwork
+    >
+      {ui("save")}
+    </FormBar>
+  );
+}
+
+/**
  * The plan of US-BEH-01 inside the layer: two views, the plants (search, location, pages) and the term (reason, agent,
  * date, course). Both stay mounted, so switching views keeps what was typed.
  */
@@ -68,47 +114,49 @@ export function PlanForm(props: {
   onSend: (input: TreatmentInput) => Promise<boolean>;
 }) {
   const today = localToday(new Date(), currentTimeZone());
-  const form = useForm<TreatmentFields>({
+  // With only one plant the choice is made (F-0101): the keeper plans for it and need not tick it first.
+  const only = props.specimens.length === 1 ? props.specimens[0] : undefined;
+  const form = useFieldForm<TreatmentFields>({
     resolver: zodResolver(treatmentSchema),
-    defaultValues: treatmentDefaults(today),
+    defaultValues: {
+      ...treatmentDefaults(today),
+      ...(only ? { specimenIds: [only.id] } : {}),
+    },
   });
   const { view, setView, onInvalid, firstPlant } = usePlanView(form);
   const chosen = useWatch({ control: form.control, name: "specimenIds" });
-  const submit = form.handleSubmit(async (values) => {
-    await props.onSend(toTreatmentInput(values));
-  }, onInvalid);
+  const submit = form.handleSubmit((values) => props.onSend(toTreatmentInput(values)), onInvalid);
   return (
     <Form {...form}>
-      <FormRoot
-        id={PLAN_FORM_ID}
-        aria-label="Behandlung planen"
-        onSubmit={submit}
-        className="flex flex-col gap-3"
-      >
-        <SegmentedControl
-          label="Teile der Behandlung"
-          options={[
-            { value: "pick", label: `Pflanzen (${chosen.length})` },
-            { value: "terms", label: "Termin" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-        {/* Both views stay mounted; the hidden one leaves the page and the accessibility tree. */}
-        <div hidden={view !== "pick"} className={cn(view !== "pick" && "hidden")}>
-          <SpecimenPicker
-            control={form.control}
-            specimens={props.specimens}
-            focusRef={firstPlant}
+      <FormRoot id={PLAN_FORM_ID} aria-label={ui("formLabel")} onSubmit={submit}>
+        <Stack>
+          <SegmentedControl
+            label={ui("partsLabel")}
+            options={[
+              { value: "pick", label: ui("parts.pick", { count: chosen.length }) },
+              { value: "terms", label: ui("parts.terms") },
+            ]}
+            value={view}
+            onChange={setView}
+            alerts={alertsOf(form.formState.errors)}
           />
-        </div>
-        <div
-          hidden={view !== "terms"}
-          className={cn("flex flex-col gap-3", view !== "terms" && "hidden")}
-        >
-          <TermFields control={form.control} />
-          <CourseFields control={form.control} />
-        </div>
+          {/* Both views stay mounted; the hidden one leaves the page and the accessibility tree. */}
+          <div hidden={view !== "pick"} className={cn(view !== "pick" && "hidden")}>
+            <SpecimenPicker
+              control={form.control}
+              specimens={props.specimens}
+              focusRef={firstPlant}
+            />
+          </div>
+          <div hidden={view !== "terms"} className={cn(view !== "terms" && "hidden")}>
+            <Stack>
+              <TermFields control={form.control} />
+              <CourseFields control={form.control} />
+            </Stack>
+          </div>
+          {/* "Abbrechen" and the save stand in the bar of the layer at every width (SG-SHEET-04): the list of plants is long, and the bar of a dialog stays under it, so the save is always in view. */}
+          <PlanBar running={props.running} />
+        </Stack>
       </FormRoot>
     </Form>
   );

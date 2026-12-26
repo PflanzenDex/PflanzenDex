@@ -1,18 +1,15 @@
 import type { JSHandle, Page } from "@playwright/test";
 import { lostScreen } from "./baseline";
+import { boxesOf } from "./fit.boxes";
+import { layoutOf } from "./fit.layout";
+import { sizesOf } from "./fit.sizes";
 import type { Raw } from "./judge";
 import type { Screen, Step } from "./register";
+import { settle, waitUntilLoaded, watchLoads } from "./fit.settle";
 
-// Browser side of the one-screen gate (issue 1137): opening a screen of the register, measuring one window size.
+export { settle };
 
-// Waits until the page has loaded, nothing is busy and the layer has slid in (Vaul needs about 900 ms).
-export async function settle(page: Page, pause = 900): Promise<void> {
-  await page.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => undefined);
-  await page
-    .waitForFunction(() => !document.querySelector("[aria-busy='true']"), null, { timeout: 5000 })
-    .catch(() => undefined);
-  await page.waitForTimeout(pause);
-}
+// Browser side of the one-screen gate (issue 1137, US-QS-15, issue 2417): opening a screen of the register, measuring one window size.
 
 export function locatorOf(page: Page, step: Step) {
   const nth = step.nth ?? 0;
@@ -23,9 +20,11 @@ export function locatorOf(page: Page, step: Step) {
   return page.getByRole(role, step.re ? { name } : { name, exact: true }).nth(nth);
 }
 
-// One step: a key press on the page, the choice of an option in a select (`select`), or a click (issue 1378).
+// One step: a key press on the page, the choice of an option in a select (`select`), a click (issue 1378), or a wait until the
+// page has loaded something (`loaded`, issue 3275).
 export async function act(page: Page, step: Step): Promise<void> {
   if (step.key !== undefined) return page.keyboard.press(step.key);
+  if (step.loaded !== undefined) return waitUntilLoaded(page, step.loaded);
   const target = locatorOf(page, step);
   if (step.select !== undefined) await target.selectOption(step.select, { timeout: 8000 });
   else await target.click({ timeout: 8000 });
@@ -33,6 +32,7 @@ export async function act(page: Page, step: Step): Promise<void> {
 
 /** Opens the path of a screen and follows its steps (clicks, or the choice of an option). */
 export async function openScreen(page: Page, base: string, screen: Screen): Promise<void> {
+  await watchLoads(page, screen.hold);
   await page.goto(base + screen.path);
   await settle(page);
   const lost = lostScreen(base + screen.path, page.url());
@@ -46,12 +46,12 @@ export async function openScreen(page: Page, base: string, screen: Screen): Prom
   }
 }
 
-// Found elements are named for the failure text (tag, role, id, label or classes, start of the text). The scroll region
-// is the visible one with the largest ratio; the farthest element ignores fixed boxes and scroll regions; the painted
-// edges belong to the left-most and right-most visible element that paints text, media, a background or a border.
-type Found = JSHandle<Element | null>;
+// Found elements are named for the failure text (tag, role, id, label or classes, start of the text). The farthest element ignores
+// fixed boxes and scroll regions; the painted edges belong to the left-most and right-most visible element that paints text,
+// media, a background or a border.
+export type Found = JSHandle<Element | null>;
 
-async function label(handle: Found): Promise<string> {
+export async function label(handle: Found): Promise<string> {
   return handle.evaluate((el) => {
     if (!el) return "";
     const role = el.getAttribute("role");
@@ -65,31 +65,6 @@ async function label(handle: Found): Promise<string> {
     return text ? `${base} "${text}"` : base;
   });
 }
-
-// The inner region of one axis: the visible element with `overflow-y|x: auto | scroll` and the largest content ratio.
-// `unmarked` leaves out rows that are meant to scroll sideways (`data-scroll-x="row"`, owner decision on issue 1183).
-const regionHandle = (page: Page, axis: "y" | "x", unmarked = false): Promise<Found> =>
-  page.evaluateHandle(
-    ([dir, skip]) => {
-      let best: Element | null = null;
-      let ratio = 0;
-      for (const el of document.querySelectorAll("*")) {
-        if (skip && el.closest('[data-scroll-x="row"]')) continue;
-        const style = getComputedStyle(el);
-        const mode = dir === "y" ? style.overflowY : style.overflowX;
-        const client = dir === "y" ? el.clientHeight : el.clientWidth;
-        const scroll = dir === "y" ? el.scrollHeight : el.scrollWidth;
-        const scrolls = /(auto|scroll)/.test(mode) && style.visibility !== "hidden";
-        if (!scrolls || client < 80 || el.getClientRects().length === 0) continue;
-        if (scroll / client > ratio) {
-          ratio = scroll / client;
-          best = el;
-        }
-      }
-      return best;
-    },
-    [axis, unmarked] as const,
-  );
 
 const farthestHandle = (page: Page, axis: "bottom" | "right"): Promise<Found> =>
   page.evaluateHandle((side) => {
@@ -139,6 +114,9 @@ const paintHandle = (page: Page) =>
       const rc = el.getBoundingClientRect();
       const st = getComputedStyle(el);
       if (el.closest("[aria-hidden='true']") || rc.width <= 1 || rc.height <= 1) continue;
+      // What a marked sideways region holds is clipped by it (a card row, a chip row, a table, a tab strip: `data-scroll-x`,
+      // DS-63): its own box is measured, the cards that wait beyond its edge do not paint on the page (issue 2421).
+      if (el.parentElement?.closest("[data-scroll-x]")) continue;
       if (st.visibility === "hidden" || +st.opacity === 0 || !paints(el, st)) continue;
       if (rc.left < edges.left) Object.assign(edges, { left: rc.left, leftEl: el });
       if (rc.right > edges.right) Object.assign(edges, { right: rc.right, rightEl: el });
@@ -158,23 +136,7 @@ async function paintOf(page: Page): Promise<Raw["paint"]> {
   return { ...numbers, leftEl: await label(leftEl), rightEl: await label(rightEl) };
 }
 
-async function regionOf(page: Page): Promise<Raw["region"]> {
-  const handle = await regionHandle(page, "y");
-  const size = await handle.evaluate((el) =>
-    el ? { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight } : null,
-  );
-  return size ? { ...size, el: await label(handle) } : null;
-}
-
-async function regionXOf(page: Page, unmarked = false): Promise<Raw["regionX"]> {
-  const handle = await regionHandle(page, "x", unmarked);
-  const size = await handle.evaluate((el) =>
-    el ? { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth } : null,
-  );
-  return size ? { ...size, el: await label(handle) } : null;
-}
-
-/** Measures the open page at its current window size (issue 1137): page height and width, scroll regions in both directions, painted width. */
+/** Measures the open page at its current window size (issue 1137, US-QS-15): page height and width, scroll boxes, markers, Pagers, sized boxes, content boxes, painted width. */
 export async function measure(page: Page, withPaint: boolean): Promise<Raw> {
   const dims = await page.evaluate(() => {
     const root = document.scrollingElement ?? document.documentElement;
@@ -183,13 +145,17 @@ export async function measure(page: Page, withPaint: boolean): Promise<Raw> {
       innerHeight,
       scrollWidth: root.scrollWidth,
       innerWidth,
+      rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
     };
   });
+  const boxes = await boxesOf(page);
+  const sized = await sizesOf(page);
+  const layout = await layoutOf(page);
   return {
     ...dims,
-    region: await regionOf(page),
-    regionX: await regionXOf(page),
-    regionXUnmarked: await regionXOf(page, true),
+    ...boxes,
+    sized,
+    layout,
     pageEl:
       dims.scrollHeight > dims.innerHeight + 1
         ? await label(await farthestHandle(page, "bottom"))

@@ -7,10 +7,10 @@ import { findCardButton } from "../../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CareProfileSection } from "../../care-profile-page/care-profile-page";
 import { CollectionPage } from "../../collection-page/collection-page";
-import { DifficultyPage } from "../../other-pages/difficulty-page/difficulty-page";
 import { HintsPage } from "../../other-pages/hints-page/hints-page";
 import { EMPTY_DISTRIBUTION } from "../../insights/distribution-test-helpers";
 import { answerCardRead } from "../tests/cards-fake";
+import { createPage } from "./create-plant/create-plant.test-helpers";
 
 // DS-48 migration of the module (issue 318): invalid submissions focus the first invalid field and link the German
 // message by aria-describedby, every page has a skeleton while loading, every empty view offers a next action.
@@ -54,15 +54,9 @@ function fakeServer(cards: SpecimenCard[]) {
   );
   return posts;
 }
-const page = (newSpecies: Species | null = null) => (
+const page = () => (
   <MemoryRouter>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={newSpecies}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
+    <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
   </MemoryRouter>
 );
 const describedText = (field: HTMLElement) =>
@@ -79,52 +73,72 @@ afterEach(() => {
 describe("US-BES-03 DS-48 invalid submission of the marker", () => {
   it("US-BES-03 the create form focuses the empty marker and links the German message", async () => {
     const posts = fakeServer([card("e1", null)]);
-    render(page(species));
+    render(createPage(species));
     const marker = await screen.findByLabelText("Kennzeichen");
-    await userEvent.clear(marker);
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(document.activeElement).toBe(marker));
     expect(marker.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(marker)).toContain("Bitte gib ein Kennzeichen an");
+    expect(describedText(marker)).toContain("Gib ein Kennzeichen an");
     expect(posts).toHaveLength(0);
   });
 
   it("US-BES-03 the create form focuses the first missing marker of an existing specimen", async () => {
     const posts = fakeServer([card("e1", null), card("e2", "Klammer")]);
-    render(page(species));
+    render(createPage(species));
     const missing = await screen.findByLabelText("Kennzeichen für „Bogenhanf“");
     await userEvent.type(screen.getByLabelText("Kennzeichen"), "rot");
-    await userEvent.click(screen.getByRole("button", { name: "Pflanze anlegen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await waitFor(() => expect(document.activeElement).toBe(missing));
     expect(describedText(missing)).toContain("fehlenden Kennzeichen");
     expect(posts).toHaveLength(0);
   });
 
-  it("US-BES-03 the marker form focuses the empty marker and links the German message", async () => {
-    const posts = fakeServer([card("e1", null)]);
+  it("US-BES-03 the marker form focuses a refused empty marker and links the German message", async () => {
+    const posts = fakeServer([card("e1", null), card("e2", "Klammer")]);
     render(page());
-    await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    await userEvent.click(await screen.findByRole("button", { name: "Kennzeichen speichern" }));
-    const marker = screen.getByLabelText("Kennzeichen");
+    await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf – Klammer"));
+    // The refusal is known once the plants of the species are read (issue 2844).
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("species=a1"))).toBe(
+        true,
+      ),
+    );
+    const marker = await screen.findByLabelText("Kennzeichen");
+    await userEvent.clear(marker);
+    await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     await waitFor(() => expect(document.activeElement).toBe(marker));
     expect(marker.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(marker)).toContain("Bitte gib ein Kennzeichen an");
+    expect(describedText(marker)).toContain("Gib dieser Pflanze ein Kennzeichen.");
     expect(posts).toHaveLength(0);
   });
 });
 
-describe("US-BES-07 DS-48 invalid submission of the archive reason", () => {
-  it("US-BES-07 an own reason left empty focuses its field and links the German message", async () => {
-    const posts = fakeServer([card("e1", null)]);
+describe("US-QS-32 · SG-TYPE-06 a species without a German name stands in italics in the texts of the forms", () => {
+  const latin = "Dracaena trifasciata";
+
+  it("US-QS-32 · SG-TYPE-06 the name line of the create form", async () => {
+    fakeServer([]);
+    render(createPage({ ...species, germanName: null } as unknown as Species));
+    const preview = await screen.findByText(/^Name:/);
+    expect(preview.querySelector("i")?.textContent).toBe(latin);
+  });
+
+  it("US-QS-32 · SG-TYPE-06 the plant and the line 'Wird zu' of the marker form", async () => {
+    const plant = {
+      ...card("e1", "Klammer"),
+      name: `${latin} – Klammer`,
+      speciesName: latin,
+      speciesLatinName: latin,
+    };
+    fakeServer([plant]);
     render(page());
-    await userEvent.click(await findCardButton("Archivieren: Bogenhanf"));
-    await userEvent.selectOptions(await screen.findByLabelText("Grund"), "other");
-    await userEvent.click(screen.getByRole("button", { name: "Archivieren" }));
-    const own = screen.getByLabelText("Eigener Grund");
-    await waitFor(() => expect(document.activeElement).toBe(own));
-    expect(own.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(own)).toContain("Bitte nenne einen Grund");
-    expect(posts).toHaveLength(0);
+    await userEvent.click(await findCardButton(`Kennzeichen ändern: ${plant.name}`));
+    const preview = await screen.findByText(/^Wird zu:/);
+    expect(preview.querySelector("i")?.textContent).toBe(latin);
+    const dialog = screen.getByRole("dialog");
+    expect([...dialog.querySelectorAll("p.font-semibold i")].map((i) => i.textContent)).toEqual([
+      latin,
+    ]);
   });
 });
 
@@ -138,7 +152,6 @@ describe("US-BES-02 DS-52 skeletons mirror the pages while they load", () => {
   const views: [string, () => React.ReactElement][] = [
     ["collection", () => page()],
     ["hints", () => <HintsPage api="http://api" token={token} onOpen={vi.fn()} />],
-    ["difficulty", () => <DifficultyPage api="http://api" token={token} />],
     [
       "care profile section",
       () => <CareProfileSection api="http://api" token={token} speciesId="s1" />,
@@ -169,7 +182,7 @@ describe("US-BES-08 DS-26 an empty view offers the next action", () => {
     );
     const open = vi.fn();
     render(<HintsPage api="http://api" token={async () => "tok"} onOpen={open} />);
-    expect(await screen.findByText(/Keine Hinweise/)).toBeTruthy();
+    expect(await screen.findByText(/Nichts fehlt/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Zur Sammlung" }));
     expect(open).toHaveBeenCalledWith("collection");
   });
@@ -179,16 +192,10 @@ describe("US-BES-08 DS-26 an empty view offers the next action", () => {
     const choose = vi.fn();
     render(
       <MemoryRouter>
-        <CollectionPage
-          api="http://api"
-          token={async () => "tok"}
-          newSpecies={null}
-          onSpeciesChoose={choose}
-          onCompleted={vi.fn()}
-        />
+        <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={choose} />
       </MemoryRouter>,
     );
-    await screen.findByText(/Du hast noch keine Pflanze/);
+    await screen.findByText(/Noch keine Pflanze/);
     await userEvent.click(screen.getByRole("button", { name: "Art wählen" }));
     expect(choose).toHaveBeenCalledTimes(1);
   });

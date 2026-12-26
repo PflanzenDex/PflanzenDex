@@ -2,6 +2,7 @@ import type {
   LightLocation,
   LightLocationStore,
   LightZone,
+  LocationRemoved,
   LocationValues,
   ZoneUser,
   ZoneUsage,
@@ -110,12 +111,15 @@ export class InMemoryLight {
   /** Specimens that stand at a location (tests set it); the real adapter has foreign keys. */
   readonly occupied = new Set<string>();
 
-  private locationDelete(userId: string, id: string): "deleted" | "not_found" | "in_use" {
+  /** Archived plants that lose a location with its delete (tests set it); the real adapter nulls them in the same transaction. */
+  readonly released = new Map<string, ZoneUser[]>();
+
+  private locationDelete(userId: string, id: string): LocationRemoved | "not_found" | "in_use" {
     const i = this.locations.findIndex((s) => s.id === id && s.userId === userId);
     if (i < 0) return "not_found";
     if (this.occupied.has(id)) return "in_use";
     this.locations.splice(i, 1);
-    return "deleted";
+    return { released: this.released.get(id) ?? [] };
   }
 
   /** Usage source "locations", as `db` supplies it. */

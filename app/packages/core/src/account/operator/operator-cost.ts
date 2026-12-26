@@ -12,6 +12,11 @@ import { isOperator, type AccessStore } from "../access";
 /** The amount of one month in cents: 0 to 1,000,000.00 (assumption, starting value; the database checks the same). */
 export const OPERATOR_COST_CENTS = { min: 0, max: 100_000_000 } as const;
 
+/** Both halves of the rounding fraction: `(2a + n) / 2n` rounds `a / n` half up. */
+const HALVES = 2;
+/** Length of a `YYYY-MM` month tag. */
+const YEAR_MONTH_LENGTH = 7;
+
 /** The real hosting cost of one month as the operator entered it (US-ACC-05, NFR-16); one per installation. */
 export interface OperatorCostFigure {
   readonly amountCents: number;
@@ -42,7 +47,9 @@ export function costPerUser(
 ): CostPerUser {
   if (!figure) return { known: false, reason: "no_figure" };
   if (activeAccounts <= 0) return { known: false, reason: "no_active_accounts" };
-  const amountCents = Math.floor((2 * figure.amountCents + activeAccounts) / (2 * activeAccounts));
+  const amountCents = Math.floor(
+    (HALVES * figure.amountCents + activeAccounts) / (HALVES * activeAccounts),
+  );
   return {
     known: true,
     amountCents,
@@ -84,9 +91,26 @@ export const operatorCostSet = (deps: { access: AccessStore; now: () => Date }) 
     schema,
     authorized: isOperator(deps.access),
     run: async ({ userId }, input) => {
-      if (input.month > deps.now().toISOString().slice(0, 7))
+      if (input.month > deps.now().toISOString().slice(0, YEAR_MONTH_LENGTH))
         return failed(appError("operator_cost.month_in_future", { details: [invalid("month")] }));
       await deps.access.setOperatorCost(userId, input);
       return ok<OperatorCostFigure>(input);
+    },
+  });
+
+/**
+ * The operator removes the monthly figure (US-ACC-05, issue 2066): the cost then reads as unknown again (P-08). The answer
+ * is the removed figure, so the screen can offer to put it back with `operator_cost.set` within the undo time.
+ * Operator only; with no figure entered there is nothing to remove (`operator_cost.not_set`).
+ */
+export const operatorCostClear = (deps: { access: AccessStore }) =>
+  defineOperation({
+    name: "operator_cost.clear",
+    schema: shape({}),
+    authorized: isOperator(deps.access),
+    run: async ({ userId }) => {
+      const removed = await deps.access.clearOperatorCost(userId);
+      if (!removed) return failed(appError("operator_cost.not_set"));
+      return ok<OperatorCostFigure>(removed);
     },
   });

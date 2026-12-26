@@ -1,17 +1,26 @@
-// Vitest setup: every `render` of a page gets the data layer (one fresh query client per render, no retries) and the
-// toast provider that the app shell mounts for every page, so pages are tested the way app/main.tsx runs them without
-// each test repeating the providers.
+// Vitest setup: every `render` of a page gets the data layer (one fresh query client per render, no retries), so pages
+// are tested the way app/main.tsx runs them without each test repeating the provider. There is no toast provider: results
+// show in place and are said by the live region (SG-FEED-01, US-QS-32).
 import { QueryClientProvider } from "@tanstack/react-query";
 import { configure } from "@testing-library/dom";
 import type { ReactNode } from "react";
-import { afterEach, vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
+import { installConsoleGuard } from "../../../../../../tools/check/quality/console-guard/console-guard.mjs";
 import { createQueryClient } from "../../data";
 import { clearPhotoCache } from "../../platform/browser/use-stored-photo";
-import { ToastProvider } from "../../patterns/states/toast/toast-provider/toast-provider";
+import { forgetPlace } from "../../platform/routing/place-memory/place-store";
 import { setViewportWidth } from "../viewport-mock";
+
+// A test that prints an unexpected console.error or console.warn fails (US-QG-07, issue 1629). First hook of the file: Vitest
+// runs the hooks after a test in reverse order, so what the cleanup of a test prints counts too.
+installConsoleGuard({ afterEach, afterAll });
 
 // Loaded photos are cached by their request address (NFR-12): a test must not get the picture of an earlier test.
 afterEach(() => clearPhotoCache());
+
+// A start from "/" restores the place the keeper left (US-QS-32): a test must not start where an earlier test of the file ended.
+// A test of the restore stores its own place first.
+afterEach(() => forgetPlace());
 
 vi.mock("@testing-library/react", async (importOriginal) => {
   const rtl = await importOriginal<typeof import("@testing-library/react")>();
@@ -19,8 +28,7 @@ vi.mock("@testing-library/react", async (importOriginal) => {
   const wrap = (Outer?: (p: { children: ReactNode }) => ReactNode) => {
     const client = createQueryClient();
     return ({ children }: { children: ReactNode }) => {
-      const toasts = <ToastProvider>{children}</ToastProvider>;
-      const inner = Outer ? <Outer>{toasts}</Outer> : toasts;
+      const inner = Outer ? <Outer>{children}</Outer> : children;
       return <QueryClientProvider client={client}>{inner}</QueryClientProvider>;
     };
   };
@@ -38,6 +46,11 @@ vi.mock("@testing-library/react", async (importOriginal) => {
 // appears at once and still fails when it never does; it stays below the 5 s test timeout.
 configure({ asyncUtilTimeout: 4000 });
 
+// Every request first loads the account check of the tab as its own chunk (US-QS-07). In a test file, the first load of
+// that chunk took about 4 s on a busy machine, inside the wait of the first `findBy*`, and failed correct tests (#2877).
+// Loaded here, the cost stays out of the tests. A test that needs another copy of the chunk resets the modules itself.
+await import("../../data/write-action/tab-account/tab-account");
+
 // jsdom has no `matchMedia`; the layers and the paged tiles read the breakpoints, so a phone-sized viewport is the
 // default. A test that needs another width calls `setViewportWidth` itself.
 if (typeof window !== "undefined" && typeof window.matchMedia !== "function") setViewportWidth(360);
@@ -48,4 +61,21 @@ if (typeof Element !== "undefined" && typeof Element.prototype.setPointerCapture
   Element.prototype.setPointerCapture = () => undefined;
   Element.prototype.releasePointerCapture = () => undefined;
   Element.prototype.hasPointerCapture = () => false;
+}
+
+// jsdom runs no CSS animations, so `animationend` never fires. Since jsdom 31 its computed style applies the animation
+// rules of the page (Vaul's `[data-state=closed]{animation-name:slideToBottom}`, `fadeOut`), and Radix Presence keeps a
+// closing sheet or dialog mounted until that animation ends: every layer closed by Escape or Back stayed open. The
+// computed style reports no animation, as a finished one; `holdSheetExit` (shared/testing/sheet-exit) names the sheet's
+// animation on top of this for the tests that hold an exit.
+if (typeof window !== "undefined") {
+  const computed = window.getComputedStyle.bind(window);
+  window.getComputedStyle = (element: Element, pseudo?: string | null) =>
+    new Proxy(computed(element, pseudo), {
+      get(target, prop) {
+        if (prop === "animationName") return "none";
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
 }

@@ -11,7 +11,7 @@ jsdom cannot measure contrast, focus rings, target sizes or overlay behaviour. A
 
 ## How it is measured
 
-Findings per story, light and dark at 360 px: axe violations of serious or critical impact, touch targets below 44 px (DS-15), no visible focus indicator on Tab (DS-37), overlays that do not close with Esc or do not return focus (DS-40). Target: 0 findings; the allowlist `app/config/gates/conformance-allowlist.json` is empty.
+Findings per story, light and dark at 360 px: axe violations of serious or critical impact, touch targets below 44 px (SG-TOUCH-01), no visible focus indicator on Tab (DS-37), overlays that do not close with Esc or do not return focus (DS-40). Target: 0 findings; the allowlist `app/config/gates/conformance-allowlist.json` is empty.
 
 ## Checked by
 
@@ -19,7 +19,7 @@ Findings per story, light and dark at 360 px: axe violations of serious or criti
 
 ## Gate
 
-`make ci-ui` in the CI job `app-ui` of `.github/workflows/ci.yml`, which runs `npm run conformance:blocking`; `ci-status` requires the job. The local target `make conformance` runs the same checks in report mode.
+`make ci-ui` in the CI job `app-ui` of `.github/workflows/ci.yml`, which runs `pnpm run conformance:blocking`; `ci-status` requires the job. The local target `make conformance` runs the same checks in report mode.
 
 ## Evidence
 

@@ -1,0 +1,10 @@
+{
+  "label": "Kennzeichen",
+  "optional": "Kennzeichen (optional)",
+  "hint": "Unterscheidet deine Töpfe dieser Art.",
+  "placeholder": "z. B. Klammer oder rot",
+  "example": "zum Beispiel {example}",
+  "missingLead": "Ab der dritten Pflanze braucht jede Pflanze der Art ein Kennzeichen. Vergib die fehlenden jetzt, dann wird alles zusammen gesichert.",
+  "missingLabel": "Kennzeichen für „{name}“",
+  "answered": "„{name}“ heißt dann „{named}“."
+}

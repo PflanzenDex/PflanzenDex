@@ -1,7 +1,8 @@
 import {
+  CENTS_PER_EUR,
+  booleanField,
   calendarDateField,
   choiceField,
-  described,
   idField,
   numberField,
   orNull,
@@ -24,7 +25,6 @@ export function productIdField(field: string) {
 }
 
 /** Steps of a decimal value: a price in cents and a length in tenths of a centimeter, as the database keeps them. */
-const CENTS = 100;
 const TENTHS_OF_CM = 10;
 /** Tolerance of the floating-point check that a value sits on a step. */
 const STEP_TOLERANCE = 1e-6;
@@ -35,8 +35,8 @@ export function priceField(field: string) {
   return (value: unknown): number | ErrorDetail => {
     const checked = number(value);
     if (typeof checked !== "number") return checked;
-    return Math.abs(checked * CENTS - Math.round(checked * CENTS)) < STEP_TOLERANCE
-      ? Math.round(checked * CENTS) / CENTS
+    return Math.abs(checked * CENTS_PER_EUR - Math.round(checked * CENTS_PER_EUR)) < STEP_TOLERANCE
+      ? Math.round(checked * CENTS_PER_EUR) / CENTS_PER_EUR
       : { field, code: "input.invalid" };
   };
 }
@@ -53,15 +53,8 @@ export function sizeCmField(field: string) {
   };
 }
 
-/** Yes or no (DM-EQU-05, drainage of a pot). */
-export const booleanField = (field: string) =>
-  described(
-    (value: unknown): boolean | ErrorDetail =>
-      typeof value === "boolean" ? value : { field, code: "input.invalid" },
-    { type: "boolean" },
-  );
-
-export const recordSchema = shape({
+/** The fields of a record; the update adds the id and the state (US-EQU-01, US-QS-32). */
+export const recordFields = {
   type: choiceField("type", EQUIPMENT_TYPES),
   name: textField("name", EQUIPMENT_LIMITS.name),
   manufacturer: orNull(textField("manufacturer", EQUIPMENT_LIMITS.manufacturer)),
@@ -75,4 +68,6 @@ export const recordSchema = shape({
   heightCm: orNull(sizeCmField("heightCm")),
   material: orNull(textField("material", POT_LIMITS.material)),
   drainage: orNull(booleanField("drainage")),
-});
+};
+
+export const recordSchema = shape(recordFields);

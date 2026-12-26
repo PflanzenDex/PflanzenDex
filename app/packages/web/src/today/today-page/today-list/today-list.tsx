@@ -1,50 +1,48 @@
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
-import { dateText } from "@/shared/lib/format";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { summaryDate } from "@/shared/lib/format";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { Pager, type PagerPart } from "@/shared/patterns/responsive/pager/pager";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
-import type { TodayList } from "@pflanzendex/core";
+import { localToday, type TodayList } from "@pflanzendex/core";
 import type { ReactNode } from "react";
-import type { Request } from "../../../shared/data";
-import { isTreatment, TodayRow, type TodayDestination } from "../today-row/today-row";
+import { currentTimeZone, type Request } from "../../../shared/data";
+import { isTreatment, TodayRow } from "../today-row/today-row";
+import type { TodayDestination } from "../../today-destinations";
 import { NowSkeleton } from "../today-skeleton/today-skeleton";
 import table from "../../today.de.json";
 
 const t = texts(table);
-
-export type { TodayDestination };
+const plural = plurals(table);
 
 /**
- * Rows per page of the further tasks below the tiles and in the layer `?sheet=tasks` (starting values, assumption;
- * US-QS-18): three on a phone, so Heute still fits 360×640 px; six from 768 px.
+ * Rows per page of the further tasks below the tiles (starting values, assumption; US-QS-18): three on a phone, so Heute
+ * still fits 360×640 px; six from 768 px.
  */
 const PAGE_SIZE = { phone: 3, md: 6 } as const;
-const laterText = (n: number): string =>
-  n === 1 ? t("later.one") : t("later.other", { count: n });
+/** "Ein weiterer Behandlungstermin …" for one, "{count} weitere …" otherwise, the count with a no-break space (US-QS-32). */
+const laterText = (n: number): string => plural.counted("later", n);
 
 /**
- * The single most urgent item and, below the tiles, the further tasks as compact rows (US-QS-18). Treatment items are
- * not listed again: they are counted in the one "Behandlungen" entry (`treatmentsEntry` on the row, or the tile).
+ * The single most urgent item, as the one row of a group (US-QS-18). Further treatment items are not listed again: the tile
+ * "Behandlungen" counts them (owner decision Q-39).
  */
-function Content(props: {
-  list: TodayList;
-  onOpen: (d: TodayDestination) => void;
-  treatmentsEntry?: ReactNode;
-}) {
+function Content(props: { list: TodayList; onOpen: (d: TodayDestination) => void }) {
   const { list } = props;
   const [first] = list.items;
+  const today = localToday(new Date(), currentTimeZone());
+  // The "Stand" line is left out on the day of the list: it would only repeat "heute" (US-QS-32).
+  const stand = list.date === today ? undefined : summaryDate(list.date, today);
   return (
     <>
       {first ? (
-        <TodayRow
-          item={first}
-          date={dateText(list.date)}
-          onOpen={props.onOpen}
-          {...(isTreatment(first) && props.treatmentsEntry
-            ? { action: props.treatmentsEntry }
-            : {})}
-        />
+        <GroupedList>
+          <TodayRow item={first} date={stand} />
+        </GroupedList>
       ) : (
         <EmptyState
           title={t("empty.title")}
@@ -57,56 +55,89 @@ function Content(props: {
   );
 }
 
-/** The further tasks of the day, treatments excluded: one pager, in the page below the tiles or in the layer. */
-export function FurtherTasks(props: {
-  list: TodayList;
-  onOpen: (d: TodayDestination) => void;
-  param?: PagerPart;
-  /** The page takes the free height below the tiles (the page, not the layer). */
-  fit?: boolean;
-}) {
+/** The further tasks of the day, treatments excluded: one list, in the page below the tiles. */
+function FurtherTasks(props: { list: TodayList }) {
   const pageSize = useIsMd() ? PAGE_SIZE.md : PAGE_SIZE.phone;
   const rest = props.list.items.slice(1).filter((item) => !isTreatment(item));
   return (
-    <Pager
+    <ScrollEntries
       items={rest}
       pageSize={pageSize}
-      {...(props.fit ? { fit: true } : {})}
       label={t("tasks.title")}
-      // The rows do not count towards the height of the section (size containment): the section keeps one row and the
-      // pager at a larger text size without growing with the page it shows, so the page size follows the free height
-      // only (issue 1113).
-      {...(props.fit ? { listClassName: "[contain:size]" } : {})}
+      listClassName={ROW_GROUP}
       getKey={(item) => item.id}
-      {...(props.param ? { param: props.param } : {})}
-      renderItem={(item) => <TodayRow item={item} onOpen={props.onOpen} />}
+      renderItem={(item) => <TodayRow item={item} bare />}
     />
   );
 }
 
-/** What stands below the tiles: the further tasks inline and the later treatments in small text (US-QS-18). */
-export function Below(props: { list: TodayList; onOpen: (d: TodayDestination) => void }) {
+/**
+ * The further tasks with their heading (issue 2702): the section of the page and, inside it, the list. A notice that the
+ * app wires in (`lead`, the banner "Neu in PflanzenDéx") needs room too, so the region of the page is the box of both: the
+ * notice scrolls with the heading and the rows and takes its room from this one region, and nothing else scrolls (SG-LIST-01).
+ * The region hides itself while it holds nothing, so a day without a notice and without further tasks shows no box. The notice
+ * and the tasks are two sections of the page, so they stand 24 px apart (SG-SHAPE-07, finding W-16).
+ */
+function TasksRegion(props: { list: TodayList; rows: boolean; lead: ReactNode }) {
+  return (
+    <section aria-label={t("tasks.region")} className="min-w-0 has-[>:empty]:hidden">
+      <PageSections>
+        {props.lead}
+        {props.rows && (
+          <section aria-labelledby="tasks-title" className="min-w-0">
+            <Stack dense>
+              <h2 id="tasks-title" className="text-base font-semibold">
+                {t("tasks.title")}
+              </h2>
+              <FurtherTasks list={props.list} />
+            </Stack>
+          </section>
+        )}
+      </PageSections>
+    </section>
+  );
+}
+
+/**
+ * What stands below the tiles: the further tasks inline and the later treatments in small text (US-QS-18). With a `lead`
+ * notice the tasks stand in one scroll region with it (`TasksRegion`, issue 2702).
+ */
+export function Below(props: { list: TodayList; lead?: ReactNode }) {
   const { list } = props;
   const [first] = list.items;
   const rest = list.items.slice(1).filter((item) => !isTreatment(item));
-  return (
-    <>
-      {rest.length > 0 && (
+  const tasks =
+    props.lead !== undefined ? (
+      <TasksRegion list={list} rows={rest.length > 0} lead={props.lead} />
+    ) : (
+      rest.length > 0 && (
         // No min-h-0: when the page has no free height left (200 % text, `main` scrolls), the section keeps one row and
-        // the pager instead of collapsing to nothing below the next line.
-        <section aria-labelledby="tasks-title" className="flex min-w-0 flex-1 flex-col gap-2">
-          <h2 id="tasks-title" className="text-sm font-semibold">
-            {t("tasks.title")}
-          </h2>
-          <FurtherTasks list={list} onOpen={props.onOpen} fit />
+        // the list instead of collapsing to nothing below the next line.
+        <section aria-labelledby="tasks-title" className="flex min-w-0 flex-1 flex-col">
+          <Stack dense>
+            <h2 id="tasks-title" className="text-base font-semibold">
+              {t("tasks.title")}
+            </h2>
+            <FurtherTasks list={list} />
+          </Stack>
         </section>
-      )}
-      {first && list.upcoming > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {rest.length > 0 ? t("later.short", { count: list.upcoming }) : laterText(list.upcoming)}
-        </p>
-      )}
-    </>
+      )
+    );
+  const later = first && list.upcoming > 0 && (
+    <p className="text-sm text-muted-foreground">
+      {rest.length > 0 ? plural.counted("later.short", list.upcoming) : laterText(list.upcoming)}
+    </p>
+  );
+  if (!tasks && !later) return null;
+  // One structure with and without the later line, so a change of its count remounts nothing; the line belongs to the
+  // tasks and stands 8 px below them. A hidden, empty region without that line hides the box, so the page keeps no distance.
+  return (
+    <div className="min-w-0 has-[>*>section:only-child>:empty]:hidden">
+      <Stack dense>
+        {tasks}
+        {later}
+      </Stack>
+    </div>
   );
 }
 
@@ -119,7 +150,6 @@ export function ListState(props: {
   today: Request<TodayList>;
   loading: string;
   onOpen: (d: TodayDestination) => void;
-  treatmentsEntry?: ReactNode;
 }) {
   const { today } = props;
   return (
@@ -127,16 +157,9 @@ export function ListState(props: {
       status={today.status}
       {...(today.error ? { errorText: today.error.text } : {})}
       onRetry={today.retry}
-      offline={today.offline}
       skeleton={<NowSkeleton label={props.loading} />}
     >
-      {today.value ? (
-        <Content
-          list={today.value}
-          onOpen={props.onOpen}
-          {...(props.treatmentsEntry ? { treatmentsEntry: props.treatmentsEntry } : {})}
-        />
-      ) : null}
+      {today.value ? <Content list={today.value} onOpen={props.onOpen} /> : null}
     </RequestState>
   );
 }

@@ -57,7 +57,7 @@ case "$1" in
     [ "$KC_BOOTSTRAP_ADMIN_PASSWORD" = "bootstrap-pass" ] || exit 1 ;;
   get)
     user=""
-    for a in "$@"; do case "$a" in username=*) user="\${a#username=}" ;; esac; done
+    for a in "$@"; do case "$a" in email=*) user="\${a#email=}" ;; esac; done
     if [ -f "$FAKE_KC_STATE/user" ] && [ "$(cat "$FAKE_KC_STATE/user")" = "$user" ]; then
       printf '[ {\\n  "id" : "%s"\\n} ]\\n' "${SUBJECT}"
     else
@@ -127,7 +127,9 @@ test("US-DEV-06 smoke-user creates the tester once, leaves an existing tester al
   const h = userHarness();
   const first = runUser(h);
   assert.equal(first.status, 0, first.stderr + first.stdout);
-  assert.match(first.stdout, /^SMOKE_USER=smoke-tester$/m);
+  // The e-mail address is the user name and the sign-in name (US-QS-32, Q-158), and the tester is found by it.
+  assert.match(first.stdout, /^SMOKE_USER=smoke-tester@example\.com$/m);
+  assert.equal(readFileSync(join(h.state, "user"), "utf8").trim(), "smoke-tester@example.com");
   const pw1 = first.stdout.match(/^SMOKE_PASSWORD=([0-9a-f]{48})$/m)?.[1];
   assert.ok(pw1, "one line with a 48 character hex password");
   assert.equal(readFileSync(h.password, "utf8"), pw1, "the user has the printed password");

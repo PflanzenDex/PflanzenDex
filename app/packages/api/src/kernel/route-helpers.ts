@@ -8,7 +8,14 @@ import {
 import { isDatabaseUnavailable } from "@pflanzendex/db";
 import type { Context } from "hono";
 import type { AuthEnv } from "./auth-env";
-import { errorBody, runningVersion, statusFor } from "./error-http";
+import { errorBody, statusFor } from "./error-http";
+
+/**
+ * The version of the running API: `APP_VERSION`, the tag the deploy builds from (`deploy.sh`), the same variable the
+ * health endpoint reports. `unknown` when none is set (P-08). Error logs name it, so an error report says which build
+ * failed (US-DEV-06).
+ */
+export const runningVersion = (): string => process.env["APP_VERSION"] || "unknown";
 
 export type Ctx = Context<AuthEnv>;
 
@@ -37,9 +44,20 @@ export async function write<E, A>(
     const failure = answeredFailure(r.error);
     if (failure.code === "system.unexpected")
       console.error(`Operation failed (version ${runningVersion()})`, failure.cause);
-    return c.json(errorBody(failure), statusFor(failure));
+    return c.json(errorBody(savedInShape(failure, form.wrapper)), statusFor(failure));
   }
   return c.json(form.wrapper ? form.wrapper(r.value) : (r.value as object), form.success ?? 200);
+}
+
+/**
+ * A key conflict with a saved result (US-QS-03) carries that result in the shape of the write's own answer: the route's
+ * wrapper applies to it as it applies to a success, so the client reads both alike. The saved result is the same account's.
+ */
+function savedInShape<A>(failure: AppError, wrapper?: (value: A) => object): AppError {
+  const saved: unknown = (failure.data as { saved?: unknown } | undefined)?.saved;
+  if (failure.code !== "idempotency.key_conflict" || !wrapper || saved === undefined)
+    return failure;
+  return { ...failure, data: { saved: wrapper(saved as A) } };
 }
 
 /**

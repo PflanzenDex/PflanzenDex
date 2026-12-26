@@ -1,96 +1,64 @@
 import * as React from "react";
-import { Button } from "@/shared/ui/button/button";
-import { leadingTextField } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
-import { cn } from "@/shared/lib/utils";
-import { keptOpener } from "../../use-layer";
+import { createPortal } from "react-dom";
+import { LayerScope } from "@/shared/ui/layer-scope";
+import { NetworkScope } from "@/shared/platform/browser/network-need/network-need.scope";
+import { useScrollAccess } from "@/shared/ui/dialog.scroll-access";
+import { useFormBarHost } from "@/shared/ui/form-bar.host";
+import { OfflineNote } from "@/shared/patterns/states/offline-note/offline-note";
 
 /**
- * A layer whose list pages by its free height (`Pager` with `fit`, marked `data-page-fit`) takes the full height of its
- * sheet, dialog or pane: a layer sized by its content has no free height, so the list would hold every entry and the
- * layer would scroll (US-QS-15, issue 1156). The regions between the layer and its list pass the height down as a flex
- * column; other layers keep the height and flow of their content.
+ * The primary action of a layer is the trailing item of its top bar (US-QS-32, DS-62, SG-SHEET-04): the container's bar has
+ * a place for it at the trailing edge, outside the scroll region, so it never scrolls away and nothing sits below the content.
+ * Without a container the action stays in place at the end of the layer. It does not register as a form's bar does (the close
+ * control stays with it, as for "Fertig" of a filter). A form inside the layer that draws its own bar has the one confirming
+ * action of the bar: the primary action then gives way, so the trailing place never holds two filled buttons (DS-62).
  */
-const FIT_FLEX = "has-[[data-page-fit]]:flex has-[[data-page-fit]]:flex-col";
+function PrimaryAction(props: { children: React.ReactNode }) {
+  const host = useFormBarHost();
+  if (host?.active) return null;
+  if (host?.slots) return createPortal(props.children, host.slots.trailing);
+  return host ? null : <div className="flex flex-col gap-2">{props.children}</div>;
+}
 
-/** The body of a layer, shared by the pane and by the sheet or dialog around it (US-QS-15). */
+/**
+ * The body of a layer inside its sheet or dialog (US-QS-15, DS-59): the quick actions under the title, the scroll region and the
+ * primary action. The layer is never a pane (US-QS-32); the folder keeps its name because `PaneRegion` lives in it.
+ */
 export function LayerBody({
   children,
   primaryAction,
+  topAction,
 }: {
   children: React.ReactNode;
   primaryAction?: React.ReactNode;
+  topAction?: React.ReactNode;
 }) {
+  const [region, setRegion] = React.useState<HTMLElement | null>(null);
+  useScrollAccess(region);
   return (
-    <div data-layer-body="" className="flex min-h-0 flex-1 flex-col gap-4">
-      {/* Below lg the sheet or dialog around it scrolls, so a sticky bar inside sticks to that; from lg the pane scrolls this region. */}
-      {/* A list that pages by free height (`data-page-fit`) needs this region to pass the height down (issue 1156). */}
-      <div className={cn("min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain", FIT_FLEX)}>
-        {children}
-      </div>
-      {primaryAction ? <div className="flex flex-col gap-2">{primaryAction}</div> : null}
-    </div>
-  );
-}
-
-type LayerPaneProps = {
-  /** The value of `?sheet=`. */
-  id: string;
-  title: string;
-  primaryAction?: React.ReactNode | undefined;
-  closeLabel?: string;
-  onClose: () => void;
-  /** Whether the pane mounts on Back (a POP); read once, when it mounts. */
-  returning: boolean;
-  children: React.ReactNode;
-};
-
-/**
- * The pane of an open layer from 1024 px. Its heading takes the focus when the pane mounts, unless the layer starts with
- * a text field, which keeps it as in the sheet and dialog (`focusModalTitle`, issue 1104); Escape closes it. A pane that
- * mounts on Back takes the focus on the control it was opened from, if that control is in it (issue 1363).
- */
-export function LayerPane({
-  id,
-  title,
-  primaryAction,
-  closeLabel = "Schließen",
-  onClose,
-  returning,
-  children,
-}: LayerPaneProps) {
-  const heading = React.useRef<HTMLHeadingElement>(null);
-  const pane = React.useRef<HTMLElement>(null);
-  const onBack = React.useRef(returning);
-  React.useEffect(() => {
-    // The pane's own close button comes first, so the text field is looked for in the layer's body.
-    const body = pane.current?.querySelector<HTMLElement>("[data-layer-body]") ?? null;
-    const back = onBack.current ? keptOpener(pane.current) : null;
-    (back ?? leadingTextField(body) ?? heading.current)?.focus();
-  }, []);
-  return (
-    <aside
-      ref={pane}
-      data-layer-pane=""
-      aria-labelledby={`layer-${id}`}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
-      className="flex max-h-[calc(100dvh-3rem)] w-96 shrink-0 flex-col gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground has-[[data-page-fit]]:h-[calc(100dvh-3rem)]"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <h2
-          id={`layer-${id}`}
-          ref={heading}
-          tabIndex={-1}
-          className="text-lg font-semibold focus-visible:outline-none"
+    // One scope for the layer's controls, its quick actions included: the offline note agrees with them (issue 3223).
+    <NetworkScope>
+      <div data-layer-body="" className="flex min-h-0 flex-1 flex-col gap-4">
+        {/* The quick actions of a layer stay under its title, above the scroll region, so the filled one never scrolls away (US-QS-15). The sheet counts them with its header for the heights, except a line of feedback in them (`data-sheet-feedback`, issue 2734). */}
+        {topAction ? (
+          <div data-sheet-pinned="" className="flex flex-col gap-2">
+            {topAction}
+          </div>
+        ) : null}
+        {/* The content of the layer is the scroll region of the sheet and the dialog: the top bar with the title and the primary action stays (US-QS-15, US-QS-32). */}
+        {/* A word wider than the layer breaks at a syllable with a hyphen, as in the rows of a list (DS-63): a long name of a plant no longer widens the layer at 200 % text. */}
+        {/* The margin and the padding are the 1 rem that the sheet and the dialog keep around the content: the region reaches to their edge, so the focus ring of a control at its edge is not clipped and a content that is a little too wide spills into the padding, as it did before the region scrolled. */}
+        <div
+          ref={setRegion}
+          data-scroll-region=""
+          className="-m-4 min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere] hyphens-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          {title}
-        </h2>
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          {closeLabel}
-        </Button>
+          {/* While the device is offline the same note as at the top of the page stands first in the scroll region, under the title and the quick actions (SG-STATE-05, SG-FEED-02, issue 1866): in the flow, so it covers no control, and inside the region, so the browser keeps the rows in view in place when it appears while the content is scrolled (scroll anchoring, SG-FEED-05). */}
+          <OfflineNote where="sheet" className="mb-4" />
+          <LayerScope.Provider value>{children}</LayerScope.Provider>
+        </div>
+        {primaryAction ? <PrimaryAction>{primaryAction}</PrimaryAction> : null}
       </div>
-      <LayerBody primaryAction={primaryAction}>{children}</LayerBody>
-    </aside>
+    </NetworkScope>
   );
 }

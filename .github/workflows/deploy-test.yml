@@ -1,0 +1,62 @@
+# Deploy the test environment after a marked merge into dev (TE-23, #3219, ADR 0022, FR-QG-14).
+# A push to dev starts `decide`: it reads the pull request that landed the commit and writes the reason to the job summary.
+#   [skip-deploy] in the title or the body: no deploy (it wins). [deploy-test] in the title or the body: deploy.
+#   Otherwise: deploy when the pull request is a feat or fix with a news fragment (the rule of the changelog gate).
+# `deploy` calls deploy.yml (workflow_call) with the environment test and the ref dev, and nothing else. It has its own
+# concurrency group (not the group deploy.yml uses inside, so the two cannot wait for each other): at most one automatic
+# run is in flight and one waits; a newer waiting run replaces the older one (GitHub's default for a pending run), so the
+# run that starts resolves the newest dev. The order check in deploy.yml skips a run whose commit is older than the deployed one.
+# Untrusted text (titles, bodies, branch names) never goes into `run:` through ${{ }}: decide.mjs reads it from the API.
+name: Deploy the test environment after a marked merge
+
+on:
+  push:
+    branches: [dev]
+
+# Top-level grant: read only. The deploy job below grants what deploy.yml needs (packages to push the images, issues to
+# comment, pull requests to read); a called workflow cannot exceed the grant of its caller.
+permissions:
+  contents: read
+
+jobs:
+  decide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the pull request of the pushed commit and its files
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      # actions/checkout v7.0.1 at the pushed commit: decide.mjs and the news fragments of that commit are read from the API.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # GITHUB_REPOSITORY and GITHUB_SHA come from the runner. The token reads the pull requests and the file contents only.
+      - id: decide
+        name: Decide whether this merge deploys the test environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make deploy-test-decide
+
+  # Outside every concurrency group of the decide job: the decision is made for each push at once.
+  deploy:
+    needs: decide
+    if: ${{ needs.decide.outputs.deploy == 'yes' }}
+    concurrency:
+      group: deploy-test-auto
+      cancel-in-progress: false
+    # A called workflow can only keep or reduce these. deploy.yml asks for packages: write in its plan and build jobs (the
+    # images that GHCR lacks are pushed there), so the automatic run grants it too: a wider grant than the comment alone.
+    permissions:
+      contents: read
+      packages: write # plan (copy of the release tag) and build (push) of deploy.yml
+      issues: write # the comment job of deploy.yml
+      pull-requests: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: test
+      ref: dev
+      task: deploy
+    secrets: inherit

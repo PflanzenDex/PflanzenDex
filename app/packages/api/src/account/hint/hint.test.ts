@@ -109,6 +109,51 @@ describe("US-ONB-07 calm hints through the API", () => {
     expect((await call(subB, "GET", ASK)).body["guideEnded"]).toBe(false);
   });
 
+  it("US-ENT-01 · US-TAU-02 the deck occasions are accepted: each deck asks for its own, a dismissal on one leaves the other due", async () => {
+    const ask = (occasions: string) =>
+      call(subA, "GET", `/onboarding/hints?${TZ}&applicable=${occasions}`);
+    expect((await ask("deck_gestures")).body["hint"]).toBe("deck_gestures");
+    expect((await ask("match_gestures")).body["hint"]).toBe("match_gestures");
+    expect((await put(subA, "deck_gestures", "shown")).status).toBe(200);
+    expect((await ask("deck_gestures")).body["hint"]).toBe("deck_gestures");
+    expect((await put(subA, "deck_gestures", "dismissed")).status).toBe(200);
+    expect((await ask("deck_gestures")).body["hint"]).toBeNull();
+    expect((await ask("match_gestures")).body["hint"]).toBe("match_gestures");
+    expect((await put(subA, "match_gestures", "dismissed")).status).toBe(200);
+    expect((await ask("deck_gestures,match_gestures")).body["hint"]).toBeNull();
+  });
+
+  it("US-ENT-01 the deck occasions follow the same rules: no note in calm mode or under style many (P-04: per account)", async () => {
+    style = "many";
+    const ask = `/onboarding/hints?${TZ}&applicable=deck_gestures,match_gestures`;
+    expect((await call(subB, "GET", ask)).body["hint"]).toBeNull();
+    style = "few";
+    expect((await call(subB, "GET", ask)).body["hint"]).toBe("deck_gestures");
+  });
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge is accepted and closed per account (F-0290, P-04)", async () => {
+    const ask = `/onboarding/hints?${TZ}&applicable=achievements_first_plant`;
+    expect((await call(subA, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+    expect((await put(subA, "achievements_first_plant", "dismissed")).status).toBe(200);
+    expect((await call(subA, "GET", ask)).body["hint"]).toBeNull();
+    expect((await call(subB, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+  });
+
+  it("US-ONB-07 · US-ACH-02 the first plant note of Erfolge stays under style many and after 30 days, until it is closed", async () => {
+    const ask = `/onboarding/hints?${TZ}&applicable=achievements_first_plant`;
+    const passing = `/onboarding/hints?${TZ}&applicable=plant_without_place,match_gestures`;
+    style = "many";
+    expect((await call(subB, "GET", passing)).body["hint"]).toBeNull();
+    expect((await call(subB, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+    expect((await put(subB, "achievements_first_plant", "shown")).status).toBe(200);
+    now = new Date("2026-11-17T10:00:00Z");
+    expect((await call(subB, "GET", ask)).body["hint"]).toBe("achievements_first_plant");
+    expect((await put(subB, "achievements_first_plant", "dismissed")).status).toBe(200);
+    expect((await call(subB, "GET", ask)).body["hint"]).toBeNull();
+    style = "few";
+    now = new Date("2026-10-18T10:00:00Z");
+  });
+
   it("US-ONB-07 an unknown occasion: 404 onboarding.unknown_occasion", async () => {
     const r = await put(subA, "tour_step_3", "shown");
     expect(r.status).toBe(404);

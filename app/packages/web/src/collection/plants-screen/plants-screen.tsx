@@ -1,200 +1,169 @@
 import type { SpecimenCard, SpecimenSummary } from "@pflanzendex/core";
-import { Plus } from "lucide-react";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import {
-  PagedGroups,
-  type PagedGroup,
-} from "@/shared/patterns/responsive/paged-groups/paged-groups";
-import { usePart } from "@/shared/patterns/responsive/paged-groups/group-choices/group-choices";
-import { Pager, type PagerPaging } from "@/shared/patterns/responsive/pager/pager";
-import { Button } from "@/shared/ui/button/button";
-import { texts } from "@/shared/lib/text-rules/texts";
-import {
-  groupTitle,
-  locationChoices,
-  UNPLACED_KEY,
-} from "./rows/location-groups/group-by-location";
-import { useIsLg, useIsMd } from "@/shared/platform/browser/use-breakpoint";
-import { TITLE } from "../specimens/cards/parts/parts";
-import { useCardPages, type CardPages } from "../specimens/cards/use-card-pages";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import type { CardPages } from "../specimens/cards/use-card-pages";
 import { PlantTile } from "./rows/plant-tile/plant-tile";
-import { PlantLayers } from "./plant-layers/plant-layers";
-import { ARCHIVE_LAYER, type LayerProps } from "./plant-layers/layer-ids";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
+import { ArchivedRow } from "./rows/archived-row/archived-row";
+import { PlantPage } from "./plant-page/plant-page";
+import { useHintPrefetch } from "./plant-layers/plant-layers.hint";
+import table from "./plants-screen.de.json";
+import { plantHintOccasionsOf, type LayerProps } from "./plant-layers/layer-ids";
+import { LocationSections } from "./location-sections/location-sections";
+import { pagingOf, usePageSize } from "./plants-parts/plants-paging/plants-paging";
 import { ZoneInsightRow } from "./rows/zone-insight/zone-insight";
-import table from "./plant-layers/plant-layers.de.json";
+import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { usePlantsAddAction } from "./plants-parts/plants-bar/plants-bar";
+import type { ReportActions } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 
 const t = texts(table);
-
-/**
- * Tiles per page without a layout (starting values, assumption): 2 columns below 768 px, 3 from 768 px, 4 from 1024 px.
- * With a layout the page takes the free height of the region instead (US-QS-19, issue 1029).
- */
-export function usePageSize(): number {
-  const md = useIsMd();
-  const lg = useIsLg();
-  return lg ? 16 : md ? 12 : 6;
-}
+const plural = plurals(table);
 
 type Props = LayerProps & {
   /** Adds a plant: the app opens the quick flow (US-ONB-01), otherwise the species catalog. */
   onSpeciesChoose: () => void;
   /** Shown below the title of a destination: the heading is then a screen reader section name. */
   embedded?: boolean;
-  /** Groups the plants by location and zone; the group is chosen from a row (US-QS-19). */
+  /** The bar of the destination takes the action "+" (SG-HEAD-05); without it the screen's own header carries it. */
+  onBarActions?: ReportActions;
+  /** Groups the plants by location and zone: one section per location (SG-LIST-06). */
   groupBy?: "location";
   /** The plants as the server pages them (FR-BES-23): `cards` of the layer props are the loaded ones of this list. */
   plants: CardPages;
   /** The counts over all plants (US-BES-06): the empty state, the total and the groups come from them. */
   summary: SpecimenSummary;
+  /** The plant whose page the address names (`/collection/plant/<id>`, FX-41.2): it shows in place of the list. */
+  plantId?: string;
 };
 
-// Two tiles per row from a 360 px phone at normal text, one per row at a larger text size (issue 1019). 8.75 rem lets
-// two columns fit the 294 px of the list at 360 px, so a page holds 6 tiles (owner decision 2026-11-01, issue 1108);
-// a column is never wider than the list, so at a larger text size a tile stays inside its card (issue 1113). The wider
-// windows keep 3 and 4 columns at normal text and lose columns as the text grows, because the minimum is in rem (issue 1304).
-const TILES =
-  "grid grid-cols-[repeat(auto-fill,minmax(min(8.75rem,100%),1fr))] gap-2 md:grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(min(max(9.5rem,22%),100%),1fr))]";
-
-/** The server paging of a list of plants for the Pager (FR-BES-23): the total, the loading state and a failure's text. */
-function pagingOf(list: CardPages, fallbackTotal: number): PagerPaging {
-  return {
-    total: list.total ?? fallbackTotal,
-    loading: list.status === "pending" || list.loadingMore,
-    // An error without a text still counts as a failure: the Pager would ask for the page again and again.
-    ...(list.error === undefined ? {} : { failure: list.error.text || t("list.failed") }),
-    onMore: list.loadMore,
-    onRetry: list.retry,
-    loadingText: t("list.loading"),
-    retryText: t("list.retry"),
-  };
-}
+// The plants are one flat group in one column at every width (US-QS-32, FX-35): no group inside a group.
+const TILES = OBJECT_GROUP;
 
 function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string }) {
   const size = usePageSize();
+  const held = props.held ?? [];
+  const items = placeHeld(props.items, held, (card) => card.id);
   return (
-    <Pager
-      items={props.items}
+    <ScrollEntries
+      items={items}
       pageSize={size}
-      fit
-      label="Pflanzen"
+      label={t("list.label")}
       resetKey={props.resetKey}
       getKey={(card) => card.id}
       listClassName={TILES}
       paging={pagingOf(props.plants, props.summary.total)}
-      renderItem={(card) => <PlantTile card={card} access={props.photoAccess} />}
+      renderItem={(card) => {
+        const hold = held.find((h) => h.key === card.id);
+        return hold ? (
+          <ArchivedRow
+            card={card}
+            result={hold.result}
+            onUndo={() => props.onUndoArchive?.(card)}
+            refusal={props.refusals?.[card.id]}
+          />
+        ) : (
+          <PlantTile card={card} access={props.photoAccess} holdsUndo />
+        );
+      }}
     />
-  );
-}
-
-/**
- * The plants by location (US-QS-14, US-QS-19): the groups and their counts come from the server's summary; the chosen
- * group loads its own plants with the location filter, paged like the list (FR-BES-23). Other groups load nothing.
- */
-function Grouped(props: Props) {
-  const size = usePageSize();
-  const choices = locationChoices(props.summary.groups, props.summary.unplaced);
-  const chosen = usePart(choices);
-  const key = chosen?.key;
-  const filter = key === undefined ? {} : { location: key === UNPLACED_KEY ? "none" : key };
-  const list = useCardPages(
-    props.photoAccess.api,
-    props.photoAccess.token,
-    filter,
-    chosen !== undefined,
-  );
-  // The zone is the first plant's, as before; it is left out until the group is loaded (P-08).
-  const zone = list.status === "ready" ? (list.cards[0]?.lightZone ?? null) : undefined;
-  const title = chosen ? groupTitle(chosen.label, zone, chosen.count) : "";
-  const groups: PagedGroup<SpecimenCard>[] = choices.map((c) => {
-    const on = c.key === chosen?.key;
-    return {
-      key: c.key,
-      label: c.label,
-      count: c.count,
-      items: on ? list.cards : [],
-      ...(on ? { paging: pagingOf(list, c.count) } : {}),
-    };
-  });
-  return (
-    <PagedGroups
-      choicesLabel="Standort wählen"
-      listLabel="Pflanzen"
-      groups={groups}
-      pageSize={size}
-      fit
-      listClassName={TILES}
-      getKey={(card) => card.id}
-      renderItem={(card) => <PlantTile card={card} access={props.photoAccess} />}
-      intro={() => <p className="text-sm text-muted-foreground">{title}</p>}
-    />
-  );
-}
-
-function Row(props: Props) {
-  const archive = useLayer(ARCHIVE_LAYER);
-  return (
-    // Wraps at a larger text size, so the insight keeps its longest word whole (issue 1113).
-    <div className="flex flex-wrap items-center gap-2">
-      <ZoneInsightRow distribution={props.distribution} />
-      {props.archived.length > 0 ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-haspopup="dialog"
-          onClick={(event) => archive.openLayer(event.currentTarget)}
-        >
-          Archiv ({props.archived.length})
-        </Button>
-      ) : null}
-      <Button
-        type="button"
-        size="icon"
-        aria-label="Weitere Pflanze"
-        onClick={props.onSpeciesChoose}
-      >
-        <Plus aria-hidden="true" className="size-5" />
-      </Button>
-    </div>
   );
 }
 
 /**
  * The plants of the Sammlung on one screen (US-QS-19): one insight row about the light zones and a page of compact
- * tiles. The grouping is chosen in the layer "Ansicht", the group from a row; the layers hold the zones, the archive
- * and the plant with its card and actions. Every view says what to do next (P-09).
+ * tiles. The grouping is chosen in the menu "Ansicht" of the bar, which also opens the archive; the zones, the archive and each
+ * plant are pages of their own. Every view says what to do next (P-09).
  */
-export function PlantsScreen(props: Props) {
+function PlantsList(props: Props) {
+  const ownActions = usePlantsAddAction({
+    report: props.onBarActions,
+    count: props.summary.total + (props.held?.length ?? 0),
+    onAdd: props.onSpeciesChoose,
+  });
+  // The row of an archived plant keeps the list on screen for the undo window, also when it was the last plant (P-10).
   const body =
-    props.summary.total === 0 ? (
+    props.summary.total === 0 && (props.held ?? []).length === 0 ? (
       <EmptyState
-        title="Du hast noch keine Pflanze."
-        description="Wähle zuerst eine Art aus dem Katalog."
-        action={{ label: "Art wählen", onClick: props.onSpeciesChoose }}
+        title={t("empty.title")}
+        description={t("empty.description")}
+        action={{ label: t("empty.action"), onClick: props.onSpeciesChoose }}
       />
     ) : props.groupBy === "location" ? (
-      <Grouped {...props} />
+      <LocationSections
+        summary={props.summary}
+        photoAccess={props.photoAccess}
+        level={props.embedded ? 3 : 2}
+      />
     ) : (
-      <Tiles {...props} items={props.cards} resetKey="all" />
+      // The heading of the list counts the plants, so nothing under the title does (US-QS-32, issue 3070).
+      <GroupedList
+        free
+        sticky="page"
+        level={props.embedded ? 3 : 2}
+        label={plural.counted("all", props.summary.total)}
+      >
+        <Tiles {...props} items={props.cards} resetKey="all" />
+      </GroupedList>
     );
   return (
-    <section aria-labelledby="collection-title" className="flex flex-1 flex-col">
-      {/* No min-h-0: at a larger text size the section grows with its content and scrolls in the frame (issue 1113). */}
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
+    <section aria-labelledby="collection-title" className="flex min-h-0 flex-1 flex-col">
+      {/* min-h-0: the list below the title takes the free height and scrolls in its box; at a larger text size the list keeps its minimum and the frame scrolls (issue 1113). */}
+      <Stack fill>
         {props.embedded ? (
           <h2 id="collection-title" className="sr-only">
-            Pflanzen
+            {t("list.label")}
           </h2>
         ) : (
-          <h1 id="collection-title" className={TITLE}>
-            Sammlung
-          </h1>
+          <PageHeader
+            headingId="collection-title"
+            title={t("title")}
+            {...(ownActions ? { actions: ownActions } : {})}
+          />
         )}
-        <Row {...props} />
+        {/* The light-zone row stands above the list (F-0114, US-QS-32); the add action and the archive are in the bar (SG-HEAD-05). */}
+        <ZoneInsightRow distribution={props.distribution} />
         {body}
-      </div>
-      <PlantLayers {...props} />
+      </Stack>
     </section>
+  );
+}
+
+/**
+ * The plants of the Sammlung: their list, or, when the address names a plant (`/collection/plant/<id>`), the page of that plant
+ * in its place (US-QS-32, SG-NAV-04, FX-41.2). The rows that were loaded stay with the area, so Back shows the list as it was.
+ */
+export function PlantsScreen(props: Props) {
+  const { plantId, ...list } = props;
+  // The request of the calm hint starts once while the plants show, the list or a page of a plant (US-ONB-07, US-QS-23, issue 2384).
+  useHintPrefetch(props.slots?.hintPrefetch, plantHintOccasionsOf(props.summary));
+  if (plantId === undefined) return <PlantsList {...list} />;
+  return (
+    <PlantPage
+      id={plantId}
+      cards={props.cards}
+      photoAccess={props.photoAccess}
+      slots={props.slots}
+      hintOccasions={plantHintOccasionsOf(props.summary)}
+      locations={props.locations}
+      onLocate={props.onLocate}
+      onManage={props.onManage}
+      onMeasure={props.onMeasure}
+      onArchive={props.onArchive}
+      onRepot={props.onRepot}
+      onMark={props.onMark}
+      markUndo={props.markUndo}
+      onCatchDate={props.onCatchDate}
+      onLightZone={props.onLightZone}
+      archived={props.archived}
+      restoredHeld={props.restoredHeld}
+      refusals={props.refusals}
+      onRestore={props.onRestore}
+      onArchivedCatchDate={props.onArchivedCatchDate}
+      onArchiveReason={props.onArchiveReason}
+    />
   );
 }

@@ -2,8 +2,10 @@
 // (ci-wait.fixtures.json: pull request, changed files, check runs, workflow runs, and the jobs of the head's ci.yml, trimmed
 // to the fields that the reading uses; read 2026-11-06). A state "at a time" is made from those final records.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { evidenceOf } from "./ci-reuse.mjs";
 import { report, stateLine } from "./ci-report.mjs";
@@ -16,6 +18,7 @@ import {
   problemsNow,
   pullOf,
   requiredJobs,
+  rowsOf,
 } from "./verdict/ci-verdict.mjs";
 import { readSnapshot, waitForCi } from "./ci-wait.mjs";
 
@@ -138,6 +141,65 @@ test("US-DEV-13 (issue 1608): every job of ci.yml is judged, except ci-status an
     [],
     "a judged job that ci.yml does not define",
   );
+});
+
+/** A repository as the checkout of a pull request run: the PR changes one document, `dev` got an app file after the branch. */
+function movedDev() {
+  const dir = mkdtempSync(join(tmpdir(), "ci-changes-"));
+  const git = (...args) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+  const commit = (path) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), "x\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", path);
+  };
+  git("init", "-q", "-b", "dev");
+  commit("start.txt");
+  git("switch", "-q", "-c", "pr");
+  commit("docs/a.md");
+  git("switch", "-q", "dev");
+  commit("app/packages/web/src/other-pr.tsx");
+  git("merge", "-q", "--no-ff", "-m", "merge ref", "pr");
+  return { dir, before: git("rev-parse", "HEAD^1").trim() };
+}
+
+test("US-DEV-13 (issue 2662): the changes job reads the pull request's own files when dev has moved on, as the verdict does", () => {
+  const { dir, before } = movedDev();
+  const file = join(mkdtempSync(join(tmpdir(), "ci-changes-output-")), "output");
+  const runOf = (event, pushBefore) => {
+    writeFileSync(file, "");
+    return spawnSync(
+      "bash",
+      ["-eo", "pipefail", "-c", stepScript(readFileSync(CI_YML, "utf8"), "filter")],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, EVENT: event, PUSH_BEFORE: pushBefore, GITHUB_OUTPUT: file },
+      },
+    );
+  };
+  const outputOf = (event, pushBefore = "") => {
+    const run = runOf(event, pushBefore);
+    assert.equal(run.status, 0, run.stderr);
+    const lines = readFileSync(file, "utf8").trim().split("\n");
+    return Object.fromEntries(lines.map((line) => line.split(/=(.*)/s).slice(0, 2)));
+  };
+  assert.deepEqual(outputOf("pull_request"), {
+    range: "HEAD^1...HEAD^2",
+    "one-screen": "false",
+    app: "false",
+    docs: "true",
+    ui: "false",
+  });
+  const every = { range: "", app: "true", "one-screen": "true", docs: "true", ui: "true" };
+  assert.deepEqual(outputOf("workflow_dispatch"), every);
+  assert.deepEqual(outputOf("push", "0".repeat(40)), every);
+  assert.equal(outputOf("push", before).range, `${before}..HEAD`);
+  assert.notEqual(runOf("push", "1".repeat(40)).status, 0, "an unknown range is no empty diff");
 });
 
 test("US-QG-01 (issue 1608): every matrix shard is needed by the results job, and that job is judged", () => {
@@ -571,6 +633,28 @@ test("US-DEV-13: a failed job the path filter does not require still fails the P
   assert.deepEqual(a.problems, ["e2e: failure"]);
 });
 
+test("US-QG-02 (issue 2289): a failed e2e shard, named e2e (2), is a problem of its job on a pull request into dev that does not require e2e", () => {
+  const s = open(snapOf("pr1476"));
+  const run = s.checkRuns.find((c) => c.name === "e2e" && onRun(42185354551)(c));
+  assert.ok(run, "the fixture holds the e2e check run of the head");
+  const withShards = (second) => ({
+    ...s,
+    checkRuns: [
+      ...s.checkRuns.filter((c) => c.name !== "e2e"),
+      { ...run, name: "e2e (1)", conclusion: "success" },
+      { ...run, name: "e2e (2)", conclusion: second },
+    ],
+  });
+  const red = assess(withShards("failure"));
+  assert.equal(rowOf(red, "e2e").required, false, "e2e is not required on dev for this diff");
+  assert.equal(rowOf(red, "e2e").result, "failure");
+  assert.equal(rowOf(red, "e2e").problem, "e2e: failure");
+  assert.equal(exitCodeOf(red), 1);
+  const rows = rowsOf(withShards("failure").checkRuns, new Set(), new Set(JOBS));
+  assert.equal(rows.find((r) => r.job === "e2e").problem, "e2e: failure");
+  assert.equal(rowOf(assess(withShards("success")), "e2e").problem, null);
+});
+
 test("US-DEV-13: make merge refuses while CI runs, names the failed jobs and passes a green head", () => {
   const running = assess(asOf(open(snapOf("pr1465")), "2026-11-06T07:00:00Z"));
   assert.match(problemsNow(running)[0], /CI is still running .*app-ui.*make ci-wait PR=1465/);
@@ -843,16 +927,17 @@ const ALL_PASSED = {
   APP_TESTS_WEB: "success",
   COVERAGE: "success",
   WEB_MERGE: "success",
+  E2E: "success",
   UI_SHARDS: "success",
   ONE_SCREEN_MERGE: "success",
   A11Y_ROUTES_MERGE: "success",
 };
 
-/** The bash of the step `name` in ci.yml: the lines of its `run: |` block, which are indented deeper than the `run:` key. */
-function stepScript(ciText, name) {
+/** The bash of the step with the name or the id `step` in ci.yml: the lines of its `run: |` block, which are indented deeper than the `run:` key. */
+function stepScript(ciText, step) {
   const lines = ciText.split("\n");
-  const at = lines.findIndex((l) => l.trim() === `- name: ${name}`);
-  assert.ok(at >= 0, `step ${name}`);
+  const at = lines.findIndex((l) => [`- name: ${step}`, `- id: ${step}`].includes(l.trim()));
+  assert.ok(at >= 0, `step ${step}`);
   const runAt = lines.findIndex((l, i) => i > at && l.trim() === "run: |");
   const indent = lines[runAt].indexOf("run:") + 2;
   const body = [];
@@ -883,6 +968,15 @@ test("US-QG-02 (issue 1608): a failed or cancelled test job fails the results jo
     assert.equal(out.status, 1, result);
     assert.match(out.stderr, /test-job=/);
   }
+});
+
+test("US-QG-02 (issue 2289): a failed or cancelled e2e shard fails the results job, and a diff without specs is no failure", () => {
+  for (const result of ["failure", "cancelled"]) {
+    const out = resultsOf({ E2E: result });
+    assert.equal(out.status, 1, result);
+    assert.match(out.stderr, /e2e=/);
+  }
+  assert.equal(resultsOf({ E2E: "skipped" }).status, 0, "no spec of this diff");
 });
 
 test("US-QG-02 (issue 1608): the coverage ratchet fails the results job when both test jobs passed", () => {
@@ -935,17 +1029,20 @@ test("US-QG-02 (issue 1608): every failed part is named in the one message of th
 
 // US-QG-02 (issue 1682): the web tests run as two matrix shards, named `app-tests-web (1)` and `(2)`. The verdict reads them as
 // one job. The fixture PR 1476 is a UI change; its plain `app-tests-web` runs are replaced by the shard runs of each test.
-/** PR 1476 with its web tests as shard runs: [check run name, conclusion] per shard, a null conclusion is still running. */
+/**
+ * PR 1476 with its web tests as shard runs: [check run name, conclusion, completed_at] per run; the completed_at is optional
+ * (2026-11-06T08:07:10Z), a null conclusion is still running.
+ */
 function withShards(shards) {
   const s = open(snapOf("pr1476"));
   const web = s.checkRuns.find((c) => c.name === "app-tests-web");
-  const runs = shards.map(([name, conclusion], i) => ({
+  const runs = shards.map(([name, conclusion, completedAt = "2026-11-06T08:07:10Z"], i) => ({
     ...web,
     id: web.id + i + 1,
     name,
     status: conclusion ? "completed" : "in_progress",
     conclusion: conclusion ?? null,
-    completed_at: conclusion ? "2026-11-06T08:07:10Z" : null,
+    completed_at: conclusion ? completedAt : null,
     details_url: `https://github.com/${REPO}/actions/runs/${9100 + i}/job/${web.id + i + 1}`,
   }));
   return { ...s, checkRuns: [...s.checkRuns.filter((c) => c.name !== "app-tests-web"), ...runs] };
@@ -1040,6 +1137,85 @@ test("US-QG-02 (issue 1682): a plain app-tests-web check of an older head still 
   const a = assess(red);
   assert.equal(rowOf(a, "app-tests-web").result, "failure");
   assert.deepEqual(a.problems, ["app-tests-web: failure"]);
+});
+
+// US-DEV-13 (issue 2303): a text-edit run cancels its matrix job before the job expands. Its check run keeps the plain job
+// name beside the expanded shards of the full run; the shards decide, as on PR 2292 (head 462bd1e2).
+test("US-DEV-13 (issue 2303): the cancelled and skipped plain check runs beside passed shards do not fail the job (PR 2292)", () => {
+  const a = assess(
+    withShards([
+      ["app-tests-web (1)", "success"],
+      ["app-tests-web (2)", "success"],
+      ["app-tests-web", "cancelled"],
+      ["app-tests-web", "skipped"],
+      ["app-tests-web", "skipped"],
+    ]),
+  );
+  assert.equal(a.status, "settled");
+  assert.equal(rowOf(a, "app-tests-web").result, "success");
+  assert.equal(rowOf(a, "app-tests-web").problem, null);
+  assert.deepEqual(a.problems, []);
+  assert.equal(exitCodeOf(a), 0);
+});
+
+test("US-DEV-13 (issue 2303): a cancelled plain check run with no shard is still a cancelled job that blocks", () => {
+  const a = assess(withShards([["app-tests-web", "cancelled"]]));
+  assert.equal(rowOf(a, "app-tests-web").result, "cancelled");
+  assert.deepEqual(a.problems, ["app-tests-web: cancelled"]);
+  assert.equal(exitCodeOf(a), 1);
+});
+
+test("US-DEV-13 (issue 2303): a shard whose newest completed run passed is a success, although an older run of it failed", () => {
+  const a = assess(
+    withShards([
+      ["app-tests-web (1)", "success"],
+      ["app-tests-web (2)", "failure", "2026-11-06T08:05:00Z"],
+      ["app-tests-web (2)", "success", "2026-11-06T08:09:00Z"],
+    ]),
+  );
+  assert.equal(rowOf(a, "app-tests-web").result, "success");
+  assert.deepEqual(a.problems, []);
+  assert.equal(exitCodeOf(a), 0);
+});
+
+test("US-DEV-13 (issue 2303): a shard whose newest completed run failed is a failure, although an older run of it passed", () => {
+  const a = assess(
+    withShards([
+      ["app-tests-web (1)", "success"],
+      ["app-tests-web (2)", "success", "2026-11-06T08:05:00Z"],
+      ["app-tests-web (2)", "failure", "2026-11-06T08:09:00Z"],
+    ]),
+  );
+  assert.equal(rowOf(a, "app-tests-web").result, "failure");
+  assert.deepEqual(a.problems, ["app-tests-web: failure"]);
+  assert.equal(exitCodeOf(a), 1);
+});
+
+test("US-DEV-13 (issue 2303): a failed plain check run beside passed shards still fails the job", () => {
+  const a = assess(
+    withShards([
+      ["app-tests-web (1)", "success"],
+      ["app-tests-web (2)", "success"],
+      ["app-tests-web", "failure"],
+    ]),
+  );
+  assert.equal(rowOf(a, "app-tests-web").result, "failure");
+  assert.deepEqual(a.problems, ["app-tests-web: failure"]);
+  assert.equal(exitCodeOf(a), 1);
+});
+
+test("US-DEV-13 (issue 2303): a plain check run still in progress beside passed shards keeps the job running, also after a cancelled one", () => {
+  const a = assess(
+    withShards([
+      ["app-tests-web (1)", "success"],
+      ["app-tests-web (2)", "success"],
+      ["app-tests-web", "cancelled", "2026-11-06T08:06:52Z"],
+      ["app-tests-web", null],
+    ]),
+  );
+  assert.equal(a.status, "running");
+  assert.deepEqual(a.unfinished, ["app-tests-web"]);
+  assert.equal(rowOf(a, "app-tests-web").result, "running");
 });
 
 // US-QG-06: a quarantined job reports its red result and blocks nothing, as ci-status reads it (the same list).

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render as rtl, screen } from "@testing-library/react";
+import { cleanup, render as rtl, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderToString as render } from "react-dom/server";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
@@ -8,7 +9,10 @@ import { PlantLocation } from "../../plants-screen/plant-layers/plant-layer/plan
 import { PlantOverview } from "../../plants-screen/plant-layers/plant-layer/plant-overview/plant-overview";
 import { loadAllCardsOf, loadCard, loadCardPage, loadCardSummary } from "./cards-api";
 import { answerCardRead } from "../tests/cards-fake";
-import { delayLoads } from "@/shared/ui/display/skeleton/loading-contract";
+import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { factRows } from "@/shared/testing/fact-rows";
+import { plain } from "@/shared/testing/plain-text";
+import { Measurement, Treatment } from "./specimen-card/specimen-card";
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
 const renderToString = (e: Parameters<typeof render>[0]) => render(e).replaceAll("<!-- -->", "");
@@ -51,6 +55,14 @@ function CardList({ cards }: { cards: SpecimenCard[] }) {
   );
 }
 const html = (cards: SpecimenCard[]) => renderToString(<CardList cards={cards} />);
+/** The label and value rows of one card, as the group of "Überblick" shows them. */
+const rows = (extra: Partial<SpecimenCard> = {}) => {
+  const view = rtl(<CardList cards={[card(extra)]} />);
+  const found = factRows(view.container);
+  view.unmount();
+  return found;
+};
+const labels = (extra: Partial<SpecimenCard> = {}) => rows(extra).map(([label]) => label);
 
 // The card reads answered from `cards` as the API answers them (pages, summary, one card), the calls kept for the checks.
 const fakeCardsFetch = (cards: SpecimenCard[]) =>
@@ -144,35 +156,39 @@ describe("US-BES-06 client of the cards API", () => {
 
 describe("US-SOZ-13 card: from whom a specimen was received", () => {
   it("shows from whom and when for a received specimen", () => {
-    const h = html([card({ provenance: { from: "Ben", date: "2026-10-10T10:00:00.000Z" } })]);
-    expect(h).toContain("Erhalten von Ben am 10.10.2026");
+    const found = rows({ provenance: { from: "Ben", date: "2026-10-10T10:00:00.000Z" } });
+    expect(found).toContainEqual(["Erhalten von", "Ben am 10.10.2026"]);
   });
 
   it("a giver without a display name is called 'einem Freund', nothing is made up (P-08)", () => {
-    const h = html([card({ provenance: { from: null, date: "2026-10-10T10:00:00.000Z" } })]);
-    expect(h).toContain("Erhalten von einem Freund am 10.10.2026");
+    const found = rows({ provenance: { from: null, date: "2026-10-10T10:00:00.000Z" } });
+    expect(found).toContainEqual(["Erhalten von", "einem Freund am 10.10.2026"]);
   });
 
-  it("an own specimen has no such line", () => {
-    expect(html([card()])).not.toContain("Erhalten von");
+  it("an own specimen has no such row", () => {
+    expect(labels()).not.toContain("Erhalten von");
   });
 });
 
 describe("US-BES-06 Karte: Inhalt", () => {
+  it("US-QS-32 · #1967 F-0196 · Q14 a plant under the name of its species has no row 'Art'", () => {
+    expect(labels()).not.toContain("Art");
+    expect(rows()).toContainEqual(["Status", "Pflanze"]);
+  });
+
   it("shows name, species, light zone, status and location", () => {
-    const h = html([card()]);
-    expect(h).toContain("Bogenhanf");
-    expect(h).toContain("Art: Bogenhanf");
+    const extra = { name: "Fensterblatt", speciesName: "Bogenhanf" };
+    expect(rows(extra)).toContainEqual(["Art", "Bogenhanf"]);
+    expect(rows(extra)).toContainEqual(["Status", "Pflanze"]);
+    const h = html([card(extra)]);
     expect(h).toContain("Lichtzone: Zone 3 (vom Standort)");
-    expect(h).toContain("Status: Pflanze");
     expect(h).toContain("Standort: Regal Süd");
   });
 
   it('missing values are called "unknown", nothing is invented (P-08)', () => {
-    const h = html([
-      card({ speciesName: null, location: null, lightZone: null, lightZoneSource: null }),
-    ]);
-    expect(h).toContain("Art: unbekannt");
+    const extra = { speciesName: null, location: null, lightZone: null, lightZoneSource: null };
+    expect(rows(extra)).toContainEqual(["Art", "unbekannt"]);
+    const h = html([card(extra)]);
     expect(h).toContain("Lichtzone: unbekannt");
     expect(h).toContain("Standort: unbekannt");
   });
@@ -186,8 +202,8 @@ describe("US-BES-06 Karte: Inhalt", () => {
   });
 
   it("shows the levels of the status in words", () => {
-    expect(html([card({ status: "cutting" })])).toContain("Status: Steckling");
-    expect(html([card({ status: "archived" })])).toContain("Status: Archiviert");
+    expect(rows({ status: "cutting" })).toContainEqual(["Status", "Steckling"]);
+    expect(rows({ status: "archived" })).toContainEqual(["Status", "Archiviert"]);
   });
 
   it("without a photo a placeholder with text is shown, not just an image", () => {
@@ -211,7 +227,7 @@ describe("US-WAC-05 the latest photo on the card is private (P-05)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fetches the photo with the token and shows it as a link that opens it large, with description and date", async () => {
+  it("US-QS-32 · SG-PHOTO-05 fetches the photo with the token and shows it as a button that opens it in the viewer of the app, with description and date", async () => {
     const fetchFn = vi.fn<typeof fetch>(
       async () => new Response(new Uint8Array([1]), { status: 200 }),
     );
@@ -219,13 +235,21 @@ describe("US-WAC-05 the latest photo on the card is private (P-05)", () => {
     show();
     const img = await screen.findByRole("img", { name: "Foto von Bogenhanf vom 28.09.2026" });
     expect(img.getAttribute("src")).toBe("blob:card");
-    expect(img.closest("a")?.getAttribute("href")).toBe("blob:card");
-    expect(
-      await screen.findByRole("link", { name: "Foto von Bogenhanf groß öffnen" }),
-    ).toBeTruthy();
+    // No link that opens a new tab: the photo is a button with the viewer behind it (F-0045).
+    expect(img.closest("a")).toBeNull();
+    expect(document.querySelector("a[target='_blank']")).toBeNull();
+    const open = await screen.findByRole("button", { name: "Foto von Bogenhanf groß öffnen" });
+    expect(img.closest("button")).toBe(open);
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(String(url)).toBe("http://api/specimens/e1/measurements/m1/photo");
     expect((init?.headers as Record<string, string>)["Authorization"]).toBe("Bearer tok");
+    // The tap opens the viewer, in the app, with the same photo and its description.
+    await userEvent.click(open);
+    const viewer = await screen.findByRole("dialog", { name: "Foto von Bogenhanf vom 28.09.2026" });
+    expect(viewer.querySelector("img")?.getAttribute("src")).toBe("blob:card");
+    await userEvent.click(within(viewer).getByRole("button", { name: "Foto schließen" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(open);
   });
 
   it("says that it is loading, and why when the photo is gone (German text of the code)", async () => {
@@ -243,6 +267,34 @@ describe("US-WAC-05 the latest photo on the card is private (P-05)", () => {
 });
 
 describe("US-BES-06 Karte: letzte Messung", () => {
+  // The keeper's today is fixed, so "vor N Tagen" and "am TT.MM.JJJJ" are known (US-QS-32).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("US-QS-32 within 7 days the last measurement reads 'Gesund vor 6 Tagen'", () => {
+    vi.setSystemTime(new Date("2026-10-07T12:00:00Z"));
+    const h = html([
+      card({
+        lastMeasurement: { date: "2026-10-01", value: 12.5, quality: "healthy", note: null },
+      }),
+    ]);
+    expect(h).toContain(">Gesund</strong> vor 6\u00a0Tagen");
+    expect(h).not.toContain("am 01.10.2026");
+  });
+
+  it("US-QS-32 beyond 7 days the last measurement keeps 'am TT.MM.JJJJ'", () => {
+    const h = html([
+      card({
+        lastMeasurement: { date: "2026-10-01", value: 12.5, quality: "healthy", note: null },
+      }),
+    ]);
+    expect(h).toContain(">Gesund</strong> am 01.10.2026");
+  });
   it('without measurement: "noch keine Messung"', () => {
     expect(html([card()])).toContain("noch keine Messung");
   });
@@ -307,8 +359,8 @@ describe("US-BES-06 Karte: offene Behandlung", () => {
     dueDate: { kind, days, text },
   });
 
-  it('without open treatment: "keine offene Behandlung"', () => {
-    expect(html([card()])).toContain("keine offene Behandlung");
+  it('US-QS-23 · #2200 without open treatment the row "Behandlung" says "keine offene"', () => {
+    expect(rows()).toContainEqual(["Behandlung", "keine offene"]);
   });
 
   it("shows reason and due date, overdue items are highlighted", () => {
@@ -325,7 +377,49 @@ describe("US-BES-06 Karte: offene Behandlung", () => {
 
   it('with several "+N weitere" is shown, with one it is not', () => {
     const b = treatment("in 2 Tg.", "soon", 2);
-    expect(html([card({ treatment: b, moreTreatments: 2 })])).toContain("+2 weitere");
+    expect(html([card({ treatment: b, moreTreatments: 2 })])).toContain("+2\u00a0weitere");
     expect(html([card({ treatment: b })])).not.toContain("more");
+  });
+});
+
+describe("US-QS-23 · #2200 the measurement and the treatment join no facts with ' · '", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+  const measured = (quality: "healthy" | "etiolated") =>
+    card({ lastMeasurement: { date: "2026-10-01", value: 12.5, quality, note: null } });
+  const due = {
+    reason: "Neem spritzen",
+    dueDate: { kind: "soon" as const, days: 2, text: "in 2 Tg." },
+  };
+  const lines = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll("p"), (p) => plain(p.textContent));
+
+  it.each([
+    ["healthy", "Gesund am 01.10.2026"],
+    ["etiolated", "Vergeilt/dünn am 01.10.2026"],
+  ] as const)(
+    "US-QS-23 · #2200 the last measurement is two lines: the value, then the quality (%s) and the date",
+    (quality, second) => {
+      const { container } = rtl(<Measurement card={measured(quality)} />);
+      expect(lines(container).slice(0, 2)).toEqual(["Letzte Messung: 12,5 cm", second]);
+      // The marked word stays one element (DS-38).
+      expect(container.querySelector(`strong[data-quality='${quality}']`)).toBeTruthy();
+      expect(container.textContent).not.toContain("·");
+    },
+  );
+
+  it("US-QS-23 · #2200 the open treatment is its reason and its due state, and '+N weitere' as a third part", () => {
+    const one = rtl(<Treatment card={card({ treatment: due })} />);
+    expect(plain(one.container.textContent)).toBe("Neem spritzen in 2 Tg.");
+    one.unmount();
+    const more = rtl(<Treatment card={card({ treatment: due, moreTreatments: 2 })} />);
+    expect(plain(more.container.textContent)).toBe("Neem spritzen in 2 Tg. +2 weitere");
+    expect(more.container.querySelector("[data-due='soon']")?.textContent).toBe("in 2 Tg.");
   });
 });

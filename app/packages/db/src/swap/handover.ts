@@ -22,6 +22,8 @@ export type HandoverOutcome =
 /** What `confirm_handover()` answers: the state and what the application needs for the collection work. */
 export interface HandoverContext {
   readonly outcome: HandoverOutcome;
+  /** The instant I see the swap as accepted since (`decided_at` of my row); `null` when there is no swap. */
+  readonly acceptedAt: string | null;
   /** Both sides have confirmed: this confirmation completes the handover. */
   readonly both: boolean;
   readonly role: "giver" | "recipient" | null;
@@ -33,8 +35,14 @@ export interface HandoverContext {
   /** The marker the recipient chose for the new specimen. */
   readonly marker: string | null;
   readonly mode: "swap" | "give_away" | null;
-  /** The name of the other side as stored when the request was made; `null` = it has none (P-08). */
+  /**
+   * The name the caller's own row holds for the other side, as stored when the request was made; `null` = it has none
+   * (P-08). It names the giver to the recipient and the recipient to the giver: the archive reason takes `recipientName`
+   * (issue 2294).
+   */
   readonly otherName: string | null;
+  /** The recipient's name as the giver's side stored it at the request; `null` = none (P-08). */
+  readonly recipientName: string | null;
 }
 
 export type ReceiveRefusal = "name_taken" | "marker_taken" | "species_unknown";
@@ -61,11 +69,17 @@ export class HandoverSession {
   /** Records my confirmation (and the marker, for the recipient) on both rows. */
   async confirm(swapId: string, marker: string | null): Promise<HandoverContext> {
     const r = await this.c.query<HandoverContext>(
-      `select outcome, all_done as "both", role, other_id as "otherId", offer_id as "offerId", specimen_id as "specimenId", type, marker, mode, other_name as "otherName"
+      `select outcome, all_done as "both", role, other_id as "otherId", offer_id as "offerId", specimen_id as "specimenId", type, marker, mode, other_name as "otherName", recipient_name as "recipientName"
          from confirm_handover($1, $2)`,
       [swapId, marker],
     );
-    return r.rows[0] as HandoverContext;
+    // The day of the acceptance bounds the date of a confirmation that waited on a device (US-QS-30).
+    const mine = await this.c.query<{ at: string | null }>(
+      `select to_char(decided_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at
+         from swap where swap_id = $1`,
+      [swapId],
+    );
+    return { ...(r.rows[0] as HandoverContext), acceptedAt: mine.rows[0]?.at ?? null };
   }
 
   /** The offered specimen, read as the giver. */

@@ -1,18 +1,31 @@
-import { useState, type MutableRefObject } from "react";
+import { useId, useState, type MutableRefObject } from "react";
 import type { ControllerRenderProps, Control } from "react-hook-form";
-import { Checkbox } from "@/shared/ui/fields/checkbox/checkbox";
-import { FormField, FormItem, FormMessage } from "@/shared/ui/fields/form/form";
-import { SearchInput } from "@/shared/ui/fields/input/search-input/search-input";
-import { Select } from "@/shared/ui/fields/select/select";
-import { Pager, LAYER_PARAM } from "@/shared/patterns/responsive/pager/pager";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { FormField, FormItem, FormMessage } from "@/shared/ui/form";
+import { SearchInput } from "@/shared/ui/search-input";
+import { Select } from "@/shared/ui/select";
+import { Label } from "@/shared/ui/label";
+import { CheckRow } from "@/shared/lists/check-row/check-row";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { texts } from "@/shared/lib/text-rules/texts";
 import type { TreatableSpecimen } from "../../../../shared/api/treatments-api";
 import type { TreatmentFields } from "../../../../shared/schemas";
+import table from "../plan-layer.de.json";
+
+const ui = texts(table);
 
 /** The value of the location filter for plants without a location (P-08); no real location has this name. */
 const UNKNOWN_PLACE = "__unknown__";
-/** Plants per page of the choice (starting values, assumption; US-QS-15): four on a phone, six from 768 px. */
-const PICK_PAGE_SIZE = { phone: 4, md: 6 } as const;
+/**
+ * Plants per page of the choice (starting values, assumption; US-QS-15): three on a phone (owner decision 2026-11-20,
+ * FX-24: the layer fits 360 x 640), six from 768 px.
+ */
+const PICK_PAGE_SIZE = { phone: 3, md: 6 } as const;
+/** Search and location filter show only above this many plants (F-0101, starting value, assumption): a short list needs neither. */
+const FILTER_ABOVE = 8;
 
 type Field = ControllerRenderProps<TreatmentFields, "specimenIds">;
 
@@ -32,7 +45,11 @@ function shownPlants(
   );
 }
 
-/** The search field and the location filter in one row; "Standort unbekannt" appears only when some plant has none. */
+/**
+ * The search field on its own full-width line at the top, the location filter below it as a labelled field (US-QS-32,
+ * issue 1960). "Standort unbekannt" appears only when some plant has none. In a narrow box both stack at full width, so
+ * "Alle Standorte" is never cut; from the width of two form fields they share one row (`Columns`).
+ */
 function PickFilters(props: {
   specimens: readonly TreatableSpecimen[];
   query: string;
@@ -41,41 +58,44 @@ function PickFilters(props: {
   onPlace: (place: string) => void;
 }) {
   const { specimens, place } = props;
+  const placeId = useId();
+  const searchId = useId();
   const places = [...new Set(specimens.flatMap((s) => (s.location ? [s.location] : [])))].sort(
     (a, b) => a.localeCompare(b, "de"),
   );
   return (
-    <div className="flex min-w-0 gap-2">
-      <SearchInput
-        aria-label="Pflanze suchen"
-        placeholder="Pflanze suchen"
-        autoComplete="off"
-        value={props.query}
-        onChange={(e) => props.onQuery(e.target.value)}
-        onClear={() => props.onQuery("")}
-        className="min-w-0 flex-1"
-      />
-      <Select
-        aria-label="Standort"
-        value={place}
-        onChange={(e) => props.onPlace(e.target.value)}
-        className="w-36 shrink-0"
-      >
-        <option value="">Alle Standorte</option>
-        {places.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-        {specimens.some((s) => !s.location) && (
-          <option value={UNKNOWN_PLACE}>Standort unbekannt</option>
-        )}
-      </Select>
-    </div>
+    <Columns kind="fields">
+      <Stack dense>
+        <Label htmlFor={searchId}>{ui("pick.search")}</Label>
+        <SearchInput
+          id={searchId}
+          placeholder={ui("pick.searchPlaceholder")}
+          autoComplete="off"
+          value={props.query}
+          onChange={(e) => props.onQuery(e.target.value)}
+          onClear={() => props.onQuery("")}
+          className="w-full"
+        />
+      </Stack>
+      <Stack dense>
+        <Label htmlFor={placeId}>{ui("pick.place")}</Label>
+        <Select id={placeId} value={place} onChange={(e) => props.onPlace(e.target.value)}>
+          <option value="">{ui("pick.allPlaces")}</option>
+          {places.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+          {specimens.some((s) => !s.location) && (
+            <option value={UNKNOWN_PLACE}>{ui("pick.unknownPlace")}</option>
+          )}
+        </Select>
+      </Stack>
+    </Columns>
   );
 }
 
-/** The checkboxes of the shown plants in pages; the choice lives in the form field and survives the pages. */
+/** The rows of the shown plants in pages; the choice lives in the form field and survives the pages. */
 function PickList(props: {
   field: Field;
   invalid: boolean;
@@ -90,43 +110,37 @@ function PickList(props: {
       field.value.includes(id) ? field.value.filter((x) => x !== id) : [...field.value, id],
     );
   if (props.shown.length === 0)
-    return (
-      <p className="text-sm text-muted-foreground">
-        Keine Pflanze passt. Ändere die Suche oder den Standort.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{ui("pick.none")}</p>;
   return (
-    <Pager
+    <ScrollEntries
       items={props.shown}
       pageSize={props.pageSize}
-      label="Pflanzen"
-      param={LAYER_PARAM}
+      label={ui("pick.label")}
       resetKey={props.resetKey}
       getKey={(s) => s.id}
+      listClassName={OBJECT_GROUP}
       renderItem={(s, index) => (
-        <Checkbox
+        <CheckRow
+          bare
           name={field.name}
           ref={(el) => {
             if (index === 0 && props.focusRef) props.focusRef.current = el;
           }}
-          onBlur={field.onBlur}
+          title={s.name}
+          meta={s.location ?? ui("pick.unknownPlace")}
           invalid={props.invalid}
           checked={field.value.includes(s.id)}
           onChange={() => toggle(s.id)}
-        >
-          {s.name}
-          <span className="block text-sm text-muted-foreground">
-            {s.location ?? "Standort unbekannt"}
-          </span>
-        </Checkbox>
+          onBlur={field.onBlur}
+        />
       )}
     />
   );
 }
 
 /**
- * The plants to plan for, as a search, a location filter and pages of checkboxes (US-BEH-01, US-QS-15). The choice is
- * kept across pages; a changed search or location starts at page 1 and says when nothing matches (P-09). It writes the
+ * The plants to plan for, as a search, a location filter (both only above 8 plants, F-0101) and pages of rows with a check
+ * mark (F-0109; US-BEH-01, US-QS-15). The choice is kept across pages; a changed search or location starts at page 1 and says when nothing matches (P-09). It writes the
  * form field `specimenIds`, the same field as the plant layer's form.
  */
 export function SpecimenPicker(props: {
@@ -146,13 +160,15 @@ export function SpecimenPicker(props: {
       name="specimenIds"
       render={({ field, fieldState }) => (
         <FormItem>
-          <PickFilters
-            specimens={specimens}
-            query={query}
-            onQuery={setQuery}
-            place={place}
-            onPlace={setPlace}
-          />
+          {specimens.length > FILTER_ABOVE && (
+            <PickFilters
+              specimens={specimens}
+              query={query}
+              onQuery={setQuery}
+              place={place}
+              onPlace={setPlace}
+            />
+          )}
           <PickList
             field={field}
             invalid={Boolean(fieldState.error)}
@@ -161,7 +177,9 @@ export function SpecimenPicker(props: {
             resetKey={`${query}|${place}`}
             {...(props.focusRef ? { focusRef: props.focusRef } : {})}
           />
-          <FormMessage />
+          <div className="min-h-5">
+            <FormMessage />
+          </div>
         </FormItem>
       )}
     />

@@ -17,6 +17,10 @@ class InMemoryUnlocks implements ManualUnlockStore {
     this.rows.set(userId, [...own, row]);
     return row;
   }
+  // The undo of the style switch removes rows; the tap operation never calls it.
+  async remove() {
+    return [];
+  }
 }
 
 const setup = (features = ALL_FEATURES, keeperOff = new Set<string>()) => {

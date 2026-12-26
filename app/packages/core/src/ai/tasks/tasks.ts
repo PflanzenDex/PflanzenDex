@@ -15,7 +15,14 @@ import {
 } from "../../kernel";
 import type { ConnectionStore } from "../connection";
 import { rankOf } from "../rights";
-import { TASK_TYPES, type AiTask, type TaskStore, type TaskType } from "./model";
+import {
+  TASK_SPECIES_PROFILE,
+  TASK_TYPES,
+  TASK_WISH_CANDIDATES,
+  type AiTask,
+  type TaskStore,
+  type TaskType,
+} from "./model";
 
 export interface TaskDependencies {
   readonly tasks: TaskStore;
@@ -40,8 +47,8 @@ export function taskReference(
   reference: string,
   label: string | null,
 ): Result<{ reference: string; label: string }> {
-  if (type === "species_profile") return ok({ reference, label: reference });
-  if (type === "wish_candidates") {
+  if (type === TASK_SPECIES_PROFILE) return ok({ reference, label: reference });
+  if (type === TASK_WISH_CANDIDATES) {
     const zone = choiceField("reference", ZONES)(reference);
     return typeof zone === "string"
       ? ok({ reference, label: `Lichtzone ${zone}` })

@@ -1,0 +1,10 @@
+{
+  "title": "Verteilung auf die Lichtzonen",
+  "note.line": "So wird gezählt.",
+  "note": "Stecklingslicht zählt nicht; es zählt die Zone der Pflanze, des Standorts, der Art.",
+  "empty.zone.one": "{count} Pflanze ohne Lichtzone.",
+  "empty.zone.other": "{count} Pflanzen ohne Lichtzone.",
+  "empty.locate": "Standort setzen",
+  "empty.none": "Noch keine Pflanze.",
+  "empty.add": "Pflanze anlegen"
+}

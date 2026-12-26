@@ -1,188 +1,141 @@
-import { useCallback } from "react";
-import { Link } from "react-router";
-import { PATHS, SPECIES_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
-import { Skeleton, SkeletonGroup } from "@/shared/ui/display/skeleton/skeleton";
-import { Button } from "@/shared/ui/button/button";
-import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
-import {
-  PagedGroups,
-  type PagedGroup,
-} from "@/shared/patterns/responsive/paged-groups/paged-groups";
+import { useCallback, type ReactNode } from "react";
+import { Banner } from "@/shared/patterns/states/banner/banner";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
+import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
+import { Button } from "@/shared/ui/button";
+import { AccountTopicRow } from "@/shared/patterns/navigation/account-topic-row/account-topic-row";
+import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { errorText } from "@/shared/lib/error-text";
-import { LoadFrame, useInvalidate, useWriteAction } from "../../shared/data";
-import {
-  loadAchievements,
-  markSeen,
-  type AchievementItem,
-  type AchievementsOverview,
-} from "../achievements-api";
-import { ACHIEVEMENT_NAMES, GROUP_TITLES, MISSING_TEXTS, germanDate, nextStepText } from "./texts";
-
+import { useInvalidate, useWriteAction } from "../../shared/data";
+import { useRequest } from "@/shared/request/use-request";
+import { RequestState } from "@/shared/patterns/states/request-state/request-state";
+import { loadAchievements, markSeen, type AchievementsOverview } from "../achievements-api";
+import { FirstStep } from "./first-step/first-step";
+import table from "./overview.de.json";
+const text = texts(table);
 type Token = () => Promise<string | undefined>;
 type Shown = Extract<AchievementsOverview, { calmMode: false }>;
-/** One achievement of a group, earned or still open (US-ACH-02). */
-type Entry = { kind: "earned" | "open"; item: AchievementItem };
 
-/** Achievements per page inside the layer (starting value, assumption; US-QS-15). */
-const PAGE = 3;
-
-const CARD = "flex min-w-0 flex-col gap-1 rounded-card bg-card p-4 shadow-elevation-1";
-
-function Earned({ item }: { item: AchievementItem }) {
-  return (
-    <div className={CARD}>
-      <p className="m-0 font-semibold">
-        {ACHIEVEMENT_NAMES[item.id] ?? item.id}
-        {item.isNew && <span className="ml-2 text-sm font-normal">(neu)</span>}
-      </p>
-      <p className="m-0 text-sm text-muted-foreground">
-        Erreicht am {item.earnedOn ? germanDate(item.earnedOn) : "unbekannt"}
-        {item.specimenName && (
-          <>
-            {" mit "}
-            <Link to={PATHS.collection} className="underline">
-              {item.specimenName}
-            </Link>
-          </>
-        )}
-      </p>
-    </div>
-  );
-}
-
-function Open({ item }: { item: AchievementItem }) {
-  const step = item.nextStep;
-  return (
-    <div className={CARD}>
-      <p className="m-0 font-semibold">{ACHIEVEMENT_NAMES[item.id] ?? item.id}</p>
-      {step && (
-        <p className="m-0 text-sm">Nächster Schritt: {nextStepText(step.key, step.specimenName)}</p>
-      )}
-      {item.missing && (
-        <p className="m-0 text-sm text-muted-foreground">
-          {MISSING_TEXTS[item.missing] ?? "Es fehlen Daten."}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** "Okay" writes the seen state of the new achievements; they stay earned and only lose the mark (US-ACH-03). */
+/** "Als gesehen markieren" writes the seen state of the new achievements; they stay earned and only lose the mark (US-ACH-03). */
 function NewNotice(props: { api: string; token: Token; ids: string[] }) {
   const { api, token, ids } = props;
   const reload = useInvalidate(["achievements"]);
   const write = useWriteAction(token, reload);
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-primary p-3"
-    >
-      <p className="m-0">
-        {ids.length === 1 ? "1 neuer Erfolg." : `${ids.length} neue Erfolge.`} Sie stehen in den
-        Erfolgen mit „neu“ markiert.
-      </p>
-      <Button
-        variant="outline"
-        pending={write.running}
-        pendingLabel="Wird gespeichert …"
-        onClick={() => void write.run((t) => markSeen(api, t, ids), "")}
-      >
-        Okay
-      </Button>
+    <>
+      <div role="status" className="rounded-lg border border-primary p-3">
+        <ControlRow>
+          <p className="m-0">
+            {ids.length === 1 ? text("new.one") : text("new.many", { count: ids.length })}
+          </p>
+          <Button
+            variant="tinted"
+            pending={write.running}
+            pendingLabel={text("new.pending")}
+            // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
+            onClick={() => void write.runSilent((t, opts) => markSeen(api, t, ids, opts), "")}
+          >
+            {text("new.mark")}
+          </Button>
+        </ControlRow>
+      </div>
       {write.error && (
-        <p role="alert" className="m-0 text-destructive">
+        <Banner variant="error" onDismiss={write.error.dismiss}>
           {errorText(write.error.code)}
-        </p>
+        </Banner>
       )}
-    </div>
+    </>
   );
 }
 
-function Groups({ overview, api, token }: { overview: Shown; api: string; token: Token }) {
+/** The account has no plant: the achievement that reads the plants says so (`no_specimen`, issue 2017). */
+const noPlant = (overview: Shown) =>
+  overview.groups.some((g) => g.open.some((i) => i.missing === "no_specimen"));
+
+/**
+ * What stands above the rows: the mark of the new achievements (US-ACH-03) and the first step (SG-ONB-02, P-09). Without a
+ * plant the first step is the note of the first plant, which the app fills and the keeper can close (US-ONB-07).
+ */
+function Notices(props: { overview: Shown; api: string; token: Token; firstPlantNote: ReactNode }) {
+  const { overview, api, token } = props;
   const newIds = overview.groups.flatMap((g) => g.earned.filter((i) => i.isNew).map((i) => i.id));
-  const allEarned = overview.groups.every((g) => g.open.length === 0);
-  const earned = overview.groups.reduce((n, g) => n + g.earned.length, 0);
-  // The group Sammeln has no achievements of its own; it names the Pokédex instead (US-ACH-02).
-  const groups: PagedGroup<Entry>[] = overview.groups
-    .filter((g) => g.group !== "collecting")
-    .map((g) => ({
-      key: g.group,
-      label: GROUP_TITLES[g.group] ?? g.group,
-      items: [
-        ...g.earned.map((item) => ({ kind: "earned" as const, item })),
-        ...g.open.map((item) => ({ kind: "open" as const, item })),
-      ],
-    }));
   return (
     <>
       {newIds.length > 0 && <NewNotice api={api} token={token} ids={newIds} />}
-      {overview.firstStep && (
-        <p className="m-0 min-w-0 rounded-lg border border-border p-3">
-          Dein erster Schritt:{" "}
-          {nextStepText(overview.firstStep.key, overview.firstStep.specimenName)}
-        </p>
-      )}
-      <LayerPart
-        id="earned"
-        title="Erfolge"
-        value={earned === 0 ? "Noch keiner erreicht" : `${earned} erreicht`}
-      >
-        <div className="flex min-w-0 flex-col gap-3">
-          <PagedGroups
-            choicesLabel="Gruppen der Erfolge"
-            listLabel="Erfolge"
-            groups={groups}
-            pageSize={PAGE}
-            getKey={(e) => `${e.kind}:${e.item.id}`}
-            renderItem={(e) =>
-              e.kind === "earned" ? <Earned item={e.item} /> : <Open item={e.item} />
-            }
-          />
-          <p className="m-0 text-sm">
-            Rang, Fortschritt und Meilensteine des Sammelns findest du im{" "}
-            <Link to={SPECIES_MODE_ADDRESS} className="underline">
-              Pokédex
-            </Link>
-            .
-          </p>
-          {allEarned && (
-            <p className="m-0 text-sm text-muted-foreground">
-              Du hast alle Erfolge dieser Liste erreicht. Pflege einfach weiter; neue Erfolge
-              erscheinen hier.
-            </p>
-          )}
-        </div>
-      </LayerPart>
+      {overview.firstStep &&
+        (noPlant(overview) ? props.firstPlantNote : <FirstStep step={overview.firstStep} />)}
     </>
+  );
+}
+
+/** The row "Erfolge" to its page with the groups. */
+function EarnedRow({ overview }: { overview: Shown }) {
+  const earned = overview.groups.reduce((n, g) => n + g.earned.length, 0);
+  return (
+    <AccountTopicRow
+      section="achievements"
+      topic="earned"
+      value={earned === 0 ? text("value.none") : text("value.some", { count: earned })}
+    />
+  );
+}
+
+/** The row "Erfolge" while it loads (DS-52), at the top of the group; shows after the delay (DS-57). */
+function PendingRow() {
+  return (
+    <DelayedSkeleton>
+      <SkeletonGroup label={text("loading")} className="min-w-0">
+        <GroupedRowSkeleton bare />
+      </SkeletonGroup>
+    </DelayedSkeleton>
   );
 }
 
 /**
  * The overview of the achievements (US-ACH-02): earned ones with date and specimen, open ones with the next step or
  * the data that is missing. Derived from the own data on every visit; no percentage, no score, no comparison with others
- * (FR-ACH-04). The list is one layer "Erfolge" in pages by group (US-QS-15). In calm mode nothing is shown (US-ACH-08).
+ * (FR-ACH-04). The list is the page "Erfolge" (US-QS-17, `EarnedPage`); every group is a section of one list, with its
+ * earned and its open achievements as the sections "Erreicht" and "Noch offen", a state without achievements is not shown.
+ * In calm mode nothing is shown (US-ACH-08). The row "Erfolge" and the rows of `children` (rhythm, year in review) are one inset
+ * grouped list (SG-SHAPE-03); a failed read says so above it, and the other rows stay. `firstPlantNote` is what an account
+ * without a plant sees above the rows.
  */
-export function AchievementsOverviewSection(props: { api: string; token: Token }) {
+export function AchievementsOverviewSection(props: {
+  api: string;
+  token: Token;
+  children?: ReactNode;
+  firstPlantNote?: ReactNode;
+}) {
   const load = useCallback((t: string) => loadAchievements(props.api, t), [props.api]);
-  const loading = "Erfolge werden geladen …";
+  const r = useRequest({ queryKey: ["achievements", "overview"], token: props.token, load });
+  if (r.value?.calmMode) return null;
+  const shown = r.status === "ready" && r.value && !r.value.calmMode ? r.value : null;
   return (
-    <LoadFrame
-      queryKey={["achievements", "overview"]}
-      token={props.token}
-      load={load}
-      loadingText={loading}
-      loadingFallback={
-        <SkeletonGroup label={loading} className="flex min-w-0 max-w-xl flex-col gap-2">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </SkeletonGroup>
-      }
-    >
-      {(overview) =>
-        overview.calmMode ? null : (
-          <Groups overview={overview} api={props.api} token={props.token} />
-        )
-      }
-    </LoadFrame>
+    <Stack>
+      {shown && (
+        <Notices
+          overview={shown}
+          api={props.api}
+          token={props.token}
+          firstPlantNote={props.firstPlantNote}
+        />
+      )}
+      {r.status === "error" && (
+        <RequestState
+          status="error"
+          {...(r.error ? { errorText: r.error.text } : {})}
+          onRetry={r.retry}
+        />
+      )}
+      <LayerPartGroup>
+        {r.status === "pending" && <PendingRow />}
+        {shown && <EarnedRow overview={shown} />}
+        {props.children}
+      </LayerPartGroup>
+    </Stack>
   );
 }

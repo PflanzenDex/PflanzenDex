@@ -1,99 +1,96 @@
-import {
-  browsePokedex,
-  type CaughtSpecies,
-  type PokedexFilter,
-  type PokedexSort,
-} from "@pflanzendex/core";
-import { useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { browsePokedex, type CaughtSpecies } from "@pflanzendex/core";
+import { useRef } from "react";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { LayerSheet, useExitValue } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { PagedGroups } from "@/shared/patterns/responsive/paged-groups/paged-groups";
-import { useRowPageSize } from "@/shared/patterns/responsive/pager/row-page-size";
-import {
-  SPECIES_LIST,
-  SpeciesPager,
-  SpeciesRow,
-  speciesLayerId,
-} from "../pokedex-cards/pokedex-cards";
-import { SpeciesDetail } from "../pokedex-detail/pokedex-detail";
-import { Controls, FILTER_LAYER, FilterPanel } from "../pokedex-controls/pokedex-controls";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
+import type { SectionGroup } from "@/shared/lists/grouped-list/grouped-sections/group-section/group-section";
+import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
+import { familyLines } from "@/shared/species-name/species-name.lines";
+import { SpeciesRow } from "../pokedex-cards/pokedex-cards";
+import { Controls } from "../pokedex-controls/pokedex-controls";
+import { familyCaption } from "./family-caption";
+import { BrowseLayers } from "./browse-layers/browse-layers";
+import { FlatSpecies } from "./flat-species/flat-species";
+import { useBrowseAddress } from "./use-browse-address";
+import table from "../pokedex-page/pokedex-page.de.json";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 
-const plural = (n: number) => `${n} ${n === 1 ? "Art" : "Arten"}`;
+const ui = texts(table);
+
+const plural = (n: number) => ui(n === 1 ? "species.one" : "species.other", { count: n });
 
 /**
  * Search, filter and sort of the caught species (US-POK-08) on one screen (US-QS-22): the row of search and "Filter",
- * and the species as pages of compact entries. "Fehlend" needs the catalog tree and "Artenarm" the species count of the
- * genus (both US-POK-03): while they do not exist the layer "Filter" says why instead of showing a dead chip (P-08,
- * P-10). A species opens its details in a layer.
+ * and the species as pages of compact entries. The three choices live in the address (`q`, `filter`, `sort`; US-QS-32,
+ * F-0143), so a reload or a link shows the same list. "Fehlend" needs the catalog tree and "Artenarm" the species count of
+ * the genus (both US-POK-03): while they do not exist the layer "Filter" does not offer them (P-08). A species opens its page.
  */
 export function Browse(props: {
   caught: readonly CaughtSpecies[];
-  onOpenSpecies?: (id: string) => void;
+  /** The heading level of the families: one below the heading of the page or its section (SG-HEAD-03). */
+  level?: 2 | 3;
 }) {
-  const { caught, onOpenSpecies } = props;
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<PokedexFilter>("all");
-  const [sort, setSort] = useState<PokedexSort>("alphabetical");
+  const { caught } = props;
+  const address = useBrowseAddress();
+  const { query, sort } = address;
+  const poorKnown = caught.some((c) => c.genusSpeciesCount !== null);
+  // A link to "Artenarm" shows all while no species count is known: the filter is not offered then (P-08).
+  const filter = address.filter === "species_poor" && !poorKnown ? "all" : address.filter;
   const search = useRef<HTMLInputElement>(null);
-  const [params] = useSearchParams();
-  const chosen = caught.find((c) => speciesLayerId(c.species) === params.get("sheet"));
-  // The species layer keeps its species while it slides out: the address has lost it at once (US-QS-15, F12).
-  const shownChosen = useExitValue(chosen);
   if (caught.length === 0) return <NothingCaught />;
   const result = browsePokedex(caught, { query, filter, sort });
   const shown =
     sort === "family" ? result.groups.reduce((n, g) => n + g.caught, 0) : result.flat.length;
   const reset = () => {
-    setQuery("");
-    setFilter("all");
+    address.reset();
     search.current?.focus();
   };
-  const poorKnown = caught.some((c) => c.genusSpeciesCount !== null);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <Controls query={query} searchRef={search} onQuery={setQuery} />
-      {shown !== caught.length && (
-        <p className="m-0 text-sm text-muted-foreground">{`${shown} von ${plural(caught.length)}`}</p>
+    <Stack dense fill>
+      <Controls query={query} searchRef={search} onQuery={address.onQuery} />
+      {/* A flat list says "n von m" in its own heading, so no number stands twice (US-QS-32). */}
+      {shown !== caught.length && (shown === 0 || sort === "family") && (
+        <ShownCount shown={shown} total={caught.length} />
       )}
       {shown === 0 ? (
         <NoHit onReset={reset} />
       ) : sort === "family" ? (
-        <Families result={result} />
+        <Families result={result} level={props.level ?? 2} />
       ) : (
-        <SpeciesPager
-          label="Gefangene Arten"
+        <FlatSpecies
           species={result.flat}
+          total={caught.length}
+          sort={sort}
           resetKey={`${query}|${filter}|${sort}`}
+          level={props.level ?? 2}
         />
       )}
-      <LayerSheet id={FILTER_LAYER} title="Filter">
-        <FilterPanel
-          filter={filter}
-          sort={sort}
-          poorKnown={poorKnown}
-          onFilter={setFilter}
-          onSort={setSort}
-        />
-      </LayerSheet>
-      {shownChosen ? (
-        <LayerSheet
-          id={speciesLayerId(shownChosen.species)}
-          title={shownChosen.germanName ?? shownChosen.species}
-        >
-          <SpeciesDetail species={shownChosen} {...(onOpenSpecies ? { onOpenSpecies } : {})} />
-        </LayerSheet>
-      ) : null}
-    </div>
+      <BrowseLayers
+        filter={filter}
+        sort={sort}
+        poorKnown={poorKnown}
+        onFilter={address.onFilter}
+        onSort={address.onSort}
+      />
+    </Stack>
+  );
+}
+
+/** "n von m Arten" while a search or filter hides caught species and no heading of a list says it. */
+function ShownCount(props: { shown: number; total: number }) {
+  return (
+    <p className="m-0 text-sm text-muted-foreground">
+      {ui("browse.shown", { shown: props.shown, total: plural(props.total) })}
+    </p>
   );
 }
 
 function NothingCaught() {
   return (
     <EmptyState
-      title="Noch keine Art gefangen."
-      description="Lege eine Pflanze mit bestimmter Art an, dann zählt sie."
-      action={{ label: "Pflanze anlegen", href: "/collection" }}
+      title={ui("browse.empty.title")}
+      description={ui("browse.empty.description")}
+      action={{ label: ui("browse.empty.action"), href: "/collection" }}
     />
   );
 }
@@ -101,46 +98,47 @@ function NothingCaught() {
 function NoHit(props: { onReset: () => void }) {
   return (
     <EmptyState
-      title="Keine Art gefunden."
-      description="Ändere die Suche oder den Filter."
-      action={{ label: "Suche zurücksetzen", onClick: props.onReset }}
+      title={ui("browse.noHit.title")}
+      description={ui("browse.noHit.description")}
+      action={{ label: ui("browse.noHit.action"), onClick: props.onReset }}
     />
   );
 }
 
 /**
- * The species by family: the family is chosen from a row with its count, its species are paged. "n / m" keeps m
- * "unbekannt" without the catalog tree (US-POK-03), never guessed (P-08).
+ * The species by family (SG-LIST-06): every family is a section of one scrolling list, in the order of the sort, the species
+ * without a known family last ("Familie unbekannt"). The heading names the family and the species caught of it,
+ * "Maulbeergewächse · 2 Arten", with the scientific name in italics on the line under it (issue 1985); it compares with the
+ * species count of the family only where the catalog tree knows it (US-POK-03, P-08, F-0142).
  */
-function Families(props: { result: ReturnType<typeof browsePokedex> }) {
-  const size = useRowPageSize();
-  const groups = props.result.groups.map((g) => {
-    const name = g.family === null ? "Ohne bekannte Familie" : g.family;
-    const german = g.familyGerman === null ? "" : ` (${g.familyGerman})`;
-    // Without a family there is no family total to compare with: "1 Art", not "1 / unbekannt" (P-08).
-    const count = g.family === null ? plural(g.caught) : `${g.caught} / ${g.total ?? "unbekannt"}`;
+function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 3 }) {
+  const groups: SectionGroup<CaughtSpecies>[] = props.result.groups.map((g) => {
+    const family = familyLines(g.familyGerman, g.family);
+    const name = family.name ?? ui("browse.noFamily");
+    // Without a family there is no family total to compare with: "1 Art" (P-08). The heading names the count with its noun (F-0142).
+    const caption = g.family === null ? plural(g.caught) : familyCaption(g.caught, g.total);
     return {
-      key: g.family ?? "",
+      key: g.family ?? "none",
       label: name,
+      count: g.caught,
+      countText: plural(g.caught),
+      heading: `${name} · ${caption}`,
+      secondary: family.scientific,
       items: g.species,
-      title: `${name}${german} · ${count}`,
     };
   });
   return (
-    <PagedGroups
-      choicesLabel="Familie wählen"
-      listLabel="Gefangene Arten"
+    <GroupSections
+      label={ui("browse.label")}
+      level={props.level}
       groups={groups}
-      pageSize={size}
-      fit
-      getKey={(c) => c.species}
-      listClassName={SPECIES_LIST}
-      renderItem={(c) => <SpeciesRow c={c} />}
-      intro={(g) => (
-        <p className="m-0 text-sm text-muted-foreground">
-          {groups.find((x) => x.key === g.key)?.title}
-        </p>
-      )}
+      list={{
+        listLabel: ui("browse.label"),
+        pageSize: 20,
+        getKey: (c) => c.species,
+        listClassName: OBJECT_GROUP,
+        renderItem: (c) => <SpeciesRow c={c} showFamily={false} />,
+      }}
     />
   );
 }

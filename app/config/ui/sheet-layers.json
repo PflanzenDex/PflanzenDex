@@ -1,0 +1,209 @@
+{
+  "_comment": "FX-41 sheet layers (US-QS-32, issue 2748, issue 2893). layers: the task sheets (fill-in, pick, filter, confirm) with the control that ends each one; an id ending in * is a family (plant-*). dynamic: layer ids that the static reading cannot name, with the ids they can take (each id must be an entry). Read layers are not here: they are in config/gates/baselines/sheet-register-baseline.json, and that baseline only shrinks. This file is no gate file (issue 2893): a UI pull request adds or changes its own entries, and the review reads them. The exception list of external links stays in the gate file config/gates/sheet-register.json. Checked by tools/check/code/sheet-register/check-sheet-register.mjs.",
+  "layers": [
+    {
+      "id": "einladungscodes",
+      "destination": "account",
+      "file": "packages/web/src/account/operator/operator-page/operator-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Code erstellen"
+    },
+    {
+      "id": "kosten",
+      "destination": "account",
+      "file": "packages/web/src/account/operator/operator-numbers/operator-numbers.tsx",
+      "class": "fill-in",
+      "endsWith": "Kosten sichern"
+    },
+    {
+      "id": "profile",
+      "destination": "account",
+      "file": "packages/web/src/account/profile-page/profile-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
+      "id": "wishlist",
+      "destination": "account",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
+      "id": "light",
+      "destination": "account",
+      "file": "packages/web/src/account/settings-page/settings-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
+      "id": "pause",
+      "destination": "achievements",
+      "file": "packages/web/src/achievements/care-rhythm/care-rhythm.tsx",
+      "class": "fill-in",
+      "endsWith": "Urlaub eintragen"
+    },
+    {
+      "id": "new-task",
+      "destination": "ai",
+      "file": "packages/web/src/ai/ai-section/ai-section.tsx",
+      "class": "fill-in",
+      "endsWith": "Auftrag anlegen"
+    },
+    {
+      "id": "new-plant",
+      "destination": "collection",
+      "file": "packages/web/src/app/flows/add-plant/add-plant.tsx",
+      "class": "pick",
+      "endsWith": "Schließen"
+    },
+    {
+      "id": "plan",
+      "destination": "care",
+      "file": "packages/web/src/care/treatments/planning/plan-layer/plan-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Behandlung sichern"
+    },
+    {
+      "id": "new-pot",
+      "destination": "collection",
+      "file": "packages/web/src/collection/markers/repot/repot-plan/pot-step/pot-step.tsx",
+      "class": "fill-in",
+      "endsWith": "Topf sichern"
+    },
+    {
+      "id": "filters",
+      "destination": "catalog",
+      "file": "packages/web/src/catalog/search-view/search-filters/search-filters.tsx",
+      "class": "filter",
+      "endsWith": "Fertig"
+    },
+    {
+      "id": "propose",
+      "destination": "catalog",
+      "file": "packages/web/src/catalog/species-page/species-page.tsx",
+      "class": "fill-in",
+      "endsWith": "Vorschlag sichern"
+    },
+    {
+      "id": "repropose",
+      "destination": "catalog",
+      "file": "packages/web/src/catalog/species-page/repropose/repropose.tsx",
+      "class": "fill-in",
+      "endsWith": "Vorschlag sichern"
+    },
+    {
+      "id": "notes-*",
+      "destination": "collection",
+      "file": "packages/web/src/collection/plants-screen/plant-layers/plant-layer/plant-notes/plant-notes.tsx",
+      "class": "fill-in",
+      "endsWith": "Notiz sichern"
+    },
+    {
+      "id": "edit",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/device-page/edit-layer/edit-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Gerät sichern"
+    },
+    {
+      "id": "new",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Gerät sichern"
+    },
+    {
+      "id": "new-equipment-wish",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/equipment-page/equipment-screen/layers/equipment-layers/equipment-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Wunsch sichern"
+    },
+    {
+      "id": "equipment-wish-*",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/overviews/wishes-view/wish-row/wish-row.tsx",
+      "class": "pick",
+      "endsWith": "Verwerfen"
+    },
+    {
+      "id": "new-location",
+      "destination": "light",
+      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Standort anlegen"
+    },
+    {
+      "id": "new-zone",
+      "destination": "light",
+      "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Lichtzone anlegen"
+    },
+    {
+      "id": "location-*",
+      "destination": "light",
+      "file": "packages/web/src/light/zones/location-layer/location-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
+      "id": "zone-*",
+      "destination": "light",
+      "file": "packages/web/src/light/zones/zone-layer/zone-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Sichern"
+    },
+    {
+      "id": "pauses",
+      "destination": "monitoring",
+      "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
+      "class": "fill-in",
+      "endsWith": "Pausen sichern"
+    },
+    {
+      "id": "times",
+      "destination": "monitoring",
+      "file": "packages/web/src/monitoring/reminders-section/reminders-section.tsx",
+      "class": "fill-in",
+      "endsWith": "Erinnerungen sichern"
+    },
+    {
+      "id": "filters",
+      "destination": "pokedex",
+      "file": "packages/web/src/pokedex/pokedex-browse/browse-layers/browse-layers.tsx",
+      "class": "filter",
+      "endsWith": "Schließen"
+    },
+    {
+      "id": "export",
+      "destination": "privacy",
+      "file": "packages/web/src/privacy/export-card/export-card.tsx",
+      "class": "confirm",
+      "endsWith": "Daten herunterladen"
+    },
+    {
+      "id": "add",
+      "destination": "social",
+      "file": "packages/web/src/social/pages/friends-page/friend-layers/layer/layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Link erstellen"
+    },
+    {
+      "id": "offer",
+      "destination": "swap",
+      "file": "packages/web/src/swap/pages/exchange/exchange.tsx",
+      "class": "fill-in",
+      "endsWith": "Angebot erstellen"
+    },
+    {
+      "id": "new-wish",
+      "destination": "wishlist",
+      "file": "packages/web/src/wishlist/wishlist-page/layers/wishlist-layers/wishlist-layers.tsx",
+      "class": "fill-in",
+      "endsWith": "Wunsch sichern"
+    }
+  ],
+  "dynamic": []
+}

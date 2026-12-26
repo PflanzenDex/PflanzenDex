@@ -1,10 +1,11 @@
-// One ESLint pass for the three checks that count ESLint findings with their baseline allowance switched off:
-// baseline (code metrics, FR-QG-17), constants (FR-QG-12) and ui-text (FR-QG-26). Each check needs its findings with
-// its switch off (QUALITY_BASELINE, CONSTANTS_BASELINE, UI_TEXT_BASELINE, see app/eslint.config.js). A rule depends
-// only on its own switch, so one pass with all three off gives each check what it would get alone (US-QG-01).
+// One ESLint pass for the three checks that count ESLint findings without a baseline allowance: baseline (code metrics,
+// FR-QG-17), constants (FR-QG-12) and ui-text (FR-QG-26). The first two need their findings with their switch off
+// (QUALITY_BASELINE, CONSTANTS_BASELINE, see app/eslint.config.js); ui-text has no allowance and so no switch (issue
+// 2944). A rule depends only on its own switch, so one pass with both off gives each check what it would get alone (US-QG-01).
 // `make gates` runs that pass once as step eslint-shared (eslint-shared-run.mjs) and names its file in
-// GATES_ESLINT_RESULTS; the checks read that file. Run alone (`npm run baseline`), a check runs the pass itself.
-// `lint` does not share the pass: it keeps the allowances on, so its findings differ in baselined files.
+// GATES_ESLINT_RESULTS; the checks read that file. Run alone (`pnpm run baseline`), a check runs the pass itself.
+// The step also runs every other rule and gives the verdict of `lint` (issue 2921, splitPass). The checks allow no more
+// than the allowances of `lint`, so they are at least as strict.
 // Both use an ESLint cache whose file name is a key over every input of a result that ESLint's own cache does not see
 // (eslintCacheFile, issue 1608). The shared pass and each check that runs alone have a cache file of their own per rule
 // set (issue 1685): ESLint's cache does not see the rule filter, so a run with other rules must not answer from it.
@@ -12,17 +13,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const APP_DIR = fileURLToPath(new URL("../../../../", import.meta.url));
 export const RESULTS_ENV = "GATES_ESLINT_RESULTS";
-const SWITCHES = ["QUALITY_BASELINE", "CONSTANTS_BASELINE", "UI_TEXT_BASELINE"];
+const SWITCHES = ["QUALITY_BASELINE", "CONSTANTS_BASELINE"];
 
 // What a result depends on beyond the file itself (issue 1608): the config and the locked dependencies, the rule code, the
 // rule filter of the shared pass (the gates folder), the source of core, which the constants rule reads when it loads
 // (eslint-constants.mjs), and config/gates: eslint.config.js reads the baselines and quality limits from there when it
 // loads. Every one of them is keyed here by its own content, so the key does not wait for ESLint's config hash to notice
 // a change. ESLint's own cache sees none of these, so a change in one of them must change the key.
-const KEY_FILES = ["eslint.config.js", "package-lock.json"];
+const KEY_FILES = ["eslint.config.js", "pnpm-lock.yaml"];
 const KEY_DIRS = [
   "tools/check/code",
   "tools/check/quality/gates",
@@ -57,6 +59,64 @@ export async function lintWithoutBaselines(dirs, rules) {
         .map(({ ruleId, message, line }) => ({ ruleId, message, line })),
     }))
     .filter((result) => result.messages.length > 0);
+}
+
+// The one ESLint pass of `make gates` (issue 2921): every rule, the baseline switches off, over `dirs`. Returns
+// [{ file, messages: [{ ruleId, message, line, column, severity }] }] for every file it linted, also a clean one, so that splitPass finds an unused suppression there; a parse error has
+// the ruleId null. The cache file has a kind of its own, because this pass runs every rule.
+export async function lintEverythingWithoutBaselines(dirs) {
+  for (const name of SWITCHES) process.env[name] = "off";
+  const { ESLint } = await import("eslint");
+  const eslint = new ESLint({
+    cache: true,
+    cacheStrategy: "content",
+    cacheLocation: path.join(APP_DIR, eslintCacheFile("pass", APP_DIR)),
+    warnIgnored: false,
+  });
+  const results = await eslint.lintFiles(dirs);
+  return results.map((result) => ({
+    file: path.relative(APP_DIR, result.filePath).split(path.sep).join("/"),
+    messages: result.messages.map(({ ruleId, message, line, column, severity }) => ({
+      ruleId,
+      message,
+      line,
+      column,
+      severity,
+    })),
+  }));
+}
+
+// Splits the one pass (issue 2921) in two. `shared`: the messages of `sharedRules`, for the baseline, constants and
+// ui-text checks, which are at least as strict as the allowances of `lint`. `failures`: the errors
+// of every other rule and the parse errors, after the suppressions of hooks-baseline.json (`suppressions`, keyed by the
+// file relative to app/) as `eslint --suppressions-location` applies them: a rule with at most its count of errors in a
+// file is suppressed there. `unused`: the suppressions that no error uses any more, which fail as in the ESLint CLI.
+// `warnings`: the warnings of the other rules; they do not fail, as in `lint`.
+export function splitPass(files, { sharedRules, suppressions }) {
+  const shared = [];
+  const failures = [];
+  const warnings = [];
+  const unused = [];
+  for (const { file, messages } of files) {
+    const own = messages.filter((m) => sharedRules.includes(m.ruleId));
+    if (own.length > 0) shared.push({ file, messages: own });
+    const other = messages.filter((m) => !sharedRules.includes(m.ruleId));
+    const allowed = suppressions[file] ?? {};
+    const errors = {};
+    for (const m of other)
+      if (m.severity === 2 && m.ruleId) errors[m.ruleId] = (errors[m.ruleId] ?? 0) + 1;
+    const suppressed = new Set(
+      Object.keys(errors).filter((rule) => allowed[rule] && errors[rule] <= allowed[rule].count),
+    );
+    for (const [rule, { count }] of Object.entries(allowed))
+      if ((errors[rule] ?? 0) < count)
+        unused.push({ file, rule, count: count - (errors[rule] ?? 0) });
+    for (const m of other) {
+      if (m.severity !== 2) warnings.push({ file, ...m });
+      else if (!suppressed.has(m.ruleId)) failures.push({ file, ...m });
+    }
+  }
+  return { shared, failures, warnings, unused };
 }
 
 // The findings of a shared pass (`data` as eslint-shared-run.mjs writes it) for the files under `dirs` and the rules
@@ -136,5 +196,5 @@ export function eslintCacheFile(kind, appDir = APP_DIR, rules) {
 }
 
 // `node eslint-shared.mjs --cache-file <kind>` prints the cache file that the lint script names (issue 1608).
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === "--cache-file")
+if (isEntryPoint(import.meta.url) && process.argv[2] === "--cache-file")
   process.stdout.write(`${eslintCacheFile(process.argv[3])}\n`);

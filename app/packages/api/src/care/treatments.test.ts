@@ -412,3 +412,142 @@ describe("US-BEH-03 history per specimen", () => {
     expect((await history(subA, "x")).status).toBe(400);
   });
 });
+
+describe("US-BEH-03 the done treatments of all plants (GET /treatments/done)", () => {
+  const doneList = (sub: string | null) => call(sub, "GET", "/treatments/done");
+
+  it("GET /treatments/done without token: 401", async () => {
+    expect((await doneList(null)).status).toBe(401);
+  });
+
+  it("US-BEH-03 lists the done treatments of every own plant with the plant's name, latest done date first, no open one", async () => {
+    const e1 = await newSpecimen(subA);
+    const e2 = await newSpecimen(subA);
+    const [a] = await planned(subA, e1);
+    const [b, open] = await planned(subA, e2, { count: 2, intervalDays: 7, date: "2026-10-01" });
+    await complete(subA, (a as { id: string }).id);
+    await complete(subA, (b as { id: string }).id);
+    const r = await doneList(subA);
+    expect(r.status).toBe(200);
+    const ids = (r.body["treatments"] as { id: string }[]).map((t) => t.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([(a as { id: string }).id, (b as { id: string }).id]),
+    );
+    expect(ids).not.toContain((open as { id: string }).id);
+    expect(r.body["treatments"]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: (a as { id: string }).id,
+          specimenId: e1,
+          done: true,
+          specimenName: expect.any(String),
+        }),
+      ]),
+    );
+  });
+
+  it("US-BEH-03 a plant is named by its own name (the marker) first, as on the page Gießen", async () => {
+    const e = await newSpecimen(subA);
+    const own = `m${counter}`;
+    const [t] = await planned(subA, e);
+    await complete(subA, (t as { id: string }).id);
+    const rows = (await doneList(subA)).body["treatments"] as {
+      id: string;
+      specimenName: string;
+    }[];
+    expect(rows.find((x) => x.id === (t as { id: string }).id)?.specimenName).toBe(own);
+  });
+
+  it("US-BEH-03 tenant: Ben sees none of Anna's done treatments (P-04)", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    await complete(subA, (t as { id: string }).id);
+    const r = await doneList(subB);
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(r.body)).not.toContain((t as { id: string }).id);
+  });
+});
+
+const reopen = (sub: string | null, id: string, body: unknown = { timeZone: "Europe/Berlin" }) =>
+  call(sub, "POST", `/treatments/${id}/reopen`, body);
+
+describe("US-QS-32 undo of Erledigt (POST /treatments/:id/reopen)", () => {
+  it("US-QS-32 without token: 401", async () => {
+    expect((await reopen(null, randomUUID())).status).toBe(401);
+  });
+
+  it("US-QS-32 reopens a treatment ticked off today: 200, open again and listed as open", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    const id = (t as { id: string }).id;
+    await complete(subA, id);
+    expect(await reopen(subA, id)).toMatchObject({
+      status: 200,
+      body: { treatment: { id, done: false, doneAt: null } },
+    });
+    expect((await listed(subA)).some((x) => x.id === id)).toBe(true);
+  });
+
+  it("US-QS-32 a treatment ticked off on another local day is refused with 409 and stays done (NFR-08)", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    const id = (t as { id: string }).id;
+    // 23:30 UTC is the 3rd in Berlin: the tick-off dates the 3rd, so the 2nd in Los Angeles is another day.
+    await complete(subA, id, { timeZone: "Europe/Berlin" });
+    expect(await reopen(subA, id, { timeZone: "America/Los_Angeles" })).toMatchObject({
+      status: 409,
+      body: { error: { code: "treatment.not_reopenable" } },
+    });
+    expect((await listed(subA)).some((x) => x.id === id)).toBe(false);
+  });
+
+  it("US-QS-32 P-04 a foreign treatment is not found and the owner's tick-off stays", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    const id = (t as { id: string }).id;
+    await complete(subA, id);
+    expect(await reopen(subB, id)).toMatchObject({
+      status: 404,
+      body: { error: { code: "treatment.not_found" } },
+    });
+    expect((await listed(subA)).some((x) => x.id === id)).toBe(false);
+  });
+
+  it("US-QS-32 an unknown time zone is invalid input (400)", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    expect(
+      await reopen(subA, (t as { id: string }).id, { timeZone: "Mars/Olympus" }),
+    ).toMatchObject({
+      status: 400,
+      body: { error: { code: "input.invalid" } },
+    });
+  });
+});
+
+describe("US-QS-32 the tick-off and the reopen answer whether they changed the treatment", () => {
+  it("US-QS-32 a repeat tick-off answers 200 with changed false, the first one changed true", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    const id = (t as { id: string }).id;
+    expect(await complete(subA, id)).toMatchObject({ status: 200, body: { changed: true } });
+    expect(await complete(subA, id)).toMatchObject({
+      status: 200,
+      body: { changed: false, treatment: { id, done: true } },
+    });
+  });
+
+  it("US-QS-32 a reopen of a tick-off of another day is 409 treatment.not_reopenable; the row stays done", async () => {
+    const e = await newSpecimen(subA);
+    const [t] = await planned(subA, e);
+    const id = (t as { id: string }).id;
+    await complete(subA, id, { timeZone: "Europe/Berlin" });
+    expect(await reopen(subA, id, { timeZone: "America/Los_Angeles" })).toMatchObject({
+      status: 409,
+      body: { error: { code: "treatment.not_reopenable" } },
+    });
+    expect(await listed(subA)).toEqual(
+      expect.not.arrayContaining([expect.objectContaining({ id })]),
+    );
+  });
+});

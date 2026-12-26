@@ -3,8 +3,9 @@ import * as React from "react";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { captureExpectedErrors } from "@/shared/testing/test-setup/expected-errors";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
-import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/overlays/sheet/sheet";
+import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/sheet";
 import { DialogPart } from "../dialog-part";
 
 // A chunk that waits until the test releases it, as on a slow network: while `hold` is set, a lazy page does not load.
@@ -55,6 +56,7 @@ afterEach(() => {
   chunk.hold = null;
   chunk.fail = false;
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe("NFR-12 · DS-08 a first open says that the window is loading", () => {
@@ -64,7 +66,7 @@ describe("NFR-12 · DS-08 a first open says that the window is loading", () => {
     const release = holdChunk();
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -86,7 +88,7 @@ describe("NFR-12 · DS-08 a first open says that the window is loading", () => {
     const release = holdChunk();
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -105,7 +107,7 @@ describe("NFR-12 · DS-08 a first open says that the window is loading", () => {
     const release = holdChunk();
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -126,7 +128,7 @@ describe("NFR-12 · DS-08 a first open says that the window is loading", () => {
     const release = holdChunk();
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -213,7 +215,7 @@ describe("US-QS-07 · DS-08 the loading status waits 300 ms, so a window that op
       setViewportWidth(width);
       render(
         <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       const watch = watchStatus();
@@ -234,15 +236,13 @@ describe("US-QS-07 · DS-08 the loading status waits 300 ms, so a window that op
       setViewportWidth(width);
       render(
         <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       const trigger = screen.getByRole("button", { name: "Öffnen" });
       // Pointer enter starts the preload (DS-08); the test then waits until the module has arrived.
       await userEvent.hover(trigger);
-      await (kind === "dialog"
-        ? import("./dialog-modal")
-        : import("@/shared/ui/overlays/sheet/sheet-panel/sheet-panel"));
+      await (kind === "dialog" ? import("./dialog-modal") : import("@/shared/ui/sheet.panel"));
       const watch = watchStatus();
       await userEvent.click(trigger);
       expect(await screen.findByRole("dialog", { name: "Pflanze bearbeiten" })).toBeTruthy();
@@ -262,7 +262,7 @@ describe("US-QS-07 · DS-08 the loading status waits 300 ms, so a window that op
       const release = holdChunk();
       render(
         <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
@@ -287,7 +287,7 @@ describe("US-QS-07 · DS-08 the loading status waits 300 ms, so a window that op
       const release = holdChunk();
       render(
         <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -311,7 +311,7 @@ describe("US-QS-07 · DS-08 the loading status waits 300 ms, so a window that op
     const release = holdChunk();
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
@@ -405,9 +405,10 @@ describe("US-QS-07 · DS-08 · P-10 a failed chunk of a window offers retry and 
     const ResponsiveModal = await freshResponsiveModal();
     setViewportWidth(1024);
     chunk.fail = true;
+    const errors = captureExpectedErrors("Failed to fetch dynamically imported module");
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
@@ -416,6 +417,7 @@ describe("US-QS-07 · DS-08 · P-10 a failed chunk of a window offers retry and 
     expect(alert.textContent).not.toContain("Failed to fetch");
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();
+    errors.expectBoundaryLogged();
     const failedAttempts = chunk.attempts;
     chunk.fail = false;
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
@@ -428,9 +430,10 @@ describe("US-QS-07 · DS-08 · P-10 a failed chunk of a window offers retry and 
     const ResponsiveModal = await freshResponsiveModal();
     setViewportWidth(360);
     chunk.fail = true;
+    const errors = captureExpectedErrors("Failed to fetch dynamically imported module");
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
@@ -439,6 +442,7 @@ describe("US-QS-07 · DS-08 · P-10 a failed chunk of a window offers retry and 
     expect(alert.textContent).not.toContain("Failed to fetch");
     expect(screen.getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Schließen" })).toBeTruthy();
+    errors.expectBoundaryLogged();
     const failedAttempts = chunk.attempts;
     chunk.fail = false;
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
@@ -451,13 +455,15 @@ describe("US-QS-07 · DS-08 · P-10 a failed chunk of a window offers retry and 
     const ResponsiveModal = await freshResponsiveModal();
     setViewportWidth(360);
     chunk.fail = true;
+    const errors = captureExpectedErrors("Failed to fetch dynamically imported module");
     render(
       <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-        <button>Speichern</button>
+        <button>Sichern</button>
       </ResponsiveModal>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
     const cls = (await screen.findByRole("alert")).className;
+    errors.expectBoundaryLogged();
     for (const token of [
       "fixed",
       "left-1/2",
@@ -485,7 +491,7 @@ describe("US-QS-07 · DS-40 Escape stops a window that is still loading", () => 
       const release = holdChunk();
       render(
         <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -513,7 +519,7 @@ describe("US-QS-07 · DS-40 Escape stops a window that is still loading", () => 
       const release = holdChunk();
       render(
         <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -541,7 +547,7 @@ describe("US-QS-07 · DS-40 Escape stops a window that is still loading", () => 
       const release = holdChunk();
       render(
         <ResponsiveModal title="Pflanze bearbeiten" trigger={<button>Öffnen</button>}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       const trigger = screen.getByRole("button", { name: "Öffnen" });
@@ -568,7 +574,7 @@ describe("US-QS-07 · DS-40 Escape stops a window that is still loading", () => 
       const onOpenChange = vi.fn();
       render(
         <ResponsiveModal title="Pflanze bearbeiten" open onOpenChange={onOpenChange}>
-          <button>Speichern</button>
+          <button>Sichern</button>
         </ResponsiveModal>,
       );
       await screen.findByRole("dialog", { name: "Pflanze bearbeiten" });

@@ -119,11 +119,11 @@ export class InMemorySpecimens implements SpecimenStore, NotesStore {
     return row;
   }
 
-  async mark(userId: string, id: string, w: { name: string; marker: string }) {
+  async mark(userId: string, id: string, w: { name: string; marker: string | null }) {
     const z = await this.find(userId, id);
     if (!z) return "not_found" as const;
     if (z.status === "archived") return "archived" as const;
-    if (this.markerTaken(userId, z.speciesId, w.marker, [id])) return "marker_taken" as const;
+    if (this.markerTaken(userId, z.speciesId, w.marker ?? "", [id])) return "marker_taken" as const;
     const name = w.name.toLowerCase();
     if (this.rows.some((r) => r.userId === userId && r.id !== id && r.name.toLowerCase() === name))
       return "name_taken" as const;
@@ -145,7 +145,7 @@ export class InMemorySpecimens implements SpecimenStore, NotesStore {
     return without;
   }
 
-  async archive(userId: string, id: string, reason: string, date: string) {
+  async archive(userId: string, id: string, reason: string | null, date: string) {
     const z = await this.find(userId, id);
     if (!z) return "not_found" as const;
     if (z.status === "archived") return "already_archived" as const;

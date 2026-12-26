@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { MemoryRouter } from "react-router";
-import { findCardButton, openPlant, openTab } from "../../specimens/tests/plants-test-helpers";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { findCardButton } from "../../specimens/tests/plants-test-helpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CollectionPage } from "../../collection-page/collection-page";
 import { EMPTY_DISTRIBUTION } from "../../insights/distribution-test-helpers";
@@ -72,20 +73,17 @@ function fakeServer(state: {
   return posts;
 }
 
+// A result is said to the shared live region of the app shell (US-QS-32), so the page sits in its announcer.
 const page = () => (
-  <MemoryRouter>
-    <CollectionPage
-      api="http://api"
-      token={async () => "tok"}
-      newSpecies={null}
-      onSpeciesChoose={vi.fn()}
-      onCompleted={vi.fn()}
-    />
-  </MemoryRouter>
+  <AnnouncerProvider>
+    <MemoryRouter>
+      <CollectionPage api="http://api" token={async () => "tok"} onSpeciesChoose={vi.fn()} />
+    </MemoryRouter>
+  </AnnouncerProvider>
 );
 const open = async () => userEvent.click(await findCardButton("Lichtzone ändern: Bogenhanf"));
 const select = async () => (await screen.findByLabelText("Eigene Lichtzone")) as HTMLSelectElement;
-const save = () => userEvent.click(screen.getByRole("button", { name: "Lichtzone speichern" }));
+const save = () => userEvent.click(screen.getByRole("button", { name: "Lichtzone sichern" }));
 
 afterEach(() => {
   cleanup();
@@ -95,7 +93,12 @@ afterEach(() => {
 describe("US-LIC-02 US-BES-04 client of the light zone API", () => {
   it("posts the zone ID, or null to clear, with a fresh repeat-guard key", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => response(200, { id: "e 1" }));
-    await setLightZone("http://api", "tok", { id: "e 1", lightZoneId: null }, fetchFn);
+    await setLightZone(
+      "http://api",
+      "tok",
+      { id: "e 1", lightZoneId: null },
+      { fetchFn: fetchFn, key: "test-key" },
+    );
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(String(url)).toBe("http://api/specimens/e%201/light-zone");
     expect(JSON.parse(String(init?.body))).toEqual({ lightZoneId: null });
@@ -111,7 +114,7 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     });
     render(page());
     await open();
-    expect(screen.getByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
     const field = await select();
     await vi.waitFor(() => expect(within(field).getAllByRole("option")).toHaveLength(3));
     expect(field.value).toBe("");
@@ -124,8 +127,7 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     });
     expect(posts[0]?.key).toBeTruthy();
     expect(await screen.findByText(/„Bogenhanf“ ist jetzt „Zone 3“/)).toBeTruthy();
-    await openPlant("Bogenhanf");
-    await openTab("Standort");
+    // The save returns to the plant's layer on its tab Standort, where the zone shows (US-QS-32).
     expect(await screen.findByText(/Zone 3 \(von dir für diese Pflanze gesetzt\)/)).toBeTruthy();
   });
 
@@ -207,7 +209,7 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     await userEvent.selectOptions(field, "z3");
     await save();
     expect((await screen.findByRole("alert")).textContent).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -227,5 +229,27 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     expect(await findCardButton("Lichtzone ändern: Bogenhanf")).toBeTruthy();
     expect(posts).toHaveLength(0);
+  });
+});
+
+describe("US-QS-32 · SG-SHEET-09 the light-zone form is a modal sheet: the task is its title, the plant's name its first line", () => {
+  it("US-QS-32 a dialog named after the task with Abbrechen in its top bar and the plant's name as its first line", async () => {
+    fakeServer({ cards: [card()] });
+    render(page());
+    await open();
+    const sheet = await screen.findByRole("dialog", { name: "Lichtzone ändern" });
+    // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(sheet.querySelector("[data-page-header]")).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: /^Zurück zu / })).toBeNull();
+    // The plant's name is the first line of the task.
+    expect(within(sheet).getByText("Bogenhanf", { selector: "p" })).toBeTruthy();
+    // Abbrechen is in the top bar, before the title's content, and closes the sheet (SG-SHEET-04).
+    const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
+    expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
+    await userEvent.click(cancel);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Lichtzone ändern" })).toBeNull(),
+    );
   });
 });

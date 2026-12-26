@@ -9,6 +9,20 @@ export const stemOf = (name) => name.split(".")[0];
 // Entries starting with "." (tooling folders, dotfiles) are not part of the layout.
 export const isIgnored = (p) => p.split("/").some((s) => s.startsWith("."));
 
+// The extension family of a file (FR-QG-21): its last extension, where .ts and .tsx are one family and .js, .jsx
+// and .mjs are one family. undefined for a file without an extension.
+const FAMILY_OF = new Map([
+  ["ts", "ts"],
+  ["tsx", "ts"],
+  ["js", "js"],
+  ["jsx", "js"],
+  ["mjs", "js"],
+]);
+export function familyOf(name) {
+  const ext = name.includes(".") ? name.split(".").at(-1) : "";
+  return ext === "" ? undefined : (FAMILY_OF.get(ext) ?? ext);
+}
+
 // Map<dir, Map<name, "file" | "dir">>; the root directory is "".
 export function buildTree(paths) {
   const tree = new Map([["", new Map()]]);
@@ -31,6 +45,31 @@ export function buildTree(paths) {
 // A unit is a directory or a group of files with the same stem (LY-1).
 export function unitCount(children) {
   return new Set([...children].map(([name, kind]) => (kind === "dir" ? name : stemOf(name)))).size;
+}
+
+// The subfolder hint (LY-1b): a name prefix that this many files share is proposed as a subfolder.
+export const SUBFOLDER_MIN_FILES = 3;
+
+// The prefixes of one file name: its leading kebab-case segments, each with a dash, shorter than the stem.
+// plant-layer-sheet.tsx gives plant- and plant-layer-.
+const prefixesOf = (name) => {
+  const stem = stemOf(name);
+  if (!isKebab(stem)) return [];
+  const segments = stem.split("-");
+  return segments.slice(0, -1).map((_, i) => `${segments.slice(0, i + 1).join("-")}-`);
+};
+
+// The longest prefix that SUBFOLDER_MIN_FILES or more files of one directory share (LY-1b), with its file count; ties go
+// to the more shared prefix, then to the name. Undefined when no prefix is shared by enough files. Files count, not units.
+export function prefixProposal(fileNames) {
+  const counts = new Map();
+  for (const name of fileNames)
+    for (const prefix of prefixesOf(name)) counts.set(prefix, (counts.get(prefix) ?? 0) + 1);
+  const shared = [...counts].filter(([, files]) => files >= SUBFOLDER_MIN_FILES);
+  if (shared.length === 0) return undefined;
+  shared.sort(([a, fa], [b, fb]) => b.length - a.length || fb - fa || a.localeCompare(b));
+  const [name, files] = shared[0];
+  return { name, files };
 }
 
 // "*" matches exactly one path segment.

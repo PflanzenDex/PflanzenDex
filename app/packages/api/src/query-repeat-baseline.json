@@ -4,7 +4,7 @@
     "select a.id, a.latin_name as \"latinName\", a.genus as \"genus\", a.epithet as \"epithet\", a.cultivar as "
   ],
   "GET /equipment/zones": [
-    "select id, name, lux_ceiling as \"luxCeiling\", ppfd, sort_order as \"sortOrder\" from light_zone order "
+    "select id, name, lux_ceiling as \"luxCeiling\", ppfd, sort_order as \"sortOrder\", daylight from light_z"
   ],
   "GET /exchange/match": [
     "select swap_id as \"swapId\", role, other_id as \"otherId\", other_name as \"otherName\", offer_id as \"off",
@@ -42,8 +42,5 @@
   "GET /specimens/:id/measurements": [
     "select id from account where subject = $1",
     "select invitation_required() as required"
-  ],
-  "GET /wishes/candidates": [
-    "select id, name, lux_ceiling as \"luxCeiling\", ppfd, sort_order as \"sortOrder\" from light_zone order "
   ]
 }

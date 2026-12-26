@@ -24,7 +24,7 @@ describe("US-WAC-07 the newest leaf against the last earlier leaf with the same 
   ] as const)("US-WAC-07 length %i against an earlier %i says %s", (newest, earlier, direction) => {
     expect(
       compareLeaves([leaf("a", "2026-10-01", earlier), leaf("b", "2026-10-08", newest)]),
-    ).toEqual({ measure: "length", direction });
+    ).toMatchObject({ measure: "length", direction });
   });
 
   it("US-WAC-07 compares with the last earlier leaf that has a length, skipping leaves without one", () => {
@@ -34,17 +34,27 @@ describe("US-WAC-07 the newest leaf against the last earlier leaf with the same 
       leaf("c", "2026-10-15", 30),
       leaf("d", "2026-10-22", 25),
     ];
-    expect(compareLeaves(leaves)).toEqual({ measure: "length", direction: "smaller" });
+    expect(compareLeaves(leaves)).toMatchObject({ measure: "length", direction: "smaller" });
   });
 
   it("US-WAC-07 the width is compared when the newest leaf has no length", () => {
     const leaves = [leaf("a", "2026-10-01", 40, 10), leaf("b", "2026-10-08", null, 12)];
-    expect(compareLeaves(leaves)).toEqual({ measure: "width", direction: "larger" });
+    expect(compareLeaves(leaves)).toEqual({
+      measure: "width",
+      direction: "larger",
+      differenceMm: 2,
+      againstDate: "2026-10-01",
+    });
   });
 
   it("US-WAC-07 the width is compared when no earlier leaf has a length", () => {
     const leaves = [leaf("a", "2026-10-01", null, 10), leaf("b", "2026-10-08", 40, 10)];
-    expect(compareLeaves(leaves)).toEqual({ measure: "width", direction: "same" });
+    expect(compareLeaves(leaves)).toEqual({
+      measure: "width",
+      direction: "same",
+      differenceMm: 0,
+      againstDate: "2026-10-01",
+    });
   });
 
   it("US-WAC-07 length and width are never compared with each other", () => {
@@ -72,8 +82,14 @@ describe("US-WAC-07 the newest leaf against the last earlier leaf with the same 
   it("US-WAC-07 two leaves on one date: the one created last is the newest", () => {
     const morning = leaf("a", "2026-10-08", 30, null, "2026-10-08T07:00:00.000000Z");
     const evening = leaf("b", "2026-10-08", 36, null, "2026-10-08T19:00:00.000000Z");
-    expect(compareLeaves([morning, evening])).toEqual({ measure: "length", direction: "larger" });
-    expect(compareLeaves([evening, morning])).toEqual({ measure: "length", direction: "larger" });
+    const larger = {
+      measure: "length",
+      direction: "larger",
+      differenceMm: 6,
+      againstDate: "2026-10-08",
+    };
+    expect(compareLeaves([morning, evening])).toEqual(larger);
+    expect(compareLeaves([evening, morning])).toEqual(larger);
   });
 
   it("US-WAC-07 the result does not depend on the order the leaves arrive in", () => {
@@ -84,6 +100,6 @@ describe("US-WAC-07 the newest leaf against the last earlier leaf with the same 
     ];
     const reversed = [...leaves].reverse();
     expect(compareLeaves(reversed)).toEqual(compareLeaves(leaves));
-    expect(compareLeaves(leaves)).toEqual({ measure: "length", direction: "smaller" });
+    expect(compareLeaves(leaves)).toMatchObject({ measure: "length", direction: "smaller" });
   });
 });

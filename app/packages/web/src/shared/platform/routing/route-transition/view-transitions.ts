@@ -1,45 +1,88 @@
 // The view transition of a route change (US-QS-14), loaded after the shell is painted (DS-08).
-/** Longest wait for a lazy view before the cross-fade starts anyway (starting value, assumption). */
+import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
+import { RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/tab-places";
+import { photoChange, sharedPhoto } from "./photo-transition";
+import { routeDirection, type How } from "./route-direction";
+
+/** Longest wait for a lazy view before the transition starts anyway (starting value, assumption). */
 const MAX_WAIT_MS = 300;
 const ROOT = document.documentElement;
 
 type Where = { pathname: string; state: unknown };
 
-const calm = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** A switch inside a view keeps its place (`keepFocus`), so it is not a view change either. */
-const isViewChange = (from: Where, to: Where) =>
-  from.pathname !== to.pathname && (to.state as { keepFocus?: boolean } | null)?.keepFocus !== true;
+/** What a change of the history without a step is taken for: a push, which the tests of the first transition assume. */
+const PUSH: How = { action: "PUSH", delta: 1 };
+
+/** Reduced motion, by the device or by "Bewegung aus" (US-QS-33), starts no transition. */
+const calm = () => !motionReduced();
+const keepsFocus = (where: Where) =>
+  (where.state as { keepFocus?: boolean } | null)?.keepFocus === true;
+/** The page a tab brings back is part of the switch of the tab, so it cuts too (SG-NAV-02); Back out of it slides as ever. */
+const broughtBack = (to: Where, how: How) =>
+  how.action === "PUSH" && (to.state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
+/**
+ * A switch inside a view keeps its place (`keepFocus`), so it is not a view change either. The Back out of a page that was
+ * opened beside its list (from 1024 px, with `keepFocus`) moves nothing either.
+ */
+const isViewChange = (from: Where, to: Where, how: How) =>
+  from.pathname !== to.pathname &&
+  !keepsFocus(to) &&
+  !(how.action === "POP" && (how.delta ?? -1) < 0 && keepsFocus(from));
 
 /**
- * `run` wraps `apply` (which renders the new view) in a view transition of the main content and returns true; it
- * returns false when nothing is to be animated and the caller applies the change itself. `settle` tells it that the
- * new view has been committed. The transition waits for that, but never longer than `MAX_WAIT_MS`.
+ * `run` wraps `apply` (which renders the new view) in a view transition and returns true; it returns false when nothing is
+ * to be animated and the caller applies the change itself. `how` is what the history says about the change. A page pushed
+ * below its tab slides in from the trailing edge and slides out again on Back (`data-route-transition` is `push` or `pop`
+ * for the CSS, SG-MOTION-09); a switch between tabs and a replaced entry cut; a photo viewer that opens or closes at the
+ * same address grows from its thumbnail and shrinks back (`photo`, SG-MOTION-04). `settle` tells it that the new view has
+ * been committed. The transition waits for that, but never longer than `MAX_WAIT_MS`.
  */
 export function createTransitions() {
   let settle = () => {};
+  let current = 0;
+  /** Renders the new view and resolves when it is committed, at the latest after `MAX_WAIT_MS`. */
+  const rendered = (apply: () => void) =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, MAX_WAIT_MS);
+      settle = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      apply();
+    });
+  /** One view transition under a marker of the root. The marker and `after` go when it has finished or was skipped. */
+  const start = (marker: string, update: () => Promise<void>, after?: () => void) => {
+    const mine = ++current;
+    ROOT.dataset.routeTransition = marker;
+    const transition = document.startViewTransition(update);
+    // A transition that the next one skipped ends late and must not take the marker of the next one with it.
+    const done = () => {
+      if (mine === current) delete ROOT.dataset.routeTransition;
+      after?.();
+    };
+    transition.finished.then(done, done);
+    // A skip rejects `ready` with an AbortError, which is expected; any other rejection is re-thrown and stays visible.
+    transition.ready.catch((error: unknown) => {
+      if ((error as { name?: unknown } | null)?.name !== "AbortError") throw error;
+    });
+  };
   return {
     settle: () => settle(),
-    run(from: Where, to: Where, apply: () => void): boolean {
-      if (!document.startViewTransition || !calm() || !isViewChange(from, to)) return false;
-      ROOT.dataset.routeTransition = "";
-      const transition = document.startViewTransition(
-        () =>
-          new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, MAX_WAIT_MS);
-            settle = () => {
-              clearTimeout(timer);
-              resolve();
-            };
-            apply();
-          }),
-      );
-      // Skipped or finished: the marker goes in either case, so the main region is a plain element again.
-      const done = () => void delete ROOT.dataset.routeTransition;
-      transition.finished.then(done, done);
-      // A skip rejects `ready` with an AbortError, which is expected; any other rejection is re-thrown and stays visible.
-      transition.ready.catch((error: unknown) => {
-        if ((error as { name?: unknown } | null)?.name !== "AbortError") throw error;
-      });
+    run(from: Where, to: Where, apply: () => void, how: How = PUSH): boolean {
+      if (!document.startViewTransition || !calm()) return false;
+      if (how.action === "REPLACE" || broughtBack(to, how)) return false;
+      const photo = photoChange(from, to);
+      if (photo) {
+        const shared = sharedPhoto(photo);
+        if (!shared) return false;
+        start("photo", () => shared.update(() => rendered(apply)), shared.end);
+        return true;
+      }
+      if (!isViewChange(from, to, how)) return false;
+      const direction = routeDirection(from, to, how);
+      // A tab is a place of its own, not a step in a stack: it shows at once, without a transition.
+      if (direction === "tab") return false;
+      start(direction, () => rendered(apply));
       return true;
     },
   };

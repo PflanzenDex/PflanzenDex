@@ -2,27 +2,25 @@
 import { ONBOARDING_ERROR_TEXTS } from "./error-texts/onboarding";
 import { WUN_ERROR_TEXTS } from "./error-texts/wun";
 import { IMPORT_ERROR_TEXTS, REVIEW_ERROR_TEXTS } from "./error-texts/catalog";
+import { ACCOUNT_ERROR_TEXTS } from "./error-texts/account";
+import { DEMO_ERROR_TEXTS } from "./error-texts/demo";
+import { CARE_ERROR_TEXTS } from "./error-texts/care";
+import { SWAP_ERROR_TEXTS } from "./error-texts/swap";
 export const ERROR_TEXTS = {
-  "input.invalid": "Die Eingabe ist ungültig. Bitte prüfe die markierten Felder.",
-  "access.not_signed_in": "Du bist nicht angemeldet. Bitte melde dich an.",
-  "access.denied": "Darauf hast du keinen Zugriff.",
+  "input.invalid": "Die Eingabe ist ungültig. Prüfe die markierten Felder.",
   "idempotency.key_missing": "Der Wiederholungsschutz-Schlüssel fehlt.",
   "idempotency.key_conflict":
-    "Dieser Schlüssel wurde bereits mit anderen Angaben verwendet. Bitte versuche es neu.",
-  "idempotency.in_progress": "Dieselbe Aktion läuft noch. Bitte warte einen Moment.",
+    "Deine erste Eingabe ist gesichert. Deine Änderung ist noch nicht gesichert.",
+  "idempotency.in_progress": "Dieselbe Aktion läuft noch. Warte einen Moment.",
   "request.rate_limited":
     "Zu viele Versuche in kurzer Zeit. Warte eine Minute und versuche es dann erneut.",
-  "system.unexpected":
-    "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es später erneut.",
+  "system.unexpected": "Es ist ein unerwarteter Fehler aufgetreten. Versuche es später erneut.",
   "system.database_unavailable":
     "Die Datenbank antwortet gerade nicht rechtzeitig. Lade die Seite neu und versuche es in einer Minute erneut.",
-  "invitation.invalid":
-    "Dieser Einladungscode ist ungültig, abgelaufen oder schon benutzt. Prüfe die Eingabe oder bitte um einen neuen Code.",
-  "invitation.required":
-    "Die Registrierung ist im Moment nur mit Einladungscode möglich. Gib den Code ein, den du bekommen hast.",
   "species.duplicate":
     "Diese Art gibt es schon (gleicher Name oder Synonym). Wähle die vorhandene Art, statt eine zweite anzulegen.",
   "species.not_found": "Diese Art gibt es nicht.",
+  "species.invalid_query": "Diese Suche ist ungültig. Lade den Katalog neu.",
   "catalog.name_hybrid":
     "Hybridzeichen (× oder x) gehören nicht in den Katalog. Trage die Art ohne Hybridzeichen ein, zum Beispiel „Citrus limon“ statt „Citrus x limon“.",
   "catalog.name_addition":
@@ -51,12 +49,8 @@ export const ERROR_TEXTS = {
   "specimen.not_archived": "Diese Pflanze ist nicht archiviert.",
   "specimen.archived":
     "Diese Pflanze ist archiviert. Stelle sie zuerst wieder her, dann kannst du damit arbeiten.",
-  "measurement.not_found":
-    "Für diesen Tag gibt es noch keine Messung. Erfasse zuerst die Messung, dann kannst du das Foto dazu speichern; es wurde nichts gespeichert.",
-  "measurement.photo_not_found": "Zu dieser Messung gibt es kein Foto.",
-  "measurement.photo_exists":
-    "Zu dieser Messung gibt es schon ein Foto. Bestätige, dass es ersetzt werden soll; bis dahin bleibt das alte Foto unverändert.",
   "treatment.not_found": "Diese Behandlung gibt es nicht.",
+  "treatment.not_reopenable": "Nur heute erledigte Behandlungen lassen sich wieder öffnen.",
   "friend.unknown_code":
     "Diesen Freundescode gibt es nicht. Prüfe die Eingabe oder bitte um einen neuen Code.",
   "friend.code_used": "Dieser Freundescode wurde schon benutzt. Bitte um einen neuen Code.",
@@ -83,32 +77,21 @@ export const ERROR_TEXTS = {
     "Es ist kein KI-Client verbunden, darum wurde kein Auftrag angelegt. Verbinde einen KI-Client oder kopiere den Auftrag als Text.",
   "friend.own_code": "Das ist dein eigener Freundescode. Gib ihn an jemand anderen weiter.",
   "friend.already_linked":
-    "Mit dieser Person gibt es schon eine Anfrage oder Freundschaft. Es wurde nichts geändert und der Code ist nicht verbraucht.",
+    "Mit dieser Person gibt es schon eine Anfrage oder Freundschaft. Sieh unter „Anfragen“ nach. Der Code ist nicht verbraucht.",
   "friend.request_not_found": "Diese Freundschaftsanfrage gibt es nicht. Lade die Liste neu.",
   "friend.request_answered":
     "Diese Anfrage hast du schon anders beantwortet. Es wurde nichts geändert.",
   "friend.not_found": "Diesen Freund gibt es nicht. Lade die Liste neu.",
+  "sharing.photo_not_found": "Zu dieser Pflanze gibt es kein geteiltes Foto.",
+  "sharing.not_shared":
+    "Du hast diese Pflanze inzwischen zurückgezogen. Sie und ihr Foto bleiben privat.",
   "offer.not_shared":
     "Diese Pflanze ist nicht für Freunde freigegeben. Gib sie zuerst unter „Was Freunde sehen“ frei, dann kannst du sie anbieten.",
   "offer.already_open":
     "Für diese Pflanze gibt es schon ein offenes Angebot. Ziehe es zurück, bevor du ein neues erstellst.",
   "offer.treatment_open":
     "Für diese Pflanze läuft noch eine Behandlung. Bestätige ausdrücklich, dass du sie trotzdem anbieten willst.",
-  "swap.not_found": "Diese Anfrage gibt es nicht. Lade die Liste neu.",
-  "swap.not_allowed":
-    "Diese Antwort ist hier nicht möglich. Die Anfrage kann nur die andere Seite so beantworten.",
-  "swap.wrong_state":
-    "Die Anfrage ist schon beantwortet und kann so nicht mehr geändert werden. Lade die Liste neu.",
-  "swap.friendship_ended":
-    "Ihr seid nicht mehr befreundet. Die Anfrage wurde abgebrochen; es wurde nichts übergeben.",
-  "swap.own_offer": "Das ist dein eigenes Angebot. Du kannst es nicht selbst anfragen.",
-  "swap.already_requested":
-    "Du hast dieses Angebot schon angefragt. Warte auf die Antwort; es wurde nichts doppelt gesendet.",
-  "swap.counter_not_allowed":
-    "Zu einem Geschenk gibt es kein Gegenangebot. Frage ohne Gegenangebot an; es wurde nichts gesendet.",
-  "swap.counter_not_shared":
-    "Dein Gegenangebot muss für Freunde freigegeben sein. Gib die Pflanze frei oder wähle eine andere; es wurde nichts gesendet.",
-  "offer.not_found": "Dieses Angebot gibt es nicht. Lade die Liste neu.",
+  "offer.not_found": "Dieses Angebot gibt es nicht. Sieh in der Tauschbörse nach, was offen ist.",
   "offer.not_active":
     "Dieses Angebot ist schon übergeben und kann nicht mehr zurückgezogen werden. Es wurde nichts geändert.",
   "discover.not_suggested":
@@ -119,9 +102,13 @@ export const ERROR_TEXTS = {
     "Der Wunsch wurde seit der Entscheidung geändert, zum Beispiel gekauft oder verworfen. Deshalb lässt er sich nicht mehr zurücknehmen; ändere ihn in der Wunschliste.",
   "discover.not_a_decision":
     "Diese Art hast du nicht auf einer Entdecken-Karte entschieden. Es wurde nichts zurückgenommen; ändere sie in der Wunschliste.",
+  ...ACCOUNT_ERROR_TEXTS,
+  ...DEMO_ERROR_TEXTS,
+  ...CARE_ERROR_TEXTS,
   ...ONBOARDING_ERROR_TEXTS,
   ...WUN_ERROR_TEXTS,
   ...REVIEW_ERROR_TEXTS,
+  ...SWAP_ERROR_TEXTS,
   ...IMPORT_ERROR_TEXTS,
   "pokedex.not_caught":
     "Diese Art hast du noch nicht gefangen und kann deshalb nicht als gesehen vermerkt werden. Lade den Pokédex neu; es wurde nichts geändert.",
@@ -163,8 +150,6 @@ export const ERROR_TEXTS = {
     "Die Datei lässt sich nicht als Bild lesen. Wähle ein anderes Foto; es wurde nichts gespeichert.",
   "media.storage_unavailable":
     "Der Bildspeicher antwortet gerade nicht. Deine Daten sind nicht betroffen; versuche es später erneut.",
-  "operator_cost.month_in_future":
-    "Dieser Monat liegt in der Zukunft. Trage die Kosten eines Monats ein, der schon begonnen hat.",
   "privacy.entry_not_found":
     "Diesen Eintrag im Löschprotokoll gibt es nicht. Lade die Seite neu, um die offenen Entfernungen zu sehen.",
   "privacy.identity_removal_failed":

@@ -1,188 +1,115 @@
-import { useCallback } from "react";
-import { Button } from "@/shared/ui/button/button";
-import { LayerHost, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { LoadFrame, SCREEN_STALE_TIME, useInvalidate, useRequest } from "../../../shared/data";
-import { loadFriends, type FriendsData } from "../../api/friends-api";
-import { loadBanner } from "../../api/feed-api";
-import { loadMatchingCount, loadOpenOffersCount } from "../../api/offer-counts-api";
-import { sharingChoice } from "../../parts/sharing-panel/sharing-panel";
-import { AddFriendLayer } from "./friend-layers/add-friend-layer/add-friend-layer";
-import { HelpLayer, ListLayers } from "./friend-layers/friend-layers";
+import { useCallback, useMemo, useState } from "react";
+import { Navigate, useLocation } from "react-router";
+import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useInvalidate } from "../../../shared/data";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { AddFriendAction } from "./friend-layers/add-friend-layer/add-friend-layer.action";
 import {
-  HelpOpener,
-  LayerRow,
-  LayerTile,
-  LinkTile,
-  type TileCount,
-} from "./friend-tiles/friend-tiles";
-import { FriendsPageSkeleton } from "./friends-page.skeleton";
+  loadFriendsPage,
+  type CountScope,
+  type FriendsPageData,
+} from "./friends-page-data/friends-page-data";
+import { FriendsPageSkeleton } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
+import { FriendsPageContent, type Options } from "./friends-page-content/friends-page-content";
+import { FRIENDS_KEY, type Token } from "../friends-subpage/friends-subpage";
+import { FRIENDS_PAGE, type ExchangeLock } from "./friends-rows/friends-rows";
+import { useRequestUndo } from "./use-request-undo";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { keptFriendCode } from "@/shared/platform/browser/friend-link";
+import table from "../../social.de.json";
 
-const KEY = ["social", "friends"] as const;
-type Token = () => Promise<string | undefined>;
+const tx = texts(table);
 
-/** Calm mode shows no counts (US-ACH-08, US-TAU-07); otherwise the count of the news banner while it loads or fails (P-10). */
-function useNewsCount(api: string, token: Token, calm: boolean): TileCount {
-  const load = useCallback((t: string) => loadBanner(api, t), [api]);
-  const r = useRequest({
-    queryKey: ["social", "banner"],
-    token,
-    load,
-    staleTime: SCREEN_STALE_TIME,
-  });
-  if (calm) return "hidden";
-  if (r.status === "error") return "error";
-  return r.value === undefined ? "loading" : r.value.firstVisit ? 0 : r.value.count;
+/** The former sheet addresses `?sheet=requests|news|sharing|help` lead to the pages that replaced them (US-QS-32, P-10). */
+function legacyPage(search: string): string | undefined {
+  const sheet = new URLSearchParams(search).get("sheet");
+  return sheet !== null && sheet in FRIENDS_PAGE
+    ? FRIENDS_PAGE[sheet as keyof typeof FRIENDS_PAGE]
+    : undefined;
 }
 
-/** The count of the exchange tiles: not asked in calm mode or while the function is locked (US-ACH-08, US-ONB-05); loading and failing show (P-10). */
-function useOfferCount(
-  props: { api: string; token: Token; key: string; enabled: boolean },
-  fetchCount: (api: string, token: string) => ReturnType<typeof loadOpenOffersCount>,
-): TileCount | undefined {
-  const { api, enabled } = props;
-  const load = useCallback((t: string) => fetchCount(api, t), [api, fetchCount]);
-  const r = useRequest({
-    queryKey: ["social", "tile-count", props.key],
-    token: props.token,
-    load,
-    enabled,
-  });
-  if (!enabled) return undefined;
-  if (r.status === "error") return "error";
-  return r.value === undefined ? "loading" : r.value;
-}
-
-type Options = {
-  /** Calm mode is on or not known yet: the tiles show their names without counts (US-ACH-08). */
-  calm: boolean;
-  /** The text mark of the exchange while "Tauschen" is not open yet (US-ONB-05); the tiles still lead to the lock page. */
-  swapMark?: string | undefined;
-};
-
-const friendsText = (n: number) => (n === 0 ? "Noch keine" : n === 1 ? "1 Freund" : `${n} Freunde`);
-
-/** The counts of the tiles that load by themselves (US-QS-20); `undefined` means no count is shown. */
-function useTileCounts(api: string, token: Token, options: Options) {
-  const counted = !options.calm && !options.swapMark;
-  return {
-    news: useNewsCount(api, token, options.calm),
-    offers: useOfferCount({ api, token, key: "offers", enabled: counted }, loadOpenOffersCount),
-    matching: useOfferCount({ api, token, key: "matching", enabled: counted }, loadMatchingCount),
-  };
-}
-
-/** The four tiles of the overview (US-QS-20): requests, news, exchange and matching offers. */
-function Tiles(props: {
-  open: number;
-  counts: { news: TileCount; offers: TileCount | undefined; matching: TileCount | undefined };
-  options: Options;
-}) {
-  const { counts, options } = props;
-  const note = options.swapMark ? { note: options.swapMark } : {};
-  return (
-    // Two tiles per row while a label fits (9 rem, starting value at normal text); at a larger text size one per row, so
-    // no label runs into its neighbour (issue 1019).
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
-      <LayerTile id="requests" name="Anfragen" count={options.calm ? "hidden" : props.open} />
-      <LayerTile id="news" name="Neu bei Freunden" count={counts.news} />
-      <LinkTile
-        to="/friends/exchange"
-        name="Tauschbörse"
-        {...(counts.offers !== undefined ? { count: counts.offers } : {})}
-        {...note}
-      />
-      <LinkTile
-        to="/friends/match"
-        name="Passende Angebote"
-        {...(counts.matching !== undefined ? { count: counts.matching } : {})}
-        {...note}
-      />
-    </div>
-  );
-}
-
-function Body(props: {
-  data: FriendsData;
-  api: string;
-  token: Token;
-  onWritten: () => void;
-  options: Options;
-}) {
-  const { api, token, data, options } = props;
-  const { news, offers, matching } = useTileCounts(api, token, options);
-  const add = useLayer("add");
-  const open = data.requests.incoming.length;
-  return (
-    <div className="flex min-w-0 flex-col gap-4">
-      {data.friends.length === 0 && (
-        <p className="rounded-lg border border-dashed border-border p-3">
-          Noch keine Freunde. „Freund hinzufügen“ ist der nächste Schritt.
-        </p>
-      )}
-      <Button
-        type="button"
-        size="touch"
-        className="sm:self-start"
-        aria-haspopup="dialog"
-        aria-expanded={add.open}
-        onClick={(event) => add.openLayer(event.currentTarget)}
-      >
-        Freund hinzufügen
-      </Button>
-      <Tiles open={open} counts={{ news, offers, matching }} options={options} />
-      <div className="flex flex-col gap-2">
-        <LayerRow id="friends" name="Meine Freunde" state={friendsText(data.friends.length)} />
-        <LayerRow
-          id="sharing"
-          name="Was Freunde sehen"
-          state={sharingChoice(data.specimens, data.shared)}
-        />
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Ohne deine Freigabe sieht niemand etwas. <HelpOpener />
-      </p>
-      <AddFriendLayer api={api} token={token} onWritten={props.onWritten} />
-      <ListLayers api={api} token={token} data={data} onWritten={props.onWritten} />
-      <HelpLayer />
-    </div>
+/** The reader of the page's data; a kept code from a link waits for the confirmation of the email address, and the page says what comes next (IL-7, P-09). */
+function useFriendsLoad(api: string, scope: CountScope) {
+  return useCallback(
+    async (t: string) => {
+      const r = await loadFriendsPage(api, t, scope);
+      return !r.ok && r.error.code === "account.email_unconfirmed" && keptFriendCode() !== null
+        ? { ...r, error: { ...r.error, text: tx("link.unconfirmed") } }
+        : r;
+    },
+    [api, scope],
   );
 }
 
 /**
- * The page "Freunde" as one screen (US-QS-20, US-SOZ-01, US-SOZ-02): the one filled action "Freund hinzufügen", tiles for the
- * requests, the news, the exchange and the matching offers, rows for the friends and for what friends see, and one line of
- * help. Every part opens as a layer (`?sheet=add|requests|news|friends|sharing|help`) and lists are paged. Nothing here
- * shows a friend's collection: private by default (P-05), and there are no rankings between friends. A write reloads
- * everything (P-10). Calm mode shows the tiles without counts.
+ * The page "Freunde" as one screen (US-QS-20, US-SOZ-01, US-SOZ-02, US-QS-15, issue 2419, F-0247): the one filled action "Freund
+ * hinzufügen" as the "+" of the bar (SG-HEAD-05), two counted rows for the requests and the news, the section "Meine
+ * Freunde · n" with the friends as one scrolling list, rows for the exchange and the matching offers, a row for what
+ * friends see and the row of the help; every row is a grouped-list row that opens a page (SG-NAV-04, HIG). Without a friend
+ * and without a request the page is the empty state and the one row "Was Freunde sehen" (F-0248). The adding opens as a layer
+ * (`?sheet=add`). Everything arrives with the friends in one read, so no row moves when a count comes in (F-0247, SG-FEED-05).
+ * Nothing here shows a friend's collection: private by default (P-05). A write reloads everything (P-10). Calm mode shows the
+ * rows without counts.
  */
 export function FriendsPage(props: {
   api: string;
   token: Token;
   calm?: boolean;
-  /** The text mark of the locked exchange (US-ONB-05). */
-  swapMark?: string;
+  /** What the rows of the locked exchange say (US-ONB-05); none: the exchange is open. */
+  swapLock?: ExchangeLock;
 }) {
   const { api, token } = props;
-  const options: Options = { calm: props.calm ?? false, swapMark: props.swapMark };
-  const reload = useInvalidate(KEY);
-  const load = useCallback((t: string) => loadFriends(api, t), [api]);
+  const options: Options = { calm: props.calm ?? false, swapLock: props.swapLock };
+  const reload = useInvalidate(FRIENDS_KEY);
+  const requestUndo = useRequestUndo(api, token, reload);
+  const legacy = legacyPage(useLocation().search);
+  // The "+" of the bar needs a friend: without one the empty state carries the action (SG-STATE-01).
+  const [hasFriends, setHasFriends] = useState(false);
+  const actions = useMemo<PageActions | undefined>(
+    () => (hasFriends ? [<AddFriendAction key="add" />] : undefined),
+    [hasFriends],
+  );
+  // A flag, not the object: the lock is a new object on each render of the routes.
+  const swapLocked = options.swapLock !== undefined;
+  const scope = useMemo(
+    () => ({ news: !options.calm, exchange: !options.calm && !swapLocked }),
+    [options.calm, swapLocked],
+  );
+  const load = useFriendsLoad(api, scope);
+  if (legacy !== undefined) return <Navigate to={legacy} replace />;
   return (
-    <LayerHost data-fit-screen="">
-      <section aria-labelledby="friends-title" className="flex min-w-0 flex-col gap-3">
-        <h1 id="friends-title" className="text-2xl font-semibold">
-          Freunde
-        </h1>
-        <LoadFrame
-          queryKey={KEY}
-          token={token}
-          load={load}
-          loadingText="Freunde werden geladen …"
-          loadingFallback={<FriendsPageSkeleton label="Freunde werden geladen …" />}
-        >
-          {(data: FriendsData) => (
-            <Body data={data} api={api} token={token} onWritten={reload} options={options} />
-          )}
-        </LoadFrame>
+    <LayerHost className="min-h-0">
+      <section aria-labelledby="friends-title" className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Stack fill>
+          {/* The title is the page's header: in the top bar below lg (US-QS-32, SG-HEAD-01). */}
+          <PageHeader
+            large
+            headingId="friends-title"
+            title={tx("friendsPage.title")}
+            {...(actions ? { actions } : {})}
+          />
+          <LoadFrame
+            queryKey={[...FRIENDS_KEY, "page", scope.news, scope.exchange]}
+            token={token}
+            load={load}
+            loadingText={tx("page.loading")}
+            loadingFallback={<FriendsPageSkeleton label={tx("page.loading")} />}
+          >
+            {(data: FriendsPageData) => (
+              <FriendsPageContent
+                data={data}
+                api={api}
+                token={token}
+                onWritten={reload}
+                onFriends={setHasFriends}
+                options={options}
+                requestUndo={requestUndo}
+              />
+            )}
+          </LoadFrame>
+        </Stack>
       </section>
     </LayerHost>
   );

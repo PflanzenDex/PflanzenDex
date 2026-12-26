@@ -1,0 +1,16 @@
+{
+  "status.plant": "Pflanze",
+  "status.cutting": "Steckling",
+  "status.archived": "Archiviert",
+  "quality.healthy": "Gesund",
+  "quality.etiolated": "Vergeilt/dünn",
+  "noMeasurement": "noch keine Messung",
+  "last": "Letzte Messung: {value}",
+  "on": "am {date}",
+  "etiolatedNote": "Vergeilt/dünn: kein Erfolgssignal, auch bei Wachstum. Siehe Erfolgskriterien der Art.",
+  "noteSummary": "Notiz der Messung",
+  "received": "{from} am {date}",
+  "aFriend": "einem Freund",
+  "treatmentNone": "keine offene",
+  "moreTreatments": "+{count}\u00a0weitere"
+}

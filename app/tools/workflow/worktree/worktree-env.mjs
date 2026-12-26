@@ -2,7 +2,7 @@
 // 1. Unique resources: port and database name are derived from the branch name (the slot is its hash, or the next free slot
 //    when another worktree holds it, issue 1745). Usage: node worktree-env.mjs <branch> -> KEY=VALUE lines (for .env.worktree);
 //    `make dev` reads the file back (dev-servers.mjs, same folder).
-// 2. Dependencies (#1487): a node_modules tree that was installed from the same package-lock.json is copied into the new worktree,
+// 2. Dependencies (#1487): a node_modules tree that was installed from the same pnpm-lock.yaml is copied into the new worktree,
 //    so the worktree is ready to commit in without a fresh install. A tree is a source only when its stamp matches its lock file
 //    (check-deps.mjs: it passed `make setup`). The copy shares no file with the source: a reflink where the filesystem has one
 //    (btrfs, xfs), a plain copy otherwise. Usage: node worktree-env.mjs --deps <app folder of the new worktree> [<app folder to prefer>]
@@ -13,7 +13,8 @@ import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { depsFindings } from "../../check/supply/check-deps.mjs";
+import { depsFindings } from "../../check/delivery/supply/check-deps.mjs";
+import { isEntryPoint } from "../../check/shared/entry-point.mjs";
 
 // Port blocks (US-DEV-08): one block of PORT_SLOTS per service, and all ports of a worktree share its slot. The e2e ports
 // have blocks of their own, apart from the dev servers, so a gate never reuses a running `make dev` server (issue 1745).
@@ -78,7 +79,7 @@ const MB = 1024 * 1024;
 const TOOL_CACHES = [".vite", ".vitest-cache"];
 
 const lockOf = (app) => {
-  const file = path.join(app, "package-lock.json");
+  const file = path.join(app, "pnpm-lock.yaml");
   return existsSync(file) ? readFileSync(file) : null;
 };
 
@@ -152,7 +153,7 @@ export async function reuseDeps({ target, prefer }) {
   }
   const sources = sourcesFor(target, await candidatesFor(target, prefer));
   if (sources.length === 0) {
-    return { copied: false, reason: "no installed copy with the same package-lock.json" };
+    return { copied: false, reason: "no installed copy with the same pnpm-lock.yaml" };
   }
   await copyTree(sources[0], target);
   return { copied: true, from: sources[0] };
@@ -182,7 +183,7 @@ async function depsMain(args) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   if (process.argv[2] === "--deps") {
     await depsMain(process.argv.slice(3));
   } else {

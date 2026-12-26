@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import type { ReactElement } from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { plain } from "@/shared/testing/plain-text";
 import { deviceTimeZone, setProfileTimeZone } from "../../shared/data";
+import { SpeciesKeeper } from "../pokedex-detail/pokedex-detail";
 import { PokedexPage } from "./pokedex-page";
-import { expectOneLoadingStatus } from "@/shared/ui/display/skeleton/loading-contract";
-import table from "./pokedex-page.de.json";
-import { MilestonesSkeleton, ProgressSkeleton } from "./pokedex-page.skeleton";
-import { delayLoads } from "@/shared/ui/display/skeleton/loading-contract";
+import { ProgressPage } from "../collector-rank/progress-page/progress-page";
+import { PROGRESS_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
 
 /** Renders in a router, because layers and pages live in the address (US-QS-22); `url` opens a layer. */
 const view = (ui: ReactElement, url = "/") =>
@@ -25,19 +27,23 @@ const serverError = { error: { code: "server.error", text: "Der Server antwortet
 const exact = { date: "2026-03-05", source: "caught_at" };
 const lemon = {
   species: "Citrus limon",
+  speciesId: "id-lemon",
   genus: "Citrus",
   chips: [],
   specimenCount: 1,
   caughtDate: exact,
+  source: null,
 };
 const caught = [
   lemon,
   {
     species: "Opuntia microdasys",
+    speciesId: "id-opuntia",
     genus: "Opuntia",
     chips: ["'Albispina'"],
     specimenCount: 2,
     caughtDate: { date: "2026-09-01", source: "created_at" },
+    source: null,
   },
 ];
 const riddle = {
@@ -68,6 +74,7 @@ afterEach(() => {
   setProfileTimeZone(null);
   cleanup();
   vi.unstubAllGlobals();
+  setViewportWidth(360);
 });
 
 describe("US-POK-06 page of the caught species", () => {
@@ -76,9 +83,9 @@ describe("US-POK-06 page of the caught species", () => {
     delayLoads();
     view(<PokedexPage api="http://api" token={token} />);
     expect((await screen.findByRole("status")).textContent).toContain("geladen");
-    expect(await screen.findByRole("heading", { level: 1, name: "Pokédex" })).toBeTruthy();
-    const entries = within(screen.getByRole("list", { name: "Gefangene Arten" })).getAllByRole(
-      "listitem",
+    expect(await screen.findByRole("heading", { level: 1, name: "Arten" })).toBeTruthy();
+    const entries = within(screen.getByRole("grid", { name: "Gefangene Arten" })).getAllByRole(
+      "row",
     );
     expect(entries).toHaveLength(2);
     expect(within(entries[0] as HTMLElement).getByText("Citrus limon")).toBeTruthy();
@@ -86,48 +93,42 @@ describe("US-POK-06 page of the caught species", () => {
     expect(screen.queryByText(/Noch nicht gezählt/)).toBeNull();
   });
 
-  it("US-POK-06 · US-QS-22 genus, chip and number of specimens are in the details layer of the species", async () => {
-    fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />, "/?sheet=species-Opuntia microdasys");
-    const layer = await screen.findByRole("dialog", { name: "Opuntia microdasys" });
-    expect(within(layer).getByText("Gattung: Opuntia")).toBeTruthy();
-    expect(within(layer).getByText("'Albispina'")).toBeTruthy();
-    expect(within(layer).getByText("2 Pflanzen")).toBeTruthy();
-  });
-
-  it("US-POK-06 · US-QS-22 the progress row names the rank and the caught species in one line", async () => {
+  it("US-POK-06 · US-QS-22 · US-QS-32 the progress row names the rank only; the count is in the heading of the list and the page", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    const row = await screen.findByRole("button", { name: /· 2 gefangen/ });
-    // Without the tree the total is unknown: one line, no invented total; the layer says why (P-08, US-QS-22).
-    expect(row.textContent).toBe("Keimling · 2 gefangen");
-    expect(row.textContent).not.toMatch(/\d+ von \d+ Arten/);
-    await userEvent.click(row);
-    expect(await screen.findByText(/Der Baum der Arten ist noch nicht aufgebaut/)).toBeTruthy();
+    const row = await screen.findByRole("link", { name: "Keimling – Fortschritt" });
+    // Without the tree the total is unknown: one line, no invented total; the page says why (P-08, US-QS-22).
+    expect(row.textContent).toBe("Keimling – Fortschritt");
+    expect(row.textContent).not.toMatch(/\d/);
+    expect(row.getAttribute("href")).toBe("/collection/progress");
   });
 
-  it("US-POK-06 one caught species reads '1 gefangen' in the progress row", async () => {
+  it("US-POK-06 one caught species: the rank row names the rank without a count (US-QS-32)", async () => {
     fakeServer(() => response(200, { ownership: { caught: [lemon], unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByRole("button", { name: /· 1 gefangen/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Keimling – Fortschritt" })).toBeTruthy();
   });
 
-  it("US-POK-06 an unidentified specimen is named with the action that fixes it (P-09, P-10)", async () => {
-    fakeServer(() => response(200, { ownership: { caught: [lemon], unidentified } }));
-    view(<PokedexPage api="http://api" token={token} />, "/?sheet=uncounted");
-    expect(await screen.findByText(riddle.text)).toBeTruthy();
-    expect(screen.getByText("Bestimme die Art, dann zählt sie.")).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "Noch nicht gezählt" })).toBeTruthy();
+  it("US-QS-32 the heading of the list names the species with the noun: 'Alle · 1 Art', 'Alle · n Arten' (issue 3070)", async () => {
+    fakeServer(() => response(200, { ownership: { caught: [lemon], unidentified: [] } }));
+    const { unmount } = view(<PokedexPage api="http://api" token={token} host={{}} />);
+    expect(
+      await screen.findByRole("heading", { level: 3, name: /^Alle\s·\s1\sArt$/ }),
+    ).toBeTruthy();
+    unmount();
+    fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
+    view(<PokedexPage api="http://api" token={token} host={{}} />);
+    expect(
+      await screen.findByRole("heading", { level: 3, name: /^Alle\s·\s2\sArten$/ }),
+    ).toBeTruthy();
   });
 
-  it("US-POK-06 · P-10 the progress row says how many specimens do not count yet and the layer leads to them", async () => {
+  it("US-POK-06 · P-10 the row of the rank says how many specimens do not count yet and leads to them", async () => {
     fakeServer(() => response(200, { ownership: { caught: [lemon], unidentified } }));
     view(<PokedexPage api="http://api" token={token} />);
-    const row = await screen.findByRole("button", { name: /· 1 gefangen/ });
-    expect(row.textContent).toContain("1 Pflanze zählt noch nicht");
-    await userEvent.click(row);
-    await userEvent.click(await screen.findByRole("button", { name: "Noch nicht gezählt (1)" }));
-    expect(await screen.findByText(riddle.text)).toBeTruthy();
+    const row = await screen.findByRole("link", { name: /^Keimling – Fortschritt/ });
+    expect(plain(row.textContent)).toBe("Keimling – Fortschritt 1 Pflanze zählt noch nicht");
+    expect(row.getAttribute("href")).toBe("/collection/progress");
   });
 
   it("US-POK-06 without caught species it says what to do next (P-09)", async () => {
@@ -139,8 +140,8 @@ describe("US-POK-06 page of the caught species", () => {
     expect(screen.getByRole("link", { name: "Pflanze anlegen" }).getAttribute("href")).toBe(
       "/collection",
     );
-    expect(screen.queryByRole("list", { name: "Gefangene Arten" })).toBeNull();
-    expect(screen.getByRole("button", { name: /· 0 gefangen/ })).toBeTruthy();
+    expect(screen.queryByRole("grid", { name: "Gefangene Arten" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Keimling – Fortschritt" })).toBeTruthy();
   });
 
   it("US-POK-06 without sign-in the request to sign in comes and nothing is queried", async () => {
@@ -148,7 +149,7 @@ describe("US-POK-06 page of the caught species", () => {
       response(200, { ownership: { caught: [], unidentified: [] } }),
     );
     view(<PokedexPage api="http://api" token={async () => undefined} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Bitte melde dich neu an.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Melde dich neu an.");
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
@@ -208,120 +209,70 @@ const tree = [
 const treeCalls = (fetchFn: { mock: { calls: Parameters<typeof fetch>[] } }) =>
   fetchFn.mock.calls.filter(([url]) => new URL(String(url)).pathname === "/pokedex/tree").length;
 
-describe("US-POK-10 · US-POK-11 the progress with the tree of the server", () => {
-  it("US-POK-10 · US-POK-11 the row shows the total, the layer the percent and the orders, the milestones open as their own layer", async () => {
+describe("US-POK-10 the tree of the server on the page", () => {
+  it("US-QS-22 · US-POK-01 #1657 the row Sammlerkarten stands beside the row of the rank, with its number", async () => {
     fakeServer(
       () => response(200, { ownership: { caught, unidentified: [] } }),
       () => response(200, { tree: { species: tree } }),
     );
     view(<PokedexPage api="http://api" token={token} />);
-    const row = await screen.findByRole("button", { name: /Keimling · 2 von 5 Arten/ });
-    await userEvent.click(row);
-    const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
-    expect(within(layer).getByText("2 / 5 Arten gefangen (40 %)")).toBeTruthy();
-    expect(within(layer).getByText("2 von 3 Ordnungen entdeckt")).toBeTruthy();
-    expect(within(layer).getByText("Noch 3 bis „Setzling“")).toBeTruthy();
-    expect(within(layer).queryByText(/noch nicht aufgebaut/)).toBeNull();
-    expect(within(layer).queryByText(/Ordnungen: unbekannt/)).toBeNull();
-    expect(within(layer).queryByText(/weil sie nicht im Baum/)).toBeNull();
-    // The progress layer holds only the opener; the milestones are their own layer (DS-58, US-QS-22).
-    expect(within(layer).queryByText("Citrus: Vollständig")).toBeNull();
-    await userEvent.click(within(layer).getByRole("button", { name: "Meilensteine ansehen" }));
-    const milestones = await screen.findByRole("dialog", { name: "Meilensteine" });
-    expect(within(milestones).getByText("4 Meilensteine erreicht")).toBeTruthy();
-    expect(within(milestones).getByText("Entdecker der Ordnungen")).toBeTruthy();
-    expect(within(milestones).getByText("Seite 1 von 2")).toBeTruthy();
-    expect(within(milestones).getByText("Cactaceae: Vollständig")).toBeTruthy();
-    await userEvent.click(within(milestones).getByRole("button", { name: "Weiter" }));
-    expect(await within(milestones).findByText("Citrus: Vollständig")).toBeTruthy();
-    expect(within(milestones).getByText("Noch 1: Bitterorange (Citrus aurantium)")).toBeTruthy();
+    const cards = await screen.findByRole("link", { name: "Sammlerkarten 5" });
+    expect(cards.getAttribute("href")).toBe("/collection/cards");
+    const rank = screen.getByRole("link", { name: "Keimling – Fortschritt" });
+    expect(cards.closest("ul")).toBe(rank.closest("ul"));
   });
 
-  it("US-POK-10 the rank and N count the caught species of the tree; a caught species outside it is named as not counted yet (owner decision 2026-11-07)", async () => {
-    const outside = { ...lemon, species: "Ficus elastica", genus: "Ficus" };
-    fakeServer(
-      () => response(200, { ownership: { caught: [...caught, outside], unidentified: [] } }),
-      () => response(200, { tree: { species: tree } }),
-    );
-    view(<PokedexPage api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: /Keimling · 2 von 5 Arten/ }));
-    const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
-    expect(within(layer).getByText("2 / 5 Arten gefangen (40 %)")).toBeTruthy();
-    expect(
-      within(layer).getByText(
-        "1 gefangene Art zählt noch nicht, weil sie nicht im Baum der Arten steht.",
-      ),
-    ).toBeTruthy();
-  });
-
-  it("US-POK-11 without open or reached milestones the progress layer says so instead of an opener (P-09)", async () => {
-    fakeServer(
-      () => response(200, { ownership: { caught: [], unidentified: [] } }),
-      () => response(200, { tree: { species: [] } }),
-    );
-    view(<PokedexPage api="http://api" token={token} />, "/?sheet=progress");
-    const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
-    expect(await within(layer).findByText("Keine offenen Meilensteine.")).toBeTruthy();
-    expect(within(layer).queryByRole("button", { name: "Meilensteine ansehen" })).toBeNull();
-  });
-
-  it("US-POK-11 while the tree is missing the progress layer names the reason and offers no milestones (P-08)", async () => {
-    fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />, "/?sheet=progress");
-    const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
-    expect(await within(layer).findByText(/Meilensteine brauchen den Baum der Arten/)).toBeTruthy();
-    expect(within(layer).queryByRole("button", { name: "Meilensteine ansehen" })).toBeNull();
-  });
-
-  it("US-POK-10 · P-10 if the tree cannot be read the layer says so and offers a retry, the row keeps the caught count", async () => {
-    fakeServer(
-      () => response(200, { ownership: { caught, unidentified: [] } }),
-      () => response(500, serverError),
-    );
-    view(<PokedexPage api="http://api" token={token} />);
-    const row = await screen.findByRole("button", { name: /· 2 gefangen/ });
-    await userEvent.click(row);
-    const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
-    expect((await within(layer).findByRole("alert")).textContent).toContain(
-      "Der Server antwortet nicht.",
-    );
-    expect(within(layer).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
-  });
-
-  it("US-POK-10 the tree is requested once for the row and the layer together (NFR-12)", async () => {
+  it("US-POK-10 the tree is requested once for the row and the page Fortschritt together (NFR-12)", async () => {
     const fetchFn = fakeServer(
       () => response(200, { ownership: { caught, unidentified: [] } }),
       () => response(200, { tree: { species: tree } }),
     );
-    view(<PokedexPage api="http://api" token={token} />);
-    await userEvent.click(await screen.findByRole("button", { name: /Keimling · 2 von 5 Arten/ }));
-    expect(await screen.findByText("2 / 5 Arten gefangen (40 %)")).toBeTruthy();
+    view(
+      <Routes>
+        <Route path="/" element={<PokedexPage api="http://api" token={token} />} />
+        <Route path={PROGRESS_PATH} element={<ProgressPage api="http://api" token={token} />} />
+      </Routes>,
+    );
+    await userEvent.click(await screen.findByRole("link", { name: "Keimling – Fortschritt" }));
+    expect(await screen.findByText("2 von 5 Arten gefangen (40 %)")).toBeTruthy();
     expect(treeCalls(fetchFn)).toBe(1);
   });
 });
 
-describe("US-POK-07 catch date on the card", () => {
-  it("US-POK-07 an exact date reads 'gefangen TT.MM.JJJJ', a creation date reads '≈ TT.MM.JJJJ'", async () => {
+describe("US-POK-07 catch date on the species page", () => {
+  /** The row "Gefangen am" of the keeper group on the species page (US-QS-32, F-0218). */
+  const caughtOn = async (speciesId: string) => {
+    view(<SpeciesKeeper api="http://api" token={token} speciesId={speciesId} />);
+    const row = (await screen.findByText("Gefangen am")).closest("li");
+    return plain(row?.textContent);
+  };
+
+  it("US-POK-07 an exact date reads 'TT.MM.JJJJ', a creation date reads '≈ TT.MM.JJJJ'", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("gefangen 05.03.2026")).toBeTruthy();
-    expect(screen.getByText("gefangen ≈ 01.09.2026")).toBeTruthy();
+    expect(await caughtOn("id-lemon")).toBe("Gefangen am 05.03.2026");
+    cleanup();
+    expect(await caughtOn("id-opuntia")).toBe("Gefangen am ≈ 01.09.2026");
   });
 
-  it("US-POK-07 a back-dated catch date (FR-BES-04) reads 'gefangen 03.02.2022', not '≈'", async () => {
+  it("US-POK-07 a back-dated catch date (FR-BES-04) reads '03.02.2022', not '≈'", async () => {
     const backDated = { ...lemon, caughtDate: { date: "2022-02-03", source: "caught_at" } };
     fakeServer(() => response(200, { ownership: { caught: [backDated], unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("gefangen 03.02.2022")).toBeTruthy();
-    expect(screen.queryByText(/≈/)).toBeNull();
+    expect(await caughtOn("id-lemon")).toBe("Gefangen am 03.02.2022");
   });
 
-  it("US-POK-07 without a date the card says 'Datum unbekannt', never a made-up date (P-08)", async () => {
+  it("US-POK-07 without a date the page says 'unbekannt', never a made-up date (P-08)", async () => {
     const unknown = { ...lemon, caughtDate: { date: null, source: "unknown" } };
     fakeServer(() => response(200, { ownership: { caught: [unknown], unidentified: [] } }));
+    expect(await caughtOn("id-lemon")).toBe("Gefangen am unbekannt");
+  });
+
+  it("US-QS-32 SG-LIST-03 the row of the list shows no catch date: the meta line is the species, one line (issue 1912)", async () => {
+    fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("Datum unbekannt")).toBeTruthy();
-    expect(screen.queryByText(/gefangen \d/)).toBeNull();
+    const entries = within(
+      await screen.findByRole("grid", { name: "Gefangene Arten" }),
+    ).getAllByRole("row");
+    for (const entry of entries) expect(entry.textContent).not.toMatch(/gefangen|Datum/);
   });
 
   it("US-POK-07 the request carries the time zone of the profile (NFR-08, US-ACC-02)", async () => {
@@ -358,13 +309,17 @@ describe("US-POK-12 newly caught species on the page", () => {
     });
     vi.stubGlobal("fetch", fetchFn);
     view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByText("Neu gefangen: Opuntia microdasys")).toBeTruthy();
+    // The scientific name inside the sentence is italic (SG-TYPE-06), so the sentence is one paragraph of several nodes.
+    const news = await screen.findByText(
+      (_, el) => el?.tagName === "P" && el.textContent === "Neu gefangen: Opuntia microdasys",
+    );
+    expect(within(news).getByText("Opuntia microdasys").tagName).toBe("I");
   });
 
   it("US-POK-12 a failing seen state does not break the page and shows no banner", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Pokédex" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Arten" })).toBeTruthy();
     expect(screen.queryByText(/Neu gefangen/)).toBeNull();
   });
 });
@@ -374,74 +329,51 @@ describe("US-QS-22 the species fit one screen", () => {
     (species) => ({ ...lemon, species, genus: species.split(" ")[0] }),
   );
 
-  it("US-QS-22 the caught species are compact entries in pages", async () => {
-    fakeServer(() => response(200, { ownership: { caught: five, unidentified: [] } }));
+  it("US-QS-22 · US-QS-15 the caught species are compact entries on one scrolling list, at a tablet width too, with no pages", async () => {
+    // The list of a page scrolls at every width (SG-LIST-01).
+    setViewportWidth(1024);
+    const twelve = [
+      ...five,
+      ...Array.from({ length: 7 }, (_, i) => ({
+        ...lemon,
+        species: `Citrus ${i + 1}`,
+        genus: "Citrus",
+      })),
+    ];
+    fakeServer(() => response(200, { ownership: { caught: twelve, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    const list = await screen.findByRole("list", { name: "Gefangene Arten" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.getByText("Seite 1 von 2")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
-    expect(await screen.findByText("Opuntia ficus")).toBeTruthy();
-    expect(
-      within(screen.getByRole("list", { name: "Gefangene Arten" })).getAllByRole("listitem"),
-    ).toHaveLength(1);
+    const list = await screen.findByRole("grid", { name: "Gefangene Arten" });
+    expect(within(list).getAllByRole("row")).toHaveLength(12);
+    expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Zurück|Weiter)$/ })).toBeNull();
   });
 
-  it("US-QS-22 the progress layer holds the rank, the orders and the way to the collector cards", async () => {
-    fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
-    view(<PokedexPage api="http://api" token={token} />, "/?sheet=progress");
-    const layer = await screen.findByRole("dialog", { name: "Fortschritt" });
-    // The rank waits for the tree of the server; until it is there the layer shows its loader (US-POK-10).
-    expect(await within(layer).findByText("Ordnungen: unbekannt")).toBeTruthy();
-    expect(within(layer).getByRole("button", { name: "Sammlerkarten ansehen" })).toBeTruthy();
-  });
-
-  it("US-QS-22 the collector cards load only while their layer is open", async () => {
+  it("US-QS-22 the page Arten does not load the collector cards", async () => {
     const fetchFn = fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Gefangene Arten" });
+    await screen.findByRole("grid", { name: "Gefangene Arten" });
     expect(fetchFn.mock.calls.some(([url]) => String(url).includes("/pokedex/cards"))).toBe(false);
-    cleanup();
-    view(<PokedexPage api="http://api" token={token} />, "/?sheet=cards");
-    await screen.findByRole("dialog", { name: "Sammlerkarten" });
-    await vi.waitFor(() =>
-      expect(fetchFn.mock.calls.some(([url]) => String(url).includes("/pokedex/cards"))).toBe(true),
-    );
   });
 
   it("US-QS-22 without the tree no filter 'Fehlend' is shown as a chip and the progress names the missing total (P-08)", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
-    await screen.findByRole("list", { name: "Gefangene Arten" });
+    await screen.findByRole("grid", { name: "Gefangene Arten" });
     expect(screen.queryByRole("button", { name: "Fehlend" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Artenarm" })).toBeNull();
-    expect(screen.getByRole("button", { name: /· 2 gefangen/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Keimling – Fortschritt" })).toBeTruthy();
   });
 });
 
 describe("US-QS-22 neutral species entries", () => {
-  it("US-QS-22 a species entry has a neutral border and a chevron, no primary outline (ADR 0017)", async () => {
+  it("US-QS-22 · US-QS-32 · SG-ICON-01 a species entry is a flat object row with a chevron icon and no primary outline (ADR 0017)", async () => {
     fakeServer(() => response(200, { ownership: { caught, unidentified: [] } }));
     view(<PokedexPage api="http://api" token={token} />);
     const entry = (await screen.findAllByRole("button", { name: /^Opuntia microdasys/ }))[0];
-    expect(entry?.className).toContain("border-border");
+    // An object row is flat: its group draws the card, the row has no outline of its own (FX-35 step 5).
     expect(entry?.className).not.toMatch(/border-primary|text-primary/);
-    expect(entry?.querySelector("[data-chevron]")).toBeTruthy();
+    expect(entry?.querySelector("svg.lucide-chevron-right")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
   });
-});
-
-describe("US-QS-14 issue 1697 · the progress show their shaped skeleton once", () => {
-  it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
-    expectOneLoadingStatus(
-      <ProgressSkeleton label={table["progressLoading"]} />,
-      table["progressLoading"],
-    ));
-});
-
-describe("US-QS-14 issue 1697 · the milestones show their shaped skeleton once", () => {
-  it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
-    expectOneLoadingStatus(
-      <MilestonesSkeleton label={table["progressLoading"]} />,
-      table["progressLoading"],
-    ));
 });

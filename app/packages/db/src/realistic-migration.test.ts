@@ -21,11 +21,11 @@ function tempDir(prefix: string): string {
   return dir;
 }
 
-// US-DEV-07: every migration runs on a database with realistic data. A scratch database is migrated up to 0012 (the
-// English names, ADR 0004), filled with a data set of the order of magnitude of the prototype (13 species, 17
+// US-DEV-07: every migration runs on a database with realistic data. A scratch database is built from the baseline
+// (0001_baseline.sql, issue 2519), filled with a data set of the order of magnitude of the prototype (13 species, 17
 // specimens, measurement series; a fixture, no import), then migrated to the end. Every later migration, also every
 // future one, therefore runs over this data, and the test proves that nothing is lost and the tenants stay apart.
-const BASELINE = "0013"; // files before this name form the state the fixture is written for
+const BASELINE = "0002"; // files before this name form the state the fixture is written for: the baseline alone
 const DB = `realistic_${randomUUID()
   .replace(/[0-9-]/g, "")
   .slice(0, 8)}`;
@@ -38,6 +38,7 @@ const uid = (prefix: string, n: number) =>
   `${prefix}0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ANNA = uid("a", 1);
 const BEN = uid("b", 1);
+const RITA = uid("c", 1); // a reviewer who decides catalog cases (US-BES-10)
 const SPECIES = 13;
 const ANNA_SPECIMENS = 15; // 2 archived, 2 cuttings
 const BEN_SPECIMENS = 2;
@@ -113,10 +114,38 @@ function specimenRow(i: number) {
   ];
 }
 
+/**
+ * Decided cases as the baseline stores them: the decider in `reviewed_by`. The guard and the species sync are off for the
+ * seed (the decisions are data here, no session of a reviewer); migration 0034 moves the deciders to `reviewer_id`.
+ */
+async function seedDecisions(db: pg.Pool) {
+  await db.query("insert into account (id) values ($1)", [RITA]);
+  await db.query("alter table review_case disable trigger review_case_guard");
+  await db.query("alter table review_case disable trigger review_case_species_sync");
+  await db.query(
+    `update review_case set status = 'rejected', reason = 'Quelle fehlt', reviewed_by = $1, reviewed_at = now()
+      where object_id = $2`,
+    [RITA, uid("e", 1)],
+  );
+  await db.query(
+    `update review_case set status = 'reviewed', reviewed_by = $1, reviewed_at = now() where object_id = $2`,
+    [RITA, uid("e", 2)],
+  );
+  // The creator is gone (account_id null): the decider moves as well.
+  await db.query(
+    `update review_case set account_id = null, status = 'rejected', reason = 'Doppelt', reviewed_by = $1,
+       reviewed_at = now() where object_id = $2`,
+    [RITA, uid("e", 3)],
+  );
+  await db.query("alter table review_case enable trigger review_case_guard");
+  await db.query("alter table review_case enable always trigger review_case_species_sync");
+}
+
 /** The fixture, written for the schema as of `BASELINE` (as superuser: it seeds, it does not test the row rules). */
 async function seed(db: pg.Pool) {
   await seedLight(db);
   await seedSpecies(db);
+  await seedDecisions(db);
   for (let i = 1; i <= ANNA_SPECIMENS + BEN_SPECIMENS; i += 1)
     await db.query(
       `insert into specimen (id, account_id, species_id, name, location_id, status, caught_at, archived_at,
@@ -167,7 +196,6 @@ afterAll(async () => {
 
 describe("US-DEV-07 every migration runs on realistic data", () => {
   it("US-DEV-07 all migrations after the baseline apply on the filled database", () => {
-    expect(applied[0]?.startsWith(BASELINE)).toBe(true);
     const all = readdirSync(MIGRATIONS_DIRECTORY).filter(
       (n) => n.endsWith(".sql") && n >= BASELINE,
     );
@@ -208,6 +236,44 @@ describe("US-DEV-07 every migration runs on realistic data", () => {
         "select count(*) n from measurement m join specimen s on s.id = m.specimen_id",
       ),
     ).toBe(MEASUREMENTS);
+  });
+
+  it("US-BES-10 US-ACC-04 the backfill moves every decider to reviewer_id and clears reviewed_by, also for a case whose creator is gone", async () => {
+    const row = async (n: number) =>
+      (
+        await scratch.query(
+          "select reviewer_id, reviewed_by, account_id, status from review_case where object_id = $1",
+          [uid("e", n)],
+        )
+      ).rows[0];
+    expect(
+      await count(scratch, "select count(*) n from review_case where reviewed_by is not null"),
+    ).toBe(0);
+    expect(await row(1)).toEqual({
+      reviewer_id: RITA,
+      reviewed_by: null,
+      account_id: ANNA,
+      status: "rejected",
+    });
+    expect(await row(2)).toEqual({
+      reviewer_id: RITA,
+      reviewed_by: null,
+      account_id: ANNA,
+      status: "reviewed",
+    });
+    expect(await row(3)).toEqual({
+      reviewer_id: RITA,
+      reviewed_by: null,
+      account_id: null,
+      status: "rejected",
+    });
+    expect(await row(4)).toEqual({
+      reviewer_id: null,
+      reviewed_by: null,
+      account_id: ANNA,
+      status: "proposal",
+    });
+    expect(await count(scratch, "select count(*) n from review_case")).toBe(SPECIES);
   });
 
   it("US-DEV-07 NFR-09 the row rules still keep the accounts apart after all migrations", async () => {

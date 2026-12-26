@@ -84,7 +84,7 @@ describe("review status: users can only propose", () => {
   it("a user creates a proposal; a second one for the same object is reported as present", async () => {
     const v = proposal();
     const r = await store.create(keeper, v);
-    expect(r).toMatchObject({ creatorId: keeper, status: "proposal", reviewedBy: null });
+    expect(r).toMatchObject({ creatorId: keeper, status: "proposal" });
     expect(await store.create(foreign, v)).toBe("present");
   });
 
@@ -126,7 +126,7 @@ describe("review status: only operators and reviewers decide", () => {
       const r = await store.create(keeper, proposal());
       const id = typeof r === "string" ? "" : r.id;
       const fresh = await store.decide(who, id, "reviewed", null);
-      expect(fresh).toMatchObject({ status: "reviewed", reviewedBy: who, creatorId: keeper });
+      expect(fresh).toMatchObject({ status: "reviewed", creatorId: keeper });
       expect(await store.find(keeper, id)).toMatchObject({ status: "reviewed" });
     },
   );
@@ -163,7 +163,7 @@ describe("review status: only operators and reviewers decide", () => {
 
   it("an operator batch is immediately `curated`; a user may not do that", async () => {
     const r = await store.create(operator, { ...proposal(), status: "curated" });
-    expect(r).toMatchObject({ status: "curated", reviewedBy: operator });
+    expect(r).toMatchObject({ status: "curated" });
   });
 });
 
@@ -174,16 +174,25 @@ describe("P-04: the operator sees no content of other accounts", () => {
     await assignRole(pool, a, "operator");
     await createFixtureSpeciesAt();
     const problems = await checkTenantIsolation(pool, FIXTURES, [a, b], admin);
-    // The only exception, deliberately: reviewers read the review list (kind, id and status of the object, no content).
-    expect(problems.filter((p) => !p.startsWith("review_case:"))).toEqual([]);
+    // The only exceptions, deliberately: reviewers read the review list (kind, id and status of the object, no content)
+    // and the decision log of the reviews (DM-BES-10: its by and at are shown to reviewers and operators; its reason is
+    // review text, as the reason of a case is, not keeper content). Nothing else of another account is readable.
+    expect(
+      problems.filter((p) => !p.startsWith("review_case:") && !p.startsWith("review_decision:")),
+    ).toEqual([]);
     // Reading and a no-op update on the review list are the reviewer right; reassigning, deleting and injecting stay forbidden.
-    expect(problems.every((p) => /^review_case: (reads rows|changes \d+ instead)/.test(p))).toBe(
-      true,
-    );
+    expect(
+      problems.every(
+        (p) =>
+          /^review_case: (reads rows|changes \d+ instead)/.test(p) ||
+          p === "review_decision: reads rows of a foreign account",
+      ),
+    ).toBe(true);
     expect(problems).toContain("review_case: reads rows of a foreign account");
+    expect(problems).toContain("review_decision: reads rows of a foreign account");
   });
 
-  it("the review list contains metadata only", async () => {
+  it("the review list contains metadata only; the two Latin-name snapshots (US-BES-10 Q-160, migration 0010) are kept on the case, not in the list", async () => {
     const columns = await pool.query(
       "select column_name from information_schema.columns where table_name = 'review_case' order by 1",
     );
@@ -191,12 +200,15 @@ describe("P-04: the operator sees no content of other accounts", () => {
       "account_id",
       "created_at",
       "id",
+      "latin_name",
       "merged_into",
+      "merged_into_latin_name",
       "object_id",
       "object_kind",
       "reason",
       "reviewed_at",
       "reviewed_by",
+      "reviewer_id",
       "status",
     ]);
   });

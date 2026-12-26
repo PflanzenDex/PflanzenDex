@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -58,7 +59,7 @@ test("US-DEV-01 db-seed and pokedex-build check the database before they write t
     const recipe = recipeOf(name);
     const guard = recipe.indexOf("local-database.mjs");
     assert.ok(guard >= 0, `${name} does not run the local-only guard`);
-    const write = recipe.search(/seed:demo|taxonomy:build|npm run migrate/);
+    const write = recipe.search(/seed:demo|taxonomy:build|pnpm run migrate/);
     assert.ok(write > guard, `${name} writes before the guard`);
   }
 });
@@ -91,15 +92,15 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
 // Runs `make --no-print-directory -C <root> <args>` with the fakes on the PATH; `docker` adds a fake docker, `new` when its
 // `start` fails (the container is created) and `reused` when it succeeds (docker start reuses the container).
-function makeRun(t, args, { env = {}, docker = null, dockerShell = null, npm = "" } = {}) {
+function makeRun(t, args, { env = {}, docker = null, dockerShell = null, pnpm = "" } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "make-values-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = path.join(dir, "bin");
   const record = path.join(dir, "record");
   mkdirSync(bin);
   mkdirSync(record);
-  // `npm` is shell code for the fake npm (for one run that must fail, e.g. a failed one-screen gate).
-  const tools = { node: fakeTool(), npm: fakeTool(npm), npx: fakeTool() };
+  // `pnpm` is shell code for the fake pnpm (for one run that must fail, e.g. a failed one-screen gate).
+  const tools = { node: fakeTool(), pnpm: fakeTool(pnpm) };
   if (docker === "new") tools.docker = fakeTool('case "$1" in start) exit 1 ;; esac');
   if (docker === "reused") tools.docker = fakeTool('case "$1" in start) exit 0 ;; esac');
   // `dockerShell` is shell code for a fake docker that answers by subcommand (ci-db-tune: `ps`, `show fsync`).
@@ -229,15 +230,15 @@ test("US-QG-01 the UI gates run once per shard: one seed, then one-screen and a1
   const args = [...prerequisites, "ui-gates", "SHARD=2/4", "-j3", "-Otarget"];
   const run = makeRun(t, args, { env: { CI: "1" } });
   assert.equal(run.status, 0, run.out);
-  const npm = calls(run).filter((call) => call.tool === "npm");
+  const pnpm = calls(run).filter((call) => call.tool === "pnpm");
   assert.deepEqual(
-    npm.map((call) => call.args[1]),
+    pnpm.map((call) => call.args[call.args.indexOf("run") + 1]),
     ["seed:demo", "ui-gates"],
     "one seed, then one run of both gates",
   );
-  assert.equal(npm[1].env.ONE_SCREEN_SHARD, "2/4");
-  assert.equal(npm[1].env.A11Y_ROUTES_SHARD, "2/4");
-  assert.equal(npm[1].env.TAXONOMY_BUILD, "off");
+  assert.equal(pnpm[1].env.ONE_SCREEN_SHARD, "2/4");
+  assert.equal(pnpm[1].env.A11Y_ROUTES_SHARD, "2/4");
+  assert.equal(pnpm[1].env.TAXONOMY_BUILD, "off");
 
   // The one run holds both gate projects and never stops early, so a11y-routes runs and is judged after one-screen failed.
   const e2e = JSON.parse(
@@ -258,7 +259,7 @@ test("US-QG-01 the UI gates run once per shard: one seed, then one-screen and a1
 
   const failing = makeRun(t, args, {
     env: { CI: "1" },
-    npm: 'case "$2" in ui-gates) exit 1 ;; esac',
+    pnpm: 'case "$2" in ui-gates) exit 1 ;; esac',
   });
   assert.notEqual(failing.status, 0, failing.out);
 });
@@ -455,16 +456,16 @@ test("US-QG-02 ci-db-tune sets fsync, synchronous_commit and full_page_writes of
 
 test("US-QG-02 make ci has no prerequisite that could stop the parts runner, and the CI targets keep theirs", (t) => {
   const ci = makeRun(t, ["-n", "ci"]);
-  assert.equal(ci.out.trim(), "cd app && npm run ci");
+  assert.equal(ci.out.trim(), "cd app && pnpm run ci");
   const ciGates = makeRun(t, ["-n", "ci-gates"]);
   assert.match(ciGates.out, /gitleaks\.sh/);
   assert.match(ciGates.out, /actionlint\.sh/);
-  assert.match(ciGates.out, /npm run ci:gates/);
+  assert.match(ciGates.out, /pnpm run ci:gates/);
   const help = makeRun(t, ["help"]);
   assert.match(help.out, /ci {2,}All parts of the local CI in order .*exit 1 when one failed/);
 });
 
-test("US-DEV-13 FRESH reaches npm run gates as the environment variable: set when given (also empty), unset when not, never expanded", (t) => {
+test("US-DEV-13 FRESH reaches pnpm run gates as the environment variable: set when given (also empty), unset when not, never expanded", (t) => {
   const gates = (args) => makeRun(t, ["-o", "secrets", "-o", "workflows", "gates", ...args]);
   assert.equal(callOf(gates([]), "gates").env.FRESH, undefined);
   assert.equal(callOf(gates(["FRESH=1"]), "gates").env.FRESH, "1");
@@ -476,7 +477,7 @@ test("US-DEV-13 FRESH reaches npm run gates as the environment variable: set whe
 });
 
 // US-QG-02 (issue 1698): ci-tests-base runs the api suite first; db, core and the tool tests run after it, at once. Every suite
-// runs even when another one failed, and the run fails when one did. The fake npm marks the end of the api suite, so a db suite
+// runs even when another one failed, and the run fails when one did. The fake pnpm marks the end of the api suite, so a db suite
 // that starts before the api suite has ended is recorded as an overlap (api and db share the test database).
 const SUITE_ORDER = `case "$2" in ci:tests:api) : > "$RECORD_DIR/api-done" ;; ci:tests:db) test -f "$RECORD_DIR/api-done" || : > "$RECORD_DIR/overlap" ;; esac`;
 
@@ -484,10 +485,10 @@ test("US-QG-02 ci-tests-base runs the api suite first, then db, core and the too
   const suites = ["ci:tests:api", "ci:tests:db", "ci:tests:core", "ci:tests:tools"];
   const ran = (run) =>
     calls(run)
-      .filter((call) => call.tool === "npm")
+      .filter((call) => call.tool === "pnpm")
       .map((call) => call.args[1]);
 
-  const run = makeRun(t, ["-o", "db-up", "ci-tests-base"], { env: { CI: "1" }, npm: SUITE_ORDER });
+  const run = makeRun(t, ["-o", "db-up", "ci-tests-base"], { env: { CI: "1" }, pnpm: SUITE_ORDER });
   assert.equal(run.status, 0, run.out);
   const order = ran(run);
   assert.equal(order[0], "ci:tests:api", "the api suite runs first");
@@ -507,16 +508,21 @@ test("US-QG-02 ci-tests-base runs the api suite first, then db, core and the too
   const scripts = JSON.parse(
     readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
   ).scripts;
-  const [head, args] = scripts["ci:tests:workspaces"].split(" -- ");
-  assert.ok(head.startsWith("npm run test -w ") && args, scripts["ci:tests:workspaces"]);
+  const [head, args] = scripts["ci:tests:workspaces"]
+    .split(" run test ")
+    .map((part, i) => (i === 0 ? `${part} run test` : part));
+  assert.ok(
+    head.startsWith("pnpm --filter ") && head.endsWith(" run test") && args,
+    scripts["ci:tests:workspaces"],
+  );
   const workspaces = head
-    .slice("npm run test".length)
-    .split(" -w ")
+    .slice("pnpm --filter ".length, -" run test".length)
+    .split(" --filter ")
     .map((w) => w.trim())
     .filter(Boolean);
   assert.deepEqual(
     workspaces.map((w) => scripts[`ci:tests:${w.replace("@pflanzendex/", "")}`]).sort(),
-    workspaces.map((w) => `npm run test -w ${w} -- ${args}`).sort(),
+    workspaces.map((w) => `pnpm --filter ${w} run test ${args}`).sort(),
     "every workspace of ci:tests:workspaces has its suite script with the same arguments",
   );
   assert.deepEqual(
@@ -528,13 +534,57 @@ test("US-QG-02 ci-tests-base runs the api suite first, then db, core and the too
   for (const failing of ["ci:tests:api", "ci:tests:core"]) {
     const failed = makeRun(t, ["-o", "db-up", "ci-tests-base"], {
       env: { CI: "1" },
-      npm: `${SUITE_ORDER}\ncase "$2" in ${failing}) exit 1 ;; esac`,
+      pnpm: `${SUITE_ORDER}\ncase "$2" in ${failing}) exit 1 ;; esac`,
     });
     assert.notEqual(failed.status, 0, `${failing} fails the run`);
     assert.deepEqual(
       ran(failed).sort(),
       [...suites].sort(),
       `every suite runs when ${failing} failed`,
+    );
+  }
+});
+
+// US-DEV-08 (issue 2396): every test database names its worktree in a label, so `make db-prune` finds the owner of a container
+// without reading the worktree's .env.worktree. The label comes after the memory cap, which the caps test reads as one line.
+test("US-DEV-08 db-up labels the test database with the path of its worktree, after the memory cap (issue 2396)", (t) => {
+  assert.match(
+    recipeOf("db-up"),
+    /--memory "\$\$RAW_DB_MEMORY" --label "pflanzendex\.worktree=\$\(CURDIR\)"/,
+  );
+  const created = makeRun(t, ["db-up"], { docker: "new" });
+  assert.equal(created.status, 0, created.out);
+  const run = calls(created).find((call) => call.tool === "docker" && call.args[0] === "run");
+  assert.ok(run, "the container is created");
+  const at = run.args.indexOf("--label");
+  assert.ok(at > run.args.indexOf("--memory"), "the label follows the memory cap");
+  const worktree = realpathSync(ROOT).replace(/\/$/, "");
+  assert.equal(run.args[at + 1], `pflanzendex.worktree=${worktree}`);
+});
+
+// US-DEV-08 (issue 2396): db-prune runs the tool from app/ and passes DRY_RUN on as DRY_RUN=1 (unexported above), like the
+// dry run of pokedex-build does; any non-empty value is a dry run, so a value that is not 1 cannot remove anything by mistake.
+test("US-DEV-08 db-prune is declared in .PHONY, has a help sentence and runs the tool; DRY_RUN reaches the tool as DRY_RUN=1", () => {
+  const phony = lines.find((l) => l.startsWith(".PHONY:")).split(/\s+/);
+  assert.ok(phony.includes("db-prune"), "db-prune is not in .PHONY");
+  const header = lines.find((l) => l.startsWith("db-prune:"));
+  assert.ok(header?.split("## ")[1]?.trim(), "db-prune has no help sentence after ##");
+
+  const plain = dryRun(["db-prune"]);
+  assert.equal(plain.status, 0, plain.err);
+  assert.match(
+    plain.out,
+    /^cd app && node tools\/workflow\/worktree\/local-database\.prune\.mjs$/m,
+  );
+  assert.doesNotMatch(plain.out, /DRY_RUN/, "without DRY_RUN the tool removes");
+
+  for (const value of ["1", "0"]) {
+    const dry = dryRun(["db-prune", `DRY_RUN=${value}`]);
+    assert.equal(dry.status, 0, dry.err);
+    assert.match(
+      dry.out,
+      /^cd app && DRY_RUN=1 node tools\/workflow\/worktree\/local-database\.prune\.mjs$/m,
+      `DRY_RUN=${value}`,
     );
   }
 });

@@ -1,13 +1,14 @@
 import { z } from "zod";
 import type { Sibling } from "../../markers/marker/marker-rule";
+import { requiredDate, dateValue } from "@/shared/ui/input.date-schema";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./model.de.json";
+
+const t = texts(table);
 
 /** Fast client feedback in German (DS-47, DS-49); the server operation validates again (P-03). */
-export const MARKER_MISSING =
-  "Bitte gib ein Kennzeichen an, damit du die Töpfe dieser Art unterscheiden kannst.";
-export const MARKERS_MISSING =
-  "Bitte vergib zuerst alle fehlenden Kennzeichen, bevor du speicherst.";
-export const REASON_MISSING =
-  "Bitte nenne einen Grund, damit du später noch weißt, warum die Pflanze im Archiv ist.";
+export const MARKER_MISSING = t("marker.missing");
+export const MARKERS_MISSING = t("markers.missing");
 
 /** The create form (US-BES-02, US-BES-03, US-BES-04, FR-BES-04): all fields hold text, an empty text means unknown. */
 export const createSchema = (rule: { required: boolean; missing: readonly Sibling[] }) =>
@@ -20,7 +21,7 @@ export const createSchema = (rule: { required: boolean; missing: readonly Siblin
       locationId: z.string(),
       /** Own light zone of the specimen (US-LIC-02); empty = derived from location and species. */
       lightZoneId: z.string(),
-      catchDate: z.string(),
+      catchDate: dateValue(),
     })
     .superRefine((f, ctx) => {
       if (rule.required && f.marker.trim() === "")
@@ -31,28 +32,35 @@ export const createSchema = (rule: { required: boolean; missing: readonly Siblin
     });
 export type CreateFields = z.infer<ReturnType<typeof createSchema>>;
 
-/** The form to give a specimen a marker or change it (US-BES-03). */
-export const markerSchema = z.object({
-  marker: z.string().trim().min(1, MARKER_MISSING),
-});
-export type MarkerFields = z.infer<typeof markerSchema>;
+/**
+ * The form to give a specimen a marker, change it or empty it (US-BES-03). `emptied` is the refusal of an empty field, `null`
+ * where an empty field saves "no marker".
+ */
+export const markerSchema = (emptied: string | null) =>
+  z.object({
+    marker: z
+      .string()
+      .trim()
+      .refine((v) => v !== "" || emptied === null, { message: emptied ?? "" }),
+  });
+export type MarkerFields = z.infer<ReturnType<typeof markerSchema>>;
 
-export const CATCH_DATE_MISSING = "Bitte gib ein Fangdatum an: heute oder ein früheres Datum.";
+export const CATCH_DATE_MISSING = t("catchDate.missing");
 
 /** The form to correct the catch date of a specimen (US-BES-11); the server checks the date again (P-03). */
 export const catchDateSchema = z.object({
-  catchDate: z.string().min(1, CATCH_DATE_MISSING),
+  catchDate: requiredDate(CATCH_DATE_MISSING),
 });
 export type CatchDateFields = z.infer<typeof catchDateSchema>;
 
-export const REPOT_DATE_MISSING = "Bitte gib ein Datum an: heute oder ein früheres Datum.";
+export const REPOT_DATE_MISSING = t("repotDate.missing");
 
 /**
  * The form to pot a cutting (US-BES-04) or repot a plant (US-BES-19); the server checks the date again (P-03). `potId` is
  * empty for "Kein erfasster Topf" and for a cutting.
  */
 export const repotSchema = z.object({
-  date: z.string().min(1, REPOT_DATE_MISSING),
+  date: requiredDate(REPOT_DATE_MISSING),
   potId: z.string(),
 });
 export type RepotFields = z.infer<typeof repotSchema>;
@@ -63,21 +71,6 @@ export type RepotFields = z.infer<typeof repotSchema>;
  */
 export const notesSchema = z.object({ notes: z.string() });
 export type NotesFields = z.infer<typeof notesSchema>;
-
-export const OTHER_REASON = "other";
-
-/** The form to archive a specimen (US-BES-07): a reason from the list, or an own one. */
-export const archiveSchema = z
-  .object({ choice: z.string(), free: z.string() })
-  .superRefine((f, ctx) => {
-    if (f.choice === OTHER_REASON && f.free.trim() === "")
-      ctx.addIssue({ code: "custom", path: ["free"], message: REASON_MISSING });
-  });
-export type ArchiveFields = z.infer<typeof archiveSchema>;
-
-/** The reason that is sent: the chosen one, or the own text. */
-export const reasonOf = (f: ArchiveFields): string =>
-  f.choice === OTHER_REASON ? f.free.trim() : f.choice;
 
 /** What the fields of the care profile hold; an empty text means "no deviation" (US-BES-09). */
 export const careProfileSchema = z.object({

@@ -18,9 +18,9 @@ describe("US-EQU-09 cost view", () => {
     ]);
     expect(view.total).toMatchObject({ count: 5, priced: 3, sumEur: 162.4 });
     expect(view.byType).toEqual([
-      { type: "Lamp", count: 3, priced: 2, sumEur: 149.9 },
-      { type: "Timer", count: 1, priced: 1, sumEur: 12.5 },
-      { type: "Pot", count: 1, priced: 0, sumEur: null },
+      { type: "Lamp", count: 3, priced: 2, missing: 1, sumEur: 149.9 },
+      { type: "Timer", count: 1, priced: 1, missing: 0, sumEur: 12.5 },
+      { type: "Pot", count: 1, priced: 0, missing: 1, sumEur: null },
     ]);
   });
 
@@ -30,8 +30,12 @@ describe("US-EQU-09 cost view", () => {
       ...Array.from({ length: 4 }, () => item("Pump", null)),
     ];
     const view = equipmentCosts(items);
-    expect(view.coverage).toBe("Summe über 7 von 11 Teilen");
-    expect(view.nextAction).toContain("Bei 4 Teilen fehlt der Preis");
+    expect(view.coverage).toBe("Summe über 7 von 11 Geräten");
+    expect(view.total.missing).toBe(4);
+    expect(view.byType.map((l) => [l.type, l.missing])).toEqual([
+      ["Lamp", 0],
+      ["Pump", 4],
+    ]);
   });
 
   it("US-EQU-09 no price known means unknown, never 0 (P-08)", () => {
@@ -46,16 +50,15 @@ describe("US-EQU-09 cost view", () => {
   });
 
   it("US-EQU-09 all priced: no gap to fix; nothing recorded: says so", () => {
-    expect(equipmentCosts([item("Lamp", 5)]).nextAction).toBeNull();
+    expect(equipmentCosts([item("Lamp", 5)]).total.missing).toBe(0);
     const empty = equipmentCosts([]);
     expect(empty.coverage).toBe("Noch kein Gerät erfasst.");
-    expect(empty.total).toMatchObject({ count: 0, sumEur: null });
-    expect(empty.nextAction).toBeNull();
+    expect(empty.total).toMatchObject({ count: 0, missing: 0, sumEur: null });
   });
 
   it("US-EQU-09 adds cents without drift and gives no estimate of electricity or replacement costs", () => {
     const view = equipmentCosts([item("Lamp", 0.1), item("Lamp", 0.2)]);
     expect(view.total.sumEur).toBe(0.3);
-    expect(view.note).toContain("Stromkosten und Ersatzkosten");
+    expect(view.note).toBe("Ohne Strom- und Ersatzkosten.");
   });
 });

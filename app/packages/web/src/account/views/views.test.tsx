@@ -3,38 +3,65 @@ import { renderToString } from "react-dom/server";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { filledIn, hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
+import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 import { AppError, Loading, Welcome } from "./views";
-import { AccountView } from "./account-views/account-views";
-import type { Account } from "../api/account-api";
-
-const account: Account = {
-  id: "1",
-  email: "lena@example.test",
-  displayName: "Lena",
-  timeZone: null,
-  emailConfirmed: true,
-  mayShareWithFriends: true,
-};
 const nothing = () => undefined;
 
 describe("welcome (US-ACC-01)", () => {
-  it("US-ACC-01 a failed Anderes Konto shows its error as an alert, and the buttons stay for another try (P-10)", () => {
+  it("US-ACC-01 a failed Konto wechseln shows its error as an alert, and the buttons stay for another try (P-10)", () => {
     const html = renderToString(
       <Welcome
         onRegister={nothing}
         onSignIn={nothing}
-        onAnotherAccount={nothing}
+        onSwitchAccount={nothing}
+        canSwitch
         error="Abmelden hat nicht geklappt: Prüfe deine Verbindung und versuche es noch einmal."
       />,
     );
     expect(html).toContain('role="alert"');
     expect(html).toContain("Abmelden hat nicht geklappt");
-    expect(html).toContain("Anderes Konto");
+    expect(html).toContain("Konto wechseln");
+  });
+
+  it("US-QS-32 · SG-COLOR-04 the welcome page's failed sign-in is drawn in the error tone, with its mark and no warning token", () => {
+    const html = renderToString(
+      <Welcome
+        onRegister={nothing}
+        onSignIn={nothing}
+        onSwitchAccount={nothing}
+        error="Die Anmeldung ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal."
+      />,
+    );
+    // The opening tag of the alert carries its classes: the error tone is read from that tag.
+    const tag = html.match(/<[^>]*role="alert"[^>]*>/)?.[0] ?? "";
+    expect(tag).toContain("border-destructive");
+    expect(tag).not.toContain("bg-warning");
+    expect(tag).not.toContain("border-warning-border");
+    expect(html).toContain("Die Anmeldung ist gerade nicht erreichbar.");
+  });
+
+  it("US-SOZ-01 IL-7 a kept invitation link is named on the welcome page, so the person knows it survives the sign-in", () => {
+    window.history.replaceState(null, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    try {
+      render(<Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />);
+      expect(screen.getByText("Melde dich an. Dein Link bleibt erhalten.")).toBeTruthy();
+    } finally {
+      forgetFriendCode();
+      window.sessionStorage.clear();
+    }
+  });
+
+  it("US-SOZ-01 IL-7 without a kept link the welcome page says nothing about one", () => {
+    render(<Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />);
+    expect(screen.queryByText(/Dein Link bleibt erhalten/)).toBeNull();
   });
 
   it("offers register and sign in", () => {
     const html = renderToString(
-      <Welcome onRegister={nothing} onSignIn={nothing} onAnotherAccount={nothing} />,
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
     );
     expect(html).toContain("Konto anlegen");
     expect(html).toContain("Anmelden");
@@ -42,20 +69,20 @@ describe("welcome (US-ACC-01)", () => {
 
   it("US-QS-09 sign-in and sign-up ask for no puzzle and no code, they hand over to the sign-in service (3.3.8)", () => {
     const html = renderToString(
-      <Welcome onRegister={nothing} onSignIn={nothing} onAnotherAccount={nothing} />,
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
     );
     expect(html).not.toMatch(/<input|captcha|<canvas|<iframe/i);
-    expect(html.match(/<button/g)).toHaveLength(3);
+    expect(html.match(/<button/g)).toHaveLength(2);
   });
 
-  it("US-ACC-01 offers 'Anderes Konto' last, after sign-in and registration", () => {
+  it("US-ACC-01 offers 'Konto wechseln' last, after sign-in and registration, when a live session is known", () => {
     const html = renderToString(
-      <Welcome onRegister={nothing} onSignIn={nothing} onAnotherAccount={nothing} />,
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} canSwitch />,
     );
     const [signIn, register, other] = html.split("<button").slice(1);
     expect(signIn).toContain(">Anmelden<");
     expect(register).toContain(">Konto anlegen<");
-    expect(other).toContain(">Anderes Konto<");
+    expect(other).toContain(">Konto wechseln<");
   });
 
   it("names the next action after signing out", () => {
@@ -63,7 +90,7 @@ describe("welcome (US-ACC-01)", () => {
       <Welcome
         onRegister={nothing}
         onSignIn={nothing}
-        onAnotherAccount={nothing}
+        onSwitchAccount={nothing}
         hint="Du bist abgemeldet."
       />,
     );
@@ -72,10 +99,46 @@ describe("welcome (US-ACC-01)", () => {
   });
 });
 
+describe("welcome switch (US-QS-32)", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("US-QS-32 without a live session at the sign-in service the welcome page shows exactly Anmelden and Konto anlegen, and no Konto wechseln", () => {
+    const html = renderToString(
+      <Welcome
+        onRegister={nothing}
+        onSignIn={nothing}
+        onSwitchAccount={nothing}
+        canSwitch={false}
+      />,
+    );
+    const buttons = html.split("<button").slice(1);
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toContain(">Anmelden<");
+    expect(buttons[1]).toContain(">Konto anlegen<");
+    expect(html).not.toContain("Konto wechseln");
+  });
+
+  it("US-QS-32 pressing Konto wechseln calls the switch, and only once per press", async () => {
+    const onSwitchAccount = vi.fn();
+    render(
+      <Welcome
+        onRegister={nothing}
+        onSignIn={nothing}
+        onSwitchAccount={onSwitchAccount}
+        canSwitch
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Konto wechseln" }));
+    expect(onSwitchAccount).toHaveBeenCalledOnce();
+  });
+});
+
 describe("welcome in the sign-in frame (US-QS-14)", () => {
   it("US-QS-14 shows the wordmark, the three value lines and a drawing that assistive technology skips", () => {
     const html = renderToString(
-      <Welcome onRegister={nothing} onSignIn={nothing} onAnotherAccount={nothing} />,
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
     );
     expect(html).toContain("PflanzenDéx");
     expect(html).toContain("Sammle deine Pflanzen wie Karten");
@@ -84,46 +147,23 @@ describe("welcome in the sign-in frame (US-QS-14)", () => {
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
 
-  it("US-QS-14 sign-in is the filled button and comes first, registration the outline button", () => {
+  it("US-QS-14 · US-QS-32 sign-in is the filled button and comes first, registration the tinted button", () => {
     const html = renderToString(
-      <Welcome onRegister={nothing} onSignIn={nothing} onAnotherAccount={nothing} />,
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
     );
     const [signIn, register] = html.split("<button").slice(1);
     expect(signIn).toContain(">Anmelden<");
     expect(signIn).toContain("bg-primary text-primary-foreground");
     expect(register).toContain(">Konto anlegen<");
-    expect(register).toContain("border border-primary bg-transparent");
+    expect(register).toContain("bg-accent text-accent-foreground");
     expect(register).not.toContain("bg-primary text-primary-foreground");
   });
 
   it("US-QS-14 offers no language choice on the card", () => {
     const html = renderToString(
-      <Welcome onRegister={nothing} onSignIn={nothing} onAnotherAccount={nothing} />,
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
     );
     expect(html).not.toMatch(/<select|lang=|Sprache|language/i);
-  });
-});
-
-describe("signed-in view (US-ACC-01)", () => {
-  it("US-ACC-01 shows name and email and no sign-out of its own: signing out always asks first, in the index", () => {
-    const html = renderToString(<AccountView account={account} />);
-    expect(html).toContain("Lena");
-    expect(html).toContain("lena@example.test");
-    expect(html).not.toContain("Abmelden");
-    expect(html).not.toContain("<button");
-  });
-
-  it("for an unconfirmed email points out what to do", () => {
-    const html = renderToString(
-      <AccountView account={{ ...account, emailConfirmed: false, mayShareWithFriends: false }} />,
-    );
-    expect(html).toContain("E-Mail-Adresse bestätigen");
-    expect(html).toContain("Teilen mit Freunden");
-  });
-
-  it("shows no warning for a confirmed email", () => {
-    const html = renderToString(<AccountView account={account} />);
-    expect(html).not.toContain("bestätigen");
   });
 });
 
@@ -168,9 +208,69 @@ describe("error with a reload of the page (US-ACC-01)", () => {
 
   it("US-ACC-01 an error without reloadPage keeps Erneut versuchen, and the click calls the retry", async () => {
     const onReload = vi.fn();
-    render(<AppError text="Das Konto konnte nicht geladen werden." onReload={onReload} />);
+    render(<AppError text="Konto nicht geladen" onReload={onReload} />);
     expect(screen.queryByRole("button", { name: "Seite neu laden" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(onReload).toHaveBeenCalledOnce();
+  });
+});
+
+describe("US-QS-32 · SG-BTN-01 the welcome page has one filled button and a tinted second one (FX-39 sweep 3)", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("US-QS-32 · SG-BTN-02 'Anmelden' is the one filled button, 'Konto anlegen' is tinted without a border, 'Konto wechseln' a link", () => {
+    render(<Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} canSwitch />);
+    const signIn = screen.getByRole("button", { name: "Anmelden" });
+    const register = screen.getByRole("button", { name: "Konto anlegen" });
+    expect(isFilled(signIn)).toBe(true);
+    expect(isTinted(register)).toBe(true);
+    expect(hasOwnBorder(register)).toBe(false);
+    expect(filledIn(document.body)).toEqual([signIn]);
+  });
+});
+
+describe("welcome demo (US-ACC-07)", () => {
+  it("US-ACC-07 'Demo ausprobieren' comes after registration, and only where the server offers the demo", () => {
+    const without = renderToString(
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} />,
+    );
+    expect(without).not.toContain("Demo ausprobieren");
+
+    const html = renderToString(
+      <Welcome
+        onRegister={nothing}
+        onSignIn={nothing}
+        onSwitchAccount={nothing}
+        onDemo={nothing}
+      />,
+    );
+    const [signIn, register, demo] = html.split("<button").slice(1);
+    expect(signIn).toContain(">Anmelden<");
+    expect(register).toContain(">Konto anlegen<");
+    expect(demo).toContain(">Demo ausprobieren<");
+  });
+});
+
+describe("US-QS-30 starting the demo needs a connection (US-ACC-07)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Demo ausprobieren' is inactive and says why; online it starts", async () => {
+    const onDemo = vi.fn();
+    render(
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} onDemo={onDemo} />,
+    );
+    const demo = screen.getByRole("button", { name: "Demo ausprobieren" });
+    goOffline();
+    expectInactiveOffline(demo);
+    await userEvent.click(demo);
+    expect(onDemo).not.toHaveBeenCalled();
+    goOnline();
+    await userEvent.click(demo);
+    expect(onDemo).toHaveBeenCalledOnce();
   });
 });

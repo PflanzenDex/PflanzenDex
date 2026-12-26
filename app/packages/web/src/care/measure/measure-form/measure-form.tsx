@@ -1,76 +1,26 @@
-import { useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type Control } from "react-hook-form";
-import { localToday, MEASUREMENT_LIMITS, MEDIA_LIMITS } from "@pflanzendex/core";
-import { Form, FormRoot } from "@/shared/ui/fields/form/form";
-import { Input } from "@/shared/ui/fields/input/input";
-import { FileField } from "@/shared/ui/fields/input/native-fields/file-field/file-field";
-import { DateField } from "@/shared/ui/fields/input/native-fields/date-field/date-field";
-import { Label } from "@/shared/ui/display/label/label";
-import { Select } from "@/shared/ui/fields/select/select";
-import { Textarea } from "@/shared/ui/fields/textarea/textarea";
-import { currentTimeZone, type ApiError } from "../../../shared/data";
-import { Field } from "@/shared/ui/fields/form/field/field";
-import { photoProblem } from "../measurement-header/measurement-photo";
-import { FormMoreFields } from "@/shared/ui/fields/form/more-fields/more-fields";
-import { RefusalAlert } from "../../shared/notices/notices";
-import { SaveFooter } from "./save-footer/save-footer";
-import type { MeasurementInput } from "../../shared/api/measurements-api";
-import {
-  measurementDefaults,
-  measurementSchema,
-  toMeasurementInput,
-  type MeasurementFields,
-} from "../../shared/schemas";
+import { type Control } from "react-hook-form";
+import { MEASUREMENT_LIMITS } from "@pflanzendex/core";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Form, FormRoot } from "@/shared/ui/form";
+import { Input } from "@/shared/ui/input";
+import { DateField } from "@/shared/ui/input.date-field";
+import { Select } from "@/shared/ui/select";
+import { Textarea } from "@/shared/ui/textarea";
+import { Field } from "@/shared/ui/field";
+import { FormMoreFields } from "@/shared/ui/form.more-fields";
+import { SaveRefusal } from "./save-refusal/save-refusal";
+import { EtiolationSigns, MeasureBar } from "./form-parts/form-parts";
+import { useMeasureForm, type FormProps } from "./measure-form.state";
+import { type MeasurementFields } from "../../shared/schemas";
 import { QUALITY_NAME } from "../../shared/text";
+import { Banner } from "@/shared/patterns/states/banner/banner";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./measure-form.de.json";
 
-/** The id of the measure form; the sticky footer submits it through the `form` attribute (US-WAC-01). */
+const t = texts(table);
+
+/** The id of the measure form; its bar submits it through the `form` attribute (US-WAC-01, SG-SHEET-04). */
 const FORM_ID = "measure-form";
-
-/**
- * "Wie erkennen?" at the quality choice (US-WAC-02): the etiolation signs of the species, collapsed so the form stays
- * short on the phone. Without signs (species not visible, P-08) nothing is shown instead of an invented text.
- */
-function EtiolationSigns({ signs }: { signs: string | null }) {
-  if (!signs) return null;
-  return (
-    <details className="text-sm">
-      <summary className="flex min-h-[44px] cursor-pointer items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        Wie erkennen?
-      </summary>
-      <p>Vergeilung-Anzeichen dieser Art: {signs}</p>
-    </details>
-  );
-}
-
-/** The optional photo of the measurement (US-WAC-05, US-WAC-06): a file input; it is sent after the measurement is saved. */
-function PhotoInput(props: {
-  onPick: (file: File | null) => void;
-  problem: string | null;
-  inputKey: number;
-}) {
-  const id = "measure-photo";
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>Foto (optional)</Label>
-      <FileField
-        key={props.inputKey}
-        id={id}
-        accept={MEDIA_LIMITS.uploadTypes.join(",")}
-        aria-describedby="measure-photo-hint"
-        onChange={(e) => props.onPick(e.target.files?.[0] ?? null)}
-      />
-      <p id="measure-photo-hint" className="text-sm text-muted-foreground">
-        Das Foto bleibt privat. Ort und Kameradaten werden entfernt.
-      </p>
-      {props.problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {props.problem}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function Fields(props: {
   control: Control<MeasurementFields>;
@@ -81,14 +31,12 @@ function Fields(props: {
   photo: React.ReactNode;
   /** A chosen or refused photo lives behind "Mehr Angaben" and opens it (P-10). */
   photoOpen: boolean;
+  /** The form opens on the photo (US-QS-15, issue 2424): "Mehr Angaben" starts open. */
+  startWithPhoto: boolean;
 }) {
   return (
     <>
-      <Field
-        control={props.control}
-        name="value"
-        label={`Messwert (${props.unit}, in Schritten von 0,5)`}
-      >
+      <Field control={props.control} name="value" label={t("value")} suffix={props.unit}>
         {(field) => (
           <Input
             {...field}
@@ -97,15 +45,16 @@ function Fields(props: {
               if (props.focusRef) props.focusRef.current = el;
             }}
             inputMode="decimal"
+            grouped
             autoComplete="off"
-            placeholder="zum Beispiel 12,5"
+            placeholder={t("placeholder")}
           />
         )}
       </Field>
-      <Field control={props.control} name="date" label="Datum">
+      <Field control={props.control} name="date" label={t("date")}>
         {(field) => <DateField {...field} max={props.today} />}
       </Field>
-      <Field control={props.control} name="quality" label="Qualität">
+      <Field control={props.control} name="quality" label={t("quality")}>
         {(field) => (
           <Select {...field}>
             {Object.entries(QUALITY_NAME).map(([id, text]) => (
@@ -117,8 +66,13 @@ function Fields(props: {
         )}
       </Field>
       <EtiolationSigns signs={props.etiolationSigns} />
-      <FormMoreFields control={props.control} names={["note"]} forced={props.photoOpen}>
-        <Field control={props.control} name="note" label="Notiz (optional)">
+      <FormMoreFields
+        control={props.control}
+        names={["note"]}
+        forced={props.photoOpen}
+        defaultOpen={props.startWithPhoto}
+      >
+        <Field control={props.control} name="note" label={t("note")}>
           {(field) => <Textarea {...field} rows={2} maxLength={MEASUREMENT_LIMITS.note.max} />}
         </Field>
         {props.photo}
@@ -134,62 +88,34 @@ function Fields(props: {
  * the schema. The optional photo (US-WAC-05) is sent after the measurement is saved. An invalid input focuses the
  * first invalid field; a refusal of the server stays visible with the text of its code and keeps the input (P-10).
  */
-export function MeasureForm(props: {
-  unit: string;
-  /** Etiolation signs of the species (US-WAC-02); missing or `null` shows no disclosure. */
-  signs?: string | null | undefined;
-  onSend: (input: MeasurementInput, photo?: File) => Promise<ApiError | null>;
-  /** Receives the value field, so the empty course can move the focus to it. */
-  focusRef?: React.MutableRefObject<HTMLInputElement | null>;
-  /** The status while the photo is stored (US-WAC-06); `null` shows nothing. */
-  photoStatus?: string | null;
-}) {
-  const today = localToday(new Date(), currentTimeZone());
-  const form = useForm<MeasurementFields>({
-    resolver: zodResolver(measurementSchema),
-    defaultValues: measurementDefaults(today),
-  });
-  const [refusal, setRefusal] = useState<ApiError | null>(null);
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [inputKey, setInputKey] = useState(0);
-  const submit = form.handleSubmit(async (values) => {
-    const found = photo ? photoProblem(photo) : null;
-    setProblem(found);
-    if (found) return;
-    const r = await props.onSend(toMeasurementInput(values), photo ?? undefined);
-    setRefusal(r);
-    if (r) return;
-    form.reset();
-    setPhoto(null);
-    setInputKey((k) => k + 1);
-  });
+export function MeasureForm(props: FormProps) {
+  const state = useMeasureForm(props);
+  const { form, today, submit, refusal, close, offer, keep, photoField, photoOpen } = state;
   return (
     <Form {...form}>
-      <FormRoot
-        id={FORM_ID}
-        aria-label="Messung erfassen"
-        onSubmit={submit}
-        className="flex max-w-xl flex-col gap-3"
-      >
-        <Fields
-          control={form.control}
-          unit={props.unit}
-          today={today}
-          etiolationSigns={props.signs ?? null}
-          focusRef={props.focusRef}
-          photo={<PhotoInput onPick={setPhoto} problem={problem} inputKey={inputKey} />}
-          photoOpen={photo !== null || problem !== null}
-        />
-        {refusal && <RefusalAlert error={refusal} />}
+      <FormRoot id={FORM_ID} aria-label={t("form")} onSubmit={submit}>
+        {/* The bar is the top bar of the sheet that holds the form (US-QS-32, SG-SHEET-04). */}
+        <Stack>
+          <Fields
+            control={form.control}
+            unit={props.unit}
+            today={today}
+            etiolationSigns={props.signs ?? null}
+            focusRef={props.focusRef}
+            photo={photoField}
+            photoOpen={photoOpen}
+            startWithPhoto={props.startWithPhoto === true}
+          />
+          {refusal && <SaveRefusal error={refusal} offer={offer} onKeep={keep} onClose={close} />}
+          {props.photoFailure && <Banner variant="error">{props.photoFailure}</Banner>}
+          <MeasureBar
+            formId={FORM_ID}
+            saving={form.formState.isSubmitting}
+            photoStatus={props.photoStatus ?? null}
+            withPhoto={state.withPhoto}
+          />
+        </Stack>
       </FormRoot>
-      <SaveFooter
-        formId={FORM_ID}
-        pending={form.formState.isSubmitting}
-        photoStatus={props.photoStatus ?? null}
-      >
-        Messung speichern
-      </SaveFooter>
     </Form>
   );
 }

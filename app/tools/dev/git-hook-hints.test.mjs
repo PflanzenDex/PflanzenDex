@@ -10,7 +10,7 @@ import { hintsFor } from "./git-hook-hints.mjs";
 test("US-DEV-02: changed dependencies and migrations each produce one hint", () => {
   assert.deepEqual(
     hintsFor([
-      "app/package-lock.json",
+      "app/pnpm-lock.yaml",
       "app/packages/web/package.json",
       "app/packages/db/migrations/0003_species.sql",
     ]),
@@ -74,9 +74,9 @@ function sandbox() {
   const repo = path.join(dir, "repo");
   gitOk(dir, ["init", "-q", "-b", "dev", repo]);
   mkdirSync(path.join(repo, "app", "node_modules"), { recursive: true });
-  mkdirSync(path.join(repo, "app", "tools", "check", "supply"), { recursive: true });
+  mkdirSync(path.join(repo, "app", "tools", "check", "delivery", "supply"), { recursive: true });
   writeFileSync(
-    path.join(repo, "app", "tools", "check", "supply", "check-deps.mjs"),
+    path.join(repo, "app", "tools", "check", "delivery", "supply", "check-deps.mjs"),
     "process.exit(0);\n",
   );
   writeFileSync(path.join(repo, "README.md"), "dev\n");

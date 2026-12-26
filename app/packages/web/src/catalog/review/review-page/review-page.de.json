@@ -1,8 +1,21 @@
 {
+  "title": "Prüfliste",
+  "loading": "Prüfliste wird geladen …",
+  "choice.label": "Welche Vorschläge",
+  "choice.open": "Offen",
+  "choice.decided": "Entschieden",
+  "list.open": "Offene Vorschläge",
+  "list.decided": "Entschiedene Vorschläge",
+  "empty.open.title": "Keine offenen Vorschläge",
+  "empty.open.text": "Es ist nichts zu prüfen.",
+  "empty.open.action": "Liste neu laden",
+  "empty.decided.title": "Noch nichts entschieden",
+  "empty.decided.text": "Hier stehen freigegebene, zurückgewiesene und zusammengeführte Vorschläge, sobald es sie gibt.",
+  "empty.decided.action": "Offene Vorschläge ansehen",
+  "decided.loading": "Entschiedene Vorschläge werden geladen …",
+  "decided.more": "Die Liste zeigt die letzten {count} Entscheidungen.",
   "duplicates.one": "Ein lateinischer Name ist bei mehreren freigegebenen Arten vergeben: {names}.",
   "duplicates.many": "{count} lateinische Namen sind bei mehreren freigegebenen Arten vergeben: {names}.",
   "duplicates.more": "und {count} weitere",
-  "duplicates.cannotMerge": "Diese Arten lassen sich noch nicht zusammenführen. Sie bleiben, wie sie sind.",
-  "flag.nameApproved": "Name schon freigegeben",
-  "issue.nameApproved": "Name schon freigegeben, im Reiter „Entscheiden“ mit der vorhandenen Art zusammenführen"
+  "duplicates.cannotMerge": "Diese Arten lassen sich noch nicht zusammenführen. Sie bleiben, wie sie sind."
 }

@@ -54,8 +54,12 @@ dump_database() {
 # True if the sign-in service's database exists (TE-03); older stacks without Keycloak have none.
 keycloak_database_exists() {
   local found
-  found="$(echo "select 1 from pg_database where datname = :'db'" |
-    $PG_EXEC sh -c 'psql -U "$POSTGRES_USER" -d postgres -tA -v db="$1"' sh "$KEYCLOAK_DB_NAME")"
+  # A failed query stops the backup: it must not read as "no sign-in database" (the app dump alone would pass as complete; TE-23).
+  if ! found="$(echo "select 1 from pg_database where datname = :'db'" |
+    $PG_EXEC sh -c 'psql -U "$POSTGRES_USER" -d postgres -tA -v db="$1"' sh "$KEYCLOAK_DB_NAME")"; then
+    echo "ERROR: cannot ask the database whether the sign-in database exists" >&2
+    exit 1
+  fi
   [ "$found" = 1 ]
 }
 

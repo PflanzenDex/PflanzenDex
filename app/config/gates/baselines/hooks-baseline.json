@@ -1,0 +1,12 @@
+{
+  "packages/web/src/account/settings-page/groups/profile-saver.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/web/src/account/settings-page/keeper-style/keeper-style.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  }
+}

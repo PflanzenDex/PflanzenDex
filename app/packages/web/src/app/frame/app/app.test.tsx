@@ -3,6 +3,9 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../collection/specimens/tests/plants-test-helpers";
+import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
+import { recentSearchesKey } from "@/shared/platform/browser/recent-searches/forget-recent-searches";
+import { writeRecentSearches } from "@/shared/platform/browser/recent-searches/recent-searches";
 
 // The sign-in service is a foreign system: UserManager is replaced, app and modules run for real.
 const mgr = vi.hoisted(() => ({
@@ -23,6 +26,8 @@ vi.mock("oidc-client-ts", () => ({
   WebStorageStateStore: vi.fn(),
   UserManager: class {
     settings = { authority: "http://auth/realm" };
+    // A detour to the sign-in service loads its metadata before it writes the history (issue 3245).
+    metadataService = { getMetadata: async () => ({}) };
     events = {
       addUserSignedOut: () => undefined,
       removeUserSignedOut: () => undefined,
@@ -32,13 +37,17 @@ vi.mock("oidc-client-ts", () => ({
     getUser = mgr.getUser;
     removeUser = mgr.removeUser;
     signinRedirect = mgr.signinRedirect;
+    // The sign-in manager of the app wraps this method for the shared renewal (issue 2274, api/renewal.ts).
+    signinSilent = vi.fn(async () => undefined);
     signoutRedirect = mgr.signoutRedirect;
   },
 }));
 
 import { BrowserRouter, MemoryRouter } from "react-router";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
 import { App } from "./app";
+import { MOTION_STORAGE_KEY, restoreMotion } from "@/shared/platform/device/motion/motion-setting";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import {
   answerCardRead,
@@ -46,6 +55,14 @@ import {
   NO_CARDS_SUMMARY,
 } from "../../../collection/specimens/tests/cards-fake";
 import { pokedexReadAnswer } from "../../../pokedex/pokedex-page/pokedex-reads-fake";
+
+/**
+ * The keeper the mocked sign-in service returns, with the account (`sub`) a real sign-in carries: a tab checks every read and
+ * write against it and the stored copy of the sign-in library (US-QS-07, P-04). The stored copy has no `expires_at`, so the
+ * start's guess of a signed-in device ignores it.
+ */
+const KEEPER = { access_token: "tok", expired: false, profile: { sub: "keeper" } };
+const KEEPER_KEY = "oidc.user:http://auth/realm:pflanzendex-web";
 
 /** The app runs inside a router; a memory router stands for the address bar. */
 const renderApp = (path = "/") =>
@@ -104,6 +121,7 @@ const WISHLIST: Record<string, unknown> = {
     replenishment: {
       buffer: 2,
       zones: [],
+      discoverZone: null,
       actions: { discover: false, suggestions: false },
       nextAction: null,
     },
@@ -167,10 +185,23 @@ const FRAME_READS: Record<string, unknown> = {
     replenishBuffer: 2,
     rarityConsent: false,
     positionThresholds: null,
+    keyboardShortcuts: "plain",
+    motion: "system",
   },
   "/watering/due": { due: [] },
+  "/watering/plan": { rows: [] },
   "/treatments": { treatments: [] },
   "/specimens/hints": { hints: [] },
+  // The feed banner of the frame (`Banner`, core): nothing new, so the news tile stays hidden.
+  "/feed/banner": {
+    firstVisit: false,
+    count: 0,
+    items: [],
+    read: [],
+    asOf: "2026-10-03T08:00:00.000Z",
+  },
+  // Not of the frame: the species page asks for the open wishes to choose its actions (US-POK-09, issue 1873).
+  "/wishes/candidates": { candidates: [] },
 };
 /** The body of a read every page of the frame makes, or `undefined`; `caught` are the species the Pokédex reads use. */
 const frameRead = (path: string, caught: readonly { species: string }[] = []): unknown =>
@@ -205,15 +236,14 @@ const ANSWERS: Record<string, unknown> = {
   "/equipment/sharing": { shared: [] },
   "/equipment/recommendations": { recommendations: [] },
   "/specimens/light-overview": { rows: [] },
-  "/specimens/difficulty": { rows: [] },
 };
 
-function fakeServer(accountStatus = 200, plants = 0) {
+function fakeServer(accountStatus = 200, plants = 0, who: object = account) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
       const path = new URL(String(url)).pathname;
-      if (path === "/account") return response(accountStatus, account);
+      if (path === "/account") return response(accountStatus, who);
       if (path === "/specimens/count") return response(200, { count: plants, archived: 0 });
       if (path in ANSWERS) return response(200, ANSWERS[path]);
       if (path in WISHLIST) return response(200, WISHLIST[path]);
@@ -254,10 +284,12 @@ beforeEach(() => {
   window.sessionStorage.clear();
   window.sessionStorage.setItem("pflanzendex.silent_tried", "1");
   window.localStorage.removeItem("pflanzendex.collection-view");
+  window.localStorage.setItem(KEEPER_KEY, JSON.stringify(KEEPER));
   window.history.replaceState({}, "", "/");
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -269,24 +301,78 @@ describe("US-ACC-01 App", () => {
     expect(screen.getByRole("status").textContent).toContain("Anmeldung wird geprüft");
     await userEvent.click(await screen.findByRole("button", { name: "Konto anlegen" }));
     // US-ACC-01: the silent check of a live session comes first; the registration opens on its return.
-    expect(mgr.signinRedirect).toHaveBeenCalledWith({ prompt: "none" });
+    expect(mgr.signinRedirect).toHaveBeenCalledWith({ prompt: "none", redirectMethod: "replace" });
     expect(screen.queryByRole("navigation")).toBeNull();
   });
 
-  it("US-ACC-01 signed out, the welcome page offers 'Anderes Konto', which ends the session at the sign-in service", async () => {
+  it("US-ACC-01 signed out with a live session at the sign-in service, the welcome page offers 'Konto wechseln', which ends it there", async () => {
+    // The tab knows of the live session (US-QS-32): the switch shows only then.
+    window.sessionStorage.setItem("pflanzendex.live_session", "1");
     fakeServer();
     mgr.getUser.mockResolvedValue(null);
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: "Anderes Konto" }));
-    expect(mgr.signoutRedirect).toHaveBeenCalledOnce();
+    await userEvent.click(await screen.findByRole("button", { name: "Konto wechseln" }));
+    // What the device kept goes first (US-QS-30), then the session ends.
+    await waitFor(() => expect(mgr.signoutRedirect).toHaveBeenCalledOnce());
     expect(mgr.signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-32 signed out without a live session at the sign-in service, the welcome page offers no 'Konto wechseln' and no 'Du bist abgemeldet.'", async () => {
+    fakeServer();
+    mgr.getUser.mockResolvedValue(null);
+    renderApp();
+    await screen.findByRole("button", { name: "Konto anlegen" });
+    expect(screen.queryByRole("button", { name: "Konto wechseln" })).toBeNull();
+    expect(screen.queryByText("Du bist abgemeldet.")).toBeNull();
+  });
+
+  it("US-SOZ-01 IL-7 signed out with an opened friend link: the welcome page says the link stays, the address holds no code and nothing is sent", async () => {
+    window.history.replaceState({}, "", "/friends#friend-code=ABCDEFGHJKMNPQRSTVWXYZ01");
+    keepFriendLink();
+    fakeServer();
+    mgr.getUser.mockResolvedValue(null);
+    try {
+      renderApp();
+      expect(await screen.findByText("Melde dich an. Dein Link bleibt erhalten.")).toBeTruthy();
+      expect(window.location.href).not.toContain("ABCD");
+      const sent = vi
+        .mocked(fetch)
+        .mock.calls.map(([url, init]) => `${String(url)} ${String(init?.body ?? "")}`);
+      expect(sent.join("\n")).not.toContain("ABCD");
+      expect(screen.queryByText("Du bist abgemeldet.")).toBeNull();
+    } finally {
+      forgetFriendCode();
+    }
   });
 
   it('an error while loading the account offers "Erneut versuchen" and then loads the account', async () => {
     fakeServer(500);
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp();
-    expect((await screen.findByRole("alert")).textContent).toContain("nicht geladen werden");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Dein Konto konnte gerade nicht geladen werden.",
+    );
+    fakeServer();
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByRole("navigation", { name: "Hauptnavigation" })).toBeTruthy();
+  });
+
+  it("US-QS-32 a keeper signed in on this device sees a failed account load inside both bars, and a retry that fails again says so", async () => {
+    window.localStorage.setItem(
+      KEEPER_KEY,
+      JSON.stringify({ ...KEEPER, expires_at: Math.floor(Date.now() / 1000) + 3600 }),
+    );
+    fakeServer(500);
+    mgr.getUser.mockResolvedValue(KEEPER);
+    const { container } = renderApp();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Dein Konto konnte gerade nicht geladen werden.",
+    );
+    // The frame stays: the bottom bar is drawn, and the error sits in the page's main column.
+    expect(container.querySelector("[data-start-bar]")).not.toBeNull();
+    expect(screen.getByRole("main").contains(screen.getByRole("alert"))).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Wieder nicht geladen.");
     fakeServer();
     await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(await screen.findByRole("navigation", { name: "Hauptnavigation" })).toBeTruthy();
@@ -313,7 +399,15 @@ describe("US-ACC-01 App", () => {
         return response(404);
       }),
     );
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue({
+      access_token: "tok",
+      expired: false,
+      profile: { sub: "newcomer" },
+    });
+    window.localStorage.setItem(
+      "oidc.user:http://auth/realm:pflanzendex-web",
+      JSON.stringify({ access_token: "tok", profile: { sub: "newcomer" } }),
+    );
     renderApp();
     expect(await screen.findByRole("heading", { name: "Einladungscode" })).toBeTruthy();
     expect(screen.queryByRole("navigation")).toBeNull();
@@ -323,7 +417,7 @@ describe("US-ACC-01 App", () => {
     expect(queryTab("Betreiber")).toBeNull();
   });
 
-  it("US-ACC-05 the operator sees the tab Betreiber and its numbers", async () => {
+  it("US-QS-32 · US-ACC-05 the operator reaches Betreiber and its numbers from a row of Konto, not from a tab", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
@@ -338,56 +432,126 @@ describe("US-ACC-01 App", () => {
             costPerUser: { known: false, reason: "no_figure" },
             invitationOnly: false,
             invitations: [],
+            invitationTotal: 0,
           });
         const read = frameRead(path);
         if (read !== undefined) return response(200, read);
         return response(404);
       }),
     );
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp();
-    await userEvent.click(await findTab("Betreiber"));
+    await userEvent.click(await findTab("Konto"));
+    expect(queryTab("Betreiber")).toBeNull();
+    const rows = within(await screen.findByRole("navigation", { name: "Abschnitte von Konto" }));
+    expect(rows.queryByRole("link", { name: "Prüfliste" })).toBeNull();
+    await userEvent.click(await rows.findByRole("link", { name: "Betreiber" }));
     expect(await screen.findByRole("heading", { name: "Betreiber" })).toBeTruthy();
-    // The numbers are the layer of their row on the overview (US-QS-15).
-    await userEvent.click(await screen.findByRole("button", { name: /^Zahlen/ }));
-    expect((await screen.findByText("Kosten pro Nutzer")).nextElementSibling?.textContent).toMatch(
-      /^unbekannt/,
-    );
+    // The tab of the page is Konto, still: Prüfliste and Betreiber are rows in its stack (SG-NAV-01).
+    expect(tab("Konto").getAttribute("aria-current")).toBe("page");
+    // The numbers are a page of their row on the overview (US-QS-15).
+    await userEvent.click(await screen.findByRole("link", { name: /^Zahlen/ }));
+    expect(
+      (await screen.findByText("Kosten pro aktivem Konto")).nextElementSibling?.textContent,
+    ).toMatch(/^unbekannt/);
+  });
+
+  it("US-QS-32 · US-BES-10 a reviewer gets the row Prüfliste in Konto and no tab, no Betreiber row", async () => {
+    fakeServer(200, 0, { ...account, reviewer: true });
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/account");
+    const rows = within(await screen.findByRole("navigation", { name: "Abschnitte von Konto" }));
+    expect(await rows.findByRole("link", { name: "Prüfliste" })).toBeTruthy();
+    expect(rows.queryByRole("link", { name: "Betreiber" })).toBeNull();
+    expect(queryTab("Prüfliste")).toBeNull();
+    expect(
+      within(screen.getByRole("navigation", { name: "Navigation unten" }))
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["Heute", "Sammlung", "Entdecken", "Freunde", "Konto"]);
+  });
+
+  it("US-QS-32 · US-DEV-06 with the function group social off the bar keeps its five tabs: Freunde says Aus and opens its page in Was die App kann (SG-NAV-01)", async () => {
+    fakeServer(200, 0, { ...account, features: { social: false } });
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/today");
+    const bar = within(await screen.findByRole("navigation", { name: "Navigation unten" }));
+    expect(bar.getAllByRole("link")).toHaveLength(5);
+    const friends = bar.getByRole("link", { name: "Freunde, Aus" });
+    expect(friends.getAttribute("href")).toBe("/account/functions/friends");
+    expect(bar.queryByRole("button", { name: "Mehr" })).toBeNull();
+    await userEvent.click(friends);
+    // The tap opens the page of Freunde in "Was die App kann" (P-09): who switched it off, and no switch for the keeper.
+    expect(
+      await screen.findByText(
+        "Der Betreiber hat die Funktion für alle ausgeschaltet, darum kannst du sie nicht einschalten.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Freunde" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    // "Konto" is the one current tab, not "Freunde".
+    expect(
+      within(screen.getByRole("navigation", { name: "Navigation unten" }))
+        .getAllByRole("link")
+        .filter((l) => l.getAttribute("aria-current") === "page")
+        .map((l) => l.textContent),
+    ).toEqual(["Konto"]);
+  });
+
+  it("US-QS-32 a plain keeper has neither row in Konto: the list is the sections and Abmelden", async () => {
+    fakeServer();
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/account");
+    const rows = within(await screen.findByRole("navigation", { name: "Abschnitte von Konto" }));
+    await rows.findByRole("button", { name: "Abmelden" });
+    expect(rows.queryByRole("link", { name: "Prüfliste" })).toBeNull();
+    expect(rows.queryByRole("link", { name: "Betreiber" })).toBeNull();
   });
 
   it("US-QS-16 · US-ONB-01 signed in: starts on Heute with the first plant for a new account", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp();
     expect(
       await screen.findByRole("heading", { name: "Schritt 1 von 2: Deine erste Pflanze" }),
     ).toBeTruthy();
     expectHeute();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await userEvent.click(screen.getByRole("button", { name: "Überspringen" }));
-    expect(await screen.findByRole("heading", { name: "Heute" })).toBeTruthy();
-    await userEvent.click(await screen.findByRole("button", { name: "Zur Sammlung" }));
+    // One tap shows the result line with the way back; the skip is stored when the window has run out (F-0333).
+    // The line and the announcement of the shared live region (SG-FEED-03).
+    expect(await screen.findAllByText("Einführung übersprungen")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: /Rückgängig/ })).toBeTruthy();
+    await act(async () => {
+      vi.advanceTimersByTime(UNDO_MS);
+    });
+    // Without a plant Heute names what is missing and offers the first plant (US-QS-32, F-0335); the way to Sammlung is the tab.
+    expect(await screen.findByRole("heading", { name: "Noch keine Pflanze" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
+    await userEvent.click(tab("Sammlung"));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
-  });
+  }, 20000);
 
   it("signed in: the navigation switches between all views", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp();
     await userEvent.click(await findTab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Katalog" })).toBeTruthy();
     const species = tab("Entdecken");
     expect(species.getAttribute("aria-current")).toBe("page");
 
     await userEvent.click(tab("Sammlung"));
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
     expect(species.getAttribute("aria-current")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
     await userEvent.click(
-      await screen.findByRole("button", { name: "Standorte und Lichtzonen verwalten" }),
+      await screen.findByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
     );
     expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
 
@@ -400,7 +564,7 @@ describe("US-ACC-01 App", () => {
 
   it("US-QS-14 · US-BES-09 the old address /care-profile opens the species mode, where a species is chosen; there is no tab Pflegeprofil", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/care-profile");
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Arten" }).getAttribute("aria-pressed")).toBe("true");
@@ -408,36 +572,38 @@ describe("US-ACC-01 App", () => {
     expect(queryTab("Pflegeprofil")).toBeNull();
   });
 
-  it("US-QS-14 · US-BES-09 the profile of a species has the section Mein Pflegeprofil, which says what to do without a specimen", async () => {
+  it("US-QS-14 · US-BES-09 the species page opens my care profile from its care part, which says what to do without a specimen", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/species/a1");
-    // US-QS-21: the section is one layer away from the profile, so the profile fits one screen.
-    await userEvent.click(await screen.findByRole("button", { name: "Mein Pflegeprofil" }));
+    // US-QS-32: my care profile is a page one step above the species page (issue 1855).
+    await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Pflegeprofil bearbeiten" }));
     expect(
-      (await screen.findAllByRole("heading", { level: 2, name: "Mein Pflegeprofil" })).length,
-    ).toBeGreaterThan(0);
+      await screen.findByRole("heading", { level: 1, name: "Mein Pflegeprofil" }),
+    ).toBeTruthy();
     expect(await screen.findByText(/Du hast noch keine Pflanze dieser Art/)).toBeTruthy();
   });
 
   it("US-QS-21 the profile at its own address is one screen: the frame is marked to fit, and the header holds the primary action", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/discover/species/a1");
-    expect(await screen.findByRole("button", { name: "Diese Art wählen" })).toBeTruthy();
-    expect(document.querySelector("[data-fit-screen]")).not.toBeNull();
+    expect(await screen.findByRole("button", { name: "Pflanze anlegen" })).toBeTruthy();
+    // The page (main) has no region of its own; the side navigation of the shell is not the page (see the drafts INDEX).
+    expect(document.querySelector("main [data-scroll-region]")).toBeNull();
   });
 
   it("US-QS-14 · US-PHA-01 the old address /care-phases opens the plants grouped by care phase", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/care-phases");
-    expect(await screen.findByText("Noch keine Pflanze hat eine Phase.")).toBeTruthy();
+    expect(await screen.findByText(/^Keine Pflanze hat eine Pflegephase\./)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
     expect(
-      (await screen.findByRole("button", { name: /Nach Pflegephase/ })).getAttribute(
-        "aria-pressed",
+      (await screen.findByRole("menuitemradio", { name: /Nach Pflegephase/ })).getAttribute(
+        "aria-checked",
       ),
     ).toBe("true");
     await userEvent.keyboard("{Escape}");
@@ -447,7 +613,7 @@ describe("US-ACC-01 App", () => {
 
   it("US-QS-14 · US-LIC-01 the old address /light opens the management of the locations in the Sammlung, with a way back", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/light");
     expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
@@ -457,23 +623,23 @@ describe("US-ACC-01 App", () => {
     expect(screen.getByRole("button", { name: "Ansicht" })).toBeTruthy();
   });
 
-  it("US-QS-14 · US-BES-05 the old address /difficulty opens the comparison in the species mode of the Sammlung and says what to do without a species", async () => {
+  it("US-QS-14 · US-BES-05 the old address /difficulty opens the species ordered by difficulty in the Sammlung and says what to do without a species", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/difficulty");
-    expect(await screen.findByRole("heading", { name: "Artenvergleich" })).toBeTruthy();
-    expect(screen.getByText(/Noch keine Art/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Art gefangen" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
-    expect(header().queryByRole("link", { name: "Artenvergleich" })).toBeNull();
   });
 
   it("US-QS-14 · US-WUN-01 the old address /wishlist opens the Wunschliste mode and says what to do without a wish", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/wishlist");
-    expect(await screen.findByRole("heading", { name: "Wunschliste" })).toBeTruthy();
-    expect(await screen.findByText("Erfasse einen Wunsch mit Ziel-Lichtzone.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Noch keine Wünsche" })).toBeTruthy();
+    expect(
+      await screen.findByText("Hier steht, welche Pflanze als nächste einzieht."),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Wünsche" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
@@ -481,33 +647,29 @@ describe("US-ACC-01 App", () => {
     expect(header().queryByRole("link", { name: "Wunschliste" })).toBeNull();
   });
 
-  it("US-QS-14 · US-QS-18 · US-BES-08 the old address /hints lands on the layer Fehlt noch of Heute; its action leads to the view that fixes it", async () => {
+  it("US-QS-14 · US-QS-18 · US-BES-08 the old address /hints lands on the page Fehlt noch of Heute; its action leads to the view that fixes it", async () => {
     fakeServer(200, 1);
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/hints");
     expect(await screen.findByText(SPECIMEN_HINTS[0]?.text ?? "")).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "Fehlt noch" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Fehlt noch" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Standorte verwalten" }));
     expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
   });
 
-  it("US-LIC-03 the empty light overview offers the way to the collection by switching the tab", async () => {
+  it("US-LIC-03 · US-QS-32 the empty light overview offers Pflanze anlegen, a link to the add-plant form", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/light");
-    // The overview is a layer of the management (US-QS-19): it opens from its button first.
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Lichthunger und Einstufung" }),
-    );
-    await userEvent.click(await screen.findByRole("button", { name: "Zur Sammlung" }));
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
-    expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
-    expect(screen.queryByRole("heading", { name: "Standorte" })).toBeNull();
+    // The overview is a page of its own (US-QS-32): the management links to it.
+    await userEvent.click(await screen.findByRole("link", { name: "Lichtbedarf und Einstufung" }));
+    const add = await screen.findByRole("link", { name: "Pflanze anlegen" });
+    expect(add.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
   });
 
-  it('choosing a species in the catalog leads to the form "Pflanze anlegen"; back leads to the catalog (US-BES-02)', async () => {
+  it('choosing a species in the catalog opens the sheet "Pflanze anlegen" with the long form; Abbrechen closes it (US-BES-02, US-QS-32)', async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
@@ -541,18 +703,36 @@ describe("US-ACC-01 App", () => {
         );
       }),
     );
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp();
     await userEvent.click(await findTab("Entdecken"));
     await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
-    expect(await screen.findByRole("heading", { name: "Pflanze anlegen" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Art" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
+    // The long form is the content of the create sheet; "Abbrechen" in its bar closes the sheet (SG-SHEET-09, SG-FORM-06).
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    expect(await within(sheet).findByRole("form", { name: "Pflanze anlegen" })).toBeTruthy();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Abbrechen" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
   });
 
-  it("US-POK-09 after the way Sammlung species mode, species profile, collection, back the catalog search opens, not the old profile", async () => {
+  it("US-ENT-13 the catalog of the signed-in account lists its own recent searches, not those of another account", async () => {
+    fakeServer();
+    writeRecentSearches(account.id, ["Aloe"]);
+    writeRecentSearches("2", ["Hoya"]);
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp();
+    await userEvent.click(await findTab("Entdecken"));
+    await userEvent.click(await screen.findByRole("button", { name: "Katalog" }));
+    expect(await screen.findByRole("button", { name: "Aloe" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hoya" })).toBeNull();
+    window.localStorage.removeItem(recentSearchesKey(account.id));
+    window.localStorage.removeItem(recentSearchesKey("2"));
+  });
+
+  /** The species mode of the Sammlung: its row opens the page of the species (US-POK-09). */
+  async function openSpeciesFromSammlung(show: () => unknown = () => renderApp()) {
     const species = {
       id: "a1",
       latinName: "Dracaena trifasciata",
@@ -601,15 +781,51 @@ describe("US-ACC-01 App", () => {
         );
       }),
     );
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
-    renderApp();
+    mgr.getUser.mockResolvedValue(KEEPER);
+    show();
     await userEvent.click(await findTab("Sammlung"));
     await userEvent.click(screen.getByRole("button", { name: "Arten" }));
     await userEvent.click(await screen.findByRole("button", { name: /^Dracaena trifasciata/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Zum Artprofil" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Diese Art wählen" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Zurück zur Art" }));
-    expect(await screen.findByRole("heading", { name: "Art wählen" })).toBeTruthy();
+  }
+
+  it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species page, Pflanze anlegen, Abbrechen closes the sheet and the list of the plants shows, not the old species page", async () => {
+    await openSpeciesFromSammlung();
+    await userEvent.click(await screen.findByRole("button", { name: "Weitere Pflanze anlegen" }));
+    expect(await screen.findByRole("dialog", { name: "Pflanze anlegen" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1, name: "Dracaena trifasciata" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-NAV-08 · F-0219 a species opened from the Sammlung stays in that tab: the bar keeps Sammlung selected and the chevron names it and returns to 'Arten'", async () => {
+    await openSpeciesFromSammlung();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" }),
+    ).toBeTruthy();
+    expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
+    expect(tab("Entdecken").getAttribute("aria-current")).toBeNull();
+    // The chevron lands on the list of the species the page came from, in the same destination.
+    await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Dracaena trifasciata/ })).toBeTruthy();
+    expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("heading", { name: "Dracaena trifasciata" })).toBeNull();
+  });
+
+  it("US-QS-32 · F-0219 Back from the species page of a caught species lands on 'Arten' in the Sammlung", async () => {
+    await openSpeciesFromSammlung(() =>
+      render(
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>,
+      ),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Dracaena trifasciata" });
+    act(() => window.history.back());
+    expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Dracaena trifasciata/ })).toBeTruthy();
+    expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
   });
 
   it("US-QS-17 no page shows a version footer", async () => {
@@ -622,23 +838,28 @@ describe("US-ACC-01 App", () => {
 
   it("US-QS-07 · a deep link opens the page of its address", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/collection");
-    expect(await screen.findByText("Du hast noch keine Pflanze", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Noch keine Pflanze", { exact: false })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
   });
 
-  it("US-QS-07 · an unknown address lands on Heute", async () => {
+  it("US-QS-07 · US-QS-32 an unknown address shows the not-found view inside the frame, with both bars and its way on", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/gibt-es-nicht");
     await screen.findByRole("navigation", { name: "Hauptnavigation" });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Diese Seite gibt es nicht" }),
+    ).toBeTruthy();
+    expect(document.title).toBe("Seite nicht gefunden – PflanzenDéx");
+    await userEvent.click(screen.getByRole("button", { name: "Zu Heute" }));
     await waitFor(() => expectHeute());
   });
 
   it("US-QS-07 · the address shows the page and a species profile has its own address", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/species/a1");
     await screen.findByRole("navigation", { name: "Hauptnavigation" });
     await waitFor(() => expect(tab("Entdecken").getAttribute("aria-current")).toBe("page"));
@@ -651,7 +872,7 @@ describe("US-ACC-01 App", () => {
 
   it("US-BES-10 · without the reviewer role /review lands on Heute with a German hint", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/review");
     expect((await screen.findByRole("alert")).textContent).toContain("Prüfliste");
     expectHeute();
@@ -659,7 +880,7 @@ describe("US-ACC-01 App", () => {
 
   it("US-ACC-05 · without the operator role /operator lands on Heute with a German hint", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/operator");
     expect((await screen.findByRole("alert")).textContent).toContain("Betreiber");
     expectHeute();
@@ -667,9 +888,9 @@ describe("US-ACC-01 App", () => {
 });
 
 describe("US-QS-07 browser history", () => {
-  it("US-QS-07 · back button returns to the previous page", async () => {
+  it("US-QS-07 · US-QS-32 the back button goes from the start page of a tab to Heute, the first entry of the app (SG-NAV-05)", async () => {
     fakeServer();
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
+    mgr.getUser.mockResolvedValue(KEEPER);
     window.localStorage.clear();
     render(
       <BrowserRouter>
@@ -680,36 +901,42 @@ describe("US-QS-07 browser history", () => {
     await userEvent.click(tab("Sammlung"));
     await userEvent.click(tab("Konto"));
     expect(window.location.pathname).toBe("/account");
-    await act(async () => {
-      window.history.back();
-      await waitFor(() => expect(window.location.pathname).toBe("/collection"));
-    });
-    expect((await findTab("Sammlung")).getAttribute("aria-current")).toBe("page");
-    await act(async () => {
-      window.history.back();
-      await waitFor(() => expect(window.location.pathname).toBe("/today"));
-    });
+    // A tab chosen from another tab takes its place above Heute, so one Back at the start page of "Konto" goes to Heute.
+    // waitFor stays outside act: it switches the act environment off while it polls (#1628).
+    act(() => window.history.back());
+    await waitFor(() => expect(window.location.pathname).toBe("/today"));
     await waitFor(() => expectHeute());
+    // Heute is the first entry of the app: the Back after it leaves the app, there is no entry of the app below it.
+    expect((window.history.state as { idx: number }).idx).toBe(0);
   });
 });
 
 /**
+ * A page of Heute, pushed in the stack of the destination and opened by its address at 1440 px: it stands in the second
+ * column from 1024 px (`PageSlot`), with the heading of the destination's own content in the first.
+ */
+const PAGE_ADDRESSES: readonly (readonly [string, string, string])[] = [
+  ["Heute: Behandlungen", "/today/treatments", "Heute"],
+  ["Heute: Fehlt noch", "/today/hints", "Heute"],
+  // The page of one card of each tab: beside its list from 1024 px (US-QS-32); the Sammlung's list is the card grid.
+  ["Sammlung: Karte", "/collection/card/Ficus%20benjamina", "Sammlerkarten"],
+  ["Entdecken: Karte", "/discover/card/Aloe%20vera?view=suggestions", "Entdecken"],
+];
+
+/**
  * A layer of each destination, opened by its address at 1440 px, with the heading of the destination's own content
- * (or, in the settings list, the title of its first group, because the section heading sits above the frame).
+ * (in Konto the heading of the section that holds the layer).
  */
 const LAYER_ADDRESSES: readonly (readonly [string, string, string])[] = [
-  ["Heute: Behandlungen", "/today?sheet=treatments", "Heute"],
-  ["Heute: Fehlt noch", "/today?sheet=hints", "Heute"],
-  ["Sammlung: Ansicht", "/collection?view=plants&sheet=view", "Sammlung"],
-  ["Sammlung: Lichtzonen", "/collection?view=plants&sheet=zones", "Sammlung"],
-  ["Sammlung: Arten, Sammlerkarten", "/collection?view=species&sheet=cards", "Sammlung"],
-  ["Sammlung: Wunschliste, Gekauft", "/collection?view=wishlist&sheet=bought", "Sammlung"],
-  ["Sammlung: Geräte", "/collection?view=equipment&sheet=items", "Sammlung"],
+  ["Sammlung: Wunschliste, Neuer Wunsch", "/collection?view=wishlist&sheet=new-wish", "Sammlung"],
   ["Entdecken: Filter", "/discover?view=catalog&sheet=filters", "Entdecken"],
   ["Entdecken: Art vorschlagen", "/discover?view=catalog&sheet=propose", "Entdecken"],
-  ["Freunde: Neu bei Freunden", "/friends?sheet=news", "Freunde"],
-  ["Einstellungen: Profil", "/account/settings?sheet=profile", "Benachrichtigungen"],
+  ["Einstellungen: Wunschliste", "/account/settings?sheet=wishlist", "Einstellungen"],
+  ["Profil: Bearbeiten", "/account/profile?sheet=profile", "Profil"],
 ];
+
+/** The pane of a page pushed in the stack of Heute (`PageSlot`): it stands in the second column from 1024 px. */
+const PANE = "[data-page-pane]";
 
 /** The content column holds the destination's own content: its heading, or else the text of its list. */
 function expectOwnContent(content: HTMLElement, expected: string) {
@@ -718,15 +945,15 @@ function expectOwnContent(content: HTMLElement, expected: string) {
   else expect(content.textContent).toContain(expected);
 }
 
-describe("US-QS-15 a layer opens beside the content from 1024 px", () => {
+describe("US-QS-32 from 1024 px a page opens beside the content and a layer opens as a centred dialog", () => {
   beforeEach(() => setViewportWidth(1440));
   afterEach(() => setViewportWidth(360));
 
-  it("US-QS-15 · US-QS-18 the shell does not cap a destination with layers: its frame takes the main column, so a pane fits beside the content (#1027)", async () => {
+  it("US-QS-15 · US-QS-18 the shell does not cap a destination with pages: its frame takes the main column, so a pane fits beside the content (#1027)", async () => {
     fakeServer(200, 1);
-    mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
-    renderApp("/today?sheet=treatments");
-    await waitFor(() => expect(document.querySelector("[data-layer-pane]")).not.toBeNull(), {
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/today/treatments");
+    await waitFor(() => expect(document.querySelector(PANE)).not.toBeNull(), {
       timeout: 15000,
     });
     const frame = document.querySelector("[data-layer-host]") as HTMLElement;
@@ -737,34 +964,101 @@ describe("US-QS-15 a layer opens beside the content from 1024 px", () => {
     expect(wrapper.className).toContain("has-[[data-layer-host]]:max-w-none");
   }, 20000);
 
-  it.each(LAYER_ADDRESSES)(
+  it.each(PAGE_ADDRESSES)(
     "US-QS-15 %s: the pane is the second column of its destination's frame, the content is the first",
     async (_name, address, expected) => {
       fakeServer(200, 1);
-      mgr.getUser.mockResolvedValue({ access_token: "tok", expired: false });
-      const warn = vi.spyOn(console, "warn");
-      try {
-        renderApp(address);
-        // The destinations are lazy parts: the first open of one may take a while on a cold import.
-        await waitFor(() => expect(document.querySelector("[data-layer-pane]")).not.toBeNull(), {
-          timeout: 15000,
-        });
-        const pane = document.querySelector("[data-layer-pane]") as HTMLElement;
-        const slot = pane.parentElement as HTMLElement;
-        const frame = slot.parentElement as HTMLElement;
-        expect(pane.closest("main")).not.toBeNull();
-        expect(frame.hasAttribute("data-layer-host")).toBe(true);
-        expect(frame.lastElementChild).toBe(slot);
-        expect(slot.previousElementSibling).toBe(frame.firstElementChild);
-        expectOwnContent(frame.firstElementChild as HTMLElement, expected);
-        // A layer outside a frame would stack below the list: the dev warning must not fire (US-QS-15).
-        expect(warn).not.toHaveBeenCalledWith(
-          expect.stringContaining("renders outside a LayerHost"),
-        );
-      } finally {
-        warn.mockRestore();
-      }
+      mgr.getUser.mockResolvedValue(KEEPER);
+      renderApp(address);
+      // The destinations are lazy parts: the first open of one may take a while on a cold import.
+      await waitFor(() => expect(document.querySelector(PANE)).not.toBeNull(), {
+        timeout: 15000,
+      });
+      const pane = document.querySelector(PANE) as HTMLElement;
+      const slot = pane.parentElement as HTMLElement;
+      const frame = slot.parentElement as HTMLElement;
+      expect(pane.closest("main")).not.toBeNull();
+      expect(frame.hasAttribute("data-layer-host")).toBe(true);
+      expect(frame.lastElementChild).toBe(slot);
+      expect(slot.previousElementSibling).toBe(frame.firstElementChild);
+      expectOwnContent(frame.firstElementChild as HTMLElement, expected);
     },
     20000,
   );
+
+  it("US-QS-32 · SG-NAV-04 the former address of the layer 'Kosten' leads to its page, with no dialog and no pane beside it", async () => {
+    fakeServer(200, 1);
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp("/collection?view=equipment&sheet=costs");
+    await screen.findByRole("heading", { level: 1, name: "Kosten" }, { timeout: 15000 });
+    expect(document.querySelector("[role='dialog']")).toBeNull();
+    const frame = document.querySelector("[data-layer-host]") as HTMLElement;
+    expect(frame.querySelector(PANE)).toBeNull();
+    expectOwnContent(frame.firstElementChild as HTMLElement, "Kosten");
+  }, 20000);
+
+  it.each([
+    ["Lichtzonen", "/collection?view=plants&sheet=zones"],
+    ["Sammlerkarten", "/collection?view=species&sheet=cards"],
+    ["Fortschritt", "/collection?view=species&sheet=progress"],
+  ])(
+    "US-QS-32 · SG-NAV-04 the former address of the sheet '%s' leads to its page, with no dialog",
+    async (title, address) => {
+      fakeServer(200, 1);
+      mgr.getUser.mockResolvedValue(KEEPER);
+      renderApp(address);
+      await screen.findByRole("heading", { level: 1, name: title }, { timeout: 15000 });
+      expect(document.querySelector("[role='dialog']")).toBeNull();
+    },
+    20000,
+  );
+
+  it.each(LAYER_ADDRESSES)(
+    "US-QS-32 %s: the layer is a centred dialog over its destination's frame, the content stays the first column and the pane column holds no layer",
+    async (_name, address, expected) => {
+      fakeServer(200, 1);
+      mgr.getUser.mockResolvedValue(KEEPER);
+      renderApp(address);
+      // The destinations are lazy parts: the first open of one may take a while on a cold import.
+      await waitFor(() => expect(document.querySelector("[role='dialog']")).not.toBeNull(), {
+        timeout: 15000,
+      });
+      const dialog = document.querySelector("[role='dialog']") as HTMLElement;
+      const frame = document.querySelector("[data-layer-host]") as HTMLElement;
+      expect(dialog.className).toContain("-translate-x-1/2");
+      expect(frame.contains(dialog)).toBe(false);
+      expect(frame.querySelector(PANE)).toBeNull();
+      expect((frame.lastElementChild as HTMLElement).childElementCount).toBe(0);
+      expectOwnContent(frame.firstElementChild as HTMLElement, expected);
+    },
+    20000,
+  );
+});
+
+describe("US-QS-33 motion follows the account once it is known, the device before", () => {
+  const root = document.documentElement;
+  afterEach(() => {
+    delete root.dataset.motion;
+    window.localStorage.removeItem(MOTION_STORAGE_KEY);
+  });
+
+  it("US-QS-33 signed in, the account's 'Bewegung aus' applies to the whole app and is kept on this device", async () => {
+    fakeServer(200, 0, { ...account, motion: "reduced" });
+    mgr.getUser.mockResolvedValue(KEEPER);
+    renderApp();
+    await screen.findByRole("navigation", { name: "Hauptnavigation" });
+    expect(root.dataset.motion).toBe("reduced");
+    expect(window.localStorage.getItem(MOTION_STORAGE_KEY)).toBe("reduced");
+  });
+
+  it("US-QS-33 the sign-in page follows only the device, also when this device knows an earlier 'Bewegung aus'", async () => {
+    window.localStorage.setItem(MOTION_STORAGE_KEY, "reduced");
+    restoreMotion();
+    expect(root.dataset.motion).toBe("reduced");
+    fakeServer();
+    mgr.getUser.mockResolvedValue(null);
+    renderApp();
+    await screen.findByRole("button", { name: "Konto anlegen" });
+    expect(root.dataset.motion).toBeUndefined();
+  });
 });

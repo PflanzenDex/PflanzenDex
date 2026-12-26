@@ -1,8 +1,8 @@
 // Public interface of the `collection` module (ADR 0003): specimens (US-BES-02).
 export { specimenCreate, specimenCorrectCatchDate } from "./specimen/create";
+export { specimenCreateSchema, specimenCorrectCatchDateSchema } from "./specimen/create";
 export type { CreateDependencies, CatchDateDependencies } from "./specimen/create";
-export { specimenMark } from "./specimen/mark";
-export type { MarkDependencies } from "./specimen/mark";
+export { specimenMark, specimenMarkSchema, type MarkDependencies } from "./specimen/mark";
 // The private notes of a specimen (US-BES-18): set or clear them, and the keeper's own read of them.
 export { specimenSetNotes, specimenNotes } from "./notes/notes";
 export type { NotesDependencies } from "./notes/notes";
@@ -36,10 +36,12 @@ export type {
 } from "./specimen/repot";
 export {
   specimenSetLocation,
+  specimenReattachLocation,
   specimenSetLightZone,
   LOCATE_ERROR,
   LIGHT_ZONE_ERROR,
 } from "./placement/locate";
+export { specimenSetLocationSchema, specimenSetLightZoneSchema } from "./placement/locate";
 export type { LocateDependencies } from "./placement/locate";
 export { cuttingLight } from "./placement/cutting-light";
 export type { ZoneSource } from "./placement/effective-zone";
@@ -69,12 +71,21 @@ export type {
   CareProfileStore,
   OverridableField,
 } from "./care-profile/care-profile-types";
-export { specimenArchive, specimenRestore } from "./specimen/archive";
-export type { ArchiveDependencies } from "./specimen/archive";
+export {
+  specimenArchive,
+  specimenRestore,
+  specimenRestoreSchema,
+  specimenSetArchiveReason,
+} from "./specimen/archive";
+export type {
+  ArchiveDependencies,
+  ArchiveReasonDependencies,
+  ArchiveReasonStore,
+} from "./specimen/archive";
 export { specimenArchived } from "./specimen/archived";
 export type { ArchivedDependencies, ArchivedEntry } from "./specimen/archived";
 export { specimenLoad, specimenList } from "./shared/read";
-export { speciesDisplayName, specimenName } from "./shared/name";
+export { shownSpeciesName, speciesDisplayName, specimenName } from "./shared/name";
 export { planMarkers } from "./shared/markers";
 export { NO_TARGET_LOCATION } from "./placement/target-location";
 export {
@@ -104,24 +115,8 @@ export type {
   CardPageParams,
   CardPageParse,
 } from "./cards/cards-page";
-export { zoneDistribution } from "./distribution/distribution";
-export { lightOverview } from "./distribution/light-overview";
-export type { LightOverview, LightOverviewRow } from "./distribution/light-overview";
-export { difficultyOverview } from "./distribution/difficulty-overview";
-export type {
-  DifficultyDependencies,
-  DifficultyOverview,
-  DifficultyRow,
-} from "./distribution/difficulty-overview";
-export { specimenHints } from "./cards/specimen-hints";
-export type { HintsDependencies, SpecimenHint } from "./cards/specimen-hints";
-export type {
-  NotCounted,
-  Distribution,
-  DistributionDependencies,
-  DistributionHint,
-  ZoneCount,
-} from "./distribution/distribution-types";
+export { specimenHints, type HintsDependencies, type SpecimenHint } from "./cards/specimen-hints";
+export * from "./distribution";
 export { MEASUREMENT_QUALITIES } from "./cards/cards-types";
 export type {
   TreatmentSource,
@@ -151,20 +146,21 @@ export {
   CREATE_STATUS,
   SPECIMEN_LIMITS,
   SPECIMEN_STATUS,
+  SPECIMEN_STATUS_ARCHIVED,
+  SPECIMEN_STATUS_CUTTING,
+  SPECIMEN_STATUS_PLANT,
   isActive,
-} from "./shared/types";
-export type {
-  CatchDateStore,
-  CreateStatus,
-  SpeciesSource,
-  Specimen,
-  MarkerAssignment,
-  LocationAssignment,
-  SpecimenStore,
-  SpecimenStatus,
-  SpecimenValues,
-  SpecimenRow,
-  TargetLocationSource,
+  type CatchDateStore,
+  type CreateStatus,
+  type SpeciesSource,
+  type Specimen,
+  type MarkerAssignment,
+  type LocationAssignment,
+  type SpecimenStore,
+  type SpecimenStatus,
+  type SpecimenValues,
+  type SpecimenRow,
+  type TargetLocationSource,
 } from "./shared/types";
 export type { NotesStore, SpecimenNotes } from "./notes/types";
 // The CSV import of plants (US-BES-18, FR-BES-26): the preview reads, the confirmation writes once.
@@ -172,6 +168,7 @@ export {
   CSV_IMPORT_KEEPER_SWITCH,
   IMPORT_CANDIDATES,
   IMPORT_LIMITS,
+  faultyRowsCsv,
   parseImportCsv,
   specimenImport,
   specimenImportPreview,

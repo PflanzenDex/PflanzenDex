@@ -7,6 +7,18 @@
 // Shrinking is the opposite. Text that does not parse, a format this module does not know, a duplicate entry, an
 // unknown field and a deletion whose gate still names the file all count as growth (fail closed). A changed `date`
 // is metadata and does not count.
+//
+// A layout manifest (the frontmatter of a README.md, FR-QG-21, LY-1c) is judged the same way by
+// manifestGrowth: a new manifest or a raised `expect` is growth; a lowered `expect` and a removed manifest are not.
+// The fixed per-path limits that issue 2546 moved into manifests carry over: a new manifest within the limit the
+// merge base gave its folder (the README unit it adds counted on top) is no growth (carriedLimit).
+
+import vm from "node:vm";
+import {
+  isManifestPath,
+  parseManifest,
+} from "../../app/tools/check/code/layout/layout-manifest.mjs";
+import { matchDir } from "../../app/tools/check/code/layout/layout-tree.mjs";
 
 export const BASELINE_DIR = "app/config/gates/baselines/";
 
@@ -21,15 +33,27 @@ const NUMBER = "number";
  * - `limits`: numbers that bound the whole file (maxEntries, maxTotal); a missing limit is no limit.
  * - `entries.key`: the fields that identify an entry. `fields` are required; `optional` numbers have a default, the
  *   value the checker uses for a missing count (`e[k] ?? 0`, `e.pageX ?? 1`). `judged` numbers are compared: higher is worse.
+ * - `entries.sets`: fields of one entry that are lists of unique texts (the one-screen `rules`): a text that the
+ *   entry did not have before is growth, a lost one a shrink; a missing list is an empty one.
+ * - `entries.meta`: optional fields that are metadata (the `issue` and `reason` of an entry): checked for their type,
+ *   never compared.
  * - `lists`: named lists of unique texts (reference): a new text is growth.
  * - `nested`: { rule: { directory: value } } (layout): the value per rule and directory is judged.
+ * - `suppressions`: the ESLint bulk suppressions of `eslint --suppressions-location` (issue 2512, US-QG-01),
+ *   { file: { rule: { count } } }: `count` is judged; a file or a rule that is gone is a shrink.
  */
 export const BASELINE_FORMATS = {
   "a11y-routes-baseline.json": {
     limits: ["maxEntries"],
     entries: {
       key: ["screen", "size", "kind", "rule"],
-      fields: { screen: TEXT, size: TEXT, kind: TEXT, rule: TEXT, count: NUMBER },
+      fields: {
+        screen: TEXT,
+        size: TEXT,
+        kind: TEXT,
+        rule: TEXT,
+        count: NUMBER,
+      },
       judged: ["count"],
     },
   },
@@ -40,6 +64,8 @@ export const BASELINE_FORMATS = {
       fields: { screen: TEXT, size: TEXT, page: NUMBER, inner: NUMBER },
       optional: { pageX: 1, innerX: 1, cap: 0 },
       judged: ["page", "inner", "pageX", "innerX", "cap"],
+      sets: ["rules"],
+      meta: { issue: NUMBER, reason: TEXT },
     },
   },
   "layout-shift-baseline.json": {
@@ -58,7 +84,13 @@ export const BASELINE_FORMATS = {
     limits: ["maxEntries"],
     entries: {
       key: ["rule", "file", "function"],
-      fields: { rule: TEXT, file: TEXT, function: TEXT, value: NUMBER, date: TEXT },
+      fields: {
+        rule: TEXT,
+        file: TEXT,
+        function: TEXT,
+        value: NUMBER,
+        date: TEXT,
+      },
       judged: ["value"],
     },
   },
@@ -79,11 +111,41 @@ export const BASELINE_FORMATS = {
       judged: ["numbers", "enums"],
     },
   },
-  "ui-text-baseline.json": {
+  // FR-QG-17, issue 2430: the scroll region lines outside the shared scroll components (check-scroll-markers.mjs): a raised
+  // count or maxTotal is growth, a lowered one a shrink.
+  "scroll-markers-baseline.json": {
     limits: ["maxTotal"],
-    entries: { key: ["file"], fields: { file: TEXT, count: NUMBER }, judged: ["count"] },
+    entries: {
+      key: ["file"],
+      fields: { file: TEXT, count: NUMBER },
+      judged: ["count"],
+    },
   },
   "reference-baseline.json": { lists: ["routes", "operations", "components"] },
+  // FX-41 (US-QS-32, issue 2748): the sheet register baseline. A read layer, a photo link or a nested layer that is added is a
+  // new entry (growth), a raised count or maxEntries is growth, a removed entry or a lowered count a shrink. `count` is
+  // optional: it is the number of nested layers that a task sheet still holds (the other kinds have none).
+  "sheet-register-baseline.json": {
+    limits: ["maxEntries"],
+    entries: {
+      key: ["kind", "file", "id"],
+      fields: { kind: TEXT, id: TEXT, file: TEXT, step: TEXT },
+      optional: { count: 0 },
+      judged: ["count"],
+    },
+  },
+  // FX-41 (US-QS-32, issue 2748): the baseline of the navigation check of the one-screen run (the bottom bar, Back, sheets and
+  // addresses that name nothing). One entry for a screen (or an address that names nothing) and the rule that it breaks today:
+  // a new entry or a raised maxEntries is growth, a removed entry a shrink. `issue` and `reason` are metadata.
+  "navigation-baseline.json": {
+    limits: ["maxEntries"],
+    entries: {
+      key: ["screen", "rule"],
+      fields: { screen: TEXT, rule: TEXT },
+      judged: [],
+      meta: { issue: NUMBER, reason: TEXT },
+    },
+  },
   "layout-baseline.json": { nested: true },
   // US-QG-06: the quarantine list (`make quarantine`). An entry or a raised maxEntries is growth, a removal a shrink; `since`,
   // `issue` and `reason` are metadata. The reader (app/tools/workflow/actions/ci-reuse/verdict/quarantine.mjs) checks the jobs.
@@ -95,6 +157,9 @@ export const BASELINE_FORMATS = {
       judged: [],
     },
   },
+  // US-QG-01 (issue 2512): the ESLint bulk suppressions of the hooks rules, written by `eslint --suppressions-location`
+  // (`pnpm run lint` and lint-staged read it). The format is in suppressionsOf.
+  "hooks-baseline.json": { suppressions: true },
 };
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -127,7 +192,20 @@ function rowsOf(list, spec) {
   const rows = new Map();
   for (const entry of list) {
     if (!isObject(entry)) throw new Error("an entry is not an object");
-    onlyKeys(entry, [...Object.keys(spec.fields), ...Object.keys(optional)]);
+    const sets = spec.sets ?? [];
+    const meta = spec.meta ?? {};
+    onlyKeys(entry, [
+      ...Object.keys(spec.fields),
+      ...Object.keys(optional),
+      ...sets,
+      ...Object.keys(meta),
+    ]);
+    for (const name of sets)
+      if (entry[name] !== undefined && (!Array.isArray(entry[name]) || !entry[name].every(isText)))
+        throw new Error(`entry field ${name} is not a list of texts`);
+    for (const [name, type] of Object.entries(meta))
+      if (entry[name] !== undefined && !CHECK[type](entry[name]))
+        throw new Error(`entry field ${name} is not a ${type}`);
     for (const [name, type] of Object.entries(spec.fields))
       if (!CHECK[type](entry[name]))
         throw new Error(`entry field ${name} is missing or not a ${type}`);
@@ -140,6 +218,7 @@ function rowsOf(list, spec) {
     rows.set(key, {
       label,
       values: Object.fromEntries(spec.judged.map((name) => [name, entry[name] ?? optional[name]])),
+      sets: Object.fromEntries(sets.map((name) => [name, new Set(entry[name] ?? [])])),
     });
   }
   return rows;
@@ -177,10 +256,31 @@ function nestedOf(root) {
   return { limits: new Map(), rows };
 }
 
+// ESLint bulk suppressions (issue 2512, US-QG-01): one row per file and rule, judged by its count. A new file or rule is a
+// new entry (growth); a raised count grows, a lowered one or a removed file or rule shrinks. Any other field, a count that
+// is no number, or a value that is no object is malformed (fail closed, like the formats above).
+function suppressionsOf(root) {
+  const rows = new Map();
+  for (const [file, rules] of Object.entries(root)) {
+    if (!isObject(rules)) throw new Error(`${file} is not an object of rules`);
+    for (const [rule, suppression] of Object.entries(rules)) {
+      if (!isObject(suppression)) throw new Error(`${file} ${rule} is not an object`);
+      onlyKeys(suppression, ["count"]);
+      if (!isCount(suppression.count)) throw new Error(`${file} ${rule} count is not a number`);
+      rows.set(JSON.stringify([file, rule]), {
+        label: `${file} ${rule}`,
+        values: { count: suppression.count },
+      });
+    }
+  }
+  return { limits: new Map(), rows };
+}
+
 /** The comparable model of one file text: its limits and its rows. Throws when the text does not fit the format. */
 function modelOf(format, text) {
   const root = parseObject(text);
   if (format.nested) return nestedOf(root);
+  if (format.suppressions) return suppressionsOf(root);
   if (format.lists) return listsOf(root, format.lists);
   onlyKeys(root, [...format.limits, "entries"]);
   const limits = new Map(
@@ -214,12 +314,18 @@ export function baselineGrows(relativePath, before, after, { gateNamesFile = tru
   try {
     was = modelOf(format, before);
   } catch (error) {
-    return { grows: true, reasons: [`the current text does not parse: ${error.message}`] };
+    return {
+      grows: true,
+      reasons: [`the current text does not parse: ${error.message}`],
+    };
   }
   try {
     now = modelOf(format, after);
   } catch (error) {
-    return { grows: true, reasons: [`the new text does not parse: ${error.message}`] };
+    return {
+      grows: true,
+      reasons: [`the new text does not parse: ${error.message}`],
+    };
   }
   const reasons = [];
   for (const limit of new Set([...was.limits.keys(), ...now.limits.keys()])) {
@@ -236,6 +342,9 @@ export function baselineGrows(relativePath, before, after, { gateNamesFile = tru
     for (const [judged, value] of Object.entries(row.values))
       if (value > old.values[judged])
         reasons.push(`${row.label}: ${judged} rose from ${old.values[judged]} to ${value}`);
+    for (const [name, items] of Object.entries(row.sets ?? {}))
+      for (const item of items)
+        if (!old.sets?.[name]?.has(item)) reasons.push(`${row.label}: new ${name} entry ${item}`);
   }
   return { grows: reasons.length > 0, reasons };
 }
@@ -260,42 +369,146 @@ export function textAfter(toolInput, before) {
   return text;
 }
 
+// The layout manifest of a README.md text; null text means the file is absent (US-QG-09).
+const manifestOf = (text) => (text === null ? { state: "none" } : parseManifest(text));
+
 /**
- * The baseline files a PR changes, each with its text at the merge base (`before`) and at the head (`after`); null
- * means the file is absent on that side. The reads are injected: `make merge` reads GitHub and the local repository,
- * the tests read fixtures. A read that fails becomes an `error`, which refuses the PR (US-QG-07).
+ * Whether a layout manifest grows from `before` to `after` (texts; null when the file is absent): a new manifest and a
+ * raised `expect` grow it, a lowered one, a removed manifest and a README without frontmatter do not. A manifest that
+ * does not parse counts as growth (fail closed), as a baseline text that does not parse does (US-QG-09, LY-1c, LY-7).
+ * `carried` is the limit the merge base gave the folder (carriedLimit): a new manifest whose expect stays within it
+ * is no growth; without one (undefined) a new manifest is growth.
+ */
+export function manifestGrowth(before, after, carried) {
+  const was = manifestOf(before);
+  const now = manifestOf(after);
+  if (now.state === "none") return { grows: false, reasons: [] };
+  if (now.state === "bad")
+    return {
+      grows: true,
+      reasons: [`the layout manifest does not parse: ${now.problems.join(", ")}`],
+    };
+  if (was.state !== "ok") {
+    if (carried !== undefined && now.expect <= carried) return { grows: false, reasons: [] };
+    return { grows: true, reasons: [`a new manifest, expect ${now.expect}`] };
+  }
+  if (now.expect > was.expect)
+    return { grows: true, reasons: [`expect rose from ${was.expect} to ${now.expect}`] };
+  return { grows: false, reasons: [] };
+}
+
+// The layout config (FR-QG-21): its per-path rules are the limits a folder had at the merge base (FR-QG-21).
+export const LAYOUT_CONFIG = "app/config/lint/layout.config.mjs";
+
+// The config read as data: its default export runs in an empty context (no imports, no I/O); a text that does not run throws.
+function layoutConfigOf(text) {
+  const sandbox = { module: { exports: {} } };
+  vm.runInNewContext(text.replace(/^export default /m, "module.exports = "), sandbox, {
+    timeout: 1000,
+  });
+  return sandbox.module.exports;
+}
+
+/**
+ * The units a folder may carry over from the per-path rule of the merge base into its manifest (FR-QG-21): the rule's
+ * maxUnits, plus the README unit when the README is new at the merge base (`readmeAtBase` null), because the manifest adds
+ * that unit. Undefined when no finite per-path rule matches the folder, or the config text is missing or does not run (fail
+ * closed: a manifest then counts as growth).
+ */
+export function carriedLimit(configText, dir, readmeAtBase) {
+  if (typeof configText !== "string") return undefined;
+  let rule;
+  try {
+    rule = layoutConfigOf(configText).dirs?.find((r) => matchDir(r.path, dir));
+  } catch {
+    return undefined;
+  }
+  if (!Number.isFinite(rule?.maxUnits)) return undefined;
+  return rule.maxUnits + (readmeAtBase === null ? 1 : 0);
+}
+
+/**
+ * The reason a layout manifest edit grows the manifest, or null. `before` is the file on disk (null when absent); the edit
+ * is placed on it (textAfter) and judged by manifestGrowth. `base` holds the layout config and the README at the merge base,
+ * so the carried limit (FR-QG-21) is judged there: a README made on this branch still counts its unit as new. An edit that
+ * cannot be placed exactly grows the manifest (fail closed).
+ */
+export function manifestEditGrowth(file, before, toolInput, base) {
+  const after = textAfter(toolInput, before);
+  if (after === null) return "the edit cannot be placed exactly on the file";
+  const dir = file.split("/").slice(0, -1).join("/");
+  const { grows, reasons } = manifestGrowth(
+    before,
+    after,
+    carriedLimit(base.config, dir, base.readme),
+  );
+  return grows ? reasons.join("; ") : null;
+}
+
+/**
+ * The baseline files and the layout manifests (README.md frontmatter) a PR changes, each with its text at the merge base
+ * (`before`) and at the head (`after`); null means the file is absent on that side. The reads are injected: `make merge`
+ * reads GitHub and the local repository, the tests read fixtures. A read that fails becomes an `error`, which refuses the
+ * PR (US-QG-07, US-QG-09).
  */
 export function baselineChanges(pr, { mergeBase, readAt, namedAtHead }) {
-  const files = (pr.files ?? []).map((f) => f.path).filter(isBaselineFile);
+  const guarded = (path) => isBaselineFile(path) || isManifestPath(path);
+  const files = (pr.files ?? []).map((f) => f.path).filter(guarded);
   if (files.length === 0) return [];
   let base;
   try {
     base = mergeBase();
   } catch (error) {
-    return files.map((path) => ({ path, error: `the merge base is unknown: ${error.message}` }));
+    return files.map((path) => ({
+      path,
+      error: `the merge base is unknown: ${error.message}`,
+    }));
   }
+  // The layout config of the merge base, read once and only when a manifest changes (FR-QG-21): its per-path limits carry over.
+  let layoutAtBase;
+  const layoutConfigAtBase = () => {
+    if (layoutAtBase === undefined) layoutAtBase = readAt(base, LAYOUT_CONFIG);
+    return layoutAtBase;
+  };
   return files.map((path) => {
     try {
       const before = readAt(base, path);
       const after = readAt(pr.headRefOid, path);
       if (before === null && after === null) throw new Error("the file exists on neither side");
-      return { path, before, after, gateNamesFile: after === null ? namedAtHead(path) : true };
+      const change = {
+        path,
+        before,
+        after,
+        gateNamesFile: after === null && isBaselineFile(path) ? namedAtHead(path) : true,
+      };
+      if (isManifestPath(path))
+        change.carried = carriedLimit(
+          layoutConfigAtBase(),
+          path.split("/").slice(0, -1).join("/"),
+          before,
+        );
+      return change;
     } catch (error) {
       return { path, error: error.message.split("\n")[0] };
     }
   });
 }
 
-/** Problems of the baseline files a PR changes: a file that grows, and a version that cannot be read (fail closed). */
+/**
+ * Problems of the baseline files and the layout manifests a PR changes: a file that grows, and a version that cannot be
+ * read (fail closed). A new manifest or a raised expect is reported as baseline growth, so make merge needs the owner.
+ */
 export function baselineProblems(changes) {
   return changes.flatMap((change) => {
     if (change.error)
       return [
         `baseline ${change.path}: a version cannot be read (${change.error}), so growth cannot be ruled out`,
       ];
-    const { grows, reasons } = baselineGrows(change.path, change.before, change.after, {
-      gateNamesFile: change.gateNamesFile,
-    });
+    const { grows, reasons } = isManifestPath(change.path)
+      ? manifestGrowth(change.before, change.after, change.carried)
+      : baselineGrows(change.path, change.before, change.after, {
+          gateNamesFile: change.gateNamesFile,
+        });
     return grows ? [`baseline grows: ${change.path} (${reasons.join("; ")})`] : [];
   });
 }

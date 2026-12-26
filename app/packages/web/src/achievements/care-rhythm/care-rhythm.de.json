@@ -1,0 +1,20 @@
+{
+  "week.onTime": "pünktlich",
+  "week.open": "offen",
+  "week.pending": "läuft noch",
+  "week.none": "nichts fällig",
+  "weeks.one": "1 Woche",
+  "weeks.other": "{count} Wochen",
+  "weeks.label": "Die letzten 12 Wochen",
+  "weeks.name": "Woche vom {date}: {word}",
+  "text.empty": "Noch war kein Pflegetermin fällig. Sobald Behandlungen oder Messungen anstehen, siehst du hier, wie regelmäßig du pflegst.",
+  "text.run": "Aktueller Rhythmus: {current} pünktlich. Längster Rhythmus bisher: {longest}.",
+  "text.open.one": "1 Termin ist offen. Erledige ihn unter „Heute“.",
+  "text.open.other": "{count} Termine sind offen. Erledige sie unter „Heute“.",
+  "text.restart": "Eine pünktliche Woche startet den Rhythmus neu.",
+  "loading": "Pflegerhythmus wird geladen …",
+  "rhythm.none": "Noch kein Pflegetermin fällig",
+  "rhythm.current": "Aktuell {weeks} pünktlich",
+  "pause.heading": "Urlaub eintragen",
+  "pause.value": "Bis 4 Wochen, zählt nicht gegen deinen Pflegerhythmus"
+}

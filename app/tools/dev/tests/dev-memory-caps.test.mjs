@@ -15,11 +15,14 @@ function filesUnder(dir) {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-// Everything that deploys: the deploy config and the workflows that run it.
+// Everything that deploys: the deploy config and the workflows that run it. The name test uses the path relative to the
+// repository: an absolute path would match "deploy" in the name of a checkout folder (a worktree for a deploy ticket).
 const deployFiles = [
   ...filesUnder(join(root, "app/config/deploy")),
-  ...filesUnder(join(root, ".github/workflows")).filter((file) => /deploy/.test(file)),
-].map((file) => ({ file: file.slice(root.length), text: readFileSync(file, "utf8") }));
+  ...filesUnder(join(root, ".github/workflows")),
+]
+  .map((file) => ({ file: file.slice(root.length), text: readFileSync(file, "utf8") }))
+  .filter(({ file }) => file.startsWith("app/config/deploy/") || /deploy/.test(file));
 
 // The block of one service in a compose file: from its key to the next service key at the same indent.
 function service(compose, name) {

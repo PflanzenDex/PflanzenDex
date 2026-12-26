@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FILE_RULES, RULES, TOKEN_FILE } from "./check-design-system-rules.mjs";
 import { importViolations } from "./check-design-system-imports.mjs";
+import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const WEB = "packages/web";
 export const REQUIRED_DEPENDENCIES = [
@@ -32,7 +33,8 @@ function* walk(dir) {
   }
 }
 
-const languageOf = (file) => (file.endsWith(".css") ? "css" : file.endsWith(".tsx") ? "tsx" : null);
+// A .ts file has no markup: only the import layers are checked there (issue 3128).
+const languageOf = (file) => /\.(css|tsx|ts)$/.exec(file)?.[1] ?? null;
 const isTest = (file) => /\.test\.[tj]sx?$/.test(file);
 
 // Whole-file rules (DS-31, DS-34, DS-35, DS-36); records the violating lines in `locations`.
@@ -53,18 +55,18 @@ function scanLines(file, language, content, add) {
     for (const rule of RULES) {
       if (rule.languages.includes(language) && rule.test(stripped, file)) add(rule.id, file);
     }
-    if (language === "tsx") for (const id of importViolations(file, stripped)) add(id, file);
+    if (language !== "css") for (const id of importViolations(file, stripped)) add(id, file);
   }
 }
 
-// DS-57: the web package must actually use the design system stack.
+// DS-73: the web package must actually use the design system stack.
 function scanStack(webRoot, add) {
   const pkgPath = path.join(webRoot, "package.json");
   const pkg = fs.existsSync(pkgPath) ? JSON.parse(fs.readFileSync(pkgPath, "utf8")) : {};
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  for (const name of REQUIRED_DEPENDENCIES) if (!(name in deps)) add("DS-57", `dependency:${name}`);
+  for (const name of REQUIRED_DEPENDENCIES) if (!(name in deps)) add("DS-73", `dependency:${name}`);
   for (const rel of REQUIRED_FILES)
-    if (!fs.existsSync(path.join(webRoot, rel))) add("DS-57", `missing:${rel}`);
+    if (!fs.existsSync(path.join(webRoot, rel))) add("DS-73", `missing:${rel}`);
 }
 
 // Count violations per "rule|file" in one web package root; returns Map<string, number>.
@@ -80,7 +82,7 @@ export function scan(webRoot, locations = new Map()) {
     const file = path.relative(src, full).split(path.sep).join("/");
     const content = fs.readFileSync(full, "utf8");
     if (language === "css" && file !== TOKEN_FILE) add("DS-33", file);
-    scanFileRules(file, content, add, locations);
+    if (language !== "ts") scanFileRules(file, content, add, locations);
     scanLines(file, language, content, add);
   }
   scanStack(webRoot, add);
@@ -177,4 +179,4 @@ function main() {
   console.log(`Design system check passed (${entries.length} known violations in the baseline).`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isEntryPoint(import.meta.url)) main();

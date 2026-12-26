@@ -13,6 +13,8 @@ export {
   UNLOCK_FUNCTIONS,
   UNLOCK_FUNCTION_IDS,
   UNLOCK_RULES,
+  UNLOCK_RULE_ALWAYS,
+  UNLOCK_RULE_FIRST_PLANT,
   isCoreFunctionId,
   isKeeperSwitchId,
   isUnlockFunctionId,

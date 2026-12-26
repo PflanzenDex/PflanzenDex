@@ -73,6 +73,7 @@ function source(): CollectionReadSource {
     }),
     exactSpecies: async () => [],
     species: async (_u, id) => [aloe, ficus].find((s) => s.id === id) ?? null,
+    speciesNames: async (_user, ids) => ids.map(() => null),
     specimens: async (u) => (mine(u) ? rows : []),
     specimen: async (u, id) => (mine(u) ? (rows.find((r) => r.id === id) ?? null) : null),
     locations: async (u) =>
@@ -136,6 +137,11 @@ describe("US-KI-11 read the catalog by name", () => {
     const r = await aiGetSpecies(s, call({ species: "Ficus caricca" }));
     expect(code(r)).toBe("species.not_found");
     expect(r.ok ? null : r.error.data).toMatchObject({ nearest: ["Ficus carica (Feige)"] });
+  });
+
+  it("US-KI-11 issue 1985 a species profile names the German family name as data (FR-KI-07)", async () => {
+    const profile = value(await aiGetSpecies(setup(), call({ species: aloe.id })));
+    expect(profile.dataFields).toContain("species.familyGerman");
   });
 
   it("US-KI-11 reads need the right 'read' and every call is logged with a count, never content (FR-KI-19)", async () => {

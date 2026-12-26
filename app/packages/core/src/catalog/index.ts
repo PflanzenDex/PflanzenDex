@@ -2,7 +2,11 @@ export { catalogReview } from "./review/review";
 export { catalogCurate, catalogPropose } from "./propose";
 export { catalogList } from "./review/list";
 export { catalogMerge } from "./review/merge";
+export { catalogTakeBack } from "./review/take-back";
+export { catalogDecided, DECIDED_LIMIT } from "./review/decided";
+export type { DecidedDecision, DecidedEntry, DecidedList } from "./review/decided";
 export { checkApprovalReadiness } from "./review/approval";
+export { DECISION_STATUS_REJECTED, PROPOSAL_STATUS_PROPOSAL, isApprovedSpecies } from "./types";
 export type {
   ReviewStatus,
   ReviewCase,
@@ -12,24 +16,36 @@ export type {
   MergeOutcome,
   ApprovedTwin,
   ApprovedDuplicate,
+  ReviewDecision,
+  ApprovalUse,
+  DecidedRow,
+  Reproposal,
 } from "./types";
-export type { ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
+export type { NearSpelling, ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
 export type { ApprovalIssue } from "./review/approval";
 export {
   SPECIES_LIMITS,
   GROWTH_MEASURES,
+  START_LIST_SOURCE,
+  catalogSeedSource,
+  isOperatorSourceNote,
   speciesHints,
   speciesLoad,
+  speciesLoadWithSources,
   speciesSearch,
+  parseSpeciesSearchParams,
   speciesExact,
   speciesExisting,
   speciesPropose,
+  speciesRepropose,
   speciesSchema,
   normalize,
   parseLatin,
   LATIN_NAME_RULE,
   SPECIES_NAMING_RULE,
   checkSpeciesName,
+  editDistanceWithin,
+  NEAR_SPELLING_MAX_DISTANCE,
 } from "./species";
 export type {
   Species,
@@ -38,13 +54,21 @@ export type {
   SpeciesStore,
   SpeciesHit,
   SpeciesSearch,
+  SpeciesSearchOptions,
+  SpeciesSearchPage,
+  SpeciesSearchParams,
+  SpeciesSearchField,
+  SpeciesPosition,
   SpeciesCreation,
   SpeciesValues,
+  LatinCandidate,
   LatinName,
   NameField,
   GrowthMeasure,
   NameExample,
   SpeciesNameCheck,
+  FieldSource,
+  SpeciesSourcesStore,
 } from "./species";
 export {
   CATALOG_FILL_JOB_TYPE,

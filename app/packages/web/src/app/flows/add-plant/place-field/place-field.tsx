@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { LightLocation, LightZone } from "@pflanzendex/core";
-import { Label } from "@/shared/ui/display/label/label";
-import { Select } from "@/shared/ui/fields/select/select";
+import { Label } from "@/shared/ui/label";
+import { Select } from "@/shared/ui/select";
 import { loadCardSummary } from "../../../../collection";
 import { sharedLocations, sharedZones } from "../../../../light";
 import { useQueryClient, type QueryClient } from "../../../../shared/data";
@@ -62,7 +62,7 @@ export function usePlaces(api: string, token: Token, onSuggest: (id: string) => 
   return places;
 }
 
-/** "Standort": the last plant's place is preselected and shown with its light; "Keiner" leaves it open. Nothing is stored unseen. */
+/** "Standort": the last plant's place is preselected and shown with its light; "Standort unbekannt" leaves it open. Nothing is stored unseen. */
 export function PlaceField(props: {
   places: Places | null;
   value: string;

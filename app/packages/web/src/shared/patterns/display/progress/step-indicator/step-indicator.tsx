@@ -1,5 +1,9 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./step-indicator.de.json";
+
+const ui = texts(table);
 
 export type StepIndicatorProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children"> & {
   /** 1-based number of the current step; clamped to 1..total. */
@@ -20,8 +24,7 @@ const StepIndicator = React.forwardRef<HTMLDivElement, StepIndicatorProps>(
     return (
       <div ref={ref} className={cn("grid gap-2", className)} {...props}>
         <p className="text-sm font-semibold">
-          {`Schritt ${step} von ${count}`}
-          {name ? `: ${name}` : ""}
+          {name ? ui("named", { step, count, name }) : ui("step", { step, count })}
         </p>
         <div aria-hidden="true" className="flex gap-1">
           {Array.from({ length: count }, (_, i) => (

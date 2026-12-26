@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { runInNewContext, Script } from "node:vm";
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
-import { MANIFEST_TOKEN, parseManifest } from "./worker-logic";
+import { MANIFEST_TOKEN, parseManifest, SHELL_KEY, SHELL_REQUEST } from "./worker-logic";
 import {
   injectServiceWorkerManifest,
   SERVICE_WORKER_FILE,
@@ -197,19 +197,30 @@ describe("US-QS-27 the Vite plugin of the worker", () => {
 
 /**
  * Runs the built worker as the browser would, with fake worker globals, and returns what its install stores: the cache
- * name (with the version) and the list of files it asks the cache to add. The minified script has no fixed shape to read.
+ * name (with the version), the list of files it asks the cache to add, and the app shell (US-QS-30): the key it puts and
+ * the root it fetches for it. The minified script has no fixed shape to read.
  */
-async function installedBy(code: string): Promise<{ cache: string; assets: string[] }> {
+async function installedBy(code: string): Promise<{
+  cache: string;
+  assets: string[];
+  shellKey: string;
+  root: string;
+}> {
   const listeners: Record<string, (event: { waitUntil(task: Promise<unknown>): void }) => void> =
     {};
   let cache = "";
   let assets: string[] = [];
+  let shellKey = "";
+  let root = "";
   const store = {
     open: async (name: string) => {
       cache = name;
       return {
         addAll: async (list: string[]) => {
           assets = list;
+        },
+        put: async (key: string) => {
+          shellKey = key;
         },
         match: async () => undefined,
       };
@@ -225,11 +236,18 @@ async function installedBy(code: string): Promise<{ cache: string; assets: strin
       },
     },
     caches: store,
+    // The root answers OK, so the install stores the app shell as well (US-QS-30). The install copies the answer into a new
+    // Response, so the context has the Response class too.
+    fetch: async (url: string) => {
+      root = url;
+      return new Response("<!doctype html>", { status: 200 });
+    },
+    Response,
   });
   const tasks: Promise<unknown>[] = [];
   listeners["install"]?.({ waitUntil: (task) => tasks.push(task) });
   await Promise.all(tasks);
-  return { cache, assets };
+  return { cache, assets, shellKey, root };
 }
 
 describe("US-QS-27 the real build of a small app", () => {
@@ -242,6 +260,15 @@ describe("US-QS-27 the real build of a small app", () => {
     for (const asset of assets)
       expect(existsSync(join(outDir, asset)), `listed file ${asset} exists`).toBe(true);
     expect(assets.some((asset) => asset.endsWith(".css"))).toBe(true);
+  });
+
+  it("US-QS-30 the built worker fetches the root and stores the app shell under its key in the copy of its version", async () => {
+    const outDir = await buildFixture();
+    const code = readFileSync(join(outDir, SERVICE_WORKER_FILE), "utf8");
+    const { cache, shellKey, root } = await installedBy(code);
+    expect(root).toBe(SHELL_REQUEST);
+    expect(shellKey).toBe(SHELL_KEY);
+    expect(cache).toMatch(/^pflanzendex-assets-[0-9a-f]{16}$/);
   });
 
   it("US-QS-27 the output worker is a classic script: it compiles as a script and has no import or export", async () => {

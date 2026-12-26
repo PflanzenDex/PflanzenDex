@@ -4,12 +4,13 @@ import type {
   LampLightView,
   LampMeasurement,
   Need,
+  NeedView,
   Recommendation,
   SensorView,
   SupplyLevel,
   ZoneEquipmentView,
 } from "@pflanzendex/core";
-import { call, createWrite, type Response } from "../shared/data";
+import { call, createWrite, type Response, type WriteOptions } from "../shared/data";
 import {
   loadEquipmentSharing,
   type EquipmentSharingRow,
@@ -20,8 +21,6 @@ export type {
   EquipmentRow,
   EquipmentStatus,
   LampLightView,
-  LampMeasurement,
-  Need,
   Recommendation,
   SensorView,
   SupplyLevel,
@@ -48,6 +47,7 @@ export interface EquipmentData {
   readonly light: LampLightView;
   readonly sensors: SensorView;
   readonly needs: readonly Need[];
+  readonly needsBasis: NeedView["missingBasis"]; // why an empty need is unknown (P-08, issue 1911)
   /** Empty while "recommendations" is off (US-DEV-06): the route is not asked. */
   readonly recommendations: readonly Recommendation[];
   readonly wishes: EquipmentWishList;
@@ -79,7 +79,7 @@ export async function loadEquipment(
     call<ZoneEquipmentView>(fetchFn, `${api}/equipment/zones`, token),
     call<LampLightView>(fetchFn, `${api}/equipment/lamps`, token),
     call<SensorView>(fetchFn, `${api}/equipment/sensors`, token),
-    call<{ needs: Need[] }>(fetchFn, `${api}/equipment/needs`, token),
+    call<NeedView>(fetchFn, `${api}/equipment/needs`, token),
     loadEquipmentWishes(api, token, fetchFn),
     ownSharing,
     ownRecommendations,
@@ -100,6 +100,7 @@ export async function loadEquipment(
       light: light.value,
       sensors: sensors.value,
       needs: needs.value.needs,
+      needsBasis: needs.value.missingBasis,
       recommendations: recs.value.recommendations,
       wishes: wishes.value,
       sharing: sharing.value.shared,
@@ -112,9 +113,9 @@ export async function recordEquipment(
   api: string,
   token: string,
   input: EquipmentInput,
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<EquipmentRow>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/equipment", input);
+  const r = await createWrite(api, token, options)("POST", "/equipment", input);
   return r.ok ? { ok: true, value: (r.value as { equipment: EquipmentRow }).equipment } : r;
 }
 
@@ -123,9 +124,9 @@ export async function setLampZone(
   api: string,
   token: string,
   target: { id: string; lightZoneId: string },
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<EquipmentRow>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/equipment/${encodeURIComponent(target.id)}/zone`,
     { lightZoneId: target.lightZoneId },
@@ -138,9 +139,9 @@ export async function setEquipmentStatus(
   api: string,
   token: string,
   target: { id: string; status: EquipmentStatus },
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<EquipmentRow>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/equipment/${encodeURIComponent(target.id)}/status`,
     { status: target.status },
@@ -161,9 +162,9 @@ export async function measureLamp(
   api: string,
   token: string,
   target: { id: string; input: MeasurementInput },
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<LampMeasurement>> {
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/equipment/${encodeURIComponent(target.id)}/measurements`,
     target.input,
@@ -176,10 +177,10 @@ export async function describeLamp(
   api: string,
   token: string,
   target: { id: string; powerW: number | null; luxStatement: number | null },
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<EquipmentRow>> {
   const { id, ...data } = target;
-  const r = await createWrite(api, token, fetchFn)(
+  const r = await createWrite(api, token, options)(
     "POST",
     `/equipment/${encodeURIComponent(id)}/lamp-data`,
     data,
@@ -192,8 +193,8 @@ export async function setDeviationLimit(
   api: string,
   token: string,
   percent: number | null,
-  fetchFn: typeof fetch = fetch,
+  options: WriteOptions,
 ): Promise<Response<{ percent: number | null }>> {
-  const r = await createWrite(api, token, fetchFn)("POST", "/equipment/lamps/limit", { percent });
+  const r = await createWrite(api, token, options)("POST", "/equipment/lamps/limit", { percent });
   return r.ok ? { ok: true, value: r.value as { percent: number | null } } : r;
 }

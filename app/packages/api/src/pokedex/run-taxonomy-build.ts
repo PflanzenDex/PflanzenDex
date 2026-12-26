@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { orderTaxonomyBuild, runTaxonomyBuild } from "@pflanzendex/core";
 import type { CatalogNames, SourceClient, TaxonomyStore } from "@pflanzendex/core";
@@ -12,7 +13,7 @@ import {
 import { createMemorySourceCache, createSourceClient } from "../kernel";
 
 // The taxonomy build job (US-POK-03) run once from the command line: `make pokedex-build`, or with
-// `npm run taxonomy:build -w @pflanzendex/api -- --dry-run`. The job itself is `runTaxonomyBuild`, the same call the
+// `pnpm --filter @pflanzendex/api run taxonomy:build --dry-run`. The job itself is `runTaxonomyBuild`, the same call the
 // hourly check orders in the api process. The dry run only compares the catalog with the stored tree and sends no request.
 
 export interface OneOffBuild {
@@ -84,7 +85,10 @@ export async function runTaxonomyBuildCommand(
     });
     const result = await runTaxonomyBuildOnce(
       {
-        names: { latinNames: () => new SpeciesPostgres(pool).approvedLatinNames() },
+        names: {
+          latinNames: () => new SpeciesPostgres(pool).approvedLatinNames(),
+          synonymsOf: () => new SpeciesPostgres(pool).approvedSynonyms(),
+        },
         store: new TaxonomyPostgres(pool),
         sources,
         now: new Date(),
@@ -98,7 +102,8 @@ export async function runTaxonomyBuildCommand(
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- argv[1] is the path this file was started with: compared, never read
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [, , ...args] = process.argv; // node and the script path come first
   process.exitCode = await runTaxonomyBuildCommand(args, process.env);
 }

@@ -1,4 +1,4 @@
-import { checkAttributeFact } from "../attributes";
+import { checkAttributeFact } from "../fact-check";
 import type { AttributeFact } from "../attributes";
 import { deriveGrowthSize } from "./derive";
 import type { HeightCandidate } from "./derive";

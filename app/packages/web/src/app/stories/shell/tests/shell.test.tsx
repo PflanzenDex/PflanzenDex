@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -37,30 +37,22 @@ const at = (path: string, ui: React.ReactNode) =>
   render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>);
 
 describe("MobileNavBar (US-QS-07, DS-25, DS-22, DS-44)", () => {
-  it("US-QS-07 · DS-25 shows at most 5 destinations in the bar, the rest sit behind Mehr", () => {
-    at("/", <MobileNavBar items={make(9)} />);
-    const bar = screen.getByRole("navigation", { name: "Navigation unten" });
-    expect(within(bar).getAllByRole("link")).toHaveLength(4);
-    expect(within(bar).getByRole("button", { name: "Mehr" })).toBeTruthy();
-  });
-
-  it("US-QS-07 · DS-25 shows up to 5 destinations without a Mehr button", () => {
+  it("US-QS-32 · DS-25 shows every item as a link and has no Mehr button, whatever the number of items (SG-NAV-01)", () => {
     at("/", <MobileNavBar items={make(5)} />);
-    expect(screen.getAllByRole("link")).toHaveLength(5);
-    expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
+    const bar = screen.getByRole("navigation", { name: "Navigation unten" });
+    expect(within(bar).getAllByRole("link")).toHaveLength(5);
+    expect(within(bar).queryAllByRole("button")).toEqual([]);
+    expect(within(bar).queryByText("Mehr")).toBeNull();
   });
 
-  it("US-QS-07 · DS-25 every target keeps a 44 px hit area and the bar is hidden from md", () => {
-    at("/", <MobileNavBar items={make(9)} />);
-    for (const el of [
-      ...screen.getAllByRole("link"),
-      screen.getByRole("button", { name: "Mehr" }),
-    ]) {
+  it("US-QS-07 · DS-25 every target keeps a 44 px hit area and the bar is hidden from lg (US-QS-32)", () => {
+    at("/", <MobileNavBar items={make(5)} />);
+    for (const el of screen.getAllByRole("link")) {
       expect(el.className).toContain("min-h-[44px]");
       expect(el.className).toContain("min-w-[44px]");
     }
     expect(screen.getByRole("navigation", { name: "Navigation unten" }).className).toContain(
-      "md:hidden",
+      "lg:hidden",
     );
   });
 
@@ -69,23 +61,6 @@ describe("MobileNavBar (US-QS-07, DS-25, DS-22, DS-44)", () => {
     expect(screen.getByRole("navigation", { name: "Navigation unten" }).className).toContain(
       "pb-[env(safe-area-inset-bottom)]",
     );
-  });
-
-  it("US-QS-07 · DS-25 lists the remaining destinations in the drawer", async () => {
-    at("/", <MobileNavBar items={make(9)} />);
-    await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
-    const drawer = await screen.findByRole("dialog", { name: "Mehr" });
-    expect(within(drawer).getAllByRole("link")).toHaveLength(5);
-  });
-
-  it("US-QS-07 · DS-25 Esc closes the drawer and focus returns to the Mehr button", async () => {
-    at("/", <MobileNavBar items={make(9)} />);
-    const more = screen.getByRole("button", { name: "Mehr" });
-    await userEvent.click(more);
-    expect(screen.getByRole("dialog", { name: "Mehr" })).toBeTruthy();
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(more));
   });
 
   it("US-QS-07 · DS-19 marks the active destination by aria-current and a text change, not color alone", () => {
@@ -97,11 +72,14 @@ describe("MobileNavBar (US-QS-07, DS-25, DS-22, DS-44)", () => {
     expect(screen.getByRole("link", { name: "Ziel 1" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("US-QS-14 · DS-25 marks Mehr active when the current page is in the drawer", () => {
-    at("/p8", <MobileNavBar items={make(9)} />);
-    const more = screen.getByRole("button", { name: "Mehr" });
-    expect(more.className).toContain("text-foreground");
-    expect(more.firstElementChild?.className).toContain("bg-accent");
+  it("US-QS-32 · SG-NAV-01 an item is active on an address it also holds (alsoOn), by aria-current and the accent pill", () => {
+    const list = make(5).map((item, i) => (i === 4 ? { ...item, alsoOn: ["/review"] } : item));
+    at("/review", <MobileNavBar items={list} />);
+    const held = screen.getByRole("link", { name: "Ziel 4" });
+    expect(held.getAttribute("aria-current")).toBe("page");
+    expect(held.className).toContain("text-foreground");
+    expect(held.firstElementChild?.className).toContain("bg-accent");
+    expect(screen.getByRole("link", { name: "Ziel 1" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("US-QS-07 · DS-44 takes plain items and renders their labels and hrefs", () => {
@@ -111,55 +89,25 @@ describe("MobileNavBar (US-QS-07, DS-25, DS-22, DS-44)", () => {
 });
 
 describe("GlobalHeader (US-QS-07, US-QS-14, DS-25)", () => {
-  it("US-QS-14 · DS-25 the header is hidden from md and carries only the brand, the rail or sidebar take over", () => {
+  it("US-QS-14 · DS-25 · US-QS-32 · SG-HEAD-02 the header carries no brand and no navigation, and is hidden from lg, where the sidebar takes over; below lg the tab bar stands with it", () => {
     at("/p1", <GlobalHeader />);
     const header = screen.getByRole("banner");
-    expect(header.className).toContain("md:hidden");
+    expect(header.className).toContain("lg:hidden");
+    expect(header.className).not.toContain("md:hidden");
     expect(within(header).queryByRole("navigation")).toBeNull();
-    expect(screen.getByRole("link", { name: "PflanzenDéx, zu Heute" }).getAttribute("href")).toBe(
-      "/today",
-    );
+    expect(within(header).queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: "PflanzenDéx, zu Heute" })).toBeNull();
+    expect(header.textContent).not.toContain("PflanzenDéx");
   });
 });
 
-const rail = () => screen.getByRole("navigation", { name: "Navigation seitlich" });
 const sidebar = () => screen.getByRole("navigation", { name: "Hauptnavigation" });
 
-describe("SideNav, rail (US-QS-14, DS-25, DS-44)", () => {
-  it("US-QS-14 · shows from md up to below xl, 80 px wide, with all destinations and no Mehr", () => {
-    at("/", <SideNav items={make(9)} />);
-    expect(rail().className).toContain("md:flex");
-    expect(rail().className).toContain("xl:hidden");
-    expect(rail().className).toContain("w-20");
-    expect(within(rail()).getAllByRole("link", { name: /^Ziel/ })).toHaveLength(9);
-    expect(within(rail()).queryByRole("button", { name: "Mehr" })).toBeNull();
-  });
-
-  it("US-QS-14 · DS-19 the active item has the accent pill, a foreground label and aria-current", () => {
-    at("/p2", <SideNav items={make(4)} />);
-    const active = within(rail()).getByRole("link", { name: "Ziel 2" });
-    expect(active.getAttribute("aria-current")).toBe("page");
-    expect(active.className).toContain("text-foreground");
-    expect(active.firstElementChild?.className).toContain("bg-accent");
-    const other = within(rail()).getByRole("link", { name: "Ziel 1" });
-    expect(other.getAttribute("aria-current")).toBeNull();
-    expect(other.className).toContain("text-muted-foreground");
-  });
-
-  it("US-QS-14 · DS-15 every target keeps a 44 px hit area and the brand link goes home", () => {
-    at("/", <SideNav items={make(3)} />);
-    for (const link of within(rail()).getAllByRole("link", { name: /^Ziel/ }))
-      expect(link.className).toContain("min-h-[44px]");
-    expect(
-      within(rail()).getByRole("link", { name: "PflanzenDéx, zu Heute" }).getAttribute("href"),
-    ).toBe("/today");
-  });
-});
-
 describe("SideNav, sidebar (US-QS-14, DS-25, DS-44)", () => {
-  it("US-QS-14 · shows from xl, 248 px wide, with the product name and all destinations", () => {
+  it("US-QS-32 · shows from lg (1024 px), 248 px wide, with the product name and all destinations", () => {
     at("/", <SideNav items={make(9)} />);
-    expect(sidebar().className).toContain("xl:flex");
+    expect(sidebar().className).toContain("lg:flex");
+    expect(sidebar().className).not.toMatch(/(^| )(md|xl):flex/);
     expect(sidebar().className).toContain("w-[248px]");
     expect(within(sidebar()).getByText("PflanzenDéx")).toBeTruthy();
     expect(within(sidebar()).getAllByRole("link", { name: /^Ziel/ })).toHaveLength(9);
@@ -188,39 +136,44 @@ describe("SideNav, sidebar (US-QS-14, DS-25, DS-44)", () => {
     await userEvent.keyboard("{Enter}");
   });
 
-  it("US-QS-14 the role entries stand under the heading Verwaltung in the sidebar only: a group named by the heading, which is no link; the rail shows no heading (issue 1093)", () => {
-    const items = make(7).map((item, i) => (i >= 5 ? { ...item, group: "Verwaltung" } : item));
-    at("/", <SideNav items={items} />);
-    const group = within(sidebar()).getByRole("group", { name: "Verwaltung" });
-    expect(
-      within(group)
-        .getAllByRole("link")
-        .map((l) => l.textContent),
-    ).toEqual(["Ziel 5", "Ziel 6"]);
-    expect(within(sidebar()).queryByRole("link", { name: "Verwaltung" })).toBeNull();
+  it("US-QS-32 the sidebar shows no group heading: the role pages are rows in Konto, no entries (SG-NAV-01)", () => {
+    at("/", <SideNav items={make(7)} />);
+    expect(within(sidebar()).queryByRole("group")).toBeNull();
+    expect(within(sidebar()).queryByText("Verwaltung")).toBeNull();
     expect(within(sidebar()).getAllByRole("link", { name: /^Ziel/ })).toHaveLength(7);
-    expect(within(rail()).queryByText("Verwaltung")).toBeNull();
   });
 
-  it("US-QS-14 · the destination list scrolls on its own and a hairline separates the first four from the rest", () => {
-    at("/", <SideNav items={make(9)} />);
-    for (const nav of [rail(), sidebar()]) {
-      expect(nav.className).toContain("h-dvh");
-      expect(nav.className).toContain("overflow-hidden");
-      const list = nav.querySelector("div");
-      expect(list?.className).toContain("overflow-y-auto");
-      expect(list?.className).toContain("scroll-py-3");
-    }
+  it("US-QS-14 · the destination list scrolls on its own and a hairline separates Konto, found by its address, from the rest", () => {
+    const list = make(9).map((item, i) => (i === 8 ? { ...item, href: "/account" } : item));
+    at("/", <SideNav items={list} />);
+    expect(sidebar().className).toContain("h-dvh");
+    expect(sidebar().className).toContain("overflow-hidden");
+    const region = sidebar().querySelector("[data-scroll-region]");
+    expect(region?.className).toContain("overflow-y-auto");
+    expect(region?.className).toContain("scroll-py-3");
     const divider = within(sidebar()).getByRole("separator");
     expect(divider.className).toContain("border-border");
-    expect(divider.previousElementSibling?.textContent).toBe("Ziel 3");
-    expect(within(rail()).queryByRole("separator")).toBeNull();
+    expect(divider.previousElementSibling?.textContent).toBe("Ziel 7");
+    expect(divider.nextElementSibling?.textContent).toBe("Ziel 8");
   });
 
-  it("US-QS-14 · show forces one form visible for stories and tests", () => {
-    at("/", <SideNav items={make(2)} show="rail" />);
-    expect(rail().className).toContain("flex");
-    expect(sidebar().className).toContain("hidden");
+  it("US-QS-32 · SG-NAV-01 without a Konto item there is no hairline: it is keyed on the address, not on a count", () => {
+    at("/", <SideNav items={make(9)} />);
+    expect(within(sidebar()).queryByRole("separator")).toBeNull();
+  });
+
+  it("US-QS-14 · show forces the sidebar visible for stories and tests", () => {
+    at("/", <SideNav items={make(2)} show="sidebar" />);
+    expect(sidebar().className).toContain("flex");
+    expect(sidebar().className).not.toMatch(/(^| )hidden( |$)/);
+  });
+
+  it("US-QS-32 · SG-NAV-01 there is no navigation rail: one side navigation only, at every width", () => {
+    at("/", <SideNav items={make(9)} />);
+    expect(screen.queryByRole("navigation", { name: "Navigation seitlich" })).toBeNull();
+    expect(document.querySelector('[data-side-nav="rail"]')).toBeNull();
+    expect(document.querySelectorAll("[data-side-nav]")).toHaveLength(1);
+    expect(sidebar().getAttribute("data-side-nav")).toBe("sidebar");
   });
 });
 
@@ -252,24 +205,38 @@ describe("AppShell (US-QS-07, DS-21, DS-22, DS-25)", () => {
     at("/", <AppShell items={make(9)}>Inhalt</AppShell>);
     const main = screen.getByRole("main");
     expect(main.textContent).toBe("Inhalt");
-    // In the tall window (from 30 rem of height) the reserve of the fixed bar; from `md` the bar is gone and the 1.5 rem
-    // of `md` win again, also in the tall window (the variant `md:` combination comes after the reserve).
+    // In the tall window (from 30 rem of height) the reserve of the fixed bar; from `lg` the bar is gone and the 1.5 rem
+    // of `md` win again, also in the tall window (the variant `lg:` combination comes after the reserve). At 768 to
+    // 1023 px the bar still stands, so the reserve stays there (US-QS-32).
     expect(main.className).toContain(
-      "tall-window:pb-[var(--bar-reserve,calc(4rem+env(safe-area-inset-bottom)))]",
+      "tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]",
     );
-    expect(main.className).toContain("tall-window:md:pb-6");
+    expect(main.className).toContain("tall-window:lg:pb-6");
+    expect(main.className).not.toContain("tall-window:md:pb-6");
     expect(main.className).toContain("md:pb-6");
     expect(main.className).toContain("pb-4");
     for (const gutter of ["px-4", "md:px-6", "xl:px-10"]) expect(main.className).toContain(gutter);
   });
 
-  it("US-QS-14 · DS-25 renders bar, rail and sidebar from the one list; the bar holds at most five slots", () => {
-    at("/", <AppShell items={make(9)}>x</AppShell>);
+  it("US-QS-32 · DS-25 renders bar and sidebar from the one list; the bar shows every item, with no Mehr", () => {
+    at("/", <AppShell items={make(5)}>x</AppShell>);
     const bar = screen.getByRole("navigation", { name: "Navigation unten" });
-    expect(bar.className).toContain("md:hidden");
-    expect(within(bar).getAllByRole("link").length + 1).toBeLessThanOrEqual(5);
-    expect(within(rail()).getAllByRole("link", { name: /^Ziel/ })).toHaveLength(9);
-    expect(within(sidebar()).getAllByRole("link", { name: /^Ziel/ })).toHaveLength(9);
+    expect(bar.className).toContain("lg:hidden");
+    expect(within(bar).getAllByRole("link")).toHaveLength(5);
+    expect(within(bar).queryAllByRole("button")).toEqual([]);
+    expect(within(sidebar()).getAllByRole("link", { name: /^Ziel/ })).toHaveLength(5);
+    expect(screen.queryByRole("navigation", { name: "Navigation seitlich" })).toBeNull();
+  });
+
+  it("US-QS-32 · SG-NAV-01 the frame is a column with the tab bar below 1024 px and a row with the sidebar from 1024 px", () => {
+    const { container } = at("/", <AppShell items={make(5)}>x</AppShell>);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("lg:flex-row");
+    expect(root.className).not.toContain("md:flex-row");
+    // The top bar stands below lg, with the tab bar (768 to 1023 px too): the sidebar carries the brand from lg, and the page
+    // head stays in the content there (US-QS-32, SG-HEAD-02).
+    expect(screen.getByRole("banner").className).toContain("lg:hidden");
+    expect(screen.getByRole("banner").className).not.toContain("md:hidden");
   });
 });
 
@@ -321,17 +288,18 @@ describe("US-QS-08 Operable by keyboard alone (app shell)", () => {
         return { height: this.tagName === "HEADER" ? 52 : 68 } as DOMRect;
       });
     const { unmount } = at("/", <AppShell items={make(9)}>x</AppShell>);
-    // US-QS-14: 8 px more than the bars, so a focus ring (2 px ring, 2 px offset) of the focused element stays clear.
+    // US-QS-32 · SG-LIST-02 (issue 1879): 16 px more than the bars, so the last row and a focused element keep a gap above the bar,
+    // and a focus ring (2 px ring, 2 px offset) stays clear.
     // Written as variables: tokens.css applies them as scroll padding in the tall window only (US-QS-14).
     expect(document.documentElement.style.getPropertyValue("--header-clearance")).toBe("60px");
-    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("76px");
+    expect(document.documentElement.style.getPropertyValue("--bar-clearance")).toBe("84px");
     unmount();
     expect(document.documentElement.style.getPropertyValue("--header-clearance")).toBe("");
     height.mockRestore();
     vi.unstubAllGlobals();
   });
 
-  it("US-QS-14 · 2.4.11 no extra scroll padding where the bars are hidden (rail and sidebar)", () => {
+  it("US-QS-14 · 2.4.11 no extra scroll padding where the bars are hidden (the sidebar)", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -365,14 +333,14 @@ describe("US-QS-08 Operable by keyboard alone (app shell)", () => {
         return { height: this.hasAttribute("data-bottom-bar") ? 93 : 0 } as DOMRect;
       });
     const { unmount } = at("/", <AppShell items={make(9)}>x</AppShell>);
-    expect(document.querySelector("main")?.style.getPropertyValue("--bar-reserve")).toBe("93px");
+    expect(document.querySelector("main")?.style.getPropertyValue("--bar-reserve")).toBe("109px");
     unmount();
     expect(document.querySelector("main")).toBeNull();
     height.mockRestore();
     vi.unstubAllGlobals();
   });
 
-  it("US-QS-14 · the content takes the classes of `main` again where the bar is hidden (from md)", () => {
+  it("US-QS-14 · the content takes the classes of `main` again where the bar is hidden (from lg)", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -389,15 +357,6 @@ describe("US-QS-08 Operable by keyboard alone (app shell)", () => {
     height.mockRestore();
     vi.unstubAllGlobals();
   });
-
-  it("US-QS-08 · 2.1.2 choosing a destination in the Mehr drawer closes it, so no overlay keeps the focus", async () => {
-    at("/", <MobileNavBar items={make(9)} />);
-    await userEvent.click(screen.getByRole("button", { name: "Mehr" }));
-    const drawer = await screen.findByRole("dialog", { name: "Mehr" });
-    within(drawer).getByRole("link", { name: "Ziel 6" }).focus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
 });
 
 describe("AppShell offline banner (US-QS-14, P-09, P-10)", () => {
@@ -409,6 +368,21 @@ describe("AppShell offline banner (US-QS-14, P-09, P-10)", () => {
     act(() => void window.dispatchEvent(new Event("online")));
     expect(screen.queryByText("Du bist offline")).toBeNull();
     state.mockRestore();
+  });
+
+  it("US-QS-30 the offline note says what is sent later and what waits for the network (owner decision 2026-11-14)", () => {
+    const state = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    at("/", <AppShell items={make(3)}>Inhalt</AppShell>);
+    try {
+      expect(
+        screen.getByText(
+          "Manches wird gesendet, sobald du wieder online bist. Anderes geht erst wieder mit Verbindung.",
+        ),
+      ).toBeTruthy();
+      expect(document.body.textContent).not.toMatch(/Änderungen sind erst wieder online möglich/);
+    } finally {
+      state.mockRestore();
+    }
   });
 
   it("US-QS-14 shows no banner while the device is online", () => {

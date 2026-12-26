@@ -1,7 +1,7 @@
 node_modules
 dist
 coverage
-package-lock.json
+pnpm-lock.yaml
 .lighthouseci
 test-results
 playwright-report
@@ -10,3 +10,4 @@ one-screen-report
 a11y-routes-report
 one-screen-shards
 a11y-routes-shards
+device-check-report

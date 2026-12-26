@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import { useCallback } from "react";
-import { LayerOpener } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { texts } from "@/shared/lib/text-rules/texts";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import {
   collectorProgress,
   milestoneTreeOf,
@@ -15,10 +14,13 @@ import { SCREEN_STALE_TIME, useRequest } from "../../shared/data";
 import { MilestonesOpener } from "../milestones/milestones";
 import { loadTree, TREE_KEY } from "./tree-api";
 import table from "./collector-rank.de.json";
-
-export const PROGRESS_LAYER = "progress";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { CARDS_PATH, PROGRESS_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
 const ui = texts(table);
+const plural = plurals(table);
 
 /** The text key of each rank: the keys of a message table are camelCase (FR-QG-26). */
 const RANK_KEY: Record<Rank, keyof typeof table> = {
@@ -44,73 +46,88 @@ export function CollectorRank(props: { caught: number; tree?: TreeTotals | null 
   const p = collectorProgress(props.caught, props.tree ?? null);
   const { species, orders } = p;
   const total = species.total === null ? ui("unknown") : String(species.total);
+  // Without the tree the total is unknown: the count names the caught species and says so, never "von unbekannt" (P-08).
   const count =
-    species.percent === null
-      ? ui("countWithoutPercent", { caught: species.caught, total })
-      : ui("countWithPercent", { caught: species.caught, total, percent: species.percent });
+    species.total === null
+      ? plural.counted("unknownTotal", species.caught)
+      : species.percent === null
+        ? ui("countWithoutPercent", { caught: species.caught, total })
+        : ui("countWithPercent", { caught: species.caught, total, percent: species.percent });
   return (
-    <section aria-label={ui("sectionLabel")} className="mb-3 grid gap-1 rounded-lg border p-3">
-      <p className="text-lg font-semibold">{rankText(p.rank)}</p>
-      <p>{count}</p>
-      {p.notInTree !== null && p.notInTree > 0 ? <p>{notInTree(p.notInTree)}</p> : null}
-      {p.next ? (
-        <>
-          <div
-            role="progressbar"
-            aria-label={ui("progressTo", { rank: rankText(p.next.rank) })}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(p.fraction * 100)}
-            className="h-2 overflow-hidden rounded bg-muted"
-          >
-            <span
-              className="block h-full w-[calc(var(--value)*1%)] bg-primary"
-              style={{ "--value": p.fraction * 100 } as CSSProperties}
-            />
-          </div>
-          <p>{ui("remaining", { remaining: p.next.remaining, rank: rankText(p.next.rank) })}</p>
-        </>
-      ) : (
-        <p>{ui("topRank")}</p>
-      )}
-      <p>
-        {orders.total === null || orders.discovered === null
-          ? ui("ordersUnknown")
-          : ui("orders", { discovered: orders.discovered, total: orders.total })}
-      </p>
-      {p.treeState === "missing" && <p className="text-sm">{ui("treeMissing")}</p>}
+    <section aria-label={ui("sectionLabel")} className="rounded-lg border p-3">
+      <TextPair>
+        <p className="text-base font-semibold">{rankText(p.rank)}</p>
+        <p>{count}</p>
+        {p.notInTree !== null && p.notInTree > 0 ? <p>{notInTree(p.notInTree)}</p> : null}
+        {p.next ? (
+          <>
+            <div
+              role="progressbar"
+              aria-label={ui("progressTo", { rank: rankText(p.next.rank) })}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(p.fraction * 100)}
+              className="h-2 overflow-hidden rounded bg-muted"
+            >
+              <span
+                className="block h-full w-[calc(var(--value)*1%)] bg-primary"
+                style={{ "--value": p.fraction * 100 } as CSSProperties}
+              />
+            </div>
+            <p>{ui("remaining", { remaining: p.next.remaining, rank: rankText(p.next.rank) })}</p>
+          </>
+        ) : (
+          <p>{ui("topRank")}</p>
+        )}
+        <p>
+          {orders.total === null || orders.discovered === null
+            ? ui("ordersUnknown")
+            : ui("orders", { discovered: orders.discovered, total: orders.total })}
+        </p>
+        {p.treeState === "missing" && <p className="text-sm">{ui("treeMissing")}</p>}
+      </TextPair>
     </section>
   );
 }
 
 /**
- * The progress as one row (US-QS-22): the rank and the caught species; the total only when the tree knows it, otherwise
- * one line says that it follows (P-08). Species that do not count yet are named here, so they do not vanish (P-10).
- * The row opens the layer "Fortschritt" with the bar, the orders and the way to the milestones.
+ * The two rows above the species (US-QS-22, US-QS-32, SG-NAV-04): the rank, whose row leads to the page "Fortschritt", and
+ * "Sammlerkarten", whose row leads to the cards with their number. The rank itself can still change once the tree arrives,
+ * because it comes from the tree's count of species, and the number of cards is that count; without the tree the row has no
+ * number (P-08). Species that do not count yet are named on the row of the rank, so they do not vanish (P-10).
+ *
+ * The row of the rank is as high as two lines with and without that line: the loading picture cannot know whether it
+ * comes, so the rows under it would move (SG-STATE-02, issue 3272).
  */
-export function ProgressRow(props: {
-  caught: number;
-  uncounted: number;
-  tree?: TreeTotals | null;
-}) {
+export function TopicRows(props: { caught: number; uncounted: number; tree?: TreeTotals | null }) {
   const p = collectorProgress(props.caught, props.tree ?? null);
-  const { species } = p;
-  // One line (US-QS-22): the total only when the tree knows it; why it is unknown and the bar are in the layer.
-  const caught =
-    species.total === null
-      ? ui("rowCaught", { caught: props.caught })
-      : ui("rowOfTotal", { caught: species.caught, total: species.total });
   const uncounted =
-    props.uncounted === 0
-      ? ""
-      : ` · ${props.uncounted === 1 ? ui("uncountedOne") : ui("uncountedMany", { count: props.uncounted })}`;
+    props.uncounted === 1 ? ui("uncountedOne") : ui("uncountedMany", { count: props.uncounted });
   return (
-    <LayerOpener
-      id={PROGRESS_LAYER}
-      className="h-auto min-h-11 w-full justify-start gap-0 whitespace-normal py-1 text-left"
-    >
-      <span className="font-semibold">{`${rankText(p.rank)} · ${caught}${uncounted}`}</span>
-    </LayerOpener>
+    <GroupedList>
+      <GroupedRow
+        dense
+        to={PROGRESS_PATH}
+        linkState={pushedState()}
+        title={
+          // Without the second line the name takes the room of both and stands in its middle.
+          <span className={props.uncounted === 0 ? "flex min-h-12 items-center" : undefined}>
+            <span>
+              {rankText(p.rank)} {/* The row says what it opens for screen readers (US-QS-32). */}
+              <span className="sr-only">{ui("rowOpens")}</span>
+            </span>
+          </span>
+        }
+        meta={props.uncounted === 0 ? undefined : uncounted}
+      />
+      <GroupedRow
+        dense
+        to={CARDS_PATH}
+        linkState={pushedState()}
+        title={ui("cards")}
+        trailing={props.tree?.speciesTotal}
+      />
+    </GroupedList>
   );
 }
 
@@ -118,8 +135,8 @@ export function ProgressRow(props: {
 const caughtKeys = (caught: readonly CaughtSpecies[]) => new Set(caught.map((c) => c.species));
 
 /**
- * The progress row (US-QS-22) with the totals of the tree once it is there (US-POK-10). Until then, or when the tree
- * cannot be read, the row names the caught count alone and the layer says why (P-08, P-10). Same copy as the layer.
+ * The rows (US-QS-22) with the totals of the tree once it is there (US-POK-10). Until then, or when the tree cannot be
+ * read, the rank counts the caught species alone and the page "Fortschritt" says why (P-08, P-10).
  */
 export function ProgressLine(props: {
   api: string;
@@ -134,12 +151,12 @@ export function ProgressLine(props: {
     tree.status === "ready" && tree.value
       ? treeTotalsOf(tree.value.species, caughtKeys(caught))
       : null;
-  return <ProgressRow caught={caught.length} uncounted={uncounted} tree={totals} />;
+  return <TopicRows caught={caught.length} uncounted={uncounted} tree={totals} />;
 }
 
 /**
- * The rank of the tree and the opener of the milestones (US-POK-10, US-POK-11); `null` = the tree is not built yet
- * (P-08). The milestones themselves are their own layer.
+ * The rank of the tree and the row of the milestones (US-POK-10, US-POK-11); `null` = the tree is not built yet (P-08).
+ * The milestones themselves are their own page.
  */
 export function ProgressDetail(props: {
   caught: readonly CaughtSpecies[];

@@ -1,50 +1,61 @@
 import type { Control } from "react-hook-form";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { AreaField, ChoiceField, TextField } from "../field-controls/field-controls";
 import type { ProposalFields } from "../../shared/schemas";
+import { FIELD_LABELS } from "../../shared/proposal-fields";
 import { DIFFICULTY, GROWTH } from "../../shared/text";
+import table from "./required-fields.de.json";
 
-const LEVELS = [2, 3, 4].map((s): [string, string] => [String(s), `Stufe ${s}`]);
+const t = texts(table);
+
+const LEVELS = [2, 3, 4].map((s): [string, string] => [String(s), t("zone", { level: s })]);
 
 function LightFields({ control }: { control: Control<ProposalFields> }) {
   return (
     <>
-      <div className="grid grid-cols-2 items-start gap-3 md:col-span-2">
-        <ChoiceField
-          control={control}
-          name="difficulty"
-          label="Schwierigkeit"
-          emptyLabel="Unbekannt"
-          options={Object.entries(DIFFICULTY)}
-        />
-        <ChoiceField
-          control={control}
-          name="standardLevel"
-          label="Standard-Stufe (Lichtzone)"
-          emptyLabel="Unbekannt"
-          options={LEVELS}
-        />
+      <div className="@md:col-span-2">
+        <Columns kind="pair">
+          <ChoiceField
+            control={control}
+            name="difficulty"
+            label={FIELD_LABELS.difficulty}
+            optional
+            emptyLabel={t("unknown")}
+            options={Object.entries(DIFFICULTY)}
+          />
+          <ChoiceField
+            control={control}
+            name="standardLevel"
+            label={FIELD_LABELS.standardLevel}
+            optional
+            emptyLabel={t("unknown")}
+            options={LEVELS}
+          />
+        </Columns>
       </div>
       <TextField
         control={control}
         name="lightDemandLux"
-        label="Lichtbedarf für maximales Wachstum (Lux)"
-        help="Nur mit Beleg in „Quelle“; leer bleibt der Wert unbekannt."
-        type="number"
+        label={FIELD_LABELS.lightDemandLux}
+        optional
+        suffix={t("lux")}
+        help={t("lightDemandLux.hint")}
         inputMode="numeric"
-        min={1}
-        max={200000}
-        step={1}
+        autoComplete="off"
+        grouped
       />
       <ChoiceField
         control={control}
         name="softLeaf"
-        label="Weichblättrige C3-Pflanze (sonnenliebend)"
-        emptyLabel="Unbekannt"
+        label={FIELD_LABELS.softLeaf}
+        optional
+        emptyLabel={t("unknown")}
         options={[
-          ["no", "Nein"],
-          ["yes", "Ja"],
+          ["no", t("no")],
+          ["yes", t("yes")],
         ]}
-        help="Bei „Ja“ steigt die Art nie automatisch in die stärkere Zone auf; leer bleibt der Wert unbekannt."
+        help={t("softLeaf.hint")}
       />
     </>
   );
@@ -57,18 +68,18 @@ export function NameStepFields({ control }: { control: Control<ProposalFields> }
       <TextField
         control={control}
         name="latinName"
-        label="Lateinischer Name"
+        label={FIELD_LABELS.latinName}
         required
         wide
         maxLength={120}
         autoComplete="off"
-        placeholder="z. B. Dracaena trifasciata"
-        help="Gattung, Epitheton, Sorte nur in Anführungszeichen."
+        placeholder={t("latinName.placeholder")}
+        help={t("latinName.hint")}
       />
       <ChoiceField
         control={control}
         name="growthMeasure"
-        label="Wachstumsmaß"
+        label={FIELD_LABELS.growthMeasure}
         required
         options={Object.entries(GROWTH)}
       />
@@ -83,18 +94,20 @@ export function TextStepFields({ control }: { control: Control<ProposalFields> }
       <AreaField
         control={control}
         name="etiolationSigns"
-        label="Vergeilung-Anzeichen"
+        label={FIELD_LABELS.etiolationSigns}
         required
         wide
+        help={t("etiolationSigns.hint")}
         rows={2}
         maxLength={1000}
       />
       <AreaField
         control={control}
         name="successCriteria"
-        label="Erfolgskriterien"
+        label={FIELD_LABELS.successCriteria}
         required
         wide
+        help={t("successCriteria.hint")}
         rows={2}
         maxLength={1000}
       />

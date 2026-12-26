@@ -14,10 +14,11 @@ const taxon = (latinName: string, family: string | null, order: string | null): 
   imageUrl: null,
   pageUrl: null,
   genusSpeciesCount: null,
-  natureRarity: { iucn: null, occurrences: null },
+  natureRarity: { iucn: null, occurrences: null, gbifKey: null },
 });
 
 const facts = (latinName: string, germanName: string | null): SpeciesFacts => ({
+  speciesId: `id-${latinName}`,
   latinName,
   germanName,
   difficulty: null,
@@ -25,6 +26,7 @@ const facts = (latinName: string, germanName: string | null): SpeciesFacts => ({
 });
 
 const row = (latin: string, family: string | null, order: string | null): TreeRow => ({
+  speciesId: null,
   latin,
   german: null,
   family,
@@ -37,6 +39,17 @@ describe("US-POK-11 the tree rows of the progress", () => {
     expect(pokedexTreeOf(null, [])).toBeNull();
   });
 
+  it("US-POK-11 a row carries the species id of the approved catalog, null without one (no species page)", () => {
+    const tree = pokedexTreeOf(
+      [taxon("Citrus limon", null, null), taxon("Aloe vera", null, null)],
+      [facts("Citrus limon", null)],
+    );
+    expect(tree?.species.map((s) => [s.latin, s.speciesId])).toEqual([
+      ["Aloe vera", null],
+      ["Citrus limon", "id-Citrus limon"],
+    ]);
+  });
+
   it("US-POK-10 · US-POK-11 a built tree lists every species with its family, genus, order and the short German name", () => {
     const tree = pokedexTreeOf(
       [
@@ -47,11 +60,21 @@ describe("US-POK-11 the tree rows of the progress", () => {
     );
     expect(tree).toEqual({
       species: [
-        { latin: "Citrus limon", german: "Zitrone", family: null, genus: "Citrus", order: null },
         {
+          speciesId: "id-Citrus limon",
+          latin: "Citrus limon",
+          german: "Zitrone",
+          family: null,
+          familyGerman: null,
+          genus: "Citrus",
+          order: null,
+        },
+        {
+          speciesId: "id-Opuntia microdasys",
           latin: "Opuntia microdasys",
           german: null,
           family: "Cactaceae",
+          familyGerman: null,
           genus: "Opuntia",
           order: "Caryophyllales",
         },
@@ -147,6 +170,7 @@ describe("US-POK-10 the totals of the tree", () => {
 describe("US-POK-11 the groups of the milestones come from the tree", () => {
   const rows: TreeRow[] = [
     {
+      speciesId: "limon",
       latin: "Citrus limon",
       german: "Zitrone",
       family: "Rutaceae",
@@ -154,6 +178,7 @@ describe("US-POK-11 the groups of the milestones come from the tree", () => {
       order: "Sapindales",
     },
     {
+      speciesId: null,
       latin: "Citrus aurantium",
       german: null,
       family: "Rutaceae",
@@ -161,30 +186,70 @@ describe("US-POK-11 the groups of the milestones come from the tree", () => {
       order: "Sapindales",
     },
     {
+      speciesId: null,
       latin: "Opuntia microdasys",
       german: "Hasenohr-Kaktus",
       family: "Cactaceae",
       genus: "Opuntia",
       order: "Caryophyllales",
     },
-    { latin: "Aloe vera", german: null, family: null, genus: "Aloe", order: null },
+    {
+      speciesId: null,
+      latin: "Aloe vera",
+      german: null,
+      family: null,
+      genus: "Aloe",
+      order: null,
+    },
   ];
 
   it("US-POK-11 families, genera and orders hold their species; a species without family or order is in none of them", () => {
     const tree = milestoneTreeOf(rows);
     expect(tree.families.map((g) => g.name)).toEqual(["Cactaceae", "Rutaceae"]);
     expect(tree.families.find((g) => g.name === "Rutaceae")?.species).toEqual([
-      { latin: "Citrus aurantium", german: null },
-      { latin: "Citrus limon", german: "Zitrone" },
+      { latin: "Citrus aurantium", german: null, speciesId: null },
+      { latin: "Citrus limon", german: "Zitrone", speciesId: "limon" },
     ]);
     expect(tree.genera.map((g) => g.name)).toEqual(["Aloe", "Citrus", "Opuntia"]);
     expect(tree.orders.map((g) => g.name)).toEqual(["Caryophyllales", "Sapindales"]);
     expect(tree.families.flatMap((g) => g.species.map((s) => s.latin))).not.toContain("Aloe vera");
   });
 
-  it("US-POK-11 a group has no German name of its own, so its title is the Latin name", () => {
+  it("US-POK-11 a genus or order has no German name of its own, so its title is the Latin name", () => {
     const tree = milestoneTreeOf(rows);
-    expect(tree.families.every((g) => g.german === null)).toBe(true);
+    expect([...tree.genera, ...tree.orders].every((g) => g.german === null)).toBe(true);
+  });
+
+  it("US-POK-11 issue 1985 a family with a known German name is titled by it, else by the Latin one", () => {
+    const named = rows.map((r) =>
+      r.family === "Rutaceae" ? { ...r, familyGerman: "Rautengew\u00e4chse" } : r,
+    );
+    const titles = milestones(milestoneTreeOf(named), new Map()).filter((m) => m.kind === "family");
+    expect([...new Set(titles.map((m) => m.title))].sort()).toEqual([
+      "Cactaceae",
+      "Rautengew\u00e4chse",
+    ]);
+  });
+
+  it("US-POK-11 issue 1985 the groups stand in the order of the names they show, not of the Latin ones", () => {
+    const families: readonly (readonly [string, string | null])[] = [
+      ["Araceae", "Aronstabgew\u00e4chse"],
+      ["Asphodelaceae", "Affodillgew\u00e4chse"],
+      ["Cactaceae", "Kakteengew\u00e4chse"],
+      ["Crassulaceae", "Dickblattgew\u00e4chse"],
+      ["Moraceae", null],
+    ];
+    const named = families.map(([family, familyGerman]) => ({
+      ...row(`${family} sp`, family, null),
+      familyGerman,
+    }));
+    expect(milestoneTreeOf(named).families.map((g) => g.name)).toEqual([
+      "Asphodelaceae",
+      "Araceae",
+      "Crassulaceae",
+      "Cactaceae",
+      "Moraceae",
+    ]);
   });
 
   it("US-POK-11 the groups do not depend on the order of the rows (the same milestones on every read)", () => {
@@ -193,6 +258,7 @@ describe("US-POK-11 the groups of the milestones come from the tree", () => {
 
   it("US-POK-11 the targets of the tree reach the milestones: a family of four has a connoisseur target of two", () => {
     const four: TreeRow[] = ["A a", "A b", "A c", "A d"].map((latin) => ({
+      speciesId: null,
       latin,
       german: null,
       family: "Testaceae",

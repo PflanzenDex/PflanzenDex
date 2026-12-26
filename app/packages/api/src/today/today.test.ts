@@ -170,3 +170,27 @@ describe("US-QS-04 deviations in GET /today", () => {
     ]);
   });
 });
+
+describe("US-WUN-02 US-ENT-07 Discover from the buffer items of GET /today", () => {
+  it("US-WUN-02 a warned zone with an undecided species carries discoverZone, a zone without one does not", async () => {
+    const zones = [2, 3].map((n) => ({ zoneId: `z${n}`, name: `Lampe ${n}`, count: 0 }));
+    const stubbed = createApp({
+      reviewer,
+      pool,
+      clock: () => NOW,
+      zoneStock: { stock: async () => zones, discoverable: async () => [3] },
+    });
+    const res = await stubbed.request("/today?timeZone=Europe/Berlin", {
+      headers: { authorization: `Bearer valid:${subA}` },
+    });
+    const body = (await res.json()) as {
+      items: { id: string; kind: string; discoverZone?: number }[];
+    };
+    const buffer = body.items.filter((i) => i.kind === "buffer_low");
+    expect(buffer.map((i) => [i.id, i.discoverZone])).toEqual([
+      ["buffer:z2", undefined],
+      ["buffer:z3", 3],
+    ]);
+    expect(buffer[0]).not.toHaveProperty("discoverZone");
+  });
+});

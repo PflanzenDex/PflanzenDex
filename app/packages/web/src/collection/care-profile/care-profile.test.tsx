@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expectWholeParts } from "@/shared/testing/meta-parts";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import type { CareProfileEntry, Layered } from "@pflanzendex/core";
 import { CareProfileSection } from "../care-profile-page/care-profile-page";
 import { loadCareProfiles, saveCareProfile } from "./care-profile-api";
+import { SETTLE_MS } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/use-scroll-overflow";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -20,9 +23,9 @@ const none = <T,>(): Layered<T> => ({
 const living = { id: "l1", name: "Wohnzimmer", lightZoneId: "z2", kind: "indoor" };
 const hall = { id: "l2", name: "Kühler Flur", lightZoneId: null, kind: "indoor" };
 const zones = [
-  { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: null, sortOrder: 0 },
-  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 1 },
-  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 2 },
+  { id: "z1", name: "Zone 1", luxCeiling: 5000, ppfd: null, sortOrder: 0, daylight: false },
+  { id: "z2", name: "Zone 2", luxCeiling: 15000, ppfd: null, sortOrder: 1, daylight: false },
+  { id: "z3", name: "Zone 3", luxCeiling: 30000, ppfd: null, sortOrder: 2, daylight: false },
 ];
 
 /** An entry as the API delivers it: the catalog says Zone 3 and 01.11. to 15.03., I deviate in nothing yet. */
@@ -32,6 +35,8 @@ const entry = (
 ): CareProfileEntry => ({
   speciesId: "s1",
   speciesName: "Bogenhanf",
+  speciesLatinName: "Dracaena trifasciata",
+  speciesGermanName: "Bogenhanf",
   activeSpecimens: 2,
   wateringHint: "Alle zwei Wochen gießen",
   deviates,
@@ -78,16 +83,13 @@ const puts = (fetchFn: ReturnType<typeof fakeServer>) =>
   fetchFn.mock.calls.filter(([, init]) => init?.method === "PUT");
 const sent = (fetchFn: ReturnType<typeof fakeServer>) =>
   puts(fetchFn).map(([, init]) => JSON.parse(String(init?.body)) as unknown);
-const withRouter = (ui: ReactNode) => <MemoryRouter>{ui}</MemoryRouter>;
-const open = () =>
-  render(withRouter(<CareProfileSection api="http://api" token={token} speciesId="s1" />));
-/** What a save or a reset says; the pager has a status of its own ("Seite n von m"). */
+const withRouter = (ui: ReactNode, at = "/") => (
+  <MemoryRouter initialEntries={[at]}>{ui}</MemoryRouter>
+);
+const open = (at = "/") =>
+  render(withRouter(<CareProfileSection api="http://api" token={token} speciesId="s1" />, at));
+/** What a save or a reset says. */
 const SAVED = /Pflegeprofil für|gilt wieder nach Katalog/;
-/** The fields sit on three pages (Standort, Ruhephase, Gießen und Hinweise); "Weiter" shows the next one (US-BES-09). */
-const next = async (times = 1) => {
-  for (let i = 0; i < times; i++)
-    await userEvent.click(await screen.findByRole("button", { name: "Weiter" }));
-};
 
 afterEach(() => {
   cleanup();
@@ -108,7 +110,7 @@ describe("US-BES-09 client of the care profile API", () => {
       "http://api",
       "tok",
       { speciesId: "s 1", changes: { growthLocationId: null, wateringGrowthDays: 7 } },
-      fetchFn,
+      { fetchFn: fetchFn, key: "test-key" },
     );
     const [url, init] = fetchFn.mock.calls[0] ?? [];
     expect(String(url)).toBe("http://api/care-profiles/s%201");
@@ -124,22 +126,42 @@ describe("US-BES-09 client of the care profile API", () => {
     const error = { code: "location.not_found", text: "Diesen Standort gibt es nicht." };
     const fetchFn = vi.fn<typeof fetch>(async () => response(404, { error }));
     expect(
-      await saveCareProfile("http://api", "tok", { speciesId: "s1", changes: {} }, fetchFn),
+      await saveCareProfile(
+        "http://api",
+        "tok",
+        { speciesId: "s1", changes: {} },
+        { fetchFn: fetchFn, key: "test-key" },
+      ),
     ).toMatchObject({ ok: false, error: { code: "location.not_found" } });
   });
 });
 
 describe("US-BES-09 the care profile page shows the catalog value and my deviation side by side", () => {
+  beforeEach(() => setViewportWidth(1024));
+  afterEach(() => setViewportWidth(360));
+
   it("US-LIC-01 · P-09 an unknown lux need names Lichtbedarf eintragen, which moves the focus to the zone choice", async () => {
     fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
     open();
     await screen.findByRole("heading", { name: "Bogenhanf" });
-    // The zone choice is on the second page of the card (US-BES-09).
-    await next();
     await userEvent.click(
       await screen.findByRole("button", { name: "Lichtbedarf eintragen für „Bogenhanf“" }),
     );
     expect(document.activeElement).toBe(screen.getByLabelText("Lichtzone für „Bogenhanf“"));
+  });
+
+  it("US-LIC-05 · F-0131 the link 'Lichtbedarf eintragen' of another view lands on the zone choice: it has the focus at once", async () => {
+    fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
+    open("/collection/species/s1?page=care-profile&field=lichtbedarf");
+    const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    expect(document.activeElement).toBe(zoneChoice);
+  });
+
+  it("US-LIC-05 without the landing in the address the focus stays where it is, also for an unknown light need", async () => {
+    fakeServer({ entries: [{ ...entry({ lightZone: none() }), lightNeedUnknown: true }] });
+    open("/collection/species/s1?page=care-profile");
+    const zoneChoice = await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    expect(document.activeElement).not.toBe(zoneChoice);
   });
 
   it("US-BES-09 shows per species the catalog values and what I can deviate in, and says it is private", async () => {
@@ -148,12 +170,19 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
     expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
     expect(screen.getByText(/2 aktive Pflanzen/)).toBeTruthy();
     expect(screen.getAllByText("Katalog: unbekannt").length).toBeGreaterThanOrEqual(2);
-    await next();
     expect(screen.getByText("Katalog: Zone 3")).toBeTruthy();
-    await next();
     expect(screen.getByText("Katalog: 01.11. bis 15.03.")).toBeTruthy();
-    await next();
     expect(screen.getByText(/Hinweis der Art: Alle zwei Wochen gießen/)).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-TYPE-08 a card is titled by the German name, with the scientific name in italics on its meta line", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    const title = await screen.findByRole("heading", { name: "Bogenhanf" });
+    expect(screen.getByText("Dracaena trifasciata").tagName).toBe("I");
+    expect(title.parentElement?.textContent?.replaceAll("\u00a0", " ")).toContain(
+      "Dracaena trifasciata · 2 aktive Pflanzen",
+    );
   });
 
   it("US-BES-09 · US-QS-15 · issue 1182 the profiles take two columns by the width of their container, not of the window", async () => {
@@ -184,7 +213,6 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
       "Soll-Standort Wachstumsphase für „Bogenhanf“",
     )) as HTMLSelectElement;
     expect(growth.value).toBe("l1");
-    await next();
     const zone = (await screen.findByLabelText("Lichtzone für „Bogenhanf“")) as HTMLSelectElement;
     expect(zone.value).toBe("z2");
     expect(screen.getByText("Meine Abweichung gilt")).toBeTruthy();
@@ -199,7 +227,6 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["Katalog gilt", "Wohnzimmer", "Kühler Flur"]);
-    await next();
     const lightZone = screen.getByLabelText("Lichtzone für „Bogenhanf“");
     expect(
       within(lightZone)
@@ -233,12 +260,54 @@ describe("US-BES-09 the care profile page shows the catalog value and my deviati
         <CareProfileSection api="http://api" token={async () => undefined} speciesId="s1" />,
       ),
     );
-    expect(await screen.findByText(/melde dich neu an/)).toBeTruthy();
+    expect(await screen.findByText(/Melde dich neu an/)).toBeTruthy();
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });
 
+describe("US-BES-09 · US-QS-15 the care form is a form and no list", () => {
+  it("US-BES-09 · US-QS-15 · SG-LIST-01 a form longer than the screen ends with its fields: no 'Das waren alle n', no grid", async () => {
+    // jsdom has no layout: every box ends far below the screen, so a list would be longer than it.
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe() {
+          this.callback();
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top: 0,
+      bottom: 5000,
+    } as DOMRect);
+    fakeServer({ entries: [entry()] });
+    open();
+    expect(await screen.findByLabelText("Lichtzone für „Bogenhanf“")).toBeTruthy();
+    // The measure of a list settles before an end marker shows (SG-STATE-02).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS + 60));
+    });
+    expect(screen.queryByText(/^Das waren alle/)).toBeNull();
+    expect(screen.queryByRole("grid")).toBeNull();
+    vi.restoreAllMocks();
+  });
+});
+
+describe("US-QS-14 · DS-52 the sheet of the care profile keeps its height while it loads", () => {
+  it("US-QS-14 the skeleton stands at once, with no frame without it (DS-57: a sheet is opened on purpose)", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    open();
+    expect(screen.getByRole("status").textContent).toContain("Pflegeprofil wird geladen");
+  });
+});
+
 describe("US-BES-09 change my deviation", () => {
+  beforeEach(() => setViewportWidth(1024));
+  afterEach(() => setViewportWidth(360));
+
   it("US-BES-09 choosing a location and saving sends only the changed field and says what changed", async () => {
     const state = {
       entries: [entry()],
@@ -254,7 +323,7 @@ describe("US-BES-09 change my deviation", () => {
     };
     const fetchFn = fakeServer(state);
     open();
-    const save = await screen.findByRole("button", { name: "Speichern: Bogenhanf" });
+    const save = await screen.findByRole("button", { name: "Sichern: Bogenhanf" });
     expect((save as HTMLButtonElement).disabled).toBe(true);
     await userEvent.selectOptions(
       screen.getByLabelText("Soll-Standort Wachstumsphase für „Bogenhanf“"),
@@ -262,7 +331,7 @@ describe("US-BES-09 change my deviation", () => {
     );
     await userEvent.click(save);
     expect((await screen.findByText(SAVED)).textContent).toContain(
-      "Pflegeprofil für „Bogenhanf“ gespeichert.",
+      "Pflegeprofil für „Bogenhanf“ gesichert.",
     );
     expect(sent(fetchFn)).toEqual([{ growthLocationId: "l1" }]);
     expect(String(puts(fetchFn)[0]?.[0])).toBe("http://api/care-profiles/s1");
@@ -278,17 +347,15 @@ describe("US-BES-09 change my deviation", () => {
   it("US-BES-09 watering intervals and own hints are sent as numbers and text", async () => {
     const fetchFn = fakeServer({ entries: [entry()] });
     open();
-    await next(3);
-    await userEvent.type(
-      await screen.findByLabelText("Gießintervall Wachstumsphase (Tage) für „Bogenhanf“"),
-      "7",
-    );
-    await next();
+    const interval = await screen.findByLabelText("Gießintervall Wachstumsphase für „Bogenhanf“");
+    // SG-FORM-01: the unit stands as a suffix inside the field, not in the label.
+    expect(interval.parentElement?.textContent).toBe("Tage");
+    await userEvent.type(interval, "7");
     await userEvent.type(
       screen.getByLabelText("Eigene Hinweise für „Bogenhanf“"),
       "Im Winter trocken",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Speichern: Bogenhanf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sichern: Bogenhanf" }));
     await screen.findByText(SAVED);
     expect(sent(fetchFn)).toEqual([{ wateringGrowthDays: 7, ownHints: "Im Winter trocken" }]);
   });
@@ -296,7 +363,6 @@ describe("US-BES-09 change my deviation", () => {
   it("US-BES-09 dormancy from/until is chosen as month and day and sent as a pair MM-DD", async () => {
     const fetchFn = fakeServer({ entries: [entry()] });
     open();
-    await next(2);
     await userEvent.selectOptions(
       await screen.findByLabelText("Ruhephase von (Monat) für „Bogenhanf“"),
       "10",
@@ -313,20 +379,54 @@ describe("US-BES-09 change my deviation", () => {
       screen.getByLabelText("Ruhephase bis (Tag) für „Bogenhanf“"),
       "28",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Speichern: Bogenhanf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sichern: Bogenhanf" }));
     await screen.findByText(SAVED);
     expect(sent(fetchFn)).toEqual([{ dormancyFrom: "10-15", dormancyUntil: "02-28" }]);
+  });
+
+  it("US-QS-32 the rest period is one group Ruhephase with two pickers, von and bis (SG-CTRL-03)", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    const rest = await screen.findByRole("group", { name: "Ruhephase" });
+    expect(within(rest).getByRole("group", { name: "von" })).toBeTruthy();
+    expect(within(rest).getByRole("group", { name: "bis" })).toBeTruthy();
+  });
+
+  it("US-QS-32 February offers 29 days and April 30; a day past the end of a shorter month moves to its last day", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    const month = await screen.findByLabelText("Ruhephase von (Monat) für „Bogenhanf“");
+    const day = screen.getByLabelText("Ruhephase von (Tag) für „Bogenhanf“") as HTMLSelectElement;
+    await userEvent.selectOptions(day, "31");
+    expect(within(day).getAllByRole("option")).toHaveLength(32);
+    await userEvent.selectOptions(month, "2");
+    expect(within(day).getAllByRole("option")).toHaveLength(30);
+    expect(day.value).toBe("29");
+    await userEvent.selectOptions(month, "4");
+    expect(within(day).getAllByRole("option")).toHaveLength(31);
+    expect(day.value).toBe("29");
+  });
+
+  it("US-QS-32 no visible label of the care profile repeats the species; the accessible names keep it", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    await screen.findByRole("group", { name: "Ruhephase" });
+    const visible = Array.from(document.querySelectorAll("label, legend")).map(
+      (el) => el.textContent ?? "",
+    );
+    expect(visible.length).toBeGreaterThan(0);
+    expect(visible.filter((text) => text.includes("für „"))).toEqual([]);
+    expect(screen.getByLabelText("Ruhephase bis (Monat) für „Bogenhanf“")).toBeTruthy();
   });
 
   it("US-BES-09 half a dormancy period is not sent: the page says what is missing", async () => {
     const fetchFn = fakeServer({ entries: [entry()] });
     open();
-    await next(2);
     await userEvent.selectOptions(
       await screen.findByLabelText("Ruhephase von (Monat) für „Bogenhanf“"),
       "10",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Speichern: Bogenhanf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sichern: Bogenhanf" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Gib Beginn und Ende der Ruhephase vollständig an",
     );
@@ -343,7 +443,6 @@ describe("US-BES-09 change my deviation", () => {
     );
     const fetchFn = fakeServer({ entries: [own] });
     open();
-    await next();
     const reset = await screen.findByRole("button", {
       name: "Auf Katalog zurücksetzen: Lichtzone (Bogenhanf)",
     });
@@ -354,14 +453,55 @@ describe("US-BES-09 change my deviation", () => {
     expect(sent(fetchFn)).toEqual([{ lightZoneId: null }]);
   });
 
-  it("US-BES-09 a field without deviation has nothing to reset: the button is disabled", async () => {
+  it("US-QS-32 · F-0225 · SG-BTN-05 a field without an own value renders no reset at all, not a disabled one", async () => {
     fakeServer({ entries: [entry()] });
     open();
-    await next();
-    const reset = await screen.findByRole("button", {
-      name: "Auf Katalog zurücksetzen: Lichtzone (Bogenhanf)",
-    });
-    expect((reset as HTMLButtonElement).disabled).toBe(true);
+    await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    expect(screen.queryAllByRole("button", { name: /Auf Katalog zurücksetzen/ })).toEqual([]);
+    expect(screen.queryByText("Auf Katalog zurücksetzen")).toBeNull();
+  });
+
+  it("US-QS-32 · F-0225 a field with an own value has one plain reset, and only that field", async () => {
+    const own = entry(
+      { lightZone: { catalog: "z3", own: "z2", effective: "z2", source: "profile" } },
+      true,
+    );
+    fakeServer({ entries: [own] });
+    open();
+    const resets = await screen.findAllByRole("button", { name: /Auf Katalog zurücksetzen/ });
+    expect(resets.map((r) => r.getAttribute("aria-label"))).toEqual([
+      "Auf Katalog zurücksetzen: Lichtzone (Bogenhanf)",
+    ]);
+    expect((resets[0] as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("US-QS-32 · F-0225 · SG-FORM-01 the label stands first, then the field, then the catalog value as hint, then the reset", async () => {
+    const own = entry(
+      { lightZone: { catalog: "z3", own: "z2", effective: "z2", source: "profile" } },
+      true,
+    );
+    fakeServer({ entries: [own] });
+    open();
+    const reset = await screen.findByRole("button", { name: /Auf Katalog zurücksetzen/ });
+    const select = screen.getByLabelText("Lichtzone für „Bogenhanf“");
+    const label = screen.getByText("Lichtzone", { selector: "label" });
+    const hint = screen.getByText("Katalog: Zone 3");
+    const follows = (a: Element, b: Element) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(label, select)).toBe(true);
+    expect(follows(select, hint)).toBe(true);
+    expect(follows(hint, reset)).toBe(true);
+    // The reset belongs to the field it stands under: both are in the same row.
+    expect(reset.closest("[data-profile-field]")).toBe(select.closest("[data-profile-field]"));
+  });
+
+  it("US-QS-32 · F-0225 the catalog value of an unknown field reads 'Katalog: unbekannt' on every page, never 'Katalog: keine'", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    await screen.findByLabelText("Eigene Hinweise für „Bogenhanf“");
+    expect(screen.queryByText("Katalog: keine")).toBeNull();
+    // Both target locations, both watering intervals and the own hints.
+    expect(screen.getAllByText("Katalog: unbekannt")).toHaveLength(5);
   });
 
   it("US-BES-09 resetting the dormancy period resets from and until together", async () => {
@@ -378,7 +518,6 @@ describe("US-BES-09 change my deviation", () => {
     );
     const fetchFn = fakeServer({ entries: [own] });
     open();
-    await next(2);
     await userEvent.click(
       await screen.findByRole("button", {
         name: "Auf Katalog zurücksetzen: Ruhephase (Bogenhanf)",
@@ -386,6 +525,61 @@ describe("US-BES-09 change my deviation", () => {
     );
     await screen.findByText(SAVED);
     expect(sent(fetchFn)).toEqual([{ dormancyFrom: null, dormancyUntil: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my watering interval sends null for that interval only", async () => {
+    const own = entry(
+      { wateringGrowthDays: { catalog: null, own: 7, effective: 7, source: "profile" } },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Gießintervall Wachstumsphase (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ wateringGrowthDays: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my growth location sends null for that location", async () => {
+    const own = entry(
+      { growthLocation: { catalog: null, own: "l1", effective: "l1", source: "profile" } },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Soll-Standort Wachstumsphase (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ growthLocationId: null }]);
+  });
+
+  it("US-BES-09 'Auf Katalog zurücksetzen' of my own hints sends null for the hints", async () => {
+    const own = entry(
+      {
+        ownHints: {
+          catalog: null,
+          own: "Mag keine Zugluft",
+          effective: "Mag keine Zugluft",
+          source: "profile",
+        },
+      },
+      true,
+    );
+    const fetchFn = fakeServer({ entries: [own] });
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Auf Katalog zurücksetzen: Eigene Hinweise (Bogenhanf)",
+      }),
+    );
+    await screen.findByText(SAVED);
+    expect(sent(fetchFn)).toEqual([{ ownHints: null }]);
   });
 
   it("US-BES-09 a refusal stays visible with the text of the error (P-10)", async () => {
@@ -401,11 +595,67 @@ describe("US-BES-09 change my deviation", () => {
       await screen.findByLabelText("Soll-Standort Ruhephase für „Bogenhanf“"),
       "l2",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Speichern: Bogenhanf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sichern: Bogenhanf" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Diesen Standort gibt es nicht.",
     );
     expect(screen.queryByText(SAVED)).toBeNull();
+    // Only a key conflict has the control that frees its key (US-QS-03).
+    expect(screen.queryByRole("button", { name: "Hinweis schließen" })).toBeNull();
+  });
+
+  it("US-QS-03 · P-10 a key conflict of the save offers 'Hinweis schließen', which clears the notice and returns the focus to the save", async () => {
+    fakeServer({
+      entries: [entry()],
+      save: () => response(409, { error: { code: "idempotency.key_conflict", text: "Konflikt." } }),
+    });
+    open();
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Soll-Standort Ruhephase für „Bogenhanf“"),
+      "l2",
+    );
+    const save = screen.getByRole("button", { name: "Sichern: Bogenhanf" });
+    await userEvent.click(save);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Deine erste Eingabe ist gesichert.");
+    await userEvent.click(within(alert).getByRole("button", { name: "Hinweis schließen" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.activeElement).toBe(save);
+  });
+
+  it("US-QS-32 · SG-COLOR-06 the save is inactive while nothing changed and turns into the primary fill once a value changed, never white on white (issue 1969)", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    const save = await screen.findByRole("button", { name: "Sichern: Bogenhanf" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.selectOptions(
+      screen.getByLabelText("Soll-Standort Wachstumsphase für „Bogenhanf“"),
+      "l1",
+    );
+    const enabled = screen.getByRole("button", { name: "Sichern: Bogenhanf" });
+    expect((enabled as HTMLButtonElement).disabled).toBe(false);
+    const classes = enabled.className.split(/\s+/);
+    expect(classes).toContain("bg-primary");
+    expect(classes).toContain("text-primary-foreground");
+    // The caller's classes win over the variant (DS-31): a page-coloured fill would hide the primary one.
+    expect(classes).not.toContain("bg-background");
+    expect(enabled.parentElement?.className.split(/\s+/)).not.toContain("bg-primary");
+  });
+
+  it("US-QS-32 · SG-SHEET-04 the save has no sticky footer: its action sits in the bar, after the last field of the form", async () => {
+    fakeServer({ entries: [entry()] });
+    open();
+    const save = await screen.findByRole("button", { name: "Sichern: Bogenhanf" });
+    expect(document.querySelectorAll("[class*='bottom-0']")).toHaveLength(0);
+    const form = save.closest("form") ?? document.getElementById(save.getAttribute("form") ?? "");
+    expect(form).not.toBeNull();
+    const fields = Array.from(form?.querySelectorAll("input, select, textarea") ?? []);
+    const last = fields[fields.length - 1];
+    expect(last).toBeDefined();
+    // Without a sheet around it (a layer draws the bar of a phone sheet above the title) the pair is a plain row at the end.
+    expect(
+      ((last as Element).compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).toBe(true);
   });
 
   it("US-BES-09 a double tap on save sends one request", async () => {
@@ -419,11 +669,66 @@ describe("US-BES-09 change my deviation", () => {
       await screen.findByLabelText("Soll-Standort Wachstumsphase für „Bogenhanf“"),
       "l1",
     );
-    const save = screen.getByRole("button", { name: "Speichern: Bogenhanf" });
+    const save = screen.getByRole("button", { name: "Sichern: Bogenhanf" });
     await userEvent.dblClick(save);
     finish(new Response("{}", { status: 200 }));
     await screen.findByText(SAVED);
     expect(puts(fetchFn)).toHaveLength(1);
+  });
+});
+
+describe("US-BES-09 'Auf Katalog zurücksetzen' keeps what I typed elsewhere (SG-FORM-06)", () => {
+  /** A profile with an own zone and an own interval, on a server that takes each write over. */
+  async function openOwn(change: Partial<CareProfileEntry["profile"]>) {
+    const zone = { catalog: "z3", own: "z2", effective: "z2", source: "profile" } as const;
+    const days = { catalog: null, own: 7, effective: 7, source: "profile" } as const;
+    const state = {
+      entries: [entry({ lightZone: zone, wateringGrowthDays: days }, true)],
+      save: () => {
+        state.entries = [entry({ lightZone: zone, wateringGrowthDays: days, ...change }, true)];
+        return response(200, {});
+      },
+    };
+    const fetchFn = fakeServer(state);
+    open();
+    await screen.findByLabelText("Lichtzone für „Bogenhanf“");
+    return fetchFn;
+  }
+  const field = (name: string) =>
+    screen.getByLabelText<HTMLInputElement>(`${name} für „Bogenhanf“`);
+  const hints = () => field("Eigene Hinweise");
+  const growth = () => field("Gießintervall Wachstumsphase");
+  const resetOf = (label: string) =>
+    userEvent.click(
+      screen.getByRole("button", { name: `Auf Katalog zurücksetzen: ${label} (Bogenhanf)` }),
+    );
+
+  it("US-BES-09 the other fields keep their typed input, and 'Sichern' still sends it", async () => {
+    const fetchFn = await openOwn({
+      lightZone: { catalog: "z3", own: null, effective: "z3", source: "catalog" },
+    });
+    await userEvent.type(hints(), "Mag es hell");
+    await userEvent.clear(growth());
+    await userEvent.type(growth(), "9");
+    await resetOf("Lichtzone");
+    await screen.findByText(SAVED);
+    await vi.waitFor(() => expect(field("Lichtzone").value).toBe(""));
+    expect(hints().value).toBe("Mag es hell");
+    expect(growth().value).toBe("9");
+    await userEvent.click(screen.getByRole("button", { name: "Sichern: Bogenhanf" }));
+    await vi.waitFor(() => expect(puts(fetchFn)).toHaveLength(2));
+    expect(sent(fetchFn)[1]).toEqual({ wateringGrowthDays: 9, ownHints: "Mag es hell" });
+  });
+
+  it("US-BES-09 the reset field shows the catalog, also over what I had typed in it", async () => {
+    await openOwn({ wateringGrowthDays: none() });
+    await userEvent.clear(growth());
+    await userEvent.type(growth(), "9");
+    await resetOf("Gießintervall Wachstumsphase");
+    await screen.findByText(SAVED);
+    await vi.waitFor(() => expect(growth().value).toBe(""));
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Sichern: Bogenhanf" });
+    expect(save.disabled).toBe(true);
   });
 });
 
@@ -444,7 +749,12 @@ describe("US-BES-10 a care profile kept on a merged proposal is shown, not edita
       speciesId: "gone",
       speciesName: "Bogenhanf",
       activeSpecimens: 0,
-      mergedInto: { speciesId: "s1", speciesName: "Bogenhanf" },
+      mergedInto: {
+        speciesId: "s1",
+        speciesName: "Bogenhanf",
+        speciesLatinName: "Dracaena trifasciata",
+        speciesGermanName: "Bogenhanf",
+      },
       notice: { code: "proposal_merged" },
     };
     fakeServer({ entries: [entry(), kept] });
@@ -456,6 +766,28 @@ describe("US-BES-10 a care profile kept on a merged proposal is shown, not edita
     expect(screen.getByText(/übernimm von Hand/)).toBeTruthy();
     expect(screen.getByText("Zielart: Bogenhanf")).toBeTruthy();
     expect(screen.getByText("Mein alter Hinweis")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /Speichern/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Sichern/ })).toHaveLength(1);
+  });
+});
+
+describe("US-QS-15 SG-TYPE-05 the line of a care profile breaks only between its parts (issue 2675)", () => {
+  it("US-QS-15 at 360 px the number of plants and 'Meine Abweichung gilt' are one part each", async () => {
+    setViewportWidth(360);
+    fakeServer({
+      entries: [
+        entry(
+          { lightZone: { catalog: "z3", own: "z2", effective: "z2", source: "profile" } },
+          true,
+        ),
+      ],
+    });
+    open();
+    const mark = await screen.findByText("Meine Abweichung gilt");
+    const line = mark.closest("[data-meta-part]")?.parentElement as HTMLElement;
+    expectWholeParts(line, [
+      "Dracaena trifasciata ·",
+      "2 aktive Pflanzen ·",
+      "Meine Abweichung gilt",
+    ]);
   });
 });

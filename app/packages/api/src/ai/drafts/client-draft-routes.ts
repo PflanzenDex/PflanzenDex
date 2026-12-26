@@ -4,10 +4,14 @@ import {
   type DraftStore,
   type DraftTypes,
   type TaskStore,
+  SPECIMEN_WRITES,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
+
+/** A change of the collection arises only through its write tool (US-KI-14). */
+const TOOL_ONLY: ReadonlySet<string> = new Set(SPECIMEN_WRITES);
 
 /** Draft routes of the AI client (AI token): deliver a draft (right "create drafts") and list the known types. */
 export function clientDraftRoutes(
@@ -30,8 +34,9 @@ export function clientDraftRoutes(
       ? c.json({ ...r.value.draft, created: r.value.created }, r.value.created ? 201 : 200)
       : c.json(errorBody(r.error), statusFor(r.error));
   });
+  // The types a client may propose: a change of the collection is not listed, it arises through its tool (US-KI-14).
   client.get("/mcp/draft-types", clientAuthentication(guard, "read"), (c) =>
-    c.json({ types: Object.keys(types) }),
+    c.json({ types: Object.keys(types).filter((type) => !TOOL_ONLY.has(type)) }),
   );
   return client;
 }

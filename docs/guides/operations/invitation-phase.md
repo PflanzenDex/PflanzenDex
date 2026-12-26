@@ -24,11 +24,11 @@ Keycloak imports a realm file only when the realm does not exist yet (`--import-
 
 ## Steps
 
-Placeholders: `<kc-container>` is the Keycloak container on the host, `<admin>` a Keycloak admin of the `master` realm, `<operator-email>` the operator's email. All commands run on the host in the repo checkout. `compose` stands for `docker compose --env-file app/config/deploy/.env -f app/config/deploy/docker-compose.yml`.
+Placeholders: `<kc-container>` is the Keycloak container on the host, `<admin>` a Keycloak admin of the `master` realm, `<operator-email>` the operator's email. All commands run from a machine that reaches the host's daemon (`DOCKER_HOST=ssh://deploy@<host>`, see `staging-deploy-and-backup.md`). The containers are named `pflanzendex-<service>-1`; `<kc-container>` is `pflanzendex-keycloak-1`.
 
 ### 1. Preconditions
 
-- The stack runs and the database schema contains at least migration `0018_account_invitation.sql`. Check: `compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select exists (select from schema_migrations where name = '\''0018_account_invitation.sql'\'')"'` prints `t`.
+- The stack runs and the database schema is the baseline `0001_baseline.sql` (issue 2519; it holds the invitation tables of the former migration 0018). Check: `docker exec -i pflanzendex-db-1 sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select exists (select from schema_migrations where name = '\''0001_baseline.sql'\'')"'` prints `t`.
 - A fresh backup: `make backup`.
 
 ### 2. Close self-registration in the realm
@@ -74,7 +74,7 @@ The operator sets the password through the email link and opens the app. The fir
 One transaction; it stops with an error and changes nothing if the subject has no account yet. Running it twice changes nothing more.
 
 ```bash
-compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v subject=<user-id> -f -' <<'SQL'
+docker exec -i pflanzendex-db-1 sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v subject=<user-id> -f -' <<'SQL'
 \set ON_ERROR_STOP on
 begin;
 select set_config('pflanzendex.operator_subject', :'subject', true);
@@ -126,7 +126,7 @@ Development machine (Docker), throwaway containers only (shared Keycloak 18081 a
 
 ## Missing (needs infrastructure, a human or a decision)
 
-- **Keycloak in the deploy stack (TE-03):** present since the test environment (`staging-deploy-and-backup.md`, "Test environment behind a reverse proxy"): production mode, own database, public hostname, realm import with redirect addresses from `APP_URL`, API settings `OIDC_ISSUER`, `OIDC_AUDIENCE`, `WEB_ORIGIN`. For a public production deployment still missing: a real SMTP server and a review of the realm file. `<kc-container>` below is the `keycloak` service (`docker compose ... exec keycloak ...`). Related: #202, TE-03 (#40), E-03.
+- **Keycloak in the deploy stack (TE-03):** present since the test environment (`staging-deploy-and-backup.md`, "Test environment behind a reverse proxy"): production mode, own database, public hostname, realm import with redirect addresses from `APP_URL`, API settings `OIDC_ISSUER`, `OIDC_AUDIENCE`, `WEB_ORIGIN`. For a public production deployment still missing: a real SMTP server and a review of the realm file. `<kc-container>` below is the `keycloak` service (`docker exec pflanzendex-keycloak-1 ...`). Related: #202, TE-03 (#40), E-03.
 - **Public domain and SMTP:** still open (see `staging-deploy-and-backup.md`). Without SMTP neither the operator nor invited people get the password link of step 3.
 - **Owner confirmation:** closing the realm means the operator creates every invited person's sign-in identity by hand (step 6). If that is not wanted, the alternative is to leave the realm open and rely on the app layer only (strangers get an identity but no account), as the spec already allows.
 - **No automated test against a real Keycloak** (#204): the realm switch was checked by hand as recorded above.

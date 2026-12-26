@@ -1,80 +1,95 @@
-import type { CaughtSpecies } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button/button";
-import { Chips, catchText, countText } from "../pokedex-cards/pokedex-cards";
+import type { CaughtSpecies, Ownership } from "@pflanzendex/core";
+import { useCallback } from "react";
+import { loadCardPage } from "@/collection";
+import { SCREEN_STALE_TIME, useRequest } from "@/shared/data";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import {
+  PLANTS_MODE_ADDRESS,
+  plantAddress,
+} from "@/shared/patterns/navigation/navigation/navigation";
+import { OutsideLinkText } from "@/shared/patterns/elements/outside-link-text/outside-link-text";
+import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import { texts } from "@/shared/lib/text-rules/texts";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { Chips, catchDateText } from "../pokedex-cards/pokedex-cards";
+import { OWNERSHIP_KEY, loadOwnership } from "../caught/ownership-api";
+import table from "../pokedex-page/pokedex-page.de.json";
+
+const ui = texts(table);
+
+/** Where the account's data is read from. */
+export type PlantsSource = { api: string; token: () => Promise<string | undefined> };
 
 /**
- * A source is a link only if it is a plain http(s) address; anything else is shown as text, never as a link. User name
- * and password in the address are dropped, so they never reach the page (P-05).
+ * The address "Deine Pflanzen" opens: the plant itself when the species has exactly one, else the list of the plants. The
+ * plants list has no filter by species yet, so a species with several plants opens the whole list (US-QS-32, F-0218). The one
+ * plant is read only then, and a failed or pending read leaves the list as the target: the row is never dead (P-10).
  */
-function webAddress(source: string): URL | null {
-  try {
-    const url = new URL(source);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    url.username = "";
-    url.password = "";
-    return url;
-  } catch {
-    return null;
-  }
+function usePlantsAddress(c: CaughtSpecies, { api, token }: PlantsSource): string {
+  const plant = useRequest({
+    queryKey: ["collection", "species-plant", c.speciesId],
+    token,
+    load: (t) => loadCardPage(api, t, { species: c.speciesId, limit: 2 }),
+    enabled: c.specimenCount === 1,
+    fresh: true,
+  });
+  const cards = plant.status === "ready" ? plant.value?.cards : undefined;
+  const only = cards?.length === 1 ? cards[0] : undefined;
+  return only ? plantAddress(only.id) : PLANTS_MODE_ADDRESS;
 }
 
-function Source(props: { source: string | null }) {
-  if (props.source === null) return <p>Quelle: unbekannt</p>;
-  const url = webAddress(props.source);
-  if (url === null) return <p>{`Quelle: ${props.source}`}</p>;
+/** The catch date once and "Deine Pflanzen" with the count, which opens the plant or the list (US-QS-32, F-0218). */
+function Caught({ species: c, source }: { species: CaughtSpecies; source: PlantsSource }) {
+  const plantsAddress = usePlantsAddress(c, source);
   return (
-    <p>
-      <a
-        href={url.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] items-center text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {`Quelle öffnen (${url.hostname})`}
-      </a>
-    </p>
+    <Stack dense>
+      <GroupedList>
+        <GroupedRow
+          title={ui("detail.caughtOn")}
+          trailing={catchDateText(c.caughtDate) ?? ui("detail.unknown")}
+        />
+        <GroupedRow title={ui("detail.plants")} trailing={c.specimenCount} to={plantsAddress} />
+      </GroupedList>
+      <Chips chips={c.chips} />
+    </Stack>
   );
 }
 
-const family = (c: CaughtSpecies) =>
-  c.familyLatin === null
-    ? "unbekannt"
-    : c.familyGerman === null
-      ? c.familyLatin
-      : `${c.familyLatin} (${c.familyGerman})`;
-
 /**
- * The details of one caught species (US-POK-09), the content of its layer (US-QS-22): "Schließen" and Escape belong to
- * the layer. Image and short text come with the taxonomy build (US-POK-03): until then they are shown as unknown,
- * nothing is invented (P-08).
+ * What the keeper has of one species, on top of its species page (US-POK-09): nothing for a species that is not caught.
+ * The catch is derived from the specimens and read from the same copy as the species list, never stored (P-01).
  */
-export function SpeciesDetail(props: {
-  species: CaughtSpecies;
-  onOpenSpecies?: (id: string) => void;
-}) {
-  const { species: c, onOpenSpecies } = props;
+export function SpeciesKeeper(props: PlantsSource & { speciesId: string }) {
+  const { api, token, speciesId } = props;
+  const load = useCallback((t: string) => loadOwnership(api, t), [api]);
   return (
-    <section
-      className="grid min-w-0 gap-2 break-words [&_p]:m-0"
-      aria-label={`Details zu ${c.species}`}
+    <LoadFrame
+      queryKey={OWNERSHIP_KEY}
+      token={token}
+      load={load}
+      loadingText={ui("keeper.loading")}
+      loadingStatus={<></>}
+      staleTime={SCREEN_STALE_TIME}
+      retryOnMount={false}
     >
-      <div className="grid min-h-24 place-items-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
-        Noch kein Bild vorhanden.
-      </div>
-      {c.germanName !== null && <p className="font-semibold">{c.species}</p>}
-      <p>Kurztext: unbekannt</p>
-      <p>{`Gattung: ${c.genus}`}</p>
-      <p>{`Familie: ${family(c)}`}</p>
-      <p>Status: gefangen</p>
-      <p>{countText(c.specimenCount)}</p>
-      <p className="text-sm">{catchText(c.caughtDate)}</p>
-      <Chips chips={c.chips} />
-      <Source source={c.source} />
-      {onOpenSpecies && (
-        <Button type="button" onClick={() => onOpenSpecies(c.speciesId)}>
-          Zum Artprofil
-        </Button>
-      )}
-    </section>
+      {(ownership: Ownership) => {
+        const species = ownership.caught.find((c) => c.speciesId === speciesId);
+        return species ? <Caught species={species} source={{ api, token }} /> : null;
+      }}
+    </LoadFrame>
+  );
+}
+
+/** The link of a source line of a species to its outside site, with the outside-link mark (US-POK-09, SG-PHOTO-04). */
+export function SpeciesSourceLink({ href, text }: { href: string; text: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-[44px] items-center text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <OutsideLinkText text={text} />
+    </a>
   );
 }

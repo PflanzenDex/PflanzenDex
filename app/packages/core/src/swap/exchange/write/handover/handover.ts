@@ -1,27 +1,30 @@
 import {
   appError,
+  calendarDateField,
   defineOperation,
   failed,
   idField,
-  localToday,
   ok,
   orNull,
   shape,
   textField,
   timeZoneField,
+  recentWriteDay,
+  refusedDate,
   type AppError,
   type Result,
 } from "../../../../kernel";
 import {
-  planMarkers,
-  speciesDisplayName,
+  SPECIMEN_STATUS_ARCHIVED,
   specimenName,
   type SpeciesSource,
-  type SpecimenRow,
   type TargetLocationSource,
 } from "../../../../collection";
+import { OFFER_MODE_GIVE_AWAY, OFFER_TYPE_PLANT } from "../../../offer/types";
 import type { Species } from "../../../../catalog";
-import type { HandoverContext, HandoverSpecimen, HandoverSteps, HandoverStore } from "./ports";
+import type { HandoverContext, HandoverSteps, HandoverStore } from "./ports";
+import { plan } from "./plan";
+import { beforeAcceptance, forCaller, REFUSAL, STORE_REFUSAL } from "./refusal";
 
 const MARKER_LIMITS = { min: 1, max: 40 } as const;
 
@@ -41,26 +44,8 @@ export interface HandoverResult {
   readonly receivedSpecimenId?: string | null;
 }
 
-const REFUSAL = {
-  not_found: "swap.not_found",
-  wrong_state: "swap.wrong_state",
-  friendship_ended: "swap.friendship_ended",
-} as const;
-
 type Verdict = { readonly commit: boolean; readonly value: Result<HandoverResult> };
 const refuse = (error: AppError, commit = false): Verdict => ({ commit, value: failed(error) });
-
-/** The naming rule and the markers for the received specimen (DM-BES-03, US-BES-03); a refusal names the fix. */
-function plan(
-  species: { germanName: string | null; latinName: string },
-  marker: string | null,
-  siblings: readonly HandoverSpecimen[],
-  speciesId: string,
-) {
-  const name = speciesDisplayName(species);
-  const same = siblings.filter((z) => z.speciesId === speciesId) as readonly SpecimenRow[];
-  return { name, plan: planMarkers({ speciesName: name, marker, answers: [], siblings: same }) };
-}
 
 interface Completion {
   readonly steps: HandoverSteps;
@@ -77,19 +62,36 @@ interface Completion {
   };
 }
 
+/** The new specimen belongs to the recipient: its id is not part of the giver's answer. */
+const received = (role: HandoverContext["role"], id: string): HandoverResult => ({
+  status: "handed_over",
+  receivedSpecimenId: role === "giver" ? null : id,
+});
+
+/** The two sides of the swap, from the caller's point of view. */
+const sides = (ctx: HandoverContext, userId: string) => ({
+  giver: ctx.role === "giver" ? userId : (ctx.otherId as string),
+  recipient: ctx.role === "giver" ? (ctx.otherId as string) : userId,
+});
+
 async function complete(c: Completion): Promise<Verdict> {
   const { steps, swapId, ctx, userId, prepared, today, deps } = c;
-  const giver = ctx.role === "giver" ? userId : (ctx.otherId as string);
-  const recipient = ctx.role === "giver" ? (ctx.otherId as string) : userId;
-  const who = ctx.otherName ?? "einem Freund";
-  const reason = ctx.mode === "give_away" ? `Verschenkt an ${who}` : `Getauscht mit ${who}`;
-  await steps.archiveGiven(giver, ctx.specimenId as string, reason, today);
-  const status = ctx.type === "plant" ? "plant" : "cutting";
+  const { giver, recipient } = sides(ctx, userId);
+  // Only a plant leaves the giver's collection (Q-149); a cutting or offshoot keeps its mother plant (see `finish`).
+  const plant = ctx.type === OFFER_TYPE_PLANT;
+  if (plant) {
+    // US-BES-07: the reason names the recipient whoever confirms last; `ctx.otherName` would name the giver then.
+    const who = ctx.recipientName ?? "einem Freund";
+    const reason =
+      ctx.mode === OFFER_MODE_GIVE_AWAY ? `Verschenkt an ${who}` : `Getauscht mit ${who}`;
+    await steps.archiveGiven(giver, ctx.specimenId as string, reason, today);
+  }
+  const status = plant ? "plant" : "cutting";
   // Same rule as a new specimen (US-BES-02/04): a cutting stands in cutting light, a plant at the target of its phase.
-  const locationId =
-    status === "cutting"
-      ? await deps.targetLocation.growthLocation(recipient, prepared.species)
-      : await deps.targetLocation.targetLocation(recipient, prepared.species, today);
+  // The status is `cutting` exactly when the offer is not a plant, so the plant branch is the only one to test.
+  const locationId = plant
+    ? await deps.targetLocation.targetLocation(recipient, prepared.species, today)
+    : await deps.targetLocation.growthLocation(recipient, prepared.species);
   const made = await steps.createReceived(
     recipient,
     {
@@ -103,33 +105,22 @@ async function complete(c: Completion): Promise<Verdict> {
     prepared.assignments,
   );
   await steps.finish(swapId, ctx.specimenId as string, made.id);
-  return { commit: true, value: ok({ status: "handed_over", receivedSpecimenId: made.id }) };
+  return { commit: true, value: ok(received(ctx.role, made.id)) };
 }
 
 const schema = shape({
   swapId: idField("swapId"),
   timeZone: timeZoneField("timeZone"),
   marker: orNull(textField("marker", MARKER_LIMITS)),
+  date: orNull(calendarDateField("date")),
 });
 
 interface Input {
   swapId: string;
   timeZone: string;
   marker: string | null;
+  date: string | null;
 }
-
-const CODE = {
-  name_taken: "specimen.name_taken",
-  marker_taken: "specimen.marker_taken",
-  species_unknown: "species.not_found",
-  specimen_gone: "specimen.not_found",
-} as const;
-
-/** The two sides of the swap, from the caller's point of view. */
-const sides = (ctx: HandoverContext, userId: string) => ({
-  giver: ctx.role === "giver" ? userId : (ctx.otherId as string),
-  recipient: ctx.role === "giver" ? (ctx.otherId as string) : userId,
-});
 
 /** Everything between the confirmation and the writes: the offered specimen, the species and the naming plan. */
 async function prepare(
@@ -140,7 +131,8 @@ async function prepare(
 ) {
   const { giver, recipient } = sides(ctx, userId);
   const offered = await steps.giverSpecimen(giver, ctx.specimenId as string);
-  if (!offered || offered.status === "archived") return refuse(appError("specimen.not_found"));
+  if (!offered || offered.status === SPECIMEN_STATUS_ARCHIVED)
+    return refuse(appError("specimen.not_found"));
   const species = await deps.species.find(recipient, offered.speciesId);
   if (!species) return refuse(appError("species.not_found"));
   const p = plan(species, ctx.marker, await steps.recipientSpecimens(recipient), offered.speciesId);
@@ -151,14 +143,16 @@ async function prepare(
 async function confirmed(
   deps: HandoverDependencies,
   steps: HandoverSteps,
-  call: { input: Input; userId: string; today: string },
+  call: { input: Input; userId: string; today: string; role: HandoverContext["role"] },
 ): Promise<Verdict> {
   const { input, userId, today } = call;
   const ctx = await steps.confirm(input.swapId, input.marker);
+  call.role = ctx.role;
   if (ctx.outcome === "already_handed_over")
     return { commit: false, value: ok({ status: "handed_over", receivedSpecimenId: null }) };
   if (ctx.outcome !== "ok")
     return refuse(appError(REFUSAL[ctx.outcome]), ctx.outcome === "friendship_ended");
+  if (beforeAcceptance(input, ctx.acceptedAt)) return { commit: false, value: refusedDate() };
   // The giver's early confirmation needs no plan; the recipient's own and the completing one do.
   if (ctx.role === "giver" && !ctx.both) return { commit: true, value: ok({ status: "waiting" }) };
   const prepared = await prepare(deps, steps, ctx, userId);
@@ -169,27 +163,35 @@ async function confirmed(
 
 /**
  * Confirms the handover of an accepted swap (US-SOZ-11, ADR 0012, FR-SOZ-05). It counts only when both sides confirmed:
- * the first confirmation is recorded and waits. The confirmation that completes it runs one transaction: the giver's
- * specimen is archived ("Getauscht mit <name>" or "Verschenkt an <name>", US-BES-07) and the recipient gets a new
- * specimen of the same species under the naming rule (DM-BES-03; a cutting or offshoot becomes a cutting, US-BES-04;
- * caught date = the local handover date in the confirming person's time zone, NFR-08; location from the recipient's care profile, unknown without one, P-08; private,
+ * the first confirmation is recorded and waits. The confirmation that completes it runs one transaction: for a plant the
+ * giver's specimen is archived ("Getauscht mit <name>" or "Verschenkt an <name>", US-BES-07); a cutting or offshoot leaves
+ * the mother plant active, and the swap row keeps the given specimen as its history entry (US-SOZ-11, Q-149). The
+ * recipient gets a new specimen of the same species under the naming rule (DM-BES-03; a cutting or offshoot becomes a cutting, US-BES-04;
+ * caught date = the local handover date in the confirming person's time zone, NFR-08, or the `date` of a waiting
+ * confirmation, never after today, before the acceptance or over 90 days back, US-QS-30; location from the recipient's care profile, unknown without one, P-08; private,
  * no sharing row). Measurements, treatments and location of the giver are not passed on. The recipient names a marker
  * when the naming rule asks for one (assumption, decided by the PO: asked at the recipient's own confirmation; the
  * markers of further existing specimens are not asked here and refuse with `specimen.markers_missing`). If any step
  * is refused (taken name, species not visible to the recipient, specimen gone) nothing is written, the swap stays
- * `accepted` and the error says why (P-10). The same Idempotency-Key replays the first answer (US-QS-03).
+ * `accepted` and the error says why (P-10); a refusal of the naming rule reaches the giver as
+ * `swap.recipient_marker_needed`. The same Idempotency-Key replays the first answer (US-QS-03).
  */
 export const swapHandover = (deps: HandoverDependencies) =>
   defineOperation<Input, HandoverResult>({
     name: "swap.handover",
     schema,
     run: async ({ userId }, input) => {
-      const today = localToday(deps.clock(), input.timeZone);
+      // A confirmation that waited on a device keeps the day it was made (US-QS-30).
+      const day = recentWriteDay(deps.clock(), input);
+      if (!day.ok) return day;
+      const call = { input, userId, today: day.value, role: null as HandoverContext["role"] };
       const done = await deps.swaps.handover<Result<HandoverResult>>(userId, (steps) =>
-        confirmed(deps, steps, { input, userId, today }),
+        confirmed(deps, steps, call),
       );
-      return typeof done === "object" && "refused" in done
-        ? failed(appError(CODE[done.refused]))
-        : done;
+      const result =
+        typeof done === "object" && "refused" in done
+          ? failed(appError(STORE_REFUSAL[done.refused]))
+          : done;
+      return forCaller(call.role, result);
     },
   });

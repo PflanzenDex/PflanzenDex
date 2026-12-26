@@ -1,55 +1,91 @@
 import type { ReactNode } from "react";
-import type { MeasurementView } from "@pflanzendex/core";
-import { Badge } from "@/shared/ui/display/badge/badge";
-import { GrowthSummary } from "./growth-summary/growth-summary";
-import { dateText, massName, measurementText, QUALITY_NAME } from "../../shared/text";
+import { localToday, type MeasurementView } from "@pflanzendex/core";
+import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { Badge } from "@/shared/ui/badge";
+import { massName, valueText } from "../../shared/text";
+import { onDate } from "@/shared/lib/format";
+import { currentTimeZone } from "../../../shared/data";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "./measurement-header.de.json";
+
+const t = texts(table);
+/** The status of a cutting, compared as a value (FR-QG-12). */
+const CUTTING_STATUS = "cutting" as const;
 
 /**
- * The one fact line of the measure page (US-WAC-01): the last measurement with its value and date; a cutting is marked
- * beside it, and `action` (the link to the course) sits in the same row. The other facts are in the layer of the
- * course (`MeasurementFacts`), so the page keeps only the form and this line.
+ * The fact line of the measure sheet (US-WAC-01) and the line under it. The fact line stands in two lines of a fixed shape
+ * (SG-FEED-05, issue 2940): the label "Letzte Messung" with the badge of a cutting beside it, and under it the last value
+ * with its date. Both lines are there before and after a save, with an old date ("am 02.01.2026") and with "heute", with and
+ * without the badge, so nothing moves when a save changes the date or the status. The value line has the whole width of the
+ * sheet and does not wrap at a normal text size on 360 px, also with a value of 4 digits and an old date; the label line
+ * holds the badge, so the badge never takes the room of the value. The line under it always stands there and holds `action`
+ * (the link "Verlauf ansehen" to the history of the plant) on every width, also when no growth is known. Right after a save
+ * the growth of that save, "N cm seit <Datum>" (`growthSince`, US-QS-32, SG-FEED-01), stands beside the link in that same
+ * line: the line is one line high with and without it, so nothing moves when the growth arrives (SG-FEED-05). The growth
+ * takes the room that is left and ends in an ellipsis if a large text size leaves less (`min-w-0 truncate`); its full words
+ * stay in the live region. The trend and the last assessment are read on the page "Verlauf" of the plant, not here (F-0204).
  */
-export function MeasurementHeader({ view, action }: { view: MeasurementView; action?: ReactNode }) {
+export function MeasurementHeader({
+  view,
+  growthSince = null,
+  action,
+}: {
+  view: MeasurementView;
+  growthSince?: string | null;
+  action?: ReactNode;
+}) {
   const { last } = view;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <dl className="m-0 flex flex-wrap items-baseline gap-x-2">
-          <dt className="font-semibold">Letzte Messung</dt>
-          <dd className="m-0 text-muted-foreground tabular-nums">
-            {last ? measurementText(last) : "noch keine Messung"}
+    <TextPair>
+      <dl className="m-0">
+        <TextPair>
+          {/* One line: the label and the badge of a cutting. The label stays the text of the term, the value follows it. */}
+          <dt className="inline-flex items-center gap-2 font-semibold">
+            {t("last")}
+            {view.status === CUTTING_STATUS && <Badge variant="outline">{t("cutting")}</Badge>}
+          </dt>
+          <dd className="m-0 break-words text-base text-foreground tabular-nums">
+            {last
+              ? `${valueText(last.value)} ${onDate(last.date, localToday(new Date(), currentTimeZone()))}`
+              : t("none")}
           </dd>
-        </dl>
-        {view.status === "cutting" && <Badge variant="outline">Steckling</Badge>}
-      </div>
-      {action}
-    </div>
+        </TextPair>
+      </dl>
+      {(action || growthSince) && (
+        <div data-slot="history-line">
+          <ControlRow nowrap>
+            {action && <span className="flex shrink-0">{action}</span>}
+            {growthSince && (
+              <span className="min-w-0 truncate text-sm text-muted-foreground tabular-nums">
+                {growthSince}
+              </span>
+            )}
+          </ControlRow>
+        </div>
+      )}
+    </TextPair>
   );
 }
 
-/** What to measure, the rate and trend and the last assessment (US-WAC-01, US-WAC-03); derived, never stored (P-01). */
-export function MeasurementFacts({ view }: { view: MeasurementView }) {
-  const { last, lastRating } = view;
+/**
+ * What to measure (US-WAC-01): the growth measure of the species and the reminder to measure that dimension at the same place,
+ * so the values stay comparable (owner decision 2026-11-09). It is a hint for the form below it, derived, never stored (P-01).
+ * The growth and the last assessment are no part of it: the page "Verlauf" of the plant reads them (US-WAC-03, F-0204).
+ */
+export function MeasureHint({ view }: { view: MeasurementView }) {
   return (
-    <dl className="m-0 grid gap-3">
-      <div>
-        <dt className="font-semibold">Was messen?</dt>
-        <dd className="m-0 mt-0.5 text-muted-foreground">
+    <dl className="m-0">
+      <TextPair>
+        <dt className="font-semibold">{t("what")}</dt>
+        {/* "Rosettendurchmesser" is wider than a phone row at 200 % text: a long word breaks at a syllable (DS-63, SG-TYPE-04). */}
+        <dd className="m-0 hyphens-auto text-muted-foreground [overflow-wrap:anywhere]">
           {view.growthMeasure === null
-            ? "Wachstumsmaß unbekannt: Wähle selbst Höhe, Rosettendurchmesser oder Trieblänge und bleib dabei."
-            : `${massName(view.growthMeasure)}.`}{" "}
-          Miss immer dasselbe Maß an derselben Stelle, sonst sind die Werte nicht vergleichbar.
+            ? t("measureUnknown")
+            : t("measureKnown", { measure: massName(view.growthMeasure) })}{" "}
+          {t("measureSame")}
         </dd>
-      </div>
-      <GrowthSummary growth={view.growth} />
-      <div>
-        <dt className="font-semibold">Letzte Bewertung</dt>
-        <dd className="m-0 mt-0.5 text-muted-foreground">
-          {lastRating && last
-            ? [QUALITY_NAME[lastRating], dateText(last.date), last.note].filter(Boolean).join(" · ")
-            : "noch keine Bewertung"}
-        </dd>
-      </div>
+      </TextPair>
     </dl>
   );
 }

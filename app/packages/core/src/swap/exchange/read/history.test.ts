@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { swapHistory, swapProvenance } from "../../index";
 import { InMemoryExchange } from "../test-helpers";
-import type { SwapSide } from "../types";
+import type { StoredSwapSide } from "../types";
 
-const side = (extra: Partial<SwapSide> = {}): SwapSide => ({
+const side = (extra: Partial<StoredSwapSide> = {}): StoredSwapSide => ({
+  visibleFrom: "2026-10-01T10:00:00.000Z",
   swapId: "s1",
   role: "giver",
   otherId: "ben",
   otherName: "Ben",
   offerId: "o1",
+  specimenName: null,
   speciesLatin: "Aloe vera",
   speciesGerman: "Echte Aloe",
   type: "cutting",
@@ -26,9 +28,11 @@ const side = (extra: Partial<SwapSide> = {}): SwapSide => ({
   givenSpecimenId: "g1",
   receivedSpecimenId: null,
   handedOverAt: "2026-10-10T10:00:00.000Z",
+  counterChangedAt: null,
   ...extra,
 });
 
+const NOW = new Date("2026-10-17T10:00:00.000Z");
 describe("US-SOZ-13 the swap history", () => {
   it("lists completed and ended swaps with date, friend, given or received, species and status; open ones are not history", async () => {
     const swaps = new InMemoryExchange({});
@@ -63,12 +67,14 @@ describe("US-SOZ-13 the swap history", () => {
         decidedAt: "2026-10-08T10:00:00.000Z",
       }),
     ];
-    const { entries } = await swapHistory({ swaps }, "anna");
+    const { entries } = await swapHistory({ swaps }, "anna", NOW);
     expect(entries.map((e) => e.swapId)).toEqual(["done", "got", "wd", "cx", "no"]);
     expect(entries.find((e) => e.swapId === "done")).toMatchObject({
       direction: "given",
       friend: "Ben",
       species: "Echte Aloe",
+      speciesLatin: "Aloe vera",
+      speciesGerman: "Echte Aloe",
       status: "handed_over",
       date: "2026-10-10T10:00:00.000Z",
     });
@@ -95,20 +101,20 @@ describe("US-SOZ-13 the swap history", () => {
         otherName: null,
       }),
     ];
-    const { entries } = await swapHistory({ swaps }, "anna");
+    const { entries } = await swapHistory({ swaps }, "anna", NOW);
     expect(entries[0]).toMatchObject({ date: "2026-10-01T10:00:00.000Z", friend: null });
   });
 
   it("the history stays after the friendship ended: the stored name is used, nothing is looked up again", async () => {
     const swaps = new InMemoryExchange({});
     swaps.sides["anna"] = [side({ otherName: "Ben (damals)" })];
-    expect((await swapHistory({ swaps }, "anna")).entries[0]?.friend).toBe("Ben (damals)");
+    expect((await swapHistory({ swaps }, "anna", NOW)).entries[0]?.friend).toBe("Ben (damals)");
   });
 
   it("cancels what lost its friendship first and shows only my own swaps (P-04)", async () => {
     const swaps = new InMemoryExchange({});
     swaps.sides["ben"] = [side()];
-    expect((await swapHistory({ swaps }, "anna")).entries).toEqual([]);
+    expect((await swapHistory({ swaps }, "anna", NOW)).entries).toEqual([]);
     expect(swaps.orphaned).toBe(1);
   });
 });

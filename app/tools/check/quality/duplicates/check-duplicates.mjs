@@ -4,12 +4,15 @@
 // Base: DUPLICATES_BASE, else origin/$GITHUB_BASE_REF (CI pull request), else origin/dev.
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "../../shared/entry-point.mjs";
+import { FALLOW_CONFIG } from "../check-crap.mjs";
 
 export function fallowArgs(limits, extra = []) {
   return [
     "fallow",
     "dupes",
+    "--config",
+    FALLOW_CONFIG,
     "--min-occurrences",
     String(limits.minOccurrences),
     "--min-tokens",
@@ -40,10 +43,9 @@ export function describe(groups) {
   );
 }
 
-const npx = (args, stdio) =>
-  spawnSync("npx", ["--no-install", ...args], { encoding: "utf8", stdio });
+const pnpmExec = (args, stdio) => spawnSync("pnpm", ["exec", ...args], { encoding: "utf8", stdio });
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   const limits = JSON.parse(
     fs.readFileSync(
       new URL("../../../../config/gates/quality-limits.json", import.meta.url),
@@ -56,7 +58,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const report = (extra) =>
-    npx(fallowArgs(limits, ["--format", "json", "--no-fragments", "--quiet", ...extra]), "pipe");
+    pnpmExec(
+      fallowArgs(limits, ["--format", "json", "--no-fragments", "--quiet", ...extra]),
+      "pipe",
+    );
   const all = report([]);
   const diff = report(["--changed-since", base]);
   if (all.status !== 0 || diff.status !== 0) {

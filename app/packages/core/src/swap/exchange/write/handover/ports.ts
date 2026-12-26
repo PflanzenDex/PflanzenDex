@@ -3,6 +3,8 @@ import type { OfferMode, OfferType } from "../../../offer";
 /** What `confirm_handover()` answers: the state and what the collection work needs (ADR 0012, US-SOZ-11). */
 export interface HandoverContext {
   readonly outcome: "ok" | "not_found" | "wrong_state" | "already_handed_over" | "friendship_ended";
+  /** The instant the swap was accepted; `null` when there is no swap to confirm. */
+  readonly acceptedAt: string | null;
   /** Both sides have confirmed: this confirmation completes the handover. */
   readonly both: boolean;
   readonly role: "giver" | "recipient" | null;
@@ -14,8 +16,14 @@ export interface HandoverContext {
   /** The marker the recipient chose for the new specimen. */
   readonly marker: string | null;
   readonly mode: OfferMode | null;
-  /** The name of the other side as stored at the request; `null` = none (P-08). */
+  /**
+   * The name the caller's own row holds for the other side, as stored at the request; `null` = none (P-08). It names the
+   * giver to the recipient and the recipient to the giver, so it must not be the archive reason's name: that takes
+   * `recipientName` (issue 2294).
+   */
   readonly otherName: string | null;
+  /** The recipient's name as the giver's side stored it at the request; `null` = none (P-08). Whoever confirms last. */
+  readonly recipientName: string | null;
 }
 
 /** A specimen as the handover reads it (a subset of `SpecimenRow` of `collection`). */

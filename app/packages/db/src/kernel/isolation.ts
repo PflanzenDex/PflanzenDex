@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import { withAccount } from "./tenant.ts";
 import { tenantsTables, type TenantsTableName } from "./schema.ts";
+import { appRoleWrites, attackAppendOnly } from "./isolation-append-only.ts";
 
 /** What a fixture can create its prerequisites with: the ID of the account and its session (P-04). */
 export interface FixtureContext {
@@ -25,13 +26,22 @@ interface Connections {
 
 const q = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-async function insert(pool: Pool, t: TenantsTableName, accountId: string, fx: Fixtures) {
-  await withAccount(pool, accountId, async (c) => {
+async function insert(conn: Connections, t: TenantsTableName, accountId: string, fx: Fixtures) {
+  const { pool, observer } = conn;
+  const run = async (c: PoolClient) => {
     const values = { ...(await fx[t.name]?.({ accountId, query: c })), [t.id]: accountId };
     const columns = Object.keys(values);
     const sql = `insert into ${q(t.name)} (${columns.map(q).join(", ")}) values (${columns.map((_, i) => `$${i + 1}`).join(", ")})`;
     await c.query(sql, Object.values(values));
-  });
+  };
+  if (await appRoleWrites(pool, t.name)) return withAccount(pool, accountId, run);
+  // An append-only table: its example row is written by the superuser (its function is tested in its own suite).
+  const c = await observer.connect();
+  try {
+    await run(c);
+  } finally {
+    c.release();
+  }
 }
 
 async function count(observer: Pool, t: TenantsTableName, accountId: string): Promise<number> {
@@ -55,9 +65,10 @@ export async function fillAccountWithFixtures(
   pool: Pool,
   fixtures: Fixtures,
   accountId: string,
+  observer: Pool,
 ): Promise<string[]> {
   const tables = (await tenantsTables(pool)).filter((t) => t.name !== "account");
-  for (const t of tables) await insert(pool, t, accountId, fixtures);
+  for (const t of tables) await insert({ pool, observer }, t, accountId, fixtures);
   return tables.map((t) => t.name);
 }
 
@@ -119,17 +130,22 @@ async function checkTableName(
   if (!(t.name in fx))
     return ["no fixture in fixtures.ts: table is not included in the tenant test"];
   const problems: string[] = [];
+  const writes = await appRoleWrites(pool, t.name);
   for (const [attacker, victim] of [
     [a, b],
     [b, a],
   ] as const) {
     await clear(observer, [t], [a, b]);
-    await insert(pool, t, attacker, fx);
-    await insert(pool, t, victim, fx);
-    problems.push(...(await attack(conn, t, attacker, victim)));
+    await insert(conn, t, attacker, fx);
+    await insert(conn, t, victim, fx);
+    problems.push(
+      ...(writes
+        ? await attack(conn, t, attacker, victim)
+        : await attackAppendOnly(conn, t, attacker, victim)),
+    );
     await clear(observer, [t], [a, b]);
   }
-  await insert(pool, t, a, fx);
+  await insert(conn, t, a, fx);
   problems.push(...(await withoutAccount(pool, t)));
   await clear(observer, [t], [a, b]);
   return problems;

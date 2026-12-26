@@ -1,0 +1,86 @@
+import type { CollectorCard as Card } from "@pflanzendex/core";
+import { CardSection } from "@/shared/patterns/display/card/card-more/card-more";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { Badge } from "@/shared/ui/badge";
+import { NBSP, UNKNOWN, numberText } from "@/shared/lib/format";
+import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import table from "../collector-card.de.json";
+import { CollectorPicture } from "../collector-picture/collector-picture";
+import {
+  appRarityFact,
+  rarityFacts,
+  ThreatenedNote,
+  type CardFact,
+} from "../rarity-note/rarity-note";
+import { SourcesRow } from "../sources-row/sources-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+
+const t = texts(table);
+const plural = plurals(table);
+
+/** "28 Arten", "1 Art": the species of the genus according to the catalog. */
+const speciesText = (count: number): string =>
+  `${numberText(count)}${NBSP}${plural.word("genus.species", count)}`;
+
+/**
+ * The facts of the card as label and value rows, each once; an unknown value is `null` (P-08). Light zone and difficulty
+ * stand on the card above and are not repeated here.
+ */
+function facts(c: Card): CardFact[] {
+  const genus = c.genusSpeciesCount;
+  return [
+    { key: "genus", label: t("genus.label"), value: genus === null ? null : speciesText(genus) },
+    ...rarityFacts(c.natureRarity),
+    ...(c.appRarity ? [appRarityFact(c.appRarity)] : []),
+    ...(c.specimenCount > 1
+      ? [{ key: "plants", label: t("specimens.label"), value: numberText(c.specimenCount) }]
+      : []),
+  ];
+}
+
+/**
+ * The facts as one group of rows (US-QS-32, SG-LIST-04, SG-SHAPE-06: no group inside a group). An unknown value says
+ * "unbekannt" (P-08). No next step stands under the group: the keeper cannot add these facts from the card (US-QS-24,
+ * owner decision 2026-12-23).
+ */
+function Facts({ card }: { card: Card }) {
+  return (
+    <GroupedList>
+      {facts(card).map((f) => (
+        <GroupedRow key={f.key} title={f.label} value={f.value ?? UNKNOWN} />
+      ))}
+    </GroupedList>
+  );
+}
+
+/**
+ * What stands below the collector card on its page (US-POK-01, US-QS-32): the photo of an uncaught species with its credit
+ * (the card shows the silhouette), the short text, the facts with the rarity in nature and in PflanzenDéx, the note on a
+ * threatened species, the badge of a species-poor genus, and the section "Quellen" (the sources of the text and the rarity;
+ * the credit of the picture stays under the picture, SG-PHOTO-03). The names stand on the card above.
+ */
+export function CollectorDetails({ card: c }: { card: Card }) {
+  return (
+    <PageSections>
+      {c.state === "missing" && c.imageUrl !== null && (
+        <CollectorPicture card={c} src={c.imageUrl} />
+      )}
+      <CardSection title={t("section.description")}>
+        <p className="m-0 text-sm">{c.summary ?? t("noSummary")}</p>
+      </CardSection>
+      <CardSection title={t("section.attributes")}>
+        <Stack>
+          <Facts card={c} />
+          <ThreatenedNote rarity={c.natureRarity} />
+          {c.speciesPoor && (
+            <Badge variant="outline" className="w-fit max-w-full whitespace-normal">
+              {t("poor")}
+            </Badge>
+          )}
+        </Stack>
+      </CardSection>
+      <SourcesRow card={c} />
+    </PageSections>
+  );
+}

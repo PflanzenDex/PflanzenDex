@@ -1,7 +1,7 @@
-// UI texts live in message tables (FR-QG-26, ADR 0004): JSX text, user-facing props and toast or announcer
-// messages in app/packages/web/src may not be string literals. A text with no letter (punctuation, numbers,
-// symbols such as "·" or "–") is not a UI text. Known literals are counted per file in ui-text-baseline.json;
-// a file listed there is allowed up to its count (`max`), check-ui-text.mjs keeps that list exact.
+// UI texts live in message tables (FR-QG-26, ADR 0004): JSX text, user-facing props and announcer
+// messages in app/packages/web/src may not be string literals, and a plain .ts module holds no German text and no
+// sentence in a user-facing property (issue 3038). A text with no letter (punctuation, numbers,
+// symbols such as "·" or "–") is not a UI text. The rule takes no option: no file has an allowance (issue 2944).
 
 const LETTER = /\p{L}/u;
 
@@ -25,7 +25,7 @@ export const USER_FACING_PROPS = new Set([
 ]);
 const USER_FACING_SUFFIX = /[a-z](Label|Text)$/;
 
-// Calls whose message argument is shown or announced: toast.show({ message, action: { label } }) and announce("…").
+// Calls whose message argument is announced: announce("…"), also as a method (announcer.announce("…")).
 const MESSAGE_KEYS = new Set(["message", "label"]);
 
 export const isUserFacingProp = (name) =>
@@ -62,8 +62,34 @@ function isMessageCall(callee) {
   if (callee.type === "Identifier") return callee.name === "announce";
   if (callee.type !== "MemberExpression" || callee.property.type !== "Identifier") return false;
   const { name } = callee.property;
-  if (name === "announce") return true;
-  return name === "show" && callee.object.type === "Identifier" && callee.object.name === "toast";
+  return name === "announce";
+}
+
+// Plain .ts modules hold texts outside JSX: text maps, schema messages, label functions (issue 3038). Two signs show one:
+// a German letter or a common German word anywhere, or two words in a row as the value of a user-facing property.
+const GERMAN = /[äöüÄÖÜß]|\b(du|bist|bitte|nicht|kein|keine|wird|sobald|deine|dein)\b/i;
+const SENTENCE = /\p{L}{2,}\s+\p{L}{2,}/u;
+
+function textOf(node) {
+  if (node.type === "TemplateLiteral")
+    return node.quasis.map((q) => q.value.cooked ?? "").join(" ");
+  return typeof node.value === "string" ? node.value : "";
+}
+
+function moduleVisitors(found) {
+  const german = (node) => {
+    if (GERMAN.test(textOf(node))) found.add(node);
+  };
+  return {
+    Literal: german,
+    TemplateLiteral: german,
+    Property(node) {
+      if (node.computed || node.key.type !== "Identifier" || !isUserFacingProp(node.key.name))
+        return;
+      for (const literal of literalNodes(node.value))
+        if (SENTENCE.test(textOf(literal))) found.add(literal);
+    },
+  };
 }
 
 const noLiteralText = {
@@ -72,27 +98,19 @@ const noLiteralText = {
     docs: {
       description: "UI texts come from a message table (*.de.json), not from string literals",
     },
-    schema: [
-      {
-        type: "object",
-        properties: { max: { type: "integer", minimum: 0 } },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
     messages: {
       literal:
         "UI text as a literal: move it into the feature's *.de.json and read it through texts() (FR-QG-26).",
-      overBaseline:
-        "UI text as a literal: this file has {{count}} literal UI texts, ui-text-baseline.json allows {{max}} (FR-QG-26).",
     },
   },
   create(context) {
-    const max = context.options[0]?.max;
-    const found = [];
-    const add = (nodes) => found.push(...nodes);
+    const found = new Set();
+    const add = (nodes) => nodes.forEach((node) => found.add(node));
     return {
+      ...(context.filename.endsWith(".ts") ? moduleVisitors(found) : {}),
       JSXText(node) {
-        if (hasLetter(node.value)) found.push(node);
+        if (hasLetter(node.value)) found.add(node);
       },
       JSXExpressionContainer(node) {
         if (node.parent.type === "JSXElement" || node.parent.type === "JSXFragment")
@@ -108,10 +126,7 @@ const noLiteralText = {
         add(first?.type === "ObjectExpression" ? messageLiterals(first) : literalNodes(first));
       },
       "Program:exit"() {
-        if (max !== undefined && found.length <= max) return;
-        const messageId = max === undefined ? "literal" : "overBaseline";
-        for (const node of found)
-          context.report({ node, messageId, data: { count: found.length, max } });
+        for (const node of found) context.report({ node, messageId: "literal" });
       },
     };
   },

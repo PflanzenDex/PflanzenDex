@@ -10,10 +10,11 @@ import {
   textField,
   type Result,
 } from "../../kernel";
-import type { AiDraft, DraftDependencies, DraftType } from "../drafts";
+import type { AiDraft, DraftDependencies, DraftType, DraftTypes } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
 import { TASK_DRAFT_TYPE, type AiTask, type TaskStore } from "../tasks/model";
+import { SPECIMEN_WRITES } from "../writes/specimen-write-specs";
 
 export interface ProposeCall {
   readonly userId: string;
@@ -29,6 +30,17 @@ const envelope = shape({
   source: textField("source", { min: 1, max: 1000 }),
   taskId: orNull(idField("taskId")),
 });
+
+/** A change of the collection arises only through its write tool, which looks up the plant and checks it (US-KI-14). */
+const TOOL_ONLY: ReadonlySet<string> = new Set(SPECIMEN_WRITES);
+
+/**
+ * The type a client may propose: an own entry of the registry (every object also has `constructor` and the like) that no
+ * write tool owns. The write tools resolve the plant references (and stamp a watering's day) before they store a draft,
+ * so such a type is refused like an unknown one (US-KI-14).
+ */
+const proposable = (types: DraftTypes, type: string) =>
+  Object.hasOwn(types, type) && !TOOL_ONLY.has(type) ? types[type] : undefined;
 
 const invalid = (field: string) =>
   failed(appError("input.invalid", { details: [{ field, code: "input.invalid" }] }));
@@ -82,9 +94,9 @@ async function contentOf(
 
 /**
  * Stores a draft from the client (KI-R3, KI-R8): the right "create drafts" is checked here again, the type must be
- * known, the source is mandatory, and the content must pass the schema of the target operation, otherwise nothing is
- * stored and the refusal names the fields. With a task id the first draft completes the task. The call is logged with
- * type only (P-10).
+ * known and not a change of the collection (such a draft comes only from its write tool, US-KI-14), the source is
+ * mandatory, and the content must pass the schema of the target operation, otherwise nothing is stored and the refusal
+ * names the fields. With a task id the first draft completes the task. The call is logged with type only (P-10).
  */
 export async function aiProposeDraft(
   deps: DraftDependencies & { readonly log: AiLogStore; readonly tasks?: TaskStore },
@@ -94,7 +106,7 @@ export async function aiProposeDraft(
   const input = (call.input ?? {}) as Record<string, unknown>;
   const head = envelope(input);
   if (!head.ok) return head;
-  const type = deps.types[head.value.type];
+  const type = proposable(deps.types, head.value.type);
   if (!type) return invalid("type");
   const content = await contentOf(type, call.userId, input["content"]);
   if (!content.ok) return content;

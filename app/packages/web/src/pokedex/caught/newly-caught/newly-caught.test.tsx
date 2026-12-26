@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import type { CaughtSpecies } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NewlyCaught } from "./newly-caught";
+import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
+import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 afterEach(() => {
   cleanup();
@@ -46,7 +48,7 @@ const show = (caught: CaughtSpecies[]) =>
   render(<NewlyCaught api="http://api" token={token} caught={caught} />);
 
 describe("US-POK-12 banner for newly caught species", () => {
-  it("US-POK-12 shows the species that are caught but not seen, until Okay", async () => {
+  it("US-POK-12 shows the species that are caught but not seen, until 'Als gesehen markieren'", async () => {
     const server = fakeServer(["Aloe vera"]);
     show([card("Aloe vera"), card("Citrus limon"), card("Ficus lyrata")]);
     const banner = await screen.findByRole("status");
@@ -54,11 +56,25 @@ describe("US-POK-12 banner for newly caught species", () => {
     expect(server.posts).toEqual([]);
   });
 
-  it("US-POK-12 Okay writes the seen state with the shown species and removes the banner", async () => {
+  it("US-QS-32 · SG-TYPE-08 names a new species with its German name first and the scientific name in italics", async () => {
+    fakeServer([]);
+    show([
+      { species: "Citrus limon", germanName: "Zitrone" } as CaughtSpecies,
+      card("Ficus lyrata"),
+    ]);
+    const banner = await screen.findByRole("status");
+    expect(banner.textContent).toContain("Neu gefangen: Zitrone (Citrus limon), Ficus lyrata");
+    expect([...banner.querySelectorAll("i")].map((i) => i.textContent)).toEqual([
+      "Citrus limon",
+      "Ficus lyrata",
+    ]);
+  });
+
+  it("US-POK-12 'Als gesehen markieren' writes the seen state with the shown species and removes the banner", async () => {
     const server = fakeServer(["Aloe vera"]);
     show([card("Aloe vera"), card("Citrus limon")]);
     await screen.findByRole("status");
-    await userEvent.click(screen.getByRole("button", { name: "Okay" }));
+    await userEvent.click(screen.getByRole("button", { name: "Als gesehen markieren" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(server.posts).toEqual([{ species: ["Citrus limon"] }]);
     expect(server.state()).toEqual(["Aloe vera", "Citrus limon"]);
@@ -90,15 +106,32 @@ describe("US-POK-12 banner for newly caught species", () => {
     expect(server.posts).toEqual([]);
   });
 
-  it("US-POK-12 a refused Okay keeps the banner and shows the German text of the code", async () => {
+  it("US-POK-12 a refused 'Als gesehen markieren' keeps the banner and shows the German text of the code", async () => {
     fakeServer(["Aloe vera"], { postStatus: 409 });
     show([card("Aloe vera"), card("Citrus limon")]);
     await screen.findByRole("status");
-    await userEvent.click(screen.getByRole("button", { name: "Okay" }));
+    await userEvent.click(screen.getByRole("button", { name: "Als gesehen markieren" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("noch nicht gefangen");
     expect(alert.textContent).not.toContain("raw server text");
-    expect(screen.getByRole("button", { name: "Okay" })).toBeTruthy();
-    expect(screen.getByText(/Neu gefangen: Citrus limon/)).toBeTruthy();
+    expect(hasErrorMark(alert)).toBe(true); // SG-STATE-03
+    expect(screen.getByRole("button", { name: "Als gesehen markieren" })).toBeTruthy();
+    // The scientific name is italic, so the sentence is one paragraph of several nodes (SG-TYPE-06).
+    expect(
+      screen.getByText(
+        (_, el) => el?.tagName === "P" && /Neu gefangen: Citrus limon/.test(el.textContent ?? ""),
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("US-QS-32 · SG-BTN-01 the banner for newly caught species: no outline button (FX-39 sweep 4)", () => {
+  it("US-QS-32 · SG-BTN-01 'Als gesehen markieren' is the one tinted button of the banner, without a border", async () => {
+    fakeServer(["Aloe vera"]);
+    show([card("Aloe vera"), card("Citrus limon")]);
+    await screen.findByRole("status");
+    const mark = screen.getByRole("button", { name: "Als gesehen markieren" });
+    expect(isTinted(mark)).toBe(true);
+    expect(hasOwnBorder(mark)).toBe(false);
   });
 });

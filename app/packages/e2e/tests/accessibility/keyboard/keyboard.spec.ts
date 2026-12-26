@@ -1,6 +1,6 @@
-import { expect, showLocations, test } from "../../../support/fixtures";
+import { expect, expectAnnounced, listRow, showLocations, test } from "../../../support/fixtures";
 import {
-  chooseByArrows,
+  chooseOption,
   keyboardWalk,
   openByKeyboard,
   press,
@@ -8,7 +8,8 @@ import {
   specimenByKeyboard,
   tabTo,
   typeInto,
-} from "../../../support/keyboard";
+} from "./keyboard";
+import { chooseMenuItem } from "./keyboard.menu";
 import type { Page } from "@playwright/test";
 import { VIEWS, openView } from "../../../support/display/display";
 
@@ -19,7 +20,10 @@ import { VIEWS, openView } from "../../../support/display/display";
 async function locationsByKeyboard(page: Page): Promise<void> {
   await openByKeyboard(page, "Sammlung");
   await press(page, page.getByRole("button", { name: "Ansicht" }));
-  await press(page, page.getByRole("button", { name: "Standorte und Lichtzonen verwalten" }));
+  await chooseMenuItem(
+    page,
+    page.getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
+  );
   await expect(
     page.getByRole("heading", { level: 1, name: /Standorte und Lichtzonen/ }),
   ).toBeVisible();
@@ -86,40 +90,38 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
   }) => {
     await signInByKeyboard(page, account);
     await locationsByKeyboard(page);
-    await press(page, page.getByRole("button", { name: "Standard-Zonen übernehmen" }));
-    await expect(page.getByRole("heading", { level: 3, name: "Zone 2" })).toBeVisible();
+    await press(page, page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" }));
+    await expect(listRow(page, "Zone 2")).toBeVisible();
     await showLocations(page);
     await press(page, page.getByRole("button", { name: "Neuer Standort" }));
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await typeInto(page, form.getByLabel("Name"), "Fensterbank");
-    await chooseByArrows(page, form.getByLabel("Lichtzone"), 2);
-    await press(page, form.getByRole("button", { name: "Standort anlegen" }));
-    await expect(page.getByRole("heading", { level: 3, name: "Fensterbank" })).toBeVisible();
+    await chooseOption(page, form.getByLabel("Lichtzone"), 2);
+    await press(page, page.locator("button[data-form-bar]", { hasText: "Anlegen" }));
+    await expect(listRow(page, "Fensterbank")).toBeVisible();
   });
 
   test("US-QS-08 keyboard only: record a measurement (US-WAC-01)", async ({ page, account }) => {
     test.setTimeout(120_000);
     await signInByKeyboard(page, account);
     await specimenByKeyboard(page, "Echeveria elegans");
-    await press(page, page.getByRole("list", { name: "Pflanzen" }).getByRole("button").first());
+    await press(page, page.getByRole("grid", { name: "Pflanzen" }).getByRole("link").first());
     await press(page, page.getByRole("button", { name: /^Messen: / }));
-    await expect(page.getByRole("heading", { level: 1, name: /^Messen: / })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     const form = page.getByRole("form", { name: "Messung erfassen" });
     await typeInto(page, form.getByLabel(/^Messwert/), "12,5");
-    // "Messung speichern" sits in the sticky footer beside the form, outside its element (US-QS-15).
-    await press(page, page.getByRole("button", { name: "Messung speichern" }));
+    // "Messung sichern" sits in the bar of the form: at the top below 768 px, after the last field from 768 px (SG-SHEET-04, US-QS-32).
+    await press(page, page.getByRole("button", { name: "Messung sichern" }));
     // Value and unit are joined by a non-breaking space (US-QS-24); `\s` matches it.
-    await expect(page.getByText(/^Gespeichert: 12,5\scm am \d\d\.\d\d\.\d{4}\.$/)).toBeVisible();
-    // The course with the new measurement is the layer "Verlauf" of the measure page (US-QS-15).
-    await press(page, page.getByRole("button", { name: /^Verlauf \(\d+\)$/ }));
-    // The layer opens on "Überblick"; the rows are its part "Messungen" (US-QS-15).
-    await press(
-      page,
+    await expectAnnounced(page, /Gesichert: 12,5\scm am \d\d\.\d\d\.\d{4}\./);
+    // The result shows in the fact line of the sheet; the history is the page "Verlauf" of the plant, one plain link away (F-0204).
+    await press(page, page.getByRole("link", { name: "Verlauf ansehen" }));
+    await expect(
       page
-        .getByRole("group", { name: "Teile des Verlaufs" })
-        .getByRole("button", { name: "Messungen" }),
-    );
-    await expect(page.getByRole("heading", { level: 3, name: /^12,5\scm · / })).toBeVisible();
+        .getByRole("grid", { name: "Messungen und Fotos" })
+        .getByRole("row")
+        .filter({ hasText: /^12,5\scm · / }),
+    ).toBeVisible();
   });
 });
 
@@ -132,13 +134,13 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     await signInByKeyboard(page, account);
     await specimenByKeyboard(page, "Aloe polyphylla");
     await openByKeyboard(page, "Heute");
-    // The treatments are a layer above the overview of "Heute" (US-QS-18): the one "Behandlungen" entry (tile or row action), named by its count and topic, opens it.
-    await press(
-      page,
-      page.getByRole("button", { name: /^(\d+ Behandlungen|Behandlungen \d+.*)$/ }),
-    );
+    // The treatments are a page pushed in the stack of "Heute" (US-QS-18, DS-58): the tile "Behandlungen", a link named by its count and topic, opens it.
+    await press(page, page.getByRole("link", { name: /^\d+ Behandlung(en)?$/ }));
     await press(page, page.getByRole("button", { name: "Behandlung planen" }).first());
     const plan = page.getByRole("form", { name: /Behandlung planen/ });
+    // The only plant is chosen already (F-0101): Space unchecks it, a second Space checks it again.
+    await expect(plan.getByRole("checkbox").first()).toBeChecked();
+    await press(page, plan.getByRole("checkbox").first(), "Space");
     await press(page, plan.getByRole("checkbox").first(), "Space");
     await expect(plan.getByRole("checkbox").first()).toBeChecked();
     // The reason sits in the part "Termin" of the plan; "Pflanzen" is the other part (US-BEH-01).
@@ -150,10 +152,14 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     );
     await typeInto(page, plan.getByLabel(/^Grund/), "Wollläuse");
     // The save button is the layer's one primary action in its footer, outside the form element (US-QS-21).
-    await press(page, page.getByRole("button", { name: "Behandlung speichern" }));
+    await press(page, page.getByRole("button", { name: "Behandlung sichern" }));
     const done = page.getByRole("button", { name: /^Wollläuse bei .* als erledigt abhaken$/ });
     await press(page, done);
-    await expect(page.getByText(/„Wollläuse“ als erledigt eingetragen am/)).toBeVisible();
+    // The tick-off stays in its place as "Erledigt · Rückgängig" for 8 s, then the row moves (US-QS-32, SG-FEED-03).
+    const undo = page.getByRole("button", { name: /^Rückgängig: Wollläuse bei / });
+    await expect(undo).toBeVisible();
+    await expect(page.getByText("Erledigt · Rückgängig", { exact: true })).toBeVisible();
+    await expect(undo).toBeHidden({ timeout: 12_000 });
   });
 
   test("US-QS-08 keyboard only: confirm the location of a specimen (US-PHA-03)", async ({
@@ -167,15 +173,15 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     await press(page, page.getByRole("button", { name: "Neuer Standort" }));
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await typeInto(page, form.getByLabel("Name"), "Regal");
-    await press(page, form.getByRole("button", { name: "Standort anlegen" }));
-    await expect(page.getByRole("heading", { level: 3, name: "Regal" })).toBeVisible();
+    await press(page, page.locator("button[data-form-bar]", { hasText: "Anlegen" }));
+    await expect(listRow(page, "Regal")).toBeVisible();
     await specimenByKeyboard(page, "Haworthia cooperi");
     // The hint "Standort fehlt" carries the action that sets the location (US-PHA-03).
     await openByKeyboard(page, "Heute");
-    // The hints are a layer above the overview of "Heute" (US-QS-18): the tile, named by its count and topic, opens it.
-    await press(page, page.getByRole("button", { name: /Fehlt noch$/ }));
+    // The hints are a page pushed in the stack of "Heute" (US-QS-18): the tile, a link named by its count and topic, opens it.
+    await press(page, page.getByRole("link", { name: /Fehlt noch$/ }));
     const select = page.getByLabel(/^Standort für „/);
-    await chooseByArrows(page, select, 1);
+    await chooseOption(page, select, 1);
     await press(page, page.getByRole("button", { name: /^Standort setzen: / }));
     await expect(page.getByText(/steht jetzt am Standort „Regal“/)).toBeVisible();
   });
@@ -185,7 +191,7 @@ test.describe("US-QS-08 focus order", () => {
   test("US-QS-08 Shift+Tab walks back in the reverse order (2.4.3)", async ({ page, account }) => {
     await signInByKeyboard(page, account);
     await locationsByKeyboard(page);
-    const first = page.getByRole("button", { name: "Standard-Zonen übernehmen" });
+    const first = page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" });
     await tabTo(page, first);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
