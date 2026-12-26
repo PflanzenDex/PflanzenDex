@@ -1,6 +1,0 @@
-{
-  "title": "Erfolge bleiben nicht mehr leer",
-  "line": "Unter Konto zeigt „Erfolge“ beim Laden einen Platzhalter und bei einem Fehler „Erneut versuchen“, statt leer zu bleiben.",
-  "area": "Konto",
-  "kind": "fix"
-}

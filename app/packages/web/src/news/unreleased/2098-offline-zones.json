@@ -1,6 +1,0 @@
-{
-  "title": "Ohne Netz kommen Lichtzonen später",
-  "line": "Ohne Verbindung sagt der Schritt „Pflanze sichern“ jetzt, dass das Netz fehlt, und legt die Lichtzonen an, sobald du wieder online bist.",
-  "area": "Sammlung",
-  "kind": "fix"
-}

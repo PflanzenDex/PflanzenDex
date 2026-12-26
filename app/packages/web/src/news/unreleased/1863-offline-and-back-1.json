@@ -1,6 +1,0 @@
-{
-  "title": "Offline-Hinweis sagt, was wartet",
-  "line": "Offline sagt der Hinweis jetzt, was später gesendet wird und was erst mit Verbindung geht, und ein Sichern ohne Netz meldet „Keine Verbindung“ statt eines Serverfehlers.",
-  "area": "Überall",
-  "kind": "fix"
-}

@@ -1,6 +1,0 @@
-{
-  "title": "Die Tastatur bleibt an ihrem Platz",
-  "line": "Während etwas gesichert wird und nach „Rückgängig“ springt der Tastaturfokus nicht mehr an den Anfang der Seite.",
-  "area": "Überall",
-  "kind": "fix"
-}
