@@ -1,6 +1,0 @@
-{
-  "title": "Abstand beim Scrollen im Dialog",
-  "line": "Beim Scrollen in einem Dialog klebt der Text nicht mehr an der Überschrift, sondern endet mit etwas Abstand darunter.",
-  "area": "Überall",
-  "kind": "fix"
-}

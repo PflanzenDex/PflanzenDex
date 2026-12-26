@@ -1,6 +1,0 @@
-{
-  "title": "Einheiten stehen im Feld",
-  "line": "Bei Messwert, Gießintervall, Einladungscodes und „Messung überfällig nach“ steht die Einheit jetzt im Feld, und die Ruhezeit ist als optional markiert.",
-  "area": "Sammlung",
-  "kind": "fix"
-}

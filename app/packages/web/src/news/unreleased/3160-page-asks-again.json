@@ -1,6 +1,0 @@
-{
-  "title": "Seiten laden zuverlässiger",
-  "line": "Bricht das Laden einer Seite kurz ab, versucht die App es einmal von selbst noch einmal, bevor sie einen Fehler zeigt.",
-  "area": "Überall",
-  "kind": "fix"
-}

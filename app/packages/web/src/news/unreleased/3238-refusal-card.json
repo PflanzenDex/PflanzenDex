@@ -1,6 +1,0 @@
-{
-  "title": "Fehlermeldung als eigene Karte",
-  "line": "Klappt im Kartenstapel eine Antwort oder „Rückgängig“ nicht, liegt der Grund als Karte oben auf dem Stapel; „Weiter“ räumt sie weg.",
-  "area": "Überall",
-  "kind": "fix"
-}

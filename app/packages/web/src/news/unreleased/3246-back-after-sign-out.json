@@ -1,6 +1,0 @@
-{
-  "title": "Zurück zeigt kein abgemeldetes Konto",
-  "line": "Kommt man nach dem Abmelden mit Zurück auf eine Seite der App zurück, lädt sie neu und zeigt die Anmeldung statt der Sammlung des alten Kontos.",
-  "area": "Konto",
-  "kind": "fix"
-}

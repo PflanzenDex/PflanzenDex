@@ -1,6 +1,0 @@
-{
-  "title": "Menü bei Großschrift im Fenster",
-  "line": "Das Menü „⋮“ bleibt auch bei großer Schrift im Fenster, und Esc oder ein Tipp daneben schließt nur das Menü, nicht die Pflanze.",
-  "area": "Überall",
-  "kind": "fix"
-}

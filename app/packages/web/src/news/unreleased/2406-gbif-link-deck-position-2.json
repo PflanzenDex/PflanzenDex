@@ -1,6 +1,0 @@
-{
-  "title": "Quelle ohne Schlüssel im Katalog",
-  "line": "Fehlt im Katalog der GBIF-Schlüssel einer Art, steht nur der Name mit dem Abrufdatum.",
-  "area": "Entdecken",
-  "kind": "fix"
-}

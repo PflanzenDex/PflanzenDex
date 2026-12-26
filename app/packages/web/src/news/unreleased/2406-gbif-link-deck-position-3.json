@@ -1,6 +1,0 @@
-{
-  "title": "Stapel öffnet bei der letzten Karte",
-  "line": "Der Stapel in „Entdecken“ öffnet wieder bei der Karte, die du zuletzt gesehen hast; das merkt sich nur dein Gerät.",
-  "area": "Entdecken",
-  "kind": "fix"
-}

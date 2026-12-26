@@ -1,6 +1,0 @@
-{
-  "title": "Knopf rückt bei Großschrift darunter",
-  "line": "Bei großer Schrift rückt ein Knopf neben einer Zeile (etwa „Umstellen“, „Abhaken“ oder „Rückgängig“) unter den Namen, statt ihn auf wenige Buchstaben zu quetschen.",
-  "area": "Überall",
-  "kind": "fix"
-}
