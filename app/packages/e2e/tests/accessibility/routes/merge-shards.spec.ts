@@ -54,11 +54,11 @@ test("US-QG-01 self-test: the shards of a gate together measure every screen and
 });
 
 test.describe("US-QG-01 self-test: the shards of the UI gates", () => {
-  test("US-QG-02 self-test: the full register splits into the shards 1 to 6 (MAX_SHARDS), and ci.yml takes its matrix from the changes job", () => {
-    expect(SHARDS).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(MAX_SHARDS).toBe(6);
+  test("US-QG-02 self-test: the full register splits into the shards 1 to 10 (MAX_SHARDS), and ci.yml takes its matrix from the changes job", () => {
+    expect(SHARDS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(MAX_SHARDS).toBe(10);
     // The Free plan runs at most 20 jobs at once; one job per shard keeps the UI gates inside that budget.
-    expect(SPLIT).toBeLessThanOrEqual(6);
+    expect(SPLIT).toBeLessThanOrEqual(10);
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed file of the repository
     expect(readFileSync(CI_WORKFLOW, "utf8")).toContain(
       "shard: ${{ fromJSON(needs.changes.outputs.ui-shards) }}",
