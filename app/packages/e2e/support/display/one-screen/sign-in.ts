@@ -20,7 +20,7 @@ export const STEP_MS = 20_000;
 export const NAV_MS = 45_000;
 
 export type SignedInState = Awaited<ReturnType<BrowserContext["storageState"]>>;
-type States = (account: string) => Promise<SignedInState | undefined>;
+type States = (account: string, maxAgeMs?: number) => Promise<SignedInState | undefined>;
 
 /**
  * Signs in through the real sign-in page and returns the state of that session with its own tokens (never a shared one). Every step
@@ -81,14 +81,19 @@ export async function signInState(browser: Browser, account: string): Promise<Si
 // Signs in per worker and account and reuses the state, but only for 4 minutes: access tokens live 300 s and refresh
 // tokens rotate (realm import), so an older snapshot gets signed out once another context has refreshed it.
 const FRESH_MS = 240_000;
+/**
+ * The oldest state for a test in which no context may renew the session (issue 3299): the app renews a token 60 s before it
+ * expires, so 240 s after the sign-in, and a test of the one-screen project ends within its 150 s time limit.
+ */
+export const NO_RENEWAL_MS = 90_000;
 export const test = base.extend<object, { states: States }>({
   states: [
     async ({ browser }, use) => {
       const cache = new Map<string, { at: number; state: ReturnType<States> }>();
-      await use(async (account) => {
+      await use(async (account, maxAgeMs = FRESH_MS) => {
         if (account === "anon") return undefined;
         const known = cache.get(account);
-        if (known && Date.now() - known.at < FRESH_MS) return known.state;
+        if (known && Date.now() - known.at < maxAgeMs) return known.state;
         const state = signInState(browser, account);
         cache.set(account, { at: Date.now(), state });
         return state;

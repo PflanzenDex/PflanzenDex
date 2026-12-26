@@ -1263,6 +1263,9 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     const undo = undoButton() as HTMLElement;
     const next = screen.getByRole("button", { name: /^Ablehnen:/ });
     expect(undo.compareDocumentPosition(next)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The deck moves the focus to the badge in an effect: wait for it, or it takes the focus from the button before Enter.
+    const badge = within(resultLine() as HTMLElement).getByText("Angefragt");
+    await waitFor(() => expect(document.activeElement).toBe(badge));
     undo.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(posts.undone).toEqual(["/exchange/match/o1/yes"]));
