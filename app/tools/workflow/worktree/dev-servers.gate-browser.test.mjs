@@ -11,6 +11,7 @@ import { after, describe, test } from "node:test";
 import {
   gateBrowserRunArgs,
   gateBrowserWsEndpoint,
+  gateNetwork,
   hostMode,
   pinnedImage,
 } from "./dev-servers.gate-browser.mjs";
@@ -94,7 +95,14 @@ const calls = (sb) => (existsSync(sb.log) ? readFileSync(sb.log, "utf8").trim().
 const runWrapper = (sb, command, env = {}) => runWrapperArgs(sb, ["--", ...command], env);
 
 function runWrapperArgs(sb, args, env = {}) {
-  const gateKeys = ["UI_GATES_HOST", "GATE_BROWSER_READY_S", "PW_GATE_WS"];
+  const gateKeys = [
+    "UI_GATES_HOST",
+    "GATE_BROWSER_READY_S",
+    "GATE_BROWSER_NETWORK",
+    "PW_GATE_WS",
+    "PW_GATE_NETWORK",
+    "CI",
+  ];
   const inherited = { ...process.env, PATH: sb.bin + delimiter + process.env["PATH"] };
   const base = Object.fromEntries(Object.entries(inherited).filter(([k]) => !gateKeys.includes(k)));
   const child = spawn(process.execPath, [WRAPPER, ...args], {
@@ -164,6 +172,29 @@ describe("US-QG-01 the gate browser image and run arguments (issue 2429)", () =>
       "--port",
       "45123",
     ]);
+  });
+
+  test("US-QG-01 on the shared network the run-server listens on the loopback only and publishes nothing", () => {
+    const args = gateBrowserRunArgs({
+      name: "pflanzendex-gate-browser-7",
+      image: pinnedImage("1.65.1"),
+      port: 45123,
+      nodeModules: "/work/app/node_modules",
+      label: "/work",
+      network: "host",
+    });
+    assert.equal(pairOf(args, "--network"), "host");
+    assert.equal(pairOf(args, "--host"), "127.0.0.1");
+    assert.ok(!args.includes("-p"), "no published port");
+    assert.ok(!args.includes("0.0.0.0"), "never open to other machines");
+  });
+
+  test("US-QG-01 CI shares the network, a developer machine keeps the proxy, an unknown name is refused", () => {
+    assert.equal(gateNetwork({ CI: "true" }), "host");
+    assert.equal(gateNetwork({}), "proxy");
+    assert.equal(gateNetwork({ CI: "true", GATE_BROWSER_NETWORK: "proxy" }), "proxy");
+    assert.equal(gateNetwork({ GATE_BROWSER_NETWORK: "host" }), "host");
+    assert.throws(() => gateNetwork({ GATE_BROWSER_NETWORK: "bridge" }), /must be host or proxy/);
   });
 
   test("US-QG-01 the browser address is the loopback WebSocket of the published port", () => {

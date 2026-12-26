@@ -57,14 +57,15 @@ const webBuild = process.env["E2E_WEB_BUILD"] === "1";
 const ONE_SCREEN_SHARD = process.env["ONE_SCREEN_SHARD"] ?? "";
 const OFFLINE_SHELL_HERE = ONE_SCREEN_SHARD === "" || ONE_SCREEN_SHARD.startsWith("1/");
 // US-QG-01 (issue 2429): the browser of the two UI gates runs in the pinned Playwright container. dev-servers.gate-browser.mjs
-// starts it and sets PW_GATE_WS to its WebSocket address; `exposeNetwork` lets that browser reach the web and API ports of this
-// machine on the loopback (localhost:<port>). Without PW_GATE_WS (UI_GATES_HOST=1, the host Chromium: informational) the
+// starts it and sets PW_GATE_WS to its WebSocket address. The browser reaches the web and API ports of this machine on the
+// loopback (localhost:<port>), over the shared network in CI and over `exposeNetwork` elsewhere. Without PW_GATE_WS (UI_GATES_HOST=1, the host Chromium: informational) the
 // projects run the host browser, as `make e2e` does.
 const GATE_CONNECT = process.env["PW_GATE_WS"]
   ? {
       connectOptions: {
         wsEndpoint: process.env["PW_GATE_WS"],
-        exposeNetwork: "<loopback>",
+        // The container shares the network of the machine (gateNetwork, issue 3309), or its requests go through this process.
+        ...(process.env["PW_GATE_NETWORK"] === "host" ? {} : { exposeNetwork: "<loopback>" }),
       },
     }
   : {};
