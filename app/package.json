@@ -124,7 +124,7 @@
     "vitest": "catalog:"
   },
   "release": {
-    "extends": "./config/project/release.config.js"
+    "$import": "./config/project/release.config.js"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [

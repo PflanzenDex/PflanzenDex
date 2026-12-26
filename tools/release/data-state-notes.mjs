@@ -1,8 +1,8 @@
 // US-DEV-06, FR-DEV-07 (#1406): the release notes name the data state of the catalog and the taxonomy tree. The values are
 // in the production database, which the release workflow on GitHub cannot reach. The release checklist (step 4c) records
-// one reading in DATA_STATE_FILE and merges it into dev before the release PR. semantic-release loads this module as a
-// notes plugin (app/config/project/release.config.js) and appends the section of generateNotes to the notes. A missing or
-// invalid reading reads "unknown" with its reason: no number is guessed and no release is stopped (P-08, P-10).
+// one reading in DATA_STATE_FILE and merges it into dev before the release PR. release-notes.mjs, the
+// notes plugin of semantic-release, puts this section at the end of the notes. A missing or invalid reading reads "unknown"
+// with its reason: no number is guessed and no release is stopped (P-08, P-10).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,9 +72,4 @@ export function renderDataState(result) {
       ? "- Taxonomy tree: none stored yet, no build has run."
       : `- Taxonomy tree: built at ${tree.builtAt}; ${tree.species} species resolved, ${counted(tree.errors, "error", "errors")} (names the build could not resolve).`;
   return ["### Data state", "", catalogLine, treeLine].join("\n");
-}
-
-/** semantic-release `generateNotes` step: the section that is appended to the release notes. */
-export function generateNotes() {
-  return renderDataState(readDataState());
 }

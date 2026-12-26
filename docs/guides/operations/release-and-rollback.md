@@ -8,6 +8,10 @@ Covers US-DEV-06 (release process), E-13 (branch model) and E-14 (every deploy i
 2. On `main`, after a green CI, semantic-release derives the next SemVer from the Conventional Commits and creates the tag `vX.Y.Z` and the GitHub release. It does not commit back (PR #195), so there is no version commit to merge back.
 3. Nothing deploys automatically. The release only produces the tag.
 
+**A tag without a GitHub release** (issue 3294): semantic-release pushes the tag first. A failure after that leaves a tag that no later run completes and nobody can delete. Fix the cause on `dev`. Then the owner starts the workflow "Release" on `dev` by hand with the tag. It runs `make missing-release`, which builds the notes from the commits since the previous tag and creates only the release. It refuses a tag that is not on `main` or has a release already. `make missing-release RELEASE_TAG=<tag> DRY_RUN=1` prints the notes first.
+
+GitHub refuses a release text above 125,000 characters. So the notes name commits and issues as plain text, and a text above 120,000 characters is cut with a line that says so (`tools/release/release-notes.mjs`).
+
 ## Accessibility before a release (US-QG-02, issue 2666)
 
 A release needs a green `nightly-a11y` on the `dev` head that it merges. The blocking nightly runs every screen of the register at the six fit and cap sizes, plus the component conformance run. The release workflow (`release.yml`) and `make release` run `make nightly-a11y-check` first; it reads the last commit status `nightly-a11y` of the dev head (the second parent of the release merge commit) and refuses when that status is red, pending or missing.

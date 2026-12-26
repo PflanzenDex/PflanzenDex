@@ -7,7 +7,7 @@ APP := app
 # of the recipes. A recipe reads the raw copy of a value from the environment ("$$REST_TITLE", "$$RAW_TYPE", set below with
 # $(value)), never the $(TITLE) text; a guard tests $(value X). FRESH keeps its name for the tools, see below.
 unexport SCREEN FILES PR ISSUE TITLE BODY SHARD RUN RUNS NAME BRANCH TYPE EPIC PRIORITY RELEASE EVENT JOBS MSG VERSION DIR ARGS JOB REASON STORY
-unexport WRITE APPLY DRY_RUN DEMO_SEED_PROFILE PERF_RUNS ONE_SCREEN_WRITE
+unexport WRITE APPLY DRY_RUN DEMO_SEED_PROFILE PERF_RUNS ONE_SCREEN_WRITE RELEASE_TAG
 ifneq ($(origin FRESH),undefined)
 FRESH_GIVEN := yes
 endif
@@ -35,7 +35,7 @@ AUTH_DIR := $(dir $(abspath $(shell git rev-parse --git-common-dir)))$(APP)/conf
 AUTH_COMPOSE := docker compose -f $(AUTH_DIR)/compose.yaml --env-file $(AUTH_DIR)/.env
 
 .DEFAULT_GOAL := help
-.PHONY: device-check device-check-filters help setup dev lint format typecheck test coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-down start stop backup restore-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers browsers-webkit gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close deploy-test-decide deploy-test-order deploy-test-comment run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens touched-specs e2e-compare a11y-warning-report sheet-register
+.PHONY: device-check device-check-filters help setup dev lint format typecheck test coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-down start stop backup restore-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run missing-release news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers browsers-webkit gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close deploy-test-decide deploy-test-order deploy-test-comment run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens touched-specs e2e-compare a11y-warning-report sheet-register
 
 # Pull request and issue reads and writes over REST (US-DEV-13): plain targets, so the permission rules can allow them without
 # `gh api`, which stays out of the allow list. Code: app/tools/workflow/actions/issue/rest-cli.mjs.
@@ -64,6 +64,7 @@ export RAW_NAME := $(value NAME)
 export RAW_PERF_RUNS := $(value PERF_RUNS)
 export RAW_PRIORITY := $(value PRIORITY)
 export RAW_RELEASE := $(value RELEASE)
+export RAW_RELEASE_TAG := $(value RELEASE_TAG)
 export RAW_REASON := $(value REASON)
 export RAW_SHARD := $(value SHARD)
 # STORY of `make sb-test` reaches its recipe raw, as RAW_STORY (issue 2523); the recipe checks it before anything starts.
@@ -596,6 +597,10 @@ release: ## Version, tag and GitHub release from the commits (CI on main only, U
 release-dry-run: ## Show the next version and notes without publishing (BRANCH=dev)
 	cd $(APP) && GITHUB_TOKEN="$${GITHUB_TOKEN:-$$(gh auth token)}" pnpm exec semantic-release \
 		--dry-run --no-ci --branches "$${RAW_BRANCH:-$$(git branch --show-current)}"
+
+missing-release: ## GitHub release for the version tag RELEASE_TAG=v0.4.0 on main that has none; DRY_RUN=1 only prints the notes; the workflow Release runs it (US-DEV-06, issue 3294)
+	@test -n "$(CI)$(if $(value DRY_RUN),1)" || { echo "missing-release only runs in CI; locally use: make missing-release RELEASE_TAG=<tag> DRY_RUN=1" >&2; exit 2; }
+	@$(if $(value DRY_RUN),DRY_RUN=1 )RELEASE_TAG="$$RAW_RELEASE_TAG" node tools/release/publish-missing-release.mjs
 
 news-release: ## Cut the unreleased news lines into version VERSION=<x.y.z> of news.de.json and delete their fragments; commit both in one commit (US-DEV-06)
 	@test -n "$$RAW_VERSION" || { echo "news-release: set VERSION=<x.y.z>, the version release-dry-run prints" >&2; exit 2; }
