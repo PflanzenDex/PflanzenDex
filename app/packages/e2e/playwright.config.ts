@@ -49,7 +49,7 @@ if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
 }
 // US-QG-01 (issue 1680): the UI gates (E2E_WEB_BUILD=1, set by their pnpm scripts) run against the production build under
 // `vite preview`, as users get it: the dev server serves every module on its own and shares the CPU of a CI runner with
-// the tests. The build takes about a second. `make e2e` keeps the dev server.
+// the tests. The build takes about a second. `make e2e` runs against the same build (issue 3298).
 const webBuild = process.env["E2E_WEB_BUILD"] === "1";
 // US-QS-30 (issue 1687): the offline start runs against the production build only (the worker exists there). `make ui-gates SHARD=i/n`
 // sets ONE_SCREEN_SHARD to "i/n": the spec runs in shard 1 only, so one run of the gates has it once. Unset (a local run) it runs;
@@ -92,6 +92,14 @@ const serverEnv = (extra: Record<string, string>): Record<string, string> =>
     ),
   );
 
+// The flows run side by side in CI (issue 3298): each test creates its own account. Measured on a CI runner with 4 cores: 2 workers
+// finish the same tests 1.4 times as fast as one, 3 workers twice as fast; 4 overload it, and tests run into their time limits.
+const E2E_WORKERS = 3;
+
+// The app's worker exists in the production build only and fetches every file of the build after the first page (US-QS-30). The
+// flows are not about it, so it stays out as it did under the dev server; offline-shell.spec.ts tests it.
+const NO_WORKER = { serviceWorkers: "block" } as const;
+
 export default defineConfig({
   testDir: "tests",
   outputDir: "test-results",
@@ -100,7 +108,7 @@ export default defineConfig({
   globalTimeout: runLimitOf(DEVICE_CHECK_ENGINE, inCi),
   expect: { timeout: 10_000 },
   retries: inCi ? 1 : 0,
-  workers: 1, // both projects share one database; every test creates its own account
+  workers: inCi ? E2E_WORKERS : 1, // both projects share one database; every test creates its own account
   reporter: [
     ["list"],
     ["./support/device-check/report.ts"], // US-DEV-01 (issue 2504): the summary of a device-check run; idle for the other gates
@@ -112,8 +120,18 @@ export default defineConfig({
   ],
   use: { baseURL: WEB, locale: "de-DE", trace: "retain-on-failure" },
   projects: [
-    { name: "mobil", testIgnore: GATE_SPECS, use: { ...devices["Pixel 7"] } },
-    { name: "desktop", testIgnore: GATE_SPECS, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "mobil",
+      fullyParallel: inCi,
+      testIgnore: GATE_SPECS,
+      use: { ...devices["Pixel 7"], ...NO_WORKER },
+    },
+    {
+      name: "desktop",
+      fullyParallel: inCi,
+      testIgnore: GATE_SPECS,
+      use: { ...devices["Desktop Chrome"], ...NO_WORKER },
+    },
     // QG-U8 (issue 1137): read-only, so several workers are safe; `make one-screen` sets --workers. Each gate has its own
     // output folder: Playwright clears the output folder of a run, and `make ui-gates` runs both gates in one CI job (US-QG-01).
     // The self-tests of the shards of the UI gates (merge-shards.spec.ts, US-QG-01) run here too.

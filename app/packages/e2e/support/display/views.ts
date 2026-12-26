@@ -18,3 +18,17 @@ export const VIEWS: readonly string[] = [
     ).map((s) => s.path),
   ),
 ];
+
+const GROUP_SIZE = 6;
+
+/**
+ * The same views in groups of six, one test per group (issue 3298): a test signs in once for its group, and no test grows
+ * with the register. `name` stands in the test title; the check names the view itself in its message.
+ */
+export const VIEW_GROUPS: readonly { name: string; views: readonly string[] }[] = Array.from(
+  { length: Math.ceil(VIEWS.length / GROUP_SIZE) },
+  (_, i) => {
+    const views = VIEWS.slice(i * GROUP_SIZE, (i + 1) * GROUP_SIZE);
+    return { name: `views ${i * GROUP_SIZE + 1} to ${i * GROUP_SIZE + views.length}`, views };
+  },
+);

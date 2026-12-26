@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
   VIEWS,
+  VIEW_GROUPS,
   addTextSpacing,
   layoutProblems,
   openView,
@@ -112,16 +113,18 @@ test.describe("US-QS-12 adaptable display: text spacing and tooltips", () => {
     expect(await problemsInEveryView(page, spacing)).toEqual({});
   });
 
-  test("US-QS-12 no view shows content on hover or focus that cannot be dismissed (1.4.13)", async ({
-    page,
-    account,
-  }) => {
-    // No view uses tooltips today. A future tooltip must close on Esc, stay while hovered and not time out;
-    // this test then gets replaced by one that checks exactly that.
-    await signInWithSomeData(page, account);
-    for (const view of VIEWS) {
-      await openView(page, view);
-      expect(await tooltips(page), view).toEqual([]);
-    }
-  });
+  for (const { name, views } of VIEW_GROUPS) {
+    test(`US-QS-12 no view shows content on hover or focus that cannot be dismissed, ${name} (1.4.13)`, async ({
+      page,
+      account,
+    }) => {
+      // No view uses tooltips today. A future tooltip must close on Esc, stay while hovered and not time out;
+      // this test then gets replaced by one that checks exactly that.
+      await signInWithSomeData(page, account);
+      for (const view of views) {
+        await openView(page, view);
+        expect.soft(await tooltips(page), view).toEqual([]);
+      }
+    });
+  }
 });

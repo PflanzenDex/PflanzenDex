@@ -5,7 +5,7 @@
   "description": "End-to-end tests (QG-T3): Playwright against the real stack (Keycloak, PostgreSQL, API, Vite), mobile and desktop",
   "scripts": {
     "typecheck": "node ../../node_modules/@typescript/native/bin/tsc --noEmit -p . --incremental --tsBuildInfoFile ../../.cache/gates/tsc/e2e.tsbuildinfo",
-    "e2e": "playwright test --project=mobil --project=desktop",
+    "e2e": "E2E_WEB_BUILD=1 playwright test --project=mobil --project=desktop",
     "one-screen": "E2E_WEB_BUILD=1 node ../../tools/workflow/worktree/dev-servers.gate-browser.mjs -- playwright test --project=one-screen --workers=${ONE_SCREEN_WORKERS:-4}",
     "one-screen:write": "ONE_SCREEN_WRITE=1 pnpm run one-screen",
     "a11y-routes": "E2E_WEB_BUILD=1 node ../../tools/workflow/worktree/dev-servers.gate-browser.mjs -- playwright test --project=a11y-routes --workers=${A11Y_ROUTES_WORKERS:-4}",
