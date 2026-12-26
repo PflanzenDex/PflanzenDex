@@ -15,11 +15,31 @@ const LATE_MS = 700;
 const BOUND_MS = 8000;
 const SHORT_MS = 300;
 
-/** A page that shows `first` at once and, after LATE_MS, runs `later` (statements in the page). */
-const lately = (page: Page, first: string, later: string) =>
-  page.setContent(`${first}<script>setTimeout(() => { ${later} }, ${LATE_MS})</script>`);
-const append = (html: string) =>
-  `document.body.insertAdjacentHTML("beforeend", ${JSON.stringify(html)});`;
+/** What a page shows later: HTML at the end of its body or in place of it, then `rows` more rows, one every 100 ms. */
+interface Late {
+  html: string;
+  replace?: boolean;
+  rows?: number;
+}
+
+/** A page that shows `first` at once and, after LATE_MS, `late`. The values travel as arguments, never as code. */
+async function lately(page: Page, first: string, late: Late): Promise<void> {
+  await page.setContent(first);
+  await page.evaluate(
+    ({ wait, html, replace, rows }) => {
+      setTimeout(() => {
+        if (replace) document.body.innerHTML = html;
+        else document.body.insertAdjacentHTML("beforeend", html);
+        let added = 0;
+        const id = setInterval(() => {
+          if (added++ >= rows) return clearInterval(id);
+          document.body.insertAdjacentHTML("beforeend", "<i>row</i>");
+        }, 100);
+      }, wait);
+    },
+    { wait: LATE_MS, html: late.html, replace: late.replace ?? false, rows: late.rows ?? 0 },
+  );
+}
 
 const entry = (expected: NonNullable<Screen["expect"]>): Screen => ({
   id: "wishlist-one",
@@ -44,12 +64,7 @@ function preconditionTests(): void {
     page,
   }) => {
     // The rows follow the first one, one every 100 ms: after the wait the settle lets them all arrive before the measure.
-    await lately(
-      page,
-      "<h1>Wunschliste</h1>",
-      `${append("<p>1 offener Wunsch</p>")} let n = 0; const id = setInterval(() => {
-        document.body.insertAdjacentHTML("beforeend", "<i>row</i>"); if (++n === 5) clearInterval(id); }, 100);`,
-    );
+    await lately(page, "<h1>Wunschliste</h1>", { html: "<p>1 offener Wunsch</p>", rows: 5 });
     await checkExpect(page, WISH, BOUND_MS);
     expect(await page.locator("i").count()).toBe(5);
   });
@@ -70,11 +85,11 @@ function preconditionTests(): void {
     page,
   }) => {
     const loading = "<h1 data-route-fallback>Lädt</h1>";
-    await lately(page, loading, `document.body.innerHTML = "<h1>Match</h1><article>x</article>";`);
+    await lately(page, loading, { html: "<h1>Match</h1><article>x</article>", replace: true });
     await expect(checkExpect(page, NO_CARD, BOUND_MS)).rejects.toThrow(
       "seed gap: wishlist-one: the selector article is shown, but the state needs it absent",
     );
-    await lately(page, loading, `document.body.innerHTML = "<h1>Match</h1><p>Leer</p>";`);
+    await lately(page, loading, { html: "<h1>Match</h1><p>Leer</p>", replace: true });
     await checkExpect(page, NO_CARD, BOUND_MS);
     expect(await page.locator("p").count()).toBe(1);
   });
@@ -93,11 +108,9 @@ function factsTests(): void {
   test("US-QS-32 issue 3271 a heading, bar and chevron that come late are in the facts", async ({
     page,
   }) => {
-    await lately(
-      page,
-      "<h1 data-route-fallback>Lädt</h1>",
-      append(`${CHEVRON}<h1>Börse</h1>${BAR}`),
-    );
+    await lately(page, "<h1 data-route-fallback>Lädt</h1>", {
+      html: `${CHEVRON}<h1>Börse</h1>${BAR}`,
+    });
     await settleRendered(page, EXPECTED, BOUND_MS);
     const facts = await pageFacts(page);
     expect(facts.heading).toBe("Börse");
