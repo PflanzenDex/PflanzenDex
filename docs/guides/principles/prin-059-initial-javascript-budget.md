@@ -19,7 +19,7 @@ Gzip size of the initial JavaScript of the built app (the entry chunk, the modul
 
 ## Gate
 
-`make ci-ui` in the CI job `app-ui` of `.github/workflows/ci.yml` (runs the budget after the build); `ci-status` requires the job.
+`make ci-ui` in the CI job `app-ui` of `.github/workflows/ci.yml` (its first part runs the budget after the build); `ci-status` requires the job.
 
 ## Evidence
 
