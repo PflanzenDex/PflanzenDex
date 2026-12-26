@@ -105,8 +105,9 @@ export function ScrollMemory() {
   const { key, pathname, search, state } = useLocation();
   const type = useNavigationType();
   const current = useRef(key);
-  const shownPath = useRef(pathname);
-  const shownIdx = useRef<number | undefined>(undefined);
+  // The page on screen with the position of its entry, and the one the view showed before it.
+  const shown = useRef({ path: pathname, idx: undefined as number | undefined });
+  const left = useRef(shown.current);
   // When a Back or Forward started (`popstate`): the browser puts the scroll of the entry it goes to before the view changes.
   const poppedAt = useRef(0);
   const account = useAccountId();
@@ -114,18 +115,24 @@ export function ScrollMemory() {
   // What the tabs remember goes with the shell and with the account (P-05).
   useEffect(() => clearPlaces, [account]);
 
-  // Back to a lower entry with another path closes the page on screen. Capture: before the router shows the other one.
+  // Back to a lower entry with another path closes the page left.
   useEffect(() => {
     const onBack = () => {
-      poppedAt.current = Date.now();
-      const idx = (window.history.state as { idx?: unknown } | null)?.idx;
-      const back = typeof idx === "number" && idx < (shownIdx.current ?? 0);
+      const entry = window.history.state as { key?: unknown; idx?: unknown } | null;
+      // With less motion React has drawn the entry already: Chromium calls the listeners of `window` in the order they were
+      // added, capture or not, so the router's ran first and React committed before this one (issue 3281).
+      const drawn = (entry?.key ?? "default") === current.current;
+      if (!drawn) poppedAt.current = Date.now();
+      const from = (drawn ? left : shown).current;
+      left.current = shown.current; // A drawn step counts once: the leave guard brings the same entry back.
+      const idx = entry?.idx;
+      const back = typeof idx === "number" && idx < (from.idx ?? 0);
       // A walk of a tab switch passes entries and closes nothing.
-      if (back && walkingTo() === null && window.location.pathname !== shownPath.current)
-        closePlace(shownPath.current);
+      if (back && walkingTo() === null && window.location.pathname !== from.path)
+        closePlace(from.path);
     };
-    window.addEventListener("popstate", onBack, { capture: true });
-    return () => window.removeEventListener("popstate", onBack, { capture: true });
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
   }, []);
 
   useEffect(() => {
@@ -156,17 +163,17 @@ export function ScrollMemory() {
     current.current = key;
     poppedAt.current = 0;
     // A tab is chosen from another page. A later step on the same page carries the history state along and resumes nothing.
-    const arrived = shownPath.current !== pathname;
-    shownPath.current = pathname;
+    const arrived = shown.current.path !== pathname;
     const entry = window.history.state as { key?: unknown; idx?: unknown } | null;
-    shownIdx.current = (entry?.key ?? "default") === key ? Number(entry?.idx) : undefined;
+    const idx = (entry?.key ?? "default") === key ? Number(entry?.idx) : undefined;
+    left.current = shown.current;
+    shown.current = { path: pathname, idx };
     const resumed = arrived && (state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
     // A page a tab brings back has its offsets in its own entry (copied from the entry it was left in, US-QS-32 issue 3249).
     const before = resumed ? (saved.get(key) ?? offsetsAt(pathname)) : undefined;
     const target = type === "POP" ? saved.get(key) : before;
     // The entry a tab walks back over on its way to another path is no place of anyone.
-    if ((walkingTo() ?? pathname) === pathname)
-      recordPlace(pathname, { search, state, key, idx: shownIdx.current });
+    if ((walkingTo() ?? pathname) === pathname) recordPlace(pathname, { search, state, key, idx });
     // An entry knows its place from its arrival on, so a view that is left before it is scrolled has one too.
     if (target) saved.set(key, target);
     else if (!saved.has(key)) saved.set(key, read());

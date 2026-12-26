@@ -1,77 +1,20 @@
 import {
-  createLocation,
-  expect,
-  openPlant,
-  proposeSpecies,
-  signIn,
-  test,
-  uniqueLatin,
-} from "../support/fixtures";
-import { createPlant } from "../support/new-plant";
-import { addressOf, expectAddress, openFromEntdecken } from "../support/species-page";
-import type { Page } from "@playwright/test";
+  behind,
+  discard,
+  expectBackAsks,
+  field,
+  keep,
+  openPlantCarePage,
+  openSpeciesCarePage,
+  PAGES,
+  question,
+} from "../support/care-profile";
+import { expect, signIn, test } from "../support/fixtures";
+import { addressOf, expectAddress } from "../support/species-page";
 
 // SG-FORM-06, US-QS-32, US-BES-09, P-10 (issue 3276): the system's Back (gesture, back key, browser button: page.goBack())
 // on both pages "Mein Pflegeprofil", of a species and of a plant, with changed input. Real browser, real history: the
 // keeper gets to the page by taps, as on the phone, and by a direct link and a reload.
-
-const question = (page: Page) => page.getByRole("dialog", { name: "Eingabe verwerfen?" });
-const HINTS = /^Eigene Hinweise für/;
-const field = (page: Page) => page.getByRole("textbox", { name: HINTS });
-/** The same field behind the question: a modal dialog takes the page out of the accessibility tree. */
-const behind = (page: Page) => page.getByRole("textbox", { name: HINTS, includeHidden: true });
-const keep = (page: Page) => page.getByRole("button", { name: "Weiter bearbeiten" }).click();
-const discard = (page: Page) => page.getByRole("button", { name: "Eingabe verwerfen" }).click();
-
-type Opened = {
-  /** The address of the page the care profile was opened from, and of the one below that. */
-  below: string;
-  further: string;
-};
-
-/** A plant of a new species at a new location: the care profile of a species has its form only with a plant of it. */
-async function ownPlant(page: Page, location: string): Promise<string> {
-  const latin = uniqueLatin("Careia");
-  await createLocation(page, location);
-  await proposeSpecies(page, latin);
-  await createPlant(page, { location });
-  return latin;
-}
-
-/** The care profile of a species by the taps of the keeper: Entdecken, the catalog, the species, "Pflege", its button. */
-async function openSpeciesCarePage(page: Page): Promise<Opened> {
-  const latin = await ownPlant(page, "Regal");
-  await openFromEntdecken(page, latin);
-  await page.getByRole("tab", { name: "Pflege" }).click();
-  const below = addressOf(page);
-  await page.getByRole("link", { name: "Pflegeprofil bearbeiten" }).click();
-  await expect(field(page)).toBeVisible();
-  return { below, further: "/discover" };
-}
-
-/** The care profile of a plant by the taps of the keeper: Sammlung, the plant, "Pflege", its button. */
-async function openPlantCarePage(page: Page): Promise<Opened> {
-  const latin = await ownPlant(page, "Fensterbank");
-  await openPlant(page, latin);
-  await page.getByRole("tab", { name: "Pflege" }).click();
-  const below = addressOf(page);
-  await page.getByRole("link", { name: "Pflegeprofil bearbeiten" }).click();
-  await expect(field(page)).toBeVisible();
-  return { below, further: "/collection" };
-}
-
-const PAGES = [
-  { of: "a species", open: openSpeciesCarePage },
-  { of: "a plant", open: openPlantCarePage },
-] as const;
-
-/** System Back with changed input: the question shows, the page and its input stay. */
-async function expectBackAsks(page: Page, at: string, input: string): Promise<void> {
-  await page.goBack();
-  await expect(question(page)).toBeVisible();
-  await expectAddress(page, at);
-  await expect(behind(page)).toHaveValue(input);
-}
 
 for (const { of, open } of PAGES) {
   test.describe(`US-QS-32 · SG-FORM-06 the care profile page of ${of} and the system's Back`, () => {
@@ -132,6 +75,59 @@ for (const { of, open } of PAGES) {
       await page.goto(at);
       await field(page).fill("Direkt");
       await expectBackAsks(page, at, "Direkt");
+      await discard(page);
+      await expectAddress(page, opened.below);
+    });
+  });
+}
+
+for (const { of, open } of PAGES) {
+  test.describe(`US-QS-32 · SG-FORM-06 the care profile page of ${of} and more than one Back`, () => {
+    test("US-QS-32 · SG-FORM-06 two Backs at once, and a Back with an entry ahead, ask and keep the input", async ({
+      page,
+      account,
+    }) => {
+      test.setTimeout(150_000);
+      await signIn(page, account);
+      const opened = await open(page);
+      const at = addressOf(page);
+      await field(page).fill("Zweimal");
+
+      await page.evaluate(() => {
+        history.back();
+        history.back();
+      });
+      await expect(question(page)).toBeVisible();
+      await expectAddress(page, at);
+      await expect(behind(page)).toHaveValue("Zweimal");
+      await keep(page);
+      await expect(question(page)).toBeHidden();
+      await expectBackAsks(page, at, "Zweimal");
+      await discard(page);
+      await expectAddress(page, opened.below);
+
+      // No page leads on from this one, so the test puts an entry ahead of it itself.
+      await page.goForward();
+      await expect(field(page)).toBeVisible();
+      await page.evaluate(() => {
+        const state = history.state as { idx: number };
+        history.pushState({ ...state, idx: state.idx + 1, key: "ahead" }, "", "/collection");
+        history.back();
+      });
+      await expectAddress(page, at);
+      await field(page).fill("Mit Vorwärts");
+      await expectBackAsks(page, at, "Mit Vorwärts");
+      await keep(page);
+      await expect(question(page)).toBeHidden();
+
+      // Forward asks too, and Back still does after it.
+      await page.goForward();
+      await expect(question(page)).toBeVisible();
+      await expectAddress(page, at);
+      await expect(behind(page)).toHaveValue("Mit Vorwärts");
+      await keep(page);
+      await expect(question(page)).toBeHidden();
+      await expectBackAsks(page, at, "Mit Vorwärts");
       await discard(page);
       await expectAddress(page, opened.below);
     });

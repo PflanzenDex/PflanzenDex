@@ -1,5 +1,16 @@
-import { expect, openPlant, signIn, test } from "../support/fixtures";
-import { addressOf, expectAddress } from "../support/species-page";
+import {
+  createLocation,
+  expect,
+  localToday,
+  monthDay,
+  openPlant,
+  proposeSpecies,
+  signIn,
+  test,
+  uniqueLatin,
+} from "../support/fixtures";
+import { createPlant, plantForm } from "../support/new-plant";
+import { addressOf, expectAddress, isSplit } from "../support/species-page";
 import {
   comesBack,
   heute,
@@ -89,6 +100,8 @@ test.describe("US-QS-32 · SG-NAV-02 · SG-NAV-05 the page open above a tab open
     const tab = addressOf(page);
     await link(page, "Wachstum und Kurve").click();
     await expect.poll(() => addressOf(page)).toMatch(/page=verlauf/);
+    // The address comes first: the tab remembers the page only once it is drawn.
+    await expect(page.getByRole("heading", { name: "Verlauf", exact: true })).toBeVisible();
     const verlauf = addressOf(page);
     await heute(page);
     await link(page, "Sammlung").click();
@@ -99,5 +112,69 @@ test.describe("US-QS-32 · SG-NAV-02 · SG-NAV-05 the page open above a tab open
     await expectAddress(page, PLANTS);
     await page.goBack();
     await expectAddress(page, "/today");
+  });
+});
+
+// With less motion React draws the view in between two `popstate` listeners of the window, so what a listener of the app
+// reads there is already the new view (issue 3281); with motion the view follows later.
+test.describe("US-QS-32 · SG-NAV-02 system Back works the same with less motion", () => {
+  test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
+
+  test("US-QS-32 · SG-NAV-02 · SG-NAV-05 a plant page left with system Back stays closed: its tab opens the list", async ({
+    page,
+    account,
+  }) => {
+    test.setTimeout(150_000);
+    await signIn(page, account);
+    await createLocation(page, "Fensterbank");
+    await proposeSpecies(page, uniqueLatin("Jubilaria"));
+    // Caught on this day four years ago (also there on 29 February), so "Heute" leads to the plant.
+    const today = localToday("Europe/Berlin");
+    const caught = `${today.getUTCFullYear() - 4}-${monthDay(today, 0)}`;
+    await plantForm(page).getByLabel("Fangdatum").fill(caught);
+    await createPlant(page, { location: "Fensterbank" });
+    await page.goto("/today");
+    await page.getByRole("link", { name: /Jubiläum$/ }).click();
+    await page.getByRole("link", { name: /ist 4 Jahre bei dir/ }).click();
+    const plant = page.getByRole("tab", { name: "Überblick", selected: true });
+    await expect(plant).toBeVisible();
+    await page.goBack();
+    await expectAddress(page, "/today/anniversaries");
+    await link(page, "Sammlung").click();
+    await expectAddress(page, "/collection");
+    await expect(plant).toBeHidden();
+  });
+
+  test("US-QS-32 · SG-NAV-02 the list scrolled right after system Back keeps that place", async ({
+    page,
+    account,
+  }) => {
+    test.skip(
+      isSplit(page),
+      "from 1024 px the plant page stands beside its list and keeps it open",
+    );
+    test.setTimeout(150_000);
+    const latin = await withAPlant(page, account);
+    await openList(page);
+    const before = await scrollDown(page, 40);
+    const open = async () => {
+      await page.getByRole("grid", { name: "Pflanzen" }).getByRole("link", { name: latin }).click();
+      await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
+    };
+    await open();
+    // The person scrolls on as soon as the list is back at its place, sooner than any test step could: the page does it.
+    await page.evaluate((at) => {
+      const scrollOn = () => {
+        if (window.scrollY !== at) return void requestAnimationFrame(scrollOn);
+        requestAnimationFrame(() => window.scrollTo({ top: 90, behavior: "instant" }));
+      };
+      window.addEventListener("popstate", () => requestAnimationFrame(scrollOn), { once: true });
+    }, before);
+    await page.goBack();
+    await expect.poll(() => scrollTop(page)).toBe(90);
+    await open();
+    await page.goBack();
+    await expectAddress(page, PLANTS);
+    await expect.poll(() => scrollTop(page)).toBe(90);
   });
 });

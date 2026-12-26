@@ -88,6 +88,8 @@ export async function withAPlant(
 export async function openList(page: Page): Promise<void> {
   await link(page, "Sammlung").click();
   await expect(page).toHaveURL(/\/collection/);
+  // The tab is the open one only once its page is there; the address is there before that on a slow machine.
+  await expect(page.getByRole("grid", { name: "Pflanzen" })).toBeVisible();
   await link(page, "Sammlung").click();
   await expectAddress(page, PLANTS);
   await settled(page);
