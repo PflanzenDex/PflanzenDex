@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -54,6 +53,13 @@ function places(
   );
 }
 
+/** The layer opens with its answer and the note's code in hand, as for a keeper who was on the plants before (issue 3275). */
+async function opened(applicable: string[]) {
+  const client = createQueryClient();
+  await prefetchHints(client, "http://api", async () => "tok", applicable);
+  return render(places(applicable, undefined, client));
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -62,8 +68,8 @@ afterEach(() => {
 describe("US-ONB-07 · US-QS-32 the calm hint of the plant layer asks once for its occasions", () => {
   it("US-ONB-07 · US-QS-32 one request carries both occasions that apply, and the due note stands in its own place", async () => {
     const calls = server("first_plant_saved");
-    render(places(["first_plant_saved", "first_measurement"]));
-    const note = await screen.findByRole("status", { name: "Hinweis" });
+    await opened(["first_plant_saved", "first_measurement"]);
+    const note = screen.getByRole("status", { name: "Hinweis" });
     expect(note.textContent).toBe("Miss sie, um ihr Wachstum zu sehen.");
     expect(note.parentElement?.getAttribute("data-place")).toBe("messen");
     const asked = calls.filter((c) => c.startsWith("GET /onboarding/hints"));
@@ -73,16 +79,16 @@ describe("US-ONB-07 · US-QS-32 the calm hint of the plant layer asks once for i
 
   it("US-ONB-07 · US-QS-32 only one note at a time: the growth note does not show while the Messen note is due", async () => {
     server("first_plant_saved");
-    render(places(["first_plant_saved", "first_measurement"]));
-    await screen.findByRole("status", { name: "Hinweis" });
+    await opened(["first_plant_saved", "first_measurement"]);
+    screen.getByRole("status", { name: "Hinweis" });
     expect(screen.queryByText(table.firstMeasurement)).toBeNull();
     expect(screen.getByText("Der Rest der Ansicht")).toBeTruthy();
   });
 
   it("US-ONB-07 · US-QS-32 the growth note stands in its own place when first_measurement is due", async () => {
     server("first_measurement");
-    render(places(["first_plant_saved", "first_measurement"]));
-    const note = await screen.findByRole("status", { name: "Hinweis" });
+    await opened(["first_plant_saved", "first_measurement"]);
+    const note = screen.getByRole("status", { name: "Hinweis" });
     expect(note.textContent).toBe("Foto und Größe zeigen ihr Wachstum.");
     expect(note.parentElement?.getAttribute("data-place")).toBe("growth");
   });
@@ -97,7 +103,7 @@ describe("US-ONB-07 · US-QS-32 the calm hint of the plant layer asks once for i
 
   it("US-ONB-07 nothing is due (dismissed, expired, calm mode or style many): no note, the content stays", async () => {
     const calls = server(null);
-    render(places(["first_plant_saved"]));
+    await opened(["first_plant_saved"]);
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
     expect(screen.getByText("Der Rest der Ansicht")).toBeTruthy();
@@ -112,8 +118,8 @@ describe("US-ONB-07 · US-QS-32 the calm hint of the plant layer asks once for i
 
   it("US-ONB-07 dismissing the note stores it for the account and the note leaves its place", async () => {
     const calls = server("first_plant_saved");
-    render(places(["first_plant_saved", "first_measurement"]));
-    await userEvent.click(await screen.findByRole("button", { name: "Hinweis schließen" }));
+    await opened(["first_plant_saved", "first_measurement"]);
+    await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
     await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
     expect(calls).toContain("PUT /onboarding/hints/first_plant_saved");
     // the other occasion waits for a later visit; the same layer does not ask again
@@ -122,8 +128,8 @@ describe("US-ONB-07 · US-QS-32 the calm hint of the plant layer asks once for i
 
   it("US-ONB-07 · NFR-13 the note is announced as text and its close control is reachable by keyboard", async () => {
     server("first_measurement");
-    render(places(["first_measurement"]));
-    expect((await screen.findByRole("status")).textContent).toContain(table.firstMeasurement);
+    await opened(["first_measurement"]);
+    expect(screen.getByRole("status").textContent).toContain(table.firstMeasurement);
     await userEvent.tab();
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Hinweis schließen");
     await userEvent.keyboard("{Enter}");
@@ -132,9 +138,8 @@ describe("US-ONB-07 · US-QS-32 the calm hint of the plant layer asks once for i
 
   it("US-ONB-07 · SG-ONB-02 the note is never above the content it sits in: the child places keep their order", async () => {
     server("first_measurement");
-    const content: ReactNode = places(["first_measurement"]);
-    render(content);
-    const growth = await screen.findByRole("status", { name: "Hinweis" });
+    await opened(["first_measurement"]);
+    const growth = screen.getByRole("status", { name: "Hinweis" });
     const rest = screen.getByText("Der Rest der Ansicht");
     expect(growth.compareDocumentPosition(rest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -170,15 +175,21 @@ describe("US-ONB-07 · US-QS-32 the calm hint of the plant layer asks once for i
       expect(hintGets(calls)).toHaveLength(1);
     });
 
-    it("US-ONB-07 · P-10 a failed prefetch fails open: the layer asks itself and shows the note when that answer is there", async () => {
+    it("US-ONB-07 · P-10 a failed prefetch fails open: the layer asks itself, and the next opening shows the note (issue 3275)", async () => {
       server("first_plant_saved", 500);
       const client = createQueryClient();
       await prefetchHints(client, "http://api", async () => "tok", ["first_plant_saved"]);
-      cleanup();
       vi.unstubAllGlobals();
-      server("first_plant_saved");
+      const calls = server("first_plant_saved");
+      const first = render(places(["first_plant_saved"], undefined, client));
+      await waitFor(() =>
+        expect(client.getQueryData(hintsKey(["first_plant_saved"]))).toBeDefined(),
+      );
+      expect(calls).toHaveLength(1);
+      expect(screen.queryByRole("status")).toBeNull();
+      first.unmount();
       render(places(["first_plant_saved"], undefined, client));
-      expect(await screen.findByRole("status", { name: "Hinweis" })).toBeTruthy();
+      expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
     });
 
     it("US-ONB-07 a note dismissed in the layer does not come back when the layer opens again inside the window", async () => {

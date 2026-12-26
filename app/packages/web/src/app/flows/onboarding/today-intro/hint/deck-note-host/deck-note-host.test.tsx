@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/shared/data";
 import type { DeckNote } from "@/shared/patterns/elements/swipe-card/deck-note";
-import type { GestureOccasion } from "../hint-api";
+import { hintsKey, type GestureOccasion } from "../hint-api";
+import { prefetchHints } from "../context-hint/context-hint";
 import { DeckNoteHost } from "./deck-note-host";
 
 const response = (status: number, body: unknown) =>
@@ -56,8 +57,8 @@ function Deck(props: { deck: DeckNote }): ReactNode {
   );
 }
 
-const host = (occasion: GestureOccasion) => (
-  <QueryClientProvider client={createQueryClient()}>
+const host = (occasion: GestureOccasion, client = createQueryClient()) => (
+  <QueryClientProvider client={client}>
     <MemoryRouter>
       <DeckNoteHost api="http://api" token={token} occasion={occasion}>
         {(deck) => <Deck deck={deck} />}
@@ -65,6 +66,13 @@ const host = (occasion: GestureOccasion) => (
     </MemoryRouter>
   </QueryClientProvider>
 );
+
+/** The deck opens with its answer and the note's code in hand: the next time it is drawn after a first visit (issue 3275). */
+async function opened(occasion: GestureOccasion) {
+  const client = createQueryClient();
+  await prefetchHints(client, "http://api", token, [occasion]);
+  return render(host(occasion, client));
+}
 
 const asked = (calls: ReturnType<typeof server>) =>
   calls.filter((c) => c.method === "GET").map((c) => decodeURIComponent(c.search));
@@ -79,8 +87,8 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
     "US-ENT-01 · US-TAU-02 the deck of %s asks only for its own occasion, and its note stands above the cards",
     async (occasion) => {
       const calls = server(occasion);
-      render(host(occasion));
-      const note = await screen.findByRole("status", { name: "Hinweis" });
+      await opened(occasion);
+      const note = screen.getByRole("status", { name: "Hinweis" });
       expect(note.parentElement?.getAttribute("data-testid")).toBe("above-the-stack");
       // Each deck's note names the words of its own buttons, and the other deck's words stand nowhere in it (issue 2720).
       const own = occasion === "deck_gestures" ? "Wünschen" : "Anfragen";
@@ -100,8 +108,8 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
 
   it("US-ENT-01 · US-TAU-02 the note is shown once as 'shown' (it starts its 7 days) for its own occasion", async () => {
     const calls = server("deck_gestures");
-    render(host("deck_gestures"));
-    await screen.findByRole("status", { name: "Hinweis" });
+    await opened("deck_gestures");
+    screen.getByRole("status", { name: "Hinweis" });
     await waitFor(() =>
       expect(calls.filter((c) => c.method === "PUT").map((c) => `${c.path} ${c.body}`)).toEqual([
         expect.stringMatching(/^\/onboarding\/hints\/deck_gestures .*"state":"shown"/),
@@ -109,9 +117,23 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
     );
   });
 
+  it("US-ONB-07 · US-ENT-01 · US-TAU-02 a deck drawn before its answer shows no note on that visit; a decided card then stores only the dismissal (issue 3275)", async () => {
+    const calls = server("deck_gestures");
+    const client = createQueryClient();
+    render(host("deck_gestures", client));
+    await waitFor(() => expect(client.getQueryData(hintsKey(["deck_gestures"]))).toBeDefined());
+    await act(() => new Promise<void>((done) => setTimeout(done, 20)));
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+    expect(calls.filter((c) => c.method === "PUT")).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    expect(calls.find((c) => c.method === "PUT")?.body).toContain('"state":"dismissed"');
+    expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
+  });
+
   it("US-ONB-07 · P-10 no note when the server picks none (calm mode, style many, dismissed, 7 days), and the deck shows as before", async () => {
     server(null);
-    render(host("deck_gestures"));
+    await opened("deck_gestures");
     expect(await screen.findByText("Die Karten")).toBeTruthy();
     expect(screen.getByTestId("above-the-stack").textContent).toBe("");
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
@@ -119,7 +141,7 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
 
   it("US-ENT-01 · US-TAU-02 a dismissal on the other deck does not show its note here: only the own occasion counts", async () => {
     server("match_gestures");
-    render(host("deck_gestures"));
+    await opened("deck_gestures");
     expect(await screen.findByText("Die Karten")).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
   });
@@ -135,8 +157,8 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
 
   it("US-ENT-01 · US-TAU-02 the first decided card dismisses the note for the account, and it does not return", async () => {
     const calls = server("deck_gestures");
-    render(host("deck_gestures"));
-    await screen.findByRole("status", { name: "Hinweis" });
+    await opened("deck_gestures");
+    screen.getByRole("status", { name: "Hinweis" });
     await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
     await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
     const dismissals = calls.filter((c) => c.method === "PUT" && c.body.includes('"dismissed"'));
@@ -163,8 +185,8 @@ describe("US-ENT-01 · US-TAU-02 · US-ONB-07 the host of the gesture note of a 
 
   it("US-ENT-01 · P-10 when the dismissal cannot be stored the note stays and says so; the next decided card and the close icon try again", async () => {
     const calls = server("deck_gestures", 200, 500);
-    render(host("deck_gestures"));
-    await screen.findByRole("status", { name: "Hinweis" });
+    await opened("deck_gestures");
+    screen.getByRole("status", { name: "Hinweis" });
     await userEvent.click(screen.getByRole("button", { name: "Karte entscheiden" }));
     expect((await screen.findByRole("alert")).textContent).toContain("nicht sichern");
     expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();

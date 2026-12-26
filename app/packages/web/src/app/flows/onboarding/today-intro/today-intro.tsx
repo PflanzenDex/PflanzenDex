@@ -1,9 +1,9 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.yield";
 import { isNewAccount } from "@pflanzendex/core";
 import { useFeature } from "../../../../shared/data";
 import { FriendsBanner } from "../../../../social";
-import { HintNote } from "./hint";
+import { HintPlace } from "./hint/hint-place/hint-place";
 import { FUNCTION_UNLOCKED, type HintState } from "./hint/hint-api";
 import { COUNTS_KEY, stageOf, useAnswered, useCounts, useGuideAgain } from "./intro-stage";
 import { FirstPlantGuide } from "./first-plant-guide/first-plant-guide";
@@ -79,9 +79,10 @@ export function TodayIntro(props: {
   const social = useFeature("social");
   const r = useCounts(api, token);
   const answered = useAnswered(r);
-  const [hints, setHints] = useHints(api, token, r.value);
+  const [hints, dismissed] = useHints(api, token, r.value);
   const guide = useGuideEnd(api, token, hints);
   const note = noteOf(hints);
+  const [drawn] = useState(() => new Map<string, boolean>());
   const again = useGuideAgain(guide.leave);
   const stage = stageOf({ count: r, answered, hints, ended: guide.ended, again: again.again });
   // A keeper whose plants are all archived is no new account: the sheet of a new plant, not the introduction.
@@ -110,18 +111,17 @@ export function TodayIntro(props: {
       <Shown shown={stage.tasks}>
         <Suspense fallback={props.fallback}>
           {props.children}
-          {/* The note stands after the tasks and their tiles (US-ONB-07): nothing above the tasks moves for it. */}
-          {note && (
-            <Suspense fallback={null}>
-              <HintNote
-                occasion={note}
-                api={api}
-                token={token}
-                onGone={() =>
-                  setHints((h) => (typeof h === "object" && h ? { ...h, hint: null } : h))
-                }
-              />
-            </Suspense>
+          {/* The note stands after the tasks and their tiles (US-ONB-07): nothing above the tasks moves for it. Its place is
+              drawn only with the tasks shown, so a hidden tree decides nothing (issue 3275). */}
+          {stage.tasks && (
+            <HintPlace
+              occasion={FUNCTION_UNLOCKED}
+              due={note}
+              drawn={drawn}
+              api={api}
+              token={token}
+              onGone={dismissed}
+            />
           )}
         </Suspense>
       </Shown>

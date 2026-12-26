@@ -15,7 +15,7 @@ export const FunctionOverview = lazyPage(
 );
 /**
  * The calm hint of the plant layer (US-ONB-07). Not lazy: it wraps the layer's content, which must not wait for a chunk;
- * its note is the lazy part (`HintNote`, DS-08), which loads only when a note is due.
+ * its note is the lazy part (`HintNote`, DS-08), which loads with the question for a note (issue 3275).
  */
 export {
   ContextHint,
