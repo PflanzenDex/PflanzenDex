@@ -42,9 +42,17 @@ const idsOf = (body: Record<string, unknown>, key: string, idKey = "id"): Id[] =
   ((body[key] as Record<string, unknown>[] | undefined) ?? []).map((row) => row[idKey] as Id);
 
 /**
+ * Turns the photo choice of a plant Clara shares on (US-SOZ-14): a new share starts with the photo off, so friends would see
+ * no photo. The route is idempotent: the same choice again changes nothing.
+ */
+async function showPhotos(ctx: Ctx, specimenId: Id): Promise<void> {
+  await ctx.api.ok(ctx.sub, "PUT", `/sharing/specimens/${specimenId}/photos`, { photos: true });
+}
+
+/**
  * The plants friends see and Anna's plants get a placeholder photo (US-ACC-07, #2977): every active plant of Anna and every
- * active plant Clara shares with friends, the cutting she handed over to Anna included. The ids come from the API. Called
- * last in the seed, so the swap history is in place. Returns the counts for the log.
+ * active plant Clara shares with friends, the cutting she handed over to Anna included, with the photo choice on for Clara's
+ * shares. The ids come from the API. Called last in the seed, so the swap history is in place. Returns the counts for the log.
  */
 export async function seedPlantPhotos(
   anna: Ctx,
@@ -57,6 +65,9 @@ export async function seedPlantPhotos(
   let uploaded = 0;
   let seed = 0;
   for (const id of annaPlants) if (await ensurePlaceholderPhoto(anna, id, seed++)) uploaded += 1;
-  for (const id of claraPlants) if (await ensurePlaceholderPhoto(clara, id, seed++)) uploaded += 1;
+  for (const id of claraPlants) {
+    await showPhotos(clara, id);
+    if (await ensurePlaceholderPhoto(clara, id, seed++)) uploaded += 1;
+  }
   return { anna: annaPlants.length, clara: claraPlants.length, uploaded };
 }

@@ -175,6 +175,23 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     for (const id of friends) expect(await latestPhoto(api, SUBJECTS.test3, id)).toBeTruthy();
   });
 
+  // A new share starts with the photo off (US-SOZ-14), so a friend sees no photo until the photo choice is on: read as Anna,
+  // the friend, through the route her app uses for a friend's shared plants.
+  it("US-ACC-07 Anna, as Clara's friend, sees a photo on each plant Clara shares (the friend view, #2977)", async () => {
+    const api = new Caller(pool, new Map());
+    const friends = (await api.ok(SUBJECTS.test, "GET", "/friends"))["friends"] as {
+      id: string;
+      name: string;
+    }[];
+    const clara = friends.find((f) => f.name === "Clara");
+    expect(clara).toBeDefined();
+    const view = (await api.ok(SUBJECTS.test, "GET", `/friends/${clara?.id}/shared`))[
+      "specimens"
+    ] as { id: string; photo: string | null }[];
+    expect(view).toHaveLength(8);
+    for (const specimen of view) expect(specimen.photo).not.toBeNull();
+  });
+
   it("US-WAC-07 the seed gives Ben's Birkenfeige leaves: more than one page, sizes and a note", async () => {
     const api = new Caller(pool, new Map());
     const ben = { api, sub: SUBJECTS.test2, name: "Ben", log: () => undefined };
