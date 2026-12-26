@@ -53,7 +53,7 @@ function useScrollToPart(offered: { umtopfen: boolean }) {
 }
 
 /**
- * The name line under the title: the plant's own name. A plant without one is named like its species, which heads the card
+ * The name line under the title: the own name of the plant. A plant without one is named like its species, which heads the card
  * below, so the line is left out.
  */
 function ownName(card: SpecimenCard): string | undefined {
