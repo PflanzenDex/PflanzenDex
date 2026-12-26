@@ -2256,6 +2256,12 @@
     "parent": "/collection?view=plants",
     "steps": [
       {
+        "loaded": "/onboarding/hints?"
+      },
+      {
+        "loaded": "hint-note"
+      },
+      {
         "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       }
@@ -2275,6 +2281,12 @@
     "parent": "/collection?view=plants",
     "steps": [
       {
+        "loaded": "/onboarding/hints?"
+      },
+      {
+        "loaded": "hint-note"
+      },
+      {
         "css": "ul[aria-label=\"Pflanzen\"] a",
         "nth": 0
       },
@@ -2292,6 +2304,10 @@
     "id": "today-hint",
     "account": "test5",
     "path": "/today",
+    "hold": {
+      "request": "/onboarding/hints?",
+      "until": "hint-note"
+    },
     "kind": "overview",
     "state": "due-hints",
     "tab": "today",

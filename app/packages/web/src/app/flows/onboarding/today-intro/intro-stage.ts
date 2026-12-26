@@ -55,8 +55,8 @@ function isUndecided(input: {
 /**
  * Which part of the introduction shows now (issue 1244): nothing before the count, the guide in place of the tasks. A new
  * account is judged by the count only once this visit has it (`answered`, issue 1795): until then a copy that says "new"
- * waits while its refresh is on its way, and a copy that a failed refresh left behind shows the tasks. The note at the end of
- * the page needs no code in hand: it never moves the tasks (issue 2230).
+ * waits while its refresh is on its way, and a copy that a failed refresh left behind shows the tasks. The tasks do not wait
+ * for the code of the note at the end of the page: a note whose code is late stays away this time (issues 2230, 3275).
  */
 export function stageOf(input: {
   count: Request<OnboardingCounts>;

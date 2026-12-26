@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
+import type { Hold } from "./register.types";
 
 // The settle before a measure (US-QG-01, issue 2429, E-30; the rule of ADR 0010): split from fit.ts to stay under the file limit.
 // Called by openScreen and by the one-screen and a11y-routes specs; its browser self-test is tests/accessibility/routes/one-screen.settle.ts.
@@ -114,4 +115,58 @@ export async function settleWhenShown(
   // What came late may still load: settle again, as before the first read.
   if (came) await settle(page);
   return came;
+}
+
+// The longest a step `loaded` waits for its load (an answer or a file over a slow line).
+const LOAD_WAIT_MS = 30_000;
+// The folder of the hashed files of the build that the UI gates serve (`vite preview`).
+const BUILD_FILES = "/assets/";
+
+// The addresses that each page has loaded since `watchLoads`. Kept here and not read from the page: its own list of loads
+// (performance entries) keeps only the first 250, fewer than one start of the app.
+const loadsOf = new WeakMap<Page, string[]>();
+
+/** Waits until the page has loaded an address that holds `part` (the step `loaded`); a load before the call counts too. */
+export async function waitUntilLoaded(page: Page, part: string): Promise<void> {
+  const loads = loadsOf.get(page);
+  if (!loads) throw new Error("the page was opened without watchLoads");
+  await expect
+    .poll(() => loads.some((url) => url.includes(part)), { timeout: LOAD_WAIT_MS })
+    .toBe(true);
+}
+
+/**
+ * Call it before the page opens (US-ONB-07, issue 3275): records what the page loads, for the step `loaded`, and sets up the
+ * register's `hold` of a screen. A held request goes on once the named file has loaded and no other file of the build is on its
+ * way (a file runs only with the files that it imports). Without that file the request never goes on, and the screen's `expect`
+ * names what is missing (P-10).
+ */
+export async function watchLoads(page: Page, hold?: Hold): Promise<void> {
+  const loads: string[] = [];
+  loadsOf.set(page, loads);
+  page.on("requestfinished", (request) => loads.push(request.url()));
+  if (!hold) return;
+  const coming = new Set<Request>();
+  let came = false;
+  let release = (): void => undefined;
+  const loaded = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const ended = (request: Request) => {
+    coming.delete(request);
+    came ||= request.url().includes(hold.until);
+    if (came && coming.size === 0) release();
+  };
+  page.on("request", (request) => {
+    if (request.url().includes(BUILD_FILES)) coming.add(request);
+  });
+  page.on("requestfinished", ended);
+  page.on("requestfailed", ended);
+  await page.route(
+    (url) => url.href.includes(hold.request),
+    async (route) => {
+      await loaded;
+      await route.fallback();
+    },
+  );
 }

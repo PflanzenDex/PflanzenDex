@@ -3,7 +3,14 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { FeaturesProvider, type FeatureStates } from "@/shared/data";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { prefetchHints } from "@/app/flows";
+import {
+  FeaturesProvider,
+  createQueryClient,
+  type FeatureStates,
+  type QueryClient,
+} from "@/shared/data";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import {
   AppBarSlotProvider,
@@ -135,21 +142,23 @@ function Address() {
 
 const show = (
   path = "/account",
-  props: { signOut?: () => void; error?: string; overview?: boolean } = {},
+  props: { signOut?: () => void; error?: string; overview?: boolean; client?: QueryClient } = {},
 ) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Address />
-      <AccountArea
-        api="http://api"
-        token={async () => "tok"}
-        account={account}
-        onSignOut={props.signOut ?? (() => undefined)}
-        onEverywhereSignOut={() => undefined}
-        {...(props.overview ? { overview: <p>Übersicht</p> } : {})}
-        {...(props.error ? { error: props.error } : {})}
-      />
-    </MemoryRouter>,
+    <QueryClientProvider client={props.client ?? createQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Address />
+        <AccountArea
+          api="http://api"
+          token={async () => "tok"}
+          account={account}
+          onSignOut={props.signOut ?? (() => undefined)}
+          onEverywhereSignOut={() => undefined}
+          {...(props.overview ? { overview: <p>Übersicht</p> } : {})}
+          {...(props.error ? { error: props.error } : {})}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 /** Konto with links beside it that stand for a tab (`brought`) and for the rows of the index. */
@@ -854,9 +863,16 @@ describe("US-ACH-02 · US-ONB-07 the note of the first plant on Erfolge closes f
     return dismissed;
   }
 
+  /** "Erfolge" drawn with the answer about the note and its code in hand, as after a first visit (issue 3275). */
+  async function opened() {
+    const client = createQueryClient();
+    await prefetchHints(client, "http://api", async () => "tok", [NOTE]);
+    return show("/account/achievements", { client });
+  }
+
   it("US-ACH-02 · US-ONB-07 F-0290 the note has 'Pflanze anlegen' and an X; closing stores it, it does not return and the rows stay", async () => {
     const dismissed = withoutPlant();
-    const view = show("/account/achievements");
+    const view = await opened();
     const note = await screen.findByRole("status", { name: "Hinweis" });
     expect(within(note).getByText("Lege deine erste Pflanze an.")).toBeTruthy();
     expect(within(note).getByRole("link", { name: "Pflanze anlegen" })).toBeTruthy();
@@ -865,7 +881,7 @@ describe("US-ACH-02 · US-ONB-07 the note of the first plant on Erfolge closes f
     expect(dismissed).toEqual([NOTE]);
     expect(screen.getByRole("link", { name: /^Erfolge(?! und)/ })).toBeTruthy();
     view.unmount();
-    show("/account/achievements");
+    await opened();
     await screen.findByRole("link", { name: /^Erfolge(?! und)/ });
     expect(screen.queryByText("Lege deine erste Pflanze an.")).toBeNull();
   });

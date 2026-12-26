@@ -5,7 +5,7 @@ import { layoutOf } from "./fit.layout";
 import { sizesOf } from "./fit.sizes";
 import type { Raw } from "./judge";
 import type { Screen, Step } from "./register";
-import { settle } from "./fit.settle";
+import { settle, waitUntilLoaded, watchLoads } from "./fit.settle";
 
 export { settle };
 
@@ -20,9 +20,11 @@ export function locatorOf(page: Page, step: Step) {
   return page.getByRole(role, step.re ? { name } : { name, exact: true }).nth(nth);
 }
 
-// One step: a key press on the page, the choice of an option in a select (`select`), or a click (issue 1378).
+// One step: a key press on the page, the choice of an option in a select (`select`), a click (issue 1378), or a wait until the
+// page has loaded something (`loaded`, issue 3275).
 export async function act(page: Page, step: Step): Promise<void> {
   if (step.key !== undefined) return page.keyboard.press(step.key);
+  if (step.loaded !== undefined) return waitUntilLoaded(page, step.loaded);
   const target = locatorOf(page, step);
   if (step.select !== undefined) await target.selectOption(step.select, { timeout: 8000 });
   else await target.click({ timeout: 8000 });
@@ -30,6 +32,7 @@ export async function act(page: Page, step: Step): Promise<void> {
 
 /** Opens the path of a screen and follows its steps (clicks, or the choice of an option). */
 export async function openScreen(page: Page, base: string, screen: Screen): Promise<void> {
+  await watchLoads(page, screen.hold);
   await page.goto(base + screen.path);
   await settle(page);
   const lost = lostScreen(base + screen.path, page.url());

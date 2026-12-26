@@ -3,6 +3,9 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { prefetchHints } from "@/app/flows";
+import { createQueryClient } from "@/shared/data";
 
 vi.mock("@/app/destinations/today-area/today-area", () => ({
   TodayArea: () => <p>START</p>,
@@ -10,17 +13,19 @@ vi.mock("@/app/destinations/today-area/today-area", () => ({
 
 import { AppRoutes } from "@/app/routes";
 
-const renderAt = (path: string, features?: { social: boolean }) =>
+const renderAt = (path: string, features?: { social: boolean }, client = createQueryClient()) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppRoutes
-        api="http://api.test"
-        session={{ token: async () => "tok" } as never}
-        account={{ id: "1", ...(features ? { features } : {}) } as never}
-        onOpen={() => undefined}
-        handOver={{} as never}
-      />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes
+          api="http://api.test"
+          session={{ token: async () => "tok" } as never}
+          account={{ id: "1", ...(features ? { features } : {}) } as never}
+          onOpen={() => undefined}
+          handOver={{} as never}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 afterEach(() => {
@@ -128,9 +133,16 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
     return calls;
   }
 
+  /** The match deck drawn with the answer about the hint and the note's code in hand, as after a first visit (issue 3275). */
+  async function openedMatch() {
+    const client = createQueryClient();
+    await prefetchHints(client, "http://api.test", async () => "tok", ["match_gestures"]);
+    renderAt("/friends/match", undefined, client);
+  }
+
   it("US-TAU-02 the match deck asks for its own occasion alone, and its note stands above the card", async () => {
     const calls = stubServer("match_gestures");
-    renderAt("/friends/match");
+    await openedMatch();
     const note = await screen.findByRole("status", { name: "Hinweis" });
     // The match deck names the words of its own buttons: Anfragen, Ablehnen, Später (issue 2720).
     expect(note.querySelector("p")?.textContent).toBe(
@@ -151,7 +163,7 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
 
   it("US-TAU-02 answering the first card dismisses the note of the match deck, and only that one", async () => {
     const calls = stubServer("match_gestures");
-    renderAt("/friends/match");
+    await openedMatch();
     await screen.findByRole("status", { name: "Hinweis" });
     await userEvent.click(await screen.findByRole("button", { name: /^Ablehnen:/ }));
     await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
@@ -164,7 +176,7 @@ describe("US-TAU-02 · US-ONB-07 the first match deck names its gestures", () =>
 
   it("US-TAU-02 a dismissal on the Discover deck does not hide it: the server picks the occasion of this deck only", async () => {
     stubServer("deck_gestures");
-    renderAt("/friends/match");
+    await openedMatch();
     expect(await screen.findByRole("article")).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
   });

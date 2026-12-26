@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { HINT_MAX_WORDS } from "@pflanzendex/core";
 import { useInvalidate } from "../../../../shared/data";
 import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
@@ -13,6 +13,7 @@ import {
   expectLargeTitle,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
+import { HintNote } from "./hint";
 import { TodayIntro } from "./today-intro";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
@@ -204,6 +205,10 @@ async function skipGuide() {
   });
 }
 
+// A note shows only with its code in hand when its place is drawn (issue 3275); hint-place.test.tsx holds the late code.
+beforeAll(async () => {
+  await HintNote.load();
+});
 beforeEach(() => {
   open.mockClear();
 });
@@ -842,6 +847,17 @@ describe("US-ONB-07 calm hints on Heute", () => {
     expect(tiles.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(note.nextElementSibling).toBeNull();
     expect(note.parentElement?.lastElementChild).toBe(note);
+  });
+
+  it("US-ONB-07 the tasks that load hidden decide nothing: an answer that comes late still brings the note with the tasks (issue 3275)", async () => {
+    fakeServer(world({ cards: [{ id: "e1" }], hint: "function_unlocked" }));
+    const release = holdPath("/onboarding/hints");
+    view();
+    await settle();
+    expect(tasksHidden()).toBe(true);
+    release();
+    expect(await screen.findByRole("status", { name: "Hinweis" })).toBeTruthy();
+    expect(tasksHidden()).toBe(false);
   });
 
   it("US-QS-32 · SG-COPY-02 the function note names its place in a link to 'Was die App kann'", async () => {
