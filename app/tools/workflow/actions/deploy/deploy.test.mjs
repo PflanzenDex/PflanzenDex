@@ -1,5 +1,6 @@
-// Static checks of the deploy workflow (TE-19, TE-21, #749, #2832): what may start it, what the prod guard requires, what the
-// build may push, what the deploy job can reach, and that the image matrix covers the Dockerfiles of app/config/deploy/docker.
+// Static checks of the deploy workflow (TE-19, TE-21, TE-22, TE-23, #749, #2832, #3219): what may start it, what the prod guard
+// requires, what the build may push, what the deploy job can reach, that the image plan covers the Dockerfiles of
+// app/config/deploy/docker, and that the host checks, the build queue, the SSH sharing and the sign-in read-back keep their shape.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -29,7 +30,12 @@ const deployStep = (line) => {
   return jobs.deploy.slice(start, next < 0 ? undefined : next);
 };
 
-test("TE-21 the Deploy workflow is the TE-21 one: no apply-env.sh, no deploy.sh (fails until it is in place)", () => {
+// The images of the plan job: name, Dockerfile and target, from the case table of its plan step (the only place of the mapping).
+const planImages = [
+  ...(jobs.plan ?? "").matchAll(/^\s+([a-z-]+)\) dockerfile=(\S+); target="?([a-z-]*)"? ;;$/gm),
+].map(([, name, file, target]) => ({ name, file, target }));
+
+test("TE-23 the Deploy workflow has the TE-23 jobs: target, plan, check-host, build, deploy, notice; no reuse job (fails until it is in place)", () => {
   assert.ok(
     !workflow.includes("apply-env"),
     ".github/workflows/deploy.yml still runs apply-env.sh: the TE-21 workflow is not in place",
@@ -38,7 +44,14 @@ test("TE-21 the Deploy workflow is the TE-21 one: no apply-env.sh, no deploy.sh 
     !workflow.includes("scripts/deploy.sh"),
     ".github/workflows/deploy.yml still runs deploy.sh: the TE-21 workflow is not in place",
   );
-  assert.deepEqual(Object.keys(jobs), ["target", "build", "deploy"]);
+  assert.deepEqual(Object.keys(jobs), [
+    "target",
+    "plan",
+    "check-host",
+    "build",
+    "deploy",
+    "notice",
+  ]);
 });
 
 test("TE-21: every action is pinned to a full commit SHA with its version as a comment", () => {
@@ -60,32 +73,40 @@ test("TE-21: every action is pinned to a full commit SHA with its version as a c
 });
 
 test("TE-19: manual trigger only, environment limited to test and prod", () => {
-  const on = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\nconcurrency:"));
+  const on = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\npermissions:"));
   assert.match(on, /workflow_dispatch:/);
   assert.doesNotMatch(on, /workflow_run:|push:|pull_request|schedule:/);
   assert.match(on, /type: choice\n\s+options: \[test, prod\]/);
 });
 
-test("TE-21: every job runs in the environment of the input, so it reads that environment's secrets and variables", () => {
-  for (const name of ["target", "build", "deploy"])
+test("TE-21: every job that reads the settings of an environment runs in the environment of the input", () => {
+  for (const name of ["target", "plan", "check-host", "build", "deploy"])
     assert.match(jobs[name], /^ {4}environment: \$\{\{ inputs\.environment \}\}$/m, name);
 });
 
-test("TE-19: one deploy per environment, never cancelled, read-only by default, timeouts", () => {
+test("TE-23 #3219: one deploy per environment, never cancelled, on the deploy job only; read-only by default; timeouts", () => {
   assert.match(
-    workflow,
-    /group: deploy-\$\{\{ inputs\.environment \}\}\n\s+cancel-in-progress: false/,
+    jobs.deploy,
+    /^ {4}concurrency:\n\s+group: deploy-\$\{\{ inputs\.environment \}\}\n\s+cancel-in-progress: false$/m,
   );
+  assert.doesNotMatch(
+    workflow,
+    /^concurrency:/m,
+    "no workflow-level concurrency: builds must not wait for a deploy",
+  );
+  for (const name of ["target", "plan", "check-host", "build", "notice"])
+    assert.doesNotMatch(jobs[name], /concurrency:/, name);
   assert.match(workflow, /^permissions:\n\s+contents: read$/m);
-  for (const name of ["target", "build", "deploy"])
+  for (const name of ["target", "plan", "check-host", "build", "deploy", "notice"])
     assert.match(jobs[name], /timeout-minutes: \d+/, name);
 });
 
-test("TE-21: least privilege: packages: write only in the build job, no other write scope", () => {
+test("TE-21: least privilege: packages: write only in the plan job (the release tag copy of reused images) and the build job, no other write scope", () => {
   const writes = [...workflow.matchAll(/^\s+([a-z-]+): write\b/gm)].map((m) => m[1]);
-  assert.deepEqual(writes, ["packages"]);
+  assert.deepEqual(writes, ["packages", "packages"]);
+  assert.match(jobs.plan, /^\s+packages: write\b/m);
   assert.match(jobs.build, /^\s+packages: write\b/m);
-  assert.doesNotMatch(jobs.target + jobs.deploy, /write\b/);
+  assert.doesNotMatch(jobs.target + jobs["check-host"] + jobs.deploy + jobs.notice, /: write\b/);
 });
 
 test("TE-21: no expression is interpolated into a run block", () => {
@@ -112,11 +133,14 @@ test("TE-19 prod guard: the target job checks main and the release tag, before a
   assert.ok(
     jobs.target.indexOf("fetch-depth: 0") < jobs.target.indexOf("refs/remotes/origin/main"),
   );
-  assert.doesNotMatch(jobs.deploy, /refs\/remotes\/origin\/main/);
-  assert.doesNotMatch(jobs.target + jobs.build, /tailscale\/github-action@/);
-  assert.match(jobs.build, /^ {4}needs: target$/m);
-  assert.match(jobs.deploy, /^ {4}needs: \[target, build\]$/m);
+  assert.doesNotMatch(jobs.deploy + jobs["check-host"], /refs\/remotes\/origin\/main/);
+  assert.doesNotMatch(jobs.target + jobs.plan + jobs.build, /tailscale\/github-action@/);
+  assert.match(jobs.plan, /^ {4}needs: target$/m);
+  assert.match(jobs.build, /^ {4}needs: \[target, plan\]$/m);
+  assert.match(jobs["check-host"], /^ {4}needs: target$/m);
+  assert.match(jobs.deploy, /^ {4}needs: \[target, plan, check-host, build\]$/m);
   assert.ok(jobs.deploy.includes("tailscale/github-action@"));
+  assert.ok(jobs["check-host"].includes("tailscale/github-action@"));
 });
 
 test("TE-21: the host name is a secret of the environment, never a variable; no repository path, no secrets dump", () => {
@@ -151,9 +175,9 @@ test("TE-03 #2872: the Funnel auth key is a secret of the environment, mapped in
   assert.deepEqual(printed, [], "TS_AUTHKEY is never echoed or printed");
 });
 
-test("TE-21: the build job runs on an arm64 runner and pushes linux/arm64 images without provenance", () => {
+test("TE-21: the build job runs on the arm64 runner, the other jobs on the x64 runner; the build pushes linux/arm64 images without provenance", () => {
   assert.match(jobs.build, /^ {4}runs-on: ubuntu-24\.04-arm$/m);
-  for (const name of ["target", "deploy"])
+  for (const name of ["target", "plan", "check-host", "deploy"])
     assert.match(jobs[name], /^ {4}runs-on: ubuntu-24\.04$/m, name);
   assert.match(jobs.build, /platforms: linux\/arm64/);
   assert.match(jobs.build, /provenance: false/);
@@ -163,15 +187,15 @@ test("TE-21: the build job runs on an arm64 runner and pushes linux/arm64 images
 });
 
 test("TE-21: keycloak-mcp builds nothing, and the deploy job still runs for it", () => {
-  assert.match(jobs.build, /^ {4}if: \$\{\{ inputs\.task != 'keycloak-mcp' \}\}$/m);
+  for (const name of ["plan", "check-host"])
+    assert.match(jobs[name], /inputs\.task != 'keycloak-mcp'/, name);
+  assert.match(jobs.build, /needs\.plan\.result == 'success'/);
   assert.match(jobs.deploy, /inputs\.task == 'keycloak-mcp'/);
   assert.match(jobs.deploy, /!cancelled\(\)/);
 });
 
-test("TE-21: the matrix covers every image Dockerfile of app/config/deploy/docker, and each target exists", () => {
-  const entries = [
-    ...jobs.build.matchAll(/- name: ([a-z-]+)\n\s+dockerfile: (\S+)\n\s+target: "?([a-z-]*)"?\n/g),
-  ].map(([, name, file, target]) => ({ name, file, target }));
+test("TE-21: the image plan covers every image Dockerfile of app/config/deploy/docker, and each target exists", () => {
+  const entries = planImages;
   assert.deepEqual(entries.map((e) => e.name).sort(), [
     "api",
     "db-init",
@@ -193,28 +217,89 @@ test("TE-21: the matrix covers every image Dockerfile of app/config/deploy/docke
     const file = `app/config/deploy/docker/${dir.name}/Dockerfile`;
     assert.ok(
       entries.some((e) => e.file === file),
-      `${file} is not built by the matrix`,
+      `${file} is not built by the plan`,
     );
   }
 });
 
-test("TE-22: every image is built under its content tag, reused when GHCR has it, with the release tag when there is one", () => {
+test("TE-23 #3219: the build matrix is the images GHCR lacks; no reuse job and no reuse matrix: the plan job copies and records the images GHCR has; the build job has no static matrix", () => {
+  assert.match(jobs.build, /^ {6}matrix: \$\{\{ fromJSON\(needs\.plan\.outputs\.build\) \}\}$/m);
+  assert.match(
+    jobs.build,
+    /if: \$\{\{ needs\.plan\.result == 'success' && needs\.plan\.outputs\.has_build == 'true' \}\}/,
+  );
+  assert.doesNotMatch(
+    workflow,
+    /^ {2}reuse:\n/m,
+    "no reuse job: the images GHCR has need no runner",
+  );
+  assert.doesNotMatch(workflow, /fromJSON\(needs\.plan\.outputs\.reuse\)/, "no reuse matrix");
+  assert.doesNotMatch(jobs.build, /- name: (api|web|proxy|keycloak|db-init|tailscale)\n/);
+  assert.match(jobs.plan, /state=built/);
+  assert.match(jobs.plan, /if: \$\{\{ steps\.plan\.outputs\.has_reuse == 'true' \}\}/);
+});
+
+test("TE-23 #3219: the plan job reads GHCR and pushes nothing; only the build job builds; the plan reads no secret but GITHUB_TOKEN", () => {
+  assert.ok(
+    jobs.plan.includes('if docker buildx imagetools inspect "$ref" > /dev/null 2>&1; then'),
+  );
+  assert.doesNotMatch(jobs.plan + jobs["check-host"], /build-push-action@/);
+  assert.match(jobs.build, /docker\/build-push-action@/);
+  assert.doesNotMatch(jobs.plan, /push: true|docker push/);
+  const planSecrets = [...jobs.plan.matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(planSecrets)], ["GITHUB_TOKEN"]);
+});
+
+test("TE-22 #3219: every image is built under its content tag, reused when GHCR has it, with the release tag when there is one", () => {
   assert.match(jobs.build, /SHA: \$\{\{ needs\.target\.outputs\.sha \}\}/);
   assert.match(jobs.build, /RELEASE: \$\{\{ needs\.target\.outputs\.release \}\}/);
   assert.ok(jobs.build.includes("app/config/deploy/scripts/image-tags.sh tags"));
+  assert.ok(jobs.plan.includes("app/config/deploy/scripts/image-tags.sh tags"));
   assert.ok(jobs.build.includes('var="IMAGE_TAG_${NAME^^}"'));
+  assert.ok(jobs.plan.includes('var="IMAGE_TAG_${name^^}"'));
   assert.ok(jobs.build.includes('echo "ref=ghcr.io/pflanzendex/$image:$tag"'));
+  assert.ok(jobs.plan.includes('ref="ghcr.io/pflanzendex/$image:$tag"'));
   assert.ok(jobs.build.includes("tags: ${{ steps.prep.outputs.ref }}"));
-  assert.ok(jobs.build.includes('if out="$(docker buildx imagetools inspect "$REF" 2>&1)"; then'));
-  assert.ok(jobs.build.includes("if: ${{ steps.exists.outputs.state == 'built' }}"));
+  assert.doesNotMatch(
+    jobs.build,
+    /steps\.exists|state == 'built'/,
+    "the build step has no check of its own any more",
+  );
   assert.ok(
     jobs.build.includes(
       'docker buildx imagetools create --tag "ghcr.io/pflanzendex/$IMAGE:$RELEASE" "$REF"',
     ),
   );
+  assert.ok(
+    jobs.plan.includes(
+      'docker buildx imagetools create --tag "ghcr.io/pflanzendex/$image:$RELEASE" "$ref"',
+    ),
+    "a reused image gets the release tag too (a copy in GHCR, by the plan job)",
+  );
+  assert.match(jobs.plan, /web\) image="pflanzendex-web-\$ENVIRONMENT"/);
   assert.match(jobs.build, /web\) image="pflanzendex-web-\$ENVIRONMENT"/);
   assert.match(jobs.build, /GITHUB_STEP_SUMMARY/);
   assert.match(jobs.build, /docker image inspect --format '\{\{\.Size\}\}'/);
+});
+
+test("TE-23 #3219: a reused image is recorded like a built one (state reused, artifact image-state-reused) and is not pulled, so it has no size or history block", () => {
+  assert.ok(
+    jobs.plan.includes('printf \'state=reused\\ntag=%s\\n\' "$tag" > "$RECORDS/$name.txt"'),
+  );
+  assert.match(jobs.plan, /name: image-state-reused/);
+  assert.match(jobs.plan, /path: \$\{\{ runner\.temp \}\}\/image-state-reused\//);
+  assert.doesNotMatch(
+    jobs.plan,
+    /docker pull|docker history|GITHUB_STEP_SUMMARY/,
+    "a reused image is not pulled and has no summary block",
+  );
+  assert.match(jobs.build, /STATE: built/);
+  assert.match(jobs.build, /name: image-state-\$\{\{ matrix\.name \}\}/);
+  assert.match(
+    jobs.deploy,
+    /pattern: image-state-\*/,
+    "the deploy job reads both kinds of record artifacts",
+  );
 });
 
 test("TE-21 #2855: the deploy job runs each phase of remote-deploy.sh in its own step, in order, from app/config/deploy, with no log file", () => {
@@ -231,6 +316,40 @@ test("TE-21 #2855: the deploy job runs each phase of remote-deploy.sh in its own
     assert.ok(step.includes(`\n        run: scripts/remote-deploy.sh ${phase}${args}\n`), phase);
   }
   assert.doesNotMatch(jobs.deploy, /remote-deploy\.log|\btee\b/);
+});
+
+test("TE-23 #3219: the host checks run in their own job (check-host) in parallel with the build; no deploy step runs them", () => {
+  const check = jobs["check-host"];
+  assert.match(check, /^ {4}if: \$\{\{ inputs\.task != 'keycloak-mcp' \}\}$/m);
+  assert.match(
+    check,
+    /working-directory: app\/config\/deploy\n\s+run: scripts\/remote-deploy\.sh check-host\n/,
+  );
+  assert.doesNotMatch(
+    check,
+    /env_file|compose-env|COMPOSE_FILE|remote-deploy\.sh (pull|up|wait|jobs|smoke|prune|reset|rollback)/,
+  );
+  assert.doesNotMatch(jobs.build, /check-host/, "the build does not wait for the host checks");
+  assert.doesNotMatch(jobs.deploy, /remote-deploy\.sh check-host/);
+  assert.match(jobs.deploy, /needs\.check-host\.result == 'success'/);
+});
+
+test("TE-23 #3219: the SSH connection is shared by the steps of a job: ControlMaster auto, ControlPersist, the socket in a 0700 runner folder named by hash", () => {
+  for (const name of ["deploy", "check-host"]) {
+    const block = jobs[name];
+    assert.ok(block.includes('mkdir -m 700 "$mux_dir"'), `${name}: the socket folder is 0700`);
+    assert.ok(block.includes('mux_dir="$RUNNER_TEMP/ssh-mux"'), name);
+    assert.ok(
+      block.includes("'  ControlMaster auto' '  ControlPersist 10m' \"  ControlPath $mux_dir/%C\""),
+      name,
+    );
+    const controlPath = block.match(/ControlPath \$mux_dir\/%C/)[0];
+    assert.doesNotMatch(
+      controlPath,
+      /DEPLOY_HOST|host/i,
+      `${name}: no host name in the socket path`,
+    );
+  }
 });
 
 test("TE-21 #2855: reset-db resets the database after preflight, the rollback step runs after a failed phase with the previous version, keycloak-mcp runs alone", () => {
@@ -256,14 +375,69 @@ test("TE-21 #2855: reset-db resets the database after preflight, the rollback st
   assert.ok(mcp.includes("\n        run: scripts/remote-deploy.sh keycloak-mcp\n"));
 });
 
-test("TE-21: the deploy job needs a successful target job, so a failed ref or host check stops keycloak-mcp too", () => {
-  assert.ok(
-    jobs.deploy.includes(
-      "if: ${{ !cancelled() && needs.target.result == 'success' && (needs.build.result == 'success' || inputs.task == 'keycloak-mcp') }}",
-    ),
-    "the deploy job's if: does not require a successful target job",
+// The if: of the deploy job, evaluated for the results of its needs (the subset of GitHub expressions this workflow uses).
+const deployCondition = (results, task, cancelled = false) => {
+  const expr = jobs.deploy
+    .match(/^ {4}if: \$\{\{ (.+) \}\}$/m)[1]
+    .replace(/!cancelled\(\)/g, "!cancelled")
+    .replace(
+      /needs\.([\w-]+)\.result == '(\w+)'/g,
+      (_, job, value) => `(results[${JSON.stringify(job)}] === ${JSON.stringify(value)})`,
+    )
+    .replace(/inputs\.task == '([\w-]+)'/g, (_, value) => `(task === ${JSON.stringify(value)})`);
+  return Boolean(
+    new Function("results", "task", "cancelled", `return ${expr};`)(results, task, cancelled),
   );
-  assert.match(jobs.deploy, /^ {4}needs: \[target, build\]$/m);
+};
+
+test("TE-23 #3219: the deploy job needs a successful plan job for every task but keycloak-mcp: a failed, cancelled or skipped plan stops the deploy, so no build is missing an image; a skipped build (no image) is fine", () => {
+  const ok = { target: "success", plan: "success", "check-host": "success", build: "success" };
+  assert.equal(deployCondition(ok, "deploy"), true);
+  assert.equal(
+    deployCondition({ ...ok, plan: "failure" }, "deploy"),
+    false,
+    "a failed plan stops the deploy",
+  );
+  assert.equal(
+    deployCondition({ ...ok, plan: "cancelled" }, "deploy"),
+    false,
+    "a cancelled plan stops the deploy",
+  );
+  assert.equal(
+    deployCondition({ ...ok, plan: "skipped" }, "deploy"),
+    false,
+    "a skipped plan stops the deploy",
+  );
+  assert.equal(deployCondition({ ...ok, build: "failure" }, "deploy"), false);
+  assert.equal(
+    deployCondition({ ...ok, build: "skipped" }, "deploy"),
+    true,
+    "no image needs a build",
+  );
+  assert.equal(deployCondition({ ...ok, "check-host": "failure" }, "deploy"), false);
+  assert.equal(deployCondition({ ...ok, target: "failure" }, "deploy"), false);
+  assert.equal(deployCondition(ok, "deploy", true), false, "a cancelled run never deploys");
+  const keycloak = {
+    target: "success",
+    plan: "skipped",
+    "check-host": "skipped",
+    build: "skipped",
+  };
+  assert.equal(
+    deployCondition(keycloak, "keycloak-mcp"),
+    true,
+    "keycloak-mcp needs no plan, no host check and no build",
+  );
+  assert.equal(
+    deployCondition({ ...keycloak, target: "failure" }, "keycloak-mcp"),
+    false,
+    "a failed target stops keycloak-mcp too",
+  );
+  assert.equal(
+    deployCondition(keycloak, "deploy"),
+    false,
+    "a deploy without its plan job does not run",
+  );
 });
 
 test("TE-21 #2855: the environment step sets COMPOSE_FILE by environment (test: four files, prod: the base file) and the settings of the phases in GITHUB_ENV, before the first phase", () => {
@@ -302,6 +476,44 @@ test("TE-21 #2855: the environment step sets COMPOSE_FILE by environment (test: 
 test("TE-21: COMPOSE_FILE is never a setting of the GitHub environment: no vars or secrets context, no env key", () => {
   assert.doesNotMatch(workflow, /(vars|secrets)\.COMPOSE_FILE/);
   assert.doesNotMatch(workflow, /^\s+COMPOSE_FILE:/m);
+});
+
+test("TE-23 #3219: the sign-in realm is read back once: the smoke step takes REALM_CHECKED from the jobs step output", () => {
+  const smoke = deployStep("id: smoke");
+  assert.ok(
+    smoke.includes("\n          REALM_CHECKED: ${{ steps.jobs.outputs['realm-checked'] }}\n"),
+    "the smoke step does not get the realm-checked output of the jobs step",
+  );
+  const jobsStep = deployStep("id: jobs");
+  assert.ok(jobsStep.includes('run: scripts/remote-deploy.sh jobs "$SHA"'));
+});
+
+test("TE-23 #3219: a successful deploy is reported before the prune; no step is allowed to fail softly (a failed prune turns the run red)", () => {
+  assert.doesNotMatch(
+    workflow,
+    /continue-on-error/,
+    "no continue-on-error: the prune must turn the run red",
+  );
+  const prune = deployStep("id: prune");
+  assert.ok(!prune.includes("continue-on-error"));
+  assert.ok(
+    deployStepIds.indexOf("smoke") < deployStepIds.indexOf("prune"),
+    "the prune runs after the smoke test",
+  );
+  assert.ok(prune.includes('\n        run: scripts/remote-deploy.sh prune "$SHA" "$PREVIOUS"\n'));
+});
+
+test("TE-23 #3219: the summary lists the check-host result, and a notice explains a deploy that did not run (P-10)", () => {
+  assert.ok(jobs.deploy.includes("check-host=${{ needs.check-host.result }}"));
+  const notice = jobs.notice;
+  assert.ok(notice.includes("needs.deploy.result == 'cancelled'"));
+  assert.ok(notice.includes("needs.deploy.result == 'skipped'"));
+  assert.ok(notice.includes("GITHUB_STEP_SUMMARY"));
+  assert.doesNotMatch(
+    notice,
+    /remote-deploy|secrets\.|DOCKER_HOST/,
+    "the notice touches no host and no secret",
+  );
 });
 
 test("TE-21: the scripts the workflow runs are executable in git", () => {
