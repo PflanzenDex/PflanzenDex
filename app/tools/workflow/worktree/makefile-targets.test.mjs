@@ -545,6 +545,57 @@ test("US-QG-02 ci-tests-base runs the api suite first, then db, core and the too
   }
 });
 
+// US-QG-02 (issue 3300): in CI the parts of ci-tests-base and ci-ui run as jobs of their own; together they are the whole target.
+const scriptsOf = (run) =>
+  calls(run)
+    .filter((call) => call.tool === "pnpm")
+    .map((call) => call.args[1]);
+
+test("US-QG-02 the parts of ci-tests-base are together every suite, and an unknown part fails (issue 3300)", (t) => {
+  const part = (value, pnpm = "") =>
+    makeRun(t, ["-o", "db-up", "ci-tests-base", ...(value ? [`PART=${value}`] : [])], {
+      env: { CI: "1" },
+      pnpm,
+    });
+  const [whole, api, rest] = [part(""), part("api"), part("rest")];
+  for (const run of [whole, api, rest]) assert.equal(run.status, 0, run.out);
+  assert.deepEqual(scriptsOf(api), ["ci:tests:api"]);
+  assert.deepEqual([...scriptsOf(api), ...scriptsOf(rest)].sort(), scriptsOf(whole).sort());
+  assert.notEqual(part("api", "exit 1").status, 0, "a failed api suite fails its part");
+  assert.notEqual(part("rest", "exit 1").status, 0, "a failed suite fails the other part");
+  const unknown = part("web");
+  assert.notEqual(unknown.status, 0);
+  assert.deepEqual(scriptsOf(unknown), []);
+});
+
+test("US-QG-02 the parts of ci-ui: the first builds and checks the budget, the last runs the self-test, each checks its stories (issue 3300)", (t) => {
+  const part = (value, pnpm = "") =>
+    makeRun(t, ["ci-ui", ...(value ? [`SHARD=${value}`] : [])], { pnpm });
+  const scripts = (value) => {
+    const run = part(value);
+    assert.equal(run.status, 0, run.out);
+    return scriptsOf(run);
+  };
+  assert.deepEqual(scripts(""), ["ci:ui"]);
+  assert.deepEqual(scripts("1/2"), ["build", "bundle-budget", "conformance:part"]);
+  assert.deepEqual(scripts("2/2"), ["conformance:part", "conformance:selftest"]);
+  assert.deepEqual(scripts("2/3"), ["conformance:part"]);
+  const all = ["build", "bundle-budget", "conformance:part", "conformance:selftest"];
+  assert.deepEqual(scripts("1/1"), all);
+  const run = part("2/3");
+  assert.equal(calls(run)[0].env.CONFORMANCE_SHARD, "2/3");
+  for (const [value, failing] of [
+    ["1/2", "build"],
+    ["1/2", "bundle-budget"],
+    ["1/2", "conformance:part"],
+    ["2/2", "conformance:part"],
+    ["2/2", "conformance:selftest"],
+  ]) {
+    const failed = part(value, `case "$2" in ${failing}) exit 1 ;; esac`);
+    assert.notEqual(failed.status, 0, `${failing} fails part ${value}`);
+  }
+});
+
 // US-DEV-08 (issue 2396): every test database names its worktree in a label, so `make db-prune` finds the owner of a container
 // without reading the worktree's .env.worktree. The label comes after the memory cap, which the caps test reads as one line.
 test("US-DEV-08 db-up labels the test database with the path of its worktree, after the memory cap (issue 2396)", (t) => {

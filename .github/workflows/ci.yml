@@ -166,7 +166,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: make ci-reuse JOBS="app-gates app-tests results app-ui ds-snapshots lighthouse"
+        # A matrix job names its values, `<job>:<value>,<value>` (issue 3300): it is reused only when every part is green.
+        run: make ci-reuse JOBS="app-gates app-tests:api,rest results app-ui:1,2 ds-snapshots lighthouse"
 
   # The app suite (`make ci`) in three parallel parts, each with its own time limit (US-QG-02, issue 1118): in one job it ran
   # 10 to 15 minutes and was cancelled at its 15-minute limit although every step passed. The parts call the targets
@@ -231,6 +232,12 @@ jobs:
       !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.app == 'true'
       && needs.reuse.outputs.superseded != 'true'
       && (needs.reuse.outputs.app-tests != 'success' || needs.reuse.outputs.results != 'success')
+    # Issue 3300: the api suite (95 s) and the other three (about 100 s) ran one after the other, since api and db share the
+    # test database. As two jobs each part has its own database, so they run at once.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [api, rest]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Database tests (TE-02): real PostgreSQL as in production (E-01); same port as `make db-up`.
@@ -250,11 +257,11 @@ jobs:
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
       - run: make ci-db-tune
       - uses: ./.github/actions/setup-app
-      - run: make ci-tests-base
+      - run: make ci-tests-base PART=${{ matrix.part }}
       # Only what the ratchet (coverage-summary.json) and the CRAP check (coverage-final.json) read in the results job.
       - uses: actions/upload-artifact@v7
         with:
-          name: coverage-base
+          name: coverage-${{ matrix.part }}
           path: |
             app/packages/*/coverage/coverage-summary.json
             app/packages/*/coverage/coverage-final.json
@@ -262,8 +269,8 @@ jobs:
           retention-days: 1
 
   # The web suite beside app-tests (issue 1125): in one job it ran after api, core and db and made app-tests the slowest
-  # job. Since issue 1682 it runs as two shards (one job ran 236 to 273 s and was the slowest job): each writes a blob report,
-  # and the job `results` merges the blobs of both shards into the coverage of the whole suite. Reused only together with
+  # job. Since issue 1682 it runs as shards (three since issue 3300: two took 241 s each): each writes a blob report,
+  # and the job `results` merges the blobs of all shards into the coverage of the whole suite. Reused only together with
   # `results`, so the ratchet never runs on half the coverage (issue 1608). It runs for a UI change only (`ui`, as app-ui
   # does): a change to workflow or dev tooling, a hook or documentation leaves the web package as it was, and `results` then
   # leaves the web package out of the coverage ratchet and the CRAP check (US-QG-02).
@@ -276,7 +283,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -288,7 +295,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: web-blob-${{ matrix.shard }}
-          # The blob report of this shard. `results` merges the blobs of both shards (US-QG-02, issue 1682).
+          # The blob report of this shard. `results` merges the blobs of all shards (US-QG-02, issue 1682).
           path: app/packages/web/.vitest/blob/
           if-no-files-found: error
           retention-days: 1
@@ -299,6 +306,12 @@ jobs:
       !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true'
       && needs.reuse.outputs.superseded != 'true'
       && needs.reuse.outputs.app-ui != 'success'
+    # Issue 3300: the stories run as two parts at once (one job took 245 s for `make ci-ui`); part 1 also builds the app and
+    # checks the JS budget, the last part also runs the self-test of the conformance run.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -307,11 +320,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-app
       - run: make browsers # QG-U5: the conformance run drives Chromium over the stories
-      - run: make ci-ui
+      - run: make ci-ui SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
       # QG-U6 report (FR-QG-10): initial JS per chunk and package in the job summary. Report only: runs after a
       # failure too, and a failing report never fails the job (the blocking gate is the budget step inside `make ci-ui`).
       - name: Initial JS bundle report
-        if: always()
+        if: always() && matrix.shard == 1
         run: make bundle-report >> "$GITHUB_STEP_SUMMARY" || echo "bundle report unavailable (report only)"
 
   # QG-S2 for dependencies a PR adds or changes: known high-severity vulnerabilities block the merge.
@@ -552,7 +565,7 @@ jobs:
   # and the shards, so a green `results` must never come from a run in which a failed test job skipped the coverage part.
   # The web tests are skipped for a change without UI (US-QG-02): then the coverage part runs for api, core and db, with the web
   # package named in COVERAGE_UNMEASURED, and a missing summary of any other package still fails.
-  # The web coverage is merged here (issue 1682): the two web test shards upload their blob reports, and `make ci-tests-web-merge`
+  # The web coverage is merged here (issue 1682): the web test shards upload their blob reports, and `make ci-tests-web-merge`
   # merges them into the coverage of the whole web suite before the ratchet and the CRAP check read it.
   results:
     needs: [changes, reuse, app-tests, app-tests-web, ui-shard, e2e]
@@ -578,12 +591,12 @@ jobs:
           pattern: coverage-*
           path: app/packages
           merge-multiple: true
-      - name: Web test shards (app-tests passed, app-tests-web passed; the blob reports of both shards, US-QG-02)
+      - name: Web test shards (app-tests passed, app-tests-web passed; the blob reports of all shards, US-QG-02)
         if: needs.app-tests.result == 'success' && needs.app-tests-web.result == 'success'
         uses: actions/download-artifact@v7
         with:
           pattern: web-blob-*
-          # The file names differ per shard (blob-<i>-<n>.json), so one folder holds both and nothing is overwritten.
+          # The file names differ per shard (blob-<i>-<n>.json), so one folder holds all and nothing is overwritten.
           path: app/packages/web/.vitest/blob
           merge-multiple: true
       - name: Merge the web test shards (every shard present, coverage of the whole suite)
