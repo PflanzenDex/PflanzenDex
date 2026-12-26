@@ -50,10 +50,15 @@ jobs:
       e2e-count: ${{ steps.specs.outputs.e2e-count }}
     steps:
       # The history without old file contents (issue 3307): the diffs below read the commits, and git fetches a content it needs.
+      # Without `docs/` (75 of 115 MB): no step reads a file of it, and the diffs still name its files.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
@@ -880,9 +885,14 @@ jobs:
       # US-QG-06: a red job that the quarantine list names reports and blocks nothing. The list is read from this commit (the
       # merge commit of the PR, the commit the run tests), so the reader and the list come from a checkout. NEEDS_JSON carries
       # the results of the needed jobs, through `env:` only. A list entry that names no job of ci.yml fails the step.
+      # The checkout holds only the folders that the reader needs (issue 3307); a missing list or ci.yml fails the step.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .github
+            app/config
+            app/tools
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
