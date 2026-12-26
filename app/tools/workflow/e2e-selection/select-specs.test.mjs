@@ -2,7 +2,7 @@
 // that reaches every page, and nothing for a change with no page; the nightly and the diff of a merged pull request agree.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,7 @@ import {
   classify,
   readImporters,
 } from "../../../packages/e2e/support/display/selection/touched-screens.ts";
+import { UNREAD_GATES } from "../../../packages/e2e/support/display/selection/ui-scope.ts";
 
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 const register = JSON.parse(
@@ -66,9 +67,68 @@ test("US-QG-02 a story, a unit test, a snapshot, a doc, a baseline or a perf see
   assert.deepEqual(specs, []);
 });
 
-test("US-QG-02 a change of the Makefile or a workflow runs the core set", () => {
-  assert.deepEqual(select([".github/workflows/ci.yml"]), CORE);
-  assert.deepEqual(select(["Makefile"]), CORE);
+test("US-QG-02 a change of the Makefile, of ci.yml or of its setup action runs the core set and all screens", () => {
+  for (const file of [
+    ".github/workflows/ci.yml",
+    ".github/actions/setup-app/action.yml",
+    "Makefile",
+  ]) {
+    assert.deepEqual(select([file]), CORE, file);
+    assert.deepEqual(classify(file), { kind: "all" }, file);
+  }
+});
+
+test("US-QG-02 (issue 2895) a file that no UI gate reads selects no screen and no spec: another workflow, a file of the host, a device-check flow, a baseline of another check", () => {
+  for (const file of [
+    ".github/workflows/deploy.yml",
+    ".github/workflows/nightly.yml",
+    ".github/CODEOWNERS",
+    ".github/dependabot.yml",
+    "app/packages/e2e/support/device-check/flows/friends/friend-request.flow.ts",
+    ...UNREAD_GATES,
+  ]) {
+    assert.deepEqual(classify(file), { kind: "ignored" }, file);
+    assert.deepEqual(select([file]), [], file);
+  }
+});
+
+test("US-QG-02 (issue 2895) a gate file that a UI gate reads, or that no list names, still selects all screens", () => {
+  for (const name of [
+    "quality-limits.json",
+    "sheet-register.json",
+    "new-file.json",
+    "baselines/a11y-routes-baseline.json",
+    "baselines/layout-shift-baseline.json",
+    "baselines/navigation-baseline.json",
+    "baselines/one-screen-baseline.json",
+  ])
+    assert.deepEqual(classify(`app/config/gates/${name}`), { kind: "all" }, name);
+});
+
+test("US-QG-02 (issue 2895) no file of the e2e or web package names a gate file of the unread list, and each one exists", () => {
+  const selection = "app/packages/e2e/support/display/selection/ui-scope.ts";
+  for (const file of UNREAD_GATES) {
+    assert.ok(existsSync(join(REPO, file)), file);
+    const name = file.slice(file.lastIndexOf("/") + 1);
+    const readers = spawnSync(
+      "git",
+      [
+        "grep",
+        "-lF",
+        "-e",
+        `/${name}`,
+        "-e",
+        `"${name}`,
+        "--",
+        "app/packages/e2e",
+        "app/packages/web",
+        `:!${selection}`,
+      ],
+      { cwd: REPO, encoding: "utf8" },
+    );
+    // git grep ends with 1 when nothing matches; any other status than that is a reader or a broken search.
+    assert.equal(readers.status, 1, `${name}: ${readers.stdout}${readers.stderr}`);
+  }
 });
 
 test("US-QG-02 a change of the Playwright config or of the selection code runs the core set", () => {
