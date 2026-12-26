@@ -328,6 +328,7 @@ test("TE-23 (#3219) AC 4: a Keycloak or db-init change asks for a backup, as a m
 
 test("TE-23 (#3219) AC 2: HTML comments are not read as markers or issue references", () => {
   assert.equal(stripHtmlComments("a <!-- [skip-deploy]\nClose #1 --> b"), "a  b");
+  assert.equal(stripHtmlComments("a <!<!-- x -->-- [deploy-test] --> b"), "a  b");
   assert.equal(stripHtmlComments("[deploy-test] visible"), "[deploy-test] visible");
   assert.deepEqual(issueNumbers("<!-- Closes #5 -->\nRefs #6"), [6]);
   assert.equal(

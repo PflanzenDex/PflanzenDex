@@ -29,7 +29,16 @@ const mentions = (text, marker) => text.toLowerCase().includes(marker);
  * The text a pull request shows without its hidden HTML comments. The template's comments name the markers and the issue keywords
  * (TE-23): a marker or a reference inside a comment is not an instruction, so it is removed before the rules read the text.
  */
-export const stripHtmlComments = (text = "") => text.replace(/<!--[\s\S]*?-->/g, "");
+export function stripHtmlComments(text = "") {
+  // Until nothing changes: a removal can join the two halves around it to a new comment (CodeQL, incomplete sanitization).
+  let shown = text;
+  let before;
+  do {
+    before = shown;
+    shown = before.replace(/<!--[\s\S]*?-->/g, "");
+  } while (shown !== before);
+  return shown;
+}
 
 /** A file of the pull request in the shape of check-changelog.mjs: added (renamed counts as added), removed (D) or changed (M). */
 export const toChange = (file) => ({
