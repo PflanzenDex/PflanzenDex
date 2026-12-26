@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // SG-FORM-06, US-BES-09: both pages "Mein Pflegeprofil", of a species and of a plant, ask before changed input is left,
 // with the real router, the real care form and the real tab link.
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { flushSync } from "react-dom";
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CareProfileEntry, Layered, Species, SpecimenCard } from "@pflanzendex/core";
@@ -231,6 +232,69 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * What Chromium does with `popstate` and jsdom does not show: the listeners of `window` run in the order they were added,
+ * capture or not, and React swaps the screen as soon as the router, the first of them, has heard the step. A listener of the
+ * page is gone before its turn (issue 3276), so here only the router's is added.
+ */
+function listenAsChromiumDoes() {
+  const add = window.addEventListener.bind(window);
+  let routerListens = false;
+  vi.spyOn(window, "addEventListener").mockImplementation((type, listener, options) => {
+    if (type !== "popstate") return add(type, listener, options);
+    if (!routerListens) add(type, listener, options);
+    routerListens = true;
+  });
+}
+
+describe.each(PAGES)(
+  "US-QS-32 · SG-FORM-06 system Back of the care page of $of in Chromium",
+  (page) => {
+    beforeEach(listenAsChromiumDoes);
+    afterEach(() => void vi.restoreAllMocks());
+
+    it("US-QS-32 · SG-FORM-06 asks with changed input though the router heard the step first", async () => {
+      await open(page);
+      await type();
+      await systemBack();
+      await question();
+      await arrived(page.at);
+      await press("Weiter bearbeiten");
+      expect((await hints()).value).toBe("Nicht zu nass");
+      await systemBack();
+      await question();
+      await press("Eingabe verwerfen");
+      await arrived(page.below);
+      noQuestion();
+    });
+  },
+);
+
+/**
+ * A system Back that comes before React has drawn what the typing set off: the page below is stacked already, the guard has
+ * not rendered since. `act` keeps the router's transition back, `flushSync` lets only the typing itself through.
+ */
+const typeAndBackAtOnce = (field: HTMLTextAreaElement) =>
+  act(async () => {
+    const popped = new Promise((done) => window.addEventListener("popstate", done, { once: true }));
+    fireEvent.input(field, { target: { value: "Nicht zu nass" } });
+    flushSync(() => undefined);
+    window.history.back();
+    await popped;
+  });
+
+describe.each(PAGES)("US-QS-32 · SG-FORM-06 the care page of $of opened by its address", (page) => {
+  it("US-QS-32 · SG-FORM-06 asks when system Back comes right after the first input", async () => {
+    window.history.replaceState(null, "", page.at);
+    app();
+    await typeAndBackAtOnce(await hints());
+    await question();
+    await arrived(page.at);
+    await press("Eingabe verwerfen");
+    await arrived(page.below);
+  });
+});
+
 describe.each(PAGES)("US-BES-09 · SG-FORM-06 the care profile page of $of", (page) => {
   describe.each(WAYS)("left by $way", ({ leave, to }) => {
     it("US-BES-09 · SG-FORM-06 asks with changed input, keeps it, and leaves after a discard", async () => {
@@ -295,6 +359,27 @@ describe.each(PAGES)("US-BES-09 · SG-FORM-06 the care profile page of $of", (pa
     expect((await hints()).value).toBe("Nicht zu nass");
     await userEvent.click(screen.getByRole("link", { name: "Heute" }));
     await question();
+  });
+
+  it("US-QS-32 · SG-FORM-06 a Back that closes a sheet and one right after it ask on the page", async () => {
+    await open(page);
+    await type();
+    await userEvent.click(screen.getByRole("link", { name: "Blatt über der Seite" }));
+    await arrived(`${page.at}&sheet=about`);
+    // Two Backs before React draws: `act` holds the render back.
+    await act(async () => {
+      for (let back = 0; back < 2; back += 1) {
+        const popped = new Promise((done) =>
+          window.addEventListener("popstate", done, { once: true }),
+        );
+        window.history.back();
+        await popped;
+      }
+    });
+    await question();
+    await arrived(page.at);
+    await press("Eingabe verwerfen");
+    await arrived(page.below);
   });
 
   it("US-BES-09 · SG-FORM-06 'Auf Katalog zurücksetzen' leaves a clean form without unsaved input: a direct link gets no entry", async () => {

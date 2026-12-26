@@ -3,6 +3,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 import type { Cell, Device, Theme } from "../../../support/device-check/device";
 import { contextOptionsOf } from "../../../support/device-check/device.open";
 import { act, locatorOf, settle } from "../../../support/display/one-screen/fit";
+import { watchLoads } from "../../../support/display/one-screen/fit.settle";
 import { shiftProbe, type StorageState } from "../../../support/display/one-screen/fit.shift";
 import type { Shift } from "../../../support/display/one-screen/judge.shift";
 import type { Screen, Step } from "../../../support/display/one-screen/register";
@@ -77,7 +78,8 @@ const isSheet = (t: Target): boolean =>
 
 // A step over the slow line: a click waits longer for its target to show and to stand still than the 8 s of the other checks.
 async function slowAct(page: Page, step: Step): Promise<void> {
-  if (step.key !== undefined || step.select !== undefined) return act(page, step);
+  if (step.key !== undefined || step.select !== undefined || step.loaded !== undefined)
+    return act(page, step);
   await locatorOf(page, step).click({ timeout: STEP_WAIT_MS });
 }
 
@@ -87,6 +89,8 @@ async function openView(page: Page, t: Target, hold: Hold, name: string): Promis
   const { screen, load } = t;
   const steps = screen.steps ?? [];
   trace(name, "goto");
+  // For the steps `loaded`; the register's `hold` is not set up here, the load check holds its own reads.
+  await watchLoads(page);
   await page.goto(WEB + screen.path, { timeout: 60_000 });
   trace(name, "loaded page");
   if (load.byStep) {

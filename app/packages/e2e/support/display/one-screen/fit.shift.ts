@@ -1,6 +1,7 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { lostScreen } from "./baseline";
 import { act, locatorOf } from "./fit";
+import { watchLoads } from "./fit.settle";
 import type { Size } from "./judge";
 import type { Shift } from "./judge.shift";
 import type { Screen } from "./register";
@@ -146,6 +147,7 @@ export async function coldLoad(browser: Browser, target: ColdLoadTarget): Promis
     await slowApi(context, api, watch);
     const page = await context.newPage();
     page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));
+    await watchLoads(page, screen.hold);
     watch.last = Date.now();
     await page.goto(base + screen.path);
     await settleShift(page, name, watch);
@@ -154,7 +156,7 @@ export async function coldLoad(browser: Browser, target: ColdLoadTarget): Promis
     for (const step of screen.steps ?? []) {
       // A step waits for its target to show (a list that loads under the slow API), but never longer than STEP_WAIT_MS:
       // a target that does not show fails by name below.
-      if (step.key === undefined)
+      if (step.key === undefined && step.loaded === undefined)
         await locatorOf(page, step)
           .first()
           .waitFor({ state: "visible", timeout: STEP_WAIT_MS })

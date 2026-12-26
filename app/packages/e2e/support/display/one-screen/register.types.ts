@@ -4,7 +4,9 @@
 /**
  * One click: by CSS selector or by role and name (exact, or `re` as a case-insensitive pattern). `nth` picks the match
  * (from 0). `select` chooses the option with that value of a select instead of clicking it; `key` presses that key on the
- * page instead, e.g. Escape closes a layer that has no close button on a phone (issue 1378).
+ * page instead, e.g. Escape closes a layer that has no close button on a phone (issue 1378). `loaded` does nothing on the
+ * page: it waits until the page has loaded an address that holds that text (an answer it asked for, or a file of the build),
+ * before a tap that opens a place which shows its note only with both there (US-ONB-07, issue 3275).
  */
 export interface Step {
   css?: string;
@@ -14,6 +16,18 @@ export interface Step {
   nth?: number;
   select?: string;
   key?: string;
+  loaded?: string;
+}
+
+/**
+ * The order of two loads that the gate fixes (US-ONB-07, issue 3275): the request whose address holds `request` goes on only
+ * once the page has loaded the file of the build whose address holds `until`, with the files that it imports. A note of a
+ * page shows only with its answer and its code there at the first draw; the installed app has its code in its cache, so the
+ * code is there before the server's answer.
+ */
+export interface Hold {
+  request: string;
+  until: string;
 }
 
 /**
@@ -69,7 +83,7 @@ export interface Reply {
 // a reload land on (`null`: the screen is a page of a destination itself, with no way back). A sheet's parent is its page.
 // #2710 (US-QS-27): `storage` presets keys of the localStorage of the app before the page loads, so a state that depends on what
 // the device has stored is reachable (the seen list of the news, empty: Heute shows the banner "Neu in PflanzenDéx"). The value
-// replaces what the signed-in session holds, on every load.
+// replaces what the signed-in session holds, on every load. `hold`: see Hold.
 export interface Screen {
   id: string;
   account: "test" | "test2" | "test3" | "test4" | "test5" | "test6" | "test7" | "anon";
@@ -89,6 +103,7 @@ export interface Screen {
   expect?: Expect;
   sizes?: string[];
   storage?: Record<string, string>;
+  hold?: Hold;
   tab?: Tab | null;
   parent?: string | null;
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { QueryClientProvider } from "@tanstack/react-query";
 import { FeaturesProvider, createQueryClient } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { prefetchHints } from "@/app/flows";
 import { DiscoverArea } from "./discover-area";
 
 // US-ENT-01 · US-ONB-07: "Entdecken" wires the gesture note of its first deck: the app hands `discover` the host of the occasion
@@ -58,9 +59,9 @@ function stubServer(hint: string | null, hold?: Promise<void>) {
 }
 
 /** Every opening has a data layer of its own: an answer about the hint from an earlier test must not show at once. */
-const open = () =>
+const open = (client = createQueryClient()) =>
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <FeaturesProvider features={undefined}>
         <MemoryRouter initialEntries={["/discover"]}>
           <AnnouncerProvider>
@@ -75,6 +76,12 @@ const open = () =>
       </FeaturesProvider>
     </QueryClientProvider>,
   );
+/** "Entdecken" drawn with the answer about the hint and the note's code in hand, as after a first visit (issue 3275). */
+async function opened() {
+  const client = createQueryClient();
+  await prefetchHints(client, "http://api", async () => "tok", ["deck_gestures"]);
+  return open(client);
+}
 const note = () => screen.findByRole("status", { name: "Hinweis" });
 
 beforeAll(async () => {
@@ -96,7 +103,7 @@ afterEach(() => {
 describe("US-ENT-01 · US-ONB-07 the first cards of Entdecken name their gestures", () => {
   it("US-ENT-01 the note stands above the card stack, asked for with its own occasion alone", async () => {
     const calls = stubServer("deck_gestures");
-    open();
+    await opened();
     const hint = await note();
     // Entdecken names the words of its own buttons: Wünschen, Kein Interesse, Später (issue 2720).
     expect(hint.querySelector("p")?.textContent).toBe(
@@ -117,7 +124,7 @@ describe("US-ENT-01 · US-ONB-07 the first cards of Entdecken name their gesture
 
   it("US-ENT-01 the close icon dismisses the note for the account; the stack stays as it is", async () => {
     const calls = stubServer("deck_gestures");
-    open();
+    await opened();
     await note();
     await screen.findByRole("article");
     await userEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
@@ -130,7 +137,7 @@ describe("US-ENT-01 · US-ONB-07 the first cards of Entdecken name their gesture
 
   it("US-ENT-01 deciding the first card by button dismisses the note and moves the stack on", async () => {
     const calls = stubServer("deck_gestures");
-    open();
+    await opened();
     await note();
     await screen.findByRole("article");
     await userEvent.click(screen.getByRole("button", { name: "Wünschen" }));
@@ -143,7 +150,7 @@ describe("US-ENT-01 · US-ONB-07 the first cards of Entdecken name their gesture
 
   it("US-ENT-01 deciding the first card by key or by swipe dismisses the note too", async () => {
     stubServer("deck_gestures");
-    open();
+    await opened();
     await note();
     await screen.findByRole("article");
     screen.getByRole("button", { name: "Kein Interesse" }).focus();
@@ -151,7 +158,7 @@ describe("US-ENT-01 · US-ONB-07 the first cards of Entdecken name their gesture
     await waitFor(() => expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull());
     cleanup();
     stubServer("deck_gestures");
-    open();
+    await opened();
     const hint = await note();
     const card = await screen.findByRole("article");
     fireEvent.pointerDown(card, { clientX: 200, clientY: 100 });
@@ -162,12 +169,12 @@ describe("US-ENT-01 · US-ONB-07 the first cards of Entdecken name their gesture
 
   it("US-ENT-01 P-10 no note while the server picks none (calm mode, style many, dismissed, 7 days) or the other deck's occasion", async () => {
     stubServer(null);
-    open();
+    await opened();
     expect(await screen.findByRole("article")).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
     cleanup();
     stubServer("match_gestures");
-    open();
+    await opened();
     expect(await screen.findByRole("article")).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Hinweis" })).toBeNull();
   });

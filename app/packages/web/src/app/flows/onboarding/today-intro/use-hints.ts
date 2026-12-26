@@ -10,6 +10,7 @@ import {
 import { useUnlocks } from "../../unlock";
 import type { ApiError } from "../../../../shared/data";
 import { loadHints, saveHint, type HintState } from "./hint/hint-api";
+import { requestNoteCode } from "./hint";
 
 type Token = () => Promise<string | undefined>;
 
@@ -29,7 +30,8 @@ const applicableOf = (unlocked: boolean): string[] => (unlocked ? ["function_unl
 /**
  * The hint state and the end of the guide of the account (DM-ONB-03), read once per visit of Heute. `null` while loading
  * or while the count is not there (nothing is asked before it is known, issue 1244); a failed
- * request fails open: no hint, and the guide counts as not ended, so nothing is held back (P-10).
+ * request fails open: no hint, and the guide counts as not ended, so nothing is held back (P-10). The code of the note is
+ * asked for with a question that names an occasion, so both are there when its place is drawn (issue 3275).
  */
 export function useHints(api: string, token: Token, counts: OnboardingCounts | undefined) {
   const [state, setState] = useState<HintState | "failed" | null>(null);
@@ -38,6 +40,7 @@ export function useHints(api: string, token: Token, counts: OnboardingCounts | u
   const key = counts === undefined ? null : applicableOf(unlocked).join(",");
   useEffect(() => {
     if (key === null) return;
+    if (key) void requestNoteCode();
     let current = true;
     // A token that cannot be read or a request that throws ends as "failed" too (P-10): the state never stays null, because
     // the intro holds the tasks while it is null (issue 2230).
@@ -52,7 +55,9 @@ export function useHints(api: string, token: Token, counts: OnboardingCounts | u
       current = false;
     };
   }, [api, token, key]);
-  return [state, setState] as const;
+  // The keeper dismissed the note: it goes at once, the rest of the answer stays.
+  const dismissed = () => setState((h) => (typeof h === "object" && h ? { ...h, hint: null } : h));
+  return [state, dismissed] as const;
 }
 
 /** Without a token the end cannot be sent; the keeper is asked to sign in again (P-10). */

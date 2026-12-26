@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 /**
  * What a deck gets from the host of its calm gesture note (US-ENT-01, US-TAU-02, US-ONB-07): the note, which stands above the
- * card stack and is `null` while none is due (fails open, P-10), and the call that tells the host a card was decided, which
- * counts as the dismissal of the note.
+ * card stack and draws nothing while none is due (fails open, P-10), and the call that tells the host a card was decided,
+ * which counts as the dismissal of the note.
  */
 export interface DeckNote {
   readonly note: ReactNode;
