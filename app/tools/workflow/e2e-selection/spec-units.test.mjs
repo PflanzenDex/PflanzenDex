@@ -6,7 +6,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { isRunSpec } from "../../../packages/e2e/support/display/selection/run-specs.ts";
+import {
+  isRunSpec,
+  uiGateSpecs,
+} from "../../../packages/e2e/support/display/selection/run-specs.ts";
 
 const APP = fileURLToPath(new URL("../../../", import.meta.url));
 const E2E = join(APP, "packages/e2e");
@@ -64,4 +67,34 @@ test("US-QG-02 the core set names the sign-in, the tab and Back, one form, one l
     "tests/sign-out-back.spec.ts",
     "tests/tab-resume.spec.ts",
   ]);
+});
+
+test("US-QG-02 (issue 3307) every shard judges its screens, and one shard alone runs the self-tests of a UI gate", () => {
+  const selfTests = {
+    "one-screen": ["one-screen-self-test", "merge-shards", "touched-screens", "selection"],
+    "a11y-routes": ["a11y-routes-self-test"],
+  };
+  for (const [gate, names] of Object.entries(selfTests)) {
+    const runs = (name, shard) => {
+      const file = readdirSync(join(E2E, "tests"), { recursive: true })
+        .map(String)
+        .find((path) => path.endsWith(`/${name}.spec.ts`));
+      assert.ok(file, `${name}.spec.ts does not exist`);
+      return uiGateSpecs(gate, shard).some((spec) => spec.test(`tests/${file}`));
+    };
+    for (const count of [1, 2, 10]) {
+      const shards = Array.from({ length: count }, (_, i) => `${i + 1}/${count}`);
+      assert.deepEqual(
+        shards.filter((shard) => runs(gate, shard)),
+        shards,
+      );
+      for (const name of names)
+        assert.deepEqual(
+          shards.filter((shard) => runs(name, shard)),
+          [`${count}/${count}`],
+          name,
+        );
+    }
+    for (const name of [gate, ...names]) assert.ok(runs(name, ""), `${name} without shards`);
+  }
 });

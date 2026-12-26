@@ -1,0 +1,58 @@
+# Saves the start state of the CI Keycloak on `dev` (US-QG-02, issue 3307), so the jobs of ci.yml that need Keycloak start it from
+# there instead of building it and importing the realm each time. Caches are scoped to their branch: a PR reads its own and its
+# base branch's, and ci.yml does not run on pushes to `dev` (deps-cache.yml, issue 1123). The key names everything the state
+# depends on: the pinned image and its options (compose.yaml), the realm and the script. GitHub drops a cache that no run read
+# for 7 days; the next push to `dev` that changes the app then fills it again. A pull request that changes one of these files
+# saves its own state. Without a state ci.yml starts Keycloak as before.
+name: Keycloak start state
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - app/**
+      - .github/workflows/auth-state.yml
+  pull_request:
+    paths:
+      - app/config/dev/compose.yaml
+      - app/config/dev/keycloak/**
+      - app/tools/keycloak/**
+      - .github/workflows/auth-state.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-state-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      KC_STATE_DIR: ${{ github.workspace }}/.cache/keycloak-state
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The same path and key as in ci.yml (the cache version depends on the path).
+      - id: state
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/keycloak-state
+          key: keycloak-state-${{ runner.os }}-${{ hashFiles('app/config/dev/compose.yaml', 'app/config/dev/keycloak/**', 'app/tools/keycloak/auth-state.mjs') }}
+          lookup-only: true
+      - uses: actions/setup-node@v7
+        if: steps.state.outputs.cache-hit != 'true'
+        with:
+          node-version-file: .nvmrc
+      # Fails unless a new Keycloak starts from the state, so only a proven state is saved.
+      - if: steps.state.outputs.cache-hit != 'true'
+        run: make auth-state
+      - if: steps.state.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/keycloak-state
+          key: ${{ steps.state.outputs.cache-primary-key }}

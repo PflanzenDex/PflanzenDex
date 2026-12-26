@@ -12,7 +12,7 @@ import { storageTests } from "./one-screen.storage";
 
 // Self-test of the register's kinds, states and families of the one-screen gate (US-QS-15, QG-U8; issue 2431): pure, no browser.
 // A family of an enforced kind has its required states (list: empty, one, many, error; deck: card, empty; sheet: fitting, half); the
-// new states run at three sizes; a missing precondition is a seed gap, named as such. Registered from one-screen.spec.ts.
+// new states run at three sizes; a missing precondition is a seed gap, named as such. Registered from one-screen-self-test.spec.ts.
 
 const entry = (over: Partial<Screen> & Pick<Screen, "id">): Screen => ({
   account: "test2",

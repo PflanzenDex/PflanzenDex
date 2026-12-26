@@ -21,7 +21,7 @@ The layout shift of a cold load (US-QS-14, DS-52) is measured in the same projec
 
 ## Checked by
 
-`app/packages/e2e/tests/accessibility/routes/one-screen.spec.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen-sideways.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen.shift.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen.layout.ts`, `app/packages/e2e/support/display/one-screen/judge.layout.ts`, `app/packages/e2e/support/display/one-screen/fit.layout.ts`, `app/packages/e2e/support/display/screens.json`, `app/packages/e2e/support/display/one-screen/judge.shift.ts`, `app/packages/e2e/support/display/one-screen/fit.shift.ts`, `app/config/gates/baselines/one-screen-baseline.json`, `app/config/gates/baselines/layout-shift-baseline.json`.
+`app/packages/e2e/tests/accessibility/routes/one-screen.spec.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen-self-test.spec.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen-sideways.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen.shift.ts`, `app/packages/e2e/tests/accessibility/routes/one-screen.layout.ts`, `app/packages/e2e/support/display/one-screen/judge.layout.ts`, `app/packages/e2e/support/display/one-screen/fit.layout.ts`, `app/packages/e2e/support/display/screens.json`, `app/packages/e2e/support/display/one-screen/judge.shift.ts`, `app/packages/e2e/support/display/one-screen/fit.shift.ts`, `app/config/gates/baselines/one-screen-baseline.json`, `app/config/gates/baselines/layout-shift-baseline.json`.
 
 ## Gate
 

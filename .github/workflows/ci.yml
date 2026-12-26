@@ -49,9 +49,16 @@ jobs:
       e2e-shards: ${{ steps.specs.outputs.e2e-shards }}
       e2e-count: ${{ steps.specs.outputs.e2e-count }}
     steps:
+      # The history without old file contents (issue 3307): the diffs below read the commits, and git fetches a content it needs.
+      # Without `docs/` (75 of 115 MB): no step reads a file of it, and the diffs still name its files.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
@@ -270,9 +277,9 @@ jobs:
 
   # The web suite beside app-tests (issue 1125): in one job it ran after api, core and db and made app-tests the slowest
   # job. Since issue 1682 it runs as shards (three since issue 3300: two took 241 s each): each writes a blob report,
-  # and the job `results` merges the blobs of all shards into the coverage of the whole suite. Reused only together with
+  # and the job `coverage` merges the blobs of all shards into the coverage of the whole suite. Reused only together with
   # `results`, so the ratchet never runs on half the coverage (issue 1608). It runs for a UI change only (`ui`, as app-ui
-  # does): a change to workflow or dev tooling, a hook or documentation leaves the web package as it was, and `results` then
+  # does): a change to workflow or dev tooling, a hook or documentation leaves the web package as it was, and `coverage` then
   # leaves the web package out of the coverage ratchet and the CRAP check (US-QG-02).
   app-tests-web:
     needs: [changes, reuse]
@@ -295,7 +302,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: web-blob-${{ matrix.shard }}
-          # The blob report of this shard. `results` merges the blobs of all shards (US-QG-02, issue 1682).
+          # The blob report of this shard. `coverage` merges the blobs of all shards (US-QG-02, issue 1682).
           path: app/packages/web/.vitest/blob/
           if-no-files-found: error
           retention-days: 1
@@ -357,8 +364,10 @@ jobs:
   # QG-U1 / FR-QG-09 (issue 1136): Lighthouse on the built web app, median of 3 mobile runs against the limits in
   # `app/config/gates/quality-limits.json`; blocking. Runs on PRs into `dev` and `main` when the UI changes (about 2 min,
   # parallel to the other jobs; issue 1608), on a manual dispatch and nightly (nightly.yml).
+  # It starts after `app-gates`, red or green (issue 3307): 24 jobs asked for the 20 slots of the plan, and UI shards waited up to
+  # two minutes. This job ends long before the last shard, so it gives its slot to a shard first.
   lighthouse:
-    needs: [changes, reuse]
+    needs: [changes, reuse, app-gates]
     if: >-
       !cancelled() && needs.changes.result == 'success'
       && (github.event_name == 'workflow_dispatch'
@@ -410,18 +419,29 @@ jobs:
         ports: ["54329:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      KC_STATE_DIR: ${{ github.workspace }}/.cache/keycloak-state
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
       - run: make ci-db-tune
+      # Issue 3307: Keycloak starts from its saved state (see ui-shard) in the background, while the job installs node_modules.
+      - uses: actions/cache/restore@v6
+        with:
+          path: .cache/keycloak-state
+          key: keycloak-state-${{ runner.os }}-${{ hashFiles('app/config/dev/compose.yaml', 'app/config/dev/keycloak/**', 'app/tools/keycloak/auth-state.mjs') }}
+      - run: make auth-up-background
       - uses: ./.github/actions/setup-app
       # The specs of the pull request (E2E_SPECS, empty: the full set) and this shard of them (Playwright splits by test count).
       - name: Shard of the e2e specs
         env:
           E2E_SPECS: ${{ needs.changes.outputs.e2e-specs }}
         run: make e2e SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Output of the background auth-up
+        if: always()
+        run: cat "$RUNNER_TEMP/pflanzendex-auth-up-background.log" || echo "no background auth-up log"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -442,18 +462,17 @@ jobs:
   # (`ui-screens` of `changes`, the touched-screens mapper; empty: every screen, as a dispatch runs), at the six fit and cap sizes:
   # no 200 % text size (ONE_SCREEN_SIZES=gate). The blocking nightly run `nightly-a11y` (nightly.yml) measures every screen at the
   # same sizes and `make conformance`; the warning run `nightly-a11y-report` measures reduced motion (no 200 % text and no forced colors in any nightly job, owner decision 2026-12-25)
-  # and never fails. The shard count follows the touched screens: `ui-shards` is the matrix, one shard per 17 screens, at most five;
+  # and never fails. The shard count follows the touched screens: `ui-shards` is the matrix, at most ten shards (issue 3305);
   # a pull request with no touched screen has no shard (`ui-shards` is `[]`, the job is skipped).
   # US-QG-01 (owner decision 2026-11-07): one job per shard runs both gates for the screens of its shard, so the stack (Postgres,
   # Keycloak, migrations, the pinned browser image, demo seed) starts once per shard instead of once per gate. The screens are split by measured
-  # weight (app/packages/e2e/support/display/one-screen/register.weights.json, `make ui-gates SHARD=<i>/5`): every screen runs in
+  # weight (app/packages/e2e/support/display/one-screen/register.weights.json, `make ui-gates SHARD=<i>/<n>`): every screen runs in
   # exactly one shard. Each shard uploads the reports and results of both gates; the job `results` below merges them, and it is
   # the result these gates report to `ci-status`. Both gates run in one Playwright run per shard (issue 1698): one server start, and
   # every test of both gates runs, so a failed one-screen test does not stop a11y-routes.
-  # Five shards since issue 1682 (six since issue 1667): a runner takes 0.65 to 1.24 times the median time for the same screens,
-  # so no weight balances four shards. The two web test jobs take two job slots, so five shards and those two jobs use the seven
-  # slots that six shards and one web job used (Free plan, 20 jobs at once). The weights are medians of several runs
-  # (`make ui-weights RUNS="<id> <id> <id>"`).
+  # A runner takes 0.65 to 1.24 times the median time for the same screens, so weights alone do not balance the shards; they are
+  # medians of several runs (`make ui-weights RUNS="<id> <id> <id>"`). The self-tests of the gates judge no screen and run in
+  # the last shard only (issue 3307).
   ui-shard:
     needs: [changes, reuse]
     if: >-
@@ -475,6 +494,7 @@ jobs:
       packages: read
     env:
       GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
+      KC_STATE_DIR: ${{ github.workspace }}/.cache/keycloak-state
     services:
       postgres:
         image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
@@ -498,8 +518,13 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
         run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin || echo "no mirror login, the images come from their registries"
-      # US-QG-01 (issue 1667): Keycloak takes the longest of the stack (pull and boot, about 40 s), so it starts now, in the
-      # background, while the job installs node_modules; `auth-up` inside `make ui-gates` waits for it on one lock.
+      # US-QG-02 (issue 3307): the state of a started Keycloak (auth-state.yml, about 4 MB). Without one Keycloak starts fresh.
+      - uses: actions/cache/restore@v6
+        with:
+          path: .cache/keycloak-state
+          key: keycloak-state-${{ runner.os }}-${{ hashFiles('app/config/dev/compose.yaml', 'app/config/dev/keycloak/**', 'app/tools/keycloak/auth-state.mjs') }}
+      # US-QG-01 (issue 1667): Keycloak takes long to pull and to boot, so it starts now, in the background, while the job
+      # installs node_modules; `auth-up` inside `make ui-gates` waits for it on one lock.
       - run: make auth-up-background
       # Issue 2896: the pull of the Playwright image (about 1.5 GB) starts now too, so it overlaps the install of node_modules;
       # `gate-browser-image` inside `make ui-gates` waits for it on one lock. Own timeout and one retry; a failure says "image pull".
@@ -557,42 +582,37 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # The end of the app suite in one job (issue 1608). The coverage ratchet (`make ci-coverage`, once both test jobs passed),
-  # the merge of the one-screen shards and the merge of the a11y-routes shards (US-QG-01) were three jobs, each queued on its
-  # own after the run. A part runs when its inputs ran; the merges run with `always()`, so a failed part does not hide the
-  # next one. The last step fails unless every part that ran passed, and it names the part that did not (US-QG-02).
-  # A test job that failed or was cancelled fails this job too: `reuse` takes a green `results` as the proof for the test jobs
-  # and the shards, so a green `results` must never come from a run in which a failed test job skipped the coverage part.
-  # The web tests are skipped for a change without UI (US-QG-02): then the coverage part runs for api, core and db, with the web
-  # package named in COVERAGE_UNMEASURED, and a missing summary of any other package still fails.
+  # The coverage ratchet and the CRAP check (`make ci-coverage`), once both test jobs passed. A job of its own since issue 3307:
+  # the tests end minutes before the UI shards, so `results` no longer spends time on it at the end of the run. `results` needs
+  # this job and fails when it was due and did not pass, so a green `results` still proves the coverage (US-QG-02).
+  # The web tests are skipped for a change without UI (US-QG-02): then this job runs for api, core and db, with the web package
+  # named in COVERAGE_UNMEASURED, and a missing summary of any other package still fails.
   # The web coverage is merged here (issue 1682): the web test shards upload their blob reports, and `make ci-tests-web-merge`
   # merges them into the coverage of the whole web suite before the ratchet and the CRAP check read it.
-  results:
-    needs: [changes, reuse, app-tests, app-tests-web, ui-shard, e2e]
+  coverage:
+    needs: [changes, reuse, app-tests, app-tests-web]
     if: >-
-      !cancelled() && needs.changes.result == 'success'
-      && (needs.app-tests.result != 'skipped' || needs.app-tests-web.result != 'skipped'
-      || needs.ui-shard.result != 'skipped' || needs.e2e.result != 'skipped')
+      !cancelled() && needs.changes.result == 'success' && needs.app-tests.result == 'success'
+      && (needs.app-tests-web.result == 'success'
+      || (needs.app-tests-web.result == 'skipped' && needs.changes.outputs.ui == 'false'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      web-merge: ${{ steps.web-merge.outcome }}
     steps:
       # Shallow like app-tests before the split: without origin/dev the CRAP check scores all functions, as before.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-app
-      - name: Coverage inputs (app-tests passed, app-tests-web passed or skipped for a change without UI)
-        if: >-
-          needs.app-tests.result == 'success'
-          && (needs.app-tests-web.result == 'success'
-          || (needs.app-tests-web.result == 'skipped' && needs.changes.outputs.ui == 'false'))
+      - name: Coverage inputs
         uses: actions/download-artifact@v7
         with:
           pattern: coverage-*
           path: app/packages
           merge-multiple: true
-      - name: Web test shards (app-tests passed, app-tests-web passed; the blob reports of all shards, US-QG-02)
-        if: needs.app-tests.result == 'success' && needs.app-tests-web.result == 'success'
+      - name: Web test shards (the blob reports of all shards, US-QG-02)
+        if: needs.app-tests-web.result == 'success'
         uses: actions/download-artifact@v7
         with:
           pattern: web-blob-*
@@ -601,19 +621,33 @@ jobs:
           merge-multiple: true
       - name: Merge the web test shards (every shard present, coverage of the whole suite)
         id: web-merge
-        if: needs.app-tests.result == 'success' && needs.app-tests-web.result == 'success'
+        if: needs.app-tests-web.result == 'success'
         run: make ci-tests-web-merge
       - name: Coverage ratchet and CRAP check
-        id: coverage
-        if: >-
-          needs.app-tests.result == 'success'
-          && (needs.app-tests-web.result == 'success'
-          || (needs.app-tests-web.result == 'skipped' && needs.changes.outputs.ui == 'false'))
         # The web package is named only when its tests were skipped for a change without UI (`ui` is false). The scripts then
         # leave it out and judge every other package; without the name a missing web summary fails (US-QG-02).
         env:
           COVERAGE_UNMEASURED: ${{ needs.changes.outputs.ui == 'false' && 'web' || '' }}
         run: make ci-coverage
+
+  # The end of the app suite in one job (issue 1608): the merge of the one-screen shards, the merge of the a11y-routes shards
+  # (US-QG-01) and the verdict on every part. A part runs when its inputs ran; the merges run with `always()`, so a failed part
+  # does not hide the next one. The last step fails unless every part that ran passed, and it names the part that did not
+  # (US-QG-02). A test job that failed or was cancelled, or a coverage that was due and did not pass, fails this job too: `reuse`
+  # takes a green `results` as the proof for the test jobs, the coverage and the shards.
+  results:
+    needs: [changes, reuse, app-tests, app-tests-web, coverage, ui-shard, e2e]
+    if: >-
+      !cancelled() && needs.changes.result == 'success'
+      && (needs.app-tests.result != 'skipped' || needs.app-tests-web.result != 'skipped'
+      || needs.ui-shard.result != 'skipped' || needs.e2e.result != 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-app
       # US-QG-06: a red ui-shard that the quarantine list names is report only. This step answers for that one job: `quarantined`
       # exits 0 only for a listed job with a red result. Any other answer, also an unreadable list, keeps the job blocking (fail
       # closed). Each UI part below then has `continue-on-error` set when quarantined, so a failure reports and does not fail the
@@ -691,8 +725,8 @@ jobs:
           APP_TESTS: ${{ needs.app-tests.result }}
           APP_TESTS_WEB: ${{ needs.app-tests-web.result }}
           UI: ${{ needs.changes.outputs.ui }}
-          COVERAGE: ${{ steps.coverage.outcome }}
-          WEB_MERGE: ${{ steps.web-merge.outcome }}
+          COVERAGE: ${{ needs.coverage.result }}
+          WEB_MERGE: ${{ needs.coverage.outputs.web-merge }}
           UI_SHARDS: ${{ needs.ui-shard.result }}
           E2E: ${{ needs.e2e.result }}
           UI_QUARANTINED: ${{ steps.quarantine.outputs.ui }}
@@ -705,8 +739,8 @@ jobs:
           done
           # US-QG-02 (issue 2289): the browser specs (job e2e, one job per shard) passed or ran no spec of this diff.
           case "$E2E" in success | skipped) ;; *) bad="$bad e2e=$E2E" ;; esac
-          # The coverage part is due wherever its steps run (the same condition): app-tests passed, and app-tests-web passed or
-          # was skipped for a change without UI.
+          # The job `coverage` is due under its own condition: app-tests passed, and app-tests-web passed or was skipped for a
+          # change without UI.
           web_due=false
           if [ "$APP_TESTS_WEB" = "success" ] || { [ "$APP_TESTS_WEB" = "skipped" ] && [ "$UI" = "false" ]; }; then web_due=true; fi
           if [ "$APP_TESTS" = "success" ] && [ "$web_due" = "true" ] && [ "$COVERAGE" != "success" ]; then
@@ -798,8 +832,9 @@ jobs:
   # QG-U5 / US-QS-07 (ADR 0010): visual regression of the `components/ui` stories (360 px, light and dark) in the
   # pinned Playwright container, so the pictures equal the baselines in `app/packages/web/.storybook/snapshots` made on a laptop.
   # On failure the diff images are attached. Never updates baselines (`make ds-snapshots` is a local step).
+  # It starts after `app-gates`, red or green, so that the UI shards get the job slots first (issue 3307, as `lighthouse`).
   ds-snapshots:
-    needs: [changes, reuse]
+    needs: [changes, reuse, app-gates]
     if: >-
       !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true'
       && needs.reuse.outputs.superseded != 'true'
@@ -843,6 +878,7 @@ jobs:
         lighthouse,
         e2e,
         ui-shard,
+        coverage,
         results,
       ]
     if: always()
@@ -852,9 +888,14 @@ jobs:
       # US-QG-06: a red job that the quarantine list names reports and blocks nothing. The list is read from this commit (the
       # merge commit of the PR, the commit the run tests), so the reader and the list come from a checkout. NEEDS_JSON carries
       # the results of the needed jobs, through `env:` only. A list entry that names no job of ci.yml fails the step.
+      # The checkout holds only the folders that the reader needs (issue 3307); a missing list or ci.yml fails the step.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .github
+            app/config
+            app/tools
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

@@ -8,7 +8,7 @@ import { sheetSelfTests } from "./one-screen.navigation.sheet.self";
 
 // Self-test of the navigation check (US-QS-32, issue 2748, FX-41): pure, no browser. The tab, the address and the ways out of a page are
 // here; the sheets and the addresses that name nothing are in one-screen.navigation.sheet.self.ts, the baseline and the entries of the
-// register in one-screen.navigation.baseline.self.ts. Registered from one-screen.spec.ts.
+// register in one-screen.navigation.baseline.self.ts. Registered from one-screen-self-test.spec.ts.
 
 function tabTests(): void {
   test("US-QS-32 F-0219 the bar selects the tab of the screen: its own destination passes, another one fails and names both", () => {

@@ -8,7 +8,7 @@ import { moves, subject } from "./one-screen.navigation.facts";
 
 // Self-test of the bounded waits before a page is read (US-QS-15, US-QS-32, issue 3271): `settle` can return before the page has
 // started its requests (`networkidle` is a one-time load state), so what comes late is waited for, and what never comes is judged
-// with the same message as before. Pages set in place, no server. Registered from one-screen.spec.ts.
+// with the same message as before. Pages set in place, no server. Registered from one-screen-self-test.spec.ts.
 
 /** When the late content appears: after the settle of an empty page would long have returned. */
 const LATE_MS = 700;

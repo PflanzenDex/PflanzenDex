@@ -23,8 +23,7 @@ export const PATHS = {
 };
 
 // The jobs of ci.yml that this reading judges, in workflow order. `ci-status` aggregates them: it is shown, not judged.
-// `app-coverage`, `one-screen` and `a11y-routes` are the jobs that `results` replaced (issue 1608); they stay for a head whose
-// ci.yml still defines them. A job that the head's workflow does not define is never required.
+// `app-coverage`, `one-screen`, `a11y-routes`: replaced by `results` (issue 1608), required only where ci.yml defines them.
 export const JOBS = [
   "changes",
   "layout",
@@ -34,6 +33,7 @@ export const JOBS = [
   "app-gates",
   "app-tests",
   "app-tests-web",
+  "coverage", // shown and judged; `results` is the required job and fails when a due coverage did not pass (issue 3307)
   "results",
   "app-ui",
   "ds-snapshots",

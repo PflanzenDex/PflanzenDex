@@ -4,7 +4,7 @@ import { layoutFound, overlapsOf } from "../../../support/display/one-screen/jud
 import type { Content, Layout, Short } from "../../../support/display/one-screen/judge.types";
 
 // Self-test of the layout rules of the one-screen gate (US-QS-15, QG-U8; issue 2645, from #2637): pure, no browser. Content boxes
-// of the frame do not intersect, and a box is no shorter than its content. Registered from one-screen.spec.ts.
+// of the frame do not intersect, and a box is no shorter than its content. Registered from one-screen-self-test.spec.ts.
 
 let owners = 0;
 /** A content box of the flow of the page (scope 0); every call is its own owner (a given owner is 1000 or more). */

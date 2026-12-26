@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 import * as guard from "../../tools/workflow/worktree/clean-ports.checkout.mjs";
 import { engineOf, runLimitOf } from "./support/device-check/device.filters";
 // The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (US-QG-02).
-import { GATE_SPECS } from "./support/display/selection/run-specs";
+import { GATE_SPECS, uiGateSpecs } from "./support/display/selection/run-specs";
 
 // The checkout check of the e2e ports (US-DEV-08, issue 2390) is plain Node code of the tools. A .d.mts beside it would be an
 // unused file for knip, and config/lint/knip.json is a gate file, so its exports are typed here.
@@ -134,10 +134,10 @@ export default defineConfig({
     },
     // QG-U8 (issue 1137): read-only, so several workers are safe; `make one-screen` sets --workers. Each gate has its own
     // output folder: Playwright clears the output folder of a run, and `make ui-gates` runs both gates in one CI job (US-QG-01).
-    // The self-tests of the shards of the UI gates (merge-shards.spec.ts, US-QG-01) run here too.
+    // The self-tests of the gate and of the shards (merge-shards.spec.ts, US-QG-01) run here too, in one shard (uiGateSpecs, issue 3307).
     {
       name: "one-screen",
-      testMatch: /(one-screen|merge-shards|touched-screens|selection)\.spec\.ts$/,
+      testMatch: uiGateSpecs("one-screen", ONE_SCREEN_SHARD),
       outputDir: "test-results/one-screen",
       use: { ...devices["Desktop Chrome"], ...SCREEN_USE },
     },
@@ -145,7 +145,7 @@ export default defineConfig({
     // by the test itself (it resizes one page).
     {
       name: "a11y-routes",
-      testMatch: /a11y-routes(-self-test)?\.spec\.ts$/,
+      testMatch: uiGateSpecs("a11y-routes", ONE_SCREEN_SHARD),
       outputDir: "test-results/a11y-routes",
       use: { ...devices["Desktop Chrome"], ...SCREEN_USE },
     },
