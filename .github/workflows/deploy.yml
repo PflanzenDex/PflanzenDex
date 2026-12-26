@@ -658,7 +658,7 @@ jobs:
           RECORDED_SHA: ${{ steps.record_read.outputs.recorded }}
           AUTOMATIC: ${{ github.event_name == 'push' && 'yes' || 'no' }}
           ENVIRONMENT: ${{ inputs.environment }}
-        run: node app/tools/workflow/actions/deploy-test/order.mjs
+        run: make deploy-test-order
 
       # The phases of remote-deploy.sh (TE-21, #2855), one step each, so the run page shows the phase, its duration and its
       # result while it runs. The output goes live to the log (no redirect); the script opens a `::group::` per part.
@@ -914,7 +914,7 @@ jobs:
           DEPLOYED_SHA: ${{ needs.target.outputs.sha }}
           PREVIOUS_SHA: ${{ needs.deploy.outputs.previous }}
           APP_VERSION: ${{ needs.target.outputs.app_version }}
-        run: node app/tools/workflow/actions/deploy-test/comment.mjs
+        run: make deploy-test-comment
 
   # TE-23 (P-10): the deploy job did not run or was cancelled. A cancelled deploy is a pending run that a newer run for the
   # environment replaced, or a run cancelled by hand; a skipped one has a job before it that did not succeed. Nothing

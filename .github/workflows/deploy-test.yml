@@ -38,7 +38,7 @@ jobs:
         name: Decide whether this merge deploys the test environment
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node app/tools/workflow/actions/deploy-test/decide.mjs
+        run: make deploy-test-decide
 
   # Outside every concurrency group of the decide job: the decision is made for each push at once.
   deploy:

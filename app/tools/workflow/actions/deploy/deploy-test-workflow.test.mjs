@@ -161,7 +161,7 @@ test("TE-23 (#3219) AC 5: the comment job runs for a green test deploy of dev on
   assert.match(comment, /needs\.target\.outputs\.ref == 'dev'/);
   assert.match(comment, /issues: write/);
   assert.doesNotMatch(comment, /DEPLOY_HOST|tailscale|DOCKER_HOST/);
-  assert.match(comment, /node app\/tools\/workflow\/actions\/deploy-test\/comment\.mjs/);
+  assert.match(comment, /run: make deploy-test-comment$/m);
 });
 
 test("TE-23 (#3219) AC 6: a skipped (older) automatic run changes nothing on the host and says so in the run summary", () => {
