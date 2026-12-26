@@ -680,13 +680,30 @@ describe("TE-21 · remote deploy from the runner (CI-built images, no host check
   });
 
   it("TE-21 the deploy script checks the free space before anything changes, and smoke-tests the public names", () => {
-    // The check runs in the preflight phase, which changes nothing on the host; the first pull comes after it (#2855).
-    const preflight = remoteDeploy.indexOf("preflight_phase() {");
-    expect(preflight).toBeGreaterThan(-1);
-    const space = remoteDeploy.indexOf('part "free space" check_free_space', preflight);
-    expect(space).toBeGreaterThan(preflight);
-    expect(space).toBeLessThan(remoteDeploy.indexOf('docker pull "$ref"'));
+    // The check runs in the check-host phase, which changes nothing on the host; the first pull comes after it (#2855, TE-23).
+    const phase = (name: string) => {
+      const from = remoteDeploy.indexOf(`\n${name}() {`);
+      expect(from, name).toBeGreaterThan(-1);
+      return remoteDeploy.slice(from, remoteDeploy.indexOf("\n}\n", from));
+    };
+    const checkHost = phase("check_host_phase");
+    expect(checkHost).toMatch(/df -Pk \/docker-root/);
+    expect(checkHost).toContain('[ "$avail_kb" -lt $((min_free_mb * 1024)) ]');
+    expect(checkHost).not.toContain("docker pull");
     expect(remoteDeploy).toContain("MIN_FREE_MB:-1536");
+    // In one process (deploy, all, reset-db): check-host runs first, then the steps that begin with the pull.
+    const all = phase("deploy_all");
+    expect(all.indexOf("check_host_phase")).toBeGreaterThan(-1);
+    expect(all.indexOf("check_host_phase")).toBeLessThan(all.indexOf('"${step}_phase"'));
+    // In the workflow: the deploy job, which pulls, waits for the check-host job and its success.
+    const workflow = readFileSync(
+      new URL("../../../../../../../.github/workflows/deploy.yml", import.meta.url),
+      "utf8",
+    );
+    expect(service(workflow, "check-host")).toContain("remote-deploy.sh check-host");
+    const deployJob = service(workflow, "deploy");
+    expect(deployJob).toMatch(/needs: \[[^\]]*check-host[^\]]*\]/);
+    expect(deployJob).toContain("needs.check-host.result == 'success'");
     expect(remoteDeploy).toContain('"$APP_URL" "$expected"');
   });
 
