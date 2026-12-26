@@ -1,7 +1,11 @@
-# Deploy with GitHub Actions (TE-19, TE-21, TE-22, TE-23, #749, #2832, #2965, #3219, E-14, FR-QG-14): manual only. Pick the
-# environment (`test` or `prod`) and a ref. Jobs:
+# Deploy with GitHub Actions (TE-19, TE-21, TE-22, TE-23, #749, #2832, #2965, #3219, E-14, FR-QG-14, ADR 0022).
+# Started by hand (workflow_dispatch) or by deploy-test.yml after a marked merge into dev (workflow_call, TE-23). Pick the
+# environment (`test` or `prod`) and a ref. A test run starts from dev: the GitHub environment `test` allows only the
+# branch dev (owner setting, ADR 0022), so the run is `gh workflow run deploy.yml --ref dev -f environment=test
+# -f ref=<branch>`. A change to this file is tried on the test host only after it is on dev. Jobs:
 #   target     resolves the ref to a full commit SHA and checks the environment rules (prod: a stable release tag on `main`;
-#              reset-db: test only). Nothing connects to the host before this job passes.
+#              reset-db: test only). An automatic run (event push, from deploy-test.yml) names the test environment, the ref
+#              dev and the task deploy, and nothing else (TE-23, AC 8). Nothing connects to the host before this job passes.
 #   plan       (not for the task keycloak-mcp) computes the seven content tags of the commit (TE-22,
 #              app/config/deploy/scripts/image-tags.sh) and asks GHCR for each one. The images that GHCR lacks go to the
 #              build matrix. For the images that GHCR has, it copies the release tag (when the commit has one) and writes
@@ -23,10 +27,21 @@
 #              whose image changed. A failed phase turns the run red and the step `rollback` (if: failure()) starts the set
 #              of tags that ran before; `remote-deploy.sh all <sha>` does the same in one call, by hand. A failed prune
 #              turns the run red too, but never starts a rollback: the deploy is live when the prune runs (TE-23).
+#              TE-23 (ADR 0022), in this order, before any change on the host: read the recorded deployed commit (the host
+#              record); `order` skips an automatic run whose commit is an ancestor of the recorded one (the recorded one lies on
+#              dev), and asks for a backup when the run brings a migration (no record, or a change under the migrations
+#              folder or the Keycloak and db-init inputs); `backup` (migration-backup.sh, test only) runs before the reset and
+#              before the migration, and when it fails the run stops before any change on the host. After a green smoke
+#              test the record is written (the commit that is live), then the prune runs.
 #              Concurrency: group deploy-<environment>, never cancel in progress (it could stop in the middle of a migration).
 #   notice     writes a job summary when the deploy job did not run or was cancelled (P-10: nothing disappears silently).
-#   test: any branch, tag or commit of this repository; snapshot versions (`git describe` = vX.Y.Z-N-g<sha>) are fine.
+#   comment    (TE-23, AC 5) after a green deploy of dev to the test environment: one comment per issue that the pull requests
+#              new on the test environment name, with the date, the time and the version. Idempotent per commit (a hidden
+#              marker). It needs only the read of the repository and the write of comments; it has no host and no tailnet.
+#   test: any branch, tag or commit of this repository as the ref (the run itself starts from dev, see the top); snapshot
+#   versions (`git describe` = vX.Y.Z-N-g<sha>) are fine.
 #   prod: only a commit on `main` that carries a stable release tag `vX.Y.Z` (no suffix, not the seed tag v0.0.0).
+#   An automatic run (event push) is refused for prod, for any ref other than dev and for any task other than deploy.
 # Secrets and variables live in the GitHub environments `test` and `prod` (same names in both), never in the repo.
 # Setup: docs/guides/operations/staging-deploy-and-backup.md, section "Deploying with GitHub Actions (TE-19)".
 # Task `keycloak-mcp` deploys nothing: it runs only the one-shot `keycloak-mcp` (MCP readiness of the realm, US-KI-07)
@@ -56,6 +71,22 @@ on:
         options: [deploy, keycloak-mcp, reset-db]
         default: deploy
         required: true
+  # TE-23 (#3219, ADR 0022): called by deploy-test.yml after a marked merge into dev. An automatic run names test and dev.
+  workflow_call:
+    inputs:
+      environment:
+        description: "Target environment; an automatic run names test"
+        type: string
+        required: true
+      ref:
+        description: "Branch to deploy; an automatic run names dev"
+        type: string
+        required: false
+      task:
+        description: "deploy (the only task of an automatic run)"
+        type: string
+        required: false
+        default: deploy
 
 # TE-23 (#3219): the concurrency group is on the deploy job only, so builds and host checks of a second run do not wait for
 # a running deploy. The group is per environment; a running deploy is never cancelled.
@@ -75,6 +106,7 @@ jobs:
       version: ${{ steps.target.outputs.version }}
       release: ${{ steps.target.outputs.release }}
       app_version: ${{ steps.target.outputs.app_version }}
+      ref: ${{ steps.target.outputs.ref }}
     steps:
       # actions/checkout v7.0.1; full history and tags so the guard can look at `main` and the release tags.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +118,7 @@ jobs:
       # environment: it is only checked here, never printed.
       - id: target
         env:
+          EVENT_NAME: ${{ github.event_name }}
           TARGET_ENV: ${{ inputs.environment }}
           INPUT_REF: ${{ inputs.ref }}
           DISPATCH_REF: ${{ github.ref_name }}
@@ -104,6 +137,13 @@ jobs:
           [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$ ]] || fail "The host secret of the environment $TARGET_ENV is invalid."
           ref="${INPUT_REF:-$DISPATCH_REF}"
           printf '%s' "$ref" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$' || fail "Invalid ref."
+          # TE-23 (#3219, AC 8): an automatic run (called by deploy-test.yml, event push) names one target only: the test
+          # environment, the branch dev and the task deploy. Prod is refused here, before any connection to the host.
+          if [ "$EVENT_NAME" = push ]; then
+            [ "$TARGET_ENV" = test ] || fail "An automatic deploy goes to the test environment only; prod is refused."
+            [ "$ref" = dev ] || fail "An automatic deploy deploys dev only."
+            [ "${TASK:-deploy}" = deploy ] || fail "An automatic deploy runs the task deploy only."
+          fi
           sha="$(git rev-parse --verify --quiet "refs/remotes/origin/$ref^{commit}" \
             || git rev-parse --verify --quiet "refs/tags/$ref^{commit}" \
             || git rev-parse --verify --quiet "$ref^{commit}" || true)"
@@ -128,6 +168,7 @@ jobs:
             echo "version=${release:-snapshot}"
             echo "release=$release"
             echo "app_version=$app_version"
+            echo "ref=$ref"
           } >> "$GITHUB_OUTPUT"
 
   # TE-23 (#3219): decides per image whether GHCR has the content tag (TE-22). Only the images that it lacks are built; the
@@ -454,6 +495,11 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+    outputs:
+      # TE-23 (#3219): the commit the host recorded before this run (empty: none), and the commit this run recorded as live
+      # (`yes` after a green smoke test). The comment job reads both.
+      previous: ${{ steps.record_read.outputs.recorded }}
+      deployed: ${{ steps.record_write.outputs.deployed }}
     steps:
       # actions/checkout v7.0.1, at the commit that the target job resolved: the compose files and scripts of the run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -587,25 +633,65 @@ jobs:
             echo "DEPLOY_ENV_FILE=$RUNNER_TEMP/deploy.env"
           } >> "$GITHUB_ENV"
 
+      # TE-23 (#3219, AC 7): the commit that the host records as live, read before any change on the host. `read` prints
+      # nothing when no record exists (the first run of the host), and fails when the stored value is not a commit.
+      - id: record_read
+        name: "0a Read the recorded deployed commit (TE-23)"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        working-directory: app/config/deploy
+        run: |
+          set -euo pipefail
+          recorded="$(scripts/deploy-record.sh read)"
+          echo "recorded=$recorded" >> "$GITHUB_OUTPUT"
+
+      # TE-23 (#3219, AC 6 and 7, FR-QG-14): before any change on the host. An automatic run whose commit is an ancestor of
+      # the recorded commit, and the recorded commit lies on dev, is skipped and says so (a newer commit is never replaced).
+      # A branch deployed by hand is not such an ancestor, so the next marked merge replaces it. A run that brings a migration
+      # (no record, or a change under app/packages/db/migrations/ or the Keycloak and db-init inputs) asks for the backup
+      # step. Runs in the job, not in a script on the host: the compare API reads the repository's history (contents: read).
+      - id: order
+        name: "0b Order check: skip a stale automatic run, backup before a migration (TE-23)"
+        if: ${{ inputs.task != 'keycloak-mcp' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ needs.target.outputs.sha }}
+          RECORDED_SHA: ${{ steps.record_read.outputs.recorded }}
+          AUTOMATIC: ${{ github.event_name == 'push' && 'yes' || 'no' }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: make deploy-test-order
+
       # The phases of remote-deploy.sh (TE-21, #2855), one step each, so the run page shows the phase, its duration and its
       # result while it runs. The output goes live to the log (no redirect); the script opens a `::group::` per part.
       # remote-deploy.sh runs on the runner (working directory app/config/deploy) against the host's Docker daemon.
       # TE-23 (#3219): the host checks (engine, free space, database volume) ran in the job check-host, which the deploy
       # needs. `preflight` only reads the running set and the keycloak container, so it changes nothing on the host. The set of
       # tags that runs now travels as the output `previous` of `preflight`, and the keycloak container as `keycloak-before`
-      # (TE-22: the keycloak jobs run only when it was recreated or the realm differs).
+      # (TE-22: the keycloak jobs run only when it was recreated or the realm differs). Every phase step below runs only when
+      # the order check did not skip the run.
       - id: preflight
         name: "1 Preflight: running version"
-        if: ${{ inputs.task != 'keycloak-mcp' }}
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
         run: scripts/remote-deploy.sh preflight "$SHA"
 
-      # Task reset-db (test only, issue 2519): after the preflight, before any pull.
+      # TE-23 (#3219, AC 4): a run that brings a migration takes a verified backup of the app and the sign-in database first
+      # (migration-backup.sh: backup.sh on the runner dumps into a temporary folder; the host volume pflanzendex_backups gets
+      # both dumps under temporary names, each checked by size and sha256 before its final name; the newest three of each kind
+      # are kept). It runs before the reset and before `up`, which runs the migrations: a failed backup stops the run before any
+      # change on the host, the reset and the pull are skipped, and the rollback does not start. Test only: prod takes its
+      # backup by the release checklist, and the run summary of the order check says so.
+      - id: backup
+        name: "1b Back up before a migration (TE-23)"
+        if: ${{ inputs.environment == 'test' && steps.order.outputs.migrate == 'yes' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        run: scripts/migration-backup.sh
+
+      # Task reset-db (test only, issue 2519): after the preflight and the backup, before any pull. A failed backup skips it.
       - id: reset
         name: Empty the app database (reset-db)
-        if: ${{ inputs.task == 'reset-db' }}
+        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         run: scripts/remote-deploy.sh reset
 
@@ -613,7 +699,7 @@ jobs:
       # says which, for each GHCR image of the stack. The database volume is checked here too (rollback uses it).
       - id: pull
         name: "2 Pull the images"
-        if: ${{ inputs.task != 'keycloak-mcp' }}
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
@@ -621,7 +707,7 @@ jobs:
 
       - id: up
         name: "3 Start the stack (migrations run inside)"
-        if: ${{ inputs.task != 'keycloak-mcp' }}
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
@@ -629,7 +715,7 @@ jobs:
 
       - id: wait
         name: "4 Wait for api, keycloak and the realm"
-        if: ${{ inputs.task != 'keycloak-mcp' }}
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
@@ -637,7 +723,7 @@ jobs:
 
       - id: jobs
         name: "5 Keycloak setup jobs (master realm, MCP)"
-        if: ${{ inputs.task != 'keycloak-mcp' }}
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
@@ -649,12 +735,25 @@ jobs:
       # back a second time. After a real change the jobs phase leaves the output empty and the smoke test reads it back.
       - id: smoke
         name: "6 Smoke test"
-        if: ${{ inputs.task != 'keycloak-mcp' }}
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
           REALM_CHECKED: ${{ steps.jobs.outputs['realm-checked'] }}
         run: scripts/remote-deploy.sh smoke "$SHA"
+
+      # TE-23 (#3219, AC 7): the commit that is live is recorded on the host after the green smoke test ("Deploy ok"). A
+      # failed or rolled-back deploy leaves the record as it was. Written for manual deploys too: the record names the live commit.
+      - id: record_write
+        name: "6b Record the deployed commit (TE-23)"
+        if: ${{ steps.smoke.outcome == 'success' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: |
+          set -euo pipefail
+          scripts/deploy-record.sh write "$SHA"
+          echo "deployed=yes" >> "$GITHUB_OUTPUT"
 
       # Only after a green smoke test: the images that the previous set does not need go (TE-22: the set of tags of the
       # environment and of the previous run are kept). TE-23 (#3219): the deploy is reported ("Deploy ok") before the prune.
@@ -662,7 +761,7 @@ jobs:
       # the deploy is live, so the run is red without a rollback.
       - id: prune
         name: "7 Prune old images"
-        if: ${{ inputs.task != 'keycloak-mcp' }}
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
@@ -673,10 +772,11 @@ jobs:
       # set of image tags that ran before (the same phases) and prunes down to it (TE-22). Forward-only migrations are not
       # undone. The step is green when the old version is live again (the run is red by the failed phase); red on ROLLBACK
       # FAILED, and when the host had no GHCR version to go back to. A failed prune (after a green smoke test) never reaches
-      # this step: the smoke test passed, so the deploy is live (TE-23).
+      # this step: the smoke test passed, so the deploy is live (TE-23). A failed backup never starts it either (TE-23): the
+      # host was not changed by this run.
       - id: rollback
         name: Roll back to the running version
-        if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' }}
+        if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' && steps.backup.outcome != 'failure' }}
         working-directory: app/config/deploy
         env:
           SHA: ${{ needs.target.outputs.sha }}
@@ -702,7 +802,8 @@ jobs:
 
       # The job summary (TE-22): the commit, the app version that the images carry and the deployed version, each image as
       # the build made it (built or reused) and as the host has it (pulled or unchanged), then one line per phase with its
-      # result. No log text: the log is live in the steps above. TE-23: the plan, check-host and build job results are listed too.
+      # result. No log text: the log is live in the steps above. TE-23: the plan, check-host and build job results are listed too,
+      # and the read of the record, the order check, the backup and the write of the record.
       - name: Summary
         if: ${{ always() && !cancelled() }}
         env:
@@ -712,17 +813,22 @@ jobs:
           VERSION: ${{ needs.target.outputs.version }}
           APP_VERSION: ${{ needs.target.outputs.app_version }}
           RECORDS: ${{ runner.temp }}/image-state
+          SKIP: ${{ steps.order.outputs.skip }}
           RESULTS: >-
             plan=${{ needs.plan.result }}
             check-host=${{ needs.check-host.result }}
             build=${{ needs.build.result }}
+            record-read=${{ steps.record_read.outcome }}
+            order=${{ steps.order.outcome }}
             preflight=${{ steps.preflight.outcome }}
+            backup=${{ steps.backup.outcome }}
             reset=${{ steps.reset.outcome }}
             pull=${{ steps.pull.outcome }}
             up=${{ steps.up.outcome }}
             wait=${{ steps.wait.outcome }}
             jobs=${{ steps.jobs.outcome }}
             smoke=${{ steps.smoke.outcome }}
+            record=${{ steps.record_write.outcome }}
             prune=${{ steps.prune.outcome }}
             rollback=${{ steps.rollback.outcome }}
             keycloak-mcp=${{ steps.keycloak_mcp.outcome }}
@@ -747,6 +853,12 @@ jobs:
               *" rollback=success "*) result="$result; rolled back to the running version, which is live again" ;;
               *" rollback=failure "*) result="$result; ROLLBACK FAILED or no previous GHCR version, see the step log" ;;
             esac
+            # TE-23 (#3219, AC 4): the backup runs before any change on the host; a failed backup leaves the app unchanged.
+            if [ "$failed" = backup ]; then result="$result; the backup failed before any change to the app: the app is unchanged and nothing was rolled back"; fi
+          fi
+          # TE-23 (#3219, AC 6): an automatic run whose commit is older than the deployed one changes nothing and says so.
+          if [ -z "$failed" ] && [ "$SKIP" = yes ]; then
+            result="not deployed: this commit is older than the deployed one (automatic run; nothing changed on the host)"
           fi
           {
             echo "### ${TASK} on ${DEPLOY_ENV}"
@@ -777,6 +889,32 @@ jobs:
             for pair in $RESULTS; do echo "${pair%%=*}: ${pair#*=}"; done
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # TE-23 (#3219, AC 5): after a green deploy of dev to the test environment, one comment per issue that the pull requests
+  # new on the test environment name. The comment is written by comment.mjs with the default checkout of this run (the
+  # script of this workflow's own commit). A rerun for the same commit posts nothing new (a hidden marker per issue).
+  comment:
+    needs: [target, deploy]
+    if: ${{ always() && needs.deploy.outputs.deployed == 'yes' && inputs.environment == 'test' && needs.target.outputs.ref == 'dev' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # the comment on each issue
+      pull-requests: read # the pull requests of the commits
+    steps:
+      # actions/checkout v7.0.1 (the default ref of this run: the branch the workflow runs from, dev for a test run, ADR 0022).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Comment on the issues of the deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED_SHA: ${{ needs.target.outputs.sha }}
+          PREVIOUS_SHA: ${{ needs.deploy.outputs.previous }}
+          APP_VERSION: ${{ needs.target.outputs.app_version }}
+        run: make deploy-test-comment
 
   # TE-23 (P-10): the deploy job did not run or was cancelled. A cancelled deploy is a pending run that a newer run for the
   # environment replaced, or a run cancelled by hand; a skipped one has a job before it that did not succeed. Nothing

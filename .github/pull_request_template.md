@@ -11,6 +11,8 @@ Refs #
 
 <!-- Story/FR IDs this PR implements; deviations from the spec with the reason. -->
 
+<!-- Test environment (TE-23, ADR 0022): after the merge into dev, a feat or fix with a news fragment deploys the test environment by itself. Put `[deploy-test]` in the title or the description to deploy without a fragment, or `[skip-deploy]` to keep this merge off the test environment (`[skip-deploy]` wins). -->
+
 ## Test evidence
 
 <!-- Which tests come from which acceptance criteria (story ID in the test name, P-06)? Report the result of `make ci` honestly: pass or fail, never "should work" (D-05). -->
