@@ -11,10 +11,9 @@ import {
 } from "./keyboard";
 import { chooseMenuItem } from "./keyboard.menu";
 import type { Page } from "@playwright/test";
-import { VIEWS, openView } from "../../../support/display/display";
+import { VIEW_GROUPS, openView } from "../../../support/display/display";
 
-// US-QS-08 Operable by keyboard alone: keyboard-only variants of the everyday flows (US-QS-07) and a keyboard walk
-// over every view of the navigation, on the phone and on desktop. No step clicks or taps.
+// US-QS-08: the everyday flows (US-QS-07) by keyboard only and a walk over every view, phone and desktop. No clicks or taps.
 
 /** The management of locations and light zones, below the plants of the Sammlung (US-QS-14). */
 async function locationsByKeyboard(page: Page): Promise<void> {
@@ -50,21 +49,22 @@ test.describe("US-QS-08 Operable by keyboard alone", () => {
     expect(inMain).toBe(true);
   });
 
-  test("US-QS-08 every view is reachable by keyboard, has no trap and never hides the focus (2.1.1, 2.1.2, 2.4.11)", async ({
-    page,
-    account,
-  }) => {
-    test.setTimeout(240_000);
-    await signInByKeyboard(page, account);
-    for (const view of VIEWS) {
-      await openView(page, view);
-      const steps = await keyboardWalk(page);
-      const hidden = steps.filter((s) => s.hidden).map((s) => s.name);
-      expect(hidden, `${view}: focus hidden behind a sticky part`).toEqual([]);
-      const unmarked = steps.filter((s) => !s.indicator).map((s) => s.name);
-      expect(unmarked, `${view}: focus without a visible indicator`).toEqual([]);
-    }
-  });
+  for (const { name, views } of VIEW_GROUPS) {
+    test(`US-QS-08 every view is reachable by keyboard, has no trap and never hides the focus, ${name} (2.1.1, 2.1.2, 2.4.11)`, async ({
+      page,
+      account,
+    }) => {
+      await signInByKeyboard(page, account);
+      for (const view of views) {
+        await openView(page, view);
+        const steps = await keyboardWalk(page);
+        const hidden = steps.filter((s) => s.hidden).map((s) => s.name);
+        expect.soft(hidden, `${view}: focus hidden behind a sticky part`).toEqual([]);
+        const unmarked = steps.filter((s) => !s.indicator).map((s) => s.name);
+        expect.soft(unmarked, `${view}: focus without a visible indicator`).toEqual([]);
+      }
+    });
+  }
 
   test("US-QS-08 the Mehr drawer and Esc: the focus can always leave an overlay (2.1.2, DS-40)", async ({
     page,

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
-  VIEWS,
+  VIEW_GROUPS,
   controlsWithoutBoundary,
   focusIndicator,
   openView,
@@ -58,8 +58,8 @@ test.describe("US-QS-12 adaptable display: reduced motion", () => {
   });
 });
 
-// The two colour settings open every view in a test of its own (issue 3160): the register grows with the app, and one test
-// for all views ran out of its minute. A failure names its view in the test title.
+// The two colour settings open the views in groups (issues 3160 and 3298): the register grows with the app, and one test for
+// all views ran out of its minute. The checks are soft and name their view, so one bad view does not hide the next.
 test.describe("US-QS-12 adaptable display: forced colors", () => {
   test.skip(
     !deferredOn("forced-colors"),
@@ -68,17 +68,19 @@ test.describe("US-QS-12 adaptable display: forced colors", () => {
   test.use({ forcedColors: "active" });
   test.skip(({ isMobile }) => isMobile, "Windows contrast themes are a desktop setting");
 
-  for (const view of VIEWS) {
-    test(`US-QS-12 in forced colors focus indicator, control borders and status texts stay visible on ${view} (1.4.11, 2.4.7)`, async ({
+  for (const { name, views } of VIEW_GROUPS) {
+    test(`US-QS-12 in forced colors focus indicator, control borders and status texts stay visible, ${name} (1.4.11, 2.4.7)`, async ({
       page,
       account,
     }) => {
       await signInToApp(page, account);
-      await openView(page, view);
-      // Box shadows (the focus ring) are dropped in forced colors, so the outline must carry the focus.
-      expect(await stopsWithoutFocusIndicator(page, false)).toEqual([]);
-      expect(await controlsWithoutBoundary(page)).toEqual([]);
-      expect(await unreadableStatusTexts(page)).toEqual([]);
+      for (const view of views) {
+        await openView(page, view);
+        // Box shadows (the focus ring) are dropped in forced colors, so the outline must carry the focus.
+        expect.soft(await stopsWithoutFocusIndicator(page, false), view).toEqual([]);
+        expect.soft(await controlsWithoutBoundary(page), view).toEqual([]);
+        expect.soft(await unreadableStatusTexts(page), view).toEqual([]);
+      }
     });
   }
 });
@@ -86,16 +88,18 @@ test.describe("US-QS-12 adaptable display: forced colors", () => {
 test.describe("US-QS-12 adaptable display: dark scheme", () => {
   test.use({ colorScheme: "dark" });
 
-  for (const view of VIEWS) {
-    test(`US-QS-12 in the dark scheme focus indicator and status texts stay visible on ${view} (1.4.11, 2.4.7)`, async ({
+  for (const { name, views } of VIEW_GROUPS) {
+    test(`US-QS-12 in the dark scheme focus indicator and status texts stay visible, ${name} (1.4.11, 2.4.7)`, async ({
       page,
       account,
     }) => {
       // The contrast of ring, field boundary and texts in dark is computed by style-contrast.test.ts (DS-20).
       await signInToApp(page, account);
-      await openView(page, view);
-      expect(await stopsWithoutFocusIndicator(page, true)).toEqual([]);
-      expect(await unreadableStatusTexts(page)).toEqual([]);
+      for (const view of views) {
+        await openView(page, view);
+        expect.soft(await stopsWithoutFocusIndicator(page, true), view).toEqual([]);
+        expect.soft(await unreadableStatusTexts(page), view).toEqual([]);
+      }
     });
   }
 });
