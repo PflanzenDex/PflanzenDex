@@ -107,6 +107,14 @@ if (inCi && !process.env["TEST_WORKER_INDEX"]) {
   }, 20_000).unref();
 }
 
+// EXPERIMENT (issue 3299), not for the merge: shards 1, 4 without offline worker; 3, 6 trace only on the retry; 2, 5 both.
+const EXP = (Number(ONE_SCREEN_SHARD.split("/")[0] || "2") - 1) % 3;
+const EXP_USE = {
+  ...(EXP === 2 ? {} : { serviceWorkers: "block" as const }),
+  ...(EXP === 0 ? {} : { trace: "on-first-retry" as const }),
+};
+console.log("EXPERIMENT 3299:", JSON.stringify(EXP_USE));
+
 export default defineConfig({
   testDir: "tests",
   outputDir: "test-results",
@@ -136,7 +144,7 @@ export default defineConfig({
       name: "one-screen",
       testMatch: /(one-screen|merge-shards|touched-screens|selection)\.spec\.ts$/,
       outputDir: "test-results/one-screen",
-      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT },
+      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT, ...EXP_USE },
     },
     // QG-U7 (issue 467): axe and keyboard walk per route, read-only too; `make a11y-routes` sets --workers. The sizes are set
     // by the test itself (it resizes one page).
@@ -144,7 +152,7 @@ export default defineConfig({
       name: "a11y-routes",
       testMatch: /a11y-routes(-self-test)?\.spec\.ts$/,
       outputDir: "test-results/a11y-routes",
-      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT },
+      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT, ...EXP_USE },
     },
     // US-QS-30 (issue 1687): the offline start of the installed app, against the production build (E2E_WEB_BUILD=1, `vite preview`).
     // Shard 1 of `make ui-gates` runs it (OFFLINE_SHELL_HERE); the other shards and `make e2e` match no spec.
