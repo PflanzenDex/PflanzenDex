@@ -364,8 +364,10 @@ jobs:
   # QG-U1 / FR-QG-09 (issue 1136): Lighthouse on the built web app, median of 3 mobile runs against the limits in
   # `app/config/gates/quality-limits.json`; blocking. Runs on PRs into `dev` and `main` when the UI changes (about 2 min,
   # parallel to the other jobs; issue 1608), on a manual dispatch and nightly (nightly.yml).
+  # It starts after `app-gates`, red or green (issue 3307): 24 jobs asked for the 20 slots of the plan, and UI shards waited up to
+  # two minutes. This job ends long before the last shard, so it gives its slot to a shard first.
   lighthouse:
-    needs: [changes, reuse]
+    needs: [changes, reuse, app-gates]
     if: >-
       !cancelled() && needs.changes.result == 'success'
       && (github.event_name == 'workflow_dispatch'
