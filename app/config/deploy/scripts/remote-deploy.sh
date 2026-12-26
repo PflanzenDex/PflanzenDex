@@ -13,8 +13,11 @@
 # and its result while it runs. The output goes live to the log (no redirect); a part of a phase is a `::group::` in GitHub
 # Actions (a plain `== name ==` line elsewhere). A failed step turns the run red, and the step `rollback` (if: failure())
 # starts the set of tags that ran before. The phases in the order of the workflow, in app/config/deploy on the runner:
-#   scripts/remote-deploy.sh preflight <sha>                 the running set of tags (read before anything changes), the free
-#                                                            space, the database volume and the keycloak container; prints and
+#   scripts/remote-deploy.sh check-host                      (TE-23, #3219) the host, in its own job beside the build: needs DOCKER_HOST
+#                                                            only; the engine version (25 or newer), the free space and the database
+#                                                            volume in one container; changes nothing
+#   scripts/remote-deploy.sh preflight <sha>                 the running set of tags (read before anything changes) and the
+#                                                            keycloak container; prints and
 #                                                            appends previous=<set> and keycloak-before=<container id>
 #   scripts/remote-deploy.sh reset                           test only (reset-db): stop the api, drop and create the app database
 #   scripts/remote-deploy.sh pull <sha>                      the database volume check, then the images of the tags: each one the
@@ -27,10 +30,10 @@
 #                                                            recreated (KEYCLOAK_BEFORE from preflight) or the realm differs from
 #                                                            pflanzendex-realm.json; otherwise "skipped: keycloak and realm unchanged"
 #   scripts/remote-deploy.sh smoke <sha>                     the smoke test through the public names, then the realm settings read
-#                                                            back in check mode (a difference fails); prints the version and
+#                                                            back in check mode (a difference fails; not when the jobs phase checked it unchanged, REALM_CHECKED); prints the version and
 #                                                            appends version=<v> to GITHUB_OUTPUT when set
 #   scripts/remote-deploy.sh prune <sha> [previous]          only after a green smoke test: keeps the tags of the environment and
-#                                                            the previous set, retires the interim images of the first host; never fails
+#                                                            the previous set, retires the interim images of the first host; exit 1 when a removal fails although no container uses the image, or the kept set or the dangling prune fails (the deploy stays live: no rollback). The deploy ok line comes before it
 #   scripts/remote-deploy.sh rollback <failed-sha> [previous] starts the previous set with the phases pull to smoke and prunes down to
 #                                                            it: exit 0 when it is live again, exit 1 otherwise (the failed phase
 #                                                            already failed the run)
@@ -40,7 +43,7 @@
 #   scripts/remote-deploy.sh reset-db <sha>                  test only: all, with the reset after the preflight
 #   scripts/remote-deploy.sh keycloak-mcp                    the MCP realm job on the running stack, nothing else
 # Environment: the seven IMAGE_TAG_* tags, COMPOSE_FILE and DEPLOY_ENV (the Deploy workflow sets them), APP_URL, AUTH_URL, the other
-# settings of .env.example. Optional: DEPLOY_ENV_FILE, MIN_FREE_MB (default 1536: free space on the host's Docker root before a
+# settings of .env.example. Optional: DEPLOY_ENV_FILE, MIN_FREE_MB (default 1536: free space on the host's Docker root, checked by check-host before a
 # pull), DOCKER_ROOT_DIR (default /var/lib/docker on the host), KEYCLOAK_BEFORE (set by the workflow from preflight; unset: the
 # keycloak jobs run). Test hooks: REMOTE_SMOKE_CMD (default scripts/smoke.sh).
 # The previous set: preflight reads it from the containers of the active compose files (stopped one-shots too): name=tag per image
@@ -79,10 +82,11 @@ usage() {
 usage: remote-deploy.sh <task> [arguments]
   all <sha> | deploy <sha>                 every phase in one process; a failed phase rolls back, exit 1
   reset-db <sha>                           test only: all, with the app database emptied after the preflight
-  preflight <sha>                          running set, free space, database volume; prints previous=<set>
+  check-host                               engine version, free space, database volume in one container; needs DOCKER_HOST only
+  preflight <sha>                          running set and keycloak container; prints previous=<set>
   reset                                    test only: stop the api, drop and create the app database
   pull|up|wait|jobs|smoke <sha>            one phase each (the Deploy workflow runs them as steps)
-  prune <sha> [previous]                   keep these tags, retire the interim images; never fails
+  prune <sha> [previous]                   keep these tags, retire the interim images; exit 1 on a failed removal
   rollback <failed-sha> [previous]         start the previous set with pull to smoke, prune down to it
   keycloak-mcp                             the MCP realm job on the running stack
 EOF
@@ -238,22 +242,62 @@ export_previous_tags() {
   done
 }
 
-# Refuses a pull when the host has less than MIN_FREE_MB free (the test host is a Raspberry Pi with an SD card). It runs in the
-# preflight, before anything changes on the host, so a refusal needs no rollback. The check is a container of the pinned alpine image.
-check_free_space() {
-  local avail_kb
-  avail_kb="$(docker run --rm -v "$docker_root:/docker-root:ro" "$alpine_image" df -Pk /docker-root 2> /dev/null | awk 'NR == 2 { print $4 }')" || avail_kb=""
-  case "$avail_kb" in
+# Phase check-host (TE-23, #3219): the host before anything else, in its own job beside the image build. It needs DOCKER_HOST only
+# (no settings file, no tags) and changes nothing on the host. It checks the engine version (25 or newer: the api healthcheck uses
+# start_interval), then the free space of the Docker root (MIN_FREE_MB, the test host is a Raspberry Pi with an SD card) and the
+# database volume, both in ONE container of the pinned alpine image. The volume is mounted only when it exists, so a new host gets
+# none. The postgres major comes from the image line of docker-compose.yml. A refusal needs no rollback. The pull phase keeps
+# check_db_volume, because a rollback pulls too.
+check_host_phase() {
+  local volume="${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata" engine major layout out avail_kb state
+  local mounts=()
+  engine="$(docker version --format '{{.Server.Version}}' 2> /dev/null)" || engine=""
+  case "${engine%%.*}" in
     '' | *[!0-9]*)
-      echo "ERROR: remote-deploy: cannot read the free space of $docker_root on the host; nothing was changed" >&2
+      echo "ERROR: check-host: cannot read the Docker engine version of the host; nothing was changed" >&2
       return 1
       ;;
   esac
-  if [ "$avail_kb" -lt $((min_free_mb * 1024)) ]; then
-    echo "ERROR: remote-deploy: $((avail_kb / 1024)) MB free on the host ($docker_root), $min_free_mb MB needed before a pull; nothing was changed. Remove unused images or enlarge the disk." >&2
+  if [ "${engine%%.*}" -lt 25 ]; then
+    echo "ERROR: check-host: the host runs Docker $engine; the api healthcheck needs 25 or newer (start_interval). Nothing was changed." >&2
     return 1
   fi
-  echo "remote-deploy: $((avail_kb / 1024)) MB free on the host, $min_free_mb MB needed"
+  major="$(sed -n 's/^ *image: *postgres:\([0-9]*\)[.-].*/\1/p' docker-compose.yml | head -n 1)"
+  case "$major" in
+    '' | *[!0-9]*)
+      echo "ERROR: check-host: no postgres image in docker-compose.yml; nothing was changed" >&2
+      return 1
+      ;;
+  esac
+  if docker volume inspect "$volume" > /dev/null 2>&1; then mounts=(-v "$volume:/v:ro"); fi
+  out="$(docker run --rm "${mounts[@]}" -v "$docker_root:/docker-root:ro" "$alpine_image" sh -c '
+    echo "free $(df -Pk /docker-root | sed -n 2p | awk "{ print \$4 }")"
+    if [ -f /v/PG_VERSION ]; then echo "state old $(cat /v/PG_VERSION)"
+    elif ls /v/*/docker/PG_VERSION > /dev/null 2>&1; then echo "state new $(cat /v/*/docker/PG_VERSION)"
+    else echo "state empty"; fi')" || out=""
+  avail_kb="$(sed -n 's/^free //p' <<< "$out")"
+  state="$(sed -n 's/^state //p' <<< "$out")"
+  case "$avail_kb" in
+    '' | *[!0-9]*)
+      echo "ERROR: check-host: cannot read the free space of $docker_root on the host; nothing was changed" >&2
+      return 1
+      ;;
+  esac
+  if [ -z "$state" ]; then
+    echo "ERROR: check-host: cannot read the database volume $volume; nothing was changed" >&2
+    return 1
+  fi
+  if [ "$avail_kb" -lt $((min_free_mb * 1024)) ]; then
+    echo "ERROR: check-host: $((avail_kb / 1024)) MB free on the host ($docker_root), $min_free_mb MB needed before a pull; nothing was changed. Remove unused images or enlarge the disk." >&2
+    return 1
+  fi
+  layout=old
+  if [ "$major" -ge 18 ]; then layout=new; fi
+  if [ "$state" != empty ] && [ "$state" != "$layout $major" ]; then
+    echo "ERROR: check-host: the database volume $volume holds $state data, but this deploy starts postgres:$major ($layout layout). Nothing was started; upgrade or roll back as described in docs/guides/operations/postgres-major-upgrade.md." >&2
+    return 1
+  fi
+  echo "check-host: Docker $engine, $((avail_kb / 1024)) MB free on the host, $min_free_mb MB needed, database volume: $state"
 }
 
 # Refuses to start a PostgreSQL image on a data volume of another major or layout (US-DEV-07, P-10). The official image only
@@ -339,37 +383,57 @@ smoke() {
 # Removes the GHCR images of this stack that are not kept: every ghcr.io/pflanzendex/pflanzendex-* reference that is not a line
 # of the argument (newline-separated references). Then the dangling images. An image in use (a stopped container) is named and
 # kept. Never volumes, never `-a`.
+# Removes one image that is not kept. A removal that fails because a container uses the image is kept, and that is no failure
+# (TE-23, #3219): the next prune takes it once the container is gone. Any other failed removal is a failure, printed and counted;
+# so is a listing or a dangling prune that fails. Returns 1 when a failure was counted.
 prune_images() {
-  local keep="$1" ref
+  local keep="$1" ref listing failures=0
+  if ! listing="$(docker images --format '{{.Repository}}:{{.Tag}}')"; then
+    echo "ERROR: prune: cannot list the images on the host; nothing was removed" >&2
+    return 1
+  fi
   while IFS= read -r ref; do
     case "$ref" in "$image_prefix"*) ;; *) continue ;; esac
     if grep -qxF "$ref" <<< "$keep"; then continue; fi
     if docker image rm "$ref" > /dev/null 2>&1; then
       echo "remote-deploy: removed image $ref"
+    elif [ -n "$(docker ps -aq --filter "ancestor=$ref")" ]; then
+      echo "remote-deploy: kept image $ref (a container uses it)" >&2
     else
-      echo "remote-deploy: kept image $ref (in use or not removable)" >&2
+      echo "ERROR: prune: image $ref could not be removed and no container uses it" >&2
+      failures=$((failures + 1))
     fi
-  done < <(docker images --format '{{.Repository}}:{{.Tag}}')
-  if docker image prune -f > /dev/null 2>&1; then echo "remote-deploy: dangling images pruned"; else echo "remote-deploy: dangling images not pruned" >&2; fi
+  done <<< "$listing"
+  if docker image prune -f > /dev/null 2>&1; then
+    echo "remote-deploy: dangling images pruned"
+  else
+    echo "ERROR: prune: the dangling images were not pruned" >&2
+    failures=$((failures + 1))
+  fi
+  [ "$failures" -eq 0 ]
 }
 
 # Removes the interim local images of the first host (built there before the GHCR images existed): the exact names with the
 # tag latest, and only those present. Called after a green deploy only. A name still in use (a stopped container) is kept.
 retire_interim_images() {
-  local name
+  local name failures=0
   for name in pflanzendex-api pflanzendex-migrate pflanzendex-object-store-bucket pflanzendex-proxy pflanzendex-web; do
     if ! docker image inspect "$name:latest" > /dev/null 2>&1; then continue; fi
     if docker image rm "$name:latest" > /dev/null 2>&1; then
       echo "remote-deploy: removed interim image $name:latest"
+    elif [ -n "$(docker ps -aq --filter "ancestor=$name:latest")" ]; then
+      echo "remote-deploy: kept interim image $name:latest (a container uses it)" >&2
     else
-      echo "remote-deploy: kept interim image $name:latest (in use or not removable)" >&2
+      echo "ERROR: prune: interim image $name:latest could not be removed and no container uses it" >&2
+      failures=$((failures + 1))
     fi
   done
-  return 0
+  [ "$failures" -eq 0 ]
 }
 
-# Phase preflight: the running set, the free space, the database volume and the keycloak container of the new tags. Changes
-# nothing on the host. Sets previous_set; prints previous=<set> and keycloak-before=<id>, and appends both to GITHUB_OUTPUT when
+# Phase preflight: the running set and the keycloak container, read before anything changes. Changes nothing on the host; the host
+# checks (free space, database volume, engine) are check-host (TE-23, #3219), in their own job. Sets previous_set; prints
+# previous=<set> and keycloak-before=<id>, and appends both to GITHUB_OUTPUT when
 # that is set (an empty set on a first host; an empty container id when keycloak does not run).
 preflight_phase() {
   local keycloak_id
@@ -384,8 +448,6 @@ preflight_phase() {
   # The jobs phase of this process compares the keycloak container with this one (an empty id: keycloak did not run).
   KEYCLOAK_BEFORE="$keycloak_id"
   export KEYCLOAK_BEFORE
-  part "free space" check_free_space || return 1
-  part "database volume" check_db_volume || return 1
   echo "previous=$previous_set"
   echo "keycloak-before=$keycloak_id"
   if [ -n "${GITHUB_OUTPUT:-}" ]; then
@@ -481,6 +543,9 @@ check_realm_settings() {
 # protection, #758; idempotent after the admin handover), the MCP job, then the realm settings job (US-QS-32, #2881).
 jobs_phase() {
   local after recreated=yes
+  # A flag from an earlier jobs run of this process (the rollback of `all` runs this phase again) must not skip the realm
+  # read back of smoke: this run decides it again (TE-23, #3219).
+  unset REALM_CHECKED
   if [ -n "${KEYCLOAK_BEFORE+x}" ]; then
     after="$(docker compose ps -q keycloak)" || return 1
     if [ "$after" = "${KEYCLOAK_BEFORE}" ]; then recreated=no; fi
@@ -488,6 +553,10 @@ jobs_phase() {
   if [ "$recreated" = no ]; then
     if part "realm settings check (pflanzendex-realm.json)" realm_unchanged; then
       echo "jobs: skipped: keycloak and realm unchanged"
+      # The realm was just checked and is unchanged, so the smoke phase does not check it a second time (TE-23, #3219).
+      REALM_CHECKED=yes
+      export REALM_CHECKED
+      if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "realm-checked=yes" >> "$GITHUB_OUTPUT"; fi
       return 0
     fi
     echo "jobs: the realm differs from pflanzendex-realm.json: the keycloak jobs run"
@@ -506,21 +575,38 @@ smoke_phase() {
     echo "ERROR: smoke: the smoke test of the api image $IMAGE_TAG_API failed" >&2
     return 1
   fi
-  part "realm settings read back (US-QS-32, #2881)" check_realm_settings || return 1
+  # REALM_CHECKED=yes (set by the jobs phase, or passed by the workflow) means the realm was checked unchanged after the last
+  # keycloak change: no second read back. After a real change, or when unsure, the read back runs (US-QS-32, #2881).
+  if [ "${REALM_CHECKED:-}" = yes ]; then
+    echo "realm settings: checked unchanged by the jobs phase, no second read back (TE-23, #3219)"
+  else
+    part "realm settings read back (US-QS-32, #2881)" check_realm_settings || return 1
+  fi
   echo "Smoke ok: $deployed_version"
   if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "version=$deployed_version" >> "$GITHUB_OUTPUT"; fi
 }
 
-# Phase prune: only after a green smoke test. Keeps the tags of the environment and of the previous set, retires the interim
-# images, prints the result. It never fails.
-prune_phase() {
-  local sha="$1" previous="${2:-}" version keep
-  keep="$(kept_refs "$previous")" || return 0
-  prune_images "$keep"
-  retire_interim_images
+# The line that reports a live deploy (TE-23, #3219). It is printed before the prune, so a failing prune cannot hide the result.
+report_deploy_ok() {
+  local sha="$1" version
   version="$(image_version 2> /dev/null)" || version=""
   echo "Deploy ok: ${version:-unknown} ($sha)"
-  return 0
+}
+
+# Phase prune: only after a green smoke test; the deploy is live by then. Keeps the tags of the environment and of the previous
+# set, retires the interim images. Fails (exit 1) when the kept set cannot be read (an invalid previous set), when an image or
+# an interim image cannot be removed although no container uses it, or when the dangling images are not pruned. Nothing is rolled
+# back here: a failed prune leaves the healthy version running (the rollback runs only after a failed smoke test).
+prune_phase() {
+  local sha="$1" previous="${2:-}" keep rc=0
+  if ! keep="$(kept_refs "$previous")"; then
+    echo "ERROR: prune: the kept set of $sha cannot be read; nothing was removed. The deploy is live." >&2
+    return 1
+  fi
+  prune_images "$keep" || rc=1
+  retire_interim_images || rc=1
+  if [ "$rc" -ne 0 ]; then echo "ERROR: prune of $sha failed (see above). The deploy is live; no rollback was started." >&2; fi
+  return "$rc"
 }
 
 # The rollback: starts the set that ran before with the phases pull to smoke, then prunes down to it. Returns 0 when it is live
@@ -542,7 +628,7 @@ rollback_to() {
   done
   # After the rollback the running set is the only one the host needs: the failed images go too.
   keep="$(kept_refs "$previous")" || return 1
-  prune_images "$keep"
+  prune_images "$keep" || echo "ERROR: prune after the rollback failed (see above); the rolled back version is live" >&2
   echo "ROLLBACK ok: back to $deployed_version ($previous). The deploy of $sha is NOT live. Migrations are not rolled back." >&2
   return 0
 }
@@ -552,6 +638,10 @@ rollback_to() {
 deploy_all() {
   local sha="$1" with_reset="$2" step
   local steps=(pull up wait jobs smoke)
+  if ! part "check-host (engine, free space, database volume)" check_host_phase; then
+    echo "ERROR: deploy of $sha failed (phase check-host); nothing was changed" >&2
+    exit 1
+  fi
   if ! preflight_phase; then
     echo "ERROR: deploy of $sha failed (phase preflight); nothing was changed" >&2
     exit 1
@@ -564,7 +654,9 @@ deploy_all() {
       exit 1
     fi
   done
-  prune_phase "$sha" "$previous_set"
+  report_deploy_ok "$sha"
+  # A failed prune turns the run red, but the deploy is live: no rollback follows it (TE-23, #3219).
+  if ! prune_phase "$sha" "$previous_set"; then exit 1; fi
   exit 0
 }
 
@@ -599,6 +691,10 @@ main() {
       echo "remote-deploy: $cmd of $2"
       "${cmd}_phase" || exit 1
       ;;
+    check-host)
+      [ "$count" -eq 1 ] || usage
+      part "check-host (engine, free space, database volume)" check_host_phase || exit 1
+      ;;
     reset)
       [ "$count" -eq 1 ] || usage
       load_env
@@ -611,6 +707,8 @@ main() {
       if [ -n "${3:-}" ] && ! parse_set "$3"; then usage; fi
       load_env
       require_tags
+      # The prune runs only after a green smoke test (the workflow's step order): the deploy is live, so it is reported first.
+      report_deploy_ok "$2"
       prune_phase "$2" "${3:-}" || exit 1
       ;;
     rollback)

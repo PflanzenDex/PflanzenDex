@@ -413,3 +413,11 @@ IDs are never renumbered.
 - **Fix:** Cancel the query before the invalidation (`cancelQueries`, then invalidate), as `useWaterWrite` does; test it by holding the first read open across the write.
 - **Can it become a gate?** No: whether a read can overlap a write depends on the view.
 - **Source:** Issue #3124, PR #3126 (found in review).
+
+## PF-051 A browser check reads a page before it is rendered
+
+- **Symptom:** A browser check fails now and then on a slow CI shard ("seed gap", no bottom bar, no back chevron) and passes on the retry; a check for an absence can pass on an empty page.
+- **Cause:** Playwright's `networkidle` is a one-time load state of a navigation: it can be reached before the app has started its requests, and a later wait for it returns at once. A quiet DOM is reached while the scripts still run.
+- **Fix:** Wait for what the check reads before it reads once (`settleRendered`, `settleWhenShown`, `expect.poll`), with a time limit after which the judgement runs on the page as it is; judge an absence only on a rendered page.
+- **Can it become a gate?** No: whether a read needs a wait depends on what it reads; the self-tests in `app/packages/e2e/tests/accessibility/routes/one-screen.rendered.ts` pin the waits.
+- **Source:** Issue #3271, PR #3273.
