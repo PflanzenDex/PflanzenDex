@@ -20,19 +20,36 @@ const COMMENT_LIST_LIMIT = 1000;
  * in the run summary and in a warning: they are left out on purpose, and the run says so (P-10).
  */
 export const ISSUE_COMMENT_LIMIT = 20;
+/** The compare API pages its commit list; this is the page size asked for (its maximum) and the pages read per compare call. */
+const COMPARE_PAGE_SIZE = 100;
+const COMPARE_PAGE_LIMIT = 5;
 
-/** The commits a deploy reports, with whether the compare API cut the lists (more than 250 commits): the cut is said, not hidden. */
+/**
+ * The shas of compare(base...head), read page by page until the list is complete or COMPARE_PAGE_LIMIT pages are read. `truncated`
+ * says the list is not complete (the compare API lists at most COMPARE_COMMIT_LIMIT commits, the page limit stops earlier): not hidden.
+ */
+async function compareShas(client, repo, base, head) {
+  const shas = [];
+  let total = 0;
+  for (let page = 1; page <= COMPARE_PAGE_LIMIT; page += 1) {
+    const body = await json(client, [
+      "api",
+      `repos/${repo}/compare/${base}...${head}?per_page=${COMPARE_PAGE_SIZE}&page=${page}`,
+    ]);
+    total = body.total_commits;
+    shas.push(...body.commits.map((c) => c.sha));
+    if (body.commits.length < COMPARE_PAGE_SIZE || shas.length >= total) break;
+  }
+  return { shas, truncated: total > shas.length };
+}
+
+/** The commits a deploy reports, with whether a compare list was cut: the cut is said, not hidden. */
 async function reportedFrom(client, repo, previous, deployed) {
-  const since = await json(client, ["api", `repos/${repo}/compare/${previous}...${deployed}`]);
-  const main = await json(client, ["api", `repos/${repo}/compare/main...${deployed}`]);
+  const since = await compareShas(client, repo, previous, deployed);
+  const main = await compareShas(client, repo, "main", deployed);
   return {
-    shas: reportedCommits({
-      deployed,
-      since: since.commits.map((c) => c.sha),
-      notInMain: main.commits.map((c) => c.sha),
-    }),
-    truncated:
-      since.total_commits > since.commits.length || main.total_commits > main.commits.length,
+    shas: reportedCommits({ deployed, since: since.shas, notInMain: main.shas }),
+    truncated: since.truncated || main.truncated,
   };
 }
 
@@ -98,7 +115,7 @@ export async function commentDeploy(client, { repo, deployed, previous, version,
 function report(env, result) {
   const list = (numbers) => (numbers.length ? numbers.map((n) => `#${n}`).join(", ") : "none");
   const lines = [
-    `Deployed commits reported: ${result.commits}${result.truncated ? " (the compare API cut the list at " + COMPARE_COMMIT_LIMIT + " commits: some may be missing)" : ""}`,
+    `Deployed commits reported: ${result.commits}${result.truncated ? " (a commit list was cut: the compare API lists at most " + COMPARE_COMMIT_LIMIT + " commits, this run reads " + COMPARE_PAGE_LIMIT * COMPARE_PAGE_SIZE + "; some may be missing)" : ""}`,
     `Commented: ${list(result.posted)}`,
     `Already commented for this commit: ${list(result.already)}`,
     `Failed: ${result.failed.length ? result.failed.map((f) => `#${f.issue} (${f.message})`).join(", ") : "none"}`,

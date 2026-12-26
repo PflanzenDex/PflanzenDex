@@ -307,6 +307,61 @@ test("TE-23 (#3219) AC 6: a commit list cut by the compare API is said in the su
   assert.equal(result.truncated, true);
 });
 
+/** Commit shas c0 … c(total-1), and the compare route of a list of `total` commits, served 100 per page as the compare API pages it. */
+function comparePages(total) {
+  const shas = Array.from({ length: total }, (_, i) => `c${i}`);
+  const page = (p) => ({
+    total_commits: total,
+    commits: shas.slice((p - 1) * 100, p * 100).map((sha) => ({ sha })),
+  });
+  return { shas, page };
+}
+
+/** Routes of the pull requests of each commit: none of them names an issue. */
+const noPulls = (shas) =>
+  Object.fromEntries(shas.map((sha) => [`repos/${REPO}/commits/${sha}/pulls`, []]));
+
+test("TE-23 (#3219) AC 6: the compare lists are read page by page, so a commit past the first 100 still names its issue", async () => {
+  const { shas, page } = comparePages(150);
+  const client = fakeClient({
+    [`repos/${REPO}/compare/prev...dep`]: page,
+    [`repos/${REPO}/compare/main...dep`]: page,
+    ...noPulls([...shas, "dep"]),
+    [`repos/${REPO}/commits/c120/pulls`]: [
+      pr(3302, { body: "Closes #3290", merge_commit_sha: "c120" }),
+    ],
+    [`repos/${REPO}/issues/3290/comments`]: [],
+  });
+  const result = await commentDeploy(client, {
+    repo: REPO,
+    deployed: "dep",
+    previous: "prev",
+    version: "0.4.0",
+    now: new Date("2026-12-25T14:03:00Z"),
+  });
+  assert.equal(result.commits, 151);
+  assert.equal(result.truncated, false);
+  assert.deepEqual(result.posted, [3290]);
+});
+
+test("TE-23 (#3219) AC 6: a compare list longer than the page limit is read up to the limit and said as cut", async () => {
+  const { shas, page } = comparePages(1000);
+  const client = fakeClient({
+    [`repos/${REPO}/compare/prev...dep`]: page,
+    [`repos/${REPO}/compare/main...dep`]: page,
+    ...noPulls([...shas, "dep"]),
+  });
+  const result = await commentDeploy(client, {
+    repo: REPO,
+    deployed: "dep",
+    previous: "prev",
+    version: "0.4.0",
+    now: new Date(),
+  });
+  assert.equal(result.commits, 501);
+  assert.equal(result.truncated, true);
+});
+
 test("TE-23 (#3219) AC 6: a deploy that names more than 20 issues comments the first 20 and says which are left out", async () => {
   const numbers = Array.from({ length: 22 }, (_, i) => i + 1);
   const routes = {
