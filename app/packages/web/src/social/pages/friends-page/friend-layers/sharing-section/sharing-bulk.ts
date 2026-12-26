@@ -18,7 +18,7 @@ export type Species = readonly { speciesId: string; name: string }[];
 
 /**
  * The key of one species write of a bulk action (US-QS-03): derived from the key of the action, so a repeat of the bulk after
- * a lost answer carries the same key per species (as the undo of a bulk move does, `restorePhaseLocations`).
+ * a lost answer carries the same key per species.
  */
 const speciesKey = (actionKey: string, speciesId: string): string => `${actionKey}:${speciesId}`;
 

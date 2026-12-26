@@ -37,6 +37,8 @@ export type {
 export {
   specimenSetLocation,
   specimenReattachLocation,
+  specimenRestoreLocations,
+  MAX_RESTORED,
   specimenSetLightZone,
   LOCATE_ERROR,
   LIGHT_ZONE_ERROR,

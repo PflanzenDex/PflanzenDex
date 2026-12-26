@@ -72,7 +72,7 @@ export const phaseSwitchConfirm = (deps: SwitchDependencies) =>
       if (!day.ok) return day;
       const rows = await phaseRows(deps, userId, day.value);
       const byId = new Map(rows.map((r) => [r.specimenId, r] as const));
-      const plan: LocationAssignment[] = [];
+      const plan: (LocationAssignment & { locationId: string })[] = [];
       for (const specimenId of input.specimenIds) {
         const target = byId.get(specimenId)?.targetLocationId;
         if (target === undefined) return failed(await notListed(deps, userId, specimenId));

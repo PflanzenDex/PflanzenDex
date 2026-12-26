@@ -458,6 +458,8 @@ describe("US-KI-14 measurements and watering through the AI client", () => {
       [A.blue["id"], "2026-11-02"],
       [second.body["id"], "2026-11-02"],
     ]);
+    // US-QS-32: the AI client reads which plants got a new entry, as the app does.
+    expect(r.body["result"]["createdSpecimenIds"]).toEqual([A.blue["id"], second.body["id"]]);
   });
 
   it("FR-KI-14 record_watering with the app's key repeats the app's monitoring.water; the answer is the same", async () => {

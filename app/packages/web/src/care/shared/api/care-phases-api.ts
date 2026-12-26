@@ -47,26 +47,15 @@ export async function confirmPhaseSwitch(
 }
 
 /**
- * The undo of a bulk move (US-QS-32): each plant gets its earlier location back through the location write of
- * `specimen.set_location` (P-03), one after the other. The first refusal stops the undo and is returned.
- * Each plant is a write of its own, so it carries a key of its own: the key of the undo and the plant's id (US-QS-03).
- * The server refuses a key that comes back with another body, so one shared key would fail at the second plant. A repeat
- * of the undo has the same keys, so a lost answer on one plant is repeated under its own key.
+ * The undo of a bulk move (US-QS-32): every plant goes back to its earlier location, or to none, in one write of
+ * `specimen.restore_locations` (P-03). All or nothing: one refused plant (`specimen.archived`, `specimen.not_found`,
+ * `location.not_found`) restores none. The repeat-guard key is the caller's (`options.key`, US-QS-03).
  */
-export async function restorePhaseLocations(
+export function restorePhaseLocations(
   api: string,
   token: string,
-  moves: readonly { specimenId: string; locationId: string }[],
+  assignments: readonly { specimenId: string; locationId: string | null }[],
   options: WriteOptions,
 ): Promise<Response<unknown>> {
-  for (const move of moves) {
-    const perPlant = { ...options, key: `${options.key}:${move.specimenId}` };
-    const r = await createWrite(api, token, perPlant)(
-      "POST",
-      `/specimens/${encodeURIComponent(move.specimenId)}/location`,
-      { locationId: move.locationId },
-    );
-    if (!r.ok) return r;
-  }
-  return { ok: true, value: null };
+  return createWrite(api, token, options)("POST", "/specimens/restore-locations", { assignments });
 }

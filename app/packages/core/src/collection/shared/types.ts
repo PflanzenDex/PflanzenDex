@@ -80,10 +80,10 @@ export interface MarkerAssignment {
   readonly marker: string;
 }
 
-/** One specimen and the location it is set to (US-PHA-03). */
+/** One specimen and the location it is set to (US-PHA-03); `null` leaves it without one (the undo, US-QS-32). */
 export interface LocationAssignment {
   readonly specimenId: string;
-  readonly locationId: string;
+  readonly locationId: string | null;
 }
 
 /** Every call applies only to the account `userId` (P-04). The name is unique per account (case-insensitive). */

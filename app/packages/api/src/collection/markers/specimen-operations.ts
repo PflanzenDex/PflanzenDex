@@ -8,6 +8,7 @@ import {
   specimenRepotWithPot,
   specimenReattachLocation,
   specimenRestore,
+  specimenRestoreLocations,
   specimenSetLightZone,
   specimenSetLocation,
   type TargetLocationSource,
@@ -60,6 +61,8 @@ export function specimenOperations(pool: Pool, opt: SpecimenOperationOptions = {
         keeperOffOf(await switches.list(userId)).has(EQUIPMENT_KEEPER_SWITCH),
     }),
     restore: specimenRestore({ specimens }),
+    // The undo of a bulk move (US-QS-32): only the app's route runs it, the AI client does not get it.
+    restoreLocations: specimenRestoreLocations({ specimens }),
   };
 }
 

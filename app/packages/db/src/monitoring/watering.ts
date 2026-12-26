@@ -34,22 +34,23 @@ export class WateringPostgres {
     return latest;
   }
 
-  /** One transaction; the unique day makes a repeat write nothing. Returns how many entries are new. */
-  async record(
-    userId: string,
-    entries: readonly WateringEntryRow[],
-  ): Promise<{ readonly created: number }> {
-    if (entries.length === 0) return { created: 0 };
+  /**
+   * One transaction; the unique day makes a repeat write nothing. Returns the specimens of the new entries (US-QS-32):
+   * `returning` names only the rows that were inserted.
+   */
+  async record(userId: string, entries: readonly WateringEntryRow[]): Promise<readonly string[]> {
+    if (entries.length === 0) return [];
     const r = await withAccount(this.pool, userId, (c) =>
-      c.query(
+      c.query<{ specimenId: string }>(
         `insert into watering_log (account_id, specimen_id, watered_on, source)
          select $1, specimen_id, watered_on, 'manual'
          from unnest($2::uuid[], $3::date[]) as t(specimen_id, watered_on)
-         on conflict (account_id, specimen_id, watered_on, source) do nothing`,
+         on conflict (account_id, specimen_id, watered_on, source) do nothing
+         returning specimen_id as "specimenId"`,
         [userId, entries.map((e) => e.specimenId), entries.map((e) => e.date)],
       ),
     );
-    return { created: r.rowCount ?? 0 };
+    return r.rows.map((row) => row.specimenId);
   }
 
   /**

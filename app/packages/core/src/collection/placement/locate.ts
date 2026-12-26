@@ -4,11 +4,14 @@ import {
   failed,
   idField,
   idListField,
+  isId,
   orNull,
   shape,
   ok,
+  described,
+  type ErrorDetail,
 } from "../../kernel";
-import type { SpecimenRow, SpecimenStore } from "../shared/types";
+import type { LocationAssignment, SpecimenRow, SpecimenStore } from "../shared/types";
 
 export interface LocateDependencies {
   readonly specimens: Pick<SpecimenStore, "setLocations">;
@@ -38,6 +41,51 @@ export const specimenSetLocation = (deps: LocateDependencies) =>
         { specimenId: input.specimenId, locationId: input.locationId },
       ]);
       return typeof r === "string" ? failed(appError(LOCATE_ERROR[r])) : ok(r[0] as SpecimenRow);
+    },
+  });
+
+/** The most plants one undo puts back: one switch of `care.confirm_switch` moves no more (`MAX_SWITCH`). */
+export const MAX_RESTORED = 100;
+
+const unreadable: ErrorDetail = { field: "assignments", code: "input.invalid" };
+
+/** One plant with the place it goes back to; a missing `locationId` is refused, never read as "no location" (P-03). */
+function assignmentOf(item: unknown): LocationAssignment | null {
+  const { specimenId, locationId } = (item ?? {}) as Partial<Record<string, unknown>>;
+  if (!isId(specimenId) || (locationId !== null && !isId(locationId))) return null;
+  return {
+    specimenId: specimenId.toLowerCase(),
+    locationId: locationId === null ? null : locationId.toLowerCase(),
+  };
+}
+
+/** 1 to `MAX_RESTORED` plants, each once: two places for one plant cannot both be written. */
+const assignmentsField = described(
+  (value: unknown): LocationAssignment[] | ErrorDetail => {
+    if (!Array.isArray(value) || value.length < 1 || value.length > MAX_RESTORED) return unreadable;
+    const rows = value.map(assignmentOf);
+    if (!rows.every((r) => r !== null)) return unreadable;
+    return new Set(rows.map((r) => r.specimenId)).size === rows.length ? rows : unreadable;
+  },
+  { type: "array", minItems: 1, maxItems: MAX_RESTORED },
+);
+
+const restoreSchema = shape({ assignments: assignmentsField });
+
+/**
+ * Puts several plants back where they stood, each at its own earlier location or at none (`null`): the undo of a bulk move
+ * (US-QS-32). One write of the store, all or nothing: an archived plant (`specimen.archived`), an unknown or foreign one
+ * (`specimen.not_found`) or a location that is gone or of another account (`location.not_found`, P-04) restores none. A
+ * location that changed again meanwhile is overwritten, and only the location is written. Setting what is set already
+ * changes nothing, so a repeat is harmless (US-QS-03). The AI client does not get this operation.
+ */
+export const specimenRestoreLocations = (deps: LocateDependencies) =>
+  defineOperation({
+    name: "specimen.restore_locations",
+    schema: restoreSchema,
+    run: async ({ userId }, input) => {
+      const r = await deps.specimens.setLocations(userId, input.assignments);
+      return typeof r === "string" ? failed(appError(LOCATE_ERROR[r])) : ok({ specimens: r });
     },
   });
 

@@ -244,3 +244,68 @@ describe("US-BES-03 rename via the API", () => {
     },
   );
 });
+
+describe("US-QS-32 put plants back to their earlier locations via the API", () => {
+  const location = async (sub: string, name: string) =>
+    (await call(sub, "POST", "/locations", { name, kind: "indoor", lightZoneId: null })).body[
+      "id"
+    ] as string;
+  const plant = async (sub: string, label: string) => {
+    const speciesId = await newSpecies(sub, `Crassula${run} ${label}`, `${label} ${run}`);
+    return (await create(sub, { speciesId })).body["id"] as string;
+  };
+  const restore = (sub: string | null, assignments: unknown, key?: string | null) =>
+    call(sub, "POST", "/specimens/restore-locations", { assignments }, key);
+  const placeOf = async (sub: string, id: string) =>
+    (await call(sub, "GET", `/specimens/${id}`)).body["locationId"];
+
+  it("US-QS-32: one call gives each plant its earlier location back, or none", async () => {
+    const [here, there] = [await location(subA, "Ost"), await location(subA, "West")];
+    const [x, y] = [await plant(subA, "eins"), await plant(subA, "zwei")];
+    await restore(subA, [
+      { specimenId: x, locationId: there },
+      { specimenId: y, locationId: there },
+    ]);
+    const r = await restore(subA, [
+      { specimenId: x, locationId: here },
+      { specimenId: y, locationId: null },
+    ]);
+    expect(r.status).toBe(200);
+    expect(r.body["specimens"]).toMatchObject([
+      { id: x, locationId: here },
+      { id: y, locationId: null },
+    ]);
+    expect([await placeOf(subA, x), await placeOf(subA, y)]).toEqual([here, null]);
+  });
+
+  it("US-QS-32: without a token 401, without a key or with a bad list 400, nothing changes", async () => {
+    const x = await plant(subA, "drei");
+    const body = [{ specimenId: x, locationId: null }];
+    expect((await restore(null, body)).status).toBe(401);
+    expect((await restore(subA, body, null)).status).toBe(400);
+    expect(await restore(subA, [])).toMatchObject({
+      status: 400,
+      body: { error: { code: "input.invalid" } },
+    });
+  });
+
+  it("US-QS-32, P-04: a plant or location of another account refuses the whole call", async () => {
+    const [mine, theirs] = [await location(subA, "Nord"), await location(subB, "Sued")];
+    const [a, second, b] = [
+      await plant(subA, "vier"),
+      await plant(subA, "fuenf"),
+      await plant(subB, "sechs"),
+    ];
+    await restore(subB, [{ specimenId: b, locationId: theirs }]);
+    for (const [assignment, code] of [
+      [{ specimenId: b, locationId: null }, "specimen.not_found"],
+      [{ specimenId: second, locationId: theirs }, "location.not_found"],
+    ] as const)
+      expect(await restore(subA, [{ specimenId: a, locationId: mine }, assignment])).toMatchObject({
+        status: 404,
+        body: { error: { code } },
+      });
+    expect([await placeOf(subA, a), await placeOf(subA, second)]).toEqual([null, null]);
+    expect(await placeOf(subB, b)).toBe(theirs);
+  });
+});

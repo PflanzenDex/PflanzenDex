@@ -65,9 +65,13 @@ const AHEAD = 7;
 
 /**
  * The server: the plan up to 7 days ahead like `GET /watering/plan` (WL-2), the write (a watered plant is a whole interval away)
- * and the undo (it is as before).
+ * and the undo (it is as before). `made` names the plants whose entry the write newly made (all by default); `stored` answers
+ * like an answer stored before the field `createdSpecimenIds` existed, with the count only.
  */
-function fakeServer(initial: Row[], opts: { created?: number; removed?: number } = {}) {
+function fakeServer(
+  initial: Row[],
+  opts: { made?: string[]; stored?: number; removed?: number } = {},
+) {
   let rows = initial;
   const posts: { specimenIds: string[]; timeZone: string }[] = [];
   const undos: { specimenIds: string[]; date?: string }[] = [];
@@ -84,10 +88,12 @@ function fakeServer(initial: Row[], opts: { created?: number; removed?: number }
             ? { ...d, lastWateredOn: "2026-10-10", daysSince: 0, inDays: d["intervalDays"] }
             : d,
         );
-        return response(200, {
-          date: "2026-10-10",
-          created: opts.created ?? sent.specimenIds.length,
-        });
+        const made = opts.made ?? sent.specimenIds;
+        const answer =
+          opts.stored === undefined
+            ? { created: made.length, createdSpecimenIds: made }
+            : { created: opts.stored };
+        return response(200, { date: "2026-10-10", ...answer });
       }
       if (path === "/watering/unwater" && body) {
         const sent = body as { specimenIds: string[]; date?: string };
@@ -349,6 +355,63 @@ describe("US-MON-05 WL-5 WL-6 all due plants", () => {
   });
 });
 
+describe("US-QS-32 WL-6 UW-8 a bulk write where some plants had an entry already", () => {
+  const undoName = /^Rückgängig/;
+  const bulk = async (user: ReturnType<typeof userEvent.setup>, count: number) => {
+    show();
+    await user.click(await button(`Alle ${count} eintragen`));
+  };
+
+  it("US-QS-32 the line counts the new entries only, and its undo takes back exactly those", async () => {
+    const posts = fakeServer([overdue, named, today], { made: ["s2", "s4"] });
+    const user = userEvent.setup();
+    await bulk(user, 3);
+    const undo = await screen.findByRole("button", { name: "Rückgängig: Gießen bei 2 Pflanzen" });
+    expect(undo.closest("p")?.textContent).toBe("2 gegossen · Rückgängig");
+    expect(announced()).toBe("2 Pflanzen als gegossen eingetragen.");
+    // Ficus had its entry already: it is not held, and the reloaded list shows it as watered (under Später).
+    expect(await screen.findByText("Ficus")).toBeTruthy();
+    await user.click(undo);
+    await vi.waitFor(() => expect(posts.undos).toHaveLength(1));
+    expect([...(posts.undos[0]?.specimenIds ?? [])].sort()).toEqual(["s2", "s4"]);
+  });
+
+  it("US-QS-32 exactly one new entry reads as one plant: its row with 'Gegossen' and its undo alone", async () => {
+    const posts = fakeServer([overdue, today], { made: ["s2"] });
+    const user = userEvent.setup();
+    await bulk(user, 2);
+    const undo = await screen.findByRole("button", { name: "Rückgängig: Gießen bei Aloe" });
+    expect(undo.closest("p")?.textContent).toBe("Gegossen · Rückgängig");
+    expect(announced()).toBe("Aloe als gegossen eingetragen.");
+    await user.click(undo);
+    await vi.waitFor(() => expect(posts.undos.map((u) => u.specimenIds)).toEqual([["s2"]]));
+  });
+
+  it("US-QS-32 no new entry: the write is announced and there is nothing to undo", async () => {
+    fakeServer([overdue, today], { made: [] });
+    await bulk(userEvent.setup(), 2);
+    await vi.waitFor(() => expect(announced()).toBe("Als gegossen eingetragen."));
+    expect(screen.queryByRole("button", { name: undoName })).toBeNull();
+  });
+
+  it("US-QS-32 a stored answer without the list offers the undo only when it made every entry", async () => {
+    fakeServer([overdue, today], { stored: 1 });
+    await bulk(userEvent.setup(), 2);
+    await vi.waitFor(() => expect(announced()).toBe("Als gegossen eingetragen."));
+    expect(screen.queryByRole("button", { name: undoName })).toBeNull();
+  });
+
+  it("US-QS-32 a stored answer without the list and every entry new: the undo takes all of them", async () => {
+    const posts = fakeServer([overdue, today], { stored: 2 });
+    const user = userEvent.setup();
+    await bulk(user, 2);
+    await user.click(
+      await screen.findByRole("button", { name: "Rückgängig: Gießen bei 2 Pflanzen" }),
+    );
+    await vi.waitFor(() => expect(posts.undos.map((u) => u.specimenIds)).toEqual([["s1", "s2"]]));
+  });
+});
+
 describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
   it("US-MON-05 WL-7 'Rückgängig' takes one plant back through the undo route, with the day of the write; the plant is due again", async () => {
     const posts = fakeServer([overdue, today]);
@@ -444,7 +507,7 @@ describe("US-MON-05 WL-7 UW-1 UW-8 the undo in place", () => {
   });
 
   it("US-MON-05 WL-7 UW-8 a plant that was entered before has no undo: its entry is never removed", async () => {
-    fakeServer([overdue, today], { created: 0 });
+    fakeServer([overdue, today], { made: [] });
     const user = userEvent.setup();
     show();
     await user.click(await button("Gießen eintragen bei Ficus"));
