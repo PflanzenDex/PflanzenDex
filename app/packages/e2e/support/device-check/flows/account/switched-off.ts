@@ -57,7 +57,9 @@ export async function setKeeper(page: Page, keeper: Keeper, on: boolean): Promis
   const enabled = await until(() => sw.isEnabled({ timeout: SHORT_MS }), LONG_MS);
   if (!enabled) return { ok: false, why: `the switch of "${keeper.label}" stays disabled` };
   const before = await sw.isChecked({ timeout: SHORT_MS }).catch(() => null);
-  if (before !== on) await tried(() => sw.click({ force: true, timeout: SHORT_MS }));
+  // No `force`: the function's page slides in by a view transition, which takes every press until it has ended. Without it
+  // the click waits until the box itself receives it.
+  if (before !== on) await tried(() => sw.click({ timeout: SHORT_MS }));
   const value = await settledAt(sw, on, LONG_MS);
   const after = await sw.isChecked().catch(() => null);
   // Back to the overview, where the next row is.

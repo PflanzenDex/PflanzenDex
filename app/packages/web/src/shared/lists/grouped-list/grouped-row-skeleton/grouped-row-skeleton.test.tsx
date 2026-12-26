@@ -54,3 +54,13 @@ describe("US-QS-15 · SG-STATE-02 the loading row of a group", () => {
       await Story.run();
     });
 });
+
+describe("US-POK-06 · SG-STATE-02 · issue 3272 a row whose second line may not come", () => {
+  it("US-POK-06 · issue 3272 the first row keeps the room of two lines and draws one", () => {
+    const { container } = render(<GroupedRowSkeleton rows={2} dense plain roomForMeta />);
+    const [first, second] = [...container.querySelectorAll("li")] as HTMLElement[];
+    expect(first?.querySelector(".min-h-12")).not.toBeNull();
+    expect(first?.querySelectorAll("[data-skeleton-line]")).toHaveLength(1);
+    expect(second?.querySelector(".min-h-12")).toBeNull();
+  });
+});

@@ -6,6 +6,7 @@
   "lists.zonesCount": "Lichtzonen ({count})",
   "lists.locationsCount": "Standorte ({count})",
   "lists.newZone": "Neue Lichtzone",
+  "lists.newZoneTitle": "Lichtzone",
   "lists.newLocation": "Neuer Standort",
   "lists.upTo": "bis {lux}",
   "lists.noZone": "Lichtzone fehlt",

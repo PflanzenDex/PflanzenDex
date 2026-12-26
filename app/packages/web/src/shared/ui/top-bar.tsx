@@ -87,7 +87,7 @@ export function TopBar(props: TopBarProps) {
       <div
         ref={props.bar.refs.status}
         data-top-bar-status=""
-        className="flex flex-col empty:hidden"
+        className="flex flex-col empty:hidden [&>:not(:empty)]:mt-2"
       />
     </div>
   );

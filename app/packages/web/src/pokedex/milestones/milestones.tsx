@@ -13,6 +13,7 @@ import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-lis
 import { Section } from "@/shared/patterns/elements/section-label/section/section";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { MILESTONES_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedPageLink, pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
@@ -51,7 +52,7 @@ export function MilestonesOpener(props: {
 function Progress({ milestone: m }: { milestone: Milestone }) {
   const missing = m.missing.length;
   return (
-    <>
+    <TextPair as="span">
       <span className="block tabular-nums">
         {ui("count", { current: m.current, target: m.target })}
       </span>
@@ -73,7 +74,7 @@ function Progress({ milestone: m }: { milestone: Milestone }) {
           ? ui("remainingOfLead", { remaining: m.remaining, missing })
           : ui("remainingLead", { remaining: m.remaining })}
       </span>
-    </>
+    </TextPair>
   );
 }
 
