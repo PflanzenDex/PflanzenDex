@@ -1,6 +1,5 @@
-import { placeholderPhoto } from "../../access/photo.ts";
+import { ensurePlaceholderPhoto } from "../common/photos.ts";
 import {
-  daysAgo,
   ensureLocations,
   ensureMeasurements,
   ensureSpecimens,
@@ -9,7 +8,6 @@ import {
   setUp,
   shareSpecimens,
   speciesByLatin,
-  TZ,
   type Ctx,
   type Id,
 } from "../common/shared.ts";
@@ -24,7 +22,6 @@ export async function seedBen(
   ctx: Ctx,
   withPhotos: boolean,
 ): Promise<{ specimens: Map<string, Id> }> {
-  const { api, sub } = ctx;
   await setUp(ctx, "Ben", "many");
   const zones = await ensureZones(ctx);
   const locations = await ensureLocations(ctx, zones, BEN_LOCATIONS);
@@ -39,12 +36,7 @@ export async function seedBen(
     if (!id) continue;
     await ensureMeasurements(ctx, id, seriesFor(index));
     if (withPhotos && photos < PHOTOS) {
-      const last = await api.ok(sub, "GET", `/specimens/${id}/measurements?timeZone=${TZ}`);
-      if (last["last"] && !last["last"].photo) {
-        const reply = await api.photo(sub, id, daysAgo(3), await placeholderPhoto(index));
-        if (reply.status >= 300)
-          throw new Error(`photo upload -> ${reply.status} ${JSON.stringify(reply.body)}`);
-      }
+      await ensurePlaceholderPhoto(ctx, id, index);
       photos += 1;
     }
     index += 1;

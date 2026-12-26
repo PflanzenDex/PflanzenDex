@@ -4,6 +4,7 @@ import type { Subjects } from "../access/subjects.ts";
 import { seedAnna } from "./anna.ts";
 import { seedBen } from "./ben/ben.ts";
 import { seedClara } from "./clara.ts";
+import { seedPlantPhotos } from "./common/photos.ts";
 import { befriend, ensureOffer, ensureRequest } from "./common/social.ts";
 import { seedSwapHistory } from "./common/swap-history.ts";
 import type { Ctx } from "./common/shared.ts";
@@ -79,4 +80,11 @@ export async function seedAll(pool: Pool, opt: SeedOptions): Promise<void> {
   // The swap history (#943): Clara gives Anna a cutting and declines Anna's request for her Hoya cutting.
   const hoyaOffer = claraOffers.get("Hoya carnosa|Ableger");
   if (hoyaOffer) await seedSwapHistory(clara, anna, hoyaOffer);
+  // The photos come last (US-ACC-07, #2977): the cutting Clara hands over to Anna is in place by then, and so are the shares.
+  if (opt.withPhotos) {
+    const photos = await seedPlantPhotos(anna, clara);
+    log(
+      `Placeholder photos: ${photos.anna} plants of Anna, ${photos.clara} plants Clara shares with friends, ${photos.uploaded} uploaded now.`,
+    );
+  }
 }

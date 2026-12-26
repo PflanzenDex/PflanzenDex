@@ -72,6 +72,18 @@ const own = (sub: string, table: string) =>
       Number((await c.query(`select count(*) n from ${table}`)).rows[0].n),
     ),
   );
+// The measurements with a photo of every account (`sub` undefined) or of one account, counted on the owner connection.
+const photoCount = (sub?: string) =>
+  sub === undefined
+    ? count("select count(*) n from measurement where photo is not null")
+    : count(
+        "select count(*) n from measurement m join specimen s on s.id = m.specimen_id join account a on a.id = s.account_id where a.subject = $1 and m.photo is not null",
+        [sub],
+      );
+// The photo of the latest measurement of a plant, read through the API (`null` when there is none).
+const latestPhoto = async (api: Caller, sub: string, id: string): Promise<string | null> =>
+  (await api.ok(sub, "GET", `/specimens/${id}/measurements?timeZone=Europe/Berlin`))["last"]
+    ?.photo ?? null;
 
 beforeAll(async () => {
   admin = openAdminPool();
@@ -123,9 +135,8 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     expect(first["swap"]).toBe(6); // one row per side: open (Clara-Ben), handed over and declined (Clara-Anna)
     expect(first["catalog_correction"]).toBe(1);
     expect(first["treatment"]).toBeGreaterThan(0);
-    expect(
-      (await pool.query("select count(*) n from measurement where photo is not null")).rows[0].n,
-    ).toBe("8");
+    // 8 of Ben, 4 of Anna and 8 of Clara's plants that friends see (US-ACC-07, #2977).
+    expect(await photoCount()).toBe(20);
     expect(
       (await pool.query("select count(*) n from wish where visible_to_friends")).rows[0].n,
     ).toBe("3");
@@ -134,6 +145,35 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     );
     expect(style.rows.map((r) => r.style)).toEqual(["few", "many"]);
   }, 180_000);
+
+  // US-ACC-07 (#2977): the demo plants of Anna and the plants Clara shares with friends have a placeholder photo on their
+  // latest measurement, read through the API like the app reads it.
+  it("US-ACC-07 each plant of Anna has a photo on its latest measurement, the cutting Clara handed over included", async () => {
+    const api = new Caller(pool, new Map());
+    const plants = (await api.ok(SUBJECTS.test, "GET", "/specimens"))["specimens"] as {
+      id: string;
+    }[];
+    expect(plants).toHaveLength(4);
+    for (const plant of plants)
+      expect(await latestPhoto(api, SUBJECTS.test, plant.id)).toBeTruthy();
+  });
+
+  it("US-ACC-07 each active plant Clara shares with friends has a photo on its latest measurement", async () => {
+    const api = new Caller(pool, new Map());
+    const shared = (
+      (await api.ok(SUBJECTS.test3, "GET", "/sharing"))["shared"] as { specimenId: string }[]
+    ).map((s) => s.specimenId);
+    const active = new Set(
+      ((await api.ok(SUBJECTS.test3, "GET", "/specimens"))["specimens"] as { id: string }[]).map(
+        (s) => s.id,
+      ),
+    );
+    // A cutting keeps its mother plant active (Q-149): the cutting Clara gave Anna stays Clara's active, shared plant. An
+    // archived plant takes no photo, so only the active ones are asked.
+    const friends = shared.filter((id) => active.has(id));
+    expect(friends).toHaveLength(8);
+    for (const id of friends) expect(await latestPhoto(api, SUBJECTS.test3, id)).toBeTruthy();
+  });
 
   it("US-WAC-07 the seed gives Ben's Birkenfeige leaves: more than one page, sizes and a note", async () => {
     const api = new Caller(pool, new Map());
@@ -184,6 +224,14 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
   it("US-DEV-01 a second run changes nothing (idempotent)", async () => {
     await run();
     expect(await counts()).toEqual(first);
+  }, 180_000);
+
+  it("US-ACC-07 a second run adds no photo and no measurement to the demo plants (#2977)", async () => {
+    const photos = await photoCount();
+    const before = await counts();
+    await run();
+    expect(await photoCount()).toBe(photos);
+    expect(await counts()).toEqual(before);
   }, 180_000);
 
   it("US-DEV-01 a run after a check that accepted Ben's request makes it open again; the other confirmed friends and the foreign rows stay", async () => {
@@ -462,6 +510,39 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     );
     expect(await count("select count(*) n from catalog_correction where status = 'open'")).toBe(1);
     expect(await own(reimported.test3, "specimen")).toBeGreaterThanOrEqual(5);
+  }, 300_000);
+
+  // US-ACC-07 (#2977): without photos (no S3_* variables) the seed adds no measurement and no upload to Anna's plants: only the
+  // Monstera keeps its own series, and Epipremnum and Sansevieria stay without any measurement.
+  it("US-ACC-07 a seed without photos gives Anna's other plants no measurement and uploads no photo", async () => {
+    const plain = parseSubjects(
+      `test=demo-anna-plain-${DB},test2=demo-ben-plain-${DB},test3=demo-clara-plain-${DB}`,
+    );
+    await seedAll(pool, { subjects: plain, withPhotos: false });
+    const api = new Caller(pool, new Map());
+    const plants = (await api.ok(plain.test, "GET", "/specimens"))["specimens"] as {
+      id: string;
+      speciesId: string;
+    }[];
+    expect(plants).toHaveLength(4);
+    const withoutMeasurement: string[] = [];
+    for (const plant of plants) {
+      const view = await api.ok(
+        plain.test,
+        "GET",
+        `/specimens/${plant.id}/measurements?timeZone=Europe/Berlin`,
+      );
+      if (!view["last"]) withoutMeasurement.push(plant.id);
+    }
+    expect(withoutMeasurement).toHaveLength(3);
+    expect(
+      await count(
+        "select count(*) n from measurement m join specimen s on s.id = m.specimen_id join account a on a.id = s.account_id where a.subject = $1",
+        [plain.test],
+      ),
+    ).toBe(4);
+    expect(await photoCount(plain.test)).toBe(0);
+    expect(await photoCount(plain.test3)).toBe(0);
   }, 300_000);
 
   // Last, because the command writes the same scratch database: it proves that run-demo-seed.ts calls the empty account in the
