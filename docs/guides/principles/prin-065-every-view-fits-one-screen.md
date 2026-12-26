@@ -30,3 +30,5 @@ Three tiers (US-QG-02). A pull request runs `make one-screen` in the job `ui-sha
 ## Evidence
 
 The job's report (`make one-screen-report`) goes to the job summary. The screens come from the same register as PRIN-064.
+
+Caught: 2026-12-26, PR #3280, the hint for the first plant arrived after the plant page was drawn and pushed it down by 80 px (collection-plant-layer-hint, shift 0.0444 in CI).
