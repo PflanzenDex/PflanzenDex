@@ -866,7 +866,7 @@
     "tab": "collection",
     "parent": "/collection?view=plants&manage=locations",
     "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Neue Lichtzone"
+    "title": "Lichtzone"
   },
   {
     "id": "light-zone-edit",

@@ -19,7 +19,7 @@ export function CreateLayers(props: { data: LightData; actions: LightActions }) 
   const location = useLayer(NEW_LOCATION);
   return (
     <>
-      <LayerSheet id={NEW_ZONE} title={t("lists.newZone")}>
+      <LayerSheet id={NEW_ZONE} title={t("lists.newZoneTitle")}>
         <ZoneForm
           onSave={async (e, clearNote) => {
             const f = await actions.zoneCreate(e, clearNote);

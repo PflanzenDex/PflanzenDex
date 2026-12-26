@@ -10,8 +10,12 @@ import { plantNameText, SpeciesNameInline } from "@/shared/species-name/species-
 
 const ui = texts(table);
 
-/** The Latin name as stored (or "unbekannt"), plus its own next action when the rows do not share one (P-08, P-09). */
+/**
+ * The Latin name as stored (or "unbekannt"), plus its own next action when the rows do not share one (P-08, P-09). A plant
+ * that is named like its species has its Latin name in the title already, so the meta line does not repeat it.
+ */
 const metaOf = (s: UnidentifiedSpecimen, common: string | null) => {
+  if (s.latinName === s.specimenName) return common === null ? s.nextAction : undefined;
   const name = s.latinName ? (
     <SpeciesNameInline scientific={s.latinName} german={null} />
   ) : (

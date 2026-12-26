@@ -55,8 +55,8 @@ function zoneDefaults(z: LightZone | undefined): ZoneFields {
 
 /**
  * "Tageslicht reicht" (US-LIC-06, Q-103): a switch in the form. The form has its own bar, so the mark applies with "Sichern",
- * together with the other fields; the row writes nothing at once and needs no network of its own. The row takes back its
- * 16 px at the sides (`-mx-4`), so its label lines up with the labels of the fields.
+ * together with the other fields; the row writes nothing at once and needs no network of its own. In a sheet the row has no
+ * side padding of its own, so its label lines up with the labels of the fields.
  */
 function DaylightSwitch({ control }: { control: Control<ZoneFields> }) {
   return (
@@ -66,7 +66,6 @@ function DaylightSwitch({ control }: { control: Control<ZoneFields> }) {
       render={({ field }) => (
         <SwitchRow
           bare
-          className="-mx-4"
           name={field.name}
           label={ui("zone.daylight")}
           help={ui("zone.daylightHelp")}
