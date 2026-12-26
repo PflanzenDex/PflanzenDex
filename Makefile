@@ -313,8 +313,8 @@ playwright-version: ## Print the installed version of Playwright (the key of the
 conformance: ## Component conformance over all stories: axe, 44 px targets, focus, overlays; light and dark, 360 px; 8 pages at once, CONFORMANCE_PAGES=<n> overrides (QG-U5, FR-QG-09; needs `make browsers`; report only until it is switched to blocking)
 	cd $(APP) && pnpm run conformance
 
-ds-snapshots-check: ## Visual regression in the pinned Playwright container: components/ui stories (360 px, .storybook/snapshots) and page stories (5 sizes, .storybook/page-snapshots), light and dark; also runs its self-test (QG-U5, US-QS-07, FR-QG-27; needs Docker)
-	cd $(APP) && pnpm run ds-snapshots
+ds-snapshots-check: ## Visual regression in the pinned Playwright container: components/ui stories (360 px, .storybook/snapshots) and page stories (5 sizes, .storybook/page-snapshots), light and dark; also runs its self-test (QG-U5, US-QS-07, FR-QG-27; needs Docker); SHARD=<i>/<n> runs one part: the last is the self-test, the others share the pictures (CI, US-QG-02)
+	cd $(APP) && if [ -z "$$RAW_SHARD" ]; then pnpm run ds-snapshots; else DS_SNAPSHOTS_SHARD="$$RAW_SHARD" node tools/check/code/conformance/ds-snapshots.mjs; fi
 
 ds-snapshots: ## Rewrite the baselines of the ui stories and of the page stories that changed: only pictures that fail the comparison or are missing are written, stale ones are removed (pinned Playwright container, needs Docker; issue 2641); review the images, then commit them (QG-U5, US-QS-07, FR-QG-27)
 	cd $(APP) && pnpm run ds-snapshots:update
