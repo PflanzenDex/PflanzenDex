@@ -38,7 +38,7 @@ function outputTests(): void {
     const everything = { all: true, ids: readScreens().map((s) => s.id) };
     expect(outputLines(everything)).toEqual([
       "ui-screens=",
-      "ui-shards=[1,2,3,4,5,6]",
+      "ui-shards=[1,2,3,4,5,6,7,8,9,10]",
       `ui-count=${everything.ids.length}`,
     ]);
     expect(outputLines({ all: false, ids: ["today", "wish"] })).toEqual([
@@ -53,21 +53,21 @@ function outputTests(): void {
     ]);
   });
 
-  test("US-QG-02 the shard arithmetic: one shard per 17 screens, at most six: 0, 1, 17, 18, 102 and 163 screens", () => {
+  test("US-QG-02 the shard arithmetic: one shard per 17 screens, at most ten: 0, 1, 17, 18, 102 and 171 screens", () => {
     expect(SCREENS_PER_SHARD).toBe(17);
-    expect(MAX_SHARDS).toBe(6);
+    expect(MAX_SHARDS).toBe(10);
     expect(shardList(0)).toEqual([]);
     expect(shardList(1)).toEqual([1]);
     expect(shardList(17)).toEqual([1]);
     expect(shardList(18)).toEqual([1, 2]);
     expect(shardList(102)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(shardList(163)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shardList(171)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(shardCount(86)).toBe(6);
   });
 }
 
 function commandLineTests(): void {
-  test("US-QG-02 the command line: no base or an all-zero base runs every screen in six shards; a base with no change runs none", () => {
+  test("US-QG-02 the command line: no base or an all-zero base runs every screen in ten shards; a base with no change runs none", () => {
     const script = fileURLToPath(
       new URL("../../../support/display/selection/touched-screens.ts", import.meta.url),
     );
@@ -75,7 +75,7 @@ function commandLineTests(): void {
       spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
     const all = run(["0000000000000000000000000000000000000000"]);
     expect(all.status, all.stderr).toBe(0);
-    expect(all.stdout).toContain("ui-shards=[1,2,3,4,5,6]");
+    expect(all.stdout).toContain("ui-shards=[1,2,3,4,5,6,7,8,9,10]");
     const none = run(["HEAD"]);
     expect(none.status, none.stderr).toBe(0);
     expect(none.stdout).toContain("ui-shards=[]");
