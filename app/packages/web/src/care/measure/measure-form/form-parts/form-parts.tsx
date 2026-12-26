@@ -144,6 +144,7 @@ export function MeasureBar(props: {
       formId={props.formId}
       pending={props.saving}
       needsNetwork={props.withPhoto}
+      networkReason={t("offlinePhoto")}
       status={props.photoStatus}
       confirmName={t("saveName")}
     >
