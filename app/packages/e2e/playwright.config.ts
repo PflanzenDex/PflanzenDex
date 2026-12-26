@@ -68,6 +68,14 @@ const GATE_CONNECT = process.env["PW_GATE_WS"]
       },
     }
   : {};
+// The screen checks spend their time on the CPU, so they do no work that they do not judge (issue 3299; together 31 % less time):
+// no offline worker, which fetches every file of the build after the first page (offline-shell.spec.ts tests it), and in CI
+// a trace only for the second try of a failed test instead of recording every test and throwing the record away.
+const SCREEN_USE = {
+  ...GATE_CONNECT,
+  serviceWorkers: "block",
+  trace: inCi ? "on-first-retry" : "retain-on-failure",
+} as const;
 // US-DEV-01 (issue 2911): the browser of `make device-check`, chromium (the default) or webkit, which runs the iPhone 16 size only
 // (device.filters.ts). The Chromium gate container cannot serve WebKit, so a WebKit run needs the host browsers (UI_GATES_HOST=1).
 const DEVICE_CHECK_ENGINE = engineOf(process.env["DEVICE_CHECK_ENGINE"]);
@@ -131,7 +139,7 @@ export default defineConfig({
       name: "one-screen",
       testMatch: /(one-screen|merge-shards|touched-screens|selection)\.spec\.ts$/,
       outputDir: "test-results/one-screen",
-      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT },
+      use: { ...devices["Desktop Chrome"], ...SCREEN_USE },
     },
     // QG-U7 (issue 467): axe and keyboard walk per route, read-only too; `make a11y-routes` sets --workers. The sizes are set
     // by the test itself (it resizes one page).
@@ -139,7 +147,7 @@ export default defineConfig({
       name: "a11y-routes",
       testMatch: /a11y-routes(-self-test)?\.spec\.ts$/,
       outputDir: "test-results/a11y-routes",
-      use: { ...devices["Desktop Chrome"], ...GATE_CONNECT },
+      use: { ...devices["Desktop Chrome"], ...SCREEN_USE },
     },
     // US-QS-30 (issue 1687): the offline start of the installed app, against the production build (E2E_WEB_BUILD=1, `vite preview`).
     // Shard 1 of `make ui-gates` runs it (OFFLINE_SHELL_HERE); the other shards and `make e2e` match no spec.

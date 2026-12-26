@@ -6,12 +6,14 @@ import { fileURLToPath } from "node:url";
 import type * as Runs from "./run-specs";
 import type * as Graphs from "./select-graph";
 import type * as Screens from "./touched-screens";
+import type * as Scope from "./ui-scope";
 
 // The spec selection of the browser tests (US-QG-02, issue 2289): the specs of `make e2e` that a diff touches, from the register
 // spec-units.json (beside this file: the web units each spec opens), the import graph of the web sources and the import graph of
 // the e2e tree (select-graph.ts). `make touched-specs` runs it with plain Node (the CI changes job installs nothing); the siblings
 // are loaded by their file names, so no loader is needed.
 
+const { isUnread }: typeof Scope = await import(new URL("./ui-scope.ts", import.meta.url).href);
 const { isRunSpec }: typeof Runs = await import(new URL("./run-specs.ts", import.meta.url).href);
 const { E2E, REPO, readGraph }: typeof Graphs = await import(
   new URL("./select-graph.ts", import.meta.url).href
@@ -37,6 +39,7 @@ const SAFE = /^[A-Za-z0-9._/-]+$/;
 function verdictOf(
   file: string,
 ): { kind: "ignored" } | { kind: "all" } | { kind: "unit"; unit: string } {
+  if (isUnread(file)) return { kind: "ignored" };
   if (file === "Makefile" || file.startsWith(".github/")) return { kind: "all" };
   if (!file.startsWith("app/packages/web/") || file.startsWith("app/packages/web/.storybook/"))
     return { kind: "ignored" };
