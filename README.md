@@ -8,47 +8,47 @@ A multi-user, mobile-first web app (PWA) for houseplant collectors: a shared spe
 
 ## What PflanzenDex does
 
-The product is cut into 20 feature areas (epics): **2 complete, 15 in progress, 3 planned.** Each area links to its spec; progress counts user stories (█ done, ▒ in progress, ░ planned).
+The product is cut into 20 feature areas (epics): **2 complete, 16 in progress, 2 planned.** Each area links to its spec; progress counts user stories (█ done, ▒ in progress, ░ planned).
 
 | Status | Area | What it covers | Stories | Progress |
 | :-: | --- | --- | --- | --- |
-| ✅ | **Light and locations** · [LIC](docs/specs/product/03-light-and-locations.md) | Light zones, locations, distribution, position | 5 ✅ · 0 🟨 · 0 ⬜ | `██████████` |
+| ✅ | **Light and locations** · [LIC](docs/specs/product/03-light-and-locations.md) | Light zones, locations, distribution, position | 6 ✅ · 0 🟨 · 0 ⬜ | `██████████` |
 | ✅ | **Treatments** · [BEH](docs/specs/product/06-treatments.md) | Pests, diseases, courses of treatment | 4 ✅ · 0 🟨 · 0 ⬜ | `██████████` |
-| 🟨 | **Accounts** · [ACC](docs/specs/product/01-accounts-and-onboarding.md) | Account, sign-in, profile, invitation | 2 ✅ · 3 🟨 · 1 ⬜ | `███▒▒▒▒▒░░` |
+| 🟨 | **Accounts** · [ACC](docs/specs/product/01-accounts-and-onboarding.md) | Account, sign-in, profile, invitation | 2 ✅ · 4 🟨 · 1 ⬜ | `███▒▒▒▒▒▒░` |
 | 🟨 | **Collection** · [BES](docs/specs/product/02-collection.md) | Species catalog, enrichment from sources, corrections, care profile, review, specimens, cutting, archive, QR pot labels | 2 ✅ · 17 🟨 · 0 ⬜ | `█▒▒▒▒▒▒▒▒▒` |
 | 🟨 | **Care phases** · [PHA](docs/specs/product/04-care-phases.md) | Dormancy/growth phase, location reconciliation | 3 ✅ · 1 🟨 · 0 ⬜ | `████████▒▒` |
-| 🟨 | **Growth/photos** · [WAC](docs/specs/product/05-growth-and-photos.md) | Measurement, trend, etiolation, photos | 5 ✅ · 2 🟨 · 0 ⬜ | `███████▒▒▒` |
+| 🟨 | **Growth/photos** · [WAC](docs/specs/product/05-growth-and-photos.md) | Measurement, trend, etiolation, photos | 5 ✅ · 3 🟨 · 0 ⬜ | `██████▒▒▒▒` |
 | 🟨 | **Wishlist** · [WUN](docs/specs/product/07-wishlist.md) | Purchase candidates, buffer, path to the plant | 1 ✅ · 5 🟨 · 0 ⬜ | `██▒▒▒▒▒▒▒▒` |
 | 🟨 | **Pokédex** · [POK](docs/specs/product/08-pokedex.md) | Collector cards, taxonomy, milestones | 2 ✅ · 10 🟨 · 0 ⬜ | `██▒▒▒▒▒▒▒▒` |
 | 🟨 | **Reminders/sensors** · [MON](docs/specs/product/09-reminders-and-sensors.md) | Notifications, watering, sensors | 0 ✅ · 7 🟨 · 2 ⬜ | `▒▒▒▒▒▒▒▒░░` |
-| 🟨 | **Social** · [SOZ](docs/specs/product/10-social.md) | Friends, feed, swapping | 3 ✅ · 10 🟨 · 0 ⬜ | `██▒▒▒▒▒▒▒▒` |
+| 🟨 | **Social** · [SOZ](docs/specs/product/10-social.md) | Friends, feed, swapping | 2 ✅ · 12 🟨 · 0 ⬜ | `█▒▒▒▒▒▒▒▒▒` |
 | 🟨 | **Equipment** · [EQU](docs/specs/product/11-equipment-and-recommendations.md) | Equipment, need, affiliate | 0 ✅ · 11 🟨 · 1 ⬜ | `▒▒▒▒▒▒▒▒▒░` |
-| 🟨 | **AI access** · [KI](docs/specs/product/12-ai-assistant.md) | AI access via an open interface, tasks, drafts, care by voice, profiles, photo assessment | 2 ✅ · 10 🟨 · 5 ⬜ | `█▒▒▒▒▒▒░░░` |
-| 🟨 | **Cross-cutting** · [QS](docs/specs/product/14-cross-cutting.md) | Privacy, security, mobile, quality | 0 ✅ · 28 🟨 · 3 ⬜ | `▒▒▒▒▒▒▒▒▒░` |
-| 🟨 | **Discover** · [ENT](docs/specs/product/17-discover.md) | Swipe suggestions from the catalog, matching light and thriving plants, filling the wishlist | 0 ✅ · 8 🟨 · 1 ⬜ | `▒▒▒▒▒▒▒▒▒░` |
+| 🟨 | **AI access** · [KI](docs/specs/product/12-ai-assistant.md) | AI access via an open interface, tasks, drafts, care by voice, profiles, photo assessment | 3 ✅ · 10 🟨 · 4 ⬜ | `██▒▒▒▒▒▒░░` |
+| 🟨 | **Cross-cutting** · [QS](docs/specs/product/14-cross-cutting.md) | Privacy, security, mobile, quality | 1 ✅ · 30 🟨 · 2 ⬜ | `▒▒▒▒▒▒▒▒▒░` |
+| 🟨 | **Discover** · [ENT](docs/specs/product/17-discover.md) | Swipe suggestions from the catalog, matching light and thriving plants, filling the wishlist | 2 ✅ · 9 🟨 · 2 ⬜ | `██▒▒▒▒▒▒░░` |
 | 🟨 | **Achievements** · [ACH](docs/specs/product/20-achievements.md) | Achievements for care and growth, care rhythm, personal records, anniversaries, year in review, calm mode | 7 ✅ · 1 🟨 · 0 ⬜ | `█████████▒` |
-| 🟨 | **Swipe matching** · [TAU](docs/specs/product/21-swipe-matching.md) | Swipe matching of friends' swap offers against the own wishlist, yes/no/later, fits both ways | 1 ✅ · 6 🟨 · 0 ⬜ | `█▒▒▒▒▒▒▒▒▒` |
+| 🟨 | **Swipe matching** · [TAU](docs/specs/product/21-swipe-matching.md) | Swipe matching of friends' swap offers against the own wishlist, yes/no/later, fits both ways | 0 ✅ · 7 🟨 · 0 ⬜ | `▒▒▒▒▒▒▒▒▒▒` |
 | 🟨 | **Introduction and unlocking** · [ONB](docs/specs/product/22-introduction-and-unlocking.md) | Playful introduction, first plant first, keeper style, staged unlocking with visible locks, function overview | 5 ✅ · 4 🟨 · 0 ⬜ | `██████▒▒▒▒` |
-| ⬜ | **Variegated cultivars** · [VAR](docs/specs/product/23-variegated-cultivars.md) | Variegated cultivars as own catalog entries with trade names, variegation facts, shop prices, variegation events, reversion warning | 0 ✅ · 0 🟨 · 8 ⬜ | `░░░░░░░░░░` |
+| 🟨 | **Variegated cultivars** · [VAR](docs/specs/product/23-variegated-cultivars.md) | Variegated cultivars as own catalog entries with trade names, variegation facts, shop prices, variegation events, reversion warning | 0 ✅ · 2 🟨 · 6 ⬜ | `▒▒▒░░░░░░░` |
 | ⬜ | **Substrate** · [SUB](docs/specs/product/24-substrate.md) | Substrate components and stock, soil recipes in volume parts, recipe per plant, comparison, sharing, supports and their reminders | 0 ✅ · 0 🟨 · 10 ⬜ | `░░░░░░░░░░` |
 | ⬜ | **Shop offers and sale alerts** · [DEAL](docs/specs/product/25-shop-offers-and-sale-alerts.md) | Shop subscriptions, community reports, reading of shops whose terms allow it, match pushes and the offer list | 0 ✅ · 0 🟨 · 6 ⬜ | `░░░░░░░░░░` |
 
 ```mermaid
 pie showData title Product user stories by status
-  "Done" : 42
-  "In progress" : 123
-  "Planned" : 37
+  "Done" : 45
+  "In progress" : 133
+  "Planned" : 34
 ```
 
 ## Engineering
 
 | | |
 | --- | --- |
-| **Repository** | 3.39k files · 386k lines · 85 MiB |
-| **Production code** | 141k lines · packages: web 58.3k · core 29.5k · api 15.0k · db 14.2k |
-| **Tests** | 819 files · 8.20k test cases · 155k lines (110% of production code) |
-| **Database** | 116 migrations · 97 error codes |
-| **Process docs** | 18 ADRs · 15 agent skills · 8 runbooks |
+| **Repository** | 5.88k files · 736k lines · 109 MiB |
+| **Production code** | 232k lines · packages: web 117k · core 37.4k · api 22.0k · db 19.0k |
+| **Tests** | 1408 files · 16.3k test cases · 326k lines (141% of production code) |
+| **Database** | 35 migrations · 85 error codes |
+| **Process docs** | 22 ADRs · 16 agent skills · 12 runbooks |
 
 ### Quality gates and development process
 
@@ -59,26 +59,26 @@ pie showData title Product user stories by status
 
 ```mermaid
 pie showData title Lines by language
-  "TypeScript" : 240000
-  "JavaScript" : 43200
-  "JSON" : 34500
-  "Text" : 29600
-  "Markdown" : 22600
-  "SQL" : 5710
-  "HTML" : 2800
-  "Other" : 7030
+  "TypeScript" : 472000
+  "JSON" : 102000
+  "JavaScript" : 70200
+  "Text" : 29800
+  "Markdown" : 28300
+  "YAML" : 14800
+  "SQL" : 6670
+  "Other" : 11870
 ```
 
 ## Activity
 
-1265 commits by 4 people since 2026-10-02 · latest release `v0.2.0`
+1888 commits by 4 people since 2026-10-02 · latest release `v0.3.0`
 
 ```mermaid
 xychart-beta
   title "Commits on the last 14 active days"
-  x-axis ["10-22", "10-29", "10-30", "10-31", "11-01", "11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10"]
+  x-axis ["12-12", "12-13", "12-14", "12-15", "12-17", "12-18", "12-19", "12-20", "12-21", "12-22", "12-23", "12-24", "12-25", "12-26"]
   y-axis "Commits"
-  bar [6, 15, 63, 17, 14, 26, 19, 32, 35, 118, 14, 20, 34, 18]
+  bar [2, 18, 17, 21, 13, 9, 12, 18, 16, 26, 38, 37, 19, 10]
 ```
 
 <sub>Generated by `tools/repo/repo-stats.sh` when a pull request is made ready (`make pr`, US-DEV-10). Code numbers come from the committed files, rounded to 3 significant digits; activity comes from `dev` up to this branch's base.</sub>
