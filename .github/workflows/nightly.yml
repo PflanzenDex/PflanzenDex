@@ -169,18 +169,20 @@ jobs:
           path: app/.cache/image-scan.md
           if-no-files-found: ignore
 
-  # QG-T3 + QG-U1 (axe, report only) and US-QG-02 (issue 2289): Playwright against the real stack, mobile and desktop, the full set in two
+  # QG-T3 + QG-U1 (axe, report only) and US-QG-02 (issue 2289): Playwright against the real stack, mobile and desktop, the full set in six
   # shards (`make e2e SHARD=<i>/<n>`; the job total is the shard count). Nightly on `dev`; manual runs test the dispatched ref. The deferred
   # checks (200 % text, orientation, text spacing, 400 % zoom, forced colors) stay off: E2E_DEFERRED is not set (owner decision 2026-12-25).
   e2e:
     runs-on: ubuntu-24.04
-    # Estimate, not measured on this change: about 30 min of tests on one worker (292 tests run without the deferred checks) and 1.6 min of
-    # setup, so two shards of about 15 to 20 min with the retry of CI. The cap of one shard is 25 min (it was 45 for the whole set).
+    # Issue 3290: two shards took 22 and 24.5 min in run 51846363802, and run 51920509580 hit the cap of 25 min without a failed test.
+    # Six shards: Playwright splits by test count and keeps a file whole; with the measured durations the slowest of six has about 9 min
+    # of tests, plus about 1.6 min of setup. Seven or eight are slower (the long files meet in one shard), and the nightly then still
+    # starts 18 jobs at once (the Free plan runs 20).
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5, 6]
     name: e2e shard ${{ matrix.shard }}
     services:
       postgres:
@@ -197,6 +199,8 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
+      # US-QG-02 (issue 1698): the throwaway database without fsync, as the e2e job of ci.yml runs it.
+      - run: make ci-db-tune
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
       - run: make e2e SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
