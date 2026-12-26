@@ -50,6 +50,7 @@ test("TE-23 the Deploy workflow has the TE-23 jobs: target, plan, check-host, bu
     "check-host",
     "build",
     "deploy",
+    "comment",
     "notice",
   ]);
 });
@@ -101,9 +102,10 @@ test("TE-23 #3219: one deploy per environment, never cancelled, on the deploy jo
     assert.match(jobs[name], /timeout-minutes: \d+/, name);
 });
 
-test("TE-21: least privilege: packages: write only in the plan job (the release tag copy of reused images) and the build job, no other write scope", () => {
+test("TE-21: least privilege: packages: write only in the plan job (the release tag copy of reused images) and the build job; issues: write only in the comment job (TE-23 #3219)", () => {
   const writes = [...workflow.matchAll(/^\s+([a-z-]+): write\b/gm)].map((m) => m[1]);
-  assert.deepEqual(writes, ["packages", "packages"]);
+  assert.deepEqual(writes, ["packages", "packages", "issues"]);
+  assert.match(jobs.comment, /^\s+issues: write\b/m);
   assert.match(jobs.plan, /^\s+packages: write\b/m);
   assert.match(jobs.build, /^\s+packages: write\b/m);
   assert.doesNotMatch(jobs.target + jobs["check-host"] + jobs.deploy + jobs.notice, /: write\b/);
@@ -312,7 +314,12 @@ test("TE-21 #2855: the deploy job runs each phase of remote-deploy.sh in its own
     const step = deployStep(`id: ${phase}`);
     const args = phase === "prune" ? ' "$SHA" "$PREVIOUS"' : ' "$SHA"';
     assert.ok(step.includes("\n        working-directory: app/config/deploy\n"), phase);
-    assert.ok(step.includes("\n        if: ${{ inputs.task != 'keycloak-mcp' }}\n"), phase);
+    assert.ok(
+      step.includes(
+        "\n        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}\n",
+      ),
+      phase,
+    );
     assert.ok(step.includes(`\n        run: scripts/remote-deploy.sh ${phase}${args}\n`), phase);
   }
   assert.doesNotMatch(jobs.deploy, /remote-deploy\.log|\btee\b/);
@@ -354,15 +361,21 @@ test("TE-23 #3219: the SSH connection is shared by the steps of a job: ControlMa
 
 test("TE-21 #2855: reset-db resets the database after preflight, the rollback step runs after a failed phase with the previous version, keycloak-mcp runs alone", () => {
   const reset = deployStep("id: reset");
-  assert.ok(reset.includes("\n        if: ${{ inputs.task == 'reset-db' }}\n"));
+  assert.ok(
+    reset.includes(
+      "\n        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' }}\n",
+    ),
+  );
   assert.ok(reset.includes("\n        run: scripts/remote-deploy.sh reset\n"));
-  assert.ok(deployStepIds.indexOf("preflight") < deployStepIds.indexOf("reset"));
+  // TE-23 (#3219, AC 4): the backup runs before the reset, so a failed backup leaves the app untouched.
+  assert.ok(deployStepIds.indexOf("preflight") < deployStepIds.indexOf("backup"));
+  assert.ok(deployStepIds.indexOf("backup") < deployStepIds.indexOf("reset"));
   assert.ok(deployStepIds.indexOf("reset") < deployStepIds.indexOf("pull"));
 
   const rollback = deployStep("id: rollback");
   assert.ok(
     rollback.includes(
-      "if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' }}",
+      "if: ${{ failure() && inputs.task != 'keycloak-mcp' && steps.preflight.outcome == 'success' && steps.smoke.outcome != 'success' && steps.backup.outcome != 'failure' }}",
     ),
   );
   assert.ok(rollback.includes("\n          PREVIOUS: ${{ steps.preflight.outputs.previous }}\n"));
