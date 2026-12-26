@@ -84,6 +84,10 @@ const serverEnv = (extra: Record<string, string>): Record<string, string> =>
     ),
   );
 
+// EXPERIMENT (issue 3298), not for the merge: each shard measures another worker count; the next run rotates them.
+const E2E_SHARD = Number(/--shard=(\d+)/.exec(process.argv.join(" "))?.[1] ?? "1");
+const E2E_WORKERS = [2, 3, 4][(E2E_SHARD - 1) % 3];
+
 export default defineConfig({
   testDir: "tests",
   outputDir: "test-results",
@@ -92,7 +96,7 @@ export default defineConfig({
   globalTimeout: runLimitOf(DEVICE_CHECK_ENGINE, inCi),
   expect: { timeout: 10_000 },
   retries: inCi ? 1 : 0,
-  workers: 1, // both projects share one database; every test creates its own account
+  workers: inCi ? E2E_WORKERS : 1, // both projects share one database; every test creates its own account
   reporter: [
     ["list"],
     ["./support/device-check/report.ts"], // US-DEV-01 (issue 2504): the summary of a device-check run; idle for the other gates
@@ -104,8 +108,13 @@ export default defineConfig({
   ],
   use: { baseURL: WEB, locale: "de-DE", trace: "retain-on-failure" },
   projects: [
-    { name: "mobil", testIgnore: GATE_SPECS, use: { ...devices["Pixel 7"] } },
-    { name: "desktop", testIgnore: GATE_SPECS, use: { ...devices["Desktop Chrome"] } },
+    { name: "mobil", fullyParallel: inCi, testIgnore: GATE_SPECS, use: { ...devices["Pixel 7"] } },
+    {
+      name: "desktop",
+      fullyParallel: inCi,
+      testIgnore: GATE_SPECS,
+      use: { ...devices["Desktop Chrome"] },
+    },
     // QG-U8 (issue 1137): read-only, so several workers are safe; `make one-screen` sets --workers. Each gate has its own
     // output folder: Playwright clears the output folder of a run, and `make ui-gates` runs both gates in one CI job (US-QG-01).
     // The self-tests of the shards of the UI gates (merge-shards.spec.ts, US-QG-01) run here too.

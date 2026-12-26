@@ -190,3 +190,5 @@ export function uniqueLatin(genus: string): string {
   const epithet = Array.from({ length: 10 }, () => letters[randomInt(letters.length)]).join("");
   return `${genus} ${epithet}`;
 }
+
+// Issue 3298: this line selects the specs that use the fixtures for the measurement; it goes before the merge.
