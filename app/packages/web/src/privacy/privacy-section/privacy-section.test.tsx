@@ -12,6 +12,7 @@ import { restockKey } from "@/shared/platform/browser/restock-lines/restock-line
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PrivacySection } from "./privacy-section";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 beforeAll(() => {
   // jsdom has no matchMedia; a wide screen shows the layers as panes (US-QS-15), a dialog would hide the rest.
@@ -458,5 +459,26 @@ describe("US-QS-32 · SG-STATE-03 a refusal in the privacy sheets", () => {
     const alert = await screen.findByRole("alert");
     expect(hasErrorMark(alert)).toBe(true);
     expect(screen.getByRole("alertdialog").contains(alert)).toBe(true);
+  });
+});
+
+describe("US-QS-30 the row that takes a deletion back needs a connection (US-ACC-04)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Löschung zurücknehmen' says why and sends nothing", async () => {
+    const calls = fakeServer({
+      requested: true,
+      requestedAt: "2026-10-16T10:00:00Z",
+      dueAt: "2026-10-23T10:00:00Z",
+    });
+    show();
+    const withdraw = await screen.findByRole("button", { name: /^Löschung zurücknehmen/ });
+    goOffline();
+    expectInactiveOffline(withdraw);
+    await userEvent.click(withdraw);
+    expect(calls).not.toContain("DELETE /account/deletion");
   });
 });

@@ -32,6 +32,7 @@ function DeletedRow({ s, results }: { s: LightLocation; results: LocationResults
           subject={t("locationDelete.subject", { name: s.name })}
           onUndo={() => results.undo(s)}
           busy={results.undoing === s.id}
+          needsNetwork
         />
       </div>
       {results.refused?.id === s.id && (

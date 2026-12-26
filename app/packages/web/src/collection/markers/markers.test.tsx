@@ -11,6 +11,12 @@ import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { markSpecimen, createSpecimen } from "../specimens/model/specimens-api";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { createPage } from "../specimens/create/create-plant/create-plant.test-helpers";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -443,5 +449,26 @@ describe("US-BES-03 undo of a marker save in the title row (SG-FEED-03, issue 28
     const notice = await screen.findByRole("alert");
     expect(notice.textContent).toContain("Das Rückgängigmachen hat nicht geklappt.");
     expect(await undoOf("Bogenhanf – rot")).toBeTruthy();
+  });
+});
+
+describe("US-QS-30 the undo of a marker save writes at once (US-BES-03)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Rückgängig' says why once on the page and sends nothing; online it is active", async () => {
+    const posts = markerServer([card("e2", "Klammer")]);
+    render(page());
+    await saveMarker("Bogenhanf – Klammer", "rot");
+    const undo = await undoOf("Bogenhanf – rot");
+    goOffline();
+    expectInactiveOffline(undo);
+    expect(screen.getAllByText(OFFLINE_REASON)).toHaveLength(1);
+    await userEvent.click(undo);
+    expect(posts).toHaveLength(1);
+    goOnline();
+    expect(undo.hasAttribute("aria-disabled")).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { Quiet, ErrorNotice } from "../../../../specimens/cards/parts/parts";
 import { setRepotSign } from "../../repot-api";
@@ -63,27 +64,32 @@ export function Observations(props: {
       <FieldLegend className="mb-0 font-semibold">{t("observe.legend")}</FieldLegend>
       <Stack dense>
         <Quiet>{t("observe.hint")}</Quiet>
-        {SIGNS.map((sign) => (
-          <Checkbox
-            key={sign}
-            checked={hints.some((h) => h.reason === sign)}
-            disabled={busy !== null}
-            onChange={(e) => void change(sign, e.currentTarget.checked)}
-          >
-            {signLabel(sign)}
-          </Checkbox>
-        ))}
-        {failed ? (
-          <ErrorNotice
-            title={t("observe.failed", { sign: signLabel(failed.sign) })}
-            action={{
-              label: t("observe.retry"),
-              onClick: () => void change(failed.sign, failed.ticked),
-            }}
-          >
-            <p>{refusalText(failed.error)}</p>
-          </ErrorNotice>
-        ) : null}
+        {/* A tick writes at once (US-QS-30): one reason for the three observations and their retry. */}
+        <NetworkSlot>
+          {SIGNS.map((sign) => (
+            <Checkbox
+              key={sign}
+              checked={hints.some((h) => h.reason === sign)}
+              disabled={busy !== null}
+              needsNetwork
+              onChange={(e) => void change(sign, e.currentTarget.checked)}
+            >
+              {signLabel(sign)}
+            </Checkbox>
+          ))}
+          {failed ? (
+            <ErrorNotice
+              title={t("observe.failed", { sign: signLabel(failed.sign) })}
+              action={{
+                label: t("observe.retry"),
+                onClick: () => void change(failed.sign, failed.ticked),
+                needsNetwork: true,
+              }}
+            >
+              <p>{refusalText(failed.error)}</p>
+            </ErrorNotice>
+          ) : null}
+        </NetworkSlot>
       </Stack>
     </FieldSet>
   );

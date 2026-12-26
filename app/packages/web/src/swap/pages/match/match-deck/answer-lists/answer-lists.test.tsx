@@ -6,6 +6,12 @@ import { MemoryRouter } from "react-router";
 import type { MatchEntry } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnswerLists } from "./answer-lists";
 
@@ -203,5 +209,42 @@ describe("US-TAU-06 · SC 2.4.3 removing a row of the lists keeps the focus near
     expect(onRemove).not.toHaveBeenCalled();
     expect(remove.getAttribute("aria-disabled")).toBe("true");
     expect(remove.hasAttribute("disabled")).toBe(false);
+  });
+});
+
+describe("US-QS-30 · US-TAU-06 the actions of the answer lists need a connection", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline every row action is inactive with one reason for its list, and sends nothing", async () => {
+    const onReconsider = vi.fn();
+    render(
+      <MemoryRouter>
+        <AnswerLists
+          entries={[entry({ answer: "no" }), entry({ offerId: "o2", answer: "no" })]}
+          busy={false}
+          onShowLater={vi.fn()}
+          onReconsider={onReconsider}
+          onRemove={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const actions = screen.getAllByRole("button", { name: /^Wieder ansehen/ });
+    goOffline();
+    for (const action of actions) expectInactiveOffline(action);
+    expect(screen.getAllByText(OFFLINE_REASON)).toHaveLength(1);
+    await userEvent.click(actions[0] as HTMLElement);
+    expect(onReconsider).not.toHaveBeenCalled();
+    goOnline();
+    await userEvent.click(actions[0] as HTMLElement);
+    expect(onReconsider).toHaveBeenCalledWith("o1");
+  });
+
+  it("US-QS-30 · a list without an action gives no reason", () => {
+    show([entry()]);
+    goOffline();
+    expect(screen.queryByText(OFFLINE_REASON)).toBeNull();
   });
 });

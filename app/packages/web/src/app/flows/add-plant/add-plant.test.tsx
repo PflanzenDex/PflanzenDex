@@ -24,6 +24,12 @@ import { byTextContent } from "@/shared/testing/by-text-content";
 import { FeaturesProvider } from "@/shared/data";
 import { answerCardRead } from "../../../collection/specimens/tests/cards-fake";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -1186,5 +1192,29 @@ describe("US-ONB-01 · issue 2098 the zones of a further plant when the device i
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await landed();
     expect(writes.find((w) => w.path === "/specimens")?.body).toMatchObject({ marker: "Blau" });
+  });
+});
+
+describe("US-QS-30 'Anlegen' writes at once, so offline it is inactive (US-ONB-01)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline it says why under the bar and creates nothing; online it creates", async () => {
+    server();
+    view();
+    await toSave();
+    await untilSaveEnabled();
+    const create = screen.getByRole("button", { name: "Anlegen" });
+    goOffline();
+    expectInactiveOffline(create);
+    // The visible line under the bar; the button names the same sentence for assistive technology.
+    expect(screen.getAllByRole("status").map((e) => e.textContent)).toContain(OFFLINE_REASON);
+    await userEvent.click(create);
+    expect(writes.filter((w) => w.path === "/specimens")).toEqual([]);
+    goOnline();
+    await userEvent.click(create);
+    await landed();
   });
 });

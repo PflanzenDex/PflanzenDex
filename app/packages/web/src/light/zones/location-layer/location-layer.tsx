@@ -108,6 +108,7 @@ function LocationSheet(props: {
       <Button
         type="button"
         variant="destructive-plain"
+        needsNetwork
         onClick={() => {
           setError(null);
           void props.onDelete().then((f) => {

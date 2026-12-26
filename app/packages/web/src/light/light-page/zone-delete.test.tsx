@@ -16,6 +16,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LightPage } from "./light-page";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 // The zone form holds the daylight switch (US-LIC-06): a Radix switch in a `<form>` measures its hidden input.
 installResizeObserver();
@@ -442,5 +443,29 @@ describe("US-LIC-05 · issue 1917 a zone in use has the delete off, and the reas
     const remove = await screen.findByRole("button", { name: "Lichtzone löschen" });
     await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(true));
     expect(remove.className.split(/\s+/)).toContain("disabled:text-muted-foreground");
+  });
+});
+
+describe("US-QS-30 'Lichtzone löschen' and its undo write at once (US-LIC-05)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline both say why and send nothing; online both are active", async () => {
+    const { calls } = fakeServer();
+    render(page());
+    const remove = await openSheet();
+    goOffline();
+    expectInactiveOffline(remove);
+    await userEvent.click(remove);
+    expect(calls.filter((c) => c.method === "DELETE")).toEqual([]);
+    goOnline();
+    await userEvent.click(remove);
+    const undo = await screen.findByRole("button", UNDO);
+    goOffline();
+    expectInactiveOffline(undo);
+    await userEvent.click(undo);
+    expect(calls.filter((c) => c.method === "POST")).toEqual([]);
   });
 });

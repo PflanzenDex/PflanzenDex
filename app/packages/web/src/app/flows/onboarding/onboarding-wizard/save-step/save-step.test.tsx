@@ -6,6 +6,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { answerCardRead } from "../../../../../collection/specimens/tests/cards-fake";
 import { OnboardingWizard } from "../onboarding-wizard";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -412,5 +418,40 @@ describe("US-ONB-01 · Q-119 the first plant asks for the light need only when t
     const reason = await screen.findByText(REASON);
     expect(reason.closest("details")).toBeNull();
     expect(screen.queryByText("Mehr Angaben")).toBeNull();
+  });
+});
+
+describe("US-QS-30 the writes of the first-plant step are inactive offline with one reason (US-ONB-01)", () => {
+  afterEach(() => goOnline());
+
+  it("US-QS-30 · 'Pflanze sichern' and 'Überspringen' share one reason and do nothing; online they work", async () => {
+    server();
+    const skipped = vi.fn();
+    render(
+      <MemoryRouter>
+        <OnboardingWizard
+          lookup={LOOKUP}
+          api="http://api"
+          token={token}
+          onChoosePlant={() => {}}
+          onSkip={skipped}
+          onCreated={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    await toSave();
+    await untilSaveEnabled();
+    const skip = screen.getByRole("button", { name: "Überspringen" });
+    goOffline();
+    expectInactiveOffline(saveButton());
+    expectInactiveOffline(skip);
+    expect(screen.getAllByText(OFFLINE_REASON)).toHaveLength(1);
+    await userEvent.click(skip);
+    await userEvent.click(saveButton());
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+    expect(writes.filter((w) => w.path === "/specimens")).toEqual([]);
+    goOnline();
+    await userEvent.click(skip);
+    expect(await screen.findByRole("button", { name: /^Rückgängig/ })).toBeTruthy();
   });
 });

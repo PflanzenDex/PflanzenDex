@@ -9,6 +9,7 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { errorText } from "@/shared/lib/error-text";
 import { instantText } from "../../api/access-api";
@@ -65,6 +66,7 @@ function InvitationRow(props: {
             subject={ui("withdrawFor", { date: created })}
             onUndo={() => void undo.restore(i)}
             busy={props.running}
+            needsNetwork
           />
         ) : (
           i.status === "open" && (
@@ -74,6 +76,7 @@ function InvitationRow(props: {
               variant="plain"
               size="sm"
               className="-ml-3"
+              needsNetwork
               aria-label={ui("withdrawFor", { date: created })}
               aria-disabled={props.running || undefined}
               onClick={() => {
@@ -138,22 +141,27 @@ export function InvitationList(props: {
     );
   if (list.status === "error" && items.length === 0) return <ListFailure list={list} />;
   if (items.length === 0) return <EmptySection text={ui("none")} />;
+  // Only an open code and a withdrawn one with its undo write; a list of closed codes has no line.
+  const writes = held.length > 0 || items.some((i) => i.status === "open");
   return (
-    <ScrollEntries
-      items={items}
-      pageSize={INVITATION_PAGE.size}
-      label={ui("label")}
-      getKey={(i) => i.id}
-      paging={pagingOf(list)}
-      renderItem={(i, index) => (
-        <InvitationRow
-          record={i}
-          index={index}
-          held={held.find((h) => h.key === i.id)}
-          undo={undo}
-          running={props.running}
-        />
-      )}
-    />
+    // One reason line for every open code (US-QS-30).
+    <NetworkSlot reason={writes ? undefined : null}>
+      <ScrollEntries
+        items={items}
+        pageSize={INVITATION_PAGE.size}
+        label={ui("label")}
+        getKey={(i) => i.id}
+        paging={pagingOf(list)}
+        renderItem={(i, index) => (
+          <InvitationRow
+            record={i}
+            index={index}
+            held={held.find((h) => h.key === i.id)}
+            undo={undo}
+            running={props.running}
+          />
+        )}
+      />
+    </NetworkSlot>
   );
 }

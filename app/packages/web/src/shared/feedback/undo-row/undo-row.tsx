@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot, useInNetworkSlot } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { mergeRefs } from "@/shared/lib/utils";
 import { useFocusNear } from "./use-focus-near";
@@ -33,6 +34,8 @@ export function UndoButton(props: {
   onUndo: () => void;
   busy?: boolean | undefined;
   ownsFocus?: boolean | undefined;
+  /** The undo writes at once: offline it is inactive and says why (US-QS-30). */
+  needsNetwork?: boolean | undefined;
   className: string;
   children?: ReactNode;
 }) {
@@ -46,6 +49,7 @@ export function UndoButton(props: {
       variant="plain"
       size="sm"
       className={props.className}
+      needsNetwork={props.needsNetwork === true}
       aria-disabled={props.busy || undefined}
       aria-label={ui("undoLabel", { subject: props.subject })}
       onClick={() => {
@@ -82,8 +86,12 @@ export function UndoRow(props: {
   keepFocus?: boolean | undefined;
   /** The caller moves the focus when the undo goes away while it holds it; by default it goes to what took the row's place. */
   ownsFocus?: boolean | undefined;
+  /** The undo writes at once: offline it is inactive and says why on a line below the result (US-QS-30, SG-FEED-03). */
+  needsNetwork?: boolean | undefined;
 }) {
   const undo = useRef<HTMLButtonElement>(null);
+  // Inside a group's slot the reason stands once below the group, so the row opens none of its own (US-QS-30).
+  const grouped = useInNetworkSlot();
   const { from, keepFocus } = props;
   // The focus is moved once, when the row mounts as the undo row (the control it came from is gone by then). A layout
   // effect, so the focus is on the undo in the commit that removes that control, not a frame later.
@@ -94,6 +102,18 @@ export function UndoRow(props: {
     const caused = from?.current != null && active === from.current;
     if (mountedWithUndo && (lost || caused) && !keepFocus) undo.current?.focus();
   }, [mountedWithUndo, from, keepFocus]);
+  const button = props.onUndo && (
+    <UndoButton
+      ref={undo}
+      subject={props.subject}
+      onUndo={props.onUndo}
+      busy={props.busy}
+      ownsFocus={props.ownsFocus}
+      needsNetwork={props.needsNetwork}
+      // `-ml-2` takes back the 8 px of padding on its leading side, so the word stands flush with the line above when wrapped.
+      className="-ml-2 px-2 font-semibold"
+    />
+  );
   return (
     // A flex row, so at large text "Rückgängig" moves to the next line as a whole, not word by word (p7); the gap is a rem step.
     <p className="flex flex-wrap items-center gap-x-3 text-sm">
@@ -102,18 +122,14 @@ export function UndoRow(props: {
         {/* The dot stays with the result, so a line never starts with it (SG-TYPE-05). */}
         {props.onUndo && <span className="whitespace-nowrap">{" ·"}</span>}
       </span>
-      {props.onUndo && (
+      {button && (
         <>
           {" "}
-          <UndoButton
-            ref={undo}
-            subject={props.subject}
-            onUndo={props.onUndo}
-            busy={props.busy}
-            ownsFocus={props.ownsFocus}
-            // `-ml-2` takes back the 8 px of padding on its leading side, so the word stands flush with the line above when wrapped.
-            className="-ml-2 px-2 font-semibold"
-          />
+          {props.needsNetwork && !grouped ? (
+            <NetworkSlot className="basis-full">{button}</NetworkSlot>
+          ) : (
+            button
+          )}
         </>
       )}
     </p>

@@ -64,6 +64,7 @@ function RestoredRow(props: { entry: ArchivedEntry; result: string; onUndo: () =
         result={nameInText(props.result, namedSpecies(props.entry.speciesLatinName, null))}
         subject={props.entry.name}
         onUndo={props.onUndo}
+        needsNetwork
       />
     </div>
   );

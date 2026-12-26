@@ -87,6 +87,7 @@ function RemoveAmount(props: { overview: OperatorOverview; actions: Actions; und
         from={remove}
         onUndo={() => void undo.restoreCost(held.item)}
         busy={actions.running}
+        needsNetwork
       />
     );
   if (!overview.cost) return null;
@@ -96,6 +97,7 @@ function RemoveAmount(props: { overview: OperatorOverview; actions: Actions; und
       type="button"
       variant="destructive-plain"
       className="self-start"
+      needsNetwork
       aria-disabled={actions.running || undefined}
       onClick={() => {
         if (!actions.running) void undo.removeCost();

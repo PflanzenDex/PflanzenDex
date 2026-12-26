@@ -51,7 +51,8 @@ export function moreItems(
     ...run(h.onMark, t("menu.mark")),
     ...run(h.onCatchDate, t("menu.catchDate")),
     ...(printLabel ? [{ label: t("menu.printLabel"), onSelect: printLabel }] : []),
-    ...(archive ? [{ label: t("menu.archive"), onSelect: archive }] : []),
+    // Archiving writes at once, so offline its item is inactive and says why (US-QS-30).
+    ...(archive ? [{ label: t("menu.archive"), onSelect: archive, needsNetwork: true }] : []),
   ];
 }
 

@@ -19,6 +19,7 @@ export function DeletionRow(props: { deletion: Deletion }) {
     return (
       <GroupedRow
         onClick={withdraw}
+        needsNetwork
         title={t("withdraw")}
         meta={t("pending", { date: day(state.dueAt) })}
       />

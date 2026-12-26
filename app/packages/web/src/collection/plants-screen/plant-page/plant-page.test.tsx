@@ -13,6 +13,7 @@ import {
   useParams,
   type InitialEntry,
 } from "react-router";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { FeaturesProvider } from "@/shared/data";
@@ -858,5 +859,26 @@ describe("US-QS-32 · SG-TYPE-06 the page of a plant sets its scientific name in
     show([card({ speciesLatinName: "Aloe vera", speciesGermanName: "Aloe" })]);
     const heading = await screen.findByRole("heading", { level: 1, name: "Aloe" });
     expect(heading.querySelector("i")).toBeNull();
+  });
+});
+
+describe("US-QS-30 'Pflanze archivieren' writes at once (US-BES-07)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline the entry of the menu 'Mehr' says why and archives nothing", async () => {
+    setViewportWidth(360);
+    const onArchive = vi.fn(async () => null);
+    show([card()], { onArchive });
+    await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
+    goOffline();
+    const item = screen.getByRole("menuitem", { name: /Pflanze archivieren/ });
+    expectInactiveOffline(item);
+    await userEvent.click(item);
+    expect(onArchive).not.toHaveBeenCalled();
+    goOnline();
+    expect(item.hasAttribute("aria-disabled")).toBe(false);
   });
 });

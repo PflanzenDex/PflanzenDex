@@ -2,6 +2,7 @@ import { useRef, type ReactNode, type RefObject } from "react";
 import { FIRST_PLANT_STEPS } from "@pflanzendex/core";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { useReturnFocus } from "@/shared/feedback/undo-row/use-undo";
 import { CreatedStep } from "./created-step/created-step";
 import { SaveButton } from "./save-step/save-button/save-button";
@@ -26,20 +27,29 @@ function Buttons(props: {
   skipRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { f } = props;
+  // The save and the skip both write (the skip stores the end of the guide after its undo window): one reason below (US-QS-30).
   return (
-    <ControlRow stack>
-      {f.index === 1 && (
-        <>
-          <SaveButton f={f}>{FIRST_PLANT_STEPS[1]?.actionLabel}</SaveButton>
-          <Button type="button" variant="plain" onClick={() => f.setIndex(0)}>
-            {ui("back")}
-          </Button>
-        </>
-      )}
-      <Button ref={props.skipRef} type="button" variant="ghost" onClick={props.onSkip}>
-        {ui("skip")}
-      </Button>
-    </ControlRow>
+    <NetworkSlot>
+      <ControlRow stack>
+        {f.index === 1 && (
+          <>
+            <SaveButton f={f}>{FIRST_PLANT_STEPS[1]?.actionLabel}</SaveButton>
+            <Button type="button" variant="plain" onClick={() => f.setIndex(0)}>
+              {ui("back")}
+            </Button>
+          </>
+        )}
+        <Button
+          ref={props.skipRef}
+          type="button"
+          variant="ghost"
+          needsNetwork
+          onClick={props.onSkip}
+        >
+          {ui("skip")}
+        </Button>
+      </ControlRow>
+    </NetworkSlot>
   );
 }
 

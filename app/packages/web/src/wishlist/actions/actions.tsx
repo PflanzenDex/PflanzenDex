@@ -178,7 +178,13 @@ export function PathNotes(props: {
             <p>{nameInText(notice.text, notice.name)}</p>
             {notice.retry && (
               <div>
-                <Button type="button" variant="tinted" size="touch" onClick={notice.retry}>
+                <Button
+                  type="button"
+                  variant="tinted"
+                  size="touch"
+                  needsNetwork
+                  onClick={notice.retry}
+                >
                   {t("path.retry")}
                 </Button>
               </div>

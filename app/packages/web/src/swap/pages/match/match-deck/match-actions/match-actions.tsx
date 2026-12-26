@@ -9,6 +9,7 @@ import {
   WISHLIST_MODE_ADDRESS,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { DecisionRow } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row";
 import { overCardSurface } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
 import { cn } from "@/shared/lib/utils";
@@ -137,9 +138,11 @@ export function UndoButton(props: {
   if (props.over !== true) {
     return (
       <div className="text-center">
-        <Button variant="plain" size="touch" onClick={props.onClick}>
-          {t("match.undo")}
-        </Button>
+        <NetworkSlot className="block">
+          <Button variant="plain" size="touch" needsNetwork onClick={props.onClick}>
+            {t("match.undo")}
+          </Button>
+        </NetworkSlot>
       </div>
     );
   }
@@ -152,14 +155,17 @@ export function UndoButton(props: {
           </p>{" "}
         </>
       )}
-      <Button
-        variant="plain"
-        size="sm"
-        className={cn(LINE_HIT, "px-2 align-middle font-semibold")}
-        onClick={props.onClick}
-      >
-        {t("match.undo")}
-      </Button>
+      <NetworkSlot className="block">
+        <Button
+          variant="plain"
+          size="sm"
+          needsNetwork
+          className={cn(LINE_HIT, "px-2 align-middle font-semibold")}
+          onClick={props.onClick}
+        >
+          {t("match.undo")}
+        </Button>
+      </NetworkSlot>
     </div>
   );
 }

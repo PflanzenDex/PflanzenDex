@@ -35,6 +35,7 @@ vi.mock("oidc-client-ts", () => ({
 
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { byTextContent } from "@/shared/testing/by-text-content";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { App } from "../../frame/app/app";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
 import { NO_CARDS_PAGE, NO_CARDS_SUMMARY } from "../../../collection/specimens/tests/cards-fake";
@@ -194,6 +195,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  goOnline();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.localStorage.removeItem(SIGNED_IN_KEY);
 });
@@ -253,6 +256,19 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     fireEvent.click(await within(alert).findByRole("button", { name: "Erneut verknüpfen" }));
     await waitFor(() => expect(sent(f, "/wishes/w1/specimen")).toHaveLength(2));
     expect(sent(f, "/specimens")).toHaveLength(1);
+  });
+
+  it("US-QS-30 · US-WUN-05 offline 'Erneut verknüpfen' says why and sends nothing; online it is active", async () => {
+    const f = server({ linkFails: true });
+    await open();
+    await save();
+    const retry = await screen.findByRole("button", { name: "Erneut verknüpfen" });
+    goOffline();
+    expectInactiveOffline(retry);
+    await userEvent.click(retry);
+    expect(sent(f, "/wishes/w1/specimen")).toHaveLength(1);
+    goOnline();
+    expect(retry.hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("US-WUN-05 'Verknüpfung abbrechen' in the sheet drops the link: the next specimen is not linked", async () => {

@@ -8,6 +8,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { filledIn, hasOwnBorder, isFilled, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { plain } from "@/shared/testing/plain-text";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 /** The line of an answered offer: split in parts that stay whole (US-QS-15), it reads as one text. */
 const answerLine = (text: string) => (_: string, el: Element | null) =>
@@ -1556,4 +1557,42 @@ describe("US-QS-32 · US-TAU-02 a Rückgängig refused for good ends the line, a
       expect(undoButton()).toBeNull();
     },
   );
+});
+
+describe("US-QS-30 · US-TAU-02 offline the match deck writes nothing", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline a swipe answers nothing and the card stays; online it answers", async () => {
+    const posts = server([card(1), card(2)]);
+    open();
+    await current();
+    goOffline();
+    await swipe(250, 100);
+    await swipeUp(300, 120);
+    await new Promise((done) => setTimeout(done, 400));
+    expect(posts.answers).toEqual([]);
+    expect([...posts]).toEqual([]);
+    expect(screen.getByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
+    goOnline();
+    await swipe(250, 100);
+    expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
+    expect(posts.answers).toEqual(["PUT o1 no"]);
+  });
+
+  it("US-QS-30 · offline 'Rückgängig' of an answer says why and takes nothing back", async () => {
+    const posts = server([card(1), card(2)]);
+    open();
+    await current();
+    await press(/^Ablehnen:/);
+    const undo = await screen.findByRole("button", { name: "Rückgängig" });
+    goOffline();
+    expectInactiveOffline(undo);
+    await userEvent.click(undo);
+    expect(posts.answers).toEqual(["PUT o1 no"]);
+    goOnline();
+    expect(undo.hasAttribute("aria-disabled")).toBe(false);
+  });
 });

@@ -225,3 +225,23 @@ describe("EmptyState (US-QS-07, DS-26, P-09)", () => {
     expect(empty.container.textContent).not.toContain("🌱");
   });
 });
+
+describe("US-QS-30 an empty state whose next step writes at once", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("US-QS-30 · offline the step does not run and says why next to it", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onClick = vi.fn();
+    render(
+      <EmptyState
+        title="Keine Zonen"
+        action={{ label: "Zonen anlegen", onClick, needsNetwork: true }}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Zonen anlegen" });
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    const reason = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("Du bist offline. Das geht erst wieder mit Verbindung.");
+  });
+});

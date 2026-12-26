@@ -39,6 +39,7 @@ export function SignOutRows(props: Props) {
         <GroupedRow tone="destructive" onClick={props.onSignOut} title={t("signOut.open")} />
         <GroupedRow
           tone="destructive"
+          needsNetwork
           onClick={() => {
             if (!busy) props.onEverywhereSignOut();
           }}

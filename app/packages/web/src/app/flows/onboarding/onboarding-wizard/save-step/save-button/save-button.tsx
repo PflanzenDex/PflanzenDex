@@ -14,7 +14,7 @@ type Flow = Pick<
  * are read, or while the save runs (the press then does nothing). The button is `aria-disabled`, not `disabled`: it keeps
  * the keyboard focus (PF-045, `BUSY_LOOK`). While the wait is a load or the save itself it also shows a spinner and
  * `aria-busy`, so a press that is ignored is seen to wait and never a silent no-op (P-10). Waiting for zones that failed is
- * not busy: the zone block shows that reason with its retry.
+ * not busy: the zone block shows that reason with its retry. It writes at once, so offline it is inactive (US-QS-30).
  */
 export function SaveButton(props: {
   f: Flow;
@@ -27,6 +27,7 @@ export function SaveButton(props: {
   return (
     <Button
       type="button"
+      needsNetwork
       aria-disabled={blocked || undefined}
       aria-busy={busy || undefined}
       className={BUSY_LOOK}

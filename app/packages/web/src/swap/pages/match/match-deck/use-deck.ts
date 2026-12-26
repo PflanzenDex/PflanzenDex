@@ -1,6 +1,8 @@
 import type { MatchCard as Card, MatchEntry } from "@pflanzendex/core";
 import { useReducer, useState } from "react";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
+import { useAnnounce } from "@/shared/platform/announcer/context";
+import { useOnlineOnly } from "@/shared/ui/button.online-only";
 import { deckReducer, initialDeck, type DeckAction } from "./deck-state";
 import {
   askFor,
@@ -64,6 +66,8 @@ export function useDeck(props: DeckProps) {
   const { heading, badge, toBadge } = useDeckFocus(s);
   const request = useRequestHold(toBadge);
   const current = s.round[s.pos];
+  // An answer is written at once, so a swipe without a network decides nothing and says why (US-QS-30).
+  const onlineOnly = useOnlineOnly(useAnnounce()?.announce);
   const run = (write: () => Promise<DeckAction>, after?: (action: DeckAction) => void) => {
     setBusy(true);
     // The flight ends with the write: a refusal brings the card back with its error, a success moves on (P-10).
@@ -79,7 +83,7 @@ export function useDeck(props: DeckProps) {
   const ask = (card: Card) =>
     run(() => askFor(card, props.onYes, counterOf(card)), request.after(card));
   const swipe = (d: SwipeDirection) => {
-    if (current && !busy && exit === null) setExit(d);
+    if (current && !busy && exit === null) onlineOnly(() => setExit(d));
   };
   /** A button answers the card: it flies the way its swipe would (US-TAU-02). */
   const answer = (a: Answer) => swipe(FLIGHT[a]);

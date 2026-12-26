@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { createRef, useState } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { UndoRow } from "./undo-row";
 
 afterEach(() => {
@@ -312,5 +313,55 @@ describe("US-QS-15 · issue 3144 the focus stays at its place when 'Rückgängig
     rerender(<UndoRow result="Gegossen" subject="Aloe" />);
     await Promise.resolve();
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("US-QS-30 an undo that writes at once", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("US-QS-30 · offline the undo does nothing, keeps its row and says why on its own line", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onUndo = vi.fn();
+    render(<UndoRow result="Entfernt" subject="Blatt" onUndo={onUndo} needsNetwork />);
+    const undo = screen.getByRole("button", { name: "Rückgängig: Blatt" });
+    await userEvent.click(undo);
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(undo.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(undo.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(reason?.className).toContain("basis-full");
+    expect(screen.getByText("Entfernt")).toBeTruthy();
+  });
+
+  it("US-QS-30 · online again the undo runs without a reload", async () => {
+    const state = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onUndo = vi.fn();
+    render(<UndoRow result="Entfernt" subject="Blatt" onUndo={onUndo} needsNetwork />);
+    state.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    await userEvent.click(screen.getByRole("button", { name: "Rückgängig: Blatt" }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-30 · an undo without needsNetwork stays active offline (buffered writes, DS-11)", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onUndo = vi.fn();
+    render(<UndoRow result="Gegossen" subject="Ficus" onUndo={onUndo} />);
+    await userEvent.click(screen.getByRole("button", { name: "Rückgängig: Ficus" }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-30 · inside a group the reason stands once, the group's line, not a second one in the row", () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    render(
+      <NetworkSlot>
+        <UndoRow result="Entfernt" subject="Code" onUndo={() => undefined} needsNetwork />
+      </NetworkSlot>,
+    );
+    const reasons = screen.getAllByText("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(reasons).toHaveLength(1);
+    const undo = screen.getByRole("button", { name: "Rückgängig: Code" });
+    expect(undo.getAttribute("aria-disabled")).toBe("true");
+    expect(undo.getAttribute("aria-describedby")).toBe(reasons[0]?.id);
   });
 });

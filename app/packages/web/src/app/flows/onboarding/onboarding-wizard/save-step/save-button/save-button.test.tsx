@@ -3,6 +3,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MarkerRule } from "../../../../../../collection";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
 import { SaveButton } from "./save-button";
 
 afterEach(cleanup);
@@ -67,5 +73,26 @@ describe("US-QS-03 · the save button shows what it waits for and drops a press 
     expect(button().querySelector(".animate-spin")).toBeNull();
     await userEvent.click(button());
     expect(f.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("US-QS-30 the save of the first plant writes at once, so offline it is inactive (US-ONB-01)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline it says why and saves nothing; online it saves", async () => {
+    const f = flow({});
+    show(f);
+    goOffline();
+    expectInactiveOffline(button());
+    expect(screen.getByText(OFFLINE_REASON)).toBeTruthy();
+    await userEvent.click(button());
+    expect(f.save).not.toHaveBeenCalled();
+    goOnline();
+    expect(screen.queryByText(OFFLINE_REASON)).toBeNull();
+    await userEvent.click(button());
+    expect(f.save).toHaveBeenCalledTimes(1);
   });
 });

@@ -92,6 +92,7 @@ export function StyleResult(props: {
           onUndo={onUndo}
           busy={props.busy}
           keepFocus
+          needsNetwork
         />
       </div>
     );
@@ -117,6 +118,7 @@ export function StyleSelect(props: {
   return (
     <Select
       ref={props.selectRef}
+      needsNetwork
       aria-label={ui("question")}
       className={BUSY_LOOK}
       value={props.value}
@@ -145,6 +147,7 @@ export function StyleButtons(props: { busy: boolean; onPick: (s: KeeperStyle) =>
           type="button"
           variant="secondary"
           blocked={props.busy}
+          needsNetwork
           onClick={() => props.onPick(c.style)}
         >
           {c.label}

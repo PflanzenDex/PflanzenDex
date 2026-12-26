@@ -1,6 +1,7 @@
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import type { DeletionEntry } from "../../../api/access-api";
@@ -62,6 +63,7 @@ function IdentityRow(props: {
         <Button
           type="button"
           size="touch"
+          needsNetwork
           aria-label={t("identity.markFor", { subject: entry.subject ?? "" })}
           aria-disabled={running || undefined}
           aria-busy={running || undefined}
@@ -87,13 +89,18 @@ export function IdentityList(props: {
   return (
     <Stack dense>
       <p className="text-sm text-muted-foreground">{t("identity.description")}</p>
-      <ScrollEntries
-        items={props.entries}
-        pageSize={DELETIONS_PAGE_SIZE}
-        label={t("pager.label")}
-        getKey={(e) => e.entryId ?? e.requestedAt}
-        renderItem={(e) => <IdentityRow entry={e} running={props.running} onMark={props.onMark} />}
-      />
+      {/* One reason line for every open removal (US-QS-30). */}
+      <NetworkSlot>
+        <ScrollEntries
+          items={props.entries}
+          pageSize={DELETIONS_PAGE_SIZE}
+          label={t("pager.label")}
+          getKey={(e) => e.entryId ?? e.requestedAt}
+          renderItem={(e) => (
+            <IdentityRow entry={e} running={props.running} onMark={props.onMark} />
+          )}
+        />
+      </NetworkSlot>
     </Stack>
   );
 }

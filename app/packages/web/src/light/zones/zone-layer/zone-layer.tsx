@@ -58,6 +58,7 @@ function ZoneSheet(props: {
         type="button"
         variant="destructive-plain"
         disabled={inUse}
+        needsNetwork
         aria-describedby={inUse ? reason : undefined}
         className="disabled:text-muted-foreground"
         onClick={() => {

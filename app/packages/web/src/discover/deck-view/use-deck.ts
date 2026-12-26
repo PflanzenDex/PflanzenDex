@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MATCH_ANSWER_LATER } from "@pflanzendex/core";
 import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe-gesture";
 import { useAnnounce } from "@/shared/platform/announcer/context";
-import { useOnline } from "@/shared/platform/browser/network";
-import { offlineReason } from "@/shared/ui/button.network-gate";
+import { useOnlineOnly } from "@/shared/ui/button.online-only";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../discover.de.json";
 import { SIDE_OF, type StackState, type Verdict } from "../stack/stack-types";
@@ -47,12 +46,6 @@ function useUndoneSaid(undoneSeq: number | null, announce: ((text: string) => vo
     said.current = undoneSeq;
     if (undoneSeq !== null) announce?.(UNDONE);
   }, [undoneSeq, announce]);
-}
-
-/** Runs `run` with the network, else says why nothing happens (US-QS-30). */
-function useOnlineOnly(announce: ((text: string) => void) | undefined) {
-  const online = useOnline();
-  return (run: () => void) => (online ? run() : announce?.(offlineReason));
 }
 
 /**

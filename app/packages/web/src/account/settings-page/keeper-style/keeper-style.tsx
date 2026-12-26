@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
@@ -87,18 +88,22 @@ function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleSta
     <section aria-label={ui("question")}>
       <Stack dense>
         <h3 className="m-0 text-base font-semibold">{ui("question")}</h3>
-        <StyleButtons busy={saving} onPick={(s) => void save(s)} />
-        <Refusal error={error} />
-        <div>
-          <Button
-            type="button"
-            variant="secondary"
-            blocked={saving}
-            onClick={() => void save("few")}
-          >
-            {ui("later")}
-          </Button>
-        </div>
+        {/* One reason line for the two answers and "Später" (US-QS-30). */}
+        <NetworkSlot>
+          <StyleButtons busy={saving} onPick={(s) => void save(s)} />
+          <Refusal error={error} />
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              blocked={saving}
+              needsNetwork
+              onClick={() => void save("few")}
+            >
+              {ui("later")}
+            </Button>
+          </div>
+        </NetworkSlot>
       </Stack>
     </section>
   );

@@ -9,6 +9,7 @@ import { createQueryClient } from "@/shared/data";
 import { Context } from "@/shared/platform/announcer/context";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { PlantGrowthPage } from "../plant-growth-page";
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
@@ -431,5 +432,27 @@ describe("US-WAC-08 Löschen deletes at once, with the undo in the place of the 
     expect(screen.queryByText("Noch keine Messung.")).toBeNull();
     await act(async () => void vi.advanceTimersByTime(8_500));
     expect(await screen.findByText("Noch keine Messung.")).toBeTruthy();
+  });
+});
+
+describe("US-QS-30 'Rückgängig' of a deleted reading needs a connection (US-WAC-08)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline the undo says why and sends nothing; online it is active again", async () => {
+    const calls = server([M2(), M1()]);
+    const user = userEvent.setup();
+    show();
+    await openRow(user, NEWEST);
+    await user.click(await screen.findByRole("button", { name: "Löschen" }));
+    const undo = await screen.findByRole("button", { name: UNDO });
+    goOffline();
+    expectInactiveOffline(undo);
+    await user.click(undo);
+    expect(calls.filter((c) => c.method === "POST")).toEqual([]);
+    goOnline();
+    expect(undo.hasAttribute("aria-disabled")).toBe(false);
   });
 });

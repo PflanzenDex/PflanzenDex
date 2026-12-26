@@ -168,6 +168,7 @@ export function SharingSection(props: {
                   result={held.result}
                   subject={tx("sharing.bulk.subject")}
                   busy={all.write.running}
+                  needsNetwork
                   onUndo={() => all.restore(held.item)}
                 />
               ),
