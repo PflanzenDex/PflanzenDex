@@ -1,7 +1,7 @@
 import * as React from "react";
 import { UNSAFE_NavigationContext as NavigationContext } from "react-router";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
-import { guardShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
+import { guardShownPage, holdShownStep } from "@/shared/platform/routing/leave-gate/leave-gate";
 import { isPlainClick } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { useShortcutGuard } from "./use-shortcut-guard";
 
@@ -36,11 +36,11 @@ function leavingLink(target: EventTarget | null): HTMLAnchorElement | null {
 }
 
 /**
- * System Back (and Forward) off the page with changed input: the browser has moved already, so the step is taken back before
- * the router sees it (capture, the same way its own blocker does), the question comes up on the page, and a discard takes
- * the step again.
+ * System Back (and Forward) off the page with changed input: the browser has moved already, so the router does not show that
+ * entry (`holdShownStep`), the step is taken back, the question comes up on the page, and a discard takes the step again.
  */
 function useStepGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) => void) {
+  const { navigator } = React.useContext(NavigationContext);
   const page = React.useRef<Page | null>(null);
   const returning = React.useRef<number | null>(null);
   React.useLayoutEffect(() => {
@@ -48,26 +48,32 @@ function useStepGuard(dirty: React.RefObject<boolean>, ask: (next: () => void) =
     if (returning.current === null && index !== null)
       page.current = { index, pathname: window.location.pathname, name: pageName() };
   });
-  React.useEffect(() => {
-    const onPop = (event: PopStateEvent) => {
-      const at = page.current;
-      const landed = historyIndex(event.state);
-      if (!at || landed === null) return;
-      const delta = returning.current;
-      if (delta !== null && landed === at.index) {
-        event.stopImmediatePropagation();
-        returning.current = null;
-        ask(() => window.history.go(delta));
-        return;
-      }
-      if (!dirty.current || shows(at)) return;
-      event.stopImmediatePropagation();
-      returning.current = landed - at.index;
-      window.history.go(at.index - landed);
-    };
-    window.addEventListener("popstate", onPop, { capture: true });
-    return () => window.removeEventListener("popstate", onPop, { capture: true });
-  }, [dirty, ask]);
+  React.useEffect(
+    () =>
+      holdShownStep(navigator, (action) => {
+        const at = page.current;
+        const landed = historyIndex(window.history.state);
+        if (!at || landed === null) return false;
+        const delta = returning.current;
+        if (action === "POP" && delta !== null && landed === at.index) {
+          returning.current = null;
+          ask(() => window.history.go(delta));
+          return true;
+        }
+        // A step that keeps the page shown (a push or a replace of the app's own, a Back that closes a sheet above it) moves
+        // its entry at once: the next Back can come before React has drawn it, as after a direct link (issue 3276).
+        if (shows(at)) {
+          if (delta === null) at.index = landed;
+          return false;
+        }
+        // A push or a replace that leaves is asked for by `useControlGuard`.
+        if (action !== "POP" || !dirty.current) return false;
+        returning.current = landed - at.index;
+        window.history.go(at.index - landed);
+        return true;
+      }),
+    [navigator, dirty, ask],
+  );
 }
 
 /** A tap on a link, a tab of the bar included, with changed input: it asks first, and a discard follows the link. */
