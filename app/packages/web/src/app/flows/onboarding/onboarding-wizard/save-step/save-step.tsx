@@ -122,7 +122,8 @@ interface SaveStepProps {
  * Step 2 of the first plant (US-ONB-01): the light need is prefilled from the species as a value to change, never as
  * a question. Empty value = derived, so nothing derived is stored (P-01). The step shows the light need only when the
  * species names no value (Q-119), for the first plant and for a further plant (US-QS-32) alike; a value of the species
- * sits behind "Mehr Angaben", and a further plant's other fields unfold there in place.
+ * sits behind "Mehr Angaben", and a further plant's other fields unfold there in place. Both callers draw a step line with
+ * the title above the step, so its heading is for the screen reader and the focus only (US-QS-32, issue 3284).
  */
 export function SaveStep(props: SaveStepProps) {
   const { species, zones } = props;
@@ -151,7 +152,7 @@ export function SaveStep(props: SaveStepProps) {
   return (
     <section>
       <Stack>
-        <h2 ref={heading} tabIndex={-1} className="text-base font-semibold">
+        <h2 ref={heading} tabIndex={-1} className="sr-only">
           {props.stepLabel && <span className="sr-only">{`${props.stepLabel}:`}</span>}
           {props.stepLabel && " "}
           {ui("title")}
