@@ -270,13 +270,25 @@ test("US-QG-06: make quarantine passes JOB and REASON raw through the environmen
   );
 });
 
+/** The jobs that the job `report` of the nightly waits for, on one line or on several. */
+function reportNeeds(nightly) {
+  const report = nightly.slice(nightly.indexOf("\n  report:\n"));
+  return report.match(/\n {4}needs:\s+\[([^\]]+)\]/)[1].match(/[\w-]+/g);
+}
+
 test("US-QG-06: the nightly report names each red job, its CI job and the ready command, and needs lighthouse and nightly-a11y", () => {
   const nightly = readFileSync(path.join(REPO, ".github/workflows/nightly.yml"), "utf8");
   // US-QG-02 (issue 2666): nightly-a11y is a release blocker, so the report names it too; it has no CI job, so no quarantine applies.
-  assert.match(
-    nightly,
-    /needs: \[suite, e2e, lighthouse-signed, lighthouse, nightly-a11y, perf, image-scan\]/,
-  );
+  assert.deepEqual(reportNeeds(nightly), [
+    "suite",
+    "coverage",
+    "e2e",
+    "lighthouse-signed",
+    "lighthouse",
+    "nightly-a11y",
+    "perf",
+    "image-scan",
+  ]);
   assert.match(nightly, /make quarantine JOB=/);
   assert.doesNotMatch(nightly, /create-pull-request|git push/, "the nightly opens no pull request");
 });
@@ -289,7 +301,7 @@ test("US-QG-06: a nightly job cut by its time limit is reported too, and every n
     report,
     /\n {4}if: always\(\) && \(contains\(needs\.\*\.result, 'failure'\) \|\| contains\(needs\.\*\.result, 'cancelled'\)\)\n/,
   );
-  const needs = report.match(/needs: \[([^\]]+)\]/)[1].split(", ");
+  const needs = reportNeeds(nightly);
   for (const job of needs) {
     const variable = `NEEDS_${job.toUpperCase().replaceAll("-", "_")}`;
     assert.ok(
