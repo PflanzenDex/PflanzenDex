@@ -86,7 +86,7 @@ const serverEnv = (extra: Record<string, string>): Record<string, string> =>
 
 // EXPERIMENT (issue 3298), not for the merge: each shard measures another worker count; the next run rotates them.
 const E2E_SHARD = Number(/--shard=(\d+)/.exec(process.argv.join(" "))?.[1] ?? "1");
-const E2E_WORKERS = [2, 3, 4][(E2E_SHARD - 1) % 3];
+const E2E_WORKERS = [2, 3, 4][(E2E_SHARD - 1) % 3] ?? 2;
 
 export default defineConfig({
   testDir: "tests",
