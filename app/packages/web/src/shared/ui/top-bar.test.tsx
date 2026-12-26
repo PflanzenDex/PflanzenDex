@@ -43,6 +43,12 @@ describe("US-QS-32 · SG-SHEET-04 the top bar of a sheet, a dialog and a pane", 
     expect(status.className.split(/\s+/)).toContain("empty:hidden");
   });
 
+  it("US-QS-30 · SG-SHAPE-07 · issue 3272 a line under the bar stands 8 px from its buttons; an empty line takes no room", () => {
+    render(<Example />);
+    const status = document.querySelector("[data-top-bar-status]") as HTMLElement;
+    expect(status.className.split(/\s+/)).toContain("[&>:not(:empty)]:mt-2");
+  });
+
   it("US-QS-32 · SG-SHEET-04 while a form has bar actions its Abbrechen takes the place of the close control", () => {
     render(<Example register />);
     expect(screen.queryByRole("button", { name: "Schließen" })).toBeNull();

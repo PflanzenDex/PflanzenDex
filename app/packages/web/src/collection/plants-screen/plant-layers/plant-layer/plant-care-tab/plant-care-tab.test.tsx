@@ -82,3 +82,39 @@ describe("US-QS-14 issue 1784 · the care profile page shows the shape of the pr
     expect(screen.queryByRole("status")).toBeNull();
   });
 });
+
+describe("US-BES-09 · issue 3272 the care profile page names a plant once", () => {
+  const FICUS = {
+    speciesName: "Ficus benjamina",
+    speciesLatinName: "Ficus benjamina",
+    speciesGermanName: "Birkenfeige",
+  };
+  const show = (plant: Partial<SpecimenCard>) =>
+    render(
+      <MemoryRouter>
+        <CareProfilePage
+          card={{ ...card(), ...FICUS, ...plant }}
+          access={{ api: "http://api", token: async () => "tok" }}
+          back={{ label: "Zurück", onBack: () => undefined }}
+        />
+      </MemoryRouter>,
+    );
+
+  it("US-BES-09 · issue 3272 a plant without its own name has no name line: the card below is headed by it", () => {
+    show({ name: "Birkenfeige" });
+    expect(screen.queryByText("Birkenfeige")).toBeNull();
+  });
+
+  it("US-BES-09 · issue 3272 without a German name the card is headed by the Latin name, which no line repeats", () => {
+    show({ name: "Ficus benjamina", speciesGermanName: null });
+    expect(screen.queryByText("Ficus benjamina")).toBeNull();
+  });
+
+  it.each(["Benji", "Birkenfeige – rot"])(
+    "US-BES-09 · issue 3272 a plant with its own name '%s' is still named under the title",
+    (name) => {
+      show({ name });
+      expect(screen.getByText(name)).toBeTruthy();
+    },
+  );
+});

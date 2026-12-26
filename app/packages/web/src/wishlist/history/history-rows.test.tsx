@@ -76,6 +76,22 @@ function showDiscarded(list: Discarded, onReopen = vi.fn()) {
   );
 }
 
+describe("US-WUN-03 · issue 3272 the note above the bought wishes counts them", () => {
+  it("US-WUN-03 · issue 3272 above one bought wish it speaks of one", () => {
+    showBought(bought([{}]));
+    expect(screen.getByText(/^Hinweis\./).textContent).toBe(
+      "Hinweis. Er steht nicht mehr in der Wunschliste, bleibt aber hier erhalten.",
+    );
+  });
+
+  it("US-WUN-03 · issue 3272 above two bought wishes it speaks of them", () => {
+    showBought(bought([{}, {}]));
+    expect(screen.getByText(/^Hinweis\./).textContent).toBe(
+      "Hinweis. Sie stehen nicht mehr in der Wunschliste, bleiben aber hier erhalten.",
+    );
+  });
+});
+
 describe("US-QS-32 · #1945 a bought wish is an object row", () => {
   it("US-QS-32 a row shows the 56 px thumbnail (drawn placeholder), the German name as title and the scientific name italic as its meta line", () => {
     const { container } = showBought(bought([{}]));

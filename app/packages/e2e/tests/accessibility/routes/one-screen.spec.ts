@@ -22,7 +22,8 @@ import { layerSelfTests } from "./one-screen.phone";
 import { measuredSelfTests, sizeSelfTests } from "./one-screen.size";
 import { sidewaysSelfTests } from "./one-screen-sideways";
 import { laterChecks } from "./one-screen.checks";
-// Registers the browser self-test of the settle (US-QG-01, issue 2429): its tests run in the browser of the gate.
+// Registers the browser self-tests of the settle (US-QG-01, issue 2429) and of the waits (issue 3271): they run in the gate's browser.
+import "./one-screen.rendered";
 import "./one-screen.settle";
 import {
   buildBaseline,

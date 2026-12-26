@@ -8,6 +8,7 @@ import type { Screen } from "../../../support/display/one-screen/register";
 import { activeSizeSet } from "../../../support/display/selection/size-set";
 import { movesOf } from "../../../support/display/navigation/facts/facts.moves";
 import { pageFacts } from "../../../support/display/navigation/facts/facts.page";
+import { HEADING_ONLY, settleRendered } from "../../../support/display/navigation/facts/facts.wait";
 import { judgeFindings } from "../../../support/display/navigation/baseline";
 import { readNavigationBaseline, readSheetLayers } from "../../../support/display/navigation/files";
 import { judgeNavigation, judgeUnknown, sheetOf } from "../../../support/display/navigation/judge";
@@ -66,6 +67,7 @@ export function navigationTests(screens: readonly Screen[], api: string, write: 
           await openScreen(page, WEB, screen);
           // A sheet of the address opens when its data is read: on a slow runner that is after the settle (issue 1889).
           await settleSheet(page);
+          await settleRendered(page, { bar: nav.tab !== null, chevron: nav.parent !== null });
           const first = await pageFacts(page);
           const moves = await movesOf(page, context, { base: WEB, screen, parent: nav.parent });
           const sheet = sheetOf(first.address);
@@ -97,6 +99,7 @@ export function navigationTests(screens: readonly Screen[], api: string, write: 
           // The frame holds its notice for 1.5 s while a layer may still register (SG-STATE-02, layer-host.tsx), and a sheet
           // that opens is a dialog: wait for either, a silent address shows neither and is judged as it is.
           await settleSheet(page, probe.path);
+          await settleRendered(page, HEADING_ONLY);
           const found = judgeUnknown(probe.path, await pageFacts(page));
           saveNavigationResults({ screen: probe.id, findings: found });
           if (!write)

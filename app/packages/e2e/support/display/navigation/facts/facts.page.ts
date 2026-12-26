@@ -6,7 +6,7 @@ import type { BackControl, DialogFacts, PageFacts, Slot } from "./facts.types";
 // Each read is its own small function in the page: what runs there cannot call a helper of this module, so each holds its own.
 
 /** The bottom bar: its visible slots, and which one holds the page. */
-function slotsOf(page: Page): Promise<Slot[]> {
+export function slotsOf(page: Page): Promise<Slot[]> {
   return page.evaluate((): Slot[] => {
     const shown = (el: Element): boolean =>
       el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
@@ -28,7 +28,9 @@ function slotsOf(page: Page): Promise<Slot[]> {
 }
 
 /** The h1 of the page (not a dialog's, not a route's fallback) and its back chevron. */
-function headerOf(page: Page): Promise<{ heading: string | null; back: BackControl | null }> {
+export function headerOf(
+  page: Page,
+): Promise<{ heading: string | null; back: BackControl | null }> {
   return page.evaluate(() => {
     const shown = (el: Element): boolean =>
       el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
@@ -56,7 +58,7 @@ function headerOf(page: Page): Promise<{ heading: string | null; back: BackContr
 }
 
 /** The open dialogs and sheets: title, buttons, the buttons of the bar, the ways back, and how much text they hold. */
-function dialogsOf(page: Page): Promise<DialogFacts[]> {
+export function dialogsOf(page: Page): Promise<DialogFacts[]> {
   return page.evaluate((): DialogFacts[] => {
     const shown = (el: Element): boolean =>
       el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;

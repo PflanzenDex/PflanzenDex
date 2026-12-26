@@ -1,4 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
+import { HEADING_ONLY, settleRendered } from "../navigation/facts/facts.wait";
+import { settleWhenShown } from "./fit.settle";
 import type { Expect, Screen } from "./register";
 
 // The precondition of a register entry and its failing request (US-QS-15, QG-U8; issue 2431). A state is only measured when its
@@ -14,19 +16,36 @@ function shownOf(page: Page, e: Expect): Promise<number> {
   return locator.evaluateAll((els) => els.filter((el) => el.getClientRects().length > 0).length);
 }
 
-/** Throws "seed gap: <screen>: …" when the precondition of the screen is not on the page (issue 2431). Nothing when it has none. */
-export async function checkExpect(page: Page, screen: Screen): Promise<void> {
+// A precondition that has not come by then is a seed gap: a cold page on a slow runner asks for its data seconds after the settle.
+const EXPECT_WAIT_MS = 10_000;
+
+/**
+ * Throws "seed gap: <screen>: …" when the precondition of the screen is not on the page (issue 2431), after at most `timeout`
+ * (issue 3271). Nothing when it has none. An absence is judged only on a rendered page: an empty page shows nothing either, so
+ * a page that shows no heading by then is a seed gap too.
+ */
+export async function checkExpect(
+  page: Page,
+  screen: Screen,
+  timeout: number = EXPECT_WAIT_MS,
+): Promise<void> {
   const e = screen.expect;
   if (!e) return;
-  const shown = await shownOf(page, e);
   if (e.absent) {
-    if (shown > 0)
+    if (!(await settleRendered(page, HEADING_ONLY, timeout)))
+      throw new Error(
+        `seed gap: ${screen.id}: the page shows no heading, so the absence of ${named(e)} cannot be judged`,
+      );
+    if ((await shownOf(page, e)) > 0)
       throw new Error(
         `seed gap: ${screen.id}: ${named(e)} is shown, but the state needs it absent (the empty state is not in the seed)`,
       );
     return;
   }
   const needed = e.count ?? 1;
+  let shown = 0;
+  const enough = async () => (shown = await shownOf(page, e)) >= needed;
+  await settleWhenShown(page, enough, timeout);
   if (shown < needed)
     throw new Error(
       `seed gap: ${screen.id}: ${named(e)} is missing (${shown} of ${needed} shown; the state is not in the seed)`,

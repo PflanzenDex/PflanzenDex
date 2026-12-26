@@ -171,6 +171,16 @@ describe("US-LIC-06 · Q-103 the daylight switch of the zone form", () => {
     );
   });
 
+  it("US-LIC-06 · SG-SHAPE-07 · issue 3272 no box pulls the daylight row outwards, so it lines up with the fields", () => {
+    render(<ZoneForm start={zone} onSave={vi.fn(async () => null)} />);
+    const sw = screen.getByRole("switch", { name: "Tageslicht reicht" });
+    const pulled: string[] = [];
+    for (let box = sw.parentElement; box && box.tagName !== "FORM"; box = box.parentElement) {
+      pulled.push(...box.className.split(/\s+/).filter((c) => /^-m[xlrse]?-/.test(c)));
+    }
+    expect(pulled).toEqual([]);
+  });
+
   it("US-LIC-06 the switch shows the stored mark of a zone", () => {
     render(<ZoneForm start={{ ...zone, daylight: true }} onSave={vi.fn(async () => null)} />);
     expect(

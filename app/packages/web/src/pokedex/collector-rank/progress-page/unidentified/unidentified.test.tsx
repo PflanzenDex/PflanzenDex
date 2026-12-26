@@ -53,3 +53,27 @@ describe("US-QS-32 · SG-TYPE-06 a plant that does not count yet", () => {
     ]);
   });
 });
+
+describe("US-POK-06 · issue 3272 a plant named like its species", () => {
+  const genus = specimen({ specimenName: "Echeveria", latinName: "Echeveria" });
+  const times = (el: HTMLElement, text: string) => el.textContent?.split(text).length ?? 0;
+
+  it("US-POK-06 · issue 3272 says the name once: the meta line does not repeat it", () => {
+    show([genus]);
+    expect(times(screen.getByRole("grid"), "Echeveria")).toBe(2);
+  });
+
+  it("US-POK-06 · issue 3272 keeps the own next step, without the name again, when the rows do not share one", () => {
+    show([genus, specimen({ specimenId: "s2", nextAction: "Name prüfen." })]);
+    const [first] = within(screen.getByRole("grid")).getAllByRole("row");
+    expect(times(first as HTMLElement, "Echeveria")).toBe(2);
+    expect(first?.textContent).toContain("Art im Katalog wählen.");
+    expect(first?.textContent).not.toContain("·");
+  });
+
+  it("US-POK-06 · issue 3272 keeps the Latin name of a plant with its own name", () => {
+    show([specimen({ specimenName: "Rosette", latinName: "Echeveria" })]);
+    expect(screen.getByRole("grid").textContent).toContain("Rosette");
+    expect(screen.getByRole("grid").textContent).toContain("Echeveria");
+  });
+});
