@@ -4,7 +4,7 @@ import { applyStorage } from "../../../support/display/one-screen/fit.expect";
 import type { Screen } from "../../../support/display/one-screen/register";
 
 // Self-test of the storage a register entry presets before its page loads (US-QS-27, #2710): pure, no browser. Registered from
-// one-screen.register.ts, which runs from one-screen.spec.ts.
+// one-screen.register.ts, which runs from one-screen-self-test.spec.ts.
 
 const entry = (over: Partial<Screen> & Pick<Screen, "id">): Screen => ({
   account: "test2",

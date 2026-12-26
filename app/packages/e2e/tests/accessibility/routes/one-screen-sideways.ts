@@ -11,7 +11,7 @@ import {
 // Self-test of the sideways rule of the one-screen gate (US-QS-15, DS-63, QG-U8; issue 2417): pure, no browser. Neither the page
 // nor an unmarked region scrolls sideways (1 px tolerance). Sideways scroll happens only inside an element marked
 // `data-scroll-x` with `table`, `cards`, `chips` or `tabs` at every size, and `row` (a segmented control) at 200 % text; a
-// missing or unknown value fails by name. Registered from one-screen.spec.ts, the only spec the project runs.
+// missing or unknown value fails by name. Registered from one-screen-self-test.spec.ts.
 
 type Raws = (over: Partial<Raw>) => Raw;
 type Sizes = (name: string) => Size;

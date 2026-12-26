@@ -11,7 +11,7 @@ import { goodFirst, spot, type Raws, type Sizes } from "./one-screen.first";
 
 // Self-test of a layer under the scroll model (US-QS-15, DS-59, DS-60, QG-U8; issue 2417): pure, no browser. A layer (a sheet,
 // a dialog or the pane) is judged by its own box: it must not reach beyond the window, and a region inside it scrolls only when
-// it is marked `data-scroll-region`. The page behind an open layer is not judged (issue 1854). Registered from one-screen.spec.ts.
+// it is marked `data-scroll-region`. The page behind an open layer is not judged (issue 1854). Registered from one-screen-self-test.spec.ts.
 
 function layerTests(raw: Raws, sizeOf: Sizes): void {
   const [phone, zoomed] = ["360x640", "360x640@200%"].map(sizeOf) as [Size, Size];

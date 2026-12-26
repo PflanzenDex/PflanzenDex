@@ -6,7 +6,7 @@ import { registerProblems } from "../../../support/display/one-screen/register.c
 
 // Self-test of the reply to a write that a step triggers (US-QS-15, QG-U8; issue 2622): pure, no browser. The gate aborts every
 // write, so a register entry that needs the refusal of one (the notice "Schon angefragt") names its answer in `reply`.
-// Registered from one-screen.spec.ts.
+// Registered from one-screen-self-test.spec.ts.
 
 const entry = (over: Partial<Screen> & Pick<Screen, "id">): Screen => ({
   account: "test3",

@@ -21,7 +21,7 @@ import { SCREENS, type Screen } from "../../../support/display/one-screen/regist
 import { readShiftBaseline, saveShiftResults } from "../../../support/display/reporter";
 
 // US-QS-14, DS-52, issue 1697: every screen of the register, cold-loaded at each SHIFT_SIZES size (a new context per load,
-// never a resize), its cumulative layout shift judged in judge.shift.ts. Registered from one-screen.spec.ts, the only spec
+// never a resize), its cumulative layout shift judged in judge.shift.ts. Registered from one-screen.spec.ts, the spec
 // the project "one-screen" runs (the shards and the partial runs of that project cover this check too).
 
 const sizeOf = (name: string): Size => SHIFT_SIZES.find((s) => s.name === name) as Size;

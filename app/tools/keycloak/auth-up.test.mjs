@@ -87,7 +87,7 @@ if [ "$1" = inspect ]; then [ -n "\${STUB_PASSWORD:-}" ] || exit 1; echo "KC_BOO
   );
   chmodSync(join(bin, "docker"), 0o755);
   const log = join(root, "docker.log");
-  const run = (cwd, password) =>
+  const run = (cwd, password, stateDir = "") =>
     spawnSync("node", [script], {
       cwd: join(cwd, "app"),
       encoding: "utf8",
@@ -96,10 +96,11 @@ if [ "$1" = inspect ]; then [ -n "\${STUB_PASSWORD:-}" ] || exit 1; echo "KC_BOO
         PATH: `${bin}:${process.env.PATH}`,
         STUB_LOG: log,
         STUB_PASSWORD: password ?? "",
+        KC_STATE_DIR: stateDir,
       },
     });
   const calls = () => (existsSync(log) ? readFileSync(log, "utf8") : "");
-  return { main, worktree, run, calls, env: join(main, "app", "config", "dev", ".env") };
+  return { root, main, worktree, run, calls, env: join(main, "app", "config", "dev", ".env") };
 }
 
 test("US-DEV-08 dev-env: a worktree resolves the main checkout (absolute git common dir)", () => {
@@ -153,4 +154,53 @@ test("US-DEV-08 auth-up in the main checkout creates the .env once and starts co
   const password = first.trim().split("=")[1];
   assert.equal(box.run(box.main, password).status, 0);
   assert.equal(readFileSync(box.env, "utf8"), first);
+});
+
+// US-QG-02 (issue 3307): the saved start state. The stubbed docker has no running container, so Keycloak "ends" at once.
+function savedState(box, files = ["quarkus.tar", "h2.tar"]) {
+  const dir = join(box.root, "state");
+  mkdirSync(dir);
+  for (const file of files) writeFileSync(join(dir, file), "tar");
+  writeFileSync(join(dir, "admin-password"), "SavedPassword1234\n");
+  return dir;
+}
+const steps = (box) =>
+  box
+    .calls()
+    .split("\n")
+    .filter((l) => /^(compose|cp|rm)/.test(l))
+    .map((l) => l.replace(/^compose .*--env-file \S+ /, "compose "));
+
+test("US-QG-02 (issue 3307) auth-up fills a new container with the saved state, and starts without it when Keycloak ends", () => {
+  const box = sandbox();
+  const out = box.run(box.main, undefined, savedState(box));
+  assert.equal(out.status, 0, out.stderr);
+  assert.equal(readFileSync(box.env, "utf8"), "KC_ADMIN_PASSWORD=SavedPassword1234\n");
+  assert.deepEqual(steps(box), [
+    "compose create",
+    "cp -a - pflanzendex-keycloak:/opt/keycloak/lib",
+    "cp -a - pflanzendex-keycloak:/opt/keycloak/data",
+    "compose up -d",
+    "rm -f -v pflanzendex-keycloak",
+    "compose up -d",
+  ]);
+  assert.match(out.stderr, /starting without it/);
+});
+
+test("US-QG-02 (issue 3307) auth-up ignores an incomplete state, and a state of another admin password", () => {
+  const incomplete = sandbox();
+  incomplete.run(incomplete.main, undefined, savedState(incomplete, ["h2.tar"]));
+  assert.deepEqual(steps(incomplete), ["compose up -d"]);
+  assert.doesNotMatch(readFileSync(incomplete.env, "utf8"), /SavedPassword/);
+  const other = sandbox();
+  writeFileSync(other.env, "KC_ADMIN_PASSWORD=secret\n");
+  other.run(other.main, undefined, savedState(other));
+  assert.deepEqual(steps(other), ["compose up -d"]);
+});
+
+test("US-QG-02 (issue 3307) auth-up leaves an existing container alone, also with a saved state", () => {
+  const box = sandbox();
+  writeFileSync(box.env, "KC_ADMIN_PASSWORD=SavedPassword1234\n");
+  assert.equal(box.run(box.main, "SavedPassword1234", savedState(box)).status, 0);
+  assert.deepEqual(steps(box), ["compose up -d"]);
 });

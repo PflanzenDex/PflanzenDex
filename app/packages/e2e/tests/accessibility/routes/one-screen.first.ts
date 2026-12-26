@@ -12,7 +12,7 @@ import {
 // Self-test of the frame rule of the one-screen gate (US-QS-32, DS-58, DS-61, QG-U8): pure, no browser. The page scrolls as one
 // view; only marked `data-scroll-region` boxes scroll inside it; a layer with fixed bars fits the window; title and primary
 // action are whole at load (the action while the bars are fixed); scrolled title or action are judged for a layer only.
-// Registered from one-screen.spec.ts.
+// Registered from one-screen-self-test.spec.ts.
 
 /** A box in the window of 360x640; with a `bar` the first screen ends at 584 px there, else at the window's 640 px. */
 export const spot = (top: number, bottom: number, el: string, bar = ""): Spot => ({

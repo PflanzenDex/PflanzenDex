@@ -4,7 +4,7 @@ import { settleSheet } from "../../../support/display/one-screen/fit.settle";
 
 // Self-test of the settle before a measure (US-QG-01, issue 2429, E-30; the ADR 0010 rule): fonts loaded, no finite CSS animation
 // running, the DOM quiet for 250 ms, and no fixed pause. It runs in the browser of the gate, on pages set in place (no server).
-// Registered from one-screen.spec.ts; each test measures what the settle waited for, not how long it took on this machine.
+// Registered from one-screen-self-test.spec.ts; each test measures what the settle waited for, not how long it took on this machine.
 
 /** The settle returns when the DOM and the animations are quiet, not after the old fixed 900 ms (the 500 ms network idle is kept). */
 const FIXED_PAUSE_MS = 900;

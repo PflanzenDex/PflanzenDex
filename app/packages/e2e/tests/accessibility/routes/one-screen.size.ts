@@ -9,7 +9,7 @@ import { evaluate, type Raw, type Size } from "../../../support/display/one-scre
 import type { Content, Layout, Sized } from "../../../support/display/one-screen/judge.types";
 
 // Self-test of the size floors of the one-screen gate (issue 2431, P-S, US-QS-15, QG-U8): pure, no browser. A picture, a text
-// box, a row or a name below its floor fails as rule `size`, even when nothing overflows. Registered from one-screen.spec.ts.
+// box, a row or a name below its floor fails as rule `size`, even when nothing overflows. Registered from one-screen-self-test.spec.ts.
 // It also holds the judgement of the layout rule (issue 2645), because that rule is a floor of the same kind: the rule itself is
 // tested in one-screen.layout.ts, here its place in `evaluate` and in the baseline.
 

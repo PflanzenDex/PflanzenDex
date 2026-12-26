@@ -6,11 +6,11 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CONTAINER, readState, upFromState } from "./auth-state.mjs";
 import { devConfigDir, envValue, inMainCheckout } from "./dev-env.mjs";
 import { isEntryPoint } from "../check/shared/entry-point.mjs";
 import { keycloakComposeArgs } from "../workflow/worktree/image-pull.mjs";
 
-const CONTAINER = "pflanzendex-keycloak";
 const RESTORE =
   "To restore it, run `make auth-down && make auth-up` in the main checkout, then `node tools/keycloak/web-port.mjs <port>` " +
   "for every web port in use, and tell the other sessions (docs/guides/operations/parallel-work.md).";
@@ -51,39 +51,36 @@ function containerPassword() {
   }
 }
 
-function main() {
+const randomPassword = () =>
+  randomBytes(18)
+    .toString("base64")
+    .replace(/[^A-Za-z0-9]/g, "");
+
+async function main() {
   const cwd = process.cwd();
   const dir = devConfigDir(cwd);
   const envFile = join(dir, ".env");
-  const plan = authUpPlan({
-    isMain: inMainCheckout(cwd),
-    envFile,
-    envPassword: envValue(envFile, "KC_ADMIN_PASSWORD"),
-    runningPassword: containerPassword(),
-  });
+  const envPassword = envValue(envFile, "KC_ADMIN_PASSWORD");
+  const runningPassword = containerPassword();
+  const plan = authUpPlan({ isMain: inMainCheckout(cwd), envFile, envPassword, runningPassword });
   if (plan.action === "refuse") {
     console.error(`auth-up: ${plan.reason}`);
     process.exit(1);
   }
+  // CI (KC_STATE_DIR set, issue 3307): a new container starts from the saved state, whose tables hold its admin password.
+  const saved = runningPassword ? undefined : readState(process.env["KC_STATE_DIR"]);
+  const state = saved && (envPassword ?? saved.password) === saved.password ? saved : undefined;
   if (plan.action === "create") {
-    const password = randomBytes(18)
-      .toString("base64")
-      .replace(/[^A-Za-z0-9]/g, "");
+    const password = state?.password ?? randomPassword();
     writeFileSync(envFile, `KC_ADMIN_PASSWORD=${password}\n`, { mode: 0o600 });
   }
   // CI (GATE_IMAGE_MIRROR set, issue 2896): the image comes from the GHCR mirror when it can, with a timeout and a fallback.
   const mirror = keycloakComposeArgs("docker");
-  const compose = [
-    "compose",
-    "-f",
-    join(dir, "compose.yaml"),
-    ...mirror,
-    "--env-file",
-    envFile,
-    "up",
-    "-d",
-  ];
-  execFileSync("docker", compose, { stdio: "inherit" });
+  const files = ["-f", join(dir, "compose.yaml"), ...mirror, "--env-file", envFile];
+  const compose = (args) =>
+    execFileSync("docker", ["compose", ...files, ...args], { stdio: "inherit" });
+  if (state) await upFromState(state, compose);
+  else compose(["up", "-d"]);
 }
 
-if (isEntryPoint(import.meta.url)) main();
+if (isEntryPoint(import.meta.url)) await main();
