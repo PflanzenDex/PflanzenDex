@@ -118,8 +118,8 @@ jobs:
 
   # NFR-12 / FR-QG-09 (issue 1250, report only): every GET route at 1,000 specimens against the budgets in
   # quality-limits.json (`perf`), plus the concurrency probe. A route past its budget never fails the run until the owner
-  # switches `perf.blocking` on; a broken measurement (a route not answering 200, no rows) turns the job red (P-10). Not
-  # part of `report`: the numbers are reviewed in the job summary and the uploaded JSON.
+  # switches `perf.blocking` on; a broken measurement (a route not answering 200, no rows) turns the job red (P-10) and
+  # `report` names it (issue 3286). The numbers are reviewed in the job summary and the uploaded JSON.
   perf:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -150,7 +150,7 @@ jobs:
           if-no-files-found: ignore
 
   # #761 (NFR-10, report only): Grype over every container image of the stack; findings never fail the run, but a scan
-  # that cannot run turns the job red (P-10). Not part of `report`: findings are reviewed in the job summary.
+  # that cannot run turns the job red (P-10) and `report` names it (issue 3286). Findings are reviewed in the job summary.
   image-scan:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -432,9 +432,11 @@ jobs:
   # US-QG-06 (owner decision 2026-11-09): this job opens no pull request. It names each red job of the run, the CI job that a
   # quarantine would take and the ready command; an agent runs `make quarantine` on a branch, and the owner merges that pull
   # request, because the list grows. The issue is R1 and P1: making the gate deterministic is what ends the quarantine.
+  # A job that runs into its time limit ends `cancelled`, and `failure()` alone does not see it (issue 3286). A run that a person
+  # cancels is reported too: one comment too many is better than a condition that could stay silent on a time limit (P-10).
   report:
-    needs: [suite, e2e, lighthouse-signed, lighthouse, nightly-a11y]
-    if: failure()
+    needs: [suite, e2e, lighthouse-signed, lighthouse, nightly-a11y, perf, image-scan]
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -449,6 +451,8 @@ jobs:
           NEEDS_LIGHTHOUSE: ${{ needs.lighthouse.result }}
           NEEDS_LIGHTHOUSE_SIGNED: ${{ needs.lighthouse-signed.result }}
           NEEDS_NIGHTLY_A11Y: ${{ needs.nightly-a11y.result }}
+          NEEDS_PERF: ${{ needs.perf.result }}
+          NEEDS_IMAGE_SCAN: ${{ needs.image-scan.result }}
         run: |
           RUN_DAY="$(date -u +%F)"
           # The ready command names this issue (NUM): a new issue has its number only once it exists, see below.
@@ -471,6 +475,8 @@ jobs:
             item lighthouse "$NEEDS_LIGHTHOUSE" lighthouse ""
             item lighthouse-signed "$NEEDS_LIGHTHOUSE_SIGNED" "" "It is not a CI job, so no quarantine applies: fix the measurement (it turns red only when a run cannot measure)."
             item nightly-a11y "$NEEDS_NIGHTLY_A11Y" "" "A release blocker (US-QG-02): fix the finding, then run Nightly on dev (gh workflow run nightly.yml --ref dev)."
+            item perf "$NEEDS_PERF" "" "It is not a CI job, so no quarantine applies: fix the measurement (a slow route alone does not turn it red)."
+            item image-scan "$NEEDS_IMAGE_SCAN" "" "It is not a CI job, so no quarantine applies: fix the scan (a finding alone does not turn it red)."
             echo
             echo "A quarantined CI job still runs and reports, but a red result blocks no pull request (ci-status and make merge)."
             echo "\`make quarantine\` adds the entry on a branch; the owner merges that pull request, because the list grows."
