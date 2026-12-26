@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { TestAccount } from "../account";
 
 // Helpers for the adaptable display checks (US-QS-12), measured in the real browser.
-export { VIEWS } from "./views";
+export { VIEWS, VIEW_GROUPS } from "./views";
 
 /** WCAG 1.4.12: the text spacing a user may set. */
 const TEXT_SPACING_CSS = `

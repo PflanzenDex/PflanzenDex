@@ -253,7 +253,10 @@ describe("US-SOZ-09 the exchange list through the API", () => {
       `Exchangus${unique.replace(/[0-9-]/g, "x")} approbatus`,
       targetGerman,
     );
-    await call(subOp, "POST", `/review/${await caseOf(target)}/decide`, { status: "reviewed" });
+    const approved = await call(subOp, "POST", `/review/${await caseOf(target)}/decide`, {
+      status: "reviewed",
+    });
+    expect(approved.status, JSON.stringify(approved.body)).toBe(200);
     const proposalGerman = `Privatvorschlag ${unique}`;
     const proposal = await newSpecies(
       subA,
@@ -272,7 +275,7 @@ describe("US-SOZ-09 the exchange list through the API", () => {
     const merged = await call(subOp, "POST", `/review/${await caseOf(proposal)}/merge`, {
       targetSpeciesId: target,
     });
-    expect(merged.status).toBe(200);
+    expect(merged.status, JSON.stringify(merged.body)).toBe(200);
     try {
       const list = (await exchange(subB)).body;
       const shown = list.offers.find((x: { offerId: string }) => x.offerId === made.body.id);
