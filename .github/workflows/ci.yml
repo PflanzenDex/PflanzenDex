@@ -174,7 +174,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         # A matrix job names its values, `<job>:<value>,<value>` (issue 3300): it is reused only when every part is green.
-        run: make ci-reuse JOBS="app-gates app-tests:api,rest results app-ui:1,2 ds-snapshots lighthouse"
+        run: make ci-reuse JOBS="app-gates app-tests:api,rest results app-ui:1,2 ds-snapshots:1,2,3 lighthouse"
 
   # The app suite (`make ci`) in three parallel parts, each with its own time limit (US-QG-02, issue 1118): in one job it ran
   # 10 to 15 minutes and was cancelled at its 15-minute limit although every step passed. The parts call the targets
@@ -839,18 +839,26 @@ jobs:
       !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.ui == 'true'
       && needs.reuse.outputs.superseded != 'true'
       && needs.reuse.outputs['ds-snapshots'] != 'success'
+    # Issue 3309: three parts at once (one job took 188 s and ended last): parts 1 and 2 share the pictures, part 3 is the self-test.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The image of the browser loads while the job installs node_modules and builds the catalog. When this pull fails, the
+      # `docker run` of the check pulls the image itself.
+      - run: make gate-browser-image-background
       - uses: ./.github/actions/setup-app
-      - run: make ds-snapshots-check
+      - run: make ds-snapshots-check SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: ds-snapshots-diff
+          name: ds-snapshots-diff-${{ matrix.shard }}
           path: app/.cache/ds-snapshots-results
           include-hidden-files: true
           if-no-files-found: ignore

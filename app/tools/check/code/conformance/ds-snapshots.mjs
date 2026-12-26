@@ -3,6 +3,8 @@
 // that the pictures are identical on a laptop and in CI (same browser build, same fonts).
 // Usage: node tools/check/code/conformance/ds-snapshots.mjs            compare with the baselines in app/packages/web/.storybook/snapshots (CI, `make ds-snapshots-check`)
 //        node tools/check/code/conformance/ds-snapshots.mjs --update   rewrite the baselines (`make ds-snapshots`; never run in CI)
+// DS_SNAPSHOTS_SHARD=i/n (CI, `make ds-snapshots-check SHARD=i/n`, issue 3309) runs one part: a share of the pictures, or the
+// self-test in the last part. Missing and stale baselines are judged over all stories in every share.
 // Self-test hooks (ds-snapshots.selftest.mjs): runCatalog({ fixtures, snapshotDir, storyArgs, update, docker }); `docker`
 // is the container command ("false" makes a run fail).
 import { spawnSync } from "node:child_process";
@@ -21,6 +23,7 @@ import {
   seedStaging,
   snapshotStoryIds,
 } from "./ds-snapshots.lib.mjs";
+import { runSelftest, shareOf, snapshotPart } from "./ds-snapshots.parts.mjs";
 import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -78,12 +81,13 @@ export function runCatalog({
   storyArgs = "",
   update = false,
   docker = "docker",
+  share = { index: 1, total: 1 },
 } = {}) {
   const q = quarantine ?? (fixtures ? { maxEntries: 0, entries: [] } : readQuarantine());
   const catalog = catalogFor(fixtures);
   try {
     const run = { catalog, fixtures, quarantine: q, snapshotDir, pageSnapshotDir, docker };
-    return { ...render({ ...run, outputDir, storyArgs, update }), catalog };
+    return { ...render({ ...run, outputDir, storyArgs, update, share }), catalog };
   } catch (error) {
     fs.rmSync(catalog, { recursive: true, force: true });
     built.delete(fixtures);
@@ -118,8 +122,8 @@ function render(run) {
     const args = dockerArgs({
       ...run,
       ...(staged ?? { snapshotDir, pageSnapshotDir }),
-      ids,
-      pages,
+      ids: shareOf(ids, run.share),
+      pages: shareOf(pages, run.share),
       skipped,
       appRoot,
       image: playwrightImage(),
@@ -168,7 +172,11 @@ const WORKERS = process.env.DS_WORKERS ?? "4";
 
 function main() {
   const update = process.argv.includes("--update");
-  const { status, findings, ids, pages } = runCatalog({ update });
+  // An update always takes every picture: it replaces the whole set of baselines.
+  const part = snapshotPart(update ? undefined : process.env.DS_SNAPSHOTS_SHARD);
+  if (part.selftest) process.exit(runSelftest());
+  const share = part.pictures;
+  const { status, findings, ids, pages } = runCatalog({ update, share });
   if (update) {
     console.log(
       `QG-U5 snapshots: ${status === 0 ? "baselines written" : "failed, the baselines are unchanged"} for ${ids.length} ui stories (app/packages/web/.storybook/snapshots) and ${pages.length} page states (.storybook/page-snapshots); review the images and commit them`,
@@ -182,7 +190,7 @@ function main() {
     );
   if (status !== 0 || findings.length > 0) process.exit(1);
   console.log(
-    `QG-U5 snapshots: ok (${ids.length} ui stories x 2 schemes, ${pages.length} page states x 5 sizes x 2 schemes)`,
+    `QG-U5 snapshots: ok (share ${share.index}/${share.total} of ${ids.length} ui stories x 2 schemes, ${pages.length} page states x 5 sizes x 2 schemes)`,
   );
 }
 

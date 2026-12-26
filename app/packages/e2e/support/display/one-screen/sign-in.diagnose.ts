@@ -60,13 +60,17 @@ export function signInFailureMessage(facts: SignInFacts): string {
   ].join(" ");
 }
 
+// The files of the build set no cookie, and reading the headers of a response is a call to the browser of its own (issue 3309).
+const STATIC_FILES: ReadonlySet<string> = new Set(["script", "stylesheet", "font", "image"]);
+
 /**
- * Collects the Set-Cookie headers of every response of the page, by `cookieShapeOf`, in the order they came. The list fills while
+ * Collects the Set-Cookie headers of every page and data response of the page, by `cookieShapeOf`, in the order they came. The list fills while
  * the sign-in runs; a failure reads it when it ends.
  */
 export function watchSetCookies(page: Page): string[] {
   const seen: string[] = [];
   page.on("response", (response) => {
+    if (STATIC_FILES.has(response.request().resourceType())) return;
     const where = pageOf(response.url());
     response
       .headersArray()

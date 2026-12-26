@@ -1,8 +1,8 @@
 // The browser of the UI gates (US-QG-01, issue 2429; ADR 0010): one-screen, a11y-routes and ui-gates run their Chromium in the
 // pinned Playwright container, so the numbers do not depend on the browser of the machine. The API, the web preview, Keycloak
 // and the database stay on the host. The container runs `playwright run-server` from the mounted node_modules (the same
-// Playwright as the tests, so client and server never differ); the tests connect to it, and `exposeNetwork` lets the browser
-// reach the loopback ports of the host (localhost:<web port>, localhost:<api port>, Keycloak).
+// Playwright as the tests, so client and server never differ); the tests connect to it. The browser reaches the loopback ports of
+// the host (localhost:<web port>, localhost:<api port>, Keycloak) over the shared network or `exposeNetwork` (gateNetwork).
 // Usage (the pnpm scripts of packages/e2e do this): node dev-servers.gate-browser.mjs -- <command> [args]
 // `--image` only pulls the pinned image when it is missing (make gate-browser-image). The command runs with PW_GATE_WS set to
 // the WebSocket address of the container. UI_GATES_HOST=1 runs the command without the container, with the host Chromium:
@@ -19,6 +19,7 @@ import {
   findFreePort,
   gateBrowserRunArgs,
   gateBrowserWsEndpoint,
+  gateNetwork,
   gateState,
   hostMode,
   installedVersion,
@@ -34,6 +35,7 @@ import {
 export {
   gateBrowserRunArgs,
   gateBrowserWsEndpoint,
+  gateNetwork,
   hostMode,
   pinnedImage,
 } from "./dev-servers.gate-browser.container.mjs";
@@ -80,7 +82,7 @@ function onSignal(state, signal) {
 }
 
 // One start of the container on a port: `{ started }`, or the docker message and whether it was the loopback bind race.
-function startContainer(docker, state, image, port) {
+function startContainer(docker, state, { image, network }, port) {
   const run = spawnSync(
     docker,
     gateBrowserRunArgs({
@@ -89,6 +91,7 @@ function startContainer(docker, state, image, port) {
       port,
       nodeModules: join(appRoot, "node_modules"),
       label: appRoot,
+      network,
     }),
     { encoding: "utf8" },
   );
@@ -110,11 +113,12 @@ async function runInContainer(command, docker, env) {
   const onExit = () => removeContainer(docker, state);
   process.on("exit", onExit);
   try {
+    const network = gateNetwork(env);
     ensureImage(docker, image);
     removeStale(docker, appRoot);
     let port = await findFreePort();
     let began = Date.now();
-    let start = startContainer(docker, state, image, port);
+    let start = startContainer(docker, state, { image, network }, port);
     if (!start.started && start.bindRace) {
       // The port was free when it was read and taken before docker published it: one retry on a new port (review of 3f030cae).
       // The failed start leaves its name reserved, so the name is freed first.
@@ -124,15 +128,21 @@ async function runInContainer(command, docker, env) {
       removeName(docker, state.name);
       port = await findFreePort();
       began = Date.now();
-      start = startContainer(docker, state, image, port);
+      start = startContainer(docker, state, { image, network }, port);
     }
     if (!start.started) throw new Error(`the gate browser could not start: ${start.message}`);
     await waitListening(docker, state, began + readyTimeoutS(env) * 1000);
     const ws = gateBrowserWsEndpoint(port);
     const seconds = ((Date.now() - began) / 1000).toFixed(1);
-    console.error(`gate browser: ${image} listens on ${ws} after ${seconds} s (the gate)`);
+    console.error(
+      `gate browser: ${image} listens on ${ws} after ${seconds} s, network ${network} (the gate)`,
+    );
     if (state.stopping) return 130;
-    const code = await runChild(command, { ...env, PW_GATE_WS: ws }, state);
+    const code = await runChild(
+      command,
+      { ...env, PW_GATE_WS: ws, PW_GATE_NETWORK: network },
+      state,
+    );
     return state.stopping ? 130 : code;
   } catch (error) {
     console.error(`gate browser: ${error.message}`);

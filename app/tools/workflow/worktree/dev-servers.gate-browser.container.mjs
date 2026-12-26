@@ -28,10 +28,23 @@ export const gateBrowserWsEndpoint = (port) => `ws://127.0.0.1:${port}/`;
 export const containerName = (pid) => `${NAME_PREFIX}${pid}`;
 
 /**
- * The `docker run` arguments: detached, published to the loopback only, the Playwright of node_modules. No `--rm`: a container
+ * How the browser reaches the web, the API and Keycloak on the loopback of this machine (issue 3309). `host`: the container shares
+ * the network of the machine. `proxy`: every request goes through the test process (`exposeNetwork`), which costs CPU per file.
+ * CI uses `host`; elsewhere the default is `proxy`, since Docker Desktop has no loopback to share. GATE_BROWSER_NETWORK names one.
+ */
+export function gateNetwork(env) {
+  const network = env["GATE_BROWSER_NETWORK"] || (env["CI"] ? "host" : "proxy");
+  if (network !== "host" && network !== "proxy")
+    throw new Error(`GATE_BROWSER_NETWORK must be host or proxy, got '${network}'`);
+  return network;
+}
+
+/**
+ * The `docker run` arguments: detached, reached on the loopback only, the Playwright of node_modules. No `--rm`: a container
  * that dies keeps its logs for the failure message, and the wrapper removes it by name (removeContainer, removeStale).
  */
-export function gateBrowserRunArgs({ name, image, port, nodeModules, label }) {
+export function gateBrowserRunArgs({ name, image, port, nodeModules, label, network = "proxy" }) {
+  const shared = network === "host";
   return [
     "run",
     "-d",
@@ -41,8 +54,7 @@ export function gateBrowserRunArgs({ name, image, port, nodeModules, label }) {
     name,
     "--label",
     `${LABEL}=${label}`,
-    "-p",
-    `127.0.0.1:${port}:${port}`,
+    ...(shared ? ["--network", "host"] : ["-p", `127.0.0.1:${port}:${port}`]),
     "-v",
     `${nodeModules}:/work/node_modules:ro`,
     "-e",
@@ -52,7 +64,7 @@ export function gateBrowserRunArgs({ name, image, port, nodeModules, label }) {
     "/work/node_modules/playwright/cli.js",
     "run-server",
     "--host",
-    "0.0.0.0",
+    shared ? "127.0.0.1" : "0.0.0.0",
     "--port",
     String(port),
   ];

@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 import * as guard from "../../tools/workflow/worktree/clean-ports.checkout.mjs";
 import { engineOf, runLimitOf } from "./support/device-check/device.filters";
 // The specs of the read-only gates and of the device check have their own projects and are not part of `make e2e` (US-QG-02).
+import { openSharedSignIns } from "./support/display/one-screen/sign-in.shared";
 import { GATE_SPECS, uiGateSpecs } from "./support/display/selection/run-specs";
 
 // The checkout check of the e2e ports (US-DEV-08, issue 2390) is plain Node code of the tools. A .d.mts beside it would be an
@@ -39,6 +40,7 @@ const API_PORT = String(ports.api);
 const WEB = `http://localhost:${WEB_PORT}`;
 const API = `http://localhost:${API_PORT}`;
 const inCi = Boolean(process.env["CI"]);
+openSharedSignIns();
 // US-DEV-01 (issue 2504): one run folder per `make device-check` run, set before the workers start (they inherit it).
 if (!process.env["DEVICE_CHECK_RUN_DIR"]) {
   const started = new Date().toISOString().replace(/[:.]/g, "-");
@@ -57,14 +59,15 @@ const webBuild = process.env["E2E_WEB_BUILD"] === "1";
 const ONE_SCREEN_SHARD = process.env["ONE_SCREEN_SHARD"] ?? "";
 const OFFLINE_SHELL_HERE = ONE_SCREEN_SHARD === "" || ONE_SCREEN_SHARD.startsWith("1/");
 // US-QG-01 (issue 2429): the browser of the two UI gates runs in the pinned Playwright container. dev-servers.gate-browser.mjs
-// starts it and sets PW_GATE_WS to its WebSocket address; `exposeNetwork` lets that browser reach the web and API ports of this
-// machine on the loopback (localhost:<port>). Without PW_GATE_WS (UI_GATES_HOST=1, the host Chromium: informational) the
+// starts it and sets PW_GATE_WS to its WebSocket address. The browser reaches the web and API ports of this machine on the
+// loopback (localhost:<port>), over the shared network in CI and over `exposeNetwork` elsewhere. Without PW_GATE_WS (UI_GATES_HOST=1, the host Chromium: informational) the
 // projects run the host browser, as `make e2e` does.
 const GATE_CONNECT = process.env["PW_GATE_WS"]
   ? {
       connectOptions: {
         wsEndpoint: process.env["PW_GATE_WS"],
-        exposeNetwork: "<loopback>",
+        // The container shares the network of the machine (gateNetwork, issue 3309), or its requests go through this process.
+        ...(process.env["PW_GATE_NETWORK"] === "host" ? {} : { exposeNetwork: "<loopback>" }),
       },
     }
   : {};
@@ -183,7 +186,7 @@ export default defineConfig({
     },
     {
       command: webBuild
-        ? `pnpm --filter @pflanzendex/web run build && pnpm --filter @pflanzendex/web exec vite preview --port ${WEB_PORT} --strictPort`
+        ? `pnpm --filter @pflanzendex/web run build && node tools/workflow/gate-run/web-preview.mjs ${WEB_PORT}`
         : `pnpm --filter @pflanzendex/web run dev --port ${WEB_PORT} --strictPort`,
       cwd: "../..",
       env: serverEnv({ VITE_API_URL: API }),

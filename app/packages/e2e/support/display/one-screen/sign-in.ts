@@ -1,6 +1,7 @@
 import { test as base, type Browser, type BrowserContext } from "@playwright/test";
 import { settle } from "./fit";
 import { signInFailureMessage, watchSetCookies } from "./sign-in.diagnose";
+import { FOLDER_VARIABLE, sharedSignIn } from "./sign-in.shared";
 import { keepRealmCookiesOnHttp } from "./sign-in.webkit";
 
 // Sign-in of the one-screen gate (issue 1137, QG-U8): the dev accounts test, test2 and test3 of the realm import and the
@@ -92,6 +93,16 @@ export const test = base.extend<object, { states: States }>({
       const cache = new Map<string, { at: number; state: ReturnType<States> }>();
       await use(async (account, maxAgeMs = FRESH_MS) => {
         if (account === "anon") return undefined;
+        // The UI gates share one session per account between their workers (issue 3309), always young enough that no context
+        // renews it.
+        const folder = process.env[FOLDER_VARIABLE];
+        if (folder)
+          return sharedSignIn(
+            folder,
+            `${browser.browserType().name()}-${account}`,
+            Math.min(maxAgeMs, NO_RENEWAL_MS),
+            () => signInState(browser, account),
+          );
         const known = cache.get(account);
         if (known && Date.now() - known.at < maxAgeMs) return known.state;
         const state = signInState(browser, account);
