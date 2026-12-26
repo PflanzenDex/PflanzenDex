@@ -4,6 +4,11 @@ import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Screen } from "../one-screen/register.types";
+import type * as Scope from "./ui-scope";
+
+const { canChangeScreen }: typeof Scope = await import(
+  new URL("./ui-scope.ts", import.meta.url).href
+);
 
 // The touched-screens mapper of the UI gates (US-QG-02, issue 2666): the screens that a diff touches, so that a pull request runs
 // one-screen and the keyboard walk for those only. `make touched-screens` runs it (plain Node: node:* and type imports only).
@@ -23,15 +28,6 @@ const HOME_BY_PATH: Readonly<Record<string, readonly string[]>> = JSON.parse(
 const WEB_SRC_FOLDER = new URL("../../../../web/src/", import.meta.url);
 const WEB_SRC = "app/packages/web/src/";
 const ROUTES_DIR = "app/packages/e2e/tests/accessibility/routes/";
-/** The paths that can change a screen; anything else in the repository is no UI (docs, core, api, tools). */
-const IN_SCOPE = [
-  "app/packages/web/",
-  "app/packages/e2e/",
-  "app/packages/api/perf/demo-seed/",
-  "app/packages/api/perf/catalog-seed/",
-  "app/config/gates/",
-  ".github/",
-];
 /** Modules that everything imports and that are no screen home: an importer is touched, the importers of a hub are not. */
 export const HUBS: ReadonlySet<string> = new Set(["app", "app/destinations/area-parts"]);
 const SOURCE = /\.(ts|tsx|mjs)$/;
@@ -78,8 +74,7 @@ type Verdict = { kind: "ignored" } | { kind: "all" } | { kind: "unit"; unit: str
 
 /** What one changed file does to the screens. A message table (*.de.json) is a unit change: the import graph finds its readers at unit level only (issue 2690). */
 export function classify(file: string): Verdict {
-  const inScope = file === "Makefile" || IN_SCOPE.some((prefix) => file.startsWith(prefix));
-  if (!inScope || isIgnoredName(file)) return { kind: "ignored" };
+  if (!canChangeScreen(file) || isIgnoredName(file)) return { kind: "ignored" };
   if (!file.startsWith(WEB_SRC)) return { kind: "all" };
   const unit = webUnit(file.slice(WEB_SRC.length).split("/"));
   return unit === null ? { kind: "all" } : { kind: "unit", unit };
