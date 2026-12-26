@@ -1,3 +1,4 @@
+import { cpus, freemem, loadavg } from "node:os";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 // @ts-expect-error TS7016: clean-ports.checkout.mjs has no declaration file; its exports are typed by E2eGuard below (US-DEV-08).
@@ -83,6 +84,28 @@ const serverEnv = (extra: Record<string, string>): Record<string, string> =>
       (e): e is [string, string] => e[1] !== undefined,
     ),
   );
+
+// EXPERIMENT (issue 3299), not for the merge: the CPU use of the machine, every 20 s.
+if (inCi && !process.env["TEST_WORKER_INDEX"]) {
+  const total = () => {
+    let idle = 0;
+    let all = 0;
+    for (const cpu of cpus()) {
+      idle += cpu.times.idle;
+      all += Object.values(cpu.times).reduce((a, b) => a + b, 0);
+    }
+    return { idle, all };
+  };
+  let last = total();
+  setInterval(() => {
+    const now = total();
+    const busy = 100 - (100 * (now.idle - last.idle)) / (now.all - last.all);
+    last = now;
+    console.log(
+      `CPU ${busy.toFixed(0)} % of ${cpus().length}, load ${loadavg()[0]?.toFixed(1)}, free ${(freemem() / 2 ** 30).toFixed(1)} GB`,
+    );
+  }, 20_000).unref();
+}
 
 export default defineConfig({
   testDir: "tests",
