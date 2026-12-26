@@ -109,6 +109,7 @@ Acceptance criteria:
 - **Docs and layout checks run once:** Given a change with an app path, when the run starts, then `app-gates` runs the layout check and the docs and spec checks (`pnpm run gates`), and the jobs `layout` and `docs-gates` do not run. Given a change without an app path, then `layout` runs, and `docs-gates` runs when documentation changed (issue 1389, US-QG-02).
 - Every job has a time limit; exceeding it is an error, not silent hanging.
 - **Local run** (issue 1636): Given a developer who runs `make ci`, when its parts run (secrets, workflows, database, gates, tests, coverage, UI build), then they run one at a time and a failed part does not stop the others. When the run ends, then every failed part is listed with the command that re-runs it, and the exit code is 1 when any part failed. The CI jobs keep their own `make ci-*` targets.
+- **Partial run** (issue 3313): Given a developer who runs `make test-changed` on a branch, when the unit and database tests run against `origin/dev`, then only the packages that the changes reach run, each with the tests that the changes affect; a change to a config, a setup file, the lock file or a file that no import shows runs its package in full. Then the output says it is a partial run and that `make test` or CI decides. Given no change that reaches a test, then it says so and exits 0.
 - Error messages name the violated rule and the file (not just "failed").
 
 ### US-QG-03 · Architecture boundaries are checked by machine · ✅
