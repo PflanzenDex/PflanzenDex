@@ -4,6 +4,7 @@
   "photo.label": "Foto (optional)",
   "photo.hint": "Das Foto bleibt privat. Ort und Kameradaten werden entfernt.",
   "photo.remove": "Foto entfernen",
+  "offlinePhoto": "Du bist offline. Mit Foto geht das erst wieder mit Verbindung. Nach „Foto entfernen“ wird die Messung später gesendet.",
   "save": "Sichern",
   "saveName": "Messung sichern"
 }

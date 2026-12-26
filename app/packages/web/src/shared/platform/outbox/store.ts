@@ -65,6 +65,14 @@ export function save(id: string, entry: Entry): boolean {
 
 export const isKept = (id: string): boolean => !memory.has(id);
 
+/**
+ * The refusal of a friend code creation that an earlier version kept: its code shows only once, in the view that asked for it,
+ * so it is never sent; the keeper reads that the link was not created until the notice is dismissed (P-10).
+ */
+export const FRIEND_LINK = "outbox.friend_link";
+const makesFriendCode = (request: BufferedRequest) =>
+  request.method === "POST" && request.url.endsWith("/friends/invitations");
+
 /** The item as far as it can be read; anything without a request and its key is not an entry. */
 function parse(raw: string | null): Entry | undefined {
   try {
@@ -72,7 +80,14 @@ function parse(raw: string | null): Entry | undefined {
     const request = item?.request;
     if (typeof request?.url !== "string" || typeof request.method !== "string") return undefined;
     if (typeof request.key !== "string") return undefined;
-    return { ...item, v: item?.v ?? 1, at: item?.at ?? 0, label: item?.label ?? "", request };
+    const entry = {
+      ...item,
+      v: item?.v ?? 1,
+      at: item?.at ?? 0,
+      label: item?.label ?? "",
+      request,
+    };
+    return makesFriendCode(request) ? { ...entry, refused: FRIEND_LINK } : entry;
   } catch {
     return undefined;
   }

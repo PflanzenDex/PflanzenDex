@@ -577,3 +577,66 @@ describe("US-QS-30: after a restart the same press does not log twice", () => {
     expect(stored()).toHaveLength(2);
   });
 });
+
+describe("US-QS-30: a friend code creation kept by an earlier version", () => {
+  // The earlier version held "Link erstellen" in the buffer: its code would be made and never shown.
+  const NOTICE = "Dein Freundeslink wurde nicht erstellt. Erstelle ihn mit Verbindung neu.";
+  const keptCode = (sub: string) =>
+    localStorage.setItem(
+      `${PREFIX}${sub}:fc`,
+      JSON.stringify({
+        v: 1,
+        at: Date.now() - 1_000,
+        request: { method: "POST", url: "http://api/friends/invitations", body: {}, key: "fc" },
+        label: "Code erzeugt.",
+      }),
+    );
+
+  it("US-QS-30 · P-10 is never sent; a notice says so until it is dismissed, also after a restart", async () => {
+    keptCode("A");
+    const first = await open();
+    void tap(first, { key: "k1", path: "/watering", label: "Monstera gegossen." });
+    online(true);
+    const app = await open();
+    connect(app);
+    render(<app.RefusedNotices />);
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.url).toBe("http://api/watering");
+    expect(screen.getByRole("alert").textContent).toContain(NOTICE);
+    expect(screen.getByRole("alert").textContent).not.toContain("Code erzeugt");
+    cleanup();
+
+    const later = await open();
+    connect(later);
+    render(<later.RefusedNotices />);
+    await later.deliverBuffered();
+    expect(sent).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Hinweis schließen" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(stored()).toEqual([]);
+  });
+
+  it("US-QS-30 · P-10 offline, it is not named as waiting to be sent, and nothing is sent later", async () => {
+    keptCode("A");
+    const app = await open();
+    connect(app);
+    render(<app.RefusedNotices />);
+    expect(screen.getByRole("alert").textContent).toContain(NOTICE);
+    expect(note()).toBe("");
+    online(true);
+    await app.deliverBuffered();
+    expect(sent).toEqual([]);
+  });
+
+  it("US-QS-30 · P-04 the creation of another account is neither shown nor sent", async () => {
+    keptCode("B");
+    online(true);
+    const app = await open();
+    connect(app);
+    render(<app.RefusedNotices />);
+    await app.deliverBuffered();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(sent).toEqual([]);
+    expect(stored()).toEqual([`${PREFIX}B:fc`]);
+  });
+});

@@ -2,6 +2,7 @@
   "refused": "Nicht gesendet: {error}",
   "refusedEntry": "Nicht gesendet: {text}. {reason}",
   "expired": "Die Änderung ist älter als 60 Tage. Erfasse sie neu.",
+  "friendLink": "Dein Freundeslink wurde nicht erstellt. Erstelle ihn mit Verbindung neu.",
   "many": "{n} Änderungen nachträglich gesendet.",
   "one": "Nachträglich gesendet: {text}.",
   "offline": "Du bist offline. Wird gesendet, sobald du wieder online bist: {text}.",

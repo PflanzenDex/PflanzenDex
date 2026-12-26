@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { errorText } from "@/shared/lib/error-text";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { list, onChange, remove, storeVersion } from "../store";
+import { FRIEND_LINK, list, onChange, remove, storeVersion } from "../store";
 import { currentSub } from "../state";
 import { bare, ui } from "../note";
 
@@ -15,10 +15,12 @@ export function RefusedNotices() {
     <>
       {refused.map(({ id, label, refused: code = "" }) => (
         <Banner key={id} variant="error" onDismiss={() => remove(id)}>
-          {ui("refusedEntry", {
-            text: bare(label),
-            reason: code === "outbox.expired" ? ui("expired") : errorText(code),
-          })}
+          {code === FRIEND_LINK
+            ? ui("friendLink")
+            : ui("refusedEntry", {
+                text: bare(label),
+                reason: code === "outbox.expired" ? ui("expired") : errorText(code),
+              })}
         </Banner>
       ))}
     </>

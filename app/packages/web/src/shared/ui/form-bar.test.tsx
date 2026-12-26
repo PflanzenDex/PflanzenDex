@@ -394,6 +394,23 @@ describe("US-QS-32 · P-10 · US-QS-30 the offline reason of a form that writes 
     ).toBeTruthy();
   });
 
+  it("US-QS-30 · a form can give its own reason: the line under the bar and the button's description say it", () => {
+    offline();
+    render(
+      <FormBar formId="f" needsNetwork networkReason="Mit Foto geht das nicht.">
+        Sichern
+      </FormBar>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Mit Foto geht das nicht.");
+    const describedBy = screen
+      .getByRole("button", { name: "Sichern" })
+      .getAttribute("aria-describedby");
+    expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
+      "Mit Foto geht das nicht.",
+    );
+    expect(screen.queryByText("Du bist offline. Das geht erst wieder mit Verbindung.")).toBeNull();
+  });
+
   it("US-QS-30 online, or for an action that does not need the network, no such line", () => {
     render(
       <FormBar formId="f" needsNetwork>
@@ -405,5 +422,7 @@ describe("US-QS-32 · P-10 · US-QS-30 the offline reason of a form that writes 
     offline();
     render(<FormBar formId="f">Sichern</FormBar>);
     expect(screen.queryByRole("status")).toBeNull();
+    // Nor a hidden one: an action that can wait says nothing about a missing connection, also to assistive technology.
+    expect(screen.queryByText("Du bist offline. Das geht erst wieder mit Verbindung.")).toBeNull();
   });
 });

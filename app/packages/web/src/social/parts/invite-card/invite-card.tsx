@@ -21,7 +21,7 @@ export const dateText = (iso: string): string =>
  * way (FR-SOZ-08). The link and the code show exactly once (only the hash exists). A refused creation shows under the button
  * with the German text of its code, never as a toast (US-QS-32, P-10); a key conflict carries "Hinweis schließen", which frees
  * its key. Once a link exists the button is tinted: the link's own action is the one filled button of the layer (SG-BTN-01),
- * and a new press makes a new code and a new link.
+ * and a new press makes a new code and a new link. Offline the button is inactive with its reason (US-QS-30, SG-BTN-05).
  */
 export function InviteCard(props: {
   created: CreatedFriendCode | null;
@@ -34,13 +34,14 @@ export function InviteCard(props: {
     <section aria-label={tx("invite.section")} className="min-w-0">
       <Stack>
         <p className="text-muted-foreground">{tx("invite.hint")}</p>
-        <div>
+        <Stack dense align="start">
           <Button
             type="button"
             size="touch"
             variant={created ? "tinted" : "default"}
             aria-disabled={props.running || undefined}
             className={BUSY_LOOK}
+            needsNetwork
             onClick={() => {
               // Not `disabled`: a disabled button that holds the focus drops it to the body (F-0094, SG-BASE-01).
               if (!props.running) props.onCreate();
@@ -48,7 +49,7 @@ export function InviteCard(props: {
           >
             {props.running ? tx("invite.creating") : tx("invite.create")}
           </Button>
-        </div>
+        </Stack>
         {props.error && (
           <Banner variant="error" onDismiss={props.error.dismiss}>
             {refusalText(props.error)}
