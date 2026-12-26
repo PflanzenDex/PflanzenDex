@@ -36,7 +36,9 @@ jobs:
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
       # US-QG-02 (issue 2666): `make release` refuses unless the last nightly-a11y status of the dev head is green; GH_TOKEN reads it.
-      - run: make release
+      # Issue 3292: a `workflow_run` carries the ref of the default branch (`dev`), and semantic-release takes its branch from
+      # GITHUB_REF, not from the checkout. GitHub ignores GITHUB_* names under `env:`, so the command sets it.
+      - run: GITHUB_REF=refs/heads/main make release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ github.token }}
