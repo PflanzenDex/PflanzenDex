@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { AccountIndex } from "./account-index";
 
 // The install offer of the browser is set per test (US-QS-28); the store itself is tested in install-prompt.test.ts.
@@ -569,5 +570,42 @@ describe("US-QS-28 the install row of the index", () => {
     expect(within(index()).queryByRole("button", { name: "App installieren" })).toBeNull();
     expect(names(group("App"))).toHaveLength(2);
     expect(within(index()).getByRole("button", { name: "Abmelden" })).toBeTruthy();
+  });
+});
+
+describe("US-QS-30 signing out on all devices needs a connection", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline the row is inactive and says why, and a press signs nothing out; online it runs", async () => {
+    fakeServer();
+    const everywhere = vi.fn();
+    const signOut = vi.fn();
+    show({ everywhere, signOut });
+    const row = screen.getByRole("button", { name: /^Auf allen Geräten abmelden/ });
+    goOffline();
+    expectInactiveOffline(row);
+    await userEvent.click(row);
+    expect(everywhere).not.toHaveBeenCalled();
+    // "Abmelden" is the sign-out of this device and stays active.
+    expect(screen.getByRole("button", { name: "Abmelden" }).hasAttribute("aria-disabled")).toBe(
+      false,
+    );
+    goOnline();
+    await userEvent.click(row);
+    expect(everywhere).toHaveBeenCalledOnce();
+  });
+
+  it("US-QS-30 · offline the retry of a failed sign-out on all devices is inactive too", async () => {
+    fakeServer();
+    const everywhere = vi.fn();
+    show({ everywhere, everywhereError: "Das Abmelden auf allen Geräten hat nicht geklappt." });
+    const retry = within(screen.getByRole("alert")).getByRole("button");
+    goOffline();
+    expectInactiveOffline(retry);
+    await userEvent.click(retry);
+    expect(everywhere).not.toHaveBeenCalled();
   });
 });

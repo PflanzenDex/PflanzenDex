@@ -66,6 +66,7 @@ function RemovedRow(props: { date: string; held: HeldLeaf }) {
           result={t("removed", { date })}
           subject={t("undoSubject", { date })}
           busy={held.busy}
+          needsNetwork
           onUndo={held.onUndo}
         />
         {held.error ? <RefusalAlert error={held.error} /> : null}
@@ -113,6 +114,7 @@ export function LeafRow(props: {
               size="sm"
               className="w-auto shrink-0 px-2"
               disabled={props.busy}
+              needsNetwork
               aria-label={t("removeLabel", { date })}
               onClick={() => props.onRemove(row)}
             >

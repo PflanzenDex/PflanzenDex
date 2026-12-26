@@ -14,6 +14,7 @@ import { ErrorMessage } from "../../shared/ui/message/message";
 import { useDeleteWithFocus } from "../../shared/ui/delete-with-focus/use-delete-with-focus";
 import { LocationForm, type LocationInput } from "../locations-view/locations-view";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../light.de.json";
 
 const t = texts(table);
@@ -105,19 +106,23 @@ function LocationSheet(props: {
           return f;
         }}
       />
-      <Button
-        type="button"
-        variant="destructive-plain"
-        onClick={() => {
-          setError(null);
-          void props.onDelete().then((f) => {
-            setError(f);
-            if (!f) close();
-          });
-        }}
-      >
-        {t("locationLayer.delete")}
-      </Button>
+      {/* A delete writes at once: the offline reason stands right under the button (US-QS-30). */}
+      <Stack dense>
+        <Button
+          type="button"
+          variant="destructive-plain"
+          needsNetwork
+          onClick={() => {
+            setError(null);
+            void props.onDelete().then((f) => {
+              setError(f);
+              if (!f) close();
+            });
+          }}
+        >
+          {t("locationLayer.delete")}
+        </Button>
+      </Stack>
       {error && (
         <InView>
           <Refusal error={error} />

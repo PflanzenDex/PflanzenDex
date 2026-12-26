@@ -4,7 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
-import { KeeperStyleSection } from "./keeper-style";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
+import { KeeperStyleQuestion, KeeperStyleSection } from "./keeper-style";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -240,5 +246,56 @@ describe("US-QS-32 · SG-STATE-03 a refused style change", () => {
     show();
     await user.selectOptions(await screen.findByRole("combobox"), "many");
     expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+  });
+});
+
+describe("US-QS-30 the keeper style is saved at once, so offline it is inactive (US-ONB-03)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline the select says why and takes no change; online it saves", async () => {
+    const puts = fakeServer({ style: "few", chosen: true });
+    const user = userEvent.setup();
+    show();
+    const select = await screen.findByRole<HTMLSelectElement>("combobox");
+    goOffline();
+    expectInactiveOffline(select);
+    await user.selectOptions(select, "many");
+    expect(puts).toEqual([]);
+    expect(select.value).toBe("few");
+    goOnline();
+    expect(select.hasAttribute("aria-disabled")).toBe(false);
+    await user.selectOptions(select, "many");
+    await screen.findByRole("status");
+    expect(puts).toHaveLength(1);
+  });
+
+  it("US-QS-30 · offline 'Rückgängig' of a change says why and sends nothing", async () => {
+    const puts = fakeServer({ style: "few", chosen: true }, () =>
+      response(200, { style: "many", chosenOn: "2026-10-18", opened: ["wishlist"] }),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByRole("combobox"), "many");
+    const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
+    goOffline();
+    expectInactiveOffline(undo);
+    await user.click(undo);
+    expect(puts).toHaveLength(1);
+  });
+
+  it("US-QS-30 · offline both answers of the question and 'Später' are inactive with one reason", async () => {
+    const puts = fakeServer({ style: "few", chosen: false });
+    render(<KeeperStyleQuestion api="http://api" token={token} />);
+    const later = await screen.findByRole("button", { name: "Später" });
+    goOffline();
+    const buttons = [...screen.getAllByRole("button")];
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) expectInactiveOffline(button);
+    expect(screen.getAllByText(OFFLINE_REASON)).toHaveLength(1);
+    await userEvent.click(later);
+    expect(puts).toEqual([]);
   });
 });

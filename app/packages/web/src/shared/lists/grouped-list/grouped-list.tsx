@@ -89,6 +89,8 @@ export type GroupedRowProps = {
   replace?: boolean | undefined;
   /** Acts: the row is a button. */
   onClick?: MouseEventHandler<HTMLButtonElement> | undefined;
+  /** The press writes at once: offline the row is inactive and says why below it (US-QS-30, SG-BTN-05). */
+  needsNetwork?: boolean | undefined;
   /** Opens a layer: the button says so (`aria-haspopup`) and whether the layer is open (`aria-expanded`). */
   haspopup?: "dialog" | undefined;
   expanded?: boolean | undefined;
@@ -164,6 +166,7 @@ export function GroupedRow(props: GroupedRowProps) {
       linkState={props.linkState}
       replace={props.replace}
       onClick={props.onClick}
+      needsNetwork={props.needsNetwork}
       haspopup={props.haspopup}
       expanded={props.expanded}
       current={props.current}

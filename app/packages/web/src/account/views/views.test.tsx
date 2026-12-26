@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { filledIn, hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { forgetFriendCode, keepFriendLink } from "@/shared/platform/browser/friend-link";
 import { AppError, Loading, Welcome } from "./views";
 const nothing = () => undefined;
@@ -249,5 +250,27 @@ describe("welcome demo (US-ACC-07)", () => {
     expect(signIn).toContain(">Anmelden<");
     expect(register).toContain(">Konto anlegen<");
     expect(demo).toContain(">Demo ausprobieren<");
+  });
+});
+
+describe("US-QS-30 starting the demo needs a connection (US-ACC-07)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Demo ausprobieren' is inactive and says why; online it starts", async () => {
+    const onDemo = vi.fn();
+    render(
+      <Welcome onRegister={nothing} onSignIn={nothing} onSwitchAccount={nothing} onDemo={onDemo} />,
+    );
+    const demo = screen.getByRole("button", { name: "Demo ausprobieren" });
+    goOffline();
+    expectInactiveOffline(demo);
+    await userEvent.click(demo);
+    expect(onDemo).not.toHaveBeenCalled();
+    goOnline();
+    await userEvent.click(demo);
+    expect(onDemo).toHaveBeenCalledOnce();
   });
 });

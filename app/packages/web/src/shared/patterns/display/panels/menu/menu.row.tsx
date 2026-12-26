@@ -1,6 +1,8 @@
+import * as React from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { NetworkReason, useNetworkGate } from "@/shared/ui/button.network-gate";
 
 export type MenuItem = {
   label: string;
@@ -14,6 +16,8 @@ export type MenuItem = {
   checked?: boolean;
   /** A separator stands before this entry: it divides the choices from the secondary lists (SG-HEAD-05). */
   separated?: boolean;
+  /** The entry writes at once: offline it is inactive and says why below its label (US-QS-30, SG-BTN-05). */
+  needsNetwork?: boolean;
 };
 
 /** Every entry the keyboard can reach: the plain items and the radios, not a disabled one, never the separator. */
@@ -26,11 +30,25 @@ export function MenuSeparator() {
 
 /**
  * One entry of a `Menu`. A choice ends in a check mark that is always laid out and only shown on the current choice,
- * so the text does not move when the choice changes; the mark is decorative, the state is `aria-checked`.
+ * so the text does not move when the choice changes; the mark is decorative, the state is `aria-checked`. An entry that
+ * writes at once (`needsNetwork`) stays reachable offline, is shown inactive and names the reason; its press does nothing
+ * and the menu stays open (US-QS-30).
  */
 export function MenuRow(props: { item: MenuItem; onChoose: () => void }) {
-  const { item } = props;
+  return props.item.needsNetwork ? <NetworkMenuRow {...props} /> : <Entry {...props} />;
+}
+
+/** The entry that writes at once: the gate is set here, so a plain entry subscribes to nothing. */
+function NetworkMenuRow(props: { item: MenuItem; onChoose: () => void }) {
+  const gate = useNetworkGate(undefined, undefined);
+  return <Entry {...props} offline={gate.offline ? gate.reasonId : undefined} />;
+}
+
+/** `offline` is the id of the reason line of an entry that cannot run now, else `undefined`. */
+function Entry(props: { item: MenuItem; onChoose: () => void; offline?: string | undefined }) {
+  const { item, offline } = props;
   const choice = item.checked !== undefined;
+  const labelId = React.useId();
   return (
     <Button
       role={choice ? "menuitemradio" : "menuitem"}
@@ -39,7 +57,11 @@ export function MenuRow(props: { item: MenuItem; onChoose: () => void }) {
       variant="ghost"
       tabIndex={-1}
       disabled={item.disabled ?? false}
+      {...(offline === undefined
+        ? {}
+        : { "aria-disabled": true, "aria-labelledby": labelId, "aria-describedby": offline })}
       onClick={() => {
+        if (offline !== undefined) return;
         props.onChoose();
         item.onSelect();
       }}
@@ -48,22 +70,37 @@ export function MenuRow(props: { item: MenuItem; onChoose: () => void }) {
         // Button's min-height, not a fixed one, and `whitespace-normal` holds even under an inherited nowrap.
         "justify-start whitespace-normal rounded-control px-3 text-left",
         item.destructive && "text-destructive hover:text-destructive",
+        // The reason stays at full strength; only the label of the inactive entry is dimmed.
+        offline !== undefined && "flex-col items-start gap-0 py-2 aria-disabled:opacity-100",
       )}
     >
-      {choice ? (
-        <>
-          <span className="min-w-0 flex-1 break-words">{item.label}</span>
-          <Check
-            aria-hidden="true"
-            className={cn(
-              "size-5 text-primary forced-colors:text-[Highlight]",
-              item.checked ? "opacity-100" : "opacity-0",
-            )}
-          />
-        </>
+      {offline === undefined ? (
+        <Label item={item} />
       ) : (
-        item.label
+        <>
+          <span id={labelId} className="flex w-full items-center gap-2 opacity-50">
+            <Label item={item} />
+          </span>
+          <NetworkReason id={offline} className="font-normal" />
+        </>
       )}
     </Button>
+  );
+}
+
+/** The word of an entry, with the check mark of a choice. */
+function Label({ item }: { item: MenuItem }) {
+  if (item.checked === undefined) return item.label;
+  return (
+    <>
+      <span className="min-w-0 flex-1 break-words">{item.label}</span>
+      <Check
+        aria-hidden="true"
+        className={cn(
+          "size-5 text-primary forced-colors:text-[Highlight]",
+          item.checked ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </>
   );
 }

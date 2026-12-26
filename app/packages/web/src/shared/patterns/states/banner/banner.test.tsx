@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Banner, RefusalClose } from "./banner";
@@ -162,5 +162,36 @@ describe("RefusalClose, the control of a key conflict in a notice that is no Ban
     expect(button.getAttribute("type")).toBe("button");
     fireEvent.click(button);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe("US-QS-30 a banner action that writes at once", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("US-QS-30 · offline it does not run, keeps the button and says why in the banner", () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onClick = vi.fn();
+    render(
+      <Banner variant="warning" action={{ label: "Zurücknehmen", onClick, needsNetwork: true }}>
+        Text
+      </Banner>,
+    );
+    const button = screen.getByRole("button", { name: "Zurücknehmen" });
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(screen.getByRole("status").contains(reason ?? null)).toBe(true);
+  });
+
+  it("US-QS-30 · online again the action runs without a reload", () => {
+    const state = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onClick = vi.fn();
+    render(<Banner action={{ label: "Erneut", onClick, needsNetwork: true }}>Text</Banner>);
+    state.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    fireEvent.click(screen.getByRole("button", { name: "Erneut" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

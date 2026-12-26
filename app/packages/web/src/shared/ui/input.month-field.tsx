@@ -43,7 +43,7 @@ function shift(ym: string, back: number): string {
  */
 const MonthField = React.forwardRef<
   HTMLSelectElement,
-  Omit<SelectProps, "children" | "max" | "min"> & { max?: string; count?: number }
+  Omit<SelectProps, "children" | "max" | "min" | "needsNetwork"> & { max?: string; count?: number }
 >(({ max = localMonth(), count = 36, value, ...props }, ref) => {
   const months = Array.from({ length: count }, (_, i) => shift(max, i));
   const current = value === undefined ? undefined : String(value);

@@ -43,6 +43,7 @@ export function ArchiveReasonSelect(props: {
       <Select
         id={id}
         value={shown ?? ""}
+        needsNetwork
         {...(props.subject === undefined
           ? {}
           : { "aria-label": t("labelFor", { name: props.subject }) })}

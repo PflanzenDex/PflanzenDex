@@ -15,7 +15,7 @@ export function GuideEndNote(props: { error: ApiError; onRetry: () => void }) {
     <Banner
       variant="error"
       title={t("unsaved")}
-      action={{ label: t("retry"), onClick: props.onRetry }}
+      action={{ label: t("retry"), onClick: props.onRetry, needsNetwork: true }}
     >
       {refusalText(props.error)}
     </Banner>

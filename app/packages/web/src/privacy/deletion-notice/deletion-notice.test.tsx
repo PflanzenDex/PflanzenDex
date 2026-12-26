@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeletionNotice } from "./deletion-notice";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 const token = async () => "tok";
 const json = (status: number, body: unknown) =>
@@ -101,5 +102,24 @@ describe("US-ACC-04 · Q-153 the notice of a requested deletion", () => {
     const { container } = show("/account/data");
     await waitFor(() => expect(calls).toContain("GET /account/deletion"));
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("US-QS-30 taking a deletion back needs a connection (US-ACC-04)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Löschung zurücknehmen' says why and sends nothing; online it is active", async () => {
+    const calls = server(REQUESTED);
+    show("/today");
+    const withdraw = await screen.findByRole("button", { name: "Löschung zurücknehmen" });
+    goOffline();
+    expectInactiveOffline(withdraw);
+    await userEvent.click(withdraw);
+    expect(calls).not.toContain("DELETE /account/deletion");
+    goOnline();
+    expect(withdraw.hasAttribute("aria-disabled")).toBe(false);
   });
 });

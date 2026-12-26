@@ -50,3 +50,12 @@ describe("US-QS-03 · the control 'Änderung sichern' of a key-conflict banner (
     expect(keep).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("US-QS-30 · US-QS-03 'Änderung sichern' writes at once", () => {
+  it("US-QS-30 · the control of the banner needs a connection", () => {
+    const keep = vi.fn(async () => null);
+    expect(
+      renderHook(() => useKeepChange(conflict, keep)).result.current.action?.needsNetwork,
+    ).toBe(true);
+  });
+});

@@ -8,6 +8,7 @@ import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LightPage } from "./light-page";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 // US-LIC-05: delete a location from its sheet, the refusal with the count of plants, the line of the zone (Q-122, Q-126, Q-139).
 const render = (ui: React.ReactElement) =>
@@ -478,5 +479,29 @@ describe("US-LIC-05 · Q-139 the line under 'Lichtzone' and the result of a zone
     await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
     await waitFor(() => expect(said()).toBe("Standort gesichert."));
     expect(screen.queryByText(/stehen jetzt in/)).toBeNull();
+  });
+});
+
+describe("US-QS-30 'Standort löschen' and its undo write at once (US-LIC-05)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline both say why and send nothing; online both are active", async () => {
+    const { calls } = fakeServer();
+    render(page());
+    const remove = await openSheet();
+    goOffline();
+    expectInactiveOffline(remove);
+    await userEvent.click(remove);
+    expect(calls.filter((c) => c.method === "DELETE")).toEqual([]);
+    goOnline();
+    await userEvent.click(remove);
+    const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
+    goOffline();
+    expectInactiveOffline(undo);
+    await userEvent.click(undo);
+    expect(calls.filter((c) => c.method === "POST")).toEqual([]);
   });
 });

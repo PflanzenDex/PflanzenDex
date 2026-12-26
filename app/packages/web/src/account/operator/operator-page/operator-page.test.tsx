@@ -14,6 +14,7 @@ import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 const token = async () => "tok";
 const json = (status: number, body: unknown) =>
@@ -1558,5 +1559,60 @@ describe("US-ACC-05 issue 2066 Betrag entfernen stays in its place as 'Entfernt 
     );
     expect(within(dialog).getByRole("button", remove)).toBeTruthy();
     expect(within(dialog).queryByText("Entfernt")).toBeNull();
+  });
+});
+
+describe("US-QS-30 operator actions that write at once are inactive offline", () => {
+  const figure = { amountCents: 4999, currency: "EUR", month: "2026-09" };
+  const record = (id: string) => ({
+    id,
+    createdAt: "2026-10-04T10:00:00.000Z",
+    expiresAt: "2026-10-11T10:00:00.000Z",
+    redeemedAt: null,
+    withdrawnAt: null,
+    status: "open" as const,
+  });
+  const writes = () => calls.filter((c) => c.method !== "GET");
+
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · 'Betrag entfernen' and its undo say why, send nothing, and work again online", async () => {
+    current = overview({ cost: figure });
+    serve((path) => (path === "/operator/cost/clear" ? json(200, figure) : json(404, {})));
+    const dialog = await openCost();
+    const remove = within(dialog).getByRole("button", { name: "Betrag entfernen" });
+    goOffline();
+    expectInactiveOffline(remove);
+    await userEvent.click(remove);
+    expect(writes()).toEqual([]);
+    goOnline();
+    expect(remove.hasAttribute("aria-disabled")).toBe(false);
+    await userEvent.click(remove);
+    const undo = await within(dialog).findByRole("button", {
+      name: "Rückgängig: Betrag entfernen",
+    });
+    goOffline();
+    expectInactiveOffline(undo);
+    await userEvent.click(undo);
+    expect(writes().map((c) => c.path)).toEqual(["/operator/cost/clear"]);
+  });
+
+  it("US-QS-30 · 'Code zurückziehen' of every open code shares one reason line and sends nothing", async () => {
+    current = overview({ invitations: [record("a"), record("b")] });
+    serve();
+    await open();
+    await topic(/^Einladungscodes/);
+    const grid = await screen.findByRole("grid", { name: "Einladungen" });
+    const buttons = within(grid).getAllByRole("button", { name: /^Code zurückziehen/ });
+    expect(buttons).toHaveLength(2);
+    goOffline();
+    for (const button of buttons) expectInactiveOffline(button);
+    await userEvent.click(buttons[0] as HTMLElement);
+    expect(writes()).toEqual([]);
+    const reasons = buttons.map((b) => b.getAttribute("aria-describedby"));
+    expect(new Set(reasons).size).toBe(1);
   });
 });

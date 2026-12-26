@@ -8,6 +8,7 @@ import { FeaturesProvider } from "@/shared/data";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { filledIn, hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
 import { LayerScope } from "@/shared/ui/layer-scope";
 import { PlantLeaves } from "./plant-leaves";
@@ -609,5 +610,30 @@ describe("US-QS-15 SG-TYPE-05 the sizes of a leaf break only between their parts
     const [first, second] = within(list).getAllByRole("row");
     expectWholeParts(first as HTMLElement, ["Länge 40 mm ·", "Breite 12 mm"]);
     expectWholeParts(second as HTMLElement, ["Länge unbekannt ·", "Breite unbekannt"]);
+  });
+});
+
+describe("US-QS-30 removing a leaf and its undo need a connection (US-WAC-07)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Blatt entfernen' and its 'Rückgängig' say why and send nothing", async () => {
+    const posts = leafServer([nine()]);
+    const user = userEvent.setup();
+    show();
+    const remove = await screen.findByRole("button", { name: "Blatt entfernen: 09.10.2026" });
+    goOffline();
+    expectInactiveOffline(remove);
+    await user.click(remove);
+    expect(posts).toEqual([]);
+    goOnline();
+    await user.click(remove);
+    const undo = await screen.findByRole("button", { name: UNDO });
+    goOffline();
+    expectInactiveOffline(undo);
+    await user.click(undo);
+    expect(posts.map((p) => p.method)).toEqual(["DELETE"]);
   });
 });

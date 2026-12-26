@@ -13,6 +13,12 @@ import {
   type Post,
 } from "./repot-test-helpers/repot-test-helpers";
 import { factRows } from "@/shared/testing/fact-rows";
+import {
+  expectInactiveOffline,
+  goOffline,
+  goOnline,
+  OFFLINE_REASON,
+} from "@/shared/testing/network-state";
 
 // US-BES-19: the part "Umtopfen" of the plant layer's tab Pflege, through what the keeper sees: the hints with their
 // reason and source, the season, the pots, the observations on one line, and the layer that ticks them. The fake server
@@ -674,5 +680,26 @@ describe("US-QS-32 the layer Beobachtungen names its plant on the first line und
     expect(subject.className).toContain("text-base");
     expect(subject.className).toContain("line-clamp-2");
     expect(within(dialog).queryAllByRole("heading")).toHaveLength(1);
+  });
+});
+
+describe("US-QS-30 the observations are saved at once, so offline they are inactive (US-BES-19)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline every box says why with one reason, and a tick sends nothing", async () => {
+    const sent = fakeRepotServer();
+    renderCollection();
+    const dialog = await openSigns((await openPlan()) as HTMLElement);
+    const boxes = within(dialog).getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes).toHaveLength(3);
+    goOffline();
+    for (const box of boxes) expectInactiveOffline(box);
+    expect(within(dialog).getAllByText(OFFLINE_REASON)).toHaveLength(1);
+    await userEvent.click(boxes[0] as HTMLInputElement);
+    expect(boxes[0]?.checked).toBe(false);
+    expect(posts(sent)).toEqual([]);
   });
 });

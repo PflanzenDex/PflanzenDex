@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -609,5 +609,47 @@ describe("US-QS-32 GroupedRow: a row in a layer can replace the layer by the pag
 
   it("US-QS-32 a link without replace adds an entry: Back lands on the layer", async () => {
     expect(await openFromLayer(false)).toBe("/layer");
+  });
+});
+
+describe("US-QS-30 a grouped row that writes at once", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("US-QS-30 · offline the row does not run, keeps its place and says why below it", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onClick = vi.fn();
+    render(
+      wrap(
+        <GroupedList>
+          <GroupedRow tone="destructive" title="Abmelden" onClick={onClick} needsNetwork />
+        </GroupedList>,
+      ),
+    );
+    const row = screen.getByRole("button", { name: "Abmelden" });
+    await userEvent.click(row);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(row.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(row.contains(reason ?? null)).toBe(false);
+    expect(reason?.closest("li")).toBe(row.closest("li"));
+  });
+
+  it("US-QS-30 · online again the row runs without a reload", async () => {
+    const state = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onClick = vi.fn();
+    render(
+      wrap(
+        <GroupedList>
+          <GroupedRow title="Abmelden" onClick={onClick} needsNetwork />
+        </GroupedList>,
+      ),
+    );
+    state.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    const row = screen.getByRole("button", { name: "Abmelden" });
+    expect(row.hasAttribute("aria-disabled")).toBe(false);
+    await userEvent.click(row);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

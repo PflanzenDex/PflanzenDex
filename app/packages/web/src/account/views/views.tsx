@@ -22,6 +22,7 @@ function DemoAction(props: { onDemo: Action }) {
       type="button"
       variant="tinted"
       size="touch"
+      needsNetwork
       onClick={props.onDemo}
       className="text-base"
     >

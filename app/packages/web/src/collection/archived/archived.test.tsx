@@ -15,6 +15,7 @@ import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { EMPTY_DISTRIBUTION } from "../insights/distribution-test-helpers";
 import { answerCardRead } from "../specimens/tests/cards-fake";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 // US-BES-07: archive and restore in the UI (jsdom, server simulated).
 const response = (status: number, body: unknown) =>
@@ -1193,5 +1194,52 @@ describe("US-QS-32 · SG-TYPE-06 the archive sets a scientific species name in i
     const view = await plantPage("Ficus benjamina");
     const heading = within(view).getByRole("heading", { level: 1 });
     expect(heading.querySelector("i")?.textContent).toBe("Ficus benjamina");
+  });
+});
+
+describe("US-QS-30 the undos of the archive and the reason of an archived plant write at once (US-BES-07)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Rückgängig' after an archive says why and restores nothing", async () => {
+    const { posts } = fakeServer();
+    render(page());
+    await archiveBogenhanf();
+    const undo = await undoButton();
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    goOffline();
+    expectInactiveOffline(undo);
+    await userEvent.click(undo);
+    expect(posts).toHaveLength(1);
+    goOnline();
+    expect(undo.hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("US-QS-30 · offline 'Rückgängig' after a restore says why and archives nothing", async () => {
+    const { posts } = archivedBogenhanf();
+    render(page());
+    await tapRestore();
+    const undo = await restoreUndo();
+    await vi.waitFor(() => expect(posts).toHaveLength(1));
+    goOffline();
+    expectInactiveOffline(undo);
+    await userEvent.click(undo);
+    expect(posts).toHaveLength(1);
+  });
+
+  it("US-QS-30 · offline 'Grund angeben' says why, keeps its value and sends nothing", async () => {
+    const { posts } = fakeServer({ startArchived: [entry({ archivedReason: "" })] });
+    render(page());
+    await openArchivedPage();
+    const control = await reasonControl();
+    goOffline();
+    expectInactiveOffline(control);
+    await userEvent.selectOptions(control, "verkauft");
+    expect(control.value).toBe("");
+    expect(posts).toEqual([]);
+    goOnline();
+    expect(control.hasAttribute("aria-disabled")).toBe(false);
   });
 });

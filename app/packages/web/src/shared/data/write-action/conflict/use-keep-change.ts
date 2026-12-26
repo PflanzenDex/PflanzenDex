@@ -5,8 +5,8 @@ import table from "../write-action.de.json";
 
 const t = texts(table);
 
-/** The control "Änderung sichern" of a key-conflict banner: its label and what a tap does. */
-export type KeepAction = { label: string; onClick: () => void };
+/** The control "Änderung sichern" of a key-conflict banner: its label and what a tap does. It writes at once (US-QS-30). */
+export type KeepAction = { label: string; onClick: () => void; needsNetwork: true };
 
 /**
  * "Änderung sichern" beside "Hinweis schließen" of a key-conflict banner (US-QS-03, #2460, #2461). A key conflict means:
@@ -36,7 +36,7 @@ export function useKeepChange(
       });
   };
   return {
-    action: { label: t("keep"), onClick },
+    action: { label: t("keep"), onClick, needsNetwork: true },
     problem: result?.for === refusal ? result.text : null,
   };
 }

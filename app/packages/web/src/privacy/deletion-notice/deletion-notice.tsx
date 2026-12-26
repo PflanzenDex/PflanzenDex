@@ -25,7 +25,10 @@ export function DeletionNotice(props: { api: string; token: Token }) {
   const { pathname } = useLocation();
   if (!state?.requested || pathname === accountAddress("data")) return null;
   return (
-    <Banner variant="warning" action={{ label: t("withdraw"), onClick: deletion.withdraw }}>
+    <Banner
+      variant="warning"
+      action={{ label: t("withdraw"), onClick: deletion.withdraw, needsNetwork: true }}
+    >
       <Stack dense>
         <span>{t("pending", { date: day(state.dueAt) })}</span>
         {act.error && <Banner variant="error">{failureText(act.error)}</Banner>}

@@ -73,6 +73,7 @@ function ImportAction(props: { view: ImportFlow; counts: Counts; markers: number
         type="button"
         pending={busy}
         disabled={counts.ready === 0 || busy}
+        needsNetwork
         onClick={() => void view.confirm()}
       >
         {counts.ready === 1 ? ui("importOne") : ui("importMany", { count: counts.ready })}

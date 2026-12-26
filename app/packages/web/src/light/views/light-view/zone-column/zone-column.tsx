@@ -32,6 +32,7 @@ function DeletedRow({ z, results }: { z: LightZone; results: ZoneResults }) {
           subject={t("zoneDelete.subject", { name: z.name })}
           onUndo={() => results.undo(z)}
           busy={results.undoing === z.id}
+          needsNetwork
         />
       </div>
       {results.refused?.id === z.id && (
@@ -90,7 +91,11 @@ function ZoneEmpty({ actions }: { actions: LightActions }) {
     <EmptyState
       title={t("lists.zonesNone.title")}
       description={t("lists.zonesNone.description")}
-      action={{ label: t("lists.zonesNone.action"), onClick: () => void actions.defaults() }}
+      action={{
+        label: t("lists.zonesNone.action"),
+        onClick: () => void actions.defaults(),
+        needsNetwork: true,
+      }}
     />
   );
 }

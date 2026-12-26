@@ -4,6 +4,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TASK_WISH_CANDIDATES } from "@pflanzendex/core";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { copyText } from "@/shared/platform/browser/clipboard";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, useWriteAction } from "../../../shared/data";
@@ -70,15 +71,18 @@ function Messages(props: {
 }
 
 function Actions(props: { disabled: boolean; onCreate: () => void; onShow: () => void }) {
+  // Creating a task is kept until it can be sent; the text of the task is asked of the server at once (US-QS-30).
   return (
-    <ControlRow>
-      <Button type="button" disabled={props.disabled} onClick={props.onCreate}>
-        {ui("newTask.create")}
-      </Button>
-      <Button type="button" variant="tinted" onClick={props.onShow}>
-        {ui("newTask.show")}
-      </Button>
-    </ControlRow>
+    <NetworkSlot>
+      <ControlRow>
+        <Button type="button" disabled={props.disabled} onClick={props.onCreate}>
+          {ui("newTask.create")}
+        </Button>
+        <Button type="button" variant="tinted" needsNetwork onClick={props.onShow}>
+          {ui("newTask.show")}
+        </Button>
+      </ControlRow>
+    </NetworkSlot>
   );
 }
 

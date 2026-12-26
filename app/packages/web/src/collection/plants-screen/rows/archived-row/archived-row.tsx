@@ -29,6 +29,7 @@ export function ArchivedRow(props: {
           result={nameInText(props.result, namedSpecies(props.card.speciesLatinName, null))}
           subject={t("undo.subject", { name: props.card.name })}
           onUndo={props.onUndo}
+          needsNetwork
         />
       </div>
       {props.refusal && (

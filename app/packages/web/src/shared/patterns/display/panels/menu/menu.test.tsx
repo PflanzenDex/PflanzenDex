@@ -520,3 +520,56 @@ describe("Menu keeps every entry inside the window (US-QS-32, SG-SHEET-02, SG-TO
     expect(styleOf().top).toBe("186px");
   });
 });
+
+describe("US-QS-30 a menu entry that writes at once", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const open = async (onSelect: () => void) => {
+    render(
+      <Menu
+        label="Weitere Aktionen"
+        items={[{ label: "Pflanze archivieren", onSelect, needsNetwork: true }]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
+    return screen.getByRole("menuitem", { name: "Pflanze archivieren" });
+  };
+
+  it("US-QS-30 · offline it keeps the menu open, does not run and says why inside the entry", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onSelect = vi.fn();
+    const entry = await open(onSelect);
+    expect(document.activeElement).toBe(entry);
+    await userEvent.click(entry);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(entry.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(entry.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("Du bist offline. Das geht erst wieder mit Verbindung.");
+    expect(entry.contains(reason ?? null)).toBe(true);
+  });
+
+  it("US-QS-30 · offline a choice keeps its check mark beside the dimmed label", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    render(
+      <Menu
+        label="Weitere Aktionen"
+        items={[{ label: "Nach Art", onSelect: vi.fn(), checked: true, needsNetwork: true }]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
+    const entry = screen.getByRole("menuitemradio", { name: "Nach Art" });
+    expect(entry.getAttribute("aria-checked")).toBe("true");
+    expect(entry.querySelector("svg")?.getAttribute("class")).toContain("opacity-100");
+  });
+
+  it("US-QS-30 · online the entry runs and has no reason", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
+    const onSelect = vi.fn();
+    const entry = await open(onSelect);
+    expect(entry.hasAttribute("aria-disabled")).toBe(false);
+    expect(entry.hasAttribute("aria-describedby")).toBe(false);
+    await userEvent.click(entry);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+});

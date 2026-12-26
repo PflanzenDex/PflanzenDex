@@ -8,6 +8,7 @@ import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { RefusedNotices } from "@/shared/platform/outbox/refused-notices/refused-notices";
 import type { FriendsData } from "../../../../api/friends-api";
 import { SharingSection } from "./sharing-section";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 // The buffer sends a write under the account it was made under (US-QS-07): the device is signed in as one account.
 beforeEach(() =>
@@ -265,5 +266,27 @@ describe("US-QS-32 · Q-147 'Alle zurückziehen' acts at once and the undo share
     await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByText("Alle zurückgezogen")).toBeNull();
+  });
+});
+
+describe("US-QS-30 the undo of 'Alle zurückziehen' writes at once (US-SOZ-04)", () => {
+  afterEach(() => goOnline());
+
+  it("US-QS-30 · offline 'Rückgängig' says why and sends nothing; online it is active again", async () => {
+    online(true);
+    const srv = server();
+    renderSection({
+      ...data,
+      shared: [{ specimenId: "p1", photos: false }],
+    } as unknown as FriendsData);
+    await userEvent.click(screen.getByRole("button", { name: "Alle zurückziehen" }));
+    const undo = await screen.findByRole("button", { name: "Rückgängig: alle Freigaben" });
+    await waitFor(() => expect(srv.fetchFn).toHaveBeenCalledTimes(3));
+    goOffline();
+    expectInactiveOffline(undo);
+    await userEvent.click(undo);
+    expect(srv.fetchFn).toHaveBeenCalledTimes(3);
+    goOnline();
+    expect(undo.hasAttribute("aria-disabled")).toBe(false);
   });
 });

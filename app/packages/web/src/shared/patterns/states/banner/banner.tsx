@@ -2,6 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { CircleCheck, Info, OctagonAlert, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./banner.de.json";
@@ -38,7 +39,12 @@ const ICONS: Record<BannerVariant, LucideIcon> = {
   error: OctagonAlert,
 };
 
-export type BannerAction = { label: string; onClick: () => void };
+export type BannerAction = {
+  label: string;
+  onClick: () => void;
+  /** The action writes at once: offline it is inactive and says why below it (US-QS-30, SG-BTN-05). */
+  needsNetwork?: boolean | undefined;
+};
 
 /** The accessible name of the close control of a notice (German). */
 const DISMISS_LABEL = ui("dismiss");
@@ -53,6 +59,25 @@ export type BannerProps = Omit<React.HTMLAttributes<HTMLDivElement>, "title"> &
     /** Accessible name of the close button (German default). */
     dismissLabel?: string;
   };
+
+/** The button of a banner's action; one that writes at once has its reason on a line of its own, in the banner's colour. */
+function ActionButton({ action }: { action: BannerAction }) {
+  // type="button": a banner inside a form must not submit it (US-QS-03).
+  const button = (
+    <Button
+      type="button"
+      variant="tinted"
+      size="sm"
+      className="mt-2"
+      onClick={action.onClick}
+      needsNetwork={action.needsNetwork === true}
+    >
+      {action.label}
+    </Button>
+  );
+  if (action.needsNetwork !== true) return button;
+  return <NetworkSlot className="mt-1 block text-inherit">{button}</NetworkSlot>;
+}
 
 /**
  * Persistent inline alert for states that last (offline, unknown zone, failed sync) (US-QS-07, P-09, P-10). `error`
@@ -89,18 +114,7 @@ const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
         <div className="min-w-0 flex-1 break-words">
           {title ? <p className="font-semibold">{title}</p> : null}
           {children ? <div>{children}</div> : null}
-          {action ? (
-            // type="button": a banner inside a form must not submit it (US-QS-03).
-            <Button
-              type="button"
-              variant="tinted"
-              size="sm"
-              className="mt-2"
-              onClick={action.onClick}
-            >
-              {action.label}
-            </Button>
-          ) : null}
+          {action ? <ActionButton action={action} /> : null}
         </div>
         {onDismiss ? (
           <Button

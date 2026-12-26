@@ -103,6 +103,7 @@ export function HeldReading(props: {
           result={t("removed")}
           subject={t("undoSubject", { date })}
           busy={removal.busy}
+          needsNetwork
           onUndo={() => void removal.onUndo(row)}
         />
         {failure ? <RefusalAlert error={failure} /> : null}

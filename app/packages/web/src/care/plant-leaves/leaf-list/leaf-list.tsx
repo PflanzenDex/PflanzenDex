@@ -1,5 +1,6 @@
 import type { LeafLogView, LeafRow as Leaf } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -39,30 +40,34 @@ export function LeafList(props: {
       ) : (
         <p className="font-semibold">{countText(view.count)}</p>
       )}
-      <ScrollEntries
-        items={rows}
-        pageSize={PAGE_SIZE}
-        label={t("list")}
-        getKey={(leaf) => leaf.id}
-        renderItem={(leaf, index) => (
-          <LeafRow
-            row={leaf}
-            busy={props.busy}
-            readOnly={props.readOnly}
-            onRemove={() => props.onRemove(leaf, index)}
-            comparison={index === 0 ? view.comparison : null}
-            held={
-              held.has(leaf.id)
-                ? {
-                    busy: removal.busy,
-                    error: removal.failure?.id === leaf.id ? removal.failure.error : null,
-                    onUndo: () => removal.onUndo(leaf),
-                  }
-                : undefined
-            }
-          />
-        )}
-      />
+      {/* "Blatt entfernen" writes at once (US-QS-30). Its reason stands once, under "Blatt festhalten" above
+          the list, so the rows name one that is read but not shown a second time. */}
+      <NetworkSlot visible={false} reason={props.readOnly ? null : undefined}>
+        <ScrollEntries
+          items={rows}
+          pageSize={PAGE_SIZE}
+          label={t("list")}
+          getKey={(leaf) => leaf.id}
+          renderItem={(leaf, index) => (
+            <LeafRow
+              row={leaf}
+              busy={props.busy}
+              readOnly={props.readOnly}
+              onRemove={() => props.onRemove(leaf, index)}
+              comparison={index === 0 ? view.comparison : null}
+              held={
+                held.has(leaf.id)
+                  ? {
+                      busy: removal.busy,
+                      error: removal.failure?.id === leaf.id ? removal.failure.error : null,
+                      onUndo: () => removal.onUndo(leaf),
+                    }
+                  : undefined
+              }
+            />
+          )}
+        />
+      </NetworkSlot>
     </Stack>
   );
 }

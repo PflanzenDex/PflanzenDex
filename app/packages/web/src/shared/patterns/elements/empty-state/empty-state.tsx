@@ -15,6 +15,8 @@ export type EmptyStateAction = { label: string } & (
       onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
       /** The id of the button: a layer opener carries `layerOpenerId`, so the focus finds it again (US-QS-15). */
       id?: string;
+      /** The step writes at once: offline it is inactive and says why below it (US-QS-30, SG-BTN-05). */
+      needsNetwork?: boolean;
       href?: undefined;
       to?: undefined;
       replace?: undefined;
@@ -85,7 +87,12 @@ function ActionControl({ action, variant }: { action: EmptyStateAction; variant:
       <a href={action.href}>{action.label}</a>
     </Button>
   ) : (
-    <Button id={action.id} variant={variant} onClick={action.onClick}>
+    <Button
+      id={action.id}
+      variant={variant}
+      onClick={action.onClick}
+      needsNetwork={action.needsNetwork === true}
+    >
       {action.label}
     </Button>
   );

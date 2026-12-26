@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { UndoButton } from "@/shared/feedback/undo-row/undo-row";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { Menu, type MenuItem } from "@/shared/patterns/display/panels/menu/menu";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import type { ApiError } from "@/shared/data";
@@ -27,14 +28,18 @@ function MarkUndoButton(props: { subject: string; busy: boolean; onUndo: () => v
       header?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus();
     };
   }, []);
+  // The title row has no room for a line: the reason is read with the button, and the frame's offline note shows it (US-QS-30).
   return (
-    <UndoButton
-      ref={button}
-      subject={props.subject}
-      onUndo={props.onUndo}
-      busy={props.busy}
-      className="px-2 font-semibold"
-    />
+    <NetworkSlot visible={false}>
+      <UndoButton
+        ref={button}
+        subject={props.subject}
+        onUndo={props.onUndo}
+        busy={props.busy}
+        needsNetwork
+        className="px-2 font-semibold"
+      />
+    </NetworkSlot>
   );
 }
 

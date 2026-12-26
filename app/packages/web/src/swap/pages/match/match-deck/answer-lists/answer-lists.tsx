@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { Link } from "react-router";
 import { useFocusNear } from "@/shared/feedback/undo-row/use-focus-near";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
@@ -76,6 +77,7 @@ function EntryRow(props: {
             size="touch"
             // Not `disabled`: the button keeps the focus while its write runs.
             blocked={busy}
+            needsNetwork
             aria-label={t("match.entry.act.aria", { action: act, name: entryName(e) })}
             onClick={() => props.onAct(e)}
           >
@@ -112,11 +114,14 @@ function LaterList(props: Handlers & { rows: readonly MatchEntry[] }) {
         <h2 id="later-title" className="m-0 text-base font-semibold">
           {metaParts(plural.counted("match.later.heading", rows.length))}
         </h2>
-        <ul className="m-0 list-none p-0 text-sm">
-          {rows.map((e) => (
-            <EntryRow key={e.offerId} e={e} busy={props.busy} label="" onAct={act} />
-          ))}
-        </ul>
+        {/* One reason line per list (US-QS-30); only an ended offer has an action here. */}
+        <NetworkSlot reason={rows.some((e) => e.state !== "open") ? undefined : null}>
+          <ul className="m-0 list-none p-0 text-sm">
+            {rows.map((e) => (
+              <EntryRow key={e.offerId} e={e} busy={props.busy} label="" onAct={act} />
+            ))}
+          </ul>
+        </NetworkSlot>
         {(props.laterAction ?? true) && rows.some((e) => e.card) && (
           <Button variant="tinted" size="touch" onClick={props.onShowLater}>
             {t("match.later.showNow")}
@@ -138,17 +143,19 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
         <h2 id="declined-title" className="m-0 text-base font-semibold">
           {metaParts(plural.counted("match.declined.heading", rows.length))}
         </h2>
-        <ul className="m-0 list-none p-0 text-sm">
-          {rows.map((e) => (
-            <EntryRow
-              key={e.offerId}
-              e={e}
-              busy={props.busy}
-              label={t("match.declined.again")}
-              onAct={act}
-            />
-          ))}
-        </ul>
+        <NetworkSlot>
+          <ul className="m-0 list-none p-0 text-sm">
+            {rows.map((e) => (
+              <EntryRow
+                key={e.offerId}
+                e={e}
+                busy={props.busy}
+                label={t("match.declined.again")}
+                onAct={act}
+              />
+            ))}
+          </ul>
+        </NetworkSlot>
       </Stack>
     </section>
   );

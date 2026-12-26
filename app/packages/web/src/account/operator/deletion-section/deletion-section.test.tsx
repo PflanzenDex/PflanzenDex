@@ -9,6 +9,7 @@ import { markIdentityRemoved, type DeletionsView } from "../../api/access-api";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 // The layers keep their place in the address, so every render needs a router (US-QS-15).
 const inRouter = (ui: ReactElement) => <MemoryRouter>{ui}</MemoryRouter>;
@@ -249,5 +250,33 @@ describe("US-QS-15 SG-TYPE-05 the dates and the counts of Löschfristen break on
     // The row is there at once and waits for its counts.
     const row = await screen.findByRole("link", { name: /Löschfristen/ });
     await vi.waitFor(() => expectWholeParts(row, ["1 nahe ·", "0 überschritten ·", "1 offen"]));
+  });
+});
+
+describe("US-QS-30 'Als entfernt markieren' needs a connection", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline it says why and marks nothing; online it marks again", () => {
+    const onMark = vi.fn();
+    render(
+      inRouter(
+        <DeletionBody
+          view={view({ identityRemovals: [identity] })}
+          running={false}
+          onMark={onMark}
+        />,
+      ),
+    );
+    const mark = screen.getByRole("button", { name: markName });
+    goOffline();
+    expectInactiveOffline(mark);
+    fireEvent.click(mark);
+    expect(onMark).not.toHaveBeenCalled();
+    goOnline();
+    fireEvent.click(mark);
+    expect(onMark).toHaveBeenCalledWith(identity.entryId);
   });
 });

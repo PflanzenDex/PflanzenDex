@@ -18,6 +18,7 @@ export function EverywhereError(props: {
       variant="error"
       action={{
         label: t("index.retry"),
+        needsNetwork: true,
         onClick: () => {
           if (!props.busy) props.onRetry();
         },

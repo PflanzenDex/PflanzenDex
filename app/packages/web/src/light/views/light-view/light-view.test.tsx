@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { renderToString as render } from "react-dom/server";
-import { cleanup, render as plainRender } from "@testing-library/react";
+import { cleanup, render as plainRender, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { OctagonAlert } from "lucide-react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
 import { LightView, type LightActions } from "./light-view";
 import { DerivationForm } from "../../zones/derivation-view/derivation-view";
@@ -12,6 +13,7 @@ import { ZoneForm } from "../../zones/zones-view/zones-view";
 import type { LightData } from "../../shared/light-api/light-api";
 import { ErrorMessage } from "../../shared/ui/message/message";
 import { derivationText } from "../../shared/texts";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
 const renderToString = (e: Parameters<typeof render>[0]) => render(e).replaceAll("<!-- -->", "");
@@ -270,5 +272,30 @@ describe("US-LIC-01 view: derive the zone of a species", () => {
     const u = derivationText({ kind: "unknown", reason: "no_need" });
     expect(u.title).toBe("Lichtzone: unbekannt");
     expect(u.reason).toContain("Trage ihn im Katalog ein");
+  });
+});
+
+describe("US-QS-30 the standard light zones are written at once (US-LIC-05)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  it("US-QS-30 · offline 'Standard-Lichtzonen übernehmen' says why and sends nothing", async () => {
+    const defaults = vi.fn(async () => null);
+    plainRender(
+      <MemoryRouter>
+        <LightView data={empty} actions={{ ...actions, defaults }} />
+      </MemoryRouter>,
+    );
+    const button = screen.getByRole("button", { name: "Standard-Lichtzonen übernehmen" });
+    goOffline();
+    expectInactiveOffline(button);
+    await userEvent.click(button);
+    expect(defaults).not.toHaveBeenCalled();
+    goOnline();
+    await userEvent.click(button);
+    expect(defaults).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -94,5 +94,56 @@ describe("US-QS-32 · issue 1960 a value that does not fit", () => {
       </Select>,
     );
     expect(screen.getByLabelText("Lichtzone").className.split(" ")).toContain("truncate");
+  });
+});
+
+describe("US-QS-30 a select that saves at once", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const select = (onChange: () => void) => (
+    <Select aria-label="Lichtzone" value="1" onChange={onChange} needsNetwork>
+      {options}
+    </Select>
+  );
+
+  it("US-QS-30 · offline it shows the stored value, takes no change and says why next to it", () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onChange = vi.fn();
+    render(select(onChange));
+    const field = screen.getByRole<HTMLSelectElement>("combobox", { name: "Lichtzone" });
+    fireEvent.change(field, { target: { value: "2" } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field.value).toBe("1");
+    expect(field.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(field.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("Du bist offline. Das geht erst wieder mit Verbindung.");
+    // The picker does not open: the press is held.
+    expect(fireEvent.mouseDown(field)).toBe(false);
+    expect(fireEvent.keyDown(field, { key: "ArrowDown" })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: "Tab" })).toBe(true);
+  });
+
+  it("US-QS-30 · online again it takes a change without a reload", () => {
+    const state = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const onChange = vi.fn();
+    render(select(onChange));
+    state.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    const field = screen.getByRole("combobox", { name: "Lichtzone" });
+    expect(field.hasAttribute("aria-disabled")).toBe(false);
+    expect(fireEvent.mouseDown(field)).toBe(true);
+    fireEvent.change(field, { target: { value: "2" } });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-30 · US-QS-32 online it keeps the caller's aria-disabled (a select that saves)", () => {
+    render(
+      <Select aria-label="Lichtzone" value="1" onChange={() => {}} aria-disabled needsNetwork>
+        {options}
+      </Select>,
+    );
+    expect(screen.getByRole("combobox", { name: "Lichtzone" }).getAttribute("aria-disabled")).toBe(
+      "true",
+    );
   });
 });

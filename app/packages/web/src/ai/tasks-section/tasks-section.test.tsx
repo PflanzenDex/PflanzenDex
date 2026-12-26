@@ -17,6 +17,7 @@ import { filledIn, hasOwnBorder, isPlain, isTinted } from "@/shared/ui/button.ro
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
 import table from "../ai.de.json";
 import { TasksSkeleton } from "./tasks-section.skeleton";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -250,5 +251,26 @@ describe("US-QS-32 · SG-STATE-03 a refused new task", () => {
     await user.type(await screen.findByLabelText("Name der Art"), "Haworthia");
     await user.click(screen.getByRole("button", { name: "Auftrag anlegen" }));
     expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
+  });
+});
+
+describe("US-QS-30 the text of a task comes from the server (US-KI-08)", () => {
+  afterEach(() => {
+    goOnline();
+    vi.restoreAllMocks();
+  });
+
+  it("US-QS-30 · offline 'Auftrag als Text anzeigen' says why and asks nothing; online it is active", async () => {
+    const calls = fakeServer([]);
+    showNew();
+    const show = await screen.findByRole("button", { name: "Auftrag als Text anzeigen" });
+    goOffline();
+    expectInactiveOffline(show);
+    await userEvent.click(show);
+    expect(calls).toEqual([]);
+    goOnline();
+    await userEvent.click(show);
+    expect(await screen.findByText(/Auftrags-Kennung: t1/)).toBeTruthy();
+    expect(calls).toEqual(["POST /ai/tasks/preview"]);
   });
 });

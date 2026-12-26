@@ -45,6 +45,7 @@ function StepBar(props: { f: Plant; species: Species | null }) {
       onConfirm={() => (blocked ? undefined : void f.save())}
       inactive={blocked}
       busy={blocked && !f.zonesError}
+      needsNetwork
     >
       {ui("create")}
     </FormBar>

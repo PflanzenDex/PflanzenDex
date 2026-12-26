@@ -12,6 +12,7 @@ import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { TEMPLATE_HEADER } from "./import-api";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 
 // US-BES-18 (FR-BES-26): the import page through what the keeper sees. A fake server answers the preview the way the API
 // does with the fixes it is sent, and the confirmation with what the test chose.
@@ -920,5 +921,35 @@ describe("US-BES-18 a failed request keeps the state and offers a retry", () => 
     const note = await screen.findByRole("alert");
     expect(within(note).getByRole("button", { name: "Erneut versuchen" })).toBeTruthy();
     expect(within(note).queryByRole("button", { name: "Hinweis schließen" })).toBeNull();
+  });
+});
+
+describe("US-QS-30 the confirmation of the import writes at once (US-BES-18)", () => {
+  afterEach(() => goOnline());
+
+  it("US-QS-30 · offline 'Pflanze importieren' says why and sends nothing; online it imports", async () => {
+    const sent = server();
+    show();
+    const u = await previewOfCsv();
+    const action = screen.getByRole("button", { name: "1 Pflanze importieren" });
+    goOffline();
+    expectInactiveOffline(action);
+    await u.click(action);
+    expect(sentTo(sent, "/specimens/import")).toEqual([]);
+    goOnline();
+    await u.click(action);
+    await waitFor(() => expect(sentTo(sent, "/specimens/import")).toHaveLength(1));
+  });
+
+  it("US-QS-30 · offline the retry of a failed confirmation is inactive too", async () => {
+    const sent = server({ confirmFails: 1 });
+    show();
+    const u = await previewOfCsv();
+    await u.click(screen.getByRole("button", { name: "1 Pflanze importieren" }));
+    const retry = await screen.findByRole("button", { name: "Erneut versuchen" });
+    goOffline();
+    expectInactiveOffline(retry);
+    await u.click(retry);
+    expect(sentTo(sent, "/specimens/import")).toHaveLength(1);
   });
 });
