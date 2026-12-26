@@ -1,6 +1,7 @@
 // US-QG-02 (issue 2666): the release refuses unless the last nightly-a11y on the dev head is green. Pure functions only: the
 // git and gh calls of the CLI are not made here.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { judge, repoOf, shaToJudge, START_COMMAND } from "./release-check.mjs";
 
@@ -56,5 +57,17 @@ test("US-QG-02 the repository: GITHUB_REPOSITORY when set, else the repository t
   assert.equal(
     repoOf({}, () => "owner/other"),
     "owner/other",
+  );
+});
+
+test("US-DEV-06 the release step names main as its ref: a workflow_run gets the default branch dev, and semantic-release then publishes nothing (issue 3292)", () => {
+  const workflow = readFileSync(
+    new URL("../../../../.github/workflows/release.yml", import.meta.url),
+    "utf8",
+  );
+  const runs = workflow.split("\n").filter((line) => /^\s*- run: .*make release\b/.test(line));
+  assert.deepEqual(
+    runs.map((line) => line.trim()),
+    ["- run: GITHUB_REF=refs/heads/main make release"],
   );
 });
