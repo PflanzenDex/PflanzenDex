@@ -298,7 +298,11 @@ services:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      # TE-23 (#3219): during the start period the engine checks every 2 s (start_interval, Docker 25 or newer on the host; the
+      # deploy refuses an older host before any change). Failures in the start period do not count toward the retries.
       interval: 15s
+      start_interval: 2s
+      start_period: 60s
       timeout: 5s
       retries: 5
     deploy:
