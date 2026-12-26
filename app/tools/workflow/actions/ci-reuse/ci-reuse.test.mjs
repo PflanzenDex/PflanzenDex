@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { decide, decideAll, isSuperseded, resolve, runIdOf } from "./ci-reuse.mjs";
+import { decide, decideAll, isSuperseded, partsOf, resolve, runIdOf } from "./ci-reuse.mjs";
 
 const run = (id, status, conclusion, completedAt = "2026-10-08T10:00:00Z") => ({
   details_url: `https://github.com/PflanzenDex/PflanzenDex/actions/runs/${id}/job/9`,
@@ -187,6 +188,26 @@ test("US-QG-02 (issue 2861): an error in the run list answers none, the job runs
     },
   );
   assert.equal(state, "none");
+});
+
+test("US-QG-02 (issue 3300): an entry with values names the check run of every part", () => {
+  assert.deepEqual(partsOf("results"), ["results", ["results"]]);
+  assert.deepEqual(partsOf("app-ui:1,2"), ["app-ui", ["app-ui (1)", "app-ui (2)"]]);
+});
+
+// A part missing from JOBS would let a text edit reuse a job whose other part is red.
+test("US-QG-02 (issue 3300): JOBS in ci.yml names every matrix value of the jobs it reuses", () => {
+  const yml = readFileSync(
+    new URL("../../../../../.github/workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  const entries = /make ci-reuse JOBS="([^"]+)"/.exec(yml)[1].split(" ");
+  for (const [job, checks] of entries.map(partsOf)) {
+    const body = yml.split(`\n  ${job}:\n`)[1].split(/\n {2}[a-z][a-z0-9-]*:\n/)[0];
+    const values = /\n {6}matrix:\n {8}\w+: \[([^\]]+)\]/.exec(body)?.[1].split(", ");
+    assert.equal(body.includes("matrix:"), Boolean(values), `${job}: unreadable matrix`);
+    assert.deepEqual(checks, values ? values.map((value) => `${job} (${value})`) : [job], job);
+  }
 });
 
 test("US-QG-02 (issue 2861): the jobs wait at the same time, not one after the other", async () => {

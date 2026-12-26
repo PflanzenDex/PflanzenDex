@@ -161,7 +161,15 @@ export async function decideAll(names, { superseded, decideJob }) {
   return { superseded: false, states: Object.fromEntries(names.map((n, i) => [n, answers[i]])) };
 }
 
-async function main(names) {
+/** [job, its check runs] of a JOBS entry: `<job>`, or `<job>:<value>,<value>` for a matrix job (issue 3300). */
+export function partsOf(entry) {
+  const [job, values] = entry.split(":");
+  return [job, values ? values.split(",").map((value) => `${job} (${value})`) : [job]];
+}
+
+async function main(entries) {
+  const parts = new Map(entries.map(partsOf));
+  const names = [...parts.keys()];
   const env = {
     repo: process.env.GITHUB_REPOSITORY,
     sha: process.env.HEAD_SHA,
@@ -171,7 +179,11 @@ async function main(names) {
   };
   const { superseded, states } = await decideAll(names, {
     superseded: () => isSuperseded(env),
-    decideJob: (name) => resolve(name, env),
+    // A matrix job is reused only when every one of its parts is green.
+    decideJob: async (name) => {
+      const found = await Promise.all(parts.get(name).map((check) => resolve(check, env)));
+      return found.every((state) => state === "success") ? "success" : "none";
+    },
   });
   if (superseded) {
     console.log(

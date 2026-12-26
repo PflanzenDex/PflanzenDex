@@ -29,6 +29,7 @@ import {
   playFindings,
   targetFindings,
 } from "./conformance-rules.mjs";
+import { parseShard, storyJobs } from "./conformance-shard.mjs";
 import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -141,8 +142,9 @@ async function checkStory({ page, baseUrl, allowlist }, id, scheme) {
   ];
 }
 
-/** Builds the catalog, runs all stories in light and dark and returns the findings (empty = conformant). */
+/** Builds the catalog, runs all stories (CONFORMANCE_SHARD=i/n: one part) in light and dark, returns the findings (empty = conformant). */
 export async function runConformance({ outDir, fixtures = false } = {}) {
+  const shard = fixtures ? null : parseShard(process.env.CONFORMANCE_SHARD);
   const dir = outDir ?? fs.mkdtempSync(path.join(os.tmpdir(), "conformance-"));
   const allowlist = parseAllowlist(fs.readFileSync(allowlistFile, "utf8"));
   buildCatalog(dir, fixtures);
@@ -153,11 +155,10 @@ export async function runConformance({ outDir, fixtures = false } = {}) {
     .filter((id) => id.startsWith(FIXTURE_PREFIX) === fixtures);
   const { server, url } = await serve(dir);
   const browser = await chromium.launch();
-  const findings = [];
   try {
     // One queue of (story, scheme) jobs; each page takes the next. Results keep the queue order, so the report reads
     // the same for any number of pages.
-    const jobs = SCHEMES.flatMap((scheme) => ids.map((id) => [id, scheme]));
+    const jobs = storyJobs(ids, SCHEMES, shard);
     const results = [];
     let next = 0;
     const worker = async () => {
@@ -167,14 +168,14 @@ export async function runConformance({ outDir, fixtures = false } = {}) {
         results[i] = await checkStory({ page, baseUrl: url, allowlist }, ...jobs[i]);
     };
     await Promise.all(Array.from({ length: Math.max(1, PAGES) }, worker));
-    findings.push(...results.flat());
-    console.log(`QG-U5 conformance: ${ids.length} stories x ${SCHEMES.length} schemes checked`);
+    const part = shard ? ` (part ${shard.index} of ${shard.total})` : "";
+    console.log(`QG-U5 conformance: ${results.length} story runs checked${part}`);
+    return results.flat();
   } finally {
     await browser.close();
     server.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
-  return findings;
 }
 
 async function main() {

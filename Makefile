@@ -6,7 +6,7 @@ APP := app
 # is unexported here, before the first $(shell) below: SCREEN (`make one-screen`), FILES (`make gate-plan`) and the values
 # of the recipes. A recipe reads the raw copy of a value from the environment ("$$REST_TITLE", "$$RAW_TYPE", set below with
 # $(value)), never the $(TITLE) text; a guard tests $(value X). FRESH keeps its name for the tools, see below.
-unexport SCREEN FILES PR ISSUE TITLE BODY SHARD RUN RUNS NAME BRANCH TYPE EPIC PRIORITY RELEASE EVENT JOBS MSG VERSION DIR ARGS JOB REASON STORY
+unexport SCREEN FILES PR ISSUE TITLE BODY SHARD RUN RUNS NAME BRANCH TYPE EPIC PRIORITY RELEASE EVENT JOBS MSG VERSION DIR ARGS JOB REASON STORY PART
 unexport WRITE APPLY DRY_RUN DEMO_SEED_PROFILE PERF_RUNS ONE_SCREEN_WRITE RELEASE_TAG
 ifneq ($(origin FRESH),undefined)
 FRESH_GIVEN := yes
@@ -61,6 +61,7 @@ export RAW_JOBS := $(value JOBS)
 export RAW_JOB := $(value JOB)
 export RAW_MSG := $(value MSG)
 export RAW_NAME := $(value NAME)
+export RAW_PART := $(value PART)
 export RAW_PERF_RUNS := $(value PERF_RUNS)
 export RAW_PRIORITY := $(value PRIORITY)
 export RAW_RELEASE := $(value RELEASE)
@@ -526,13 +527,14 @@ ci-docs: ## Docs and spec gates (markdown lint and links, spec checks, spec numb
 ci-tests: $(if $(CI),,db-up) ## Part 2 of `make ci`: all tests with coverage and the ratchet, then the CRAP check
 	cd $(APP) && pnpm run ci:tests
 
-# Part 2 in CI as jobs (issue 1125): the web suite runs as two shard jobs whose blob reports the job `results` merges (issue 1682);
+# Part 2 in CI as jobs (issue 1125): the web suite runs as shard jobs whose blob reports the job `results` merges (issue 1682);
 # the ratchet and CRAP check read the coverage outputs afterwards. Together they are exactly `make ci-tests`.
 # Measured in run 42421391215 (issue 1698): the api suite 60-92 s at 85 % CPU, the db suite 40-59 s at about 30 % CPU (its files
 # run one after another, fileParallelism: false), the core suite 13-19 s and the tool tests 22-26 s. api and db share the test
 # database (db creates tables), so db starts only after api has ended; core and the tool tests need no database and run beside db.
-ci-tests-base: $(if $(CI),,db-up) ## Part 2a: api, core and db tests with coverage, plus the tool tests; the api suite first, then the db suite (its files one after another), the core suite and the tool tests at once, since api and db share the test database (US-QG-02, issue 1698); every suite runs even when another failed
-	cd $(APP) && rc=0; pnpm run ci:tests:api || rc=1; cd .. && $(MAKE) --no-print-directory -k -j3 -Otarget ci-tests-db ci-tests-core ci-tests-tools || rc=1; exit $$rc
+ci-tests-base: $(if $(CI),,db-up) ## Part 2a: api, core and db tests with coverage, plus the tool tests; the api suite first, then the db suite (its files one after another), the core suite and the tool tests at once, since api and db share the test database (US-QG-02, issue 1698); every suite runs even when another failed; PART=api runs the api suite, PART=rest the other three (CI, issue 3300)
+	@case "$$RAW_PART" in ""|api|rest) ;; *) echo "ci-tests-base: PART is api or rest" >&2; exit 2 ;; esac
+	cd $(APP) && rc=0; [ "$$RAW_PART" = rest ] || pnpm run ci:tests:api || rc=1; [ "$$RAW_PART" != api ] || exit $$rc; cd .. && $(MAKE) --no-print-directory -k -j3 -Otarget ci-tests-db ci-tests-core ci-tests-tools || rc=1; exit $$rc
 
 ci-tests-db: ## Part of ci-tests-base (US-QG-02, issue 1698): the db suite with coverage, its files one after another
 	cd $(APP) && pnpm run ci:tests:db
@@ -546,7 +548,7 @@ ci-tests-tools: ## Part of ci-tests-base (US-QG-02, issue 1698): the tool tests
 ci-tests-web: ## Part 2b: web tests with coverage; SHARD=<i>/<n> runs one part and writes its blob report (CI, US-QG-02)
 	cd $(APP) && if [ -n "$$RAW_SHARD" ]; then pnpm run ci:tests:web:shard --shard="$$RAW_SHARD"; else pnpm run ci:tests:web; fi
 
-# CI only (issue 1682): the blob reports of the two web shards become the coverage of the whole suite. The shell check runs
+# CI only (issue 1682): the blob reports of the web shards become the coverage of the whole suite. The shell check runs
 # first and fails on a missing, stray or mismatched report, because Vitest merges whatever it finds and does not notice a gap.
 ci-tests-web-merge: ## CI only: merges the blob reports of the web shards (app/packages/web/.vitest/blob) into the coverage of the whole suite; fails unless every shard i of n is there exactly once (US-QG-02)
 	@( cd $(APP)/packages/web || exit 1; dir=.vitest/blob; \
@@ -570,8 +572,13 @@ ci-tests-web-merge: ## CI only: merges the blob reports of the web shards (app/p
 ci-coverage: ## Part 2c: coverage ratchet and CRAP check over the coverage of all packages (run 2a and 2b first)
 	cd $(APP) && pnpm run ci:coverage
 
-ci-ui: ## Part 3 of `make ci`: build, initial JS budget and the blocking conformance run (needs `make browsers`)
-	cd $(APP) && pnpm run ci:ui
+# In CI the stories run as parts at once (issue 3300): part 1 also builds the app and checks the JS budget, the last part also
+# runs the self-test of the conformance run. Together they are exactly `ci:ui`; a malformed SHARD fails in check-conformance.mjs.
+ci-ui: ## Part 3 of `make ci`: build, initial JS budget and the blocking conformance run (needs `make browsers`); SHARD=<i>/<n> runs one part of the stories (CI, US-QG-02)
+	cd $(APP) && if [ -z "$$RAW_SHARD" ]; then pnpm run ci:ui; else \
+	  if [ "$${RAW_SHARD%%/*}" = 1 ]; then pnpm run build && pnpm run bundle-budget || exit 1; fi; \
+	  CONFORMANCE_SHARD="$$RAW_SHARD" pnpm run conformance:part || exit 1; \
+	  if [ "$${RAW_SHARD%%/*}" = "$${RAW_SHARD#*/}" ]; then pnpm run conformance:selftest; fi; fi
 
 nightly-a11y-check: ## Release check (US-QG-02, issue 2666): the last commit status nightly-a11y of the dev head (the second parent of HEAD) must be green; red, pending or missing refuses; a hotfix (one parent) passes with a note (needs gh; CI: GH_TOKEN)
 	node $(APP)/tools/workflow/a11y-nightly/release-check.mjs
