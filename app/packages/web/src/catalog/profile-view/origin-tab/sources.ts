@@ -11,6 +11,13 @@ const NAMES: Record<FieldSource["source"], string> = {
   wikipedia: t("source.wikipedia"),
 };
 
+/** Wikipedia text is under CC BY-SA, so the credit of its story names the license (FR-POK-07). */
+const FROM_WIKIPEDIA: Record<FieldSource["source"], boolean> = {
+  gbif: false,
+  wikidata: false,
+  wikipedia: true,
+};
+
 /** One source of the species: its name and, where it has a web address, the link. */
 export type SourceLine = { readonly name: string; readonly href: string | null };
 
@@ -19,6 +26,8 @@ export type Story = {
   /** False for a story of a source that is not German: the page leaves it out (Q-141). */
   readonly shown: boolean;
   readonly credit: SourceLine | null;
+  /** The story comes from Wikipedia: its credit names the license (FR-POK-07). */
+  readonly wikipedia: boolean;
 };
 
 /**
@@ -46,9 +55,15 @@ const providerLine = (source: FieldSource): SourceLine => ({
 export function storyOf(species: SpeciesView): Story {
   const story = species.botanicalStory ?? null;
   const source = species.fieldSources?.find((s) => s.field === "botanical_story");
-  if (story === null || source === undefined) return { text: story, shown: true, credit: null };
+  if (story === null || source === undefined)
+    return { text: story, shown: true, credit: null, wikipedia: false };
   const german = webAddress(source.link)?.host.startsWith("de.") === true;
-  return { text: story, shown: german, credit: german ? providerLine(source) : null };
+  return {
+    text: story,
+    shown: german,
+    credit: german ? providerLine(source) : null,
+    wikipedia: FROM_WIKIPEDIA[source.source],
+  };
 }
 
 /** The species' own source: a web address is a linked line, a note of the system for the operator is never printed (Q-94). */

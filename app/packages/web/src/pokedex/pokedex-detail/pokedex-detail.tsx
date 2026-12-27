@@ -12,6 +12,7 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Chips, catchDateText } from "../pokedex-cards/pokedex-cards";
+import { WikipediaSource } from "../pokedex-cards/collector-card/wikipedia-source/wikipedia-source";
 import { OWNERSHIP_KEY, loadOwnership } from "../caught/ownership-api";
 import table from "../pokedex-page/pokedex-page.de.json";
 
@@ -77,6 +78,18 @@ export function SpeciesKeeper(props: PlantsSource & { speciesId: string }) {
         return species ? <Caught species={species} source={{ api, token }} /> : null;
       }}
     </LoadFrame>
+  );
+}
+
+/** The credit of a Wikipedia story on the species page: the line of the collector card, with source and license (FR-POK-07). */
+export function SpeciesStoryCredit({ href, label }: { href: string | null; label: string }) {
+  return (
+    <WikipediaSource
+      label={label}
+      sourceUrl={href}
+      shown
+      className="inline-flex min-h-11 items-center text-muted-foreground"
+    />
   );
 }
 

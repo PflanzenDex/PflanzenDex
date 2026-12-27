@@ -24,13 +24,21 @@ function SourceText({ line, link }: { line: SourceLine; link: SourceLink }) {
   );
 }
 
-/** The story with its credit directly under it (US-POK-09). */
-function storyValue(story: Story, link: SourceLink) {
+/**
+ * The story with its credit directly under it (US-POK-09). A Wikipedia story takes the credit of the collector card, which
+ * names the license too and links the article (FR-POK-07, US-QS-06).
+ */
+function storyValue(story: Story, parts: SpeciesParts | undefined) {
   if (story.text === null || story.credit === null) return story.text;
+  const licensed = story.wikipedia ? parts?.wikipediaCredit : undefined;
   return (
-    <Stack dense>
+    <Stack dense align="start">
       <p>{story.text}</p>
-      <SourceText line={story.credit} link={link} />
+      {licensed ? (
+        licensed(story.credit.href, t("fact.source"))
+      ) : (
+        <SourceText line={story.credit} link={parts?.sourceLink} />
+      )}
     </Stack>
   );
 }
@@ -67,9 +75,7 @@ export function OriginTab({
       label: t("fact.synonyms"),
       value: species.synonyms.length > 0 ? species.synonyms.join(", ") : null,
     },
-    ...(story.shown
-      ? [{ label: t("fact.story"), value: storyValue(story, parts?.sourceLink) }]
-      : []),
+    ...(story.shown ? [{ label: t("fact.story"), value: storyValue(story, parts) }] : []),
     ...(lines.length === 0 && !story.credit ? [{ label: t("fact.source"), value: null }] : []),
   ];
   return (
