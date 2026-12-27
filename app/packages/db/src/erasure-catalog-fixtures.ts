@@ -66,6 +66,23 @@ export const openCorrectionCount = (admin: Pool, id: string) =>
     [id],
   );
 
+/** The corrections of one keeper, with their status and reason (AB-9: the test reads no `catalog_correction` itself). */
+export async function correctionsOf(admin: Pool, account: string) {
+  return (
+    await admin.query<{
+      id: string;
+      species_id: string;
+      field: string;
+      proposed_value: string;
+      status: string;
+      reason: string;
+    }>(
+      "select id, species_id, field, proposed_value, status, reason from catalog_correction where account_id = $1",
+      [account],
+    )
+  ).rows;
+}
+
 /** The tables of the public schema in which one of the needles appears in a column; empty when none does. */
 export async function needleHits(admin: Pool, needles: string[]): Promise<string[]> {
   const tables = await admin.query<{ table_name: string }>(
