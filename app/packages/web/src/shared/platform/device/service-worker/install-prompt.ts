@@ -1,9 +1,10 @@
 // US-QS-28 · Konto offers to install the app (issue 1690). Chromium fires `beforeinstallprompt` once the app can be installed,
-// possibly before Konto mounts, so the app keeps the event from its start (`startInstallPrompt`, called in app/main.tsx).
-// The event is not prevented: the browser keeps its own install bar (owner decision 2026-11-09). Konto asks the kept event
-// for the install when the keeper chooses "App installieren". Safari on an iPhone or iPad has no install prompt, so Konto
-// shows a text guide there instead. An installed app shows neither.
+// possibly before Konto mounts, so the app records the event from its start (install-prompt-capture.ts, called in app/main.tsx).
+// This store loads with Konto and takes the record over. The event is not prevented: the browser keeps its own install bar
+// (owner decision 2026-11-09). Konto asks the kept event for the install when the keeper chooses "App installieren". Safari on
+// an iPhone or iPad has no install prompt, so Konto shows a text guide there instead. An installed app shows neither.
 import { useSyncExternalStore } from "react";
+import { earlyInstall, type EarlyInstall } from "./install-prompt-capture";
 
 /** What Konto offers: the browser's install prompt, the guide for Safari on iPhone and iPad, or nothing. */
 export type InstallOffer = "promptable" | "ios-guide" | "none";
@@ -67,10 +68,16 @@ export type InstallPrompt = {
   prompt(): Promise<InstallChoice>;
 };
 
-/** The store over one browser. The app uses `installPrompt()`; the tests inject a fake browser here. */
-export function createInstallPrompt(env: InstallEnvironment): InstallPrompt {
-  let kept: InstallPromptEvent | undefined;
-  let installed = false;
+/**
+ * The store over one browser. The app uses `installPrompt()`; the tests inject a fake browser here. `early` is what the
+ * window reported before the store was made (`earlyInstall`).
+ */
+export function createInstallPrompt(
+  env: InstallEnvironment,
+  early: EarlyInstall = {},
+): InstallPrompt {
+  let kept = early.event as InstallPromptEvent | undefined;
+  let installed = early.installed === true;
   let refusal = false;
   let started = false;
   const listeners = new Set<() => void>();
@@ -141,15 +148,13 @@ function browserEnvironment(): InstallEnvironment {
 
 let shared: InstallPrompt | undefined;
 
-/** The app's one store, made from the browser on first use. */
+/** The app's one store, made from the browser on first use (Konto); it takes over the install events recorded since the start. */
 export function installPrompt(): InstallPrompt {
-  shared ??= createInstallPrompt(browserEnvironment());
+  if (!shared) {
+    shared = createInstallPrompt(browserEnvironment(), earlyInstall);
+    shared.start();
+  }
   return shared;
-}
-
-/** Keeps the browser's install event from the start of the app; `app/main.tsx` calls it before the first render. */
-export function startInstallPrompt(): void {
-  installPrompt().start();
 }
 
 /** The offer of Konto, re-rendered when the browser's install events change it (`none` before the store starts). */

@@ -130,6 +130,22 @@ describe("US-QS-28 the install event is kept for Konto", () => {
   });
 });
 
+describe("US-QS-28 the store takes over what the window recorded before it was made", () => {
+  it("US-QS-28 an install event recorded before the store was made is offered and can be prompted", async () => {
+    const { event, prompt } = installEvent("accepted");
+    const store = createInstallPrompt(fakeBrowser().env, { event });
+    expect(store.offer()).toBe("promptable");
+    await expect(store.prompt()).resolves.toBe("accepted");
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-28 an app recorded as installed before the store was made offers nothing, even with an event", () => {
+    const { event } = installEvent();
+    const store = createInstallPrompt(fakeBrowser().env, { event, installed: true });
+    expect(store.offer()).toBe("none");
+  });
+});
+
 describe("US-QS-28 the entry asks the kept event for the install", () => {
   it("US-QS-28 choosing the entry calls prompt() on the kept event and the entry is gone while the prompt is open", async () => {
     const { fire, store } = startedStore();
