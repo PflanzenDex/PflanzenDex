@@ -10,6 +10,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -128,6 +129,24 @@ test("US-QG-07, issue 2554, round 2: a touch that keeps the content, and a chang
     ),
     null,
   );
+});
+
+test("US-QG-07, issue 3342: a check that finds no change leaves the stored state alone, so a slow hook cannot put an older state over a newer one", (t) => {
+  const root = repo(t);
+  call("guard-bash", root);
+  const gitDir = execFileSync("git", ["rev-parse", "--absolute-git-dir"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
+  const record = join(gitDir, FINGERPRINT_FILE);
+  utimesSync(record, new Date(1000), new Date(1000));
+  assert.equal(call("guard-bash", root), null);
+  assert.equal(call("after-bash", root), null);
+  assert.equal(statSync(record).mtimeMs, 1000, "no change, no write");
+  writeFileSync(join(root, "Makefile"), "all:\nchanged:\n");
+  assert.equal(call("after-bash", root)?.decision, "block");
+  assert.notEqual(statSync(record).mtimeMs, 1000, "a change is stored after its block");
+  assert.equal(call("after-bash", root), null);
 });
 
 test("US-QG-07, issue 2554, round 2: a stored state that cannot be verified blocks once, and the change is logged as blocked by after-bash", (t) => {
