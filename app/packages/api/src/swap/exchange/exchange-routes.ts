@@ -55,12 +55,13 @@ const publicOffer = <T extends { ownerId: string }>(offer: T) => withoutKey(offe
  *   as below, without a return unless an own offer is proposed on a card that fits both ways;
  *   201 `{ outcome: "requested", swapId, visibleFrom }` or `{ outcome: "already_requested", swapId: null, visibleFrom: null }`
  *   (no second request); `visibleFrom` is the instant the giver sees the request, 8 s after the Yes (US-TAU-03); the
- *   refusals are those of the request: 404 `offer.not_found`, 409 `offer.not_active`, `swap.own_offer`
+ *   refusals are those of the request: 404 `offer.not_found` (also for a withdrawn, handed-over or ended offer: one answer,
+ *   US-TAU-06), 409 `swap.own_offer`
  * - DELETE /exchange/match/:offerId/yes (with `Idempotency-Key`; US-TAU-02): takes a Yes back while the giver cannot see
  *   it yet (8 s); 200 `{ undone: true }`; 409 `swap.undo_window_closed` once the giver sees it; 404 `swap.not_found` when
  *   I have no open request on that offer
  * - POST /offers/:id/request `{ counterSpecimenId?, counterText? }` (with `Idempotency-Key`): 201 `{ swapId }`; 404
- *   `offer.not_found` (also for a foreign or unknown offer), 409 `swap.own_offer`, `offer.not_active`,
+ *   `offer.not_found` (also for a foreign, unknown, withdrawn, handed-over or ended offer), 409 `swap.own_offer`,
  *   `swap.already_requested`, `swap.counter_not_allowed`, `swap.counter_not_shared`, 404 `specimen.not_found`
  */
 export function exchangeRoutes(

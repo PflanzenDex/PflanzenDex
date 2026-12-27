@@ -345,7 +345,7 @@ describe("US-TAU-03 Yes on a card creates exactly one request", () => {
   it.each([
     ["offer_unknown", "offer.not_found"],
     ["own_offer", "swap.own_offer"],
-    ["not_open", "offer.not_active"],
+    ["not_open", "offer.not_found"],
   ] as const)("the outcome %s is the visible error %s (P-10)", async (outcome, code) => {
     const deps = setup([offer(1)]);
     (deps.swaps as InMemoryExchange).outcome = outcome;

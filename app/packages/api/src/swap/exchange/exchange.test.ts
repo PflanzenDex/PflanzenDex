@@ -537,12 +537,12 @@ describe("US-SOZ-09 requesting an offer through the API", () => {
     expect(row.rows[0].counter_name).toBeTruthy();
   });
 
-  it("a withdrawn offer cannot be requested (409 offer.not_active)", async () => {
+  it("a withdrawn offer cannot be requested (404 offer.not_found, the answer of an ended offer too)", async () => {
     const o = await offer(subA, "R5");
     await call(subA, "POST", `/offers/${o.offerId}/withdraw`, {});
     expect(await request(subB, o.offerId)).toMatchObject({
-      status: 409,
-      body: { error: { code: "offer.not_active" } },
+      status: 404,
+      body: { error: { code: "offer.not_found" } },
     });
   });
 });
