@@ -14,6 +14,7 @@ All keepers share one species catalog, so a wrong value is wrong for everyone. K
 2. Votes only sort the review list. They never change the catalog.
 3. A reviewer decides.
 4. The owner looks at this decision again before the opening (stage 2).
+5. When a keeper's account is deleted, only the accepted corrections stay, with their values and their sources. The reason is replaced by the neutral citation "keeper correction". Open and rejected proposals and all votes go with the account. No contributor's name or id is shown to other keepers, also not while the account exists. For variegated forms a source is required for every correction, whatever the field (US-VAR-05, stricter than item 1). Decided by the owner on 2026-12-27; see ADR 0030 and US-ACC-04.
 
 ## Alternatives
 

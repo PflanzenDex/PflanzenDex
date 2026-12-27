@@ -15,7 +15,7 @@ the code (`delete-job.ts`, `deletion-routes.ts`).
    2. the user is removed at the sign-in service (see "Identity removal" below; a failure stops the job before any data is
       erased, so the retry still finds the request and the subject);
    3. the database function `erase_account()` runs in one transaction: running swaps are canceled (cause `account_deleted`),
-      proposals nobody else can see are removed, approved catalog contributions are anonymized, and the `account` row is
+      proposals nobody else can see are removed, approved catalog contributions are anonymized (an accepted catalog correction keeps its value and its source, and its reason is replaced by the citation `keeper correction`; open and rejected corrections and votes are removed with the account), and the `account` row is
       deleted with everything that hangs on it;
    4. the log row `deletion_log` keeps when the request and the deletion happened and the sign-in subject, until the identity is
       removed (`identity_removed_at`); the subject is then cleared.
