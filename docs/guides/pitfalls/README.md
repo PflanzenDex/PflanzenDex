@@ -429,3 +429,11 @@ IDs are never renumbered.
 - **Fix:** Make a name unique by construction: a run tag that maps each hex digit to its own letter, plus a counter for every further name. Check the status of every setup call and show the body.
 - **Can it become a gate?** No: whether two names of one test meet in one account depends on what the test creates; a file with one such name per account is safe.
 - **Source:** Issues #2971 and #2996, PR #2998 and PR #3328, CI runs 50172610670 and 50245803611.
+
+## PF-053 A guard trigger blocks the erasure through a foreign key's `SET NULL`
+
+- **Symptom:** An account cannot be erased: `erase_account()` rolls back on every retry and the job `privacy.delete_account` ends `dead`, after the photos (and, when configured, the sign-in user) are already removed.
+- **Cause:** `ON DELETE SET NULL` is an update of the referencing row. A guard trigger that refuses every update outside its operation refuses that one too (`catalog_correction_guard`, `decided_by`); no erasure test had a reviewer who had decided something.
+- **Fix:** Let the guard pass a change that only clears the reference and does not come from the application role (`review_case_guard`, migration 0038). Test a new reference to `account` with `erase_account()` for every role that writes it.
+- **Can it become a gate?** Yes in part: a test could list the `SET NULL` references to `account` whose table has a guard. Not added (E-30): the list is short and each one is covered now.
+- **Source:** Issue #3344, PR #3350.
