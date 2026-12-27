@@ -1116,13 +1116,28 @@ export function recordWriteRefusal(relativePath, newTexts) {
   return newTexts.some(namesRecord) ? WRITE_RECORD_REASON : null;
 }
 
-// Migrations that exist are applied or about to be: their checksum must not change (forward-only, US-DEV-07).
+// A migration on origin/dev is applied: its checksum must not change (forward-only, US-DEV-07). One that is committed on a branch
+// only is applied in local test databases at most: its edit asks the owner (issue 3374).
 export function isMigrationFile(relativePath) {
   return /^app\/packages\/db\/migrations\/[^/]+\.sql$/.test(relativePath);
 }
 
 export const MIGRATION_REASON =
   "Applied migrations are immutable (forward-only, checksummed). Add a new numbered migration instead of editing this file (US-DEV-07).";
+
+// The answer to an edit of a migration that is committed, but not on origin/dev. An unknown actor is asked like the main session.
+export function branchMigrationVerdict({ subagent, file }) {
+  if (subagent === true)
+    return {
+      decision: "deny",
+      reason:
+        "Subagents do not edit a committed migration, also when it is not on origin/dev yet. Write a draft to the scratchpad and report it; the main session makes the edit after the owner answers (US-DEV-07, issue 3374).",
+    };
+  return {
+    decision: "ask",
+    reason: `${file} is a committed migration that is not on origin/dev yet. The edit changes its checksum, so each test database that applied it needs make db-reset. Allow the edit? (US-DEV-07, issue 3374)`,
+  };
+}
 
 // Files whose changes count as "code" for the Stop reminder.
 export function isCodePath(relativePath) {

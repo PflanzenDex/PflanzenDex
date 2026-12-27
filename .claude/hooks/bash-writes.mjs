@@ -5,6 +5,7 @@
 // Verdicts: deny for a gate file, a folder that holds gate files, a hard link, a hook record, and any unclear target from a
 // subagent; ask for an unclear target from the main session and for a tool that can rewrite the tree.
 import path from "node:path";
+import { MIGRATION_REASON } from "./rules.mjs";
 import { ParseError, tokenize } from "./shell-words.mjs";
 import { heavyRuns, makeCommand, runBudget, spendRun, TOO_MANY_RUNS } from "./make-heavy.mjs";
 import { unwrapWords } from "./wrappers.mjs";
@@ -120,6 +121,12 @@ const deny = (label) =>
     "deny",
     label,
     `This command writes a gate file (${label}). Agents change gate files only with the Edit or Write tool, where the owner is asked (US-QG-07, issue 2554). Use the Edit tool.`,
+  );
+const denyBranchMigration = (label) =>
+  finding(
+    "deny",
+    label,
+    `This command writes a committed migration (${label}). Use the Edit tool, where the owner is asked (US-DEV-07, issue 3374).`,
   );
 const denyRecord = (label) =>
   finding(
@@ -392,8 +399,13 @@ function globRegExp(pattern) {
 
 // Judges one write target (a word of a command) from every folder the shell may be in (issue 2554). A static path is a gate file, a
 // folder that holds gate files (when `containsGates`), or a hard link. A glob counts its wildcards as one character and also
-// matches the gate files as patterns. A variable, a substitution or an unknown folder is unclear.
-function judgeTarget(word, ctx, { containsGates = false, written = false } = {}) {
+// matches the gate files as patterns. A variable, a substitution or an unknown folder is unclear. `migrations` says what happens to
+// a migration at the target: its text is written ("write"), it is removed or renamed ("remove"), or git restores it ("restore").
+function judgeTarget(
+  word,
+  ctx,
+  { containsGates = false, written = false, migrations = "write" } = {},
+) {
   const value = word.value;
   if (value === "-" || (value === "" && word.subst.length === 0)) return;
   for (const alt of word.dynamic
@@ -401,6 +413,30 @@ function judgeTarget(word, ctx, { containsGates = false, written = false } = {})
     : expandBraces(value).map((v) => ({ ...word, value: v }))) {
     if (written) recordWritten(alt, ctx);
     judgeOne(alt, ctx, containsGates);
+    if (migrations !== "restore") judgeMigrations(alt, ctx, migrations === "remove");
+  }
+}
+
+// The migrations a target names, directly, by a glob or as the folder that a command removes (US-DEV-07, issue 3374). One on
+// origin/dev is refused. One that only the branch has may be removed or renamed; its text is changed with the Edit tool.
+function judgeMigrations(word, ctx, removes) {
+  const { value } = word;
+  if (value.startsWith("~") || /[$`]/.test(value) || word.subst.length > 0) return;
+  const globbed = word.dynamic && /[*?[]/.test(value);
+  for (const base of ctx.bases) {
+    const abs = pathFrom(base, value);
+    if (abs === null) continue;
+    let files = [abs];
+    if (globbed) {
+      const pattern = globRegExp(abs);
+      files = ctx.migrationFiles().filter((file) => pattern.test(file));
+    } else if (removes) {
+      const folder = path.resolve(abs) + path.sep;
+      files.push(...ctx.migrationFiles().filter((file) => file.startsWith(folder)));
+    }
+    const states = files.map((file) => ctx.migration(file));
+    if (states.includes("applied")) ctx.found.push(finding("deny", value, MIGRATION_REASON));
+    else if (!removes && states.includes("branch")) ctx.found.push(denyBranchMigration(value));
   }
 }
 
@@ -857,13 +893,23 @@ function judgeNamed(name, args, ctx, depth, cmd) {
   if (REMOVES.has(name)) {
     const moved = name === "mv" ? destinationOf(args).dest : undefined;
     if (moved) recordFolderWritten(moved, ctx);
+    if (moved) judgeLandings(args, ctx);
     return operands(args).forEach((a) =>
-      judgeTarget(a, ctx, { containsGates: true, written: a === moved }),
+      judgeTarget(a, ctx, {
+        containsGates: true,
+        written: a === moved,
+        migrations: a === moved ? "write" : "remove",
+      }),
     );
   }
   // Writers of their operands (issue 3151): tee, truncate, the editors. unlink removes the file and writes nothing.
   if (WRITES_OPERANDS.has(name))
-    return operands(args).forEach((a) => judgeTarget(a, ctx, { written: name !== "unlink" }));
+    return operands(args).forEach((a) =>
+      judgeTarget(a, ctx, {
+        written: name !== "unlink",
+        migrations: name === "unlink" ? "remove" : "write",
+      }),
+    );
   // Item g of issue 3151: the cache file of `--cache-location` is written, with or without --write (`<file>` and `=<file>`).
   // With --write, prettier writes its file operands only; the value of `--config X` is read, not written.
   if (name === "prettier") {
@@ -887,6 +933,16 @@ function judgeNamed(name, args, ctx, depth, cmd) {
     return judgeProgramText(name, text, ctx, evalFlag, herestring);
   }
   return undefined;
+}
+
+// mv and git mv: a migration in the destination folder that a source of the same name replaces (issue 3374).
+function judgeLandings(args, ctx) {
+  const { dest, sources } = destinationOf(args);
+  if (!dest || dest.dynamic) return;
+  for (const src of sources.filter((s) => !s.dynamic)) {
+    const value = path.posix.join(dest.value, path.posix.basename(src.value));
+    judgeMigrations({ value, dynamic: false, subst: [] }, ctx, false);
+  }
 }
 
 // cp, install, rsync, ln: the destination and the file that lands in it (a source's name in the destination folder).
@@ -1002,11 +1058,31 @@ function judgeGit(args, ctx) {
   const sub = args[i]?.value;
   if (sub === "merge" && i === 0 && mergesOriginDev(args.slice(1), ctx)) return undefined;
   if (WHOLE_TREE_GIT.has(sub)) return ctx.found.push(askWholeTree(ctx, `git ${sub}`));
-  if (GIT_PATH_OPS.has(sub))
-    operands(args.slice(i + 1)).forEach((a) =>
-      judgeTarget(a, ctx, { containsGates: sub === "rm" || sub === "mv" }),
-    );
+  if (GIT_PATH_OPS.has(sub)) {
+    const rest = args.slice(i + 1);
+    const removes = sub === "rm" || sub === "mv";
+    const moved = sub === "mv" ? destinationOf(rest).dest : undefined;
+    if (moved) judgeLandings(rest, ctx);
+    const restores = !removes && restoresCommitted(sub, rest);
+    operands(rest).forEach((a) => {
+      const migrations = removes && a !== moved ? "remove" : restores ? "restore" : "write";
+      judgeTarget(a, ctx, { containsGates: removes, migrations });
+    });
+  }
   return undefined;
+}
+
+// Whether git checkout or git restore brings back the committed text of the paths: from the index, HEAD or origin/dev. From any
+// other commit it changes them (issue 3374).
+const COMMITTED = new Set(["HEAD", "origin/dev"]);
+function restoresCommitted(sub, args) {
+  if (sub === "restore") {
+    const text = args.map((a) => a.value).join(" ");
+    const source = /(?:^|\s)(?:-s\s*|--source[= ])(\S+)/.exec(text)?.[1];
+    return source === undefined || COMMITTED.has(source);
+  }
+  const first = operands(args)[0]?.value ?? "";
+  return COMMITTED.has(first) || first.endsWith(".sql");
 }
 
 // One simple command: its substitutions and redirections are judged, then the command by its name.
@@ -1381,6 +1457,9 @@ export function bashGateWrite(raw, cwd, isGate, opts = {}) {
     subagent: opts.subagent === true,
     gatesIn: opts.gatesIn ?? (() => false),
     linked: opts.linked ?? (() => false),
+    // The state of a migration ("applied", "branch" or null) and the migration files on disk (issue 3374).
+    migration: opts.migration ?? (() => null),
+    migrationFiles: opts.migrationFiles ?? (() => []),
     gatePaths: opts.gatePaths ?? [],
     // The linked worktrees of the repository as absolute paths (issue 2893): where `git merge origin/dev` passes.
     linkedWorktrees: opts.linkedWorktrees ?? [],

@@ -32,6 +32,7 @@ import { FINGERPRINT_FILE, KEY_FILE } from "./gate-names.mjs";
 import { keyOf, MAC_SUFFIX, sealRead } from "./gate-seal.mjs";
 import {
   asksBeforeEdit,
+  branchMigrationVerdict,
   ENV_READ_REASON,
   envReadRefusal,
   isCodePath,
@@ -121,6 +122,14 @@ function gitUnanswered(folder) {
   }
 }
 
+function isFolder(p) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 // The root that owns a file, and the file's path from that root (US-QG-07, FR-QG-17). A file in a worktree of this
 // repository is judged by its path inside that worktree, whichever folder the session started in. Any other file keeps
 // the path from `root`, which starts with ".." and so matches no pattern.
@@ -130,9 +139,10 @@ function locate(file) {
     root,
     file: path.relative(root, abs).split(path.sep).join("/"),
   };
-  // A new file may sit in a folder that does not exist yet: git answers for the nearest folder that does.
+  // A new file may sit in a folder that does not exist yet: git answers for the nearest folder that does. A file is no folder:
+  // `cp a.ts x.ts` is also judged as x.ts/a.ts (issue 3374).
   let folder = path.dirname(abs);
-  while (!fs.existsSync(folder) && path.dirname(folder) !== folder) folder = path.dirname(folder);
+  while (!isFolder(folder) && path.dirname(folder) !== folder) folder = path.dirname(folder);
   const session = repoAt(root);
   const owner = session && repoAt(folder);
   // Git did not answer for the folder of the file while the session is in a repository: the place is unknown, and a gate
@@ -202,6 +212,28 @@ function gateAt(abs) {
   return [abs, landingPlace(canonicalCase(abs))].some((p) => {
     const place = locate(p);
     return place.unknown === true || asksBeforeEdit(place.file);
+  });
+}
+
+// The state of a migration (US-DEV-07, issue 3374): "applied" when it is on origin/dev or git cannot tell, "branch" when only the
+// branch has it, null for a new one in no commit and for any other file. Judged as written and with its links followed.
+function migrationAt(abs) {
+  let state = null;
+  for (const p of new Set([abs, landingPlace(canonicalCase(abs))])) {
+    const { root: folder, file } = locate(p);
+    if (!isMigrationFile(file) || missingIn(folder, "HEAD", file)) continue;
+    if (!missingIn(folder, "refs/remotes/origin/dev", file)) return "applied";
+    state = "branch";
+  }
+  return state;
+}
+
+// The migration files on disk in the given checkouts, for a glob or a folder that a command names (issue 3374).
+function migrationFiles(checkouts) {
+  return checkouts.flatMap((checkout) => {
+    const folder = path.join(checkout, "app/packages/db/migrations");
+    if (!isFolder(folder)) return [];
+    return fs.readdirSync(folder).map((name) => path.join(folder, name));
   });
 }
 
@@ -483,14 +515,14 @@ function bashWhere() {
   }
 }
 
-// Whether HEAD of the file's repository lacks the file, so it is a new migration (US-QG-07, US-DEV-07). An untracked or
-// only staged file is missing from HEAD; an applied one is in it. `git ls-tree HEAD -- <file>` exits 0 and prints nothing
-// for a missing path. `git cat-file -e HEAD:<file>` was the first choice, but it exits 128 for a missing path as well as
-// for every git failure, so its exit status cannot tell the two apart. Any other failure (not a repository, no commit
-// yet, git missing, timeout) gives no answer and counts as "in HEAD": the caller denies.
-function notInHead(folder, file) {
+// Whether a commit (`ref`) of the file's repository lacks the file (US-QG-07, US-DEV-07). An untracked or only staged file is
+// missing from HEAD. `git ls-tree <ref> -- <file>` exits 0 and prints nothing for a missing path. `git cat-file -e <ref>:<file>`
+// was the first choice, but it exits 128 for a missing path as well as for every git failure, so its exit status cannot tell the
+// two apart. Any other failure (not a repository, no such ref, git missing, timeout) gives no answer and counts as "has the
+// file": the caller denies.
+function missingIn(folder, ref, file) {
   try {
-    const listed = execFileSync("git", ["ls-tree", "HEAD", "--", file], {
+    const listed = execFileSync("git", ["ls-tree", ref, "--", file], {
       cwd: folder,
       encoding: "utf8",
       timeout: 3000,
@@ -567,6 +599,13 @@ function bashGateVerdict(command, where = {}) {
       subagent,
       gatesIn,
       linked,
+      migration: migrationAt,
+      migrationFiles: () =>
+        migrationFiles([
+          ...new Set(
+            [repo?.toplevel, where.main, ...(where.linked ?? [])].filter(Boolean).map(realpath),
+          ),
+        ]),
       gatePaths,
       readScript,
       linkedWorktrees: where.linked ?? [],
@@ -747,14 +786,19 @@ const handlers = {
     const refusal = recordWriteRefusal(reached, newTexts(input.tool_input ?? {}));
     if (refusal) return preToolUse("deny", refusal);
     // An applied migration is immutable. A new one, not yet in HEAD, is filled in after `make migration` (US-DEV-07).
-    const migration = isMigrationFile(file) && fs.existsSync(path.join(fileRoot, file));
-    if (migration && !notInHead(fileRoot, file)) return preToolUse("deny", MIGRATION_REASON);
+    const migration = migrationAt(abs);
+    if (migration === "applied") return preToolUse("deny", MIGRATION_REASON);
     // A file with a second name is refused (issue 2554, round 2): a write through the hard link reaches the other name too.
     if (!place.unknown && linked(abs))
       return preToolUse(
         "deny",
         `${file} has a second name (a hard link). A write through it reaches another file, which may be a gate file, so the edit is refused (US-QG-07, issue 2554).`,
       );
+    // A migration that only the branch has may still be corrected, with the owner's answer (issue 3374).
+    if (migration === "branch") {
+      const verdict = branchMigrationVerdict({ subagent: isSubagent(input), file });
+      return preToolUse(verdict.decision, verdict.reason);
+    }
     const name = path.basename(target ?? "");
     const record = name.endsWith(MAC_SUFFIX) ? name.slice(0, -MAC_SUFFIX.length) : name;
     if (Object.hasOwn(RECORD_REASONS, record)) {
