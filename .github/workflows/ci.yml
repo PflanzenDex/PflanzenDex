@@ -846,12 +846,24 @@ jobs:
         shard: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Issue 3380: the image comes from the GHCR mirror when it has it, as in the `ui` job; the original registry is the fallback.
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # The image of the browser loads while the job installs node_modules and builds the catalog. When this pull fails, the
-      # `docker run` of the check pulls the image itself.
+      # A pull request from a fork has no package access: the pull then falls back to the original registry and says so in its log.
+      - name: Log in to the image mirror
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin || echo "no mirror login, the images come from their registries"
+      # The image of the browser loads while the job installs node_modules and builds the catalog. When this pull failed, the
+      # check ends with "image pull failed" and compares no picture.
       - run: make gate-browser-image-background
       - uses: ./.github/actions/setup-app
       - run: make ds-snapshots-check SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
