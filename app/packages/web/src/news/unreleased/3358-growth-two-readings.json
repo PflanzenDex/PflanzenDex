@@ -1,0 +1,6 @@
+{
+  "title": "Zuwachs bei zwei Messungen am selben Tag",
+  "line": "Hat eine Pflanze zwei Messungen am selben Tag, zählt der Zuwachs unter „Letzte Messung“ jetzt die zuletzt eingetragene.",
+  "area": "Sammlung",
+  "kind": "fix"
+}

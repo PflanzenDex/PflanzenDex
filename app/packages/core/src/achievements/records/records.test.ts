@@ -115,4 +115,31 @@ describe("US-ACH-05 growth moments and personal records", () => {
     const shuffled = [p("c", "2026-01-01", 40), p("a", "2025-01-01", 10), p("b", "2025-07-01", 16)];
     expect(growthMoments(shuffled, flat).records).toEqual(["c"]);
   });
+
+  // The input is the store's order: newest first, and of one day the reading recorded last comes first.
+  it("US-ACH-05 two readings of one day: the one recorded last is the latest (input newest first, 10 cm 120 days ago, 12 cm and then 15 cm today: growth 5)", () => {
+    const storeOrder = [
+      p("c", "2026-05-01", 15), // today, recorded last
+      p("b", "2026-05-01", 12), // today, recorded first
+      p("a", "2026-01-01", 10), // 120 days ago
+    ];
+    expect(growthMoments(storeOrder, flat).latest).toMatchObject({
+      kind: "moment",
+      since: "2026-01-01",
+      growth: 5,
+    });
+  });
+
+  it("US-ACH-05 two readings of the first day: the start value is the one recorded first", () => {
+    const storeOrder = [
+      p("c", "2026-06-01", 15),
+      p("b", "2026-01-01", 12), // first day, recorded last
+      p("a", "2026-01-01", 10), // first day, recorded first: the start
+    ];
+    expect(growthMoments(storeOrder, flat).latest).toMatchObject({
+      kind: "moment",
+      since: "2026-01-01",
+      growth: 5,
+    });
+  });
 });

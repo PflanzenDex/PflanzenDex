@@ -51,6 +51,33 @@ describe("US-ACH-05 the growth figure of the plant cards", () => {
     expect(reads).toEqual([ids]);
   });
 
+  // The fixtures are in recording order; `sources` hands them over newest first, as the store does.
+  it("US-ACH-05 two readings of one day: the card figure counts the one recorded last (10 cm, then 12 and 15 cm today: 5 cm)", async () => {
+    const { port } = sources({
+      twice: [
+        { ...row("2026-01-01", 10), id: "m-first" },
+        { ...row("2026-05-01", 12), id: "m-noon" },
+        { ...row("2026-05-01", 15), id: "m-last" },
+      ],
+    });
+    expect([...(await port.forSpecimens("anna", ["twice"]))]).toEqual([
+      ["twice", { since: "2026-01-01", growth: 5 }],
+    ]);
+  });
+
+  it("US-ACH-05 two readings of the first day: the card figure starts at the one recorded first", async () => {
+    const { port } = sources({
+      twice: [
+        { ...row("2026-01-01", 10), id: "m-first" },
+        { ...row("2026-01-01", 12), id: "m-second" },
+        { ...row("2026-06-01", 15), id: "m-last" },
+      ],
+    });
+    expect([...(await port.forSpecimens("anna", ["twice"]))]).toEqual([
+      ["twice", { since: "2026-01-01", growth: 5 }],
+    ]);
+  });
+
   it("US-ACH-05 · US-ACH-08 in calm mode no plant has a figure and no measurement is read", async () => {
     const { port, reads } = sources({ e1: GROWN }, true);
     expect([...(await port.forSpecimens("anna", ["e1"]))]).toEqual([]);
