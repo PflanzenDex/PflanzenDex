@@ -3,6 +3,7 @@ import { Drawer } from "vaul";
 import { X } from "lucide-react";
 import { cva } from "class-variance-authority";
 import type { BarState } from "./form-bar.host";
+import { keepFieldWhilePressed } from "./form.keep-focus";
 import { EXIT_LOOK, TITLE_LOOK, TopBar } from "./top-bar";
 
 /** The row around the bar: the handle brings the space above it, without a handle the row has its own (DS-34: a variant). */
@@ -46,6 +47,7 @@ export function TitleRow(props: {
             data-close
             data-sheet-chrome=""
             aria-label={props.closeLabel}
+            onMouseDown={keepFieldWhilePressed}
             onClick={props.onClose}
             className={EXIT_LOOK}
           >

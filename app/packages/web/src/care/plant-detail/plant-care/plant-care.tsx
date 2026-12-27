@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { TreatmentListRow, TreatmentRow } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
+import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import {
@@ -154,6 +155,7 @@ function PlanTreatment({
         type="button"
         variant={open ? "plain" : "tinted"}
         aria-expanded={open}
+        onMouseDown={keepFieldWhilePressed}
         onClick={() => setOpen(!open)}
       >
         {open ? ui("planCancel") : ui("plan")}

@@ -262,3 +262,14 @@ describe("US-SOZ-01 IL-7 a friend link and registration by invitation", () => {
     expect(screen.queryByText(/Freundeslink/)).toBeNull();
   });
 });
+
+describe("US-QS-15 the way out of the invitation page is pressed the first time", () => {
+  it("US-QS-15 · the press on 'Abmelden' keeps the focus in the empty code field, so no error line moves the button", async () => {
+    open();
+    const code = screen.getByRole("textbox");
+    await userEvent.click(code);
+    await userEvent.click(screen.getByRole("button", { name: "Abmelden" }));
+    expect(document.activeElement).toBe(code);
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+});

@@ -17,12 +17,11 @@ import { Label } from "./label";
 import {
   FieldContext,
   ItemContext,
-  focusSend,
-  keepFieldFocus,
   useFormField,
   useItemContextValue,
   useRenderedPart,
 } from "./form.context";
+import { focusSend, keepFieldFocus } from "./form.keep-focus";
 
 /**
  * Form family on react-hook-form (US-QS-07, DS-47, DS-48): `Form` is the provider, spread `useFieldForm()` into it.
