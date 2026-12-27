@@ -106,8 +106,9 @@ interface Handlers {
 function LaterList(props: Handlers & { rows: readonly MatchEntry[] }) {
   const { rows } = props;
   const act = (e: MatchEntry) => props.onRemove(e.offerId);
-  // An empty list is one quiet line, no frame and no heading (F-0280, SG-STATE-01): what "Später" does is in the help of the deck.
-  if (rows.length === 0) return <EmptySection text={t("match.later.empty")} />;
+  // An empty list is one quiet line, no frame and no heading (F-0280, SG-STATE-01). It names the button that fills it (P-09).
+  if (rows.length === 0)
+    return <EmptySection text={t("match.later.empty", { action: t("match.action.later") })} />;
   return (
     <section aria-labelledby="later-title" className={BOX}>
       <Stack dense>
@@ -136,7 +137,8 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
   const { rows } = props;
   const act = (e: MatchEntry) =>
     e.state === "open" ? props.onReconsider(e.offerId) : props.onRemove(e.offerId);
-  if (rows.length === 0) return <EmptySection text={t("match.declined.empty")} />;
+  if (rows.length === 0)
+    return <EmptySection text={t("match.declined.empty", { action: t("match.action.no") })} />;
   return (
     <section aria-labelledby="declined-title" className={BOX}>
       <Stack dense>
@@ -163,9 +165,9 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
 
 /**
  * The private lists "Später ansehen" and "Abgelehnt" (US-TAU-06, P-10): every answer stays findable with its date, an
- * offer that ended is marked and removed only by the keeper, and an empty list is one quiet line (F-0280); the help page of the deck
- * says what "Später" and "Ablehnen" do (P-09). The giver sees none of it (FR-TAU-02). The end card has no button that leads to
- * "Abgelehnt": the list is in view below it (issue 2769 item 2).
+ * offer that ended is marked and removed only by the keeper, and an empty list is one quiet line (F-0280) that names the button
+ * which puts a card there (P-09); the help page of the deck says what "Später" and "Ablehnen" do. The giver sees none of it
+ * (FR-TAU-02). The end card has no button that leads to "Abgelehnt": the list is in view below it (issue 2769 item 2).
  */
 export function AnswerLists(props: Handlers & { entries: readonly MatchEntry[] }) {
   return (

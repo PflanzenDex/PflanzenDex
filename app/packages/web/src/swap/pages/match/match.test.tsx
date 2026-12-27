@@ -258,7 +258,7 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     expect(await screen.findByText("Schon angefragt: Echte Aloe 1.")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
     expect(posts.answers).toEqual(["PUT o1 no"]);
-    expect(screen.getByText("Noch nichts abgelehnt.")).toBeTruthy();
+    expect(screen.getByText("Mit „Ablehnen“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: /^Abgelehnt/ })).toBeNull();
   });
 
@@ -396,7 +396,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
       ),
     ).toBeTruthy();
     await userEvent.click(declined.getByRole("button", { name: /^Wieder ansehen/ }));
-    expect(await screen.findByText("Noch nichts abgelehnt.")).toBeTruthy();
+    expect(await screen.findByText("Mit „Ablehnen“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(posts.answers).toEqual(["DELETE o1"]);
     await press(/^Ablehnen:/);
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
@@ -414,17 +414,17 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
     );
-    expect(await screen.findByText("Noch nichts für später.")).toBeTruthy();
+    expect(await screen.findByText("Mit „Später“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(posts.answers).toEqual(["DELETE o1"]);
     expect(screen.getByText(/Wunsch erledigt/)).toBeTruthy();
   });
 
-  it("US-TAU-06 F-0280 an empty list is one quiet line without a frame; what Später and Ablehnen do is in the help of the deck, not in the list", async () => {
+  it("US-TAU-06 F-0280 an empty list is one quiet line without a frame; the long explanation of Später and Ablehnen is in the help of the deck, not in the list", async () => {
     server([card(2)]);
     open();
     await current();
-    expect(screen.getByText("Noch nichts für später.")).toBeTruthy();
-    expect(screen.getByText("Noch nichts abgelehnt.")).toBeTruthy();
+    expect(screen.getByText("Mit „Später“ legst du eine Karte hier ab.")).toBeTruthy();
+    expect(screen.getByText("Mit „Ablehnen“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: /^Später ansehen|^Abgelehnt/ })).toBeNull();
     expect(document.body.textContent).not.toMatch(/nächsten Tag|noch einmal überlegen/);
   });
