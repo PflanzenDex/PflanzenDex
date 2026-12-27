@@ -41,18 +41,25 @@ export function TransitionRouter({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useLayoutEffect(
-    () =>
-      h.listen((next) => {
-        // A page with unsaved input keeps a Back or Forward off the screen and asks first (`holdShownStep`, SG-FORM-06).
-        if ((h as HeldHistory).holds?.(next.action)) return;
-        latest.current = next;
-        const apply = () => startTransition(() => setState(latest.current));
-        const how = { action: next.action, delta: next.delta };
-        if (!transitions.current?.run(shown.current, next.location, apply, how)) apply();
-      }),
-    [h],
-  );
+  useLayoutEffect(() => {
+    const stop = h.listen((next) => {
+      // A page with unsaved input keeps a Back or Forward off the screen and asks first (`holdShownStep`, SG-FORM-06).
+      if ((h as HeldHistory).holds?.(next.action)) return;
+      latest.current = next;
+      const apply = () => startTransition(() => setState(latest.current));
+      const how = { action: next.action, delta: next.delta };
+      if (!transitions.current?.run(shown.current, next.location, apply, how)) apply();
+    });
+    // The layout effects of the children run before this one: a form or a layer that pushes its entries in the first commit
+    // (issue 2162) moved the history before this listener existed. The router takes the entry the history is on now, at
+    // once and without a view transition.
+    const at = { action: h.action, location: h.location };
+    if (at.location.key !== latest.current.location.key) {
+      latest.current = at;
+      setState(at);
+    }
+    return stop;
+  }, [h]);
 
   useEffect(() => {
     shown.current = state.location;
