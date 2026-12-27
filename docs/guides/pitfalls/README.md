@@ -445,3 +445,11 @@ IDs are never renumbered.
 - **Fix:** Put the store's rows oldest first with `oldestFirst` (core kernel, `kernel/store-order.ts`): it reverses before the stable sort by date. Or keep the store's order and read from the front. A test of such a derivation hands the rows over in the store's order and has two entries on one day.
 - **Can it become a gate?** No: which order a list has is not visible to a lint rule; the test above is the check.
 - **Source:** US-ACH-05, issues 3358 and 3361.
+
+## PF-055 A migration validates a constraint under forced row security
+
+- **Symptom:** A migration that adds or re-creates a foreign key applies to every test database and aborts on real data with `23503 ... violates foreign key constraint` for a row that exists.
+- **Cause:** The migration runs as the table owner under `FORCE ROW LEVEL SECURITY` (no `BYPASSRLS`). `VALIDATE CONSTRAINT` does not see the referenced rows that the row rules hide, for example a taken-back species. Test databases are empty while they migrate, so nothing is hidden.
+- **Fix:** Create a `FOR SELECT TO current_user USING (true)` policy on the referenced table before the validation and drop it in the same migration (as `0040`). Test the migration on a database that already holds hidden referenced rows.
+- **Can it become a gate?** Not yet: it needs a fixture database with hidden rows for every constraint.
+- **Source:** Security review of PR #3366 (#3352), US-DEV-07.
