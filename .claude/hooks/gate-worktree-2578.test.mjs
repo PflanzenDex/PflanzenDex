@@ -5,7 +5,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,7 +50,7 @@ function repo(t) {
   return root;
 }
 
-function call(event, root) {
+function call(event, root, env = {}) {
   const result = spawnSync("node", [HOOK, event], {
     input: JSON.stringify({
       tool_name: "Bash",
@@ -50,7 +58,7 @@ function call(event, root) {
       tool_input: { command: "pnpm test" },
       transcript_path: "/x/projects/p/main.jsonl",
     }),
-    env: { ...ENV, CLAUDE_PROJECT_DIR: root },
+    env: { ...ENV, CLAUDE_PROJECT_DIR: root, ...env },
     encoding: "utf8",
   });
   assert.equal(result.stderr, "", event);
@@ -117,6 +125,32 @@ test("US-QG-07, issue 2578: a worktree that lost its files but is still listed (
   for (const name of readdirSync(dir))
     if (name !== ".git") rmSync(join(dir, name), { recursive: true, force: true });
   assert.equal(call("guard-bash", root), null);
+});
+
+// A `git` in front of the real one that removes `target` when the hook starts its comparison with origin/dev, so the removal falls
+// between the start of a check and its answer.
+function removingGit(root, target) {
+  const bin = join(root, ".git/test-bin");
+  mkdirSync(bin, { recursive: true });
+  const real = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+  const script = `#!/bin/sh\ncase "$*" in *"origin/dev^{commit}"*) rm -rf "${target}" ;; esac\nexec "${real}" "$@"\n`;
+  writeFileSync(join(bin, "git"), script, { mode: 0o755 });
+  return { PATH: `${bin}:${ENV.PATH}` };
+}
+
+test("US-QG-07, issue 3362: a worktree that is removed while the check runs is no drift, one that only loses a gate file is", (t) => {
+  const root = repo(t);
+  baseline(root);
+  addWorktree(root, "f");
+  const dir = join(root, ".worktrees/f");
+  writeFileSync(join(dir, "Makefile"), "all:\nchanged:\n");
+  assert.equal(
+    call("guard-bash", root, removingGit(root, join(dir, "Makefile")))?.permissionDecision,
+    "deny",
+  );
+  writeFileSync(join(dir, "Makefile"), "all:\nchanged again:\n");
+  assert.equal(call("guard-bash", root, removingGit(root, dir)), null);
+  assert.equal(existsSync(dir), false, "the worktree was removed during the check");
 });
 
 test("US-QG-07, issue 2578: a gate file removed or changed in a live worktree, or in the main checkout, still blocks", (t) => {

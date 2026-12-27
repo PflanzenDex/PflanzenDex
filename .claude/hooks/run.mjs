@@ -351,7 +351,11 @@ function fingerprintStates() {
         changedRel = changedRel.filter((rel) => !fromDev.equal.has(rel));
       }
     }
-    return { file, key, prev, next, changed: changedRel.map(named), applied, unverified };
+    const changed = changedRel.map(named);
+    // The rule of issue 2578 once more: the worktree may have been removed since this check began (issue 3362).
+    const suspicious = unverified || changed.length > 0;
+    if (suspicious && folder !== own && !fs.existsSync(path.join(folder, ".git"))) return null;
+    return { folder, file, key, prev, next, changedRel, changed, applied, unverified };
   });
   return states.filter((state) => state !== null);
 }
@@ -406,10 +410,29 @@ const checkBeforeFailed = (error) =>
 const checkAfterFailed = (error) =>
   `The gate files could not be checked after this Bash command (${error.message.split("\n")[0]}). The next step stops: ask the owner to look (US-QG-07, issue 2554, round 3).`;
 
-// Stores the state of the gate files now: the baseline of the next Bash command, or the state after an Edit (issue 2554).
-function refreshFingerprint() {
+// Moves the stored state on after an Edit or Write of `edited` (issue 2554). Only that file moves on, and the files that origin/dev
+// brought in (issue 3362): any other changed gate file keeps its old entry, and a state that cannot be verified is not stored, so
+// the next Bash check reports both. The entries go into the state as it is stored now, since another hook may have stored a newer
+// one while this hook took the fingerprint.
+function refreshFingerprint(edited) {
   try {
-    storeStates(fingerprintStates());
+    const target = realpath(path.resolve(root, edited ?? ""));
+    for (const { folder, file, key, prev, next, changedRel, unverified } of fingerprintStates()) {
+      if (unverified) continue;
+      if (prev === null) {
+        storeFingerprint(file, key, next);
+        continue;
+      }
+      const unreported = changedRel.filter((rel) => realpath(path.join(folder, rel)) !== target);
+      const moved = changedPaths(prev, next).filter((rel) => !unreported.includes(rel));
+      const stored = moved.length > 0 ? loadFingerprint(file, key) : null;
+      if (stored === null) continue;
+      for (const rel of moved) {
+        if (next[rel]) stored[rel] = next[rel];
+        else delete stored[rel];
+      }
+      storeFingerprint(file, key, stored);
+    }
   } catch (error) {
     process.stderr.write(
       `hook: the gate fingerprint could not be stored (${error.message.split("\n")[0]})\n`,
@@ -888,8 +911,12 @@ const handlers = {
     const { root: fileRoot, file } = locate(input.tool_input?.file_path);
     // A gate file edit that went through is logged as applied: the owner's yes to its question is the only sign of it (issue 2554).
     // Nothing is recorded: an answer covers this one edit, and only make gate-allow allows a file for the branch (US-QG-07).
-    if (asksBeforeEdit(file))
+    const edited = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
+    if (asksBeforeEdit(file)) {
       logGate(fileRoot, { file, decision: "applied", source: "after-edit", ...requester() });
+      // Stored before Prettier too, which takes seconds: the check of another agent's command must not report this edit (issue 3362).
+      refreshFingerprint(edited);
+    }
     if (prettierCanFormat(file))
       run("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", file.slice(4)], {
         cwd: path.join(fileRoot, "app"),
@@ -908,8 +935,8 @@ const handlers = {
         });
       }
     }
-    // The edit is the owner's answer to its question: the state of the gate files moves on with it (issue 2554, second layer).
-    refreshFingerprint();
+    // The edit is the owner's answer to its question: the stored state of that file moves on with it (issue 2554, second layer).
+    refreshFingerprint(edited);
   },
   "after-bash"() {
     // The second layer (issue 2554; round 3): every watched worktree is compared with the state stored before the command. A change,
