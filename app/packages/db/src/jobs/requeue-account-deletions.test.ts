@@ -147,7 +147,9 @@ afterAll(async () => {
 
 describe("US-ACC-04 the stuck account deletions come back (migration 0039)", () => {
   it("US-ACC-04 the migration is applied once, after the migrations of the previous app version", () => {
-    expect(applied).toEqual([MIGRATION]);
+    // Later migrations (0040 and on) are pending in the same run; this one comes first and only once.
+    expect(applied[0]).toBe(MIGRATION);
+    expect(applied.filter((name) => name === MIGRATION)).toEqual([MIGRATION]);
   });
 
   it("US-ACC-04 the newest dead account deletion of the stuck error is queued again, from zero attempts", async () => {
