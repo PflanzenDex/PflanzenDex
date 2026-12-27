@@ -2,6 +2,7 @@ import {
   anniversaries,
   localToday,
   measurementPhotoPath,
+  oldestFirst,
   type MeasurementRow,
   type MeasurementStore,
   type SpecimenStore,
@@ -40,9 +41,13 @@ export async function achievementsAnniversaries(
   const measured: ReadonlyMap<string, readonly MeasurementRow[]> =
     ids.length > 0 ? await src.measurements.listMany(userId, ids) : new Map();
   const items = due.map((a) => {
-    const photos = (measured.get(a.specimenId) ?? [])
-      .flatMap((m) => (m.photo === null ? [] : [{ id: m.id, date: m.date, photo: m.photo }]))
-      .sort((x, y) => x.date.localeCompare(y.date));
+    // The store's order (newest first, the day's last recorded first) becomes oldest first, so the first and the latest
+    // photo of a day are the ones recorded first and last (US-ACH-05).
+    const photos = oldestFirst(
+      (measured.get(a.specimenId) ?? []).flatMap((m) =>
+        m.photo === null ? [] : [{ id: m.id, date: m.date, photo: m.photo }],
+      ),
+    );
     const first = photos[0];
     const latest = photos.length > 1 ? photos[photos.length - 1] : undefined;
     return {

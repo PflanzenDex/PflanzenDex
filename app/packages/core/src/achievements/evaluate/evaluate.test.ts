@@ -187,4 +187,33 @@ describe("US-ACH-01 earn achievements", () => {
       status(base, "first-measurement-photo").earnedOn,
     );
   });
+
+  it("US-ACH-01 · US-ACH-05 healthy for a year reads the readings of one day in the order they were recorded (the store lists them newest first)", () => {
+    // Recorded: etiolated, then healthy on 2025-01-01; then healthy on 2025-05-01, 2025-09-01 and 2026-01-01.
+    // The store lists the reverse: of the first day the healthy reading (recorded last) comes first.
+    const recorded = [
+      m("2025-01-01", { quality: "etiolated" }),
+      m("2025-01-01"),
+      m("2025-05-01"),
+      m("2025-09-01"),
+      m("2026-01-01"),
+    ];
+    const f = facts({ measurements: [...recorded].reverse() });
+    expect(status(f, "healthy-for-a-year")).toMatchObject({ earned: true, earnedOn: "2026-01-01" });
+  });
+
+  it("US-ACH-01 the first measurement with photo keeps its tie rule across specimens: the first one in the input wins (pinned, not changed by US-ACH-05)", () => {
+    const f = facts({
+      specimens: [specimen({ id: "s2", name: "Agave 2" }), specimen({ id: "s1" })],
+      measurements: [
+        m("2025-01-01", { specimenId: "s2", hasPhoto: true }),
+        m("2025-01-01", { specimenId: "s1", hasPhoto: true }),
+      ],
+    });
+    expect(status(f, "first-measurement-photo")).toMatchObject({
+      earned: true,
+      earnedOn: "2025-01-01",
+      specimenId: "s2",
+    });
+  });
 });

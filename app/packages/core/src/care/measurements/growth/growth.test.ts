@@ -80,7 +80,8 @@ describe("US-WAC-03 growth rate and trend against the own average", () => {
   });
 
   it("an interval of zero days is skipped and never divides by zero", () => {
-    const r = growthTrend([m(0, 10), m(0, 11), m(STEP, 12)]);
+    // The store's order: of the two readings of day 0 the one recorded last (11) comes first; the first recorded is 10.
+    const r = growthTrend([m(STEP, 12), m(0, 11), m(0, 10)]);
     expect(r.ratePerYear).toBeCloseTo((2 / STEP) * DAYS_PER_YEAR, 10);
     expect(r.trend).toBeNull();
     expect(Number.isFinite(r.ratePerYear)).toBe(true);
@@ -206,5 +207,31 @@ describe("FR-WAC-03 the trend threshold is a central default", () => {
 
   it("the threshold is no account setting: the view derives with the default (no stored value)", () => {
     expect(Object.keys(GROWTH_DEFAULTS)).toEqual(["trendTolerance"]);
+  });
+});
+
+describe("US-WAC-03 · US-ACH-05 two readings of one day in the store's order", () => {
+  // The fixtures are written in recording order. The store lists them newest first, and of one day the reading recorded
+  // last comes first, so the tests hand over the reversed list.
+  const inStoreOrder = <T>(recorded: readonly T[]): T[] => [...recorded].reverse();
+
+  it("US-WAC-03 the rate runs from the reading recorded first on the first day to the last reading", () => {
+    // Recorded: 10 and then 11 on day 0, 12 at STEP, 14 at 2 STEP.
+    const r = growthTrend(inStoreOrder([m(0, 10), m(0, 11), m(STEP, 12), m(2 * STEP, 14)]));
+    expect(r.ratePerYear).toBeCloseTo((4 / (2 * STEP)) * DAYS_PER_YEAR, 10);
+  });
+
+  it("US-WAC-03 the trend uses the interval that starts at the reading recorded last on its day", () => {
+    // Intervals from the latest reading of day 0: 11 to 12 (1 cm), then 12 to 14 (2 cm): the last is 100 % above: faster.
+    const r = growthTrend(inStoreOrder([m(0, 10), m(0, 11), m(STEP, 12), m(2 * STEP, 14)]));
+    expect(r.trend).toBe("faster");
+  });
+
+  it("US-ACH-05 the etiolation signal reads the reading recorded last on the last day", () => {
+    // Recorded: 10 on day 0, then 12 (healthy) and 13 (etiolated, recorded last) on the same later day.
+    const r = growthTrend(
+      inStoreOrder([q(0, 10, "healthy"), q(STEP, 12, "healthy"), q(STEP, 13, "etiolated")]),
+    );
+    expect(r.signal).toBe("etiolated");
   });
 });

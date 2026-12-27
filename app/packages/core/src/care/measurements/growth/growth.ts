@@ -1,5 +1,5 @@
 import { QUALITY_ETIOLATED, type MeasurementRow } from "../types";
-import { daysBetween } from "../../../kernel";
+import { daysBetween, oldestFirst } from "../../../kernel";
 import { growthRate } from "./growth-rate";
 
 /** What the course says about success: etiolated growth never counts (US-WAC-04). */
@@ -51,13 +51,6 @@ function classify(last: number, previous: readonly number[], tolerance: number):
   return "stable";
 }
 
-function sortByDate(points: readonly Point[]): Point[] {
-  return points
-    .map((p, index) => ({ p, index }))
-    .sort((a, b) => a.p.date.localeCompare(b.p.date) || a.index - b.index)
-    .map((x) => x.p);
-}
-
 /** Rates per day of every interval of positive length; same-day or reversed intervals are skipped. */
 function intervalRates(sorted: readonly Point[]): number[] {
   const rates: number[] = [];
@@ -88,17 +81,19 @@ function signalOf(last: Point, trend: Trend | null): GrowthSignal | null {
 }
 
 /**
- * Derives overall rate and trend from the measurements in any order (sorted by date first). The rate is `growthRate` of the
- * first and the last measurement: unknown below `MIN_GROWTH_SPAN_DAYS`, so two measurements on one day or a short course
- * yield no rate. A trend exists only with a rate (Q-34), so the success signal never stands without one. Intervals of zero
- * or negative length are skipped. The last measurement's etiolation rating overrides the signal and needs no rate
- * (US-WAC-04). Derived on demand, never stored (P-01).
+ * Derives overall rate and trend from the measurements in the order of `MeasurementStore.list`: newest first, and of one
+ * day the reading recorded last comes first. They are put oldest first by `oldestFirst`, so the first recorded reading of
+ * the first day is the start and the last recorded reading of the last day is the latest (US-WAC-03, US-ACH-05). The rate
+ * is `growthRate` of the first and the last measurement: unknown below `MIN_GROWTH_SPAN_DAYS`, so two measurements on one
+ * day or a short course yield no rate. A trend exists only with a rate (Q-34), so the success signal never stands without
+ * one. Intervals of zero or negative length are skipped. The last measurement's etiolation rating overrides the signal and
+ * needs no rate (US-WAC-04). Derived on demand, never stored (P-01).
  */
 export function growthTrend(
   measurements: readonly Point[],
   options: { readonly tolerance?: number } = {},
 ): GrowthTrend {
-  const sorted = sortByDate(measurements);
+  const sorted = oldestFirst(measurements);
   const [first, last] = [sorted[0], sorted[sorted.length - 1]];
   const count = sorted.length;
   if (!first || !last) return { count, ratePerYear: null, trend: null, signal: null };

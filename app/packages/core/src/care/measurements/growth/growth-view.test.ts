@@ -89,3 +89,36 @@ describe("FR-WAC-05 the growth view also shows cuttings, marked as such", () => 
     expect((await viewOf([]))?.status).toBe("plant");
   });
 });
+
+describe("US-WAC-03 · US-ACH-05 two readings of one day in the Measure view (the store's order)", () => {
+  // Rows are given in recording order; the in-memory store lists them as the database does (newest first, the day's
+  // last recorded reading first). Intervals of 100 days, 200 days from the first to the last reading.
+  it("US-WAC-03 the rate starts from the reading recorded first on the first day", async () => {
+    const v = await view([
+      ["2026-01-01", 10],
+      ["2026-01-01", 11],
+      ["2026-04-11", 12],
+      ["2026-07-20", 14],
+    ]);
+    expect(v?.growth.ratePerYear).toBeCloseTo((4 / 200) * 365, 10);
+  });
+
+  it("US-WAC-03 the trend's last interval starts at the reading recorded last on that day", async () => {
+    const v = await view([
+      ["2026-01-01", 10],
+      ["2026-01-01", 11],
+      ["2026-04-11", 12],
+      ["2026-07-20", 14],
+    ]);
+    expect(v?.growth.trend).toBe("faster");
+  });
+
+  it("US-ACH-05 the etiolation signal reads the reading recorded last on the last day", async () => {
+    const v = await view([
+      ["2026-01-01", 10],
+      ["2026-07-20", 12],
+      ["2026-07-20", 13, "etiolated"],
+    ]);
+    expect(v?.growth.signal).toBe("etiolated");
+  });
+});
