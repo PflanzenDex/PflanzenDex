@@ -52,11 +52,10 @@ export function TransitionRouter({ children }: { children: ReactNode }) {
     });
     // The layout effects of the children run before this one: a form or a layer that pushes its entries in the first commit
     // (issue 2162) moved the history before this listener existed. The router takes the entry the history is on now, at
-    // once and without a view transition.
-    const at = { action: h.action, location: h.location };
-    if (at.location.key !== latest.current.location.key) {
-      latest.current = at;
-      setState(at);
+    // once (a synchronous update: no frame shows the old entry) and without a view transition.
+    if (h.location.key !== latest.current.location.key) {
+      latest.current = { action: h.action, location: h.location };
+      setState(latest.current);
     }
     return stop;
   }, [h]);
