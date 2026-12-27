@@ -143,6 +143,7 @@ export type {
   TreatableRow,
   TreatableSpecimen,
 } from "./cards/cards-types";
+export type { GrowthFigure, GrowthFigureSource } from "./cards/growth-figure";
 export {
   ARCHIVED_REASONS,
   CREATE_STATUS,

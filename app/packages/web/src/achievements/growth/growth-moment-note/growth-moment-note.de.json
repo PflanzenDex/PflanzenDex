@@ -1,6 +1,6 @@
 {
   "unknown": "Dein Wachstum ist noch unbekannt. Es zeigt sich nach einer zweiten Messung in mindestens 90 Tagen.",
-  "since": "{growth} cm seit {date}",
+  "since": "{growth} cm gewachsen seit {date}",
   "growth": "Wachstumsmoment: {since}.",
   "record": "Neuer persönlicher Rekord: {rate} cm/Jahr."
 }

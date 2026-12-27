@@ -6,7 +6,7 @@ import { defineFlow, type FlowContext } from "../../flow";
 import { oneAtATime } from "../../one-at-a-time";
 
 // US-ACH-05, US-QS-32, SG-FEED-04 (issue 2878, item 8; issue 2838): a saved measurement closes "Messen" (SG-SHEET-01), the live
-// region says the confirmation with its growth moment "N cm seit <Datum>" once, and the plant's page shows the new value.
+// region says the confirmation with its growth moment "N cm gewachsen seit <Datum>" once, and the plant's page shows the new value.
 // A growth moment needs a healthy measurement that rises above the first one, at least MIN_GROWTH_SPAN_DAYS (90) after it, so the
 // flow first saves an older measurement FIRST_DAYS_AGO days back, then the measurement of today. Every save carries the note
 // "DC <code>" (the note sits behind "Mehr Angaben", opened when its field is hidden), which the seed reset removes (measurement
@@ -14,7 +14,7 @@ import { oneAtATime } from "../../one-at-a-time";
 // unmarked residue of issue 2878, which the reset cannot remove): every same-day measurement is then a rise, whichever of them the
 // history sorts last. The words join their parts with non-breaking spaces (keepTogether), so the pattern takes any whitespace.
 
-const GROWTH = /\d+(?:,\d)?\s+cm\s+seit\s+\d{1,2}\.\d{1,2}\.\d{4}/;
+const GROWTH = /\d+(?:,\d)?\s+cm\s+gewachsen\s+seit\s+\d{1,2}\.\d{1,2}\.\d{4}/;
 const FIRST_VALUE = "90";
 const FIRST_DAYS_AGO = 120;
 const VALUE = "102,5";
@@ -92,7 +92,7 @@ async function closedCheck(page: Page, name: string): Promise<Check> {
 export default defineFlow({
   name: "growth-line-after-measure",
   title:
-    "Wachstum nach dem Messen: das Sheet schließt, die Ansage nennt N cm seit <Datum>, die Pflanze zeigt den Wert",
+    "Wachstum nach dem Messen: das Sheet schließt, die Ansage nennt N cm gewachsen seit <Datum>, die Pflanze zeigt den Wert",
   screen: "plant-measure",
   run: async (ctx) => {
     const { page, base } = ctx;
@@ -117,7 +117,7 @@ export default defineFlow({
       const heard = await shownWithin(said, LONG_MS);
       ctx.check(
         boolCheck(
-          "growth: the live region says N cm seit <Datum> after the close (SG-FEED-04)",
+          "growth: the live region says N cm gewachsen seit <Datum> after the close (SG-FEED-04)",
           heard,
           heard
             ? ((await said.first().textContent()) ?? "").replace(/\s+/g, " ").trim()

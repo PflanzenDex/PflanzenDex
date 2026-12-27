@@ -433,3 +433,33 @@ describe("US-LIC-01 card: the next step when the light need is unknown (P-08, P-
     expect(card).toMatchObject({ lightZone: null, lightNeedUnknown: false });
   });
 });
+
+describe("US-ACH-05 · DS-54 the card carries the growth figure, so the plant page needs no second read", () => {
+  const FIGURE = { since: "2026-01-02", growth: 3 };
+  const growthOf = (id: () => string, asked: string[][]): CardsDependencies["growth"] => ({
+    forSpecimens: async (userId, ids) => {
+      asked.push([userId, ...ids]);
+      return new Map([[id(), FIGURE]]);
+    },
+  });
+
+  it("US-ACH-05 · P-04 asks once for all own plants and puts the figure on the card that has one", async () => {
+    const first = await create("anna", "Mit Zuwachs");
+    const second = await create("anna", "Ohne Zuwachs", { marker: "b" });
+    const asked: string[][] = [];
+    const cards = await specimenCards(
+      dependencies({ growth: growthOf(() => first.id, asked) }),
+      "anna",
+      TODAY,
+    );
+    expect(asked).toEqual([["anna", first.id, second.id]]);
+    expect(cards.find((c) => c.id === first.id)?.growthFigure).toEqual(FIGURE);
+    expect(cards.find((c) => c.id === second.id)).not.toHaveProperty("growthFigure");
+  });
+
+  it("US-ACH-05 · P-08 without the port no card has a figure", async () => {
+    await create("anna", "Ohne Zuwachs");
+    const [card] = await specimenCards(dependencies(), "anna", TODAY);
+    expect(card).not.toHaveProperty("growthFigure");
+  });
+});

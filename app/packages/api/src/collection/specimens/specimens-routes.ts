@@ -13,6 +13,7 @@ import {
   type MeasuredSource,
   type ProvenanceSource,
   type TargetLocationSource,
+  type GrowthFigureSource,
 } from "@pflanzendex/core";
 import {
   CareProfilePostgres,
@@ -56,6 +57,8 @@ export type SpecimenOptions = {
   provenance?: ProvenanceSource | undefined;
   /** The measured plants (summary of the cards); implemented by `care` (WAC), until then none is measured. */
   measured?: MeasuredSource | undefined;
+  /** The growth since the first reading on the cards; implemented by `achievements` (US-ACH-05), until then none shows. */
+  growth?: GrowthFigureSource | undefined;
 };
 
 /** What the cards read (US-BES-06); the care profiles give the same effective zone as the distribution (#592). */
@@ -106,7 +109,8 @@ export function specimenRoutes(pool: Pool, opt: SpecimenOptions = {}): Hono<Auth
   // "cards" would be read as an ID.
   // US-BES-18: the CSV import of plants (literal paths `/specimens/import…`, so no ID route can take them); before `/specimens/:id`.
   routes.route("/", importRoutes(pool, { clock, targetLocation: opt.targetLocation }));
-  routes.route("/", cardRoutes(cardsDeps, clock));
+  // The keeper's own cards carry the growth figure; the AI read builds its cards without it.
+  routes.route("/", cardRoutes({ ...cardsDeps, growth: opt.growth }, clock));
   // The start page only needs the numbers of active and archived specimens (US-ACC-03); before `/specimens/:id`.
   routes.get("/specimens/count", async (c) => {
     const n = await specimens.countByStatus(c.get("account").id);

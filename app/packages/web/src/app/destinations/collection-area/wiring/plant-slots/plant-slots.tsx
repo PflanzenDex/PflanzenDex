@@ -4,10 +4,10 @@ import {
   PlantCourse,
   PlantGrowth,
   PlantGrowthPage,
-  PlantGrowthSince,
   PlantGrowthSkeleton,
   PlantHistory,
 } from "@/care";
+import { GrowthSince } from "@/achievements";
 import { WaterAction } from "@/monitoring";
 import { ContextHint, prefetchHints } from "@/app/flows";
 import type { QueryClient } from "@/shared/data";
@@ -34,7 +34,9 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
       </ContextHint>
     ),
     growth: (card) => <PlantGrowth api={api} token={token} specimenId={card.id} />,
-    growthSince: (card) => <PlantGrowthSince api={api} token={token} specimenId={card.id} />,
+    // Not a lazy part and no request of its own: the figure comes with the card, so it stands at the first paint (DS-54).
+    growthSince: (card) =>
+      card.growthFigure ? <GrowthSince api={api} token={token} figure={card.growthFigure} /> : null,
     // The growth line keeps its place while its chunk loads (US-QS-32, issue 2318).
     growthFallback: (label) => <PlantGrowthSkeleton label={label} />,
     history: (card, ctx) => (

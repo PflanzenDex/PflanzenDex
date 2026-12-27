@@ -16,6 +16,7 @@ export {
   createQueryClient,
 } from "@/shared/request/query-client";
 export { loadShared } from "@/shared/request/shared-load";
+export { forgetFamily } from "@/shared/request/stored-answers/stored-answers";
 export { useQueryClient, type QueryClient } from "@tanstack/react-query";
 export { useClearOnSignOut } from "./client/clear-on-sign-out";
 export {
