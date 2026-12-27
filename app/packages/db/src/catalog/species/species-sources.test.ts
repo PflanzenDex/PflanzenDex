@@ -53,7 +53,7 @@ const record = (field: string, version: number, source: string | null) =>
           "source",
           source,
           `https://example.org/${source}`,
-          "CC0-1.0",
+          source === "gbif" ? "CC-BY-4.0" : "CC0-1.0",
           "2026-10-18",
           null,
         ]

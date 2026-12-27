@@ -219,7 +219,7 @@ describe("US-BES-16 accept, reject, history and revert", () => {
           origin: "source",
           source: "gbif",
           link: "https://example.org/gbif",
-          license: "CC0-1.0",
+          license: "CC-BY-4.0",
           retrievedAt: "2026-10-18T10:00:00.000Z",
           disputed: false,
         },
@@ -236,7 +236,7 @@ describe("US-BES-16 accept, reject, history and revert", () => {
           origin: "source",
           source: "gbif",
           link: "https://example.org/gbif",
-          license: "CC0-1.0",
+          license: "CC-BY-4.0",
           retrievedAt: "2026-10-19T10:00:00.000Z",
           disputed: false,
         },
@@ -259,7 +259,7 @@ describe("US-BES-16 accept, reject, history and revert", () => {
       [3, "community", "Xanthorrhoeaceae"],
       [2, "source", "Asphodelaceae"],
     ]);
-    expect(h[0]?.source).toMatchObject({ name: "gbif", license: "CC0-1.0" });
+    expect(h[0]?.source).toMatchObject({ name: "gbif", license: "CC-BY-4.0" });
     expect(await store.revert(operator, id, "familyLatin", 2)).toBe("unchanged");
     expect(await store.revert(operator, id, "familyLatin", 9)).toBe("not_found");
   });

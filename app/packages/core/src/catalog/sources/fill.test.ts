@@ -64,7 +64,7 @@ describe("US-BES-12 fill the catalog from open sources", () => {
     const r = await runCatalogFill({ store, sources: stub() });
     expect(r.filled).toBe(3);
     expect(state.snaps.map((s) => [s.source, s.license])).toEqual([
-      ["gbif", "CC0-1.0"],
+      ["gbif", "CC-BY-4.0"],
       ["wikipedia", "CC-BY-SA-4.0"],
       ["wikidata", "CC0-1.0"],
     ]);
@@ -74,6 +74,7 @@ describe("US-BES-12 fill the catalog from open sources", () => {
       origin: "source",
       source: "gbif",
       link: "https://www.gbif.org/species/42",
+      license: "CC-BY-4.0",
       retrievedAt: AT,
       disputed: false,
     });
@@ -184,7 +185,7 @@ describe("US-BES-12 fill the catalog from open sources", () => {
           sourceId: "1",
           retrievedAt: AT,
           link: "g",
-          license: "CC0-1.0",
+          license: "CC-BY-4.0",
           raw: { matchType: "FUZZY", rank: "SPECIES", family: "X" },
         },
       ],

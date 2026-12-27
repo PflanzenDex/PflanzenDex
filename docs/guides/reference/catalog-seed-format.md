@@ -151,7 +151,7 @@ The keys, links and dates below are placeholders that show the shape. Do not cop
         "latin": {
           "source": "gbif",
           "url": "https://www.gbif.org/species/1000001",
-          "license": "CC0-1.0",
+          "license": "CC-BY-4.0",
           "retrievedOn": "2026-12-17"
         },
         "german": {
@@ -169,7 +169,7 @@ The keys, links and dates below are placeholders that show the shape. Do not cop
         "familyLatin": {
           "source": "gbif",
           "url": "https://www.gbif.org/species/1000001",
-          "license": "CC0-1.0",
+          "license": "CC-BY-4.0",
           "retrievedOn": "2026-12-17"
         },
         "familyGerman": {
@@ -182,7 +182,7 @@ The keys, links and dates below are placeholders that show the shape. Do not cop
           {
             "source": "gbif",
             "url": "https://www.gbif.org/species/1000001",
-            "license": "CC0-1.0",
+            "license": "CC-BY-4.0",
             "retrievedOn": "2026-12-17",
             "items": ["Sansevieria trifasciata"]
           }
@@ -190,7 +190,7 @@ The keys, links and dates below are placeholders that show the shape. Do not cop
         "gbifAcceptedKey": {
           "source": "gbif",
           "url": "https://api.gbif.org/v1/species/match?name=Dracaena%20trifasciata",
-          "license": "CC0-1.0",
+          "license": "CC-BY-4.0",
           "retrievedOn": "2026-12-17"
         }
       }
@@ -211,7 +211,7 @@ The keys, links and dates below are placeholders that show the shape. Do not cop
         "latin": {
           "source": "gbif",
           "url": "https://www.gbif.org/species/1000002",
-          "license": "CC0-1.0",
+          "license": "CC-BY-4.0",
           "retrievedOn": "2026-12-17"
         },
         "german": {
@@ -223,13 +223,13 @@ The keys, links and dates below are placeholders that show the shape. Do not cop
         "familyLatin": {
           "source": "gbif",
           "url": "https://www.gbif.org/species/1000002",
-          "license": "CC0-1.0",
+          "license": "CC-BY-4.0",
           "retrievedOn": "2026-12-17"
         },
         "gbifAcceptedKey": {
           "source": "gbif",
           "url": "https://api.gbif.org/v1/species/match?name=Monstera%20deliciosa",
-          "license": "CC0-1.0",
+          "license": "CC-BY-4.0",
           "retrievedOn": "2026-12-17"
         }
       }

@@ -74,7 +74,7 @@ const snapshot = (speciesId: string, source: SnapshotRecord["source"]): Snapshot
   sourceId: source === "wikipedia" ? null : "123",
   retrievedAt: "2026-10-18T10:00:00.000Z",
   link: `https://example.org/${source}`,
-  license: source === "wikipedia" ? "CC-BY-SA-4.0" : "CC0-1.0",
+  license: source === "wikipedia" ? "CC-BY-SA-4.0" : source === "gbif" ? "CC-BY-4.0" : "CC0-1.0",
   raw: source === "wikipedia" ? null : { usageKey: 123 },
 });
 const all = (id: string) =>
@@ -85,7 +85,7 @@ const family = (extra: Partial<FieldValueRecord> = {}): FieldValueRecord => ({
   origin: "source",
   source: "gbif",
   link: "https://example.org/gbif",
-  license: "CC0-1.0",
+  license: "CC-BY-4.0",
   retrievedAt: "2026-10-18T10:00:00.000Z",
   disputed: false,
   ...extra,
@@ -160,7 +160,7 @@ describe("US-BES-12 database adapter of the catalog fill", () => {
       [id],
     );
     expect(snaps.rows).toEqual([
-      { source: "gbif", source_id: "123", raw: { usageKey: 123 }, license: "CC0-1.0" },
+      { source: "gbif", source_id: "123", raw: { usageKey: 123 }, license: "CC-BY-4.0" },
       { source: "wikidata", source_id: "123", raw: { usageKey: 123 }, license: "CC0-1.0" },
       { source: "wikipedia", source_id: null, raw: null, license: "CC-BY-SA-4.0" },
     ]);
@@ -176,7 +176,7 @@ describe("US-BES-12 database adapter of the catalog fill", () => {
         origin: "source",
         source: "gbif",
         link: "https://example.org/gbif",
-        license: "CC0-1.0",
+        license: "CC-BY-4.0",
         day: "2026-10-18",
         disputed: false,
       },
@@ -227,7 +227,7 @@ describe("US-BES-12 database adapter of the catalog fill", () => {
     );
     expect(seen.rows[0]?.n).toBe(1);
     for (const sql of [
-      "insert into catalog_source_snapshot (species_id, source, retrieved_at, link, license) values ($1, 'gbif', now(), 'https://x.org', 'CC0-1.0')",
+      "insert into catalog_source_snapshot (species_id, source, retrieved_at, link, license) values ($1, 'gbif', now(), 'https://x.org', 'CC-BY-4.0')",
       "delete from catalog_field_provenance where species_id = $1",
       "update species set family_latin = 'Hacked' where id = $1",
     ])

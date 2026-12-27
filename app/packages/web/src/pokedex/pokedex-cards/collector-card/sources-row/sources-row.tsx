@@ -43,6 +43,23 @@ function gbif(rarity: Card["natureRarity"]): Source | null {
   };
 }
 
+/** The species page of the GBIF Backbone, the dataset of the genus and species count (US-BES-12, E-25). */
+const GBIF_BACKBONE_PAGE = "https://www.gbif.org/dataset/d7dddbf4-2cf0-4f39-9b2a-bb099caae36c";
+
+/**
+ * The GBIF Backbone stands behind the genus and its species count (US-BES-12, E-25; CC BY 4.0). The card names it only when
+ * a count is known (P-08): without the count the genus line has no source, so the row shows none for it.
+ */
+function backbone(c: Card): Source | null {
+  if (c.genusSpeciesCount === null) return null;
+  return {
+    key: "gbif-backbone",
+    name: t("sources.gbifBackbone"),
+    url: GBIF_BACKBONE_PAGE,
+    note: null,
+  };
+}
+
 /** Wikipedia stands behind the text of the card (the picture has its credit under it, SG-PHOTO-03). */
 function wikipedia(c: Card): Source | null {
   if (c.summary === null) return null;
@@ -77,7 +94,7 @@ export function SourceLink(props: { href: string; name: string; className: strin
  */
 export function SourcesRow({ card }: { card: Card }) {
   const titleId = useId();
-  const sources = [gbif(card.natureRarity), wikipedia(card)].flatMap((s) =>
+  const sources = [gbif(card.natureRarity), backbone(card), wikipedia(card)].flatMap((s) =>
     s === null ? [] : [s],
   );
   if (sources.length === 0) return null;

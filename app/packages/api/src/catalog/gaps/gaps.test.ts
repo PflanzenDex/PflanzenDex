@@ -120,7 +120,7 @@ describe("US-BES-13 gap list", () => {
     ).toBe(200);
     await admin.query(
       `insert into catalog_source_snapshot (species_id, source, retrieved_at, link, license, raw)
-       values ($1, 'gbif', '2026-10-05T08:00:00Z', 'https://api.gbif.org/x', 'CC0-1.0', null)`,
+       values ($1, 'gbif', '2026-10-05T08:00:00Z', 'https://api.gbif.org/x', 'CC-BY-4.0', null)`,
       [speciesId],
     );
 

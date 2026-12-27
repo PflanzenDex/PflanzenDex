@@ -55,7 +55,7 @@ async function writeBuiltTree(c: PoolClient): Promise<void> {
   );
   await c.query(
     `insert into taxon_attribute (latin_name, field, value, source, source_url, license, retrieved_on)
-     values ('Pachira aquatica', 'humidity', '"high"', 'gbif', 'https://api.gbif.org/v1/species/2488', 'CC0-1.0', '2026-11-10')`,
+     values ('Pachira aquatica', 'humidity', '"high"', 'gbif', 'https://api.gbif.org/v1/species/2488', 'CC-BY-4.0', '2026-11-10')`,
   );
 }
 
@@ -208,7 +208,7 @@ describe("US-QS-15 the demo seed brings a Pokédex tree (issue 1164)", () => {
       expect(await seedTaxonFixture(c)).toBe("written");
       await c.query(
         `insert into taxon_attribute (latin_name, field, value, source, source_url, license, retrieved_on)
-         values ('Monstera deliciosa', 'humidity', '"high"', 'gbif', 'https://api.gbif.org/v1/species/2488', 'CC0-1.0', '2026-11-10')`,
+         values ('Monstera deliciosa', 'humidity', '"high"', 'gbif', 'https://api.gbif.org/v1/species/2488', 'CC-BY-4.0', '2026-11-10')`,
       );
       expect(await replaceTaxonWithFixture(c)).toBe("written");
       const attributes = await c.query("select 1 from taxon_attribute where latin_name = $1", [

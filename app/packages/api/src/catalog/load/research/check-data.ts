@@ -41,7 +41,7 @@ export interface DataCheck {
   readonly species: number;
 }
 
-/** Hosts per citable source (E-25). Assumption, decided by the PO: Commons counts as Wikipedia (same license family). */
+/** Hosts per citable source (E-25). Commons counts as Wikipedia (same license family), as E-25 decides. */
 export const ALLOWED_HOSTS: Readonly<Record<string, AttributeFact["evidence"]["source"]>> = {
   "gbif.org": "gbif",
   "api.gbif.org": "gbif",

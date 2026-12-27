@@ -130,11 +130,23 @@ describe("US-POK-09 Herkunft of the species page: genus, family and the sources 
     // The German name, the scientific one in italics on the line below (issue 1985).
     expect(valueOf("Familie")).toBe("AffodillgewächseAsphodelaceae");
     expect(within(panel).getByText("Asphodelaceae").tagName).toBe("I");
-    expect(within(panel).getByRole("link", { name: "GBIF" }).getAttribute("href")).toBe(GBIF);
+    expect(
+      within(panel).getByRole("link", { name: "GBIF Backbone (CC BY 4.0)" }).getAttribute("href"),
+    ).toBe(GBIF);
     expect(within(panel).getByRole("link", { name: "Wikipedia" }).parentElement?.textContent).toBe(
       "Quelle: Wikipedia",
     );
     expect(within(panel).queryByText("Quelle", { selector: "dt" })).toBeNull();
+  });
+
+  it("US-BES-12 credits the family from the GBIF Backbone under CC BY 4.0, linked to the species page", async () => {
+    const fieldSources = [{ field: "family_latin", source: "gbif" as const, link: GBIF }];
+    render(<SpeciesProfile species={{ ...species, fieldSources }} parts={{ sourceLink }} />);
+    const panel = await open("Herkunft");
+    const credit = within(panel).getByRole("link", { name: "GBIF Backbone (CC BY 4.0)" });
+    expect(credit.getAttribute("href")).toBe(GBIF);
+    expect(credit.parentElement?.textContent).toBe("Quelle: GBIF Backbone (CC BY 4.0)");
+    expect(within(panel).queryByRole("link", { name: "GBIF" })).toBeNull();
   });
 
   it("US-POK-09 credits a story of a German source directly under it, once", async () => {

@@ -21,6 +21,7 @@
   "source.wikipediaNoLink": "{label}: Wikipedia (CC BY-SA), Link unbekannt",
   "sources.title": "Quellen",
   "sources.gbif": "GBIF",
+  "sources.gbifBackbone": "GBIF Backbone (CC BY 4.0)",
   "sources.wikipedia": "Wikipedia (CC BY-SA)",
   "sources.retrieved": "abgerufen {date}",
   "sources.noLink": "Link unbekannt",

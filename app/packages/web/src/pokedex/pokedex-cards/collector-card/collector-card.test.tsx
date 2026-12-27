@@ -304,7 +304,7 @@ describe("US-QS-15 · US-QS-32 the collector card and its details on the card pa
 
 describe("US-QS-06 sources and licenses on the collector card (FR-POK-07)", () => {
   it("US-QS-06 Wikipedia text without a known source link still names source and license in the details, without a link", () => {
-    const { sheet } = showMore(card({ imageUrl: null, sourceUrl: null }));
+    const { sheet } = showMore(card({ imageUrl: null, sourceUrl: null, genusSpeciesCount: null }));
     expect(sheet.getByText("Wikipedia (CC BY-SA)")).toBeTruthy();
     expect(sheet.getByText("Link unbekannt")).toBeTruthy();
     expect(sheet.queryByRole("link")).toBeNull();
@@ -398,6 +398,7 @@ describe("US-POK-13 rarity in nature on the card", () => {
   it("US-POK-13 without a GBIF species key the sources section names GBIF with its date as plain text, and no link (P-08, P-10)", () => {
     const { sheet } = showMore(
       card({
+        genusSpeciesCount: null,
         natureRarity: {
           iucn: {
             category: "LC",
@@ -642,12 +643,35 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each
   it("US-QS-32 each source appears once in the section, GBIF with its page and Wikipedia with the article", () => {
     const { sheet } = showMore(withGbif());
     const links = within(sourcesOf(sheet)).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["GBIF", "Wikipedia (CC BY-SA)"]);
+    expect(links.map((l) => l.textContent)).toEqual([
+      "GBIF",
+      "GBIF Backbone (CC BY 4.0)",
+      "Wikipedia (CC BY-SA)",
+    ]);
     // Both GBIF values name one link: the species page of GBIF by the species key of the card, never the interface answer.
     expect(links[0]?.getAttribute("href")).toBe(GBIF_PAGE);
-    expect(links[1]?.getAttribute("href")).toBe("https://de.wikipedia.org/wiki/Ficus_benjamina");
+    expect(links[2]?.getAttribute("href")).toBe("https://de.wikipedia.org/wiki/Ficus_benjamina");
     expect(links.every((l) => l.getAttribute("target") === "_blank")).toBe(true);
     expect(links.every((l) => l.getAttribute("rel") === "noopener noreferrer")).toBe(true);
+  });
+
+  it("US-BES-12 the genus count names the GBIF Backbone under CC BY 4.0, linked to the dataset page", () => {
+    const { sheet } = showMore(withGbif());
+    const backbone = within(sourcesOf(sheet)).getByRole("link", {
+      name: "GBIF Backbone (CC BY 4.0)",
+    });
+    expect(backbone.getAttribute("href")).toBe(
+      "https://www.gbif.org/dataset/d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    );
+    expect(backbone.getAttribute("target")).toBe("_blank");
+  });
+
+  it("US-BES-12 without a genus count the card names no GBIF Backbone source (P-08)", () => {
+    const { sheet } = showMore(card({ genusSpeciesCount: null }));
+    expect(
+      within(sourcesOf(sheet)).queryByRole("link", { name: "GBIF Backbone (CC BY 4.0)" }),
+    ).toBeNull();
+    expect(sourcesOf(sheet).textContent).not.toContain("Backbone");
   });
 
   it("US-POK-13 the GBIF link leads to the species page by the key, opens a new tab without opener, shows the icon and is 44 px", () => {
@@ -670,15 +694,19 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each
 
   it("US-POK-13 a species key alone, without a category or a count, shows no GBIF source: nothing from GBIF is on the card", () => {
     const { sheet } = showMore(
-      card({ natureRarity: { iucn: null, occurrences: null, gbifKey: 42, threatened: false } }),
+      card({
+        genusSpeciesCount: null,
+        natureRarity: { iucn: null, occurrences: null, gbifKey: 42, threatened: false },
+      }),
     );
     expect(sourcesOf(sheet).textContent).not.toContain("GBIF");
   });
 
   it("US-QS-32 the facts carry no link: the only links of the card are the picture credit and the sources section", () => {
     const { sheet } = showMore(withGbif());
-    expect(screen.getAllByRole("link", { hidden: true })).toHaveLength(3);
-    expect(within(sourcesOf(sheet)).getAllByRole("link")).toHaveLength(2);
+    // The picture credit, the GBIF page, the GBIF Backbone (US-BES-12) and Wikipedia.
+    expect(screen.getAllByRole("link", { hidden: true })).toHaveLength(4);
+    expect(within(sourcesOf(sheet)).getAllByRole("link")).toHaveLength(3);
   });
 
   it("US-QS-32 the retrieval date of the GBIF numbers stays visible in the section", () => {
@@ -741,7 +769,7 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each
   });
 
   it("US-QS-32 the section is named 'Quellen' and a species with only a Wikipedia text shows that source alone", () => {
-    const { sheet } = showMore();
+    const { sheet } = showMore(card({ genusSpeciesCount: null }));
     expect(
       within(sourcesOf(sheet))
         .getAllByRole("link")
@@ -751,21 +779,31 @@ describe("US-QS-32 · SG-TOUCH-01 the sources are a section of the details, each
 
   it("US-QS-32 a species with GBIF values but no Wikipedia text has a section with GBIF only", () => {
     const { sheet } = showMore(
-      card({ summary: null, imageUrl: null, sourceUrl: null, natureRarity: GBIF }),
+      card({
+        summary: null,
+        imageUrl: null,
+        sourceUrl: null,
+        natureRarity: GBIF,
+        genusSpeciesCount: null,
+      }),
     );
     expect(sourcesOf(sheet).textContent).toContain("GBIF");
     expect(sourcesOf(sheet).textContent).not.toContain("Wikipedia");
   });
 
   it("US-QS-32 · P-10 a Wikipedia text with an address that is not https is named without a link", () => {
-    const { sheet } = showMore(card({ imageUrl: null, sourceUrl: "javascript:alert(1)" }));
+    const { sheet } = showMore(
+      card({ imageUrl: null, sourceUrl: "javascript:alert(1)", genusSpeciesCount: null }),
+    );
     expect(within(sourcesOf(sheet)).queryByRole("link")).toBeNull();
     expect(sourcesOf(sheet).textContent).toContain("Wikipedia (CC BY-SA)");
     expect(sourcesOf(sheet).textContent).toContain("Link unbekannt");
   });
 
-  it("US-QS-32 a card with neither GBIF values nor Wikipedia text has no sources section", () => {
-    const { sheet } = showMore(card({ summary: null, imageUrl: null, sourceUrl: null }));
+  it("US-QS-32 a card with no GBIF values, no genus count and no Wikipedia text has no sources section", () => {
+    const { sheet } = showMore(
+      card({ summary: null, imageUrl: null, sourceUrl: null, genusSpeciesCount: null }),
+    );
     expect(sheet.queryByRole("group", { name: "Quellen" })).toBeNull();
   });
 });

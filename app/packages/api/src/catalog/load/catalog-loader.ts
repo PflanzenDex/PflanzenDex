@@ -17,7 +17,11 @@ export const OPERATOR_SUBJECT = "catalog-load";
  * The species page never prints it (Q-94); the text is `START_LIST_SOURCE` of core, which the page compares with.
  */
 export const START_SOURCE = START_LIST_SOURCE;
-/** The operator releases its own entries as CC0 (names and taxonomy are facts). Assumption, revisable by the PO (E-25). */
+/**
+ * The operator releases its own entries as CC0 (names and taxonomy are facts). E-25 decides the open sources only (GBIF
+ * Backbone CC BY 4.0, Wikidata CC0, Wikipedia CC BY-SA); this CC0 for the operator's own entries stays an assumption that
+ * E-25 does not cover, revisable by the PO.
+ */
 export const START_LICENSE = "CC0-1.0";
 
 /** Turns the curated list into store records; throws for a row that is not a species name (nothing is stored then). */
