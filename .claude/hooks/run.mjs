@@ -388,9 +388,11 @@ function logApplied(states, source) {
     logGate(root, { file, decision: APPLIED_FROM_DEV, source, ...requester() });
 }
 
-// Stores the states as the baseline of the next check.
+// Stores the states as the baseline of the next check. A verified state with the same content is not written again (issue 3342): a
+// slow hook could otherwise put an older state over the newer one that another hook stored meanwhile.
 function storeStates(states) {
-  for (const state of states) storeFingerprint(state.file, state.key, state.next);
+  for (const { file, key, prev, next } of states)
+    if (prev === null || changedPaths(prev, next).length > 0) storeFingerprint(file, key, next);
 }
 
 const UNVERIFIED_BEFORE =
