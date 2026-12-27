@@ -104,15 +104,16 @@ export async function removeAnswer(sub: string, hash: string): Promise<void> {
   });
 }
 
-/** Deletes what is stored for every account (sign-out, US-QS-30): one device has one sign-in. */
-/** Removes the records of every account but `sub`: an account can sign in without a sign-out before it (P-05). */
-export async function removeOtherAccounts(sub: string, wanted: () => boolean): Promise<void> {
+async function removeWhere(
+  drop: (sub: string, hash: string) => boolean,
+  wanted?: () => boolean,
+): Promise<void> {
   await transact(
     "readwrite",
     (store) => {
       const keys = store.index("at").getAllKeys();
       keys.onsuccess = () => {
-        for (const key of keys.result) if ((key as string[])[0] !== sub) store.delete(key);
+        for (const key of keys.result as [string, string][]) if (drop(...key)) store.delete(key);
       };
       return nothing;
     },
@@ -120,6 +121,15 @@ export async function removeOtherAccounts(sub: string, wanted: () => boolean): P
   );
 }
 
+/** Removes the records of every account but `sub`: an account can sign in without a sign-out before it (P-05). */
+export const removeOtherAccounts = (sub: string, wanted: () => boolean) =>
+  removeWhere((of) => of !== sub, wanted);
+
+/** Removes the records of every query whose key starts with `family`; a record's hash is its key as JSON. */
+export const removeFamily = (family: string) =>
+  removeWhere((_, hash) => hash.startsWith(`["${family}"`));
+
+/** Deletes what is stored for every account (sign-out, US-QS-30): one device has one sign-in. */
 export async function clearAnswers(): Promise<void> {
   await transact("readwrite", (store) => {
     store.clear();

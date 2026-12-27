@@ -13,7 +13,7 @@ const moment = (record: { ratePerYear: number } | null) =>
 describe("US-ACH-05 growth moment note", () => {
   it("US-ACH-05 shows N cm since the first measurement after saving", () => {
     expect(growthNoteText({ moments: moment(null), justSaved: true })).toBe(
-      "Wachstumsmoment: 30 cm seit 01.01.2025.",
+      "Wachstumsmoment: 30 cm gewachsen seit 01.01.2025.",
     );
   });
 
@@ -43,7 +43,7 @@ describe("US-ACH-05 growth moment note", () => {
 
   it("US-QS-32 · US-ACH-05 the visible growth of a save is N cm since the date, without the label and the record of the note", () => {
     const text = growthSinceText(moment({ ratePerYear: 30 }));
-    expect(text?.replace(/\u00a0/g, " ")).toBe("30 cm seit 01.01.2025");
+    expect(text?.replace(/\u00a0/g, " ")).toBe("30 cm gewachsen seit 01.01.2025");
     // The same words are the core of the announced note, so the two never differ (SG-FEED-02).
     expect(growthNoteText({ moments: moment(null), justSaved: true })).toContain(text ?? "");
   });

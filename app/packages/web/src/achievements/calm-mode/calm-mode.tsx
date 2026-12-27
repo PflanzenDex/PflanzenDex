@@ -8,8 +8,10 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import {
   accountKey,
+  forgetFamily,
   SIGN_IN,
   useInvalidate,
+  useQueryClient,
   useRequest,
   type ApiError,
   useRepeatKey,
@@ -38,6 +40,7 @@ function CalmModeSwitch(props: { api: string; token: Token; settings: Achievemen
   const busy = useRef(false);
   const keys = useRepeatKey();
   const refresh = useInvalidate(["achievements"]);
+  const client = useQueryClient();
   const announce = useAnnounce();
 
   const change = async (next: boolean) => {
@@ -56,6 +59,9 @@ function CalmModeSwitch(props: { api: string; token: Token; settings: Achievemen
     setError(r.ok ? null : r.error);
     if (!r.ok) return;
     setCalm(r.value.calmMode);
+    // In calm mode the server leaves the growth figure out of the cards (US-ACH-05). A kept card must not be painted
+    // again after switching off: the line would arrive late on the plant page (DS-54), and offline not at all.
+    if (!r.value.calmMode) forgetFamily(client, "collection");
     refresh();
     announce?.announce(t(r.value.calmMode ? "on" : "off"));
   };

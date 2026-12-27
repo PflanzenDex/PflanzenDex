@@ -90,8 +90,8 @@ export type PlantSlots = {
   /** The growth trend from the own history (`care`). */
   growth?: SlotRender | undefined;
   /**
-   * "N cm seit <Datum>" under the last measurement of the overview (`care`, US-ACH-05); it takes no room while there is
-   * nothing to say.
+   * "N cm gewachsen seit <Datum>" under the last measurement of the overview (`achievements`, US-ACH-05), from the card
+   * itself; it takes no room while there is nothing to say.
    */
   growthSince?: SlotRender | undefined;
   /**

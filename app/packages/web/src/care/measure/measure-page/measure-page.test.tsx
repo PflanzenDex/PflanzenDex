@@ -24,7 +24,7 @@ const MOMENT_GROWTH: GrowthMoments = {
   latest: { kind: "moment", since: "2026-08-01", growth: 3, ratePerYear: 12, record: null },
   records: new Set(),
 };
-const MOMENT_NOTE = /Wachstumsmoment: 3 cm seit/;
+const MOMENT_NOTE = /Wachstumsmoment: 3 cm gewachsen seit/;
 
 /**
  * A refused photo is an alert at its place, in the form or under the field of the entry, never a toast: the list or form
@@ -429,16 +429,20 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(plain(facts.textContent ?? "")).not.toMatch(/seit/);
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await vi.waitFor(() => expect(plain(line.textContent ?? "")).toContain("3 cm seit 01.08.2026"));
+    await vi.waitFor(() =>
+      expect(plain(line.textContent ?? "")).toContain("3 cm gewachsen seit 01.08.2026"),
+    );
     // The same line and the same link stay: the growth is one more part of it, so the height does not change.
     expect(row()).toBe(line);
     expect(line.firstElementChild?.contains(link)).toBe(true);
-    // It never wraps (no flex-wrap) and shrinks to an ellipsis before it could wrap or push the form (SG-FEED-05).
+    // The row never wraps (no flex-wrap). The growth takes the room beside the link and at most two lines of it, which fit in
+    // the height of the link, so it is whole on a 360 px phone and nothing moves (US-ACH-05, issue 3347, SG-FEED-05).
     expect(line.className).not.toMatch(/wrap/);
     const growthPart = [...line.children].find((part) => /seit/.test(part.textContent ?? ""));
     expect(growthPart?.className.split(" ")).toEqual(
-      expect.arrayContaining(["min-w-0", "truncate"]),
+      expect.arrayContaining(["min-w-0", "line-clamp-2", "text-sm"]),
     );
+    expect(growthPart?.className).not.toMatch(/truncate|whitespace-nowrap/);
     // The fact line keeps only the label and the value with its date, whatever the growth is.
     expect(plain(facts.querySelector("dd")?.textContent ?? "")).toContain("12,5 cm");
     expect(facts.querySelectorAll("dd")).toHaveLength(1);
@@ -504,7 +508,7 @@ describe("US-WAC-01 Seite Messen", () => {
     const page = document.body.cloneNode(true) as HTMLElement;
     page.querySelector('.sr-only[aria-live="polite"]')?.remove();
     // The line shows the growth in place; the label and the confirmation of the announcement are said only by the region.
-    expect(plain(page.textContent ?? "")).toContain("3 cm seit 01.08.2026");
+    expect(plain(page.textContent ?? "")).toContain("3 cm gewachsen seit 01.08.2026");
     expect(plain(page.textContent ?? "")).not.toMatch(/Wachstumsmoment|Gesichert:/);
     expect(document.activeElement).toBe(field);
   });

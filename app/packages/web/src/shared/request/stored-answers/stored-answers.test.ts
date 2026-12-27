@@ -314,3 +314,19 @@ describe("US-QS-30 the last loaded data without a network", () => {
     expect(state?.status).toBe("error");
   });
 });
+
+describe("US-ACH-05 · US-ACH-08 a forgotten family", () => {
+  it("US-ACH-05 · US-ACH-08 a read still on its way when the family is forgotten is not stored", async () => {
+    const app = await start();
+    let answer: (data: string) => void = () => undefined;
+    const running = app.client.fetchQuery({
+      queryKey: COLLECTION,
+      queryFn: () => new Promise<string>((done) => (answer = done)),
+    });
+    app.stored.forgetFamily(app.client, "collection");
+    answer("from before the switch");
+    await running.catch(() => undefined);
+    await settled();
+    expect(db.rows()).toEqual([]);
+  });
+});

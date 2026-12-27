@@ -11,6 +11,7 @@ import type {
   ProvenanceSource,
   MeasuredSource,
 } from "./cards-types";
+import type { GrowthFigure, GrowthFigureSource } from "./growth-figure";
 import type { CareProfileReader } from "../care-profile/care-profile-types";
 import { effectiveZone, zoneOverrides, type ZoneContext } from "../placement/effective-zone";
 import { speciesFields } from "../shared/name";
@@ -33,6 +34,8 @@ export interface CardsDependencies {
   readonly provenance?: ProvenanceSource;
   /** My zone override per species (US-BES-09); without it the derived zone of the catalog applies. */
   readonly profiles?: CareProfileReader;
+  /** The growth since the first reading (US-ACH-05); without it no card carries a figure. */
+  readonly growth?: GrowthFigureSource | undefined;
 }
 
 /** Until WAC and BEH deliver their data, there are no measurements and no treatments (nothing is invented). */
@@ -72,6 +75,10 @@ function treatmentDisplay(open: readonly OpenTreatment[], today: string) {
 
 function measurementDisplay(measurement: CardMeasurementView | undefined) {
   return { photo: measurement?.photo ?? null, lastMeasurement: measurement?.last ?? null };
+}
+
+function growthDisplay(growthFigure: GrowthFigure | undefined) {
+  return growthFigure ? { growthFigure } : {};
 }
 
 /**
@@ -115,7 +122,7 @@ export async function cardsOf(
 ): Promise<readonly SpecimenCard[]> {
   const ids = rows.map((z) => z.id);
   const speciesIds = [...new Set(rows.map((z) => z.speciesId))];
-  const [locations, zones, species, measurements, treatments, profiles, provenance] =
+  const [locations, zones, species, measurements, treatments, profiles, provenance, growth] =
     await Promise.all([
       deps.locations.list(userId),
       deps.zones.list(userId),
@@ -124,6 +131,7 @@ export async function cardsOf(
       deps.treatments.open(userId, ids),
       deps.profiles?.list(userId) ?? [],
       (deps.provenance ?? NO_PROVENANCE).forSpecimens(userId, ids),
+      deps.growth?.forSpecimens(userId, ids),
     ]);
   // The same zone rule as the distribution (FR-LIC-02, #592): cutting light, location, my profile, species.
   const context: ZoneContext = {
@@ -146,6 +154,7 @@ export async function cardsOf(
       caughtAt: z.caughtAt,
       provenance: provenance.get(z.id) ?? null,
       ...measurementDisplay(measurements.get(z.id)),
+      ...growthDisplay(growth?.get(z.id)),
       ...treatmentDisplay(treatments.get(z.id) ?? [], today),
     };
   };

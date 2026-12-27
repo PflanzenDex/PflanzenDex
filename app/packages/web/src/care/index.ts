@@ -20,10 +20,6 @@ export const PlanLayer = lazyPage(() =>
 export const PlantGrowth = lazyPage(() =>
   import("./plant-detail/plant-growth/plant-growth").then((m) => ({ default: m.PlantGrowth })),
 );
-/** The growth since the first reading, "N cm seit <Datum>", under "Letzte Messung" (US-ACH-05); it shares the growth trend's chunk. */
-export const PlantGrowthSince = lazyPage(() =>
-  import("./plant-detail/plant-growth/plant-growth").then((m) => ({ default: m.PlantGrowthSince })),
-);
 /** The tab "Verlauf" of a plant: the measurements, and the leaf log behind the switch "Messungen | Blätter" (US-WAC-07). */
 export const PlantCourse = lazyPage(() =>
   import("./plant-course/plant-course").then((m) => ({ default: m.PlantCourse })),

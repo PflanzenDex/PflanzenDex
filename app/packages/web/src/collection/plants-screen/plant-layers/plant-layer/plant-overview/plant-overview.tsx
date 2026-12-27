@@ -112,7 +112,7 @@ export function PlantOverview(props: {
   note?: ReactNode;
   /** The growth trend; without it the overview says "unbekannt". */
   growth?: ReactNode;
-  /** "N cm seit <Datum>" directly under the last measurement (US-ACH-05); it is shown only with a measurement. */
+  /** "N cm gewachsen seit <Datum>" directly under the last measurement (US-ACH-05); it is shown only with a measurement. */
   since?: ReactNode;
   /**
    * Recorded facts of other areas, read only (the repot facts): the slot hands their rows to `show`, which draws the one group

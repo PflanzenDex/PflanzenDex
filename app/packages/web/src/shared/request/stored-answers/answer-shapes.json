@@ -68,7 +68,7 @@
       }
     },
     "collection": {
-      "shape": 1,
+      "shape": 2,
       "queries": {
         "collection/care-profile": "8307551a8af6",
         "collection/care-profile/facts": "c0232a2f7cf5",
@@ -76,11 +76,11 @@
         "collection/hints": "ed39858e5bc2",
         "collection/hints/plants": "327f19228bda",
         "collection/overview": "1d042cb83b26",
-        "collection/overview/card": "b2473714ee2f",
-        "collection/overview/cards": "10b762b13ac8",
+        "collection/overview/card": "a6aaae576753",
+        "collection/overview/cards": "608d4e6e5d12",
         "collection/overview/repot-plan": "4738dfecb894",
-        "collection/overview/siblings": "ab551ddf3d9c",
-        "collection/species-plant": "10b762b13ac8"
+        "collection/overview/siblings": "16209fbebfa6",
+        "collection/species-plant": "608d4e6e5d12"
       }
     },
     "specimen-notes": {

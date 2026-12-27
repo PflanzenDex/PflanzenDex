@@ -53,7 +53,7 @@ type MeasurePageProps = {
 type MeasuredProps = {
   view: MeasurementView;
   /**
-   * The growth of the save just made, "N cm seit <Datum>", or `null`: while the view is still open (its photo is on the way
+   * The growth of the save just made, "N cm gewachsen seit <Datum>", or `null`: while the view is still open (its photo is on the way
    * or was refused) the line of the link shows it beside the link (US-QS-32).
    */
   growthSince: string | null;
