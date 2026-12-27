@@ -347,6 +347,13 @@ jobs:
         working-directory: app/config/deploy
         run: scripts/remote-deploy.sh check-host
 
+      # Closes the shared connection (see the deploy job, "Configure SSH"). Never red, also when no connection was opened.
+      - name: Close the SSH connection
+        if: ${{ always() }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: ssh -O exit "deploy@$DEPLOY_HOST" > /dev/null 2>&1 || true
+
   # The images that GHCR lacks (TE-22). One job per image; the matrix comes from the plan job. Runs outside the deploy queue.
   build:
     needs: [target, plan]
@@ -520,7 +527,9 @@ jobs:
       # TE-23 (#3219): one SSH connection per job, shared by the docker and compose calls of its steps (ControlMaster auto,
       # ControlPersist 10m). The control socket is in a folder of the runner only (0700) and named by a hash of the connection
       # (%C): no host name in the path or in the logs. With ControlMaster auto, a refused or stale shared connection falls
-      # back to a normal connection.
+      # back to a normal connection. The step "Close the SSH connection" ends it after the last step that uses the host
+      # (#3355); left open, the host ends it later and logs a rejected session. It must name the same user and host as
+      # DOCKER_HOST: the socket is found by %C.
       - name: Configure SSH
         run: |
           set -euo pipefail
@@ -789,6 +798,14 @@ jobs:
         if: ${{ inputs.task == 'keycloak-mcp' }}
         working-directory: app/config/deploy
         run: scripts/remote-deploy.sh keycloak-mcp
+
+      # Closes the shared connection (see "Configure SSH"). Stays after the last step that uses the host. Never red, also
+      # when no connection was opened.
+      - name: Close the SSH connection
+        if: ${{ always() }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: ssh -O exit "deploy@$DEPLOY_HOST" > /dev/null 2>&1 || true
 
       # The image records of the build job (built) and of the plan job (reused), for the run summary below. Both jobs
       # succeeded (or the build job was skipped: no image to build): the deploy job needs them.

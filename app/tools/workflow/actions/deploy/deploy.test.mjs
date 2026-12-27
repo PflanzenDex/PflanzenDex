@@ -359,6 +359,40 @@ test("TE-23 #3219: the SSH connection is shared by the steps of a job: ControlMa
   }
 });
 
+test("TE-23 #3355: check-host and deploy close the shared SSH connection with always(), after their last step that uses the host, silently and never red", () => {
+  const usesHost = /remote-deploy\.sh|\bdocker\b|\bssh\b/;
+  for (const name of ["check-host", "deploy"]) {
+    // The steps of the job without their comments (a comment above a step belongs to the block of the step before it).
+    const steps = jobs[name]
+      .replace(/^\s*#.*\n/gm, "")
+      .split(/^(?= {6}- )/m)
+      .slice(1);
+    const close = steps.findIndex((s) => s.startsWith("      - name: Close the SSH connection\n"));
+    assert.ok(close > 0, `${name}: no step closes the connection`);
+    // The whole step: the host name comes from the environment, all output is dropped, and a failure is ignored.
+    assert.equal(
+      steps[close].trimEnd(),
+      [
+        "      - name: Close the SSH connection",
+        "        if: ${{ always() }}",
+        "        env:",
+        "          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}",
+        '        run: ssh -O exit "deploy@$DEPLOY_HOST" > /dev/null 2>&1 || true',
+      ].join("\n"),
+      name,
+    );
+    assert.match(
+      steps[close - 1],
+      usesHost,
+      `${name}: it follows the last step that uses the host`,
+    );
+    for (const later of steps.slice(close + 1))
+      assert.doesNotMatch(later, usesHost, `${name}: a step uses the host after the close`);
+    // The same user and host as DOCKER_HOST: only then does ssh find the socket (%C).
+    assert.ok(jobs[name].includes("DOCKER_HOST=ssh://deploy@$DEPLOY_HOST"), name);
+  }
+});
+
 test("TE-21 #2855: reset-db resets the database after preflight, the rollback step runs after a failed phase with the previous version, keycloak-mcp runs alone", () => {
   const reset = deployStep("id: reset");
   assert.ok(
