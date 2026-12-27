@@ -128,12 +128,115 @@ test("US-QG-07, FR-QG-17: a session in the main checkout asks before an edit of 
   assertAsks(guard(main, { file_path: join(wt, "Makefile") }), /^Makefile defines a gate/);
 });
 
-test("US-QG-07, US-DEV-07: a session in the main checkout denies an edit of a committed migration in a worktree", (t) => {
+const MIGRATIONS = "app/packages/db/migrations";
+
+/** A worktree with 0001_dev.sql on origin/dev, 0002_branch.sql committed on the branch only, and 0003_new.sql in no commit. */
+function migrationStates(t) {
   const { main, wt } = checkout(t);
-  const file_path = writeMigration(wt, "0001_fixture.sql");
-  git(wt, ["add", "--", "app/packages/db/migrations/0001_fixture.sql"]);
-  git(wt, ["commit", "-q", "-m", "fixture"]);
-  assertDenies(guard(main, { file_path }));
+  const commit = (name) => {
+    writeMigration(wt, name);
+    git(wt, ["add", "--", `${MIGRATIONS}/${name}`]);
+    git(wt, ["commit", "-q", "-m", name]);
+  };
+  commit("0001_dev.sql");
+  git(wt, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  commit("0002_branch.sql");
+  writeMigration(wt, "0003_new.sql");
+  return { main, wt, at: (name) => join(wt, MIGRATIONS, name) };
+}
+
+test("US-QG-07, US-DEV-07: a session in the main checkout denies an edit of a worktree's migration that is on origin/dev", (t) => {
+  const { main, at } = migrationStates(t);
+  assertDenies(guard(main, { file_path: at("0001_dev.sql") }));
+});
+
+test("US-QG-07, US-DEV-07: an edit of a migration that is only on the branch asks the owner, and a subagent is denied (issue 3374)", (t) => {
+  const { main, at } = migrationStates(t);
+  const file_path = at("0002_branch.sql");
+  assertAsks(guard(main, { file_path }), /not on origin\/dev/);
+  const denied = guard(main, { file_path }, { agent_id: "a1" });
+  assert.equal(denied?.permissionDecision, "deny", JSON.stringify(denied));
+  assert.match(denied.permissionDecisionReason, /Subagents do not edit a committed migration/);
+  assert.equal(guard(main, { file_path: at("0003_new.sql") }, { agent_id: "a1" }), null);
+});
+
+test("US-QG-07, US-DEV-07: without origin/dev a committed migration counts as applied (fail closed)", (t) => {
+  const { wt, at } = migrationStates(t);
+  git(wt, ["update-ref", "-d", "refs/remotes/origin/dev"]);
+  assertDenies(guard(wt, { file_path: at("0002_branch.sql") }));
+});
+
+test("US-QG-07, US-DEV-07: a shell command that changes, removes or renames a migration on origin/dev is denied (issue 3374)", (t) => {
+  const { wt } = migrationStates(t);
+  const file = `${MIGRATIONS}/0001_dev.sql`;
+  for (const command of [
+    `sed -i s/1/2/ ${file}`,
+    `sed -i s/1/2/ ${MIGRATIONS}/*.sql`,
+    `echo x >> ${file}`,
+    `cp /etc/hostname ${file}`,
+    `cp /tmp/0001_dev.sql ${MIGRATIONS}/`,
+    `mv /tmp/0001_dev.sql ${MIGRATIONS}/`,
+    `rm ${file}`,
+    `rm -r ${MIGRATIONS}`,
+    `mv ${file} ${MIGRATIONS}/0009_dev.sql`,
+    `git mv ${file} ${MIGRATIONS}/0009_dev.sql`,
+    `git rm ${file}`,
+    `git checkout HEAD~1 -- ${file}`,
+    `git restore --source=HEAD~1 ${file}`,
+  ])
+    assertDenies(bash(wt, command));
+});
+
+test("US-QG-07, US-DEV-07: a shell command may remove or rename a migration of the branch, but not write its text (issue 3374)", (t) => {
+  const { wt } = migrationStates(t);
+  const file = `${MIGRATIONS}/0002_branch.sql`;
+  for (const command of [
+    `sed -i s/1/2/ ${file}`,
+    `sed -i s/1/2/ ${MIGRATIONS}/0002*.sql`,
+    `echo x >> ${file}`,
+    `cp /etc/hostname ${file}`,
+    `mv /tmp/x.sql ${file}`,
+  ]) {
+    const output = bash(wt, command);
+    assert.equal(output?.permissionDecision, "deny", command);
+    assert.match(output.permissionDecisionReason, /Use the Edit tool/, command);
+  }
+  for (const command of [
+    `rm ${file}`,
+    `git rm ${file}`,
+    `git mv ${file} ${MIGRATIONS}/0009_branch.sql`,
+    `mv ${file} ${MIGRATIONS}/0009_branch.sql`,
+  ])
+    assert.equal(bash(wt, command), null, command);
+});
+
+test("US-QG-07, US-DEV-07: reading, restoring and new migrations pass in the shell (issue 3374)", (t) => {
+  const { wt } = migrationStates(t);
+  for (const command of [
+    `cat ${MIGRATIONS}/0001_dev.sql`,
+    `cp ${MIGRATIONS}/0001_dev.sql /tmp/copy.sql`,
+    `git checkout -- ${MIGRATIONS}/0001_dev.sql`,
+    `git checkout origin/dev -- ${MIGRATIONS}/0001_dev.sql`,
+    `git restore ${MIGRATIONS}/0001_dev.sql`,
+    `sed -i s/1/2/ ${MIGRATIONS}/0003_new.sql`,
+    `cp /tmp/x.sql ${MIGRATIONS}/0003_new.sql`,
+    `cp /tmp/0004_next.sql ${MIGRATIONS}/`,
+  ])
+    assert.equal(bash(wt, command), null, command);
+});
+
+test("US-QG-07: cp onto an existing file that is no gate file passes, onto a gate file it is denied (issue 3374)", (t) => {
+  const { wt } = checkout(t);
+  mkdirSync(join(wt, "app/src"), { recursive: true });
+  writeFileSync(join(wt, "app/src/x.ts"), "export {};\n");
+  assert.equal(bash(wt, "cp /tmp/a.ts app/src/x.ts"), null);
+  writeFileSync(join(wt, "Makefile"), "all:\n");
+  // The first call after a write outside the hook is refused once, and the state is stored.
+  bash(wt, "true");
+  assert.equal(bash(wt, "true"), null);
+  const denied = bash(wt, "cp /tmp/a.ts Makefile");
+  assert.equal(denied?.permissionDecision, "deny");
+  assert.match(denied.permissionDecisionReason, /writes a gate file \(Makefile\)/);
 });
 
 test("US-QG-07, US-DEV-07: an untracked new migration in a worktree is not denied", (t) => {
@@ -163,6 +266,7 @@ test("US-QG-07, US-DEV-07: a committed migration in the main checkout is denied"
   const file_path = writeMigration(main, "0001_fixture.sql");
   git(main, ["add", "--", "app/packages/db/migrations/0001_fixture.sql"]);
   git(main, ["commit", "-q", "-m", "fixture"]);
+  git(main, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
   assertDenies(guard(main, { file_path }));
 });
 

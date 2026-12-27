@@ -5,7 +5,7 @@ paths:
 
 # Rules for `packages/db` (PostgreSQL schema and access)
 
-- The schema starts from one baseline, `packages/db/migrations/0001_baseline.sql`. The chain 0001 to 0120 is deleted; git history keeps it. Every later migration is forward-only and checksummed: never edit an applied migration file (a hook blocks it); add the next numbered file instead. Apply with `make migrate`.
+- The schema starts from one baseline, `packages/db/migrations/0001_baseline.sql`. The chain 0001 to 0120 is deleted; git history keeps it. Every later migration is forward-only and checksummed: never edit an applied migration file (a hook refuses every write to one that is on `origin/dev`); add the next numbered file instead. A migration that is committed on your branch only may be corrected: the hook asks the owner at the edit in the main session, and a subagent reports a draft instead. Each test database that applied the old text then needs `make db-reset`. Apply with `make migrate`.
 - Every migration file sets its own `set lock_timeout = '...';` and `set statement_timeout = '...';`. The runner sets a lock timeout of 5 s for every file anyway.
 - A migration that must run outside a transaction (`create index concurrently`) starts with the marker `-- migrate: no-transaction` in its first lines. Such a file holds only statements that are safe to run again after a partial failure (`if not exists`); a failed concurrent index is left invalid and must be dropped before the file runs again.
 - Migrations are checked with `make squawk` (rule set: default rules, `prefer-robust-stmts` off, PostgreSQL 18, every file a transaction; `app/config/lint/squawk.toml`). A per-statement `-- squawk-ignore <rule>` needs a reason on the line above.
