@@ -115,9 +115,13 @@ test.describe("US-QS-32 · SG-NAV-02 · SG-NAV-05 the page open above a tab open
   });
 });
 
+/** The browser's zone is the device's (the account has none stored): the server takes "today" in the zone the app sends. */
+const ZONE = "Europe/Berlin";
+
 // With less motion React draws the view in between two `popstate` listeners of the window, so what a listener of the app
 // reads there is already the new view (issue 3281); with motion the view follows later.
 test.describe("US-QS-32 · SG-NAV-02 system Back works the same with less motion", () => {
+  test.use({ timezoneId: ZONE });
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
 
   test("US-QS-32 · SG-NAV-02 · SG-NAV-05 a plant page left with system Back stays closed: its tab opens the list", async ({
@@ -129,7 +133,7 @@ test.describe("US-QS-32 · SG-NAV-02 system Back works the same with less motion
     await createLocation(page, "Fensterbank");
     await proposeSpecies(page, uniqueLatin("Jubilaria"));
     // Caught on this day four years ago (also there on 29 February), so "Heute" leads to the plant.
-    const today = localToday("Europe/Berlin");
+    const today = localToday(ZONE);
     const caught = `${today.getUTCFullYear() - 4}-${monthDay(today, 0)}`;
     await plantForm(page).getByLabel("Fangdatum").fill(caught);
     await createPlant(page, { location: "Fensterbank" });
