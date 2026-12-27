@@ -14,6 +14,9 @@ export interface GrowthMoments {
   readonly stale?: boolean;
 }
 
+/** The key of the growth of a specimen: under its measurements, so saving a measurement reloads it. */
+export const growthKey = (specimenId: string) => ["care", "measurements", specimenId, "growth"];
+
 /**
  * Growth moment and records of a specimen (US-ACH-05). The query key lies under the measurements of the specimen, so
  * saving a measurement reloads it. `null` while loading, in calm mode (US-ACH-08) and on a read error: a side feature
@@ -26,7 +29,7 @@ export function useGrowthMoments(
   specimenId: string,
 ): GrowthMoments | null {
   const load = useCallback((t: string) => loadGrowth(api, t, specimenId), [api, specimenId]);
-  const r = useRequest({ queryKey: ["care", "measurements", specimenId, "growth"], token, load });
+  const r = useRequest({ queryKey: growthKey(specimenId), token, load });
   const v = r.value;
   if (!v || v.calmMode || typeof v.latest !== "object") return null;
   const stale = r.refreshing || r.status !== "ready" || r.offline;

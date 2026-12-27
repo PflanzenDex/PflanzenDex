@@ -30,6 +30,17 @@ export async function press(page: Page, target: Locator, key = "Enter"): Promise
   await page.keyboard.press(key);
 }
 
+/**
+ * Opens "Messen" of a plant's page with Enter on its button. After a save the sheet has closed and the focus is back on that
+ * button (US-QS-32, SG-SHEET-01); the history, one link of the sheet away (F-0204), needs the sheet again.
+ */
+export async function openMeasureByKeyboard(page: Page, when?: "after a save"): Promise<void> {
+  const opener = page.getByRole("button", { name: /^Messen: / });
+  if (when) await expect(opener).toBeFocused();
+  await press(page, opener);
+  await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
+}
+
 /** Types into the focused field, character by character, as a keyboard does. */
 export async function typeInto(page: Page, field: Locator, text: string): Promise<void> {
   await tabTo(page, field);

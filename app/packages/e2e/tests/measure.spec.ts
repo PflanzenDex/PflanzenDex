@@ -46,18 +46,27 @@ async function openHistory(page: Page): Promise<Locator> {
   return readings;
 }
 
-/** Back from the page "Verlauf" is the plant page, never the sheet that the link replaced; "Messen" opens again from there. */
-async function backToMeasure(page: Page): Promise<void> {
-  await page.goBack();
-  await expect(page).not.toHaveURL(/[?&]page=verlauf\b/);
+/** "Messen" of the plant's page opens the sheet. */
+async function openMeasure(page: Page): Promise<void> {
   await page.getByRole("button", { name: /^Messen: / }).click();
   await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
 }
 
-/** "Messung sichern", then the announced result: the next step starts once the entry is saved, not while the save runs (issue 2535). */
+/** Back from the page "Verlauf" is the plant page, never the sheet that the link replaced; "Messen" opens again from there. */
+async function backToMeasure(page: Page): Promise<void> {
+  await page.goBack();
+  await expect(page).not.toHaveURL(/[?&]page=verlauf\b/);
+  await openMeasure(page);
+}
+
+/**
+ * "Messung sichern", then the announced result and the closed sheet with the plant's page below it (US-QS-32, SG-FORM-06): the
+ * next step starts once the entry is saved, not while the save runs (issue 2535).
+ */
 async function saveMeasurement(page: Page, result: RegExp): Promise<void> {
   await page.getByRole("button", { name: "Messung sichern" }).click();
   await expectAnnounced(page, result);
+  await expect(page.getByRole("dialog", { name: "Messen" })).toHaveCount(0);
 }
 
 test.describe("US-WAC-01 Messung erfassen", () => {
@@ -69,9 +78,8 @@ test.describe("US-WAC-01 Messung erfassen", () => {
     // A species of its own: a database with the dev seed already holds "Echeveria elegans", and the proposal is refused (409).
     await withSpecimen(page, uniqueLatin("Echeveria"));
     await openFirstPlant(page);
-    await page.getByRole("button", { name: /^Messen: / }).click();
+    await openMeasure(page);
 
-    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
     await expect(page.getByText("noch keine Messung").first()).toBeVisible();
     await expect(page.getByText("Was messen?")).toBeVisible();
     await expect(page.getByText("Rosettendurchmesser.")).toBeVisible();
@@ -87,31 +95,31 @@ test.describe("US-WAC-01 Messung erfassen", () => {
 
     // Value and unit are joined by a non-breaking space (US-QS-24); `\s` matches it.
     await saveMeasurement(page, /Gesichert: 12,5\scm am \d\d\.\d\d\.\d{4}\./);
-    // The result shows in place, in the fact line (SG-FEED-01).
-    await expect(
-      page.getByText(/Letzte Messung/).locator("xpath=following-sibling::dd"),
-    ).toContainText("12,5 cm");
+    // The sheet is closed and the plant's page shows the saved value (SG-SHEET-01, SG-FEED-01).
+    const last = page.getByText(/^Letzte Messung: 12,5\scm$/);
+    await expect(last).toBeVisible();
     await axeReport(page, info, "measure-erfasst");
 
     // Back-filling: an earlier date and the quality "Etiolated/thin".
+    await openMeasure(page);
+    // The address of the form opens its sheet again after a reload (US-QS-32).
+    await page.reload();
+    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
+    const facts = page.getByRole("dialog", { name: "Messen" }).getByText(/Letzte Messung/);
+    await expect(facts.locator("xpath=following-sibling::dd")).toContainText("12,5 cm");
     await form.getByLabel(/^Messwert/).fill("10");
     await form.getByLabel("Datum").fill("2026-01-02");
     await form.getByLabel("Qualität").selectOption("etiolated");
     await saveMeasurement(page, /Gesichert: 10\scm am 02\.01\.2026\./);
     // The last measurement is the one with the newer date, not the one entered last.
-    await expect(
-      page.getByText(/Letzte Messung/).locator("xpath=following-sibling::dd"),
-    ).toContainText("12,5 cm");
+    await expect(last).toBeVisible();
 
     // Nothing is lost silently (P-10): after reloading the measurements from the database are there again.
     await page.reload();
-    // The address of the form opens its sheet again after a reload (US-QS-32).
-    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
-    await expect(
-      page.getByText(/Letzte Messung/).locator("xpath=following-sibling::dd"),
-    ).toContainText("12,5 cm");
+    await expect(last).toBeVisible();
 
     // The history is the page "Verlauf" of the plant: the readings as plain rows, the newest first, without a photo form each.
+    await openMeasure(page);
     const readings = await openHistory(page);
     await expect(readings.getByRole("row")).toHaveCount(2);
     await expect(readings.getByRole("row").nth(0)).toContainText(/^12,5\scm · /);

@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-rou
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { plain } from "@/shared/testing/plain-text";
 import { PotLabelPage } from "./pot-label-page";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./pot-label-page.de.json";
@@ -293,6 +294,33 @@ describe("US-BES-17 a scanned pot label opens the plant with quick actions", () 
     await systemBack();
     expect(await screen.findByText("Pflanzenliste")).toBeTruthy();
   });
+
+  it("US-BES-17 · US-QS-32 a saved measurement closes Messen and lands on the label, which shows the new value (#2838)", async () => {
+    let saved = false;
+    const last = { date: "2026-10-01", value: 44 };
+    server({
+      "GET /specimens/e1": () => json(200, specimen()),
+      "GET /specimens/e1/measurements": () =>
+        json(200, { ...measurementView, last: saved ? last : null }),
+      "POST /specimens/e1/measurements": () => {
+        saved = true;
+        return json(201, { id: "m1", ...last });
+      },
+    });
+    showWithHistory(["/collection", "/label/e1"]);
+    await userEvent.click(await screen.findByRole("button", { name: "Messen" }));
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await waitFor(() => expect(where()).toBe("/label/e1"));
+    expect(screen.queryByLabelText(/^Messwert/)).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+    await waitFor(() =>
+      expect(plain(document.body.textContent)).toContain("Letzte Messung: 44 cm"),
+    );
+    // One Back then leaves the label: no guard entry and no form entry stay behind.
+    await systemBack();
+    expect(await screen.findByText("Pflanzenliste")).toBeTruthy();
+  }, 20_000);
 
   it("US-BES-17 a foreign and an unknown label look exactly the same: the same not-found view, without the plant", async () => {
     server({});

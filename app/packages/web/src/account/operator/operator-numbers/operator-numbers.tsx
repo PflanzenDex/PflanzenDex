@@ -1,10 +1,11 @@
-import type { OperatorOverview } from "@pflanzendex/core";
+import type { OperatorCostFigure, OperatorOverview } from "@pflanzendex/core";
 import { useCallback, useRef } from "react";
 import { keepTogether } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
+import { useCloseAfterSave } from "@/shared/patterns/responsive/layer-sheet/use-layer.close-after-save";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { Button } from "@/shared/ui/button";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -110,12 +111,19 @@ function RemoveAmount(props: { overview: OperatorOverview; actions: Actions; und
 
 function CostSheet(props: { overview: OperatorOverview; actions: Actions; undo: OperatorUndo }) {
   const { overview, actions } = props;
+  const close = useCloseAfterSave("kosten");
+  // A saved figure shows in the facts of the page, so the sheet closes (US-QS-32, SG-SHEET-01); a refusal keeps it open.
+  const save = async (figure: OperatorCostFigure) => {
+    const saved = await actions.setCost(figure);
+    if (saved) close();
+    return saved;
+  };
   return (
     <LayerSheet id="kosten" title={t("sheet.title")}>
       <Stack>
         <LayerNotice notice={actions.notice} scope="cost" />
         <MoreHelp more={t("sheet.more")}>{t("sheet.help")}</MoreHelp>
-        <CostForm cost={overview.cost} running={actions.running} onSave={actions.setCost} />
+        <CostForm cost={overview.cost} running={actions.running} onSave={save} />
         <RemoveAmount {...props} />
       </Stack>
     </LayerSheet>

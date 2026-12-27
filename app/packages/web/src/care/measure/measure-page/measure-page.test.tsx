@@ -109,7 +109,13 @@ function fakeServer(
 const show = (token: () => Promise<string | undefined> = async () => "tok", onBack = vi.fn()) =>
   render(
     <MemoryRouter>
-      <MeasurePage api="http://api" token={token} specimen={specimen} onBack={onBack} />
+      <MeasurePage
+        api="http://api"
+        token={token}
+        specimen={specimen}
+        onBack={onBack}
+        onDone={vi.fn()}
+      />
     </MemoryRouter>,
   );
 
@@ -118,7 +124,13 @@ const showSaid = (token: () => Promise<string | undefined> = async () => "tok") 
   render(
     <AnnouncerProvider>
       <MemoryRouter>
-        <MeasurePage api="http://api" token={token} specimen={specimen} onBack={vi.fn()} />
+        <MeasurePage
+          api="http://api"
+          token={token}
+          specimen={specimen}
+          onBack={vi.fn()}
+          onDone={vi.fn()}
+        />
       </MemoryRouter>
     </AnnouncerProvider>,
   );
@@ -806,6 +818,7 @@ const showAt = (entry: string) =>
         token={async () => "tok"}
         specimen={specimen}
         onBack={vi.fn()}
+        onDone={vi.fn()}
       />
       <WhereAmI />
     </MemoryRouter>,
@@ -856,6 +869,7 @@ describe("US-QS-32 · F-0204 · SG-COPY-03 Messen has one plain link to the hist
           token={async () => "tok"}
           specimen={{ id: "a/b c", name: "Bogenhanf" }}
           onBack={vi.fn()}
+          onDone={vi.fn()}
         />
       </MemoryRouter>,
     );

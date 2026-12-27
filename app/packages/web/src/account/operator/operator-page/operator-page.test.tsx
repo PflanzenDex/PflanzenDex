@@ -109,7 +109,11 @@ const areaRoutes = (
 
 /** The area in a router, because each page has its address and each sheet lives in it (`?sheet=`, US-QS-15). */
 const show = (path = "/operator") =>
-  render(<MemoryRouter initialEntries={[path]}>{areaRoutes}</MemoryRouter>);
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AnnouncerProvider>{areaRoutes}</AnnouncerProvider>
+    </MemoryRouter>,
+  );
 
 const open = async () => {
   show();
@@ -277,7 +281,8 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
     const month = screen.getByLabelText("Monat");
     await userEvent.selectOptions(month, "2026-09");
     await userEvent.click(screen.getByRole("button", { name: "Kosten sichern" }));
-    expect(await screen.findByText("Monatliche Kosten gesichert.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Monatliche Kosten gesichert.")).toBeTruthy();
     const writes = calls.filter((c) => c.method === "PUT");
     expect(writes.map((w) => [w.path, w.body])).toEqual([
       ["/operator/cost", { amountCents: 123450, currency: "EUR", month: "2026-09" }],
@@ -335,6 +340,62 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
     ["", null],
   ])("US-ACC-05 reads the amount %j as %j cents", (text, cents) => {
     expect(parseAmount(text)).toBe(cents);
+  });
+});
+
+describe("US-ACC-05 · US-QS-32 a saved cost closes its sheet (SG-SHEET-01, SG-FEED-01)", () => {
+  const figure = { amountCents: 1250, currency: "EUR", month: "2026-09" };
+  /** The server keeps the figure that was written; the overview of the next load has it. */
+  const stored = () =>
+    serve((path, init) => {
+      if (path !== "/operator/cost" || init.method !== "PUT") return json(404, {});
+      current = overview({ cost: JSON.parse(String(init.body)) });
+      return json(200, current.cost);
+    });
+
+  it("US-ACC-05 US-QS-32 the sheet closes, the live region says it once and the focus returns to the button, which now says Kosten ändern", async () => {
+    stored();
+    await openCost();
+    await userEvent.type(screen.getByLabelText("Betrag"), "12,50");
+    await userEvent.selectOptions(screen.getByLabelText("Monat"), figure.month);
+    await userEvent.click(screen.getByRole("button", { name: "Kosten sichern" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const said = screen.getAllByText("Monatliche Kosten gesichert.");
+    expect(said).toHaveLength(1);
+    expect(said[0]?.getAttribute("aria-live")).toBe("polite");
+    const button = await screen.findByRole("button", { name: "Kosten ändern" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(plain(fact(await figures(), "Monatliche Kosten"))).toBe(
+      plain("12,50\u00a0€ (September 2026)"),
+    );
+  });
+
+  it("US-ACC-05 US-QS-32 opened again the sheet has no leftover success line (P-10)", async () => {
+    stored();
+    await openCost();
+    await userEvent.type(screen.getByLabelText("Betrag"), "12,50");
+    await userEvent.click(screen.getByRole("button", { name: "Kosten sichern" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const dialog = await enterCost();
+    expect(within(dialog).queryByRole("status")).toBeNull();
+    expect((within(dialog).getByLabelText("Betrag") as HTMLInputElement).value).toBe("12,50");
+  });
+
+  it("US-ACC-05 US-QS-32 a refused save keeps the sheet open with the error (P-10)", async () => {
+    serve(() =>
+      json(400, {
+        error: {
+          code: "operator_cost.month_in_future",
+          text: "Dieser Monat liegt in der Zukunft. Trage die Kosten eines Monats ein, der schon begonnen hat.",
+        },
+      }),
+    );
+    const dialog = await openCost();
+    await userEvent.type(within(dialog).getByLabelText("Betrag"), "10");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Kosten sichern" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toMatch(/Zukunft/);
+    expect(screen.getByRole("dialog", { name: "Kosten" })).toBeTruthy();
+    expect((within(dialog).getByLabelText("Betrag") as HTMLInputElement).value).toBe("10");
   });
 });
 
@@ -884,15 +945,7 @@ describe("US-QS-14 operator page keeps the focus while and after a save (SC 2.4.
     await open();
     await topic(/^Einladungscodes/);
   };
-  const cases = [
-    {
-      enter: openCost,
-      button: "Kosten sichern",
-      done: "Monatliche Kosten gesichert.",
-      prep: true,
-    },
-    { enter: openCodes, button: "Code erstellen", done: "Einladungscode erstellt." },
-  ];
+  const cases = [{ enter: openCodes, button: "Code erstellen", done: "Einladungscode erstellt." }];
   for (const c of cases)
     it(`US-QS-14 after "${c.button}" the focus stays on the control, not on the body`, async () => {
       let release: () => void = () => undefined;
@@ -911,7 +964,6 @@ describe("US-QS-14 operator page keeps the focus while and after a save (SC 2.4.
       );
       await c.enter();
       const user = userEvent.setup();
-      if (c.prep) await user.type(screen.getByLabelText("Betrag"), "12,50");
       const button = screen.getByRole("button", { name: c.button });
       await user.click(button);
       // While the write runs the control stays focused and says it is busy; it does not drop the focus.
@@ -1086,7 +1138,8 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
     expect(window.location.search).toContain("sheet=kosten");
     await userEvent.click(within(ask).getByRole("button", { name: "Eingabe verwerfen" }));
     await waitFor(() => expect(window.location.search).toBe(""));
-    expect(screen.queryByRole("dialog", costLayer)).toBeNull();
+    // The address changes before React has rendered it, so the closed layer is waited for too.
+    await waitFor(() => expect(screen.queryByRole("dialog", costLayer)).toBeNull());
   });
 
   it("US-ACC-05 US-QS-32 an unchanged cost layer closes at once on Escape, with no question", async () => {
@@ -1101,26 +1154,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
     await enterCost();
     window.history.back();
     await waitFor(() => expect(window.location.search).toBe(""));
-    expect(screen.queryByRole("dialog", costLayer)).toBeNull();
-    expect(screen.queryByRole("dialog", question)).toBeNull();
-  });
-
-  it("US-ACC-05 US-QS-32 after a saved cost the layer is clean: Escape closes it without a question", async () => {
-    serve((path, init) =>
-      path === "/operator/cost" && init.method === "PUT"
-        ? json(200, JSON.parse(String(init.body)))
-        : json(404, {}),
-    );
-    await numbers();
-    await typeAmount("12,50");
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(
-      within(await askedQuestion()).getByRole("button", { name: "Weiter bearbeiten" }),
-    );
-    await noQuestion();
-    await userEvent.click(screen.getByRole("button", { name: "Kosten sichern" }));
-    expect(await screen.findByText("Monatliche Kosten gesichert.")).toBeTruthy();
-    await userEvent.keyboard("{Escape}");
+    // The address changes before React has rendered it, so the closed layer is waited for too.
     await waitFor(() => expect(screen.queryByRole("dialog", costLayer)).toBeNull());
     expect(screen.queryByRole("dialog", question)).toBeNull();
   });
@@ -1541,9 +1575,9 @@ describe("US-ACC-05 issue 2066 Betrag entfernen stays in its place as 'Entfernt 
 
   it("US-ACC-05 after the removal the page Zahlen says nicht eingetragen and unbekannt (P-08)", async () => {
     withFigure();
-    await openCost();
+    const dialog = await openCost();
     await userEvent.click(screen.getByRole("button", remove));
-    await screen.findByText("Entfernt");
+    await within(dialog).findByText("Entfernt");
     await userEvent.keyboard("{Escape}");
     const facts = await figures();
     await waitFor(() => expect(fact(facts, "Monatliche Kosten")).toBe("nicht eingetragen"));

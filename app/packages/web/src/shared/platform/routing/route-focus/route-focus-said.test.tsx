@@ -23,11 +23,19 @@ function First() {
     say("Pflanze ist angelegt.");
     void navigate("/b", { state: RESULT_SAID });
   };
+  // The sheet that saved gives way to the page that shows the result: its entry is replaced (issue 1696, US-QS-32).
+  const replaceWithResult = () => {
+    say("Auftrag ist angelegt.");
+    void navigate("/b", { replace: true, state: RESULT_SAID });
+  };
   return (
     <>
       <h1>Erste Seite</h1>
       <button type="button" onClick={save}>
         Sichern
+      </button>
+      <button type="button" onClick={replaceWithResult}>
+        Ersetzen
       </button>
       <button type="button" onClick={() => void navigate(1)}>
         Vor
@@ -75,6 +83,15 @@ describe("US-QS-09 · US-QS-10 a view that comes with a result already said", ()
     await new Promise((r) => setTimeout(r, 200));
     expect(said()).toBe("Pflanze ist angelegt.");
     expect(document.title).toBe("Zweite – PflanzenDéx");
+  });
+
+  it("US-QS-10 a replace of the sheet that saved, on the first view change, says no title either (issue 1696)", async () => {
+    view();
+    await userEvent.click(screen.getByRole("button", { name: "Ersetzen" }));
+    const second = await heading("Zweite Seite");
+    await waitFor(() => expect(document.activeElement).toBe(second));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(said()).toBe("Auftrag ist angelegt.");
   });
 
   it("US-QS-09 Back and Forward onto that entry are the keeper's own view changes and say the title", async () => {
