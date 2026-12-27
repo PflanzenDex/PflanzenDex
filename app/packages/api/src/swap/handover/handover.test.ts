@@ -66,6 +66,8 @@ const [subA, subB, subC, subD, subE, subOp, subF, subG, subH] = [0, 1, 2, 3, 4, 
 // Fresh recipients of the two refusals of the giver.
 const subI = `soz11-${randomUUID()}`;
 const subJ = `soz11-${randomUUID()}`;
+/** Keepers the US-TAU-06 tests create on the fly; afterAll removes them with the fixed subjects. */
+const fresh: string[] = [];
 // The display name an account gets from its sign-in (the token's `name`); a friend's row stores it.
 const nameOf = (sub: string) => `Name ${sub.slice(-4)}`;
 const reviewer: TokenVerifier = async (token) => {
@@ -191,7 +193,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => {
   const accounts = "select id from account where subject = any($1)";
-  const subs = [[subA, subB, subC, subD, subE, subOp, subF, subG, subH, subI, subJ]];
+  const subs = [[subA, subB, subC, subD, subE, subOp, subF, subG, subH, subI, subJ, ...fresh]];
   await admin.query(`delete from swap where account_id in (${accounts})`, subs);
   await admin.query(`delete from offer where account_id in (${accounts})`, subs);
   await admin.query(`delete from care_profile where account_id in (${accounts})`, subs);
@@ -698,12 +700,12 @@ describe("US-TAU-03 Yes on a match card through the API", () => {
       });
   });
 
-  it("an offer that was withdrawn meanwhile is refused with a visible reason and creates nothing (P-10)", async () => {
+  it("an offer that was withdrawn meanwhile is refused with offer.not_found, the answer of an ended offer too, and creates nothing (P-10, P-05)", async () => {
     const offerId = await openOffer("T9");
     await call(subA, "POST", `/offers/${offerId}/withdraw`, {});
     expect(await yes(subE, offerId)).toMatchObject({
-      status: 409,
-      body: { error: { code: "offer.not_active" } },
+      status: 404,
+      body: { error: { code: "offer.not_found" } },
     });
   });
 });
@@ -793,6 +795,133 @@ describe("US-TAU-02 No and Later through the API", () => {
     expect((await raw(subE)).cards.map((c) => c.offerId)).not.toContain(offerId);
     expect((await undo(subE, offerId)).status).toBe(200);
     expect((await raw(subE)).entries.map((x) => x.offerId)).not.toContain(offerId);
+  });
+
+  /** A fresh keeper who is a friend of subA; a fresh subject, so ending a friendship touches no other test. */
+  const newKeeper = async () => {
+    const keeper = `soz11-${randomUUID()}`;
+    fresh.push(keeper);
+    await call(keeper, "GET", "/account");
+    await befriend(subA, keeper);
+    return keeper;
+  };
+  /** A fresh keeper with an open offer of subA on the wishlist: the offer is on its deck, with the wish it came by. */
+  const keeperWithOffer = async () => {
+    const keeper = await newKeeper();
+    const id = await specimen(subA, randomUUID());
+    await call(subA, "PUT", `/sharing/specimens/${id}`, { share: "friends" });
+    const offerId = (
+      await call(subA, "POST", "/offers", { specimenId: id, type: "cutting", mode: "swap" })
+    ).body.id as string;
+    const latin = (
+      await call(keeper, "GET", "/exchange/offers?timeZone=Europe%2FBerlin")
+    ).body.offers.find((x: { offerId: string }) => x.offerId === offerId).speciesLatin as string;
+    const wishId = (await call(keeper, "POST", "/wishes", { name: latin })).body.wish.id as string;
+    return { keeper, offerId, latin, wishId };
+  };
+  /** The offer ends in one of the three ways of US-TAU-06: withdrawn, handed over to someone else, or the friendship ended. */
+  const endOffer = async (
+    how: "withdrawn" | "handed_over" | "friendship_ended",
+    keeper: string,
+    offerId: string,
+  ) => {
+    if (how === "withdrawn") {
+      expect((await call(subA, "POST", `/offers/${offerId}/withdraw`, {})).status).toBe(200);
+      return;
+    }
+    if (how === "handed_over") {
+      // A fresh friend of the giver takes the offer, not the keeper; it owns no plant of the species, so no marker is asked.
+      const recipient = await newKeeper();
+      const swapId = (await call(recipient, "POST", `/offers/${offerId}/request`, {})).body
+        .swapId as string;
+      await call(subA, "POST", `/swaps/${swapId}/answer`, { action: "accept" });
+      expect(await confirm(recipient, swapId)).toMatchObject({
+        status: 200,
+        body: { status: "waiting" },
+      });
+      expect((await confirm(subA, swapId)).body).toMatchObject({ status: "handed_over" });
+      return;
+    }
+    const row = await admin.query(
+      "select f.id from friendship f join account a on a.id = f.account_id where a.subject = $1 and f.other_id = (select id from account where subject = $2)",
+      [subA, keeper],
+    );
+    expect((await call(subA, "POST", `/friends/${row.rows[0].id}/end`, {})).status).toBe(200);
+  };
+  /** What the keeper gets for an ended offer: its entry without the id, whether a card shows it, and the refusals of Yes and of an answer. */
+  const endedView = async (keeper: string, offerId: string) => {
+    const r = await raw(keeper);
+    const entry = r.entries.find((x) => x.offerId === offerId);
+    return {
+      entry: { ...entry, offerId: "same" },
+      onCards: r.cards.some((c) => c.offerId === offerId),
+      yes: await call(keeper, "POST", `/exchange/match/${offerId}/yes`, {}),
+      answer: await answer(keeper, offerId, "no"),
+    };
+  };
+
+  it("US-TAU-06 an offer handed over to someone else stays listed as unavailable, and only the keeper removes it (P-10)", async () => {
+    const { keeper, offerId } = await keeperWithOffer();
+    expect((await answer(keeper, offerId, "later")).status).toBe(200);
+    await endOffer("handed_over", keeper, offerId);
+    expect((await raw(keeper)).entries.find((x) => x.offerId === offerId)).toMatchObject({
+      state: "unavailable",
+      answer: "later",
+    });
+    expect((await raw(keeper)).cards.map((c) => c.offerId)).not.toContain(offerId);
+    expect((await undo(keeper, offerId)).status).toBe(200);
+    expect((await raw(keeper)).entries.map((x) => x.offerId)).not.toContain(offerId);
+  });
+
+  it("US-TAU-06 an offer whose friendship ended stays listed as unavailable, and only the keeper removes it (P-10)", async () => {
+    const { keeper, offerId } = await keeperWithOffer();
+    expect((await answer(keeper, offerId, "later")).status).toBe(200);
+    await endOffer("friendship_ended", keeper, offerId);
+    expect((await raw(keeper)).entries.find((x) => x.offerId === offerId)).toMatchObject({
+      state: "unavailable",
+      answer: "later",
+    });
+    expect((await raw(keeper)).cards.map((c) => c.offerId)).not.toContain(offerId);
+    expect((await undo(keeper, offerId)).status).toBe(200);
+    expect((await raw(keeper)).entries.map((x) => x.offerId)).not.toContain(offerId);
+  });
+
+  it("US-TAU-06 P-05 P-10 withdrawn, handed over and ended look the same to the keeper: one entry, one refused Yes, one refused answer", async () => {
+    const seen: Record<"withdrawn" | "handed_over" | "friendship_ended", unknown> = {
+      withdrawn: null,
+      handed_over: null,
+      friendship_ended: null,
+    };
+    for (const how of ["withdrawn", "handed_over", "friendship_ended"] as const) {
+      const { keeper, offerId } = await keeperWithOffer();
+      expect((await answer(keeper, offerId, "later")).status).toBe(200);
+      await endOffer(how, keeper, offerId);
+      seen[how] = await endedView(keeper, offerId);
+    }
+    expect(seen.withdrawn).toMatchObject({
+      entry: { state: "unavailable", answer: "later", card: null },
+      onCards: false,
+      yes: { status: 404, body: { error: { code: "offer.not_found" } } },
+      answer: { status: 404, body: { error: { code: "offer.not_found" } } },
+    });
+    expect(seen.handed_over).toEqual(seen.withdrawn);
+    expect(seen.friendship_ended).toEqual(seen.withdrawn);
+  });
+
+  it("US-TAU-01 an offer leaves the deck when the keeper buys or discards the wish for it; another keeper with the same wish still sees it (P-05)", async () => {
+    const { keeper, offerId, latin, wishId } = await keeperWithOffer();
+    const other = await newKeeper();
+    const otherWish = (await call(other, "POST", "/wishes", { name: latin })).body.wish
+      .id as string;
+    const sees = async (sub: string) =>
+      (await raw(sub)).cards.map((c) => c.offerId).includes(offerId);
+    expect(await sees(keeper)).toBe(true);
+    expect(await sees(other)).toBe(true);
+    expect((await call(keeper, "POST", `/wishes/${wishId}/buy`, {})).status).toBe(200);
+    expect(await sees(keeper)).toBe(false);
+    expect(await sees(other)).toBe(true);
+    expect((await call(other, "POST", `/wishes/${otherWish}/discard`, {})).status).toBe(200);
+    expect(await sees(other)).toBe(false);
   });
 
   it("US-TAU-05 a card fits both ways when the giver asked for an own offer of mine; a Yes proposes it as the counter-offer; other friends see nothing", async () => {

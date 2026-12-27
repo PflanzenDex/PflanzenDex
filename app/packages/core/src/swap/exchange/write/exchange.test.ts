@@ -199,7 +199,7 @@ describe("US-SOZ-09 requesting an offer", () => {
   it.each([
     ["offer_unknown", "offer.not_found"],
     ["own_offer", "swap.own_offer"],
-    ["not_open", "offer.not_active"],
+    ["not_open", "offer.not_found"],
     ["already_requested", "swap.already_requested"],
     ["counter_not_allowed", "swap.counter_not_allowed"],
     ["counter_unknown", "specimen.not_found"],
@@ -209,6 +209,19 @@ describe("US-SOZ-09 requesting an offer", () => {
     swaps.outcome = outcome;
     const r = await run(deps, { offerId: A1 });
     expect(!r.ok && r.error.code).toBe(code);
+  });
+
+  it("US-TAU-06 a withdrawn, handed-over or ended offer gives the same refusal as a whole: offer.not_found, one text", async () => {
+    // The store says `not_open` for a withdrawn or handed-over offer and `offer_unknown` once the friendship ended.
+    const refusalFor = async (outcome: "not_open" | "offer_unknown") => {
+      const { deps, swaps } = setup();
+      swaps.outcome = outcome;
+      return run(deps, { offerId: A1 });
+    };
+    const first = await refusalFor("not_open");
+    const second = await refusalFor("offer_unknown");
+    expect(first).toEqual(second);
+    expect(first.ok === false && first.error.code).toBe("offer.not_found");
   });
 
   it("refuses bad input before asking the store: id, specimen id, empty or too long text", async () => {

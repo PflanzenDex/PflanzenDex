@@ -80,7 +80,7 @@ Acceptance criteria:
 - Given I answer **Yes**, then exactly one swap request arises with the operation of US-SOZ-09 (same checks, states and limits, DM-SOZ-03); for the mode `swap` the request has an open return (free text empty), which I can complete in "Requests".
 - Given I already have an open request on this offer, then Yes creates no second one (US-SOZ-09: one open request per offer) and the card says "Already requested".
 - Given I have an open request on an offer, when the deck loads, then that offer is not in the deck (it is listed under "Requests"). A request that was withdrawn, declined or canceled no longer counts: the offer is open again and is a card again.
-- Given the offer was withdrawn, reserved or handed over in the meantime, then Yes creates nothing, the card says why ("Offer is no longer available") and the card moves to the Later list as unavailable (P-10).
+- Given the offer was withdrawn, reserved or handed over in the meantime, then Yes creates nothing, the card says that the offer is no longer available with the one general text of US-TAU-06, which does not say which reason applies (P-05, P-10), and the card moves to the Later list as unavailable (P-10).
 - Given I answer **No** or **Later**, then no request, no notification and no change reaches the giver (FR-TAU-02).
 - Given I answer **Yes**, then the system writes the request at once and sets its visible-from time to the time of the write plus 8 s (starting value, assumption; DM-SOZ-03). Before that time the giver does not see the request: the giver's list, the count of requests and the notification (US-SOZ-12) read only requests whose visible-from time has passed.
 - Given I press "Rückgängig" before the visible-from time, then the system deletes the request silently. The giver never learns of it: no list row, no count, no notification, no history entry (US-SOZ-13).
@@ -112,7 +112,7 @@ Acceptance criteria:
 - Given the card fits both ways and I answer Yes, then the request is sent the same way as on any card (US-TAU-02, US-TAU-03), without a confirmation step. The proposal of the request is my matching offer as the counter-offer (US-SOZ-09). Inside the 8 s window "Rückgängig" takes the whole request back (owner decision 2026-12-14/15, issue 2768). Changing the counter-offer later is an open question (see "Open questions").
 - The mutual matching is optional for the giver: marking a wish as visible is a deliberate action per wish, off by default (assumption, decided by the PO), and can be taken back at any time; the chip then disappears at the next view.
 
-### US-TAU-06 · Find Later and No again · 🟨 new
+### US-TAU-06 · Find Later and No again · ✅ new
 
 As a **plant keeper** I want to find the cards I answered with Later or No, so that nothing disappears silently.
 
@@ -120,7 +120,7 @@ Acceptance criteria:
 
 - Given I answered **Later**, then the offer stays in the Later list with the answer date (local date, NFR-08) and shows again in the deck on the next day (starting value: 1 day, assumption), until I answer it with Yes or No.
 - Given I answered **No**, then the offer does not show in the deck again, but stays findable in the list "Declined" with the answer date and a button "Reconsider" that puts it back into the deck (P-10).
-- Given an offer ends (withdrawn, handed over to someone else, friendship ended), then its entry stays in the list marked "not available" with the reason, and is removed only by me ("Remove from list"), never silently (P-10).
+- Given an offer ends (withdrawn, handed over to someone else, friendship ended), then its entry stays in the list marked "not available" with one general text that names the possible reasons and does not say which one applies: "Not available: the offer was withdrawn or given away, or the friendship ended." The keeper must not learn from the app that someone ended the friendship (P-05, owner decision 2026-12-27). The entry is removed only by me ("Remove from list"), never silently (P-10).
 - Given the keeper's wish is no longer on the wishlist (bought or discarded), then the entry shows "Wish is done" and the offer leaves the deck (US-WUN-03).
 - The lists are private: the giver sees neither No nor Later (FR-TAU-02).
 - Every list and every empty list says what to do next (P-09).

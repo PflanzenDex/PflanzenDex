@@ -24,8 +24,11 @@ export type OnUndo = (offerId: string) => Promise<Response<unknown>>;
 export const counterOf = (c: Card): string | null =>
   c.reasons.find((r) => r.kind === "both_ways")?.specimenId ?? null;
 
-/** Codes that mean the offer cannot be asked for any more; the card then moves on with the reason instead of staying (US-TAU-03). */
-const GONE = new Set(["offer.not_active", "offer.not_found"]);
+/**
+ * The code that means the offer cannot be asked for any more: withdrawn, handed over and ended friendship give this one answer,
+ * so the keeper is not told which one applies (P-05, owner decision 2026-12-27). The card moves on with the general text.
+ */
+const GONE = new Set(["offer.not_found"]);
 
 /**
  * Asks for the offer and turns the answer into a deck action; a refusal that is not "gone" keeps the card (P-10). A new
@@ -39,7 +42,7 @@ export async function askFor(c: Card, onYes: OnYes, counter: string | null): Pro
     return { type: "yes", offerId: c.offerId, notice };
   }
   if (GONE.has(r.error.code))
-    return { type: "gone", notice: `${errorText(r.error.code)} (${title(c)})` };
+    return { type: "gone", notice: `${t("match.entry.state.unavailable")} (${title(c)})` };
   return { type: "refused", error: errorText(r.error.code) };
 }
 

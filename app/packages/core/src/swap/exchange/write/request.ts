@@ -12,10 +12,12 @@ import {
 import { OFFER_LIMITS } from "../../offer";
 import type { ExchangeDependencies, RequestOutcome } from "../types";
 
+// A withdrawn, handed-over or ended offer gives the same answer: the keeper must not learn which one applies (P-05, owner
+// decision 2026-12-27), so `not_open` is `offer.not_found` as well.
 export const REFUSAL: Record<Exclude<RequestOutcome, "requested">, ErrorCode> = {
   offer_unknown: "offer.not_found",
   own_offer: "swap.own_offer",
-  not_open: "offer.not_active",
+  not_open: "offer.not_found",
   already_requested: "swap.already_requested",
   counter_not_allowed: "swap.counter_not_allowed",
   counter_unknown: "specimen.not_found",

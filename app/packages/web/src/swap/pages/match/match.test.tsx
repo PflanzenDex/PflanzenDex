@@ -273,16 +273,21 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     );
   });
 
-  it("US-TAU-03 an offer that is gone shows the reason (P-10) and the deck goes on", async () => {
+  it("US-TAU-03 an offer that is gone says the one general text, never which reason applies (P-05, P-10), and the deck goes on", async () => {
     server([card(1), card(2)], async () =>
-      response(409, { error: { code: "offer.not_active", text: "x" } }),
+      response(404, { error: { code: "offer.not_found", text: "x" } }),
     );
     open();
     await current();
     await press(/^Anfragen:/);
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("Echte Aloe 1");
-    expect(screen.getByRole("status").textContent).not.toContain("Angefragt");
+    const notice = screen.getByRole("status").textContent ?? "";
+    expect(notice).toContain("Echte Aloe 1");
+    expect(notice).toContain(
+      "Nicht mehr verfügbar: Das Angebot wurde zurückgezogen oder vergeben, oder die Freundschaft endete.",
+    );
+    expect(notice).not.toContain("Angefragt");
+    expect(notice).not.toContain("übergeben");
   });
 
   it("US-TAU-03 any other refusal stays visible and the card stays", async () => {
@@ -511,6 +516,68 @@ const BOTH = {
 };
 const bothCard = (n: number) =>
   card(n, { reasons: [{ kind: "wishlist", species: `Aloe vera ${n}`, reasoning: null }, BOTH] });
+
+describe("US-TAU-06 · SC 2.4.3 removing the last entry of a list keeps the focus in the deck (issue 3241)", () => {
+  it("US-TAU-06 removing the last entry of Später ansehen moves the focus to the next control, the Abgelehnt entry", async () => {
+    const posts = server([], undefined, [
+      entry(1, "later", "unavailable"),
+      entry(2, "no", "unavailable"),
+    ]);
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 2 von Ben2" }),
+      ),
+    );
+    expect(posts.answers).toEqual(["DELETE o1"]);
+  });
+
+  it("US-TAU-06 removing the last entry of Abgelehnt moves the focus to the next control, the Später ansehen entry", async () => {
+    const posts = server([], undefined, [
+      entry(1, "later", "unavailable"),
+      entry(2, "no", "unavailable"),
+    ]);
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 2 von Ben2" }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
+      ),
+    );
+    expect(posts.answers).toEqual(["DELETE o2"]);
+  });
+
+  it("US-TAU-06 removing the very last entry, of Später ansehen, moves the focus to the end card's action, never to the body", async () => {
+    const posts = server([], undefined, [entry(1, "later", "unavailable")]);
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Anfragen ansehen" })),
+    );
+    expect(document.activeElement).not.toBe(document.body);
+    expect(posts.answers).toEqual(["DELETE o1"]);
+  });
+
+  it("US-TAU-06 removing the very last entry, of Abgelehnt, moves the focus to the end card's action, never to the body", async () => {
+    const posts = server([], undefined, [entry(2, "no", "unavailable")]);
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 2 von Ben2" }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Anfragen ansehen" })),
+    );
+    expect(document.activeElement).not.toBe(document.body);
+    expect(posts.answers).toEqual(["DELETE o2"]);
+  });
+});
 
 describe("US-TAU-05 fits both ways in the web app", () => {
   it("US-TAU-05 the chip and the sentence name my offer; a card without it says nothing about the giver's wishes", async () => {
