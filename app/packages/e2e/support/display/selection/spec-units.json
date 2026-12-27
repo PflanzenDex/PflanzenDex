@@ -110,6 +110,9 @@
     "units": ["account", "app/destinations/collection-area"],
     "core": true
   },
+  "tests/sign-in-renewal.spec.ts": {
+    "units": ["account", "app/destinations/today-area"]
+  },
   "tests/sign-in.spec.ts": {
     "units": ["account", "app/destinations/account-area"],
     "core": true

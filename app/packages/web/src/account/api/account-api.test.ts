@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { setLeftOverToken } from "@/shared/data";
 import {
   addressFromState,
   SIGN_OUT_UNREACHABLE,
@@ -243,5 +244,14 @@ describe("US-ACC-01 sign out on all devices: the answers the dialog can show", (
       (call) => ((call[1] as RequestInit).headers as Record<string, string>)["Idempotency-Key"],
     );
     expect(keys).toEqual(["press-1", "press-1"]);
+  });
+});
+
+// Issue 3343: a 401 that answers the token an unanswered renewal left behind is no answer of the account, so no sign-in refusal.
+describe("US-ACC-01 a 401 of a left-over token is no sign-in refusal of the account (issue 3343)", () => {
+  it("US-ACC-01 the account read with a left-over token that the API refuses reports no answer, not a sign-in (issue 3343)", async () => {
+    setLeftOverToken("left-over");
+    const f = vi.fn<typeof fetch>(async () => new Response("{}", { status: 401 }));
+    await expect(getAccount("http://api", "left-over", f)).rejects.toThrow("account_unreachable");
   });
 });

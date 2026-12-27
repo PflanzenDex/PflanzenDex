@@ -637,3 +637,34 @@ describe("US-QS-03 · the action of a repeat-guard key names the operation, neve
     expect(body('entityKey("specimen", id, `undo:${ids.join(",")}`)')).toBe(false);
   });
 });
+
+describe("US-ACC-01 a write the sign-in check could not decide keeps its key (issue 3343)", () => {
+  it("US-ACC-01 a write answered 'cannot be checked' (503) keeps its key: the repeat sends the same key, it is not refused", async () => {
+    const answers = [
+      new Response(
+        JSON.stringify({ error: { code: "account.token_check_unavailable", text: "x" } }),
+        { status: 503 },
+      ),
+    ];
+    const fetchFn = vi.fn<typeof fetch>(
+      async () => answers.shift() ?? new Response("{}", { status: 201 }),
+    );
+    const { result } = renderHook(() =>
+      useWriteAction(
+        async () => "tok",
+        () => undefined,
+      ),
+    );
+    const write = send(fetchFn, "POST", "/specimens/e1/archive", { reason: "x" });
+    const target = entityKey("specimen", "e1", "archive:x");
+    await tap(result.current, write, target);
+    expect(result.current.error?.code).toBe("account.token_check_unavailable");
+    await tap(result.current, write, target);
+    expect(result.current.error).toBeNull();
+    const keys = fetchFn.mock.calls.map(
+      ([, init]) => (init?.headers as Record<string, string>)["Idempotency-Key"],
+    );
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+});

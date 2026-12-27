@@ -7,6 +7,7 @@ import { here, hereState, newManager, processReturn } from "../api/sign-in-clien
 import { forgetSignInEntry } from "../api/sign-in-history";
 import { expiredDemo } from "./session-demo";
 import { accessToken, retryWhenBack, watchSessionEnd } from "./session-watch";
+import { renewOnOpen } from "./session-renew";
 import { failureOf } from "./session-failure";
 import { restoredPage } from "./session-restored";
 import { registerReturn, signedOutState, switchReturn } from "./session-returns";
@@ -107,12 +108,15 @@ async function loadState(mgr: UserManager, retrying: boolean): Promise<State> {
     if (registering) return registering;
     const switching = await switchReturn(mgr, intent, user);
     if (switching) return switching;
-    if (!user) return noUser(mgr, retrying);
+    // A kept sign-in whose token ran out is renewed first, so the start goes on as signed in with it (US-ACC-01, issue 3343).
+    const opened = await renewOnOpen(mgr, user, retrying);
+    if (opened.state) return opened.state;
+    if (!opened.user) return noUser(mgr, retrying);
     // The sign-in service handed out a token, so its session lives and this tab knows of it (US-QS-32).
     window.sessionStorage.setItem(LIVE, "1");
     // The account this tab loaded: its writes go out only under it, whatever the shared sign-in storage says later (US-QS-07, P-04).
-    recordAccountOf(user);
-    const account = await getAccount(apiUrl(env), user.access_token);
+    recordAccountOf(opened.user);
+    const account = await getAccount(apiUrl(env), opened.user.access_token);
     // Phases, due dates and "today" are computed in the time zone of the profile (NFR-08, US-ACC-02).
     setProfileTimeZone(account.timeZone ?? null);
     return { kind: "signedIn", account };

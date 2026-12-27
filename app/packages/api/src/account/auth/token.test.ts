@@ -1,8 +1,8 @@
-import { createServer, type Server } from "node:http";
+import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { exportJWK, generateKeyPair, SignJWT, createLocalJWKSet, type JWK } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createTokenVerifier } from "./token";
+import { createTokenVerifier, TokenCheckUnavailable } from "./token";
 
 // Token verification against a locally generated key, without a running sign-in service (US-ACC-01, FR-ACC-03).
 const ISSUER = "http://idp.test/realms/pflanzendex";
@@ -109,5 +109,89 @@ describe("keys from a separate address (TE-03)", () => {
     } finally {
       await new Promise((done) => server.close(done));
     }
+  });
+});
+
+// Issue 3343: when the sign-in service's keys cannot be loaded, the verifier cannot judge the token. It says so
+// (TokenCheckUnavailable, answered as 503) and never "not signed in": a keeper whose token is fine stays signed in.
+describe("US-ACC-01 a token whose keys cannot be loaded is not refused (issue 3343)", () => {
+  /** A key set served by `answer` on a free local port; `close` stops it, so the address then answers nothing. */
+  async function keySetAt(answer: (res: ServerResponse) => void) {
+    const server: Server = createServer((_req, res) => answer(res));
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const { port } = server.address() as AddressInfo;
+    return {
+      url: `http://127.0.0.1:${port}/certs`,
+      close: () => new Promise<void>((done) => server.close(() => done())),
+    };
+  }
+  const verifierAt = (jwksUrl: string) =>
+    createTokenVerifier({ issuer: ISSUER, audience: AUDIENCE, jwksUrl });
+
+  it.each([
+    [
+      "no answer",
+      async () => {
+        const down = await keySetAt(() => undefined);
+        await down.close();
+        return down.url;
+      },
+    ],
+    [
+      "a server failure",
+      async () =>
+        (
+          await keySetAt((res) => {
+            res.statusCode = 500;
+            res.end("boom");
+          })
+        ).url,
+    ],
+    [
+      "an answer that is no key set",
+      async () =>
+        (
+          await keySetAt((res) => {
+            res.setHeader("content-type", "application/json").end("{ not json");
+          })
+        ).url,
+    ],
+    [
+      "a key set without keys",
+      async () =>
+        (
+          await keySetAt((res) => {
+            res.setHeader("content-type", "application/json").end(JSON.stringify({ nothing: 1 }));
+          })
+        ).url,
+    ],
+  ])(
+    "US-ACC-01 keys that come with %s answer 'cannot be checked', never a refusal (issue 3343)",
+    async (_, keysUrl) => {
+      const verify = verifierAt(await keysUrl());
+      await expect(verify(await sign({}))).rejects.toBeInstanceOf(TokenCheckUnavailable);
+    },
+  );
+
+  it("US-ACC-01 a key set at hand that does not know the token's key id still refuses it (issue 3343)", async () => {
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: "RS256", kid: "unknown" })
+      .setIssuer(ISSUER)
+      .setAudience(AUDIENCE)
+      .setSubject("abc")
+      .setExpirationTime("5m")
+      .sign(privateKey);
+    expect(await reviewer(token)).toBeNull();
+  });
+
+  it("US-ACC-01 an algorithm that is not allowed still refuses the token (issue 3343)", async () => {
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: "HS256", kid: "k1" })
+      .setIssuer(ISSUER)
+      .setAudience(AUDIENCE)
+      .setSubject("abc")
+      .setExpirationTime("5m")
+      .sign(new TextEncoder().encode("a-shared-secret-of-enough-length-for-hs256"));
+    expect(await reviewer(token)).toBeNull();
   });
 });

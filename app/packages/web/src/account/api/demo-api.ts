@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { UserManager } from "oidc-client-ts";
 import { apiUrl } from "./account-api";
+import { DEMO_END } from "./renewal";
 
 // The demo account of the test host (US-ACC-07). The server offers it on `GET /demo` (only while its switch is on) and
 // starts a session on `POST /demo/session`. The session is kept the way the sign-in library keeps a sign-in, so the app
@@ -111,7 +112,8 @@ export function refuseDemoRenewal(
     if (stored && isDemoUser(stored)) {
       await mgr.removeUser();
       dropDemoEntries(stored.profile.sub);
-      throw new Error("demo_session_ends");
+      // Named as the demo end, so that the session ends with it (endsSession, issue 3343).
+      throw Object.assign(new Error("demo_session_ends"), { name: DEMO_END });
     }
     return renew(args);
   };

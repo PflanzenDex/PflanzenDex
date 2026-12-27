@@ -121,11 +121,32 @@ function isInvalidGrant(e: unknown): boolean {
   );
 }
 
+/** The name of the error that the end of a demo session throws (demo-api.ts, US-ACC-07). */
+export const DEMO_END = "DemoSessionEnds";
+
+// The OAuth error codes that refuse the session: the refresh token (invalid_grant) or the client (invalid_client,
+// unauthorized_client) is refused (RFC 6749, sections 4.1.2.1 and 5.2). The last four are the codes that the sign-in library
+// reads as "no signed-in user" (oidc-client-ts, monitorAnonymousSession) and that a silent sign-in without a session answers
+// with (prompt=none, OpenID Connect Core, section 3.1.2.6). Every other code is trouble of the request or the service.
+const ENDING_CODES = new Set([
+  "invalid_grant",
+  "invalid_client",
+  "unauthorized_client",
+  "login_required",
+  "consent_required",
+  "interaction_required",
+  "account_selection_required",
+]);
+
 /**
- * Whether a renewal failed because the sign-in service could not be reached: offline, a request that got no answer (the
- * library's fetch) or ran out of time. It says nothing about the session, which therefore stays (US-QS-30).
+ * Whether a failed renewal ends the session (US-ACC-01, issue 3343). Only a refusal ends it: an OAuth error answer of the
+ * sign-in service whose code is in `ENDING_CODES`, or the end of a demo session. Every other failure keeps the session as it
+ * is: no answer, a timeout, a server failure, an error code that is not listed and an answer that is no OAuth answer.
  */
-export const isUnreachable = (error: unknown): boolean =>
-  navigator.onLine === false ||
-  error instanceof TypeError ||
-  (error as { name?: unknown } | undefined)?.name === "ErrorTimeout";
+export function endsSession(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { name } = error as { name?: unknown };
+  if (name === DEMO_END) return true;
+  const { error: code } = error as { error?: unknown };
+  return name === "ErrorResponse" && typeof code === "string" && ENDING_CODES.has(code);
+}

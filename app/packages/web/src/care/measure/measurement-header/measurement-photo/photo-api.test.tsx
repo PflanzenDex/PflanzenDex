@@ -2,6 +2,7 @@
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useStoredPhoto } from "@/shared/platform/browser/use-stored-photo";
+import { setLeftOverToken } from "@/shared/data";
 import { uploadPhoto } from "./photo-api";
 
 const API = "http://api";
@@ -116,5 +117,22 @@ describe("US-QS-03 a repeated upload is the same write (repeat guard)", () => {
     await send(fetchFn, photo([1, 2, 3]), "action-1");
     await send(fetchFn, photo([9, 8, 7]), "action-1");
     expect(sentKey(fetchFn, 1)).toBe(sentKey(fetchFn, 0));
+  });
+});
+
+// Issue 3343: a 401 that answers the token an unanswered renewal left behind is the network (the photo waits), not a sign-in.
+describe("US-ACC-01 a 401 of a left-over token is no sign-in refusal of a photo (issue 3343)", () => {
+  const upload = (token: string, fetchFn: typeof fetch) =>
+    uploadPhoto({ api: API, token, fetchFn }, "s1", { file: FILE, date: "2026-10-01" }, "key-1");
+
+  it("US-ACC-01 a photo refused with 401 under the left-over token waits as the network does (issue 3343)", async () => {
+    setLeftOverToken("left-over");
+    const r = await upload("left-over", answering(401));
+    expect(r).toMatchObject({ ok: false, error: { code: "network.not_reachable" } });
+  });
+
+  it("US-ACC-01 a photo refused with 401 under a live token stays a sign-in refusal (issue 3343)", async () => {
+    const r = await upload("live-token", answering(401));
+    expect(r).toMatchObject({ ok: false, error: { code: "access.not_signed_in" } });
   });
 });

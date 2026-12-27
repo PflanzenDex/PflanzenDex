@@ -32,6 +32,9 @@ async function readAccount(session: Session, kept: Account): Promise<void> {
     const token = await accessToken(manager, ended);
     // A stale tab asks nothing: the token may be of the account another tab signed in (US-QS-07, P-04).
     if (!token || (await tabRefusal())) return;
+    // A token that is still expired was not renewed (no answer of the sign-in service): the account is not asked with it,
+    // so no 401 of an old token can end the session. The next return of the network reads again (US-ACC-01, issue 3343).
+    if ((await (await manager).getUser())?.expired) return;
     const account = await getAccount(api, token);
     // The account may have changed while the request was under way: nothing of the answer reaches this tab.
     if (await tabRefusal()) return;

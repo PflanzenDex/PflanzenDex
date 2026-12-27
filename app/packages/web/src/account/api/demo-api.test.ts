@@ -12,6 +12,7 @@ import {
   useDemoOffered,
   type DemoSession,
 } from "./demo-api";
+import { endsSession } from "./renewal";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -96,6 +97,19 @@ describe("demo account (US-ACC-07)", () => {
     await expect(wrapped()).rejects.toThrow("demo_session_ends");
     expect(renew).not.toHaveBeenCalled();
     expect(mgr.removeUser).toHaveBeenCalledOnce();
+  });
+
+  it("US-ACC-07 the end of a demo session is a session end for the renewal, not a failure to reach the service (issue 3343)", async () => {
+    const mgr = {
+      getUser: vi.fn(async () => ({ profile: { iss: DEMO_ISSUER } })),
+      removeUser: vi.fn(async () => undefined),
+    };
+    const wrapped = refuseDemoRenewal(
+      mgr as unknown as UserManager,
+      vi.fn<UserManager["signinSilent"]>(async () => null),
+    );
+    const failure = await wrapped().catch((e: unknown) => e);
+    expect(endsSession(failure)).toBe(true);
   });
 
   it("US-QS-30 a demo that ends in an open tab drops what waited for it, and nothing of another account", async () => {

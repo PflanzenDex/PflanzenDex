@@ -323,6 +323,26 @@ describe("US-QS-03 · an offline silent write announces no empty text (US-QS-10,
     await waitFor(() => expect(heard()).toMatch(/^Nicht gesendet: /));
     expect(heard()).toContain("Darauf hast du keinen Zugriff.");
   });
+
+  it("US-ACC-01 a silent write answered 'cannot be checked' (503) is kept and sent when the check works again, not dropped (issue 3343)", async () => {
+    online(false);
+    const unchecked = new Response(
+      JSON.stringify({ error: { code: "account.token_check_unavailable", text: "raw" } }),
+      { status: 503 },
+    );
+    const fetchFn = serverWith(unchecked);
+    silentShell(measure(9));
+    await userEvent.click(markSeen());
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    expect(heard() ?? "").not.toMatch(/^Nicht gesendet/);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
+    const keyOf = (i: number) =>
+      (fetchFn.mock.calls[i]?.[1]?.headers as Record<string, string>)["Idempotency-Key"];
+    expect(keyOf(1)).toBe(keyOf(0));
+  });
 });
 
 /**

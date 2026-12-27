@@ -27,6 +27,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "account.email_unconfirmed": 403,
   "account.sign_out_everywhere_failed": 502,
   "account.sign_out_everywhere_unavailable": 503,
+  "account.token_check_unavailable": 503,
   "demo.not_available": 403,
   "demo.reset_unavailable": 503,
   "invitation.invalid": 403,
