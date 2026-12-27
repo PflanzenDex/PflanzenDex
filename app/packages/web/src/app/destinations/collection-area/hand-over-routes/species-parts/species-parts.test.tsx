@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SpeciesPage } from "@/catalog";
@@ -144,5 +145,45 @@ describe("US-QS-14 the keeper block takes its place with the species page (DS-54
     render(<QueryClientProvider client={client}>{page()}</QueryClientProvider>);
     expect(heading()).not.toBeNull();
     expect(screen.getByText("Gefangen am")).toBeTruthy();
+  });
+});
+
+describe("FR-POK-07 · US-QS-06 the Wikipedia story on the species page", () => {
+  const article = "https://de.wikipedia.org/wiki/Bogenhanf";
+  const story = {
+    ...species,
+    botanicalStory: "Eine alte Zimmerpflanze.",
+    source: article,
+    fieldSources: [{ field: "botanical_story", source: "wikipedia", link: article }],
+  };
+
+  it("FR-POK-07 names source and license like the collector card and links the article, once", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => json(200, story)),
+    );
+    const { sourceLink, wikipediaCredit } = speciesParts(api, token);
+    render(
+      <MemoryRouter initialEntries={["/collection/species/a1"]}>
+        <SpeciesPage
+          api={api}
+          token={token}
+          openId="a1"
+          tab="collection"
+          onChoose={vi.fn()}
+          parts={{
+            ...(sourceLink && { sourceLink }),
+            ...(wikipediaCredit && { wikipediaCredit }),
+          }}
+        />
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole("tab", { name: "Herkunft" }));
+    const link = await screen.findByRole("link", { name: "Quelle: Wikipedia (CC BY-SA)" });
+    expect(link.getAttribute("href")).toBe(article);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.className).toContain("min-h-11");
+    expect(screen.getByRole("tabpanel").textContent?.split("Wikipedia")).toHaveLength(2);
   });
 });

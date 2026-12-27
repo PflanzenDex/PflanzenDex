@@ -19,6 +19,7 @@ Rules for AI agents (Claude Code, Codex, Copilot, …) working in this repo. Hum
 - Domain errors carry a stable code `<domain>.<reason>` with a text in `ERROR_TEXTS` (FR-QG-11). Nothing is swallowed silently (P-10).
 - Throwaway files (logs, screenshots, measurements, check scripts) go to your session scratchpad, never into the repo or a bare `/tmp`. Do not delete scratch folders: use a new subfolder (`measure-2`); the devbox removes idle sessions. If you must delete one, write its full literal path (`rm -rf /private/tmp/claude-<uid>/<project>/<session>/scratchpad/measure`); the hook passes `rm -r` only there, without a variable (issue 2663).
 - Language: the rule is in `CLAUDE.md` ("Language", ADR 0004). Write new and touched text in the specs and docs by the rules in `docs/writing-english.md` (E-32).
+- Texts that users see (UI texts, error texts, release notes) are no owner question: take the recommended wording by the SG-COPY rules of the style guide, and name each new text in the PR and in your report (E-35). Product behaviour, scope and gate files stay owner questions.
 
 ## Gates you must not weaken
 
