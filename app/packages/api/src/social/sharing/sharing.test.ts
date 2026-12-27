@@ -730,9 +730,21 @@ describe("US-SOZ-14 the photo switch of a shared plant", () => {
   beforeAll(async () => {
     kept = await proposalSpecimen();
     withdrawn = await proposalSpecimen();
-    await call(subA, "PUT", `/sharing/specimens/${kept.id}`, { share: "friends" });
-    await call(subA, "PUT", `/sharing/specimens/${withdrawn.id}`, { share: "friends" });
-    await call(subA, "PUT", `/sharing/specimens/${withdrawn.id}`, { share: "private" });
+    setupReply(
+      "the share of the kept plant",
+      await call(subA, "PUT", `/sharing/specimens/${kept.id}`, { share: "friends" }),
+      200,
+    );
+    setupReply(
+      "the share of the withdrawn plant",
+      await call(subA, "PUT", `/sharing/specimens/${withdrawn.id}`, { share: "friends" }),
+      200,
+    );
+    setupReply(
+      "the withdrawal of the withdrawn plant",
+      await call(subA, "PUT", `/sharing/specimens/${withdrawn.id}`, { share: "private" }),
+      200,
+    );
   });
   afterAll(async () => {
     await call(subA, "PUT", `/sharing/specimens/${kept.id}`, { share: "private" });
@@ -803,15 +815,19 @@ describe("US-SOZ-14 the photo switch of a shared plant", () => {
 
   it("US-SOZ-14 SP-2 an archived plant: the photo cannot be switched on (409 specimen.archived)", async () => {
     const archived = await proposalSpecimen();
-    await call(subA, "PUT", `/sharing/specimens/${archived.id}`, { share: "friends" });
-    expect(
-      (
-        await call(subA, "POST", `/specimens/${archived.id}/archive`, {
-          timeZone: "Europe/Berlin",
-          reason: "abgegeben",
-        })
-      ).status,
-    ).toBe(200);
+    setupReply(
+      "the share of the archived plant",
+      await call(subA, "PUT", `/sharing/specimens/${archived.id}`, { share: "friends" }),
+      200,
+    );
+    setupReply(
+      "the archiving of the plant",
+      await call(subA, "POST", `/specimens/${archived.id}/archive`, {
+        timeZone: "Europe/Berlin",
+        reason: "abgegeben",
+      }),
+      200,
+    );
     expect(await photo(subA, archived.id, { photos: true })).toMatchObject({
       status: 409,
       body: { error: { code: "specimen.archived" } },

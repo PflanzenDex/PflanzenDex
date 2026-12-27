@@ -101,7 +101,8 @@ export function isHeldForm(p: {
  * replaced by a copy of itself first, with a new key. A step back onto the copy settles on another key than the
  * committed one, and the guard runs. Both changes are made in one handler, so the router applies them as one update.
  * The copy gets the state a form entry is always pushed with (FROM_APP and the entry below it), and the guard FROM_APP;
- * not the router's state: right after the mount the router still shows the entry the address came with, which has neither.
+ * not the router's state: the router applies a history change in a transition, so its state can still be the entry from before
+ * the change (and a library router in the tests keeps that gap, issue 2162).
  */
 export function pushGuard(c: Latest, refs: Refs): void {
   const { pathname, hash, search } = c.location;

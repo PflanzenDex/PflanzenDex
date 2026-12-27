@@ -85,6 +85,21 @@ const offer = async (sub: string, marker: string, extra: Record<string, unknown>
 const exchange = (sub: string | null, query = "") =>
   call(sub, "GET", `/exchange/offers?${tz}${query}`);
 
+/** The reply of a setup call, which must answer `status`; any other answer stops the test here, with the reply (issue 2996). */
+function setupReply(what: string, r: Response, status: number): Response {
+  if (r.status !== status)
+    throw new Error(`${what} answered ${r.status}, expected ${status}: ${JSON.stringify(r.body)}`);
+  return r;
+}
+// Issue 2971: the Latin names of the private proposals of this file are unique by construction. Two proposals of one account
+// with the same normalized name answer 409 species.duplicate (FR-BES-03). A name word takes letters only (core
+// naming/name.ts), so the run tag maps every hex digit to a letter, and a counter follows it (as sharing.test.ts does).
+const toLetters = (hex: string) =>
+  hex.replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
+const runTag = toLetters(randomUUID().slice(0, 8));
+let proposals = 0;
+const proposalName = () => `Exchangus${runTag}${toLetters((++proposals).toString(16))} privatus`;
+
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
@@ -177,9 +192,10 @@ describe("US-SOZ-09 the exchange list through the API", () => {
     "US-SOZ-09 US-SOZ-04 FR-BES-11 the offered specimen of a private proposal %s is named 'unbekannte Art', never by its stored name or marker",
     async (_label, withMarker) => {
       const unique = randomUUID().slice(0, 8);
-      const latinName = `Exchangus${unique.replace(/[0-9-]/g, "x")} privatus`;
+      const latinName = proposalName();
       const germanName = `Privatvorschlag ${unique}`;
-      const species = (
+      const species = setupReply(
+        "a proposal species of the setup",
         await call(subA, "POST", "/species", {
           latinName,
           germanName,
@@ -190,22 +206,29 @@ describe("US-SOZ-09 the exchange list through the API", () => {
           etiolationSigns: "Rosette streckt sich.",
           successCriteria: "Dichte, flache Rosette.",
           source: "RHS",
-        })
+        }),
+        201,
       ).body.id as string;
       const marker = `Marke${unique}`;
-      const specimenId = (
+      const specimenId = setupReply(
+        "a specimen of the setup",
         await call(subA, "POST", "/specimens", {
           timeZone: "Europe/Berlin",
           speciesId: species,
           ...(withMarker ? { marker } : {}),
-        })
+        }),
+        201,
       ).body.id as string;
-      await share(subA, specimenId);
-      const made = await call(subA, "POST", "/offers", {
-        specimenId,
-        type: "cutting",
-        mode: "give_away",
-      });
+      setupReply("the share of the setup", await share(subA, specimenId), 200);
+      const made = setupReply(
+        "the offer of the setup",
+        await call(subA, "POST", "/offers", {
+          specimenId,
+          type: "cutting",
+          mode: "give_away",
+        }),
+        201,
+      );
       try {
         const list = (await exchange(subB)).body;
         const shown = list.offers.find((x: { offerId: string }) => x.offerId === made.body.id);
@@ -258,11 +281,7 @@ describe("US-SOZ-09 the exchange list through the API", () => {
     });
     expect(approved.status, JSON.stringify(approved.body)).toBe(200);
     const proposalGerman = `Privatvorschlag ${unique}`;
-    const proposal = await newSpecies(
-      subA,
-      `Exchangus${unique.replace(/[0-9-]/g, "x")} privatus`,
-      proposalGerman,
-    );
+    const proposal = await newSpecies(subA, proposalName(), proposalGerman);
     const specimenId = (
       await call(subA, "POST", "/specimens", { timeZone: "Europe/Berlin", speciesId: proposal })
     ).body.id as string;

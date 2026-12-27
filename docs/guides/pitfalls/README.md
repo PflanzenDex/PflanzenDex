@@ -421,3 +421,11 @@ IDs are never renumbered.
 - **Fix:** Wait for what the check reads before it reads once (`settleRendered`, `settleWhenShown`, `expect.poll`), with a time limit after which the judgement runs on the page as it is; judge an absence only on a rendered page.
 - **Can it become a gate?** No: whether a read needs a wait depends on what it reads; the self-tests in `app/packages/e2e/tests/accessibility/routes/one-screen.rendered.ts` pin the waits.
 - **Source:** Issue #3271, PR #3273.
+
+## PF-052 A test name made unique by replacing the digits of a UUID collides
+
+- **Symptom:** A test fails now and then far from its setup, for example `400 input.invalid` on `specimenId` in four tests of one block, and passes on the next run of the same head.
+- **Cause:** A species name takes letters only, so the helper turned every digit of 8 random characters into "x". Two such names then matched about once in 1,200 pairs, and with 10 proposals of one account about once in 28 runs: `409 species.duplicate`, which the setup did not check, so the later calls sent `undefined` as the id.
+- **Fix:** Make a name unique by construction: a run tag that maps each hex digit to its own letter, plus a counter for every further name. Check the status of every setup call and show the body.
+- **Can it become a gate?** No: whether two names of one test meet in one account depends on what the test creates; a file with one such name per account is safe.
+- **Source:** Issues #2971 and #2996, PR #2998 and PR #3328, CI runs 50172610670 and 50245803611.
