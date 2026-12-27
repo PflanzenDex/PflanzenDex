@@ -33,7 +33,7 @@ async function editRow(
   // The row sheet is the only one with "Bearbeiten" in view: a closed sheet of an earlier edit stays in the DOM, so the last
   // dialog is not the one to scope to.
   await page.getByRole("button", { name: "Bearbeiten", exact: true }).click({ timeout: SHORT_MS });
-  const dialog = page.getByRole("dialog", { name: "Messung bearbeiten" });
+  const dialog = page.getByRole("dialog", { name: "Messung", exact: true });
   if (change.value) {
     await dialog
       .getByRole("textbox", { name: /^Messwert/ })

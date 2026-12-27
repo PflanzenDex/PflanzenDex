@@ -319,7 +319,7 @@
     "tab": "friends",
     "parent": "/friends/exchange",
     "layerFile": "swap/pages/exchange/exchange.tsx",
-    "title": "Angebot anlegen"
+    "title": "Angebot"
   },
   {
     "id": "friends-match",
@@ -565,7 +565,7 @@
     "tab": "today",
     "parent": "/today/treatments",
     "layerFile": "care/treatments/planning/plan-layer/plan-layer.tsx",
-    "title": "Behandlung planen"
+    "title": "Behandlung"
   },
   {
     "id": "collection-view-species-sort-difficulty",
@@ -666,7 +666,7 @@
     "tab": "collection",
     "parent": "/collection?view=plants",
     "layerFile": "app/flows/add-plant/add-plant.tsx",
-    "title": "Pflanze anlegen"
+    "title": "Pflanze"
   },
   {
     "id": "collection-plant-layer",
@@ -883,7 +883,7 @@
       }
     ],
     "layerFile": "light/zones/zone-layer/zone-layer.tsx",
-    "title": "Lichtzone ändern"
+    "title": "Lichtzone"
   },
   {
     "id": "collection-light-reference",
@@ -1116,7 +1116,7 @@
       }
     ],
     "layerFile": "light/zones/location-layer/location-layer.tsx",
-    "title": "Standort ändern"
+    "title": "Standort"
   },
   {
     "id": "today-hints",
@@ -1611,7 +1611,7 @@
         "re": "kennzeichen"
       }
     ],
-    "title": "Kennzeichen ändern"
+    "title": "Kennzeichen"
   },
   {
     "id": "plant-dialog-caught-date",
@@ -1635,7 +1635,7 @@
         "re": "fangdatum"
       }
     ],
-    "title": "Fangdatum korrigieren"
+    "title": "Fangdatum"
   },
   {
     "id": "plant-measure",
@@ -1689,7 +1689,7 @@
     "parent": "/operator/zahlen",
     "route": "/operator/:id",
     "layerFile": "account/operator/operator-numbers/operator-numbers.tsx",
-    "title": "Zahlen: Monatliche Kosten"
+    "title": "Zahlen: Kosten"
   },
   {
     "id": "operator-sheet-einladungscodes",
@@ -2024,7 +2024,7 @@
       }
     ],
     "layerFile": "equipment/equipment-page/equipment-screen/device-page/edit-layer/edit-layer.tsx",
-    "title": "Gerät bearbeiten"
+    "title": "Gerät"
   },
   {
     "id": "collection-equipment-item-sensor-bodenfeuchte",

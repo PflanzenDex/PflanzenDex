@@ -128,7 +128,7 @@ const FORMS: Form[] = [
   },
   {
     name: "Fangdatum korrigieren",
-    layer: "Fangdatum korrigieren",
+    layer: "Fangdatum",
     open: async (page, plant) => {
       await page.goto(plant);
       await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();

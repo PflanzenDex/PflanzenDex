@@ -202,7 +202,7 @@ afterEach(() => {
 });
 
 /** The create sheet with the long form for the species of the wish (US-QS-32, SG-SHEET-09). */
-const createSheet = () => screen.findByRole("dialog", { name: "Pflanze anlegen" });
+const createSheet = () => screen.findByRole("dialog", { name: "Pflanze" });
 const save = async () => {
   const sheet = await createSheet();
   await userEvent.click(await within(sheet).findByRole("button", { name: "Anlegen" }));
@@ -289,9 +289,7 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     await open();
     const sheet = await createSheet();
     await userEvent.click(await within(sheet).findByRole("button", { name: "Abbrechen" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
     await userEvent.click(tab("Freunde"));
     await screen.findByRole("heading", { name: "Freunde" });
     await userEvent.click(tab("Entdecken"));

@@ -41,7 +41,7 @@ const show = (onSend = vi.fn(async (): Promise<ApiError | null> => null)) => {
   );
   return onSend;
 };
-const field = () => screen.getByLabelText("Fangdatum") as HTMLInputElement;
+const field = () => screen.getByLabelText("Fangdatum", { selector: "input" }) as HTMLInputElement;
 
 describe("US-BES-02 FR-BES-04 catch date field", () => {
   it("is a labelled date input, preset to the keeper's local today and capped at it", () => {
@@ -208,7 +208,7 @@ const page = () => (
 );
 const openForm = async () => {
   await userEvent.click(await findCardButton("Fangdatum ändern: Bogenhanf"));
-  return (await screen.findByLabelText("Fangdatum")) as HTMLInputElement;
+  return (await screen.findByLabelText("Fangdatum", { selector: "input" })) as HTMLInputElement;
 };
 
 describe("US-BES-11 correct the catch date on the card", () => {
@@ -216,7 +216,7 @@ describe("US-BES-11 correct the catch date on the card", () => {
     fakeServer([card()], () => json(200, {}));
     render(page());
     const input = await openForm();
-    expect(screen.getByRole("heading", { name: "Fangdatum korrigieren" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Fangdatum" })).toBeTruthy();
     expect(input.placeholder).toBe("TT.MM.JJJJ");
     expect(input.value).toBe("01.09.2026");
     expect(input.max).toBe("2026-10-03");
@@ -305,7 +305,7 @@ describe("US-QS-32 · SG-SHEET-09 the catch-date form is a modal sheet: the task
     fakeServer([card()], () => json(200, {}));
     render(page());
     await openForm();
-    const sheet = await screen.findByRole("dialog", { name: "Fangdatum korrigieren" });
+    const sheet = await screen.findByRole("dialog", { name: "Fangdatum" });
     // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
     expect(sheet.querySelector("[data-page-header]")).toBeNull();
@@ -316,8 +316,6 @@ describe("US-QS-32 · SG-SHEET-09 the catch-date form is a modal sheet: the task
     const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
     expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
     await userEvent.click(cancel);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Fangdatum korrigieren" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Fangdatum" })).toBeNull());
   });
 });

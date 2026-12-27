@@ -184,7 +184,7 @@ describe("US-WAC-08 Bearbeiten corrects the value and the date", () => {
   const edit = async (user: ReturnType<typeof userEvent.setup>) => {
     await openRow(user, NEWEST);
     await user.click(await screen.findByRole("button", { name: "Bearbeiten" }));
-    return screen.findByRole("dialog", { name: "Messung bearbeiten" });
+    return screen.findByRole("dialog", { name: "Messung" });
   };
 
   it("US-WAC-08 the form has the stored value and date, and its sheet is named Messung bearbeiten", async () => {
@@ -193,7 +193,7 @@ describe("US-WAC-08 Bearbeiten corrects the value and the date", () => {
     show();
     await openRow(user, /^26,5\u00a0cm/);
     await user.click(await screen.findByRole("button", { name: "Bearbeiten" }));
-    const sheet = await screen.findByRole("dialog", { name: "Messung bearbeiten" });
+    const sheet = await screen.findByRole("dialog", { name: "Messung" });
     expect((within(sheet).getByLabelText(/Messwert/) as HTMLInputElement).value).toBe("26,5");
     expect((within(sheet).getByLabelText("Datum") as HTMLInputElement).value).toBe("13.11.2026");
     expect(within(sheet).queryByLabelText(/Qualität|Notiz/)).toBeNull();
@@ -272,7 +272,7 @@ describe("US-WAC-08 Bearbeiten corrects the value and the date", () => {
     expect(alert.textContent).toContain("Diese Messung steht schon wieder im Verlauf.");
     expect(alert.textContent).not.toContain("raw");
     expect((value as HTMLInputElement).value).toBe("27");
-    expect(screen.getByRole("dialog", { name: "Messung bearbeiten" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Messung" })).toBeTruthy();
   });
 
   it('US-WAC-08 "Abbrechen" leaves the reading as it was', async () => {

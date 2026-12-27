@@ -669,7 +669,7 @@ describe("US-ACC-01 App", () => {
     expect(add.getAttribute("href")).toBe("/collection?view=plants&sheet=new-plant");
   });
 
-  it('choosing a species in the catalog opens the sheet "Pflanze anlegen" with the long form; Abbrechen closes it (US-BES-02, US-QS-32)', async () => {
+  it('choosing a species in the catalog opens the sheet "Pflanze" with the long form; Abbrechen closes it (US-BES-02, US-QS-32)', async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
@@ -710,11 +710,11 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Dracaena trifasciata/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Pflanze anlegen" }));
     // The long form is the content of the create sheet; "Abbrechen" in its bar closes the sheet (SG-SHEET-09, SG-FORM-06).
-    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" });
     expect(await within(sheet).findByRole("form", { name: "Pflanze anlegen" })).toBeTruthy();
     await userEvent.click(await within(sheet).findByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull();
   });
 
   it("US-ENT-13 the catalog of the signed-in account lists its own recent searches, not those of another account", async () => {
@@ -791,10 +791,10 @@ describe("US-ACC-01 App", () => {
   it("US-POK-09 · US-QS-32 after the way Sammlung species mode, species page, Pflanze anlegen, Abbrechen closes the sheet and the list of the plants shows, not the old species page", async () => {
     await openSpeciesFromSammlung();
     await userEvent.click(await screen.findByRole("button", { name: "Weitere Pflanze anlegen" }));
-    expect(await screen.findByRole("dialog", { name: "Pflanze anlegen" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Pflanze" })).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sammlung" })).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull();
     expect(screen.queryByRole("heading", { level: 1, name: "Dracaena trifasciata" })).toBeNull();
   });
 

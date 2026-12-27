@@ -1,5 +1,5 @@
 {
-  "title": "Fangdatum korrigieren",
+  "title": "Fangdatum",
   "corrected": "Das Fangdatum von „{name}“ ist jetzt der {date}. Die Ansicht „Arten“ rechnet damit.",
   "label": "Fangdatum",
   "newHint": "Ist sie schon länger bei dir, trage ein früheres Datum ein; die Zukunft geht nicht.",

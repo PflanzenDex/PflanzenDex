@@ -115,7 +115,7 @@ function Body(props: {
       {part === "requests" && <SwapRequests api={api} token={props.token} />}
       {part === PART_FRIENDS && <FriendOffers api={api} token={props.token} />}
       {part === "history" && <SwapHistory api={api} token={props.token} />}
-      <LayerSheet id={OFFER_LAYER} title={t("exchange.offer")}>
+      <LayerSheet id={OFFER_LAYER} title={t("exchange.offerSheet")}>
         <OfferForm
           api={api}
           token={props.token}

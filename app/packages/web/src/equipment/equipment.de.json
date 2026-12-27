@@ -11,7 +11,7 @@
   "layers.wishes": "Geräte-Wünsche",
   "layers.newWish": "Geräte-Wunsch erfassen",
   "layers.new": "Neues Gerät",
-  "layers.edit": "Gerät bearbeiten",
+  "layers.edit": "Gerät",
   "items.label": "Deine Geräte",
   "items.filter": "Filter",
   "items.all": "Alle ({count})",

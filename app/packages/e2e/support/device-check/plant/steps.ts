@@ -35,7 +35,7 @@ export async function markOnPlantPage(ctx: FlowContext, marker: string): Promise
     boolCheck("mark: the menu offers Kennzeichen ändern", change, change ? "chosen" : "missing"),
   );
   if (!change) return;
-  const sheet = layerOf(page, "Kennzeichen ändern");
+  const sheet = layerOf(page, "Kennzeichen");
   const typed = await tried(() =>
     sheet.getByRole("textbox", { name: /^Kennzeichen/ }).fill(marker, { timeout: SHORT_MS }),
   );

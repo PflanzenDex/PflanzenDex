@@ -192,7 +192,7 @@ describe("US-EQU-09 'Ohne Preis' is the filtered state of the page 'Geräte'", (
     await screen.findByRole("region", { name: "Pumpe" });
     expect(where()).toBe("/collection/device/u2");
     await user.click(screen.getByRole("button", { name: "Bearbeiten" }));
-    const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    const form = await screen.findByRole("dialog", { name: "Gerät" });
     await user.type(within(form).getByLabelText("Preis (optional)"), "25");
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

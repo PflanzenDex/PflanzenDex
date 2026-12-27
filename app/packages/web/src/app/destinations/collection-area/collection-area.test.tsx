@@ -302,9 +302,12 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     renderAt("/collection?view=plants");
     await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    await screen.findByRole("heading", { name: "Kennzeichen ändern" });
+    await screen.findByRole("heading", { name: "Kennzeichen" });
     expect(route.search).toContain("form=marker");
-    await userEvent.type(await screen.findByLabelText(/^Kennzeichen(?: \(optional\))?$/), "rot");
+    await userEvent.type(
+      await screen.findByLabelText(/^Kennzeichen(?: \(optional\))?$/, { selector: "input" }),
+      "rot",
+    );
     // The first input pushes the guard entry; a Back before that commit is the race of the bug
     // "Verwerfen can leave a plant form open when the guard entry commits late".
     await waitFor(() => expect(route.guarded).toBe(true));
@@ -325,7 +328,7 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
     stubCollection();
     renderAt("/collection?view=plants&form=marker&plant=e1");
     expect(
-      await screen.findByRole("heading", { name: "Kennzeichen ändern" }, { timeout: 5_000 }),
+      await screen.findByRole("heading", { name: "Kennzeichen" }, { timeout: 5_000 }),
     ).toBeTruthy();
   });
 
@@ -779,7 +782,7 @@ describe("US-QS-15 every mode of the area is one screen (DS-61)", () => {
     renderArea();
     await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    const heading = await screen.findByRole("heading", { name: "Kennzeichen ändern" });
+    const heading = await screen.findByRole("heading", { name: "Kennzeichen" });
     expect(heading.closest("[data-scroll-region]")).toBeNull();
   });
 });
@@ -918,11 +921,7 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
   it("US-QS-32 · SG-SHEET-09 the address ?sheet=new-plant opens the sheet above the plants, with the close in its bar and no Weiter", async () => {
     stubCollection();
     at("/collection?view=plants&sheet=new-plant");
-    const sheet = await screen.findByRole(
-      "dialog",
-      { name: "Pflanze anlegen" },
-      { timeout: 5_000 },
-    );
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" }, { timeout: 5_000 });
     expect(within(sheet).getByRole("button", { name: "Schließen" })).toBeTruthy();
     expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
     // The page behind the modal sheet is hidden from assistive technology, and still there.
@@ -935,11 +934,7 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
     stubCollection();
     const species = { id: "a1", latinName: "Dracaena trifasciata", germanName: "Bogenhanf" };
     at("/collection?view=plants&sheet=new-plant", { species: species as never });
-    const sheet = await screen.findByRole(
-      "dialog",
-      { name: "Pflanze anlegen" },
-      { timeout: 5_000 },
-    );
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" }, { timeout: 5_000 });
     const form = await within(sheet).findByRole(
       "form",
       { name: "Pflanze anlegen" },
@@ -952,13 +947,13 @@ describe("US-QS-32 · SG-SHEET-09 the plants of the Sammlung carry the sheet 'Pf
       within(sheet).getByRole("button", { name: "Abbrechen" }).closest("[data-top-bar-leading]"),
     ).not.toBeNull();
     expect(within(sheet).queryByRole("button", { name: "Weiter" })).toBeNull();
-    expect(within(sheet).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
+    expect(within(sheet).getAllByRole("heading", { name: "Pflanze" })).toHaveLength(1);
   }, 15_000);
 
   it("US-QS-32 without a species step wired the area has no such sheet, and another mode has none", async () => {
     stubCollection();
     at("/collection?view=plants&sheet=new-plant", false);
     await screen.findByRole("heading", { name: "Sammlung" }, { timeout: 5_000 });
-    expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull();
   });
 });
