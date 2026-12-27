@@ -55,8 +55,14 @@ export interface GrowthMoments {
   readonly records: readonly string[];
 }
 
+/**
+ * Oldest first. The input is the order of `MeasurementStore.list`: newest first, and of one day the reading recorded last
+ * comes first. Reversing it before the stable sort keeps the readings of one day in the order they were recorded, so the
+ * first one of the first day is the start and the last one is the latest (US-ACH-05).
+ */
 const sortByDate = (points: readonly RecordPoint[]): RecordPoint[] =>
-  points
+  [...points]
+    .reverse()
     .map((point, i) => ({ point, i }))
     .sort((a, b) => a.point.date.localeCompare(b.point.date) || a.i - b.i)
     .map((x) => x.point);
@@ -79,10 +85,13 @@ function momentAt(
 }
 
 /**
- * The growth moment of every measurement of one specimen, in date order. A moment needs a usable rate (`derive.rateOf`
- * from the first measurement to this one), a healthy measurement, a trend that is not "slower" (`derive.trendOf`,
- * evaluated on the measurements up to that point) and real growth. A record needs an earlier healthy rate to beat: the first usable rate is a moment, not a record
- * (assumption, decided by the PO).
+ * The growth moment of every measurement of one specimen, in date order. `points` is in the order of
+ * `MeasurementStore.list`: newest first, and of one day the reading recorded last first. Readings of one day count in the
+ * order they were recorded: the first of the first day is the start, the last one is the latest (US-ACH-05).
+ *
+ * A moment needs a usable rate (`derive.rateOf` from the first measurement to this one), a healthy measurement, a trend
+ * that is not "slower" (`derive.trendOf`, evaluated on the measurements up to that point) and real growth. A record needs
+ * an earlier healthy rate to beat: the first usable rate is a moment, not a record (assumption, decided by the PO).
  */
 export function growthMoments(
   points: readonly RecordPoint[],

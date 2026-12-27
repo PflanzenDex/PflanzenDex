@@ -437,3 +437,11 @@ IDs are never renumbered.
 - **Fix:** Let the guard pass a change that only clears the reference and does not come from the application role (`review_case_guard`, migration 0038). Test a new reference to `account` with `erase_account()` for every role that writes it.
 - **Can it become a gate?** Yes in part: a test could list the `SET NULL` references to `account` whose table has a guard. Not added (E-30): the list is short and each one is covered now.
 - **Source:** Issue #3344, PR #3350.
+
+## PF-054 A sort by date alone turns "the latest of a day" into the earlier one
+
+- **Symptom:** With two readings of one day, one place shows the newer value and another computes with the older one.
+- **Cause:** The stores answer newest first (date, within a day the one recorded last first). A stable sort by date ascending keeps that order within a day, so the last element of the day is the one recorded first.
+- **Fix:** Reverse the store's rows before the stable sort, or keep their order and read from the front. A test of such a derivation hands the rows over in the store's order and has two entries on one day.
+- **Can it become a gate?** No: which order a list has is not visible to a lint rule; the test above is the check.
+- **Source:** US-ACH-05, issues 3358 and 3361.
