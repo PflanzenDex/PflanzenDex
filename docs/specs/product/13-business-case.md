@@ -63,8 +63,7 @@ Only possible if user numbers and engagement are far above stage 2. Options, eac
 
 1. **More affiliate/partners** with a growing community.
 2. **Marketplace share** on sales. A different business (payment, shipping, fraud, plant and species protection law) with its own decision, because FR-SOZ-11 has so far excluded selling (E-07).
-3. **Catalog and data:** curated species catalog (care knowledge, taxonomy) as premium content. This conflicts with E-08 (every feature stays free), so it needs a new owner decision. Note legally: Wikipedia texts are under CC BY-SA (FR-POK-07).
-4. **Aggregated insights** ("this is how it went for others under lamp 3") only with a minimum count and displayed sample size (non-goal until the amount of data suffices).
+3. **Aggregated insights** ("this is how it went for others under lamp 3") only with a minimum count and displayed sample size (non-goal until the amount of data suffices).
 
 ## Risks
 

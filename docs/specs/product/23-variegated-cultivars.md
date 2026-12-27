@@ -107,6 +107,7 @@ Acceptance criteria:
 - Given a reviewer approves the correction, then the fact shows the new value with its new source and date, and the old value stays in the history (FR-BES-12).
 - Given a reviewer rejects the correction, then the fact stays unchanged, and I see the reason (US-BES-10).
 - Given I propose a correction without a source, then it is refused with a clear message (P-08).
+- Given a correction of a variegated form, whatever the field, then it needs a source, stricter than US-BES-14, which asks for a source only for the care fields (owner decision 2026-12-27, ADR 0027).
 - Given other keepers vote on a fact, then the votes are a signal only and never change the fact (FR-BES-21, E-26).
 
 ### US-VAR-06 · See dated shop prices per size class · ⬜ new

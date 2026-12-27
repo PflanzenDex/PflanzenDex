@@ -89,7 +89,10 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   features_of_account: ["scoped", "own switches"],
   rarity_participants: ["gated", "ids of accounts that consented, nothing else"],
   active_species_of: ["fixed", "chain 0093, now in the baseline"],
-  erase_catalog_contributions: ["scoped", "own cases, specimens and profiles"],
+  erase_catalog_contributions: [
+    "scoped",
+    "own cases, specimens and profiles; own corrections and the provenance rows that carry their reason (0037)",
+  ],
   erase_account: ["scoped", "own account"],
   deletion_deadline_rows: [
     "gated",
