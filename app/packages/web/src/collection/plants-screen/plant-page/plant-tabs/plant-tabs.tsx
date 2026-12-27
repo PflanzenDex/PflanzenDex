@@ -56,6 +56,9 @@ export function moreItems(
   ];
 }
 
+/** A part that holds no room while its chunk loads: its line shows only with a figure (US-ACH-05, SG-SHAPE-09). */
+const noShape: SlotFallback = () => null;
+
 /** The tab "Standort": the location of the plant, with each action only when the screen gave its handler. */
 function locationTab(p: PlantPageProps): ReactNode {
   const { card } = p;
@@ -106,6 +109,7 @@ export function plantTabs(
         access={p.photoAccess}
         note={note("first_plant_saved")}
         growth={opensPage && growthLine ? <GrowthLink>{growthLine}</GrowthLink> : growthLine}
+        since={slot(p.slots?.growthSince, "growth", noShape)}
         facts={(show) => (
           <RepotFacts card={card} access={p.photoAccess}>
             {show}

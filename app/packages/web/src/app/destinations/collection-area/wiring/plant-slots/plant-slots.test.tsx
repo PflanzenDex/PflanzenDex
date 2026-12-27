@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, type ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import type { ArchivedEntry, MeasurementView, SpecimenCard } from "@pflanzendex/core";
@@ -152,5 +153,28 @@ describe("US-QS-32 · #1912 the app hands the history of an archived plant to it
     show([]);
     expect(await screen.findByText("Noch keine Messung.")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("US-ACH-05 the app hands the growth since the first reading to the plant page (#3335)", () => {
+  it("US-ACH-05 the slot shows the figure of the growth answer of the plant", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) => {
+        urls.push(String(url));
+        const latest = { kind: "moment", since: "2026-08-01", growth: 3, ratePerYear: 12 };
+        return Response.json({ calmMode: false, latest: { ...latest, record: null }, records: [] });
+      }),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Suspense fallback={null}>
+          {slots.growthSince?.(card(), { measure: () => undefined })}
+        </Suspense>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/cm seit/, {}, { timeout: 5000 })).toBeTruthy();
+    expect(urls).toEqual(["http://api.test/achievements/growth/e1"]);
   });
 });
