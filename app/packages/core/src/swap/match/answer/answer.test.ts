@@ -271,6 +271,23 @@ describe("US-TAU-06 find Later and No again", () => {
   });
 });
 
+describe("US-TAU-03 a Yes on an offer that is gone", () => {
+  it("US-TAU-03 P-10 is refused and stores no Later entry; the offer is no card any more (issue 3376)", async () => {
+    const s = setup(OFFERS.filter((o) => o.offerId !== A));
+    (s.deps.swaps as InMemoryExchange).outcome = "not_open";
+    const r = await execute(matchYes(s.deps, s.answers, clock), idem(), {
+      context: { userId: "anna" },
+      input: { offerId: A },
+      idempotencyKey: "y",
+    });
+    expect(!r.ok && r.error.code).toBe("offer.not_found");
+    expect(s.answers.rows["anna"]?.size ?? 0).toBe(0);
+    const { cards, entries } = await read(s);
+    expect(cards.map((c) => c.offerId)).toEqual([B]);
+    expect(entries).toEqual([]);
+  });
+});
+
 describe("US-TAU-03 an offer I requested is decided", () => {
   it("US-TAU-03 No or Later on an offer with my open request is refused as already requested, and nothing is stored", async () => {
     const s = setup();
