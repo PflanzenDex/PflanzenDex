@@ -2,11 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyRows } from "../../catalog/seeds/seed-apply.ts";
-import type { SeedRow } from "../../catalog/seeds/seed-types.ts";
-import type { SpeciesName, SpeciesValues } from "../../catalog/species/species.ts";
 import {
   accountCount,
-  caseIdOf,
   caseMergedInto,
   caseRow,
   caseStatus,
@@ -14,13 +11,19 @@ import {
   cultivarParent,
   cultivarRows,
   dropCareProfile,
-  makeErasureDue,
   mergeTargetPorts,
   mergeWithoutTarget,
   specimenCount,
   speciesCount,
 } from "../../erasure-merge-target-fixtures.ts";
 import type { MergeTargetPorts } from "../../erasure-merge-target-fixtures.ts";
+import {
+  approvedSpecies,
+  cultivarSeedRow,
+  eraseDueAccount,
+  proposeSpecies,
+} from "../../erasure-merge-target-setup.ts";
+import type { Proposal } from "../../erasure-merge-target-setup.ts";
 import { assignRole, createAccountWithName } from "../../fixtures.ts";
 import { createFileDatabase, migrate, openPool, withAccount } from "../../kernel/index.ts";
 
@@ -44,63 +47,23 @@ const run = randomUUID()
   .slice(0, 8);
 let counter = 0;
 
-const values = (name: string): SpeciesValues => ({
-  latinName: name,
-  genus: name.split(" ")[0] ?? name,
-  epithet: name.split(" ")[1] ?? null,
-  cultivar: null,
-  germanName: null,
-  englishName: null,
-  synonyms: [],
-  familyGerman: null,
-  familyLatin: null,
-  difficulty: 1,
-  standardLevel: 2,
-  lightDemandLux: 15000,
-  softLeaf: false,
-  dormancyFrom: null,
-  dormancyUntil: null,
-  locationHint: null,
-  growthMeasure: "height",
-  etiolationSigns: "Triebe werden lang.",
-  wateringHint: null,
-  substrate: null,
-  pruning: null,
-  growthHacks: null,
-  successCriteria: "Kompakter Wuchs.",
-  botanicalStory: null,
-  source: "RHS",
-});
-const names = (w: SpeciesValues): SpeciesName[] => [
-  { field: "latin", display: w.latinName, norm: w.latinName.toLowerCase() },
-];
-
-interface Proposal {
-  readonly speciesId: string;
-  readonly caseId: string;
-  readonly latinName: string;
-}
-
-/** A species proposed by `user`, with its review case. */
-async function propose(user: string, label: string): Promise<Proposal> {
-  const w = {
-    ...values(`Accmerge ${label}${run}${String.fromCharCode(96 + ++counter)}`),
-    epithet: null,
-  };
-  const r = await ports.species.create(user, w, names(w));
-  if (r.kind !== "fresh") throw new Error("duplicate");
-  return {
-    speciesId: r.value.id,
-    caseId: await caseIdOf(admin, r.value.id),
-    latinName: w.latinName,
-  };
+/** A species proposed by `user`, with its review case; the name is unique within the run. */
+function propose(user: string, label: string): Promise<Proposal> {
+  return proposeSpecies(
+    ports,
+    admin,
+    user,
+    `Accmerge ${label}${run}${String.fromCharCode(96 + ++counter)}`,
+  );
 }
 
 /** A species proposed by `user` and approved by the operator (the approval is what the take-back reverts). */
-async function approvedBy(user: string, label: string): Promise<Proposal> {
-  const p = await propose(user, label);
-  await ports.reviews.decide(operator, p.caseId, "reviewed", null);
-  return p;
+function approvedBy(user: string, label: string): Promise<Proposal> {
+  return approvedSpecies(
+    { ports, admin, operator },
+    user,
+    `Accmerge ${label}${run}${String.fromCharCode(96 + ++counter)}`,
+  );
 }
 
 async function specimen(user: string, speciesId: string, name: string) {
@@ -116,33 +79,7 @@ async function specimen(user: string, speciesId: string, name: string) {
 }
 
 /** The keeper requests the deletion, its deadline has passed, and the erasure runs (the job's order: erase). */
-async function eraseAccount(id: string) {
-  await ports.deletions.request(id, new Date(NOW.getTime() + 7 * 86_400_000));
-  await makeErasureDue(admin, id);
-  return ports.deletions.erase(id, NOW);
-}
-
-// The source and the row of a cultivar as the seed folder writes them (`seed-runner.test.ts`).
-const src = (url: string) => ({
-  source: "wikipedia" as const,
-  url,
-  license: "CC-BY-SA-4.0",
-  retrievedOn: "2026-12-01",
-});
-const cultivarRow = (speciesName: string, name: string): SeedRow => ({
-  kind: "cultivar",
-  latin: `${speciesName} '${name}'`,
-  species: speciesName,
-  cultivar: name,
-  tradeNames: [],
-  german: null,
-  english: null,
-  familyLatin: null,
-  familyGerman: null,
-  synonyms: [],
-  gbifAcceptedKey: null,
-  sources: { latin: src("https://en.wikipedia.org/wiki/Monstera_deliciosa") },
-});
+const eraseAccount = (id: string) => eraseDueAccount(ports, admin, id, NOW);
 
 beforeAll(async () => {
   created = await createFileDatabase("acc3352");
@@ -212,7 +149,7 @@ describe("US-ACC-04 erasure after a take-back: a merged proposal and a seed cult
     // The seed writes its rows as the operator under the application role (`writeV` in seed-runner.ts).
     const result = await withAccount(owner, operator, (client) =>
       applyRows(client, operator, "V001__acc-3352-cultivar.json", [
-        cultivarRow(x.latinName, "Albo"),
+        cultivarSeedRow(x.latinName, "Albo"),
       ]),
     );
     expect(result.report.created).toBe(1);

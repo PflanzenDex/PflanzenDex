@@ -23,13 +23,17 @@ set statement_timeout = '2min';
 
 -- 1. the links clear when their target is erased. Added NOT VALID and validated afterwards; the species table holds a few
 --    thousand rows at most, so the validation scans little.
+-- The validations run as the owner under row-level security (FORCE on species). A species that was taken back is not
+-- visible to the owner, so the scan would reject the very links this migration repairs. A policy for this transaction
+-- lets the owner read every species (the pattern of 0010 and 0034); it is dropped after the species validations.
+CREATE POLICY erasure_links_validate_read ON public.species FOR SELECT TO current_user USING (true);
 -- The foreign key is replaced by one on the same column with ON DELETE SET NULL, in this transaction.
 -- squawk-ignore ban-drop-constraint
 ALTER TABLE public.review_case DROP CONSTRAINT review_case_merged_into_fkey;
 ALTER TABLE public.review_case ADD CONSTRAINT review_case_merged_into_fkey FOREIGN KEY (merged_into)
   REFERENCES public.species (id) ON DELETE SET NULL NOT VALID;
--- The old foreign key was validated and the new one has the same columns, so the scan finds nothing to reject (the catalog
--- holds a few thousand rows, as in 0038).
+-- The old foreign key was validated and the new one has the same columns; the policy above lets the scan see every species,
+-- so it finds nothing to reject (the catalog holds a few thousand rows, as in 0038).
 -- squawk-ignore constraint-missing-not-valid
 ALTER TABLE public.review_case VALIDATE CONSTRAINT review_case_merged_into_fkey;
 
@@ -38,10 +42,11 @@ ALTER TABLE public.review_case VALIDATE CONSTRAINT review_case_merged_into_fkey;
 ALTER TABLE public.species DROP CONSTRAINT species_parent_species_id_fkey;
 ALTER TABLE public.species ADD CONSTRAINT species_parent_species_id_fkey FOREIGN KEY (parent_species_id)
   REFERENCES public.species (id) ON DELETE SET NULL NOT VALID;
--- The old foreign key was validated and the new one has the same columns, so the scan finds nothing to reject (the catalog
--- holds a few thousand rows, as in 0038).
+-- The old foreign key was validated and the new one has the same columns; the policy above lets the scan see every species,
+-- so it finds nothing to reject (the catalog holds a few thousand rows, as in 0038).
 -- squawk-ignore constraint-missing-not-valid
 ALTER TABLE public.species VALIDATE CONSTRAINT species_parent_species_id_fkey;
+DROP POLICY erasure_links_validate_read ON public.species;
 
 -- 2. the merge check: a merged case names its target by `merged_into` or by its Latin name; `merged_into` is set only for a
 --    merged case; `merged_into` is never the case's own species.

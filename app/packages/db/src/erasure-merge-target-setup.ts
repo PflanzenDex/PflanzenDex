@@ -1,0 +1,119 @@
+import type { Pool } from "pg";
+import type { SeedRow, SpeciesName, SpeciesValues } from "./catalog/index.ts";
+import {
+  caseIdOf,
+  makeErasureDue,
+  type MergeTargetPorts,
+} from "./erasure-merge-target-fixtures.ts";
+
+// Setup of the merge-target erasure tests (US-ACC-04, issue 3352): species, proposals, approvals, seed rows and the
+// due erasure. The checks that read the tables live in erasure-merge-target-fixtures.ts (AB-9, as there).
+
+export interface Proposal {
+  readonly speciesId: string;
+  readonly caseId: string;
+  readonly latinName: string;
+}
+
+/** The ports, the superuser pool and the operator of a merge-target test. */
+interface MergeTargetSetup {
+  readonly ports: MergeTargetPorts;
+  readonly admin: Pool;
+  readonly operator: string;
+}
+
+/** The catalog form's values of a species; the tests read the Latin name only. */
+function speciesValues(name: string): SpeciesValues {
+  return {
+    latinName: name,
+    genus: name.split(" ")[0] ?? name,
+    epithet: name.split(" ")[1] ?? null,
+    cultivar: null,
+    germanName: null,
+    englishName: null,
+    synonyms: [],
+    familyGerman: null,
+    familyLatin: null,
+    difficulty: 1,
+    standardLevel: 2,
+    lightDemandLux: 15000,
+    softLeaf: false,
+    dormancyFrom: null,
+    dormancyUntil: null,
+    locationHint: null,
+    growthMeasure: "height",
+    etiolationSigns: "Triebe werden lang.",
+    wateringHint: null,
+    substrate: null,
+    pruning: null,
+    growthHacks: null,
+    successCriteria: "Kompakter Wuchs.",
+    botanicalStory: null,
+    source: "RHS",
+  };
+}
+
+const speciesNames = (w: SpeciesValues): SpeciesName[] => [
+  { field: "latin", display: w.latinName, norm: w.latinName.toLowerCase() },
+];
+
+/** A species proposed by `user`, with its review case. */
+export async function proposeSpecies(
+  ports: MergeTargetPorts,
+  admin: Pool,
+  user: string,
+  latinName: string,
+): Promise<Proposal> {
+  const w = { ...speciesValues(latinName), epithet: null };
+  const r = await ports.species.create(user, w, speciesNames(w));
+  if (r.kind !== "fresh") throw new Error("duplicate");
+  return { speciesId: r.value.id, caseId: await caseIdOf(admin, r.value.id), latinName };
+}
+
+/** A species proposed by `user` and approved by the operator (the approval is what the take-back reverts). */
+export async function approvedSpecies(
+  setup: MergeTargetSetup,
+  user: string,
+  latinName: string,
+): Promise<Proposal> {
+  const p = await proposeSpecies(setup.ports, setup.admin, user, latinName);
+  await setup.ports.reviews.decide(setup.operator, p.caseId, "reviewed", null);
+  return p;
+}
+
+/** A cultivar row as the seed folder writes it (`seed-runner.test.ts`). */
+export function cultivarSeedRow(speciesName: string, name: string): SeedRow {
+  return {
+    kind: "cultivar",
+    latin: `${speciesName} '${name}'`,
+    species: speciesName,
+    cultivar: name,
+    tradeNames: [],
+    german: null,
+    english: null,
+    familyLatin: null,
+    familyGerman: null,
+    synonyms: [],
+    gbifAcceptedKey: null,
+    sources: {
+      latin: {
+        source: "wikipedia",
+        url: "https://en.wikipedia.org/wiki/Monstera_deliciosa",
+        license: "CC-BY-SA-4.0",
+        retrievedOn: "2026-12-01",
+      },
+    },
+  };
+}
+
+/** The keeper requests the deletion, its deadline has passed, and the erasure runs (the job's order: erase). */
+export async function eraseDueAccount(
+  ports: MergeTargetPorts,
+  admin: Pool,
+  accountId: string,
+  now: Date,
+) {
+  await ports.deletions.request(accountId, new Date(now.getTime() + 7 * 86_400_000));
+  await makeErasureDue(admin, accountId);
+  return ports.deletions.erase(accountId, now);
+}
