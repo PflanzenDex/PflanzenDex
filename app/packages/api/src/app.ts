@@ -41,7 +41,7 @@ import { accountEtag, featureAccess, redeemGate, writeLimit, type FeatureAccess 
 import { bindHealth } from "./health";
 import { LIGHT_PATHS, lightRoutes } from "./light";
 import { POKEDEX_PATHS, pokedexRoutes } from "./pokedex";
-import { achievementsRoutes } from "./achievements";
+import { achievementsRoutes, growthFigureSourceFor } from "./achievements";
 import { monitoringRoutes } from "./monitoring";
 import { deletionRoutes, exportRoutes, operatorDeletionRoutes } from "./privacy";
 import { aiAccessRoutes } from "./ai";
@@ -128,7 +128,8 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
   for (const path of CORRECTION_PATHS) app.use(`${path}/*`, auth);
   app.route("/", correctionRoutes(pool));
   for (const path of SPECIMEN_PATHS) app.use(`${path}/*`, auth);
-  app.route("/", specimenRoutes(pool, { clock: opt.clock, ...careSources(pool, opt) }));
+  const cardSources = { ...careSources(pool, opt), growth: growthFigureSourceFor(pool) };
+  app.route("/", specimenRoutes(pool, { clock: opt.clock, ...cardSources }));
   for (const path of POKEDEX_PATHS) app.use(`${path}/*`, auth);
   app.route("/", pokedexRoutes(pool));
   bindDiscover(app, pool, auth, opt);

@@ -24,7 +24,7 @@ const MOMENT_GROWTH: GrowthMoments = {
   latest: { kind: "moment", since: "2026-08-01", growth: 3, ratePerYear: 12, record: null },
   records: new Set(),
 };
-const MOMENT_NOTE = /Wachstumsmoment: 3 cm seit/;
+const MOMENT_NOTE = /Wachstumsmoment: 3 cm gewachsen seit/;
 
 /**
  * A refused photo is an alert at its place, in the form or under the field of the entry, never a toast: the list or form
@@ -429,7 +429,9 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(plain(facts.textContent ?? "")).not.toMatch(/seit/);
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await vi.waitFor(() => expect(plain(line.textContent ?? "")).toContain("3 cm seit 01.08.2026"));
+    await vi.waitFor(() =>
+      expect(plain(line.textContent ?? "")).toContain("3 cm gewachsen seit 01.08.2026"),
+    );
     // The same line and the same link stay: the growth is one more part of it, so the height does not change.
     expect(row()).toBe(line);
     expect(line.firstElementChild?.contains(link)).toBe(true);
@@ -504,7 +506,7 @@ describe("US-WAC-01 Seite Messen", () => {
     const page = document.body.cloneNode(true) as HTMLElement;
     page.querySelector('.sr-only[aria-live="polite"]')?.remove();
     // The line shows the growth in place; the label and the confirmation of the announcement are said only by the region.
-    expect(plain(page.textContent ?? "")).toContain("3 cm seit 01.08.2026");
+    expect(plain(page.textContent ?? "")).toContain("3 cm gewachsen seit 01.08.2026");
     expect(plain(page.textContent ?? "")).not.toMatch(/Wachstumsmoment|Gesichert:/);
     expect(document.activeElement).toBe(field);
   });

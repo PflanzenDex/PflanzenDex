@@ -235,7 +235,9 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     // The view keeps the earlier answer until the new one comes; the line does not show its growth.
     expect(norm(line.textContent ?? "")).not.toMatch(/seit/);
     later.release(json(200, growthBody(moment("2026-09-01", 3))));
-    await vi.waitFor(() => expect(norm(line.textContent ?? "")).toContain("3 cm seit 01.09.2026"));
+    await vi.waitFor(() =>
+      expect(norm(line.textContent ?? "")).toContain("3 cm gewachsen seit 01.09.2026"),
+    );
     expect(norm(line.textContent ?? "")).not.toContain("01.08.2026");
   });
 
@@ -258,11 +260,13 @@ describe("US-QS-08 the growth note after a save comes from the read the save sta
     await userEvent.type(await screen.findByLabelText(/Messwert/), "12,5");
     await userEvent.upload(screen.getByLabelText("Foto wählen"), IMAGE);
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
-    await vi.waitFor(() => expect(norm(line.textContent ?? "")).toContain("3 cm seit 01.09.2026"));
+    await vi.waitFor(() =>
+      expect(norm(line.textContent ?? "")).toContain("3 cm gewachsen seit 01.09.2026"),
+    );
     photo.release(json(201, { photo: "p.webp" }));
     await settle();
     // The read after the photo is on its way: the answered growth does not leave and come back.
-    expect(norm(line.textContent ?? "")).toContain("3 cm seit 01.09.2026");
+    expect(norm(line.textContent ?? "")).toContain("3 cm gewachsen seit 01.09.2026");
     expect(line.firstElementChild?.children).toHaveLength(2);
   });
 });

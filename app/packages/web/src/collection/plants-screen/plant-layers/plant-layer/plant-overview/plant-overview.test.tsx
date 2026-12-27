@@ -340,7 +340,7 @@ describe("US-QS-23 · SG-PHOTO-01 the photo at the top of the plant page is a sm
 });
 
 describe("US-ACH-05 the growth since the first reading stands directly under 'Letzte Messung' (#3335)", () => {
-  const since = <p>3 cm seit 01.08.2026</p>;
+  const since = <p>3 cm gewachsen seit 01.08.2026</p>;
   const host = (el: Element | null) => el?.className === "empty:hidden";
   const show = (card: SpecimenCard) =>
     render(
@@ -354,13 +354,13 @@ describe("US-ACH-05 the growth since the first reading stands directly under 'Le
       ...CARD,
       lastMeasurement: { value: 23, date: "2026-11-13", quality: "healthy", note: null },
     });
-    const line = screen.getByText("3 cm seit 01.08.2026");
+    const line = screen.getByText("3 cm gewachsen seit 01.08.2026");
     expect(line.previousElementSibling?.textContent).toContain("13.11.2026");
     expect(host(line.nextElementSibling)).toBe(true);
   });
 
   it("US-ACH-05 · P-08 without a reading no growth line stands", () => {
     show(CARD);
-    expect(screen.queryByText("3 cm seit 01.08.2026")).toBeNull();
+    expect(screen.queryByText("3 cm gewachsen seit 01.08.2026")).toBeNull();
   });
 });

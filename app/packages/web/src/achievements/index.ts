@@ -5,6 +5,7 @@ export { useCalmMode } from "./calm-mode/use-calm-mode";
 export { AchievementsOverviewSection } from "./overview/overview";
 export { AchievementNewsBanner } from "./news-banner/news-banner";
 export { growthNoteText, growthSinceText } from "./growth/growth-moment-note/growth-moment-note";
+export { GrowthSince } from "./growth/growth-since/growth-since";
 export { useGrowthMoments } from "./growth/use-growth-moments";
 export { useReadGrowthNote } from "./growth/use-read-growth-note";
 export type { GrowthMoments } from "./growth/use-growth-moments";

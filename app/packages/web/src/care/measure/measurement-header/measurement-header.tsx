@@ -21,7 +21,7 @@ const CUTTING_STATUS = "cutting" as const;
  * sheet and does not wrap at a normal text size on 360 px, also with a value of 4 digits and an old date; the label line
  * holds the badge, so the badge never takes the room of the value. The line under it always stands there and holds `action`
  * (the link "Verlauf ansehen" to the history of the plant) on every width, also when no growth is known. Right after a save
- * the growth of that save, "N cm seit <Datum>" (`growthSince`, US-QS-32, SG-FEED-01), stands beside the link in that same
+ * the growth of that save, "N cm gewachsen seit <Datum>" (`growthSince`, US-QS-32, SG-FEED-01), stands beside the link in that same
  * line: the line is one line high with and without it, so nothing moves when the growth arrives (SG-FEED-05). The growth
  * takes the room that is left and ends in an ellipsis if a large text size leaves less (`min-w-0 truncate`); its full words
  * stay in the live region. The trend and the last assessment are read on the page "Verlauf" of the plant, not here (F-0204).

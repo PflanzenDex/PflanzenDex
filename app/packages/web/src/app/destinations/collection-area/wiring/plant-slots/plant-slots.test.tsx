@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, type ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import type { ArchivedEntry, MeasurementView, SpecimenCard } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/shared/data";
+import { plain } from "@/shared/testing/plain-text";
 import { plantSlots } from "./plant-slots";
 
 afterEach(() => {
@@ -156,25 +157,58 @@ describe("US-QS-32 · #1912 the app hands the history of an archived plant to it
   });
 });
 
-describe("US-ACH-05 the app hands the growth since the first reading to the plant page (#3335)", () => {
-  it("US-ACH-05 the slot shows the figure of the growth answer of the plant", async () => {
+describe("US-ACH-05 the app hands the growth since the first reading to the plant page (#3335, #3347)", () => {
+  const FIGURE = { since: "2026-01-02", growth: 3 };
+  // Only the calm mode setting may be read, and it answers only when a case says so: whatever is not there at the first
+  // paint would arrive later and move the page (DS-54).
+  const show = async (shown: SpecimenCard, calmMode?: boolean) => {
     const urls: string[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (url) => {
+      vi.fn<typeof fetch>((url) => {
         urls.push(String(url));
-        const latest = { kind: "moment", since: "2026-08-01", growth: 3, ratePerYear: 12 };
-        return Response.json({ calmMode: false, latest: { ...latest, record: null }, records: [] });
+        return calmMode === undefined
+          ? new Promise<Response>(() => undefined)
+          : Promise.resolve(new Response(JSON.stringify({ calmMode }), { status: 200 }));
       }),
     );
-    render(
+    const { container } = render(
       <QueryClientProvider client={createQueryClient()}>
         <Suspense fallback={null}>
-          {slots.growthSince?.(card(), { measure: () => undefined })}
+          {slots.growthSince?.(shown, { measure: () => undefined })}
         </Suspense>
       </QueryClientProvider>,
     );
-    expect(await screen.findByText(/cm seit/, {}, { timeout: 5000 })).toBeTruthy();
-    expect(urls).toEqual(["http://api.test/achievements/growth/e1"]);
+    const firstPaint = plain(container.textContent ?? "");
+    // Time for a lazy part and for a request of its own to start and answer.
+    await act(async () => {
+      await vi.dynamicImportSettled();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    return { container, firstPaint, urls };
+  };
+
+  it("US-ACH-05 · DS-54 the figure of the card stands at the first paint and no growth is asked for", async () => {
+    const { container, firstPaint, urls } = await show(card({ growthFigure: FIGURE }));
+    expect(firstPaint).toBe("3 cm gewachsen seit 02.01.2026");
+    expect(plain(container.textContent ?? "")).toBe("3 cm gewachsen seit 02.01.2026");
+    expect(urls).toEqual(["http://api.test/achievements/settings"]);
+  });
+
+  it("US-ACH-05 · SG-FEED-05 the line is plain text, with no live region that would announce it again", async () => {
+    const { container } = await show(card({ growthFigure: FIGURE }), false);
+    expect(container.querySelector("p")?.textContent).toContain("gewachsen seit");
+    expect(container.querySelector("[aria-live], [role='status']")).toBeNull();
+  });
+
+  it("US-ACH-05 · DS-54 · P-08 without a figure the plant page takes no room and asks for nothing that could add one later", async () => {
+    const { container, urls } = await show(card());
+    expect(container.innerHTML).toBe("");
+    expect(urls).toEqual([]);
+  });
+
+  it("US-ACH-05 · US-ACH-08 a card read before calm mode was switched on shows no figure once calm mode is known", async () => {
+    const { container } = await show(card({ growthFigure: FIGURE }), true);
+    expect(container.innerHTML).toBe("");
   });
 });

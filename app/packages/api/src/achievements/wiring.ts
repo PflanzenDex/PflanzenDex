@@ -19,7 +19,7 @@ import {
   TreatmentsPostgres,
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
-import { achievementsGrowth } from "./history/growth";
+import { achievementsGrowth, growthFigures } from "./history/growth";
 import { earnedAchievementIds } from "./news";
 import { achievementsView } from "./view";
 
@@ -59,6 +59,14 @@ export function achievementsWiring(pool: Pool, clock: () => Date) {
       },
     }),
   };
+}
+
+/** The port "Growth figure per specimen" of the specimen cards (US-ACH-05), for the composition root. */
+export function growthFigureSourceFor(pool: Pool) {
+  return growthFigures({
+    settings: new AchievementSettingsPostgres(pool),
+    measurements: new MeasurementsPostgres(pool),
+  });
 }
 
 /**

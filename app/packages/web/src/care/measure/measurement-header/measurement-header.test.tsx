@@ -148,7 +148,7 @@ describe("US-QS-32 · SG-TYPE-02 the last value is a field value (#1868)", () =>
 });
 
 describe("US-QS-32 · issue 3035 · the growth line has a fixed place beside the link", () => {
-  const GROWTH = "12,5 cm seit 22.08.2026";
+  const GROWTH = "12,5 cm gewachsen seit 22.08.2026";
   const withGrowth = (growthSince: string | null) => {
     const { container } = render(
       <MeasurementHeader
