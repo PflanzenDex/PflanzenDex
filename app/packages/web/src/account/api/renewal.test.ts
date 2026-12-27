@@ -6,7 +6,7 @@
 import { InMemoryWebStorage, User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { oidcSettings } from "./account-api";
-import { shareSilentSignin } from "./renewal";
+import { DEMO_END, endsSession, shareSilentSignin } from "./renewal";
 import { newManager } from "./sign-in-client";
 import { accessToken } from "../session/session-watch";
 
@@ -251,6 +251,71 @@ describe("US-ACC-01 a second tab's renewal does not end the session (issue 2274)
     expect(realm.calls).toBe(1);
   });
 });
+
+// Issue 3343: only a refusal of the sign-in service ends a session. The answers of a server failure, a missing answer and a
+// page that is no OAuth answer keep it, as the library gives them; the demo end stays an end (US-ACC-07).
+describe("US-ACC-01 a silent renewal ends the session only on a refusal (issue 3343)", () => {
+  const refusedBy = (error: string) =>
+    Object.assign(new Error(error), { name: "ErrorResponse", error });
+
+  it.each([
+    ["invalid_grant", refusedBy("invalid_grant")],
+    ["login_required", refusedBy("login_required")],
+    ["the end of the demo", Object.assign(new Error("demo_session_ends"), { name: DEMO_END })],
+  ])("US-ACC-01 a refusal (%s) ends the session (P-10, issue 3343)", (_, error) => {
+    expect(endsSession(error)).toBe(true);
+  });
+
+  it.each([
+    ["temporarily_unavailable", refusedBy("temporarily_unavailable")],
+    ["server_error", refusedBy("server_error")],
+    ["unknown_error", refusedBy("unknown_error")],
+    ["no answer", new TypeError("Failed to fetch")],
+    ["a timeout", Object.assign(new Error("Timeout"), { name: "ErrorTimeout" })],
+    ["a page that is no OAuth answer", new Error("Unexpected token '<'")],
+  ])("US-ACC-01 %s keeps the session (issue 3343)", (_, error) => {
+    expect(endsSession(error)).toBe(false);
+  });
+
+  it("US-ACC-01 the library's answer of a failing token endpoint keeps the session, its refusal still ends it (issue 3343)", async () => {
+    withoutWebLocks();
+    tokenEndpointAnswers(() => json(503, { error: "temporarily_unavailable" }));
+    const mgr = tab(new InMemoryWebStorage());
+    await seed(mgr, DUE);
+    const failure = await mgr.signinSilent().then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(failure).toMatchObject({ name: "ErrorResponse", error: "temporarily_unavailable" });
+    expect(endsSession(failure)).toBe(false);
+  });
+
+  it("US-ACC-01 the library's page that is no OAuth answer keeps the session (issue 3343)", async () => {
+    withoutWebLocks();
+    tokenEndpointAnswers(() => new Response("<html>Bad Gateway</html>", { status: 502 }));
+    const mgr = tab(new InMemoryWebStorage());
+    await seed(mgr, DUE);
+    const failure = await mgr.signinSilent().then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(endsSession(failure)).toBe(false);
+  });
+});
+
+/** The token endpoint answers `answer`; the discovery document of the sign-in service is the one the realm serves. */
+function tokenEndpointAnswers(answer: () => Response): void {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === `${AUTHORITY}/.well-known/openid-configuration`)
+      return json(200, {
+        issuer: AUTHORITY,
+        token_endpoint: `${AUTHORITY}/protocol/openid-connect/token`,
+        authorization_endpoint: `${AUTHORITY}/protocol/openid-connect/auth`,
+      });
+    return answer();
+  });
+}
 
 describe("US-ACC-01 the app's sign-in managers share the renewal (issue 2274)", () => {
   it("US-ACC-01 two sign-in managers of the app renewing at once make one token request under Web Locks (issue 2274)", async () => {

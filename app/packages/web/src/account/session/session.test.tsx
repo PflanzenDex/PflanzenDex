@@ -6,7 +6,7 @@ import { createWrite, entityKey, tabAccount, useWriteAction } from "../../shared
 
 // The sign-in service is a foreign system: UserManager is replaced, the session logic of the app runs for real.
 const mgr = vi.hoisted(() => {
-  const handler: Record<string, (() => void)[]> = {};
+  const handler: Record<string, ((error?: unknown) => void)[]> = {};
   return {
     handler,
     getUser: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock("oidc-client-ts", () => ({
     events = {
       addUserSignedOut: (f: () => void) => (mgr.handler["source"] ??= []).push(f),
       removeUserSignedOut: () => undefined,
-      addSilentRenewError: (f: () => void) => (mgr.handler["renew"] ??= []).push(f),
+      addSilentRenewError: (f: (error?: unknown) => void) => (mgr.handler["renew"] ??= []).push(f),
       removeSilentRenewError: () => undefined,
     };
     getUser = mgr.getUser;
@@ -647,7 +647,7 @@ describe("US-ACC-01 session", () => {
     expect(mgr.removeUser).not.toHaveBeenCalled();
   });
 
-  it("if the sign-in service ends the session or the renewal fails, the hint to sign in again follows", async () => {
+  it("US-ACC-01 if the sign-in service ends the session, the hint to sign in again follows; a renewal that fails without a refusal keeps it (issue 3343)", async () => {
     mgr.getUser.mockResolvedValue(user);
     const { result } = renderHook(() => useSession());
     await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
@@ -657,7 +657,19 @@ describe("US-ACC-01 session", () => {
       hint: "Deine Sitzung wurde beendet. Melde dich neu an.",
     });
     await act(() => result.current.reload());
-    act(() => mgr.handler["renew"]?.forEach((f) => f()));
+    await waitFor(() => expect(result.current.state.kind).toBe("signedIn"));
+    act(() => mgr.handler["renew"]?.forEach((f) => f(new TypeError("Failed to fetch"))));
+    expect(result.current.state.kind).toBe("signedIn");
+    act(() =>
+      mgr.handler["renew"]?.forEach((f) =>
+        f(
+          Object.assign(new Error("Invalid refresh token"), {
+            name: "ErrorResponse",
+            error: "invalid_grant",
+          }),
+        ),
+      ),
+    );
     expect(result.current.state.kind).toBe("signedOut");
   });
 

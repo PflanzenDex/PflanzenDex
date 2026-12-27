@@ -106,12 +106,14 @@ export async function call<T, D = unknown>(
 /**
  * Answers that leave the write open (US-QS-03): the server may have applied it (no answer, `in_progress`), or it never
  * got the write (no token, `access.not_signed_in`: the sign-in check comes before the key is stored, so nothing was
- * stored for it). The key of the action is kept for the repeat.
+ * stored for it; `account.token_check_unavailable`: the sign-in keys could not be loaded, so the token was not checked,
+ * US-ACC-01, issue 3343). The key of the action is kept for the repeat.
  */
 const UNANSWERED = new Set([
   "network.not_reachable",
   "idempotency.in_progress",
   "access.not_signed_in",
+  "account.token_check_unavailable",
 ]);
 
 /**

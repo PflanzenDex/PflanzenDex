@@ -1,9 +1,8 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { HTTPException } from "hono/http-exception";
 import type { Pool } from "pg";
-import { CAUGHT_SPECIES, COLLECTION_REPOINTERS, isDatabaseUnavailable } from "@pflanzendex/db";
-import { ALL_FEATURES, appError, imageReader } from "@pflanzendex/core";
+import { CAUGHT_SPECIES, COLLECTION_REPOINTERS } from "@pflanzendex/db";
+import { ALL_FEATURES, imageReader } from "@pflanzendex/core";
 import {
   OPERATOR_PATHS,
   accountRoutes,
@@ -38,16 +37,7 @@ import {
 import { wishZoneUsageFor } from "./wishlist";
 import { equipmentLocationUsageFor, equipmentZoneUsageFor } from "./equipment";
 import { bindFriends } from "./friends-bindings";
-import {
-  accountEtag,
-  errorBody,
-  featureAccess,
-  redeemGate,
-  runningVersion,
-  statusFor,
-  writeLimit,
-  type FeatureAccess,
-} from "./kernel";
+import { accountEtag, featureAccess, redeemGate, writeLimit, type FeatureAccess } from "./kernel";
 import { bindHealth } from "./health";
 import { LIGHT_PATHS, lightRoutes } from "./light";
 import { POKEDEX_PATHS, pokedexRoutes } from "./pokedex";
@@ -65,6 +55,7 @@ import {
   careOptions,
   careSources,
   aiPorts,
+  failureAnswer,
   todaySources,
 } from "./app-bindings";
 import { targetLocationFor } from "./care";
@@ -162,20 +153,6 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
   bindToday(app, pool, auth, today);
   const ai = opt.ai && { version: opt.version, ...opt.ai, features };
   app.route("/", aiAccessRoutes(pool, auth, ai, aiPorts(pool, opt, today, features)));
-}
-
-/**
- * Failures that no route answered (NFR-12, FR-QG-11, P-10). A database that did not answer in time, or cannot be reached,
- * gets the stable code `system.database_unavailable` (503); any other failure is a server error with the code
- * `system.unexpected`. The cause is logged with the running version (US-DEV-06), never sent.
- */
-function failureAnswer(error: Error | HTTPException, c: Context) {
-  if (error instanceof HTTPException) return error.getResponse();
-  const unavailable = isDatabaseUnavailable(error);
-  if (unavailable) console.error("Database unavailable", error.message);
-  else console.error(`Request failed (version ${runningVersion()})`, error);
-  const failure = appError(unavailable ? "system.database_unavailable" : "system.unexpected");
-  return c.json(errorBody(failure), statusFor(failure));
 }
 
 export function createApp(opt: AppOptions = {}): Hono {

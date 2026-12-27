@@ -6,6 +6,7 @@
   "account.email_unconfirmed",
   "account.sign_out_everywhere_failed",
   "account.sign_out_everywhere_unavailable",
+  "account.token_check_unavailable",
   "achievements.not_earned",
   "achievements.pause_not_found",
   "achievements.pause_too_long",

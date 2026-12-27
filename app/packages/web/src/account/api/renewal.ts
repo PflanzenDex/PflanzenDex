@@ -121,11 +121,21 @@ function isInvalidGrant(e: unknown): boolean {
   );
 }
 
+/** The name of the error that the end of a demo session throws (demo-api.ts, US-ACC-07). */
+export const DEMO_END = "DemoSessionEnds";
+
+// The OAuth error codes that report trouble of the sign-in service, not a refused session (RFC 6749, section 4.1.2.1).
+const SERVER_TROUBLE = new Set(["server_error", "temporarily_unavailable", "unknown_error"]);
+
 /**
- * Whether a renewal failed because the sign-in service could not be reached: offline, a request that got no answer (the
- * library's fetch) or ran out of time. It says nothing about the session, which therefore stays (US-QS-30).
+ * Whether a failed renewal ends the session (US-ACC-01, issue 3343). Only a refusal ends it: an OAuth error answer of the
+ * sign-in service (`invalid_grant`, `login_required` ...) or the end of a demo session. Every other failure keeps the
+ * session as it is: no answer, a timeout, the service's own trouble (5xx codes) and an answer that is no OAuth answer.
  */
-export const isUnreachable = (error: unknown): boolean =>
-  navigator.onLine === false ||
-  error instanceof TypeError ||
-  (error as { name?: unknown } | undefined)?.name === "ErrorTimeout";
+export function endsSession(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { name } = error as { name?: unknown };
+  if (name === DEMO_END) return true;
+  const { error: code } = error as { error?: unknown };
+  return name === "ErrorResponse" && !SERVER_TROUBLE.has(String(code));
+}

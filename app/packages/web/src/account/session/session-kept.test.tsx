@@ -10,6 +10,8 @@ const mgr = vi.hoisted(() => {
   return {
     handler,
     getUser: vi.fn(),
+    signinSilent: vi.fn<(args?: unknown) => Promise<unknown>>(),
+    removeUser: vi.fn<() => Promise<void>>(),
     signoutRedirect: vi.fn<() => Promise<void>>(),
     signinRedirect: vi.fn<(options: unknown) => Promise<void>>(),
   };
@@ -25,8 +27,8 @@ vi.mock("oidc-client-ts", () => ({
       removeSilentRenewError: () => undefined,
     };
     getUser = mgr.getUser;
-    removeUser = vi.fn(async () => undefined);
-    signinSilent = vi.fn();
+    removeUser = mgr.removeUser;
+    signinSilent = mgr.signinSilent;
     signoutRedirect = mgr.signoutRedirect;
     signinRedirect = mgr.signinRedirect;
     metadataService = { getMetadata: vi.fn(async () => ({})) };
@@ -84,6 +86,8 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", vi.fn<typeof fetch>());
   answers(account);
   mgr.getUser.mockReset().mockResolvedValue(keeper);
+  mgr.signinSilent.mockReset().mockResolvedValue(undefined);
+  mgr.removeUser.mockReset().mockResolvedValue(undefined);
   mgr.signoutRedirect.mockReset().mockResolvedValue(undefined);
   mgr.signinRedirect.mockReset().mockResolvedValue(undefined);
   mgr.handler["renew"] = [];
@@ -270,6 +274,117 @@ describe("US-QS-30 a tab whose device another account signed in on", () => {
     });
     expect(fetch).toHaveBeenCalled();
     keptAsItWas(result);
+    expect(stored()).toBeGreaterThan(0);
+  });
+});
+
+// Issue 3343: the sign-in of a keeper whose token ran out is renewed with the kept refresh token, and only a refusal of
+// the sign-in service ends it. A renewal that reaches nothing or fails without an OAuth answer keeps the kept sign-in.
+const renewable = { ...expired, refresh_token: "r0" };
+const renewed = { ...keeper, access_token: "fresh", refresh_token: "r1" };
+const refusal = () =>
+  Object.assign(new Error("Token is not active"), {
+    name: "ErrorResponse",
+    error: "invalid_grant",
+  });
+const unanswered = () => new Error("Unexpected token '<' in the answer");
+const timedOut = () => Object.assign(new Error("Timeout"), { name: "ErrorTimeout" });
+const askedSilently = () => window.sessionStorage.removeItem("pflanzendex.silent_tried");
+
+describe("US-ACC-01 a kept sign-in whose token ran out is renewed when the app opens (issue 3343)", () => {
+  it("US-ACC-01 renews it with the kept refresh token and starts signed in, without the sign-in service's page (issue 3343)", async () => {
+    mgr.getUser.mockResolvedValue(renewable);
+    mgr.signinSilent.mockResolvedValue(renewed);
+    const { result } = await signedIn();
+    expect(mgr.signinSilent).toHaveBeenCalledTimes(1);
+    expect(mgr.signinRedirect).not.toHaveBeenCalled();
+    expect(result.current.state).toMatchObject({ kind: "signedIn", account });
+  });
+
+  it("US-ACC-01 a refused renewal removes the kept sign-in and asks the sign-in service once (P-04, issue 3343)", async () => {
+    askedSilently();
+    mgr.getUser.mockResolvedValue(renewable);
+    mgr.signinSilent.mockRejectedValue(refusal());
+    start();
+    await waitFor(() =>
+      expect(mgr.signinRedirect).toHaveBeenCalledWith(expect.objectContaining({ prompt: "none" })),
+    );
+    expect(mgr.removeUser).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["no answer", networkDown],
+    ["a timeout", timedOut()],
+    ["a server failure without an OAuth answer", unanswered()],
+  ])(
+    "US-ACC-01 a renewal with %s keeps the kept sign-in and opens the stored account (issue 3343)",
+    async (_, failure) => {
+      await loadedBefore();
+      askedSilently();
+      mgr.getUser.mockResolvedValue(renewable);
+      mgr.signinSilent.mockRejectedValue(failure);
+      const { result } = await signedIn();
+      expect(result.current.state).toMatchObject({ kind: "signedIn", account });
+      expect(mgr.signinRedirect).not.toHaveBeenCalled();
+      expect(mgr.removeUser).not.toHaveBeenCalled();
+      expect(stored()).toBeGreaterThan(0);
+    },
+  );
+
+  it("US-ACC-01 a sign-in without a refresh token is never renewed and asks the sign-in service silently (issue 3343)", async () => {
+    askedSilently();
+    mgr.getUser.mockResolvedValue(expired);
+    start();
+    await waitFor(() =>
+      expect(mgr.signinRedirect).toHaveBeenCalledWith(expect.objectContaining({ prompt: "none" })),
+    );
+    expect(mgr.signinSilent).not.toHaveBeenCalled();
+  });
+
+  it("US-ACC-01 a demo sign-in that ran out is not renewed (US-ACC-07, issue 3343)", async () => {
+    await loadedBefore();
+    mgr.getUser.mockResolvedValue({ ...demo, refresh_token: "r0" });
+    const { result } = start();
+    await waitFor(() => expect(result.current.state.kind).toBe("signedOut"));
+    expect(mgr.signinSilent).not.toHaveBeenCalled();
+  });
+});
+
+describe("US-ACC-01 a session end needs a refusal, not any failure (issue 3343)", () => {
+  it("US-ACC-01 a silent renewal that fails without an OAuth answer keeps the session (issue 3343)", async () => {
+    await loadedBefore();
+    const { result } = await signedIn();
+    act(() => mgr.handler["renew"]?.forEach((f) => f(unanswered())));
+    await act(settled);
+    expect(result.current.state.kind).toBe("signedIn");
+    expect(stored()).toBeGreaterThan(0);
+  });
+
+  it("US-ACC-01 the account is not read with an expired token when the network returns (issue 3343)", async () => {
+    await loadedBefore();
+    mgr.getUser.mockResolvedValue(renewable);
+    online(false);
+    const { result } = await signedIn();
+    mgr.signinSilent.mockRejectedValue(unanswered());
+    answers({ error: { code: "not_signed_in" } }, 401);
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await act(settled);
+    expect(JSON.stringify(vi.mocked(fetch).mock.calls)).not.toContain("Bearer old");
+    expect(mgr.removeUser).not.toHaveBeenCalled();
+    expect(result.current.state).toMatchObject({ kind: "signedIn", account });
+  });
+
+  it("US-ACC-01 a start answered 'cannot be checked' (503) keeps the kept sign-in and its data (issue 3343)", async () => {
+    await loadedBefore();
+    answers({ error: { code: "account.token_check_unavailable", text: "x" } }, 503);
+    const { result } = start();
+    await waitFor(() => expect(result.current.state.kind).toBe("error"));
+    expect(result.current.state).toMatchObject({
+      kind: "error",
+      code: "account.token_check_unavailable",
+    });
+    expect(mgr.removeUser).not.toHaveBeenCalled();
     expect(stored()).toBeGreaterThan(0);
   });
 });
