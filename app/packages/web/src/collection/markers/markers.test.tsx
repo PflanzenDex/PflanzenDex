@@ -148,7 +148,9 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
     cleanup();
     fakeServer([card("e1", null)]);
     render(createPage(species));
-    const second = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
+    const second = (await screen.findByLabelText("Kennzeichen", {
+      selector: "input",
+    })) as HTMLInputElement;
     expect(second.value).toBe("");
     expect(second.placeholder).toBe("z. B. Klammer oder rot");
     expect(screen.getAllByText("Unterscheidet deine Töpfe dieser Art.")).toHaveLength(1);
@@ -158,7 +160,9 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
   it("2nd specimen: the marker is required and starts empty, freely typed (Q-120)", async () => {
     const posts = fakeServer([card("e1", null)]);
     render(createPage(species));
-    const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
+    const field = (await screen.findByLabelText("Kennzeichen", {
+      selector: "input",
+    })) as HTMLInputElement;
     expect(field.value).toBe("");
     expect(field.required).toBe(true);
     expect(screen.getByText("Name: Bogenhanf")).toBeTruthy();
@@ -173,7 +177,7 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
   it("2nd specimen with an empty marker: not sent, the form says why (P-10)", async () => {
     const posts = fakeServer([card("e1", null)]);
     render(createPage(species));
-    await screen.findByLabelText("Kennzeichen");
+    await screen.findByLabelText("Kennzeichen", { selector: "input" });
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Kennzeichen");
     expect(posts).toHaveLength(0);
@@ -182,7 +186,9 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
   it("US-QS-32 · Q-120 no preset is offered, whether or not a specimen already carries 'Klammer'", async () => {
     fakeServer([card("e1", null), card("e2", "Klammer")]);
     render(createPage(species));
-    const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
+    const field = (await screen.findByLabelText("Kennzeichen", {
+      selector: "input",
+    })) as HTMLInputElement;
     expect(field.value).toBe("");
   });
 
@@ -193,7 +199,7 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
       "Kennzeichen für „Bogenhanf“",
     )) as HTMLInputElement;
     expect(missing.required).toBe(true);
-    await userEvent.type(screen.getByLabelText("Kennzeichen"), "rot");
+    await userEvent.type(screen.getByLabelText("Kennzeichen", { selector: "input" }), "rot");
 
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     expect(posts).toHaveLength(0);
@@ -214,7 +220,10 @@ describe("US-BES-03 form: the marker of the 2nd and 3rd specimen", () => {
       apiError("specimen.marker_taken", "Dieses Kennzeichen gibt es bei dieser Art schon."),
     );
     render(createPage(species));
-    await userEvent.type(await screen.findByLabelText("Kennzeichen"), "Klammer");
+    await userEvent.type(
+      await screen.findByLabelText("Kennzeichen", { selector: "input" }),
+      "Klammer",
+    );
     await userEvent.click(await screen.findByRole("button", { name: "Anlegen" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "gibt es bei dieser Art schon",
@@ -228,7 +237,9 @@ describe("US-QS-32 · #1978 the sheet Kennzeichen ändern: one result line, one 
     fakeServer([card("e1", null), card("e2", "Klammer")], () => response(200, { id: "e1" }));
     render(page());
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    const field = (await screen.findByLabelText("Kennzeichen")) as HTMLInputElement;
+    const field = (await screen.findByLabelText("Kennzeichen", {
+      selector: "input",
+    })) as HTMLInputElement;
     expect(field.placeholder).toBe("z. B. Klammer oder rot");
     expect(screen.getByText("Unterscheidet deine Töpfe dieser Art.")).toBeTruthy();
     const line = screen.getByText(/^Wird zu: /);
@@ -251,8 +262,8 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     const posts = fakeServer(cards, () => response(200, { id: "e1", name: "Bogenhanf – rot" }));
     render(page());
     await open();
-    expect(await screen.findByRole("heading", { name: "Kennzeichen ändern" })).toBeTruthy();
-    await userEvent.type(screen.getByLabelText("Kennzeichen"), "rot");
+    expect(await screen.findByRole("heading", { name: "Kennzeichen" })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Kennzeichen", { selector: "input" }), "rot");
     expect(screen.getByText("Wird zu: Bogenhanf – rot")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     await vi.waitFor(() => expect(posts).toHaveLength(1));
@@ -265,9 +276,10 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     fakeServer([card("e2", "Klammer")]);
     render(page());
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf – Klammer"));
-    expect(((await screen.findByLabelText("Kennzeichen")) as HTMLInputElement).value).toBe(
-      "Klammer",
-    );
+    expect(
+      ((await screen.findByLabelText("Kennzeichen", { selector: "input" })) as HTMLInputElement)
+        .value,
+    ).toBe("Klammer");
   });
 
   it("US-BES-03 an unmarked plant saved empty stays unmarked, with nothing to take back", async () => {
@@ -277,9 +289,7 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     render(page());
     await open();
     await userEvent.click(await screen.findByRole("button", { name: "Kennzeichen sichern" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Kennzeichen ändern" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Kennzeichen" })).toBeNull());
     expect(posts[0]?.body).toEqual({ marker: null });
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
   });
@@ -290,7 +300,7 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     );
     render(page());
     await open();
-    await userEvent.type(screen.getByLabelText("Kennzeichen"), "klammer");
+    await userEvent.type(screen.getByLabelText("Kennzeichen", { selector: "input" }), "klammer");
     await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "gibt es bei dieser Art schon",
@@ -311,7 +321,7 @@ describe("US-BES-03 rename: change the marker on the card", () => {
     fakeServer([card("e1", null)]);
     render(page());
     await open();
-    const heading = await screen.findByRole("heading", { name: "Kennzeichen ändern" });
+    const heading = await screen.findByRole("heading", { name: "Kennzeichen" });
     // The title of the sheet stands in one line between the controls and moves to a row of its own that breaks a long word (US-QS-32).
     expect(heading.className).toContain("group-data-[title=below]/top-bar:break-words");
     expect(heading.className).toContain("group-data-[title=below]/top-bar:hyphens-auto");
@@ -323,7 +333,7 @@ describe("US-QS-32 · SG-SHEET-09 the marker form is a modal sheet: the task is 
     fakeServer([card("e1", null)]);
     render(page());
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf"));
-    const sheet = await screen.findByRole("dialog", { name: "Kennzeichen ändern" });
+    const sheet = await screen.findByRole("dialog", { name: "Kennzeichen" });
     // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
     expect(sheet.querySelector("[data-page-header]")).toBeNull();
@@ -334,9 +344,7 @@ describe("US-QS-32 · SG-SHEET-09 the marker form is a modal sheet: the task is 
     const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
     expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
     await userEvent.click(cancel);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Kennzeichen ändern" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Kennzeichen" })).toBeNull());
   });
 });
 
@@ -360,7 +368,7 @@ const nameTaken = () => apiError("specimen.name_taken", "Diesen Namen gibt es sc
 /** Opens the form of the plant `name`, empties or fills the field and saves. */
 async function saveMarker(name: string, marker: string) {
   await userEvent.click(await findCardButton(`Kennzeichen ändern: ${name}`));
-  const field = await screen.findByLabelText("Kennzeichen");
+  const field = await screen.findByLabelText("Kennzeichen", { selector: "input" });
   await userEvent.clear(field);
   if (marker) await userEvent.type(field, marker);
   await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
@@ -374,7 +382,7 @@ describe("US-BES-03 emptying a marker (issue 2844)", () => {
     const posts = markerServer([card("e2", "Klammer")]);
     render(page());
     await userEvent.click(await findCardButton("Kennzeichen ändern: Bogenhanf – Klammer"));
-    await userEvent.clear(await screen.findByLabelText("Kennzeichen"));
+    await userEvent.clear(await screen.findByLabelText("Kennzeichen", { selector: "input" }));
     expect(screen.getByText("Wird zu: Bogenhanf")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
@@ -391,7 +399,7 @@ describe("US-BES-03 emptying a marker (issue 2844)", () => {
         true,
       ),
     );
-    const field = await screen.findByLabelText("Kennzeichen");
+    const field = await screen.findByLabelText("Kennzeichen", { selector: "input" });
     await userEvent.clear(field);
     await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     expect(await screen.findByText(TAKEN)).toBeTruthy();
@@ -404,7 +412,9 @@ describe("US-BES-03 emptying a marker (issue 2844)", () => {
     render(page());
     await saveMarker("Bogenhanf – Klammer", "");
     expect(await screen.findByText(TAKEN)).toBeTruthy();
-    expect(screen.getByLabelText("Kennzeichen").getAttribute("aria-invalid")).toBe("true");
+    expect(
+      screen.getByLabelText("Kennzeichen", { selector: "input" }).getAttribute("aria-invalid"),
+    ).toBe("true");
     expect(screen.queryByText("Diesen Namen gibt es schon.")).toBeNull();
     expect(posts).toHaveLength(1);
   });

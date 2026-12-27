@@ -494,7 +494,7 @@ describe("US-QS-18 Heute fits one screen", () => {
   it("US-QS-18 the former address of the plan opens the sheet above the page Behandlungen", async () => {
     fakeServer();
     show("/today?sheet=plan");
-    expect(await dialog("Behandlung planen")).toBeTruthy();
+    expect(await dialog("Behandlung")).toBeTruthy();
     // The sheet is modal: the page below it is hidden from assistive technology while it is open.
     expect(
       screen.getByRole("heading", { level: 1, name: "Behandlungen", hidden: true }),
@@ -882,7 +882,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     const user = userEvent.setup();
     show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
-    const form = await dialog("Behandlung planen");
+    const form = await dialog("Behandlung");
     // A list in a layer is its scroll content (US-QS-15): every plant, no pages, search and location filter above the list.
     expect(within(form).getByRole("grid", { name: "Pflanzen" }).children).toHaveLength(9);
     expect(within(form).queryByText(/Seite \d+ von \d+/)).toBeNull();
@@ -903,9 +903,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     expect(document.getElementById(save.getAttribute("form") ?? "")?.tagName).toBe("FORM");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
     await waitFor(() => expect(posts).toContain("/treatments"));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Behandlung" })).toBeNull());
     expect(address()).toBe("/today/treatments");
     expect(await screen.findByText(/Termin.* geplant/)).toBeTruthy();
   });
@@ -916,7 +914,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     setViewportWidth(360);
     show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
-    const sheet = await dialog("Behandlung planen");
+    const sheet = await dialog("Behandlung");
     const inBar = await waitFor(() => {
       const found = within(sheet).getByRole("button", { name: "Behandlung sichern" });
       expect(found.closest("[data-form-bar]")).not.toBeNull();
@@ -930,7 +928,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
       setViewportWidth(width);
       show("/today/treatments");
       await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
-      const layer = await screen.findByRole("dialog", { name: "Behandlung planen" });
+      const layer = await screen.findByRole("dialog", { name: "Behandlung" });
       const pinned = await within(layer).findByRole("button", { name: "Behandlung sichern" });
       expect(pinned.closest("[data-sheet-pinned]")).toBeNull();
       expect(pinned.closest("[data-form-bar]")).not.toBeNull();
@@ -949,7 +947,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     const user = userEvent.setup();
     show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
-    const form = await dialog("Behandlung planen");
+    const form = await dialog("Behandlung");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
     expect(await within(form).findByText("Wähle mindestens eine Pflanze.")).toBeTruthy();
     expect(
@@ -1164,7 +1162,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     expect(empty).toBeTruthy();
     // The one "Behandlung planen" of the layer; the empty line does not repeat it (SG-STATE-01, issue 2233).
     await user.click(await within(layer).findByRole("button", { name: "Behandlung planen" }));
-    const form = await dialog("Behandlung planen");
+    const form = await dialog("Behandlung");
     // The only plant is chosen already (F-0101).
     expect(
       ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
@@ -1172,9 +1170,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     await user.click(within(form).getByRole("button", { name: "Termin" }));
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Behandlung" })).toBeNull());
     const open = within(await page("Behandlungen"));
     await open.findAllByRole("grid", { name: "Offene Behandlungen" });
     const list = open.getByRole("region", { name: "Offene Behandlungen" });
@@ -1196,7 +1192,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     // The one "Behandlung planen" of the layer; the empty line does not repeat it (SG-STATE-01, issue 2233).
     await user.click(await within(layer).findByRole("button", { name: "Behandlung planen" }));
     // From 1024 px the sheet is a centred dialog over the page, which keeps the pane.
-    const form = await screen.findByRole("dialog", { name: "Behandlung planen" });
+    const form = await screen.findByRole("dialog", { name: "Behandlung" });
     // The only plant is chosen already (F-0101).
     expect(
       ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
@@ -1238,7 +1234,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     expect(empty).toBeTruthy();
     // The one "Behandlung planen" of the layer; the empty line does not repeat it (SG-STATE-01, issue 2233).
     await user.click(await within(layer).findByRole("button", { name: "Behandlung planen" }));
-    const form = await dialog("Behandlung planen");
+    const form = await dialog("Behandlung");
     // The only plant is chosen already (F-0101).
     expect(
       ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
@@ -1247,9 +1243,7 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
     await waitFor(() => expect(held).toBe(true));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Behandlung planen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Behandlung" })).toBeNull());
     const reopened = within(await page("Behandlungen"));
     release();
     const list = await reopened.findByRole("grid", { name: "Offene Behandlungen" });

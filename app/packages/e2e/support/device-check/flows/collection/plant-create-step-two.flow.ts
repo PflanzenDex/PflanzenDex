@@ -8,7 +8,7 @@ import { markOnPlantPage, markerShownCheck, tried } from "../../plant/steps";
 import { layerOf } from "../../../fixtures";
 import { newPlantAction } from "../../../new-plant";
 
-// US-QS-32, issue 1951, issue 1978 (PR #2839): the create sheet "Pflanze anlegen" has two steps. Step 1 is the species search: a tap
+// US-QS-32, issue 1951, issue 1978 (PR #2839): the create sheet "Pflanze" has two steps. Step 1 is the species search: a tap
 // on a suggestion is the choice and goes on, with no action of its own. Step 2 "Pflanze sichern" holds the place and the disclosure
 // "Mehr Angaben", and its one action "Anlegen" sits in the top bar of the sheet. A save closes the sheet and the new plant page shows
 // above the list (SG-SHEET-09).
@@ -57,7 +57,7 @@ async function disclosureOpen(sheet: Locator): Promise<boolean> {
  */
 async function fillStepTwo(ctx: FlowContext, marker: string): Promise<StepTwo> {
   const { page } = ctx;
-  const sheet = layerOf(page, "Pflanze anlegen");
+  const sheet = layerOf(page, "Pflanze");
   const placed = await tried(() =>
     sheet.getByLabel("Standort", { exact: true }).selectOption({ index: 1 }, { timeout: SHORT_MS }),
   );

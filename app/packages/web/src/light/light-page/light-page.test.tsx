@@ -667,7 +667,7 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
     fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
-    const sheet = await screen.findByRole("dialog", { name: "Lichtzone ändern" });
+    const sheet = await screen.findByRole("dialog", { name: "Lichtzone" });
     const bar = await waitFor(() => {
       const found = sheet.querySelector<HTMLElement>("[data-top-bar]");
       expect(found?.querySelector("[data-form-bar]")).not.toBeNull();

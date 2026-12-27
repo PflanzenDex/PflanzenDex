@@ -103,7 +103,7 @@ describe("US-BES-03 DS-48 invalid submission of the marker", () => {
         true,
       ),
     );
-    const marker = await screen.findByLabelText("Kennzeichen");
+    const marker = await screen.findByLabelText("Kennzeichen", { selector: "input" });
     await userEvent.clear(marker);
     await userEvent.click(screen.getByRole("button", { name: "Kennzeichen sichern" }));
     await waitFor(() => expect(document.activeElement).toBe(marker));

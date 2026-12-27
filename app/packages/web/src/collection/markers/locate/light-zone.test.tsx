@@ -114,7 +114,7 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     });
     render(page());
     await open();
-    expect(await screen.findByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Lichtzone" })).toBeTruthy();
     const field = await select();
     await vi.waitFor(() => expect(within(field).getAllByRole("option")).toHaveLength(3));
     expect(field.value).toBe("");
@@ -209,7 +209,7 @@ describe("US-LIC-02 US-BES-04 set the own light zone of an existing specimen", (
     await userEvent.selectOptions(field, "z3");
     await save();
     expect((await screen.findByRole("alert")).textContent).toBeTruthy();
-    expect(await screen.findByRole("heading", { name: "Lichtzone ändern" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Lichtzone" })).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -237,7 +237,7 @@ describe("US-QS-32 · SG-SHEET-09 the light-zone form is a modal sheet: the task
     fakeServer({ cards: [card()] });
     render(page());
     await open();
-    const sheet = await screen.findByRole("dialog", { name: "Lichtzone ändern" });
+    const sheet = await screen.findByRole("dialog", { name: "Lichtzone" });
     // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
     expect(sheet.querySelector("[data-page-header]")).toBeNull();
@@ -248,8 +248,6 @@ describe("US-QS-32 · SG-SHEET-09 the light-zone form is a modal sheet: the task
     const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
     expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
     await userEvent.click(cancel);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Lichtzone ändern" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Lichtzone" })).toBeNull());
   });
 });

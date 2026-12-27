@@ -6,12 +6,12 @@ import type { Locator, Page } from "@playwright/test";
  * Its fields are in the form, its action "Anlegen" in the top bar of the sheet, outside the form element.
  */
 export function plantForm(page: Page): Locator {
-  return layerOf(page, "Pflanze anlegen").getByRole("form", { name: "Pflanze anlegen" });
+  return layerOf(page, "Pflanze").getByRole("form", { name: "Pflanze anlegen" });
 }
 
 /** The action of the form "Pflanze anlegen": the confirming button in the top bar of the create sheet. */
 export function newPlantAction(page: Page): Locator {
-  return layerOf(page, "Pflanze anlegen").getByRole("button", { name: "Anlegen", exact: true });
+  return layerOf(page, "Pflanze").getByRole("button", { name: "Anlegen", exact: true });
 }
 
 /**
@@ -48,8 +48,6 @@ export async function createPlant(
 
 /** Leaves the create sheet without a plant ("Abbrechen"): the sheet is a modal layer, so the page behind is reachable only after it. */
 export async function cancelNewPlant(page: Page): Promise<void> {
-  await layerOf(page, "Pflanze anlegen")
-    .getByRole("button", { name: "Abbrechen", exact: true })
-    .click();
+  await layerOf(page, "Pflanze").getByRole("button", { name: "Abbrechen", exact: true }).click();
   await expect(page).not.toHaveURL(/sheet=new-plant/);
 }

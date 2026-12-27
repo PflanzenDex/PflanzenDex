@@ -198,12 +198,10 @@ describe("US-BES-04 repotted on the card", () => {
     const { posts } = fakeServer();
     render(page());
     await userEvent.click(await findCardButton("Eintopfen eintragen: Ableger"));
-    expect(await screen.findByRole("heading", { name: "Steckling eintopfen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Eintopfen" })).toBeTruthy();
     expect(posts).toHaveLength(0);
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("heading", { name: "Steckling eintopfen" })).toBeNull(),
-    );
+    await vi.waitFor(() => expect(screen.queryByRole("heading", { name: "Eintopfen" })).toBeNull());
     expect(posts).toHaveLength(0);
     expect(await findCardButton("Eintopfen eintragen: Ableger")).toBeTruthy();
   });
@@ -257,7 +255,7 @@ describe("US-BES-04 repotted on the card", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
     expect(await screen.findByText(/liegt in der Zukunft/)).toBeTruthy();
     expect(screen.getByLabelText("Eingetopft am").getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Steckling eintopfen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Eintopfen" })).toBeTruthy();
   });
 
   it("US-BES-04: a day before the catch date is refused on the date field and nothing is written (P-10)", async () => {
@@ -281,7 +279,7 @@ describe("US-BES-04 repotted on the card", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
     expect(await screen.findByText(/liegt vor dem Fangdatum/)).toBeTruthy();
     expect(screen.getByLabelText("Eingetopft am").getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Steckling eintopfen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Eintopfen" })).toBeTruthy();
   });
 
   it("US-BES-04: when repotting fails the form stays and the German text of the code is shown (P-10)", async () => {
@@ -297,6 +295,6 @@ describe("US-BES-04 repotted on the card", () => {
     await userEvent.click(await findCardButton("Eintopfen eintragen: Ableger"));
     await userEvent.click(await screen.findByRole("button", { name: "Sichern" }));
     expect((await screen.findByRole("alert")).textContent).toContain("kein Steckling");
-    expect(screen.getByRole("heading", { name: "Steckling eintopfen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Eintopfen" })).toBeTruthy();
   });
 });

@@ -142,7 +142,7 @@ const numbers = async () => {
 /** The button of the page "Zahlen" that opens the sheet of the cost, and the sheet it opens. */
 const enterCost = async () => {
   await userEvent.click(screen.getByRole("button", { name: /^Kosten (eintragen|ändern)$/ }));
-  return screen.findByRole("dialog", { name: "Monatliche Kosten" });
+  return screen.findByRole("dialog", { name: "Kosten" });
 };
 
 const openCost = async () => {
@@ -214,10 +214,10 @@ describe("US-ACC-05 monthly cost and cost per user", () => {
     expect(within(facts).getAllByText("Monatliche Kosten")).toHaveLength(1);
   });
 
-  it("US-ACC-05 Kosten eintragen opens the sheet Monatliche Kosten with its form over the page Zahlen (HIG)", async () => {
+  it("US-ACC-05 Kosten eintragen opens the sheet Kosten with its form over the page Zahlen (HIG)", async () => {
     await numbers();
     const dialog = await enterCost();
-    expect(within(dialog).getByRole("heading", { name: "Monatliche Kosten" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: "Kosten" })).toBeTruthy();
     expect(within(dialog).getByLabelText("Betrag")).toBeTruthy();
     // The page stays below the sheet: its address names both (`?sheet=kosten`).
     expect(screen.getByRole("heading", { name: "Zahlen", hidden: true })).toBeTruthy();
@@ -394,7 +394,7 @@ describe("US-ACC-05 · US-QS-32 a saved cost closes its sheet (SG-SHEET-01, SG-F
     await userEvent.type(within(dialog).getByLabelText("Betrag"), "10");
     await userEvent.click(within(dialog).getByRole("button", { name: "Kosten sichern" }));
     expect((await within(dialog).findByRole("alert")).textContent).toMatch(/Zukunft/);
-    expect(screen.getByRole("dialog", { name: "Monatliche Kosten" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Kosten" })).toBeTruthy();
     expect((within(dialog).getByLabelText("Betrag") as HTMLInputElement).value).toBe("10");
   });
 });
@@ -1056,7 +1056,7 @@ describe("US-ACC-05 US-QS-32 the cost and codes layers ask before they discard t
     expiresAt: "2026-10-11T10:00:00.000Z",
   };
   const question = { name: "Eingabe verwerfen?" };
-  const costLayer = { name: "Monatliche Kosten" };
+  const costLayer = { name: "Kosten" };
   const codesLayer = { name: "Einladungscodes" };
 
   beforeEach(() => setViewportWidth(360));

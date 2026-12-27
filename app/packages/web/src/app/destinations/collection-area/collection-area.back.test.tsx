@@ -180,7 +180,7 @@ const FORMS: FormCase[] = [
     kind: "marker",
     tab: HISTORY,
     open: { menu: "Kennzeichen ändern" },
-    heading: "Kennzeichen ändern",
+    heading: "Kennzeichen",
     save: "Kennzeichen sichern",
     cancel: true,
   },
@@ -188,7 +188,7 @@ const FORMS: FormCase[] = [
     kind: "catch-date",
     tab: CARE,
     open: { menu: "Fangdatum ändern" },
-    heading: "Fangdatum korrigieren",
+    heading: "Fangdatum",
     save: "Fangdatum sichern",
     cancel: true,
   },
@@ -196,7 +196,7 @@ const FORMS: FormCase[] = [
     kind: "repot",
     tab: CARE,
     open: { menu: "Umtopfen eintragen" },
-    heading: "Pflanze umtopfen",
+    heading: "Umtopfen",
     save: "Sichern",
     cancel: true,
   },
@@ -204,7 +204,7 @@ const FORMS: FormCase[] = [
     kind: "light-zone",
     tab: LOCATION,
     open: { button: "Lichtzone ändern: Bogenhanf" },
-    heading: "Lichtzone ändern",
+    heading: "Lichtzone",
     save: "Lichtzone sichern",
     cancel: true,
   },
@@ -224,7 +224,7 @@ async function openFormFromLayer(form: FormCase) {
   } else {
     await userEvent.click(within(layer).getByRole("button", { name: form.open.button }));
   }
-  await screen.findByRole("heading", { name: form.heading }, { timeout: 5_000 });
+  await screen.findByRole("dialog", { name: form.heading }, { timeout: 5_000 });
   expect(route.search).toContain(`form=${form.kind}`);
 }
 
@@ -293,7 +293,8 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
       stubPlantApi(saves);
       renderAt("/collection?view=plants");
       await openFormFromLayer(form);
-      if (form.kind === "marker") await userEvent.type(screen.getByLabelText(MARKER_FIELD), "rot");
+      if (form.kind === "marker")
+        await userEvent.type(screen.getByLabelText(MARKER_FIELD, { selector: "input" }), "rot");
       await userEvent.click(screen.getByRole("button", { name: form.save ?? "" }));
       await waitFor(() => expect(saves).toHaveLength(1), { timeout: 5_000 });
       await expectPlantLayer(form.tab);
@@ -346,7 +347,7 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
   it("US-QS-32 a form opened by its address (a reload) has the plant layer below it, on its tab: Back returns to the plant", async () => {
     stubPlantApi();
     renderAt("/collection?view=plants&form=marker&plant=e1&tab=pflege");
-    await screen.findByRole("heading", { name: "Kennzeichen ändern" }, { timeout: 5_000 });
+    await screen.findByRole("heading", { name: "Kennzeichen" }, { timeout: 5_000 });
     expect(screen.getByRole("button", { name: "Abbrechen" })).toBeTruthy();
     back();
     await expectPlantLayer(CARE);
@@ -355,7 +356,7 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
   it("US-QS-32 a form opened by its address: the chevron returns to the plant layer too", async () => {
     stubPlantApi();
     renderAt("/collection?view=plants&form=repot&plant=e1");
-    await screen.findByRole("heading", { name: "Pflanze umtopfen" }, { timeout: 5_000 });
+    await screen.findByRole("dialog", { name: "Umtopfen" }, { timeout: 5_000 });
     // The plan of the plant is read first: the frame of the loaded form replaces the loading one, so wait for its field.
     await screen.findByLabelText("Umgetopft am");
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
@@ -395,7 +396,7 @@ async function openCatchDateFromArchive() {
 async function openCatchDateOnPage() {
   await userEvent.click(await screen.findByRole("button", { name: "Mehr" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Fangdatum ändern" }));
-  await screen.findByRole("heading", { name: "Fangdatum korrigieren" }, { timeout: 5_000 });
+  await screen.findByRole("heading", { name: "Fangdatum" }, { timeout: 5_000 });
   expect(route.search).toContain("form=catch-date");
 }
 
@@ -492,7 +493,7 @@ describe("US-QS-32 the catch-date form opened from the page of an archived plant
     const address = `${route.pathname}${route.search}`;
     cleanup();
     renderAt(address);
-    await screen.findByRole("heading", { name: "Fangdatum korrigieren" }, { timeout: 5_000 });
+    await screen.findByRole("heading", { name: "Fangdatum" }, { timeout: 5_000 });
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     await expectArchivedPage();
     // Nothing of the app lies below a reloaded page: its chevron replaces it by the Archiv layer, never leaving the app.
@@ -507,7 +508,7 @@ describe("US-QS-32 the catch-date form opened from the page of an archived plant
     const address = `${route.pathname}${route.search}`;
     cleanup();
     renderAt(address);
-    await screen.findByRole("heading", { name: "Fangdatum korrigieren" }, { timeout: 5_000 });
+    await screen.findByRole("heading", { name: "Fangdatum" }, { timeout: 5_000 });
     back();
     await expectArchivedPage();
   }, 20_000);
@@ -516,7 +517,9 @@ describe("US-QS-32 the catch-date form opened from the page of an archived plant
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants");
     await openCatchDateFromArchive();
-    fireEvent.change(screen.getByLabelText("Fangdatum"), { target: { value: "2025-12-24" } });
+    fireEvent.change(screen.getByLabelText("Fangdatum", { selector: "input" }), {
+      target: { value: "2025-12-24" },
+    });
     await waitFor(() => expect(route.guarded).toBe(true));
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
     const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
@@ -529,7 +532,7 @@ describe("US-QS-32 the catch-date form opened from the page of an archived plant
   it("US-QS-32 an old address of the form with origin=archive still has the archive page below it, and Abbrechen returns there", async () => {
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants&form=catch-date&plant=e9&origin=archive");
-    await screen.findByRole("heading", { name: "Fangdatum korrigieren" }, { timeout: 5_000 });
+    await screen.findByRole("heading", { name: "Fangdatum" }, { timeout: 5_000 });
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     await expectArchivePage();
   }, 20_000);
@@ -551,7 +554,7 @@ describe("US-QS-32 the catch-date form opened from the page of an archived plant
   it("US-QS-32 the same form opened from the plant layer returns to the plant layer, also by its address", async () => {
     stubPlantApi([], [ARCHIVED]);
     renderAt("/collection?view=plants&form=catch-date&plant=e1&tab=pflege");
-    await screen.findByRole("heading", { name: "Fangdatum korrigieren" }, { timeout: 5_000 });
+    await screen.findByRole("heading", { name: "Fangdatum" }, { timeout: 5_000 });
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
     await expectPlantLayer(CARE);
   }, 15_000);
@@ -561,7 +564,7 @@ describe("US-QS-32 the unsaved-input question still guards a form that leads bac
   /** Types into the marker form and waits for the guard entry to commit. */
   async function typeInMarker() {
     await openFormFromLayer(FORMS[1] as FormCase);
-    await userEvent.type(screen.getByLabelText(MARKER_FIELD), "rot");
+    await userEvent.type(screen.getByLabelText(MARKER_FIELD, { selector: "input" }), "rot");
     await waitFor(() => expect(route.guarded).toBe(true));
   }
 
@@ -606,7 +609,9 @@ describe("US-QS-32 the unsaved-input question still guards a form that leads bac
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull(),
     );
-    expect((screen.getByLabelText(MARKER_FIELD) as HTMLInputElement).value).toBe("rot");
+    expect(
+      (screen.getByLabelText(MARKER_FIELD, { selector: "input" }) as HTMLInputElement).value,
+    ).toBe("rot");
     expect(route.search).toContain("form=marker");
   }, 20_000);
 });

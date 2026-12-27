@@ -105,7 +105,7 @@ export async function createPlant(
   const hits = page.getByRole("list", { name: "Treffer", exact: true }).getByRole("button");
   const shown = await tried(() => hits.first().waitFor({ timeout: LONG_MS }));
   if (!shown) {
-    const text = await layerOf(page, "Pflanze anlegen")
+    const text = await layerOf(page, "Pflanze")
       .innerText({ timeout: SHORT_MS })
       .catch(() => "no layer");
     return `no suggestion for "${SPECIES_QUERY}" (${await hits.count()} buttons; the sheet says: ${text.replace(/\s+/g, " ").slice(0, 160)})`;
@@ -113,11 +113,11 @@ export async function createPlant(
   const picked = await tried(() => hits.first().click({ timeout: SHORT_MS }));
   if (!picked) return `the suggestion takes no click (${await hits.count()} buttons)`;
   // Read inside the sheet layer, as plant-create-step-two does: in batch 6 the form-role query of new-plant.ts found no "Standort".
-  const place = layerOf(page, "Pflanze anlegen").getByLabel("Standort", { exact: true });
+  const place = layerOf(page, "Pflanze").getByLabel("Standort", { exact: true });
   const placed = await tried(() => place.selectOption({ index: 1 }, { timeout: SHORT_MS }));
   if (!placed) return `the place "Standort" is missing on step 2 (${await place.count()} matches)`;
   // A second plant of a species the account owns needs a marker ("Kennzeichen"), or "Anlegen" refuses (MarkerSection).
-  const mark = layerOf(page, "Pflanze anlegen").getByRole("textbox", { name: /^Kennzeichen/ });
+  const mark = layerOf(page, "Pflanze").getByRole("textbox", { name: /^Kennzeichen/ });
   if (await shownWithin(mark, SHORT_MS)) {
     const marked = await tried(() => mark.fill(marker, { timeout: SHORT_MS }));
     if (!marked) return 'the marker "Kennzeichen" takes no text';
@@ -162,7 +162,7 @@ export async function repotInto(page: Page, name: string): Promise<string | null
       .click({ timeout: SHORT_MS }),
   );
   if (!opened) return 'the button "Umtopfen eintragen" takes no tap';
-  const form: Locator = layerOf(page, "Pflanze umtopfen");
+  const form: Locator = layerOf(page, "Umtopfen");
   const select = form.getByLabel("In welchen Topf?", { exact: true });
   const option = select.locator("option", { hasText: name }).first();
   const listed = await tried(() => option.waitFor({ state: "attached", timeout: LONG_MS }));

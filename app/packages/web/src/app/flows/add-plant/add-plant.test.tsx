@@ -106,7 +106,7 @@ const LOOKUP = {
   load: (api: string, _t: string, id: string) => get(`${api}/species/${id}`),
 };
 let address = "";
-/** The address the app shows: the sheet "Pflanze anlegen" is `?sheet=new-plant` of the plants (US-QS-32, SG-SHEET-09). */
+/** The address the app shows: the sheet "Pflanze" is `?sheet=new-plant` of the plants (US-QS-32, SG-SHEET-09). */
 function Probe() {
   const location = useLocation();
   address = location.pathname + location.search;
@@ -152,7 +152,7 @@ describe("US-ONB-01 a further plant uses the two steps of the first plant (#896)
   it("US-ONB-01 the page is titled Pflanze anlegen and starts with the species search", async () => {
     server();
     view();
-    expect(await screen.findByRole("heading", { name: "Pflanze anlegen" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Pflanze" })).toBeTruthy();
     expect(screen.getByText("Schritt 1 von 2: Art wählen")).toBeTruthy();
   });
 
@@ -442,12 +442,12 @@ describe("US-QS-32 · Q-119 the light need shows in step 2 only when the species
 });
 
 describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full height with its actions in the top bar", () => {
-  it("US-QS-32 · SG-SHEET-09 it opens as a sheet at full height, not as a page: a dialog named Pflanze anlegen with one title", async () => {
+  it("US-QS-32 · SG-SHEET-09 it opens as a sheet at full height, not as a page: a dialog named Pflanze with one title", async () => {
     server();
     view();
-    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" });
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
-    expect(within(sheet).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
+    expect(within(sheet).getAllByRole("heading", { name: "Pflanze" })).toHaveLength(1);
     // The sheet has both heights and opens at the full one (SG-SHEET-02): it is as high as the window.
     await waitFor(() => expect(sheet.getAttribute("data-sheet-height")).not.toBeNull());
     expect(sheet.style.getPropertyValue("--sheet-height")).not.toBe("auto");
@@ -456,9 +456,9 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
   it("US-QS-32 · SG-SHEET-04 step 1 has a form-less bar: the close at the leading edge, the title between, no action and no Weiter", async () => {
     server();
     view();
-    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" });
     const close = await within(sheet).findByRole("button", { name: "Schließen" });
-    const title = within(sheet).getByRole("heading", { name: "Pflanze anlegen" });
+    const title = within(sheet).getByRole("heading", { name: "Pflanze" });
     const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
     expect(bar.contains(close) && bar.contains(title)).toBe(true);
     expect(close.closest("[data-top-bar-leading]")).not.toBeNull();
@@ -474,10 +474,10 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     server();
     view();
     await toSave();
-    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" });
     const cancel = await within(sheet).findByRole("button", { name: "Abbrechen" });
     const create = within(sheet).getByRole("button", { name: "Anlegen" });
-    const title = within(sheet).getByRole("heading", { name: "Pflanze anlegen" });
+    const title = within(sheet).getByRole("heading", { name: "Pflanze" });
     const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
     expect(bar.contains(cancel) && bar.contains(title) && bar.contains(create)).toBe(true);
     expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
@@ -492,9 +492,7 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     server();
     view();
     await userEvent.click(await screen.findByRole("button", { name: "Schließen" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
     expect(address).not.toContain("sheet=new-plant");
     cleanup();
     server();
@@ -504,9 +502,7 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(address).toContain("sheet=new-plant");
     await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
     expect(writes).toEqual([]);
   });
 
@@ -526,9 +522,7 @@ describe("US-QS-32 · SG-SHEET-09 Pflanze anlegen is a modal sheet at full heigh
     await userEvent.click(screen.getByRole("button", { name: "Anlegen" }));
     await landed();
     expect(address).toBe("/collection/plant/e1");
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Noch eine Pflanze" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Zur Sammlung" })).toBeNull();
     // Closing after the save asks nothing, although a species was chosen.
@@ -679,13 +673,13 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     return given;
   };
 
-  it("US-QS-32 · SG-SHEET-09 it is the same sheet: one dialog named Pflanze anlegen, Abbrechen leading, Anlegen trailing, no Weiter", async () => {
+  it("US-QS-32 · SG-SHEET-09 it is the same sheet: one dialog named Pflanze, Abbrechen leading, Anlegen trailing, no Weiter", async () => {
     server();
     long();
-    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" });
     const form = await within(sheet).findByRole("form", { name: "Pflanze anlegen" });
     expect(within(form).getByLabelText("Fangdatum")).toBeTruthy();
-    expect(within(sheet).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
+    expect(within(sheet).getAllByRole("heading", { name: "Pflanze" })).toHaveLength(1);
     const bar = sheet.querySelector("[data-top-bar]") as HTMLElement;
     expect(
       within(bar).getByRole("button", { name: "Abbrechen" }).closest("[data-top-bar-leading]"),
@@ -711,9 +705,7 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     expect(given.onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "e1" }));
     // Closing after the save asks nothing, although input was typed.
     expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
   });
 
   it("US-BES-02 · US-QS-32 the live region says what was saved once, by the text of the form (SG-FEED-04)", async () => {
@@ -742,9 +734,7 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     server();
     const given = long();
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
     expect(address).not.toContain("sheet=new-plant");
     expect(given.onDismiss).toHaveBeenCalledOnce();
     expect(writes).toEqual([]);
@@ -765,7 +755,7 @@ describe("US-BES-02 · US-QS-32 · SG-SHEET-09 a species handed over turns the s
     const onDrop = vi.fn();
     const name = "Monstera deliciosa";
     long({ wish: { title: `Fensterblatt (${name})`, name, german: "Fensterblatt", onDrop } });
-    const sheet = await screen.findByRole("dialog", { name: "Pflanze anlegen" });
+    const sheet = await screen.findByRole("dialog", { name: "Pflanze" });
     const note = await within(sheet).findByText(byTextContent(/zum Wunsch „Fensterblatt \(/));
     expect(note.textContent).toContain("„Fensterblatt (Monstera deliciosa)“");
     // #2175 · SG-TYPE-06: the scientific part of the name is italic.
@@ -828,7 +818,7 @@ describe("US-BES-18 the entry Aus Datei importieren sits where plants are added"
         <AddPlant {...props} />
       </FeaturesProvider>,
     );
-    await screen.findByRole("heading", { name: "Pflanze anlegen" });
+    await screen.findByRole("heading", { name: "Pflanze" });
     expect(screen.queryByRole("link", { name: "Aus Datei importieren" })).toBeNull();
   });
 

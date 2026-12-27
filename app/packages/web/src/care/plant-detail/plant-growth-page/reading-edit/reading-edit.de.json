@@ -4,6 +4,7 @@
   "edit": "Bearbeiten",
   "delete": "Löschen",
   "form.title": "Messung bearbeiten",
+  "sheet.title": "Messung",
   "form.value": "Messwert",
   "form.unit": "cm",
   "form.placeholder": "zum Beispiel 12,5",

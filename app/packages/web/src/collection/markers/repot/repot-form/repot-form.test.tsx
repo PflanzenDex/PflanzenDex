@@ -261,7 +261,7 @@ describe("US-QS-32 · SG-SHEET-09 the repot form is a modal sheet: the task is i
     renderCollection();
     await chooseRepot("Umtopfen eintragen");
     await screen.findByRole("form", { name: "Pflanze umtopfen" });
-    const sheet = await screen.findByRole("dialog", { name: "Pflanze umtopfen" });
+    const sheet = await screen.findByRole("dialog", { name: "Umtopfen" });
     // A modal sheet with the task as its title (US-QS-32, SG-SHEET-09): no page header, no h1, no back chevron.
     expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
     expect(sheet.querySelector("[data-page-header]")).toBeNull();
@@ -272,9 +272,7 @@ describe("US-QS-32 · SG-SHEET-09 the repot form is a modal sheet: the task is i
     const cancel = within(sheet).getByRole("button", { name: "Abbrechen" });
     expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
     await userEvent.click(cancel);
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze umtopfen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Umtopfen" })).toBeNull());
   });
 });
 

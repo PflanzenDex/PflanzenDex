@@ -50,7 +50,7 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
       await pageOf(stored.name);
       await user.click(edit());
       expect(where()).toBe(`/collection/device/${stored.id}?sheet=edit`);
-      const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+      const form = await screen.findByRole("dialog", { name: "Gerät" });
       // The form holds what is stored; the kind is fixed (the hint says how to change it).
       const name = within(form).getByLabelText("Name") as HTMLInputElement;
       expect(name.value).toBe(stored.name);
@@ -80,7 +80,7 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
       await waitFor(() => expect(said()).toBe(`Gerät „${stored.name} neu“ gesichert.`));
       // The saved form closes; the page behind it shows the change (SG-FEED-01).
       expect(await pageOf(`${stored.name} neu`)).toBeTruthy();
-      expect(screen.queryByRole("dialog", { name: "Gerät bearbeiten" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Gerät" })).toBeNull();
       expect(where()).toBe(`/collection/device/${stored.id}`);
     },
   );
@@ -91,7 +91,7 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
     showEquipment("/collection/device/k-pot");
     await pageOf("Blauer Topf");
     await user.click(edit());
-    let form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    let form = await screen.findByRole("dialog", { name: "Gerät" });
     expect((within(form).getByLabelText("Durchmesser (optional)") as HTMLInputElement).value).toBe(
       "12,5",
     );
@@ -102,7 +102,7 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
     showEquipment("/collection/device/k-lamp");
     await pageOf("Stecklingslampe");
     await user.click(edit());
-    form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    form = await screen.findByRole("dialog", { name: "Gerät" });
     expect((within(form).getByLabelText("Lichtzone") as HTMLSelectElement).value).toBe("z2");
     expect((within(form).getByLabelText("Preis (optional)") as HTMLInputElement).value).toBe("59");
   });
@@ -113,7 +113,7 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
     showEquipment("/collection/device/e1");
     await pageOf("Stecklingslampe");
     await user.click(edit());
-    const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    const form = await screen.findByRole("dialog", { name: "Gerät" });
     await user.clear(within(form).getByLabelText("Preis (optional)"));
     await user.type(within(form).getByLabelText("Preis (optional)"), "49,90");
     await user.selectOptions(within(form).getByLabelText("Zustand"), "defective");
@@ -130,7 +130,7 @@ describe("US-QS-32 · issue 1988 edit one device of each kind (Q-102, F-0227)", 
     showEquipment("/collection/device/k-timer");
     await pageOf("Zeitschaltuhr");
     await user.click(edit());
-    const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    const form = await screen.findByRole("dialog", { name: "Gerät" });
     await user.clear(within(form).getByLabelText("Name"));
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));
     expect(await within(form).findByText("Gib einen Namen ein.")).toBeTruthy();
@@ -258,7 +258,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     await user.click(await within(list).findByRole("link", { name: /^Feuchtesensor/ }));
     await pageOf("Feuchtesensor");
     await user.click(edit());
-    const form = await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    const form = await screen.findByRole("dialog", { name: "Gerät" });
     await user.type(within(form).getByLabelText("Name"), " 2");
     await user.click(within(form).getByRole("button", { name: "Gerät sichern" }));
     await waitFor(() => expect(sentOf(server, "PUT")).toHaveLength(1));
@@ -374,7 +374,7 @@ describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit la
     showEquipment("/collection/device/k-timer");
     await pageOf("Zeitschaltuhr");
     await user.click(edit());
-    await screen.findByRole("dialog", { name: "Gerät bearbeiten" });
+    await screen.findByRole("dialog", { name: "Gerät" });
     expect(where()).toBe("/collection/device/k-timer?sheet=edit");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

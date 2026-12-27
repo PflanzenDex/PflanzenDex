@@ -109,7 +109,7 @@ export function ReadingSheet(props: {
   const name = t("name", { value: valueText(row.value), date: dateText(row.date) });
   return (
     <ResponsiveModal
-      title={step === "form" ? t("form.title") : name}
+      title={step === "form" ? t("sheet.title") : name}
       closeLabel={t("close")}
       open={props.open}
       onOpenChange={(open) => {

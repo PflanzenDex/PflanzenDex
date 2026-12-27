@@ -32,7 +32,7 @@ function show(
     <MemoryRouter initialEntries={["/collection?view=plants", ADD_PLANT_ADDRESS]} initialIndex={1}>
       <Probe />
       <LayerHost>
-        <LayerSheet id="new-plant" title="Pflanze anlegen" fullHeight>
+        <LayerSheet id="new-plant" title="Pflanze" fullHeight>
           <CreateForm
             species={species}
             siblings={[]}
@@ -49,7 +49,7 @@ function show(
 }
 
 /** The container of the form: a sheet below 768 px, a centred dialog from 768 px; both have the role dialog. */
-const sheet = () => screen.findByRole("dialog", { name: "Pflanze anlegen" });
+const sheet = () => screen.findByRole("dialog", { name: "Pflanze" });
 const follows = (a: Element, b: Element) =>
   (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
@@ -63,7 +63,7 @@ describe("US-QS-32 · SG-SHEET-04 the create form shows Abbrechen and Anlegen in
       const bar = dialog.querySelector("[data-top-bar]") as HTMLElement;
       const cancel = await within(bar).findByRole("button", { name: "Abbrechen" });
       const save = within(bar).getByRole("button", { name: "Anlegen" });
-      const title = within(bar).getByRole("heading", { name: "Pflanze anlegen" });
+      const title = within(bar).getByRole("heading", { name: "Pflanze" });
       expect(cancel.closest("[data-top-bar-leading]")).not.toBeNull();
       expect(save.closest("[data-top-bar-trailing]")).not.toBeNull();
       expect(follows(cancel, title) && follows(title, save)).toBe(true);
@@ -80,7 +80,7 @@ describe("US-QS-32 · SG-SHEET-04 the create form shows Abbrechen and Anlegen in
   it("US-QS-32 the sheet has one title, the species stays as the subject line in the content, 16 px semibold (SG-HEAD-01)", async () => {
     show();
     const dialog = await sheet();
-    expect(within(dialog).getAllByRole("heading", { name: "Pflanze anlegen" })).toHaveLength(1);
+    expect(within(dialog).getAllByRole("heading", { name: "Pflanze" })).toHaveLength(1);
     const subject = within(dialog).getByText(/^Art:/, { selector: "p" });
     expect(subject.textContent).toBe("Art: Bogenhanf (Dracaena trifasciata)");
     expect(subject.className).toContain("font-semibold");
@@ -92,9 +92,7 @@ describe("US-QS-32 · SG-SHEET-04 the create form shows Abbrechen and Anlegen in
   it("US-QS-32 · SG-FORM-06 Abbrechen without input closes the sheet at once and sends nothing", async () => {
     const { onSend } = show();
     await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
     expect(address).not.toContain("sheet=new-plant");
     expect(onSend).not.toHaveBeenCalled();
   });
@@ -108,9 +106,7 @@ describe("US-QS-32 · SG-SHEET-04 the create form shows Abbrechen and Anlegen in
     const question = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
     expect(address).toContain("sheet=new-plant");
     await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Pflanze anlegen" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
     expect(address).not.toContain("sheet=new-plant");
   });
 });

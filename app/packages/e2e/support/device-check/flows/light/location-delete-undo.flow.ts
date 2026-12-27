@@ -52,7 +52,7 @@ async function openLayer(page: Page, name: string | RegExp): Promise<Locator> {
 async function deleteLocation(page: Page, name: string): Promise<void> {
   const remove = await openLayer(page, name);
   await remove.click();
-  await page.getByRole("dialog", { name: "Standort ändern", exact: true }).waitFor({
+  await page.getByRole("dialog", { name: "Standort", exact: true }).waitFor({
     state: "detached",
     timeout: SHOW_MS,
   });
