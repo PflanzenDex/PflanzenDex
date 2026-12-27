@@ -5,7 +5,7 @@ import { App } from "./frame/app/app";
 import { createQueryClient } from "../shared/data";
 import { TransitionRouter } from "../shared/platform/routing/route-transition/transition-router/transition-router";
 import { scheduleAppWorker } from "../shared/platform/device/service-worker/register";
-import { startInstallPrompt } from "../shared/platform/device/service-worker/install-prompt";
+import { captureInstallEvents } from "../shared/platform/device/service-worker/install-prompt-capture";
 import { restoreMotion } from "../shared/platform/device/motion/motion-setting";
 import { beginAppStart } from "@/shared/ui/skeleton.delayed";
 import { startFriendLink } from "@/shared/platform/browser/friend-link";
@@ -19,7 +19,7 @@ startFriendLink();
 restoreMotion();
 
 // The browser's install event can come before Konto mounts, so the app keeps it from its start (US-QS-28, issue 1690).
-startInstallPrompt();
+captureInstallEvents();
 
 // The start is one loading picture (SG-STATE-02, Q-27, issue 1876): its skeletons show at once, until the keeper first acts.
 beginAppStart();
