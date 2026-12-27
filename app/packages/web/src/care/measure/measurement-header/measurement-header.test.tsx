@@ -183,12 +183,13 @@ describe("US-QS-32 · issue 3035 · the growth line has a fixed place beside the
     expect(after.line.firstElementChild?.textContent).toBe("Verlauf ansehen");
   });
 
-  it("US-QS-32 the growth takes the room that is left in the same line and ends in an ellipsis, so it adds no row", () => {
+  it("US-QS-32 · US-ACH-05 the growth takes the room that is left in the same row in at most two lines, so it is not cut off and adds no row", () => {
     const { line } = withGrowth(GROWTH);
     const growth = line.lastElementChild;
     expect(growth?.textContent).toBe(GROWTH);
     expect(growth?.className).toMatch(/\bmin-w-0\b/);
-    expect(growth?.className).toMatch(/\btruncate\b/);
+    expect(growth?.className).toMatch(/\bline-clamp-2\b/);
+    expect(growth?.className).not.toMatch(/\btruncate\b/);
     expect(line.children).toHaveLength(2);
   });
 

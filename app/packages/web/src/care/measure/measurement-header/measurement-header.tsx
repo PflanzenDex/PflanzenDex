@@ -22,9 +22,10 @@ const CUTTING_STATUS = "cutting" as const;
  * holds the badge, so the badge never takes the room of the value. The line under it always stands there and holds `action`
  * (the link "Verlauf ansehen" to the history of the plant) on every width, also when no growth is known. Right after a save
  * the growth of that save, "N cm gewachsen seit <Datum>" (`growthSince`, US-QS-32, SG-FEED-01), stands beside the link in that same
- * line: the line is one line high with and without it, so nothing moves when the growth arrives (SG-FEED-05). The growth
- * takes the room that is left and ends in an ellipsis if a large text size leaves less (`min-w-0 truncate`); its full words
- * stay in the live region. The trend and the last assessment are read on the page "Verlauf" of the plant, not here (F-0204).
+ * line: the line is as high as the link with and without it, so nothing moves when the growth arrives (SG-FEED-05). The
+ * growth takes the room beside the link in at most two lines of small text, which fit in the height of the link at every text
+ * size, so it is whole on a 360 px phone (issue 3347); a still longer text ends in an ellipsis, and its full words stay in
+ * the live region. The trend and the last assessment are read on the page "Verlauf" of the plant, not here (F-0204).
  */
 export function MeasurementHeader({
   view,
@@ -57,7 +58,7 @@ export function MeasurementHeader({
           <ControlRow nowrap>
             {action && <span className="flex shrink-0">{action}</span>}
             {growthSince && (
-              <span className="min-w-0 truncate text-sm text-muted-foreground tabular-nums">
+              <span className="line-clamp-2 min-w-0 text-sm text-muted-foreground tabular-nums">
                 {growthSince}
               </span>
             )}

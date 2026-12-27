@@ -435,12 +435,14 @@ describe("US-WAC-01 Seite Messen", () => {
     // The same line and the same link stay: the growth is one more part of it, so the height does not change.
     expect(row()).toBe(line);
     expect(line.firstElementChild?.contains(link)).toBe(true);
-    // It never wraps (no flex-wrap) and shrinks to an ellipsis before it could wrap or push the form (SG-FEED-05).
+    // The row never wraps (no flex-wrap). The growth takes the room beside the link and at most two lines of it, which fit in
+    // the height of the link, so it is whole on a 360 px phone and nothing moves (US-ACH-05, issue 3347, SG-FEED-05).
     expect(line.className).not.toMatch(/wrap/);
     const growthPart = [...line.children].find((part) => /seit/.test(part.textContent ?? ""));
     expect(growthPart?.className.split(" ")).toEqual(
-      expect.arrayContaining(["min-w-0", "truncate"]),
+      expect.arrayContaining(["min-w-0", "line-clamp-2", "text-sm"]),
     );
+    expect(growthPart?.className).not.toMatch(/truncate|whitespace-nowrap/);
     // The fact line keeps only the label and the value with its date, whatever the growth is.
     expect(plain(facts.querySelector("dd")?.textContent ?? "")).toContain("12,5 cm");
     expect(facts.querySelectorAll("dd")).toHaveLength(1);
