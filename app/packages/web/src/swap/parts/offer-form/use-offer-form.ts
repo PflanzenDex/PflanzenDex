@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import {
   createKey,
   entityKey,
+  useBufferedInput,
   useInvalidate,
   useRequest,
   useWriteAction,
@@ -78,6 +79,8 @@ export function useOfferForm(
     onChanged();
   }, [refreshPreview, onChanged]);
   const write = useWriteAction(token, after);
+  // An offer that waits for the network is entered: closing asks for it no more (US-QS-10, US-QS-32).
+  const sent = useBufferedInput(JSON.stringify(fields));
   const preview = useOfferPreview(api, token, fields.specimenId);
   const p = preview.value;
   const ready =
@@ -92,7 +95,7 @@ export function useOfferForm(
       return r;
     };
     // A create: the operation only, the offer's fields are the body (US-QS-03).
-    await write.run(send, t("offerForm.created"), createKey("offer", "create"));
+    await write.run(send, t("offerForm.created"), createKey("offer", "create"), sent.onBuffered);
     setConfirm(false);
     // A form in a layer ends on success: the host closes the layer and says the result (issue 1696, D10, US-QS-32).
     if (created) onCreated?.(t("offerForm.created"));
@@ -104,7 +107,7 @@ export function useOfferForm(
       entityKey("specimen", fields.specimenId, "share"),
     );
   return {
-    dirty,
+    dirty: dirty && !sent.buffered,
     fields,
     setFields,
     confirm,

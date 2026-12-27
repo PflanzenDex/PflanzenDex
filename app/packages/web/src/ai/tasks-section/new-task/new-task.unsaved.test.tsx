@@ -18,6 +18,8 @@ import {
   question,
 } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { goOfflineSignedIn } from "@/shared/testing/network-state";
+import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AiSection } from "../../ai-section/ai-section";
 
@@ -26,11 +28,13 @@ const token = async () => "tok";
 const overview = accountAddress("aiClients");
 const tasksPage = accountTopicAddress("aiClients", "tasks");
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   setViewportWidth(360);
   window.history.replaceState(null, "", "/");
+  await drainOutbox();
 });
 
 function fakeServer(clientConnected = true) {
@@ -127,6 +131,17 @@ describe("US-QS-32 · SG-FORM-06 the sheet of a new task asks before typed input
     await waitFor(() => expect(address).toBe(overview));
     await userEvent.click(screen.getByRole("button", { name: /^Neuer Auftrag/ }));
     expect((await screen.findByLabelText<HTMLInputElement>("Name der Art")).value).toBe("");
+  });
+
+  it("US-QS-32 · US-QS-10 a task that waits for the network closes without a question", async () => {
+    fakeServer();
+    const { dialog, name } = await open();
+    await userEvent.type(name, "Haworthia");
+    goOfflineSignedIn();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Auftrag anlegen" }));
+    await screen.findAllByText(/Wird gesendet, sobald du wieder online bist/);
+    await userEvent.keyboard("{Escape}");
+    await closed(TITLE);
   });
 
   it("US-QS-32 · SG-FORM-06 an untouched sheet closes without a question", async () => {

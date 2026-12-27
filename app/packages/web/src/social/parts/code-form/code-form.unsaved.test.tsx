@@ -10,6 +10,8 @@ import {
   keepEditing,
 } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { goOfflineSignedIn, goOnline } from "@/shared/testing/network-state";
+import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import {
   forgetFriendCode,
   keepFriendLink,
@@ -53,11 +55,13 @@ beforeEach(() => {
     ),
   );
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.sessionStorage.clear();
   forgetFriendCode();
+  await drainOutbox();
 });
 
 const keepLink = () => {
@@ -144,5 +148,35 @@ describe("US-QS-32 · SG-FORM-06 the sheet 'Freund hinzufügen' asks before a ty
     await userEvent.click(within(dialog).getByRole("button", { name: "Anfrage senden" }));
     await closed(TITLE);
     await waitFor(() => expect(search).not.toContain("sheet="));
+  });
+
+  /** A typed code sent without a network: it waits in the buffer. */
+  async function sendOffline() {
+    const { dialog, field } = await open();
+    await userEvent.type(field, "1234-5678");
+    goOfflineSignedIn();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Anfrage senden" }));
+    await screen.findAllByText(/Wird gesendet, sobald du wieder online bist/);
+    return field;
+  }
+
+  it("US-QS-32 · US-QS-10 a request that waits for the network closes without a question", async () => {
+    await sendOffline();
+    await userEvent.keyboard("{Escape}");
+    await closed(TITLE);
+  });
+
+  it("US-QS-32 · US-QS-10 a code whose delivery is refused asks again", async () => {
+    const field = await sendOffline();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        Response.json({ error: { code: "friend.unknown_code", text: "" } }, { status: 400 }),
+      ),
+    );
+    goOnline();
+    await waitFor(() => expect(field.getAttribute("aria-invalid")).toBe("true"));
+    await userEvent.keyboard("{Escape}");
+    await keepEditing(field, "1234-5678");
   });
 });

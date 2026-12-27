@@ -12,7 +12,12 @@ import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { forgetFriendCode, setFriendCodeFieldUsed } from "@/shared/platform/browser/friend-link";
-import { isKeyConflict, type ApiError } from "../../../shared/data";
+import {
+  isKeyConflict,
+  useBufferedInput,
+  type ApiError,
+  type OnBuffered,
+} from "../../../shared/data";
 import table from "../../social.de.json";
 
 const tx = texts(table);
@@ -48,6 +53,14 @@ function useCodeField(form: UseFormReturn<Fields>, kept: string | null): boolean
     return () => subscription.unsubscribe();
   }, [watch]);
   return typed.trim() !== "" && typed.trim() !== filled.trim();
+}
+
+/** The person's own code asks before a close drops it (US-QS-32), until it waits for the network (US-QS-10). */
+function useCodeGuard(form: UseFormReturn<Fields>, kept: string | null): OnBuffered {
+  const own = useCodeField(form, kept);
+  const sent = useBufferedInput(form.watch("code").trim());
+  useUnsavedInput(own && !sent.buffered);
+  return sent.onBuffered;
 }
 
 /**
@@ -99,7 +112,7 @@ export function CodeForm(props: {
   running: boolean;
   refusal: ApiError | null;
   onDismiss: () => void;
-  onSend: (code: string) => Promise<SendOutcome>;
+  onSend: (code: string, waits: OnBuffered) => Promise<SendOutcome>;
 }) {
   const { kept, refusal } = props;
   const form = useFieldForm<Fields>({
@@ -108,7 +121,7 @@ export function CodeForm(props: {
   });
   const { setError } = form;
   const conflict = refusal !== null && isKeyConflict(refusal);
-  useUnsavedInput(useCodeField(form, kept));
+  const onBuffered = useCodeGuard(form, kept);
   useEffect(() => {
     if (refusal && !conflict)
       setError("code", { type: "server", message: refusalText(refusal) }, { shouldFocus: true });
@@ -116,7 +129,7 @@ export function CodeForm(props: {
   const pending = props.running || form.formState.isSubmitting;
   const submit = form.handleSubmit(async ({ code }) => {
     if (pending) return;
-    const outcome = await props.onSend(code);
+    const outcome = await props.onSend(code, onBuffered);
     // Sent or refused for good: the kept code goes; after a refusal the field keeps what was typed for another try (IL-8).
     if (outcome !== "failed") forgetFriendCode();
     if (outcome === "sent") form.reset({ code: "" });

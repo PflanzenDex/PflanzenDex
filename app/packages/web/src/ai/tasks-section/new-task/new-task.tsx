@@ -9,7 +9,7 @@ import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { copyText } from "@/shared/platform/browser/clipboard";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { createKey, useWriteAction } from "../../../shared/data";
+import { createKey, useBufferedInput, useWriteAction } from "../../../shared/data";
 import { createTask, previewTask, type AiTaskType } from "../../api/connections-api";
 import { ConnectButton } from "../../clients-section/connect-step/connect-step";
 import table from "../../ai.de.json";
@@ -22,12 +22,16 @@ type Token = () => Promise<string | undefined>;
 /** The type a new task starts with. */
 const FIRST_TYPE: AiTaskType = "species_profile";
 
-/** What the new task is about: another type or a typed reference is input that a close would drop (US-QS-32). */
+/**
+ * What the new task is about: another type or a typed reference is input that a close would drop (US-QS-32), until the
+ * task waits for the network (US-QS-10).
+ */
 function useTaskInput() {
   const [type, setType] = useState<AiTaskType>(FIRST_TYPE);
   const [reference, setReference] = useState("");
-  useUnsavedInput(type !== FIRST_TYPE || reference.trim() !== "");
-  return { type, setType, reference, setReference };
+  const sent = useBufferedInput(`${type} ${reference}`);
+  useUnsavedInput((type !== FIRST_TYPE || reference.trim() !== "") && !sent.buffered);
+  return { type, setType, reference, setReference, onBuffered: sent.onBuffered };
 }
 
 function TextBox(props: { text: string; onCopy: () => void }) {
@@ -109,7 +113,7 @@ export function NewTask(props: {
   onCreated: () => void;
   onSaved?: (() => void) | undefined;
 }) {
-  const { type, setType, reference, setReference } = useTaskInput();
+  const { type, setType, reference, setReference, onBuffered } = useTaskInput();
   const [text, setText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -153,6 +157,7 @@ export function NewTask(props: {
               ui("newTask.created"),
               // A create (an AI task is added): the operation only, the type and the reference are the body (US-QS-03).
               createKey("task", "create"),
+              onBuffered,
             )
           }
           onShow={() => void preview()}

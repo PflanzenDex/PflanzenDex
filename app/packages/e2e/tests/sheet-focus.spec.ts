@@ -8,7 +8,7 @@ import {
   uniqueLatin,
 } from "../support/fixtures";
 import { cancelNewPlant, plantForm, saveNewPlant } from "../support/new-plant";
-import { openPotSheet } from "../support/pot-sheet";
+import { openLeafSheet, openPotSheet } from "../support/guarded-sheets";
 
 // US-QS-32 (SG-SHEET-07, SG-FORM-06, WCAG 2.4.3; a11y audit of PR #2799, F1 to F3): where the focus is after the question
 // "Eingabe verwerfen?", after the close of the plant layer, and when the long form of "Pflanze anlegen" comes in. Real browser,
@@ -156,6 +156,10 @@ test.describe("US-QS-32 · SG-FORM-06 a sheet with typed input asks before it cl
     await expect(name).toBeFocused();
     await expect(name).toHaveValue("Terrakotta");
     await page.keyboard.press("Escape");
+    await question.getByRole("button", { name: "Weiter bearbeiten" }).press("Enter");
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Terrakotta");
+    await page.keyboard.press("Escape");
     await question.getByRole("button", { name: "Eingabe verwerfen" }).press("Enter");
     await expect(sheet).toBeHidden();
     await expect(opener).toBeFocused();
@@ -166,15 +170,7 @@ test.describe("US-QS-32 · SG-FORM-06 a sheet with typed input asks before it cl
     account,
   }) => {
     test.setTimeout(120_000);
-    await signIn(page, account);
-    await proposeSpecies(page, uniqueLatin("Echeveria"));
-    await saveNewPlant(page);
-    await openFirstPlant(page);
-    await page.getByRole("tab", { name: "Verlauf" }).click();
-    await page.getByRole("button", { name: "Blätter" }).click();
-    const opener = page.getByRole("button", { name: "Mit Details" });
-    await opener.click();
-    const sheet = page.getByRole("dialog", { name: "Neues Blatt festhalten" });
+    const { opener, sheet } = await openLeafSheet(page, account);
     const note = sheet.getByLabel("Notiz");
     const question = page.getByRole("dialog", { name: "Eingabe verwerfen?" });
     await note.fill("Erstes Blatt");
@@ -182,14 +178,19 @@ test.describe("US-QS-32 · SG-FORM-06 a sheet with typed input asks before it cl
     await question.getByRole("button", { name: "Weiter bearbeiten" }).press("Enter");
     await expect(note).toBeFocused();
     await expect(note).toHaveValue("Erstes Blatt");
-    await page.goBack();
-    await expect(question).toBeVisible();
-    await question.getByRole("button", { name: "Weiter bearbeiten" }).press("Enter");
-    await expect(note).toHaveValue("Erstes Blatt");
-    await page.goBack();
+    await page.keyboard.press("Escape");
     await question.getByRole("button", { name: "Eingabe verwerfen" }).press("Enter");
     await expect(sheet).toBeHidden();
-    await expect(opener).toBeHidden();
-    await expect(page.getByRole("tab", { name: "Verlauf", selected: true })).toBeVisible();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await note.fill("Zweites Blatt");
+    await page.goBack();
+    await question.getByRole("button", { name: "Weiter bearbeiten" }).press("Enter");
+    await expect(note).toHaveValue("Zweites Blatt");
+    await page.goBack();
+    await question.getByRole("button", { name: "Eingabe verwerfen" }).press("Enter");
+    // The sheet is no layer, so system Back leaves the plant's page, as it did before: only the question is new.
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Sammlung", level: 1 })).toBeVisible();
   });
 });

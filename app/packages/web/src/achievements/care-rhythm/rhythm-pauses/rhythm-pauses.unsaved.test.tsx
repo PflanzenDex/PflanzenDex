@@ -12,6 +12,8 @@ import {
   keepEditing,
 } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { goOfflineSignedIn } from "@/shared/testing/network-state";
+import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CareRhythmSection } from "../care-rhythm";
 
@@ -27,10 +29,13 @@ const rhythm = {
 };
 const token = async () => "tok";
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   setViewportWidth(360);
+  await drainOutbox();
 });
 
 let search = "";
@@ -107,6 +112,30 @@ describe("US-QS-32 · SG-FORM-06 the vacation sheet asks before changed days are
     await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
     await waitFor(() => expect(from.value).toBe(today));
     expect(until.value).toBe(today);
+    await userEvent.keyboard("{Escape}");
+    await closed(TITLE);
+  });
+
+  it("US-QS-32 · US-QS-10 a vacation that waits for the network closes without a question", async () => {
+    const { dialog, from, until } = await open();
+    await type(until, "05.02.2030");
+    await type(from, "01.02.2030");
+    goOfflineSignedIn();
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await screen.findAllByText(/Wird gesendet, sobald du wieder online bist/);
+    await userEvent.keyboard("{Escape}");
+    await closed(TITLE);
+  });
+
+  it("US-QS-32 · US-ACH-04 entered after midnight, the days go back to the new day and nothing asks", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-10T12:00:00Z") });
+    const { dialog, from, until } = await open();
+    await type(until, "15.01.2030");
+    await type(from, "12.01.2030");
+    vi.setSystemTime(new Date("2030-01-11T12:00:00Z"));
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await waitFor(() => expect(from.value).toBe("11.01.2030"));
+    expect(until.value).toBe("11.01.2030");
     await userEvent.keyboard("{Escape}");
     await closed(TITLE);
   });

@@ -9,6 +9,8 @@ import {
   keepEditing,
 } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { goOfflineSignedIn } from "@/shared/testing/network-state";
+import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { ExchangePage } from "./exchange";
 
 const response = (status: number, body: unknown) =>
@@ -16,9 +18,11 @@ const response = (status: number, body: unknown) =>
 const token = async () => "tok";
 const TITLE = "Angebot";
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  await drainOutbox();
 });
 
 function server() {
@@ -102,5 +106,16 @@ describe("US-QS-32 · SG-FORM-06 the offer sheet asks before typed input is drop
     await userEvent.click(within(dialog).getByRole("button", { name: "Angebot erstellen" }));
     await closed(TITLE);
     expect(search).not.toContain("sheet=");
+  });
+
+  it("US-QS-32 · US-QS-10 an offer that waits for the network closes without a question", async () => {
+    const { dialog, plant } = await open();
+    await userEvent.selectOptions(plant, "s1");
+    await within(dialog).findByText("Keine Behandlung bekannt");
+    goOfflineSignedIn();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Angebot erstellen" }));
+    await screen.findAllByText(/Wird gesendet, sobald du wieder online bist/);
+    await userEvent.keyboard("{Escape}");
+    await closed(TITLE);
   });
 });
