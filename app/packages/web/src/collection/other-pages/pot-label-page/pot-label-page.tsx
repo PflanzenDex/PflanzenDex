@@ -84,6 +84,7 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
             specimen={{ id: specimen.id, name: specimen.name }}
             onBack={form.requestLeave}
             asking={form.asking}
+            onDone={() => form.leave()}
             onSaved={form.settle}
           />
         </FormGuard>

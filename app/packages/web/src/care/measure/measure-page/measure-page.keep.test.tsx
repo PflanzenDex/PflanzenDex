@@ -84,6 +84,7 @@ const show = () =>
           token={async () => "tok"}
           specimen={{ id: "e1", name: "Bogenhanf" }}
           onBack={vi.fn()}
+          onDone={vi.fn()}
         />
       </MemoryRouter>
     </AnnouncerProvider>,

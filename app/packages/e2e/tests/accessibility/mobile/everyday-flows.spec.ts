@@ -111,8 +111,11 @@ async function measureWithPhoto(page: Page): Promise<void> {
   await expect(save).toBeVisible(); // in the bar at the top (US-QS-32), outside the lower-half rule
   await save.click();
   await settleMeasurementSave(page);
-  // "Messen" stays open after the save (FX-38) and the plant's page lies below it: leave the sheet, the page stays (FX-41.2).
-  await page.getByRole("button", { name: "Abbrechen" }).click();
+  // A stored photo closes "Messen" (US-QS-32); a refused one keeps it with its alert. The plant's page stays (FX-41.2).
+  if (await page.getByRole("alert").filter({ hasText: PHOTO_NOT_STORED }).isVisible()) {
+    await page.getByRole("button", { name: "Abbrechen" }).click();
+  }
+  await expect(page.getByRole("dialog", { name: "Messen" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
   await expect(page).toHaveURL(/\/collection\/plant\//);
 }

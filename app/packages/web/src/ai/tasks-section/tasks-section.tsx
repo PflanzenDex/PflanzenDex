@@ -1,12 +1,11 @@
-import { useCallback, useState } from "react";
-import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
-import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { NewTask } from "./new-task/new-task";
-import { Button } from "@/shared/ui/button";
+import { TaskRow } from "./task-row/task-row";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { copyText } from "@/shared/platform/browser/clipboard";
+import { returnFocus } from "@/shared/platform/routing/route-focus/view-start";
 import { entityKey, useInvalidate, useWriteAction } from "../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { cancelTask, loadTasks, type AiTaskRow } from "../api/connections-api";
@@ -14,7 +13,6 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { NewTaskSkeleton, TasksSkeleton } from "./tasks-section.skeleton";
 import { WriteNotes } from "../write-notes/write-notes";
-import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import {
   EmptyConnect,
   EmptySheet,
@@ -28,66 +26,16 @@ const KEY = ["ai", "tasks"] as const;
 /** Tasks per page inside the layer (starting value, assumption; US-QS-15). */
 const PAGE = 2;
 
-const STATUS_TEXT: Record<AiTaskRow["status"], string> = {
-  open: ui("tasks.status.open"),
-  in_progress: ui("tasks.status.inProgress"),
-  done: ui("tasks.status.done"),
-  declined: ui("tasks.status.declined"),
-  expired: ui("tasks.status.expired"),
-};
-
-function Task(props: {
-  row: AiTaskRow;
-  busy: boolean;
-  onCopy: (text: string) => void;
-  onCancel: () => void;
-}) {
-  const { row } = props;
-  const name = `${row.title}: ${row.label}`;
-  return (
-    <div className="rounded-lg border border-border p-3">
-      <Stack dense>
-        <MetaLine justify="split" align="baseline">
-          <strong className="break-all">{name}</strong>
-          <span>{STATUS_TEXT[row.status]}</span>
-        </MetaLine>
-        {row.status === "in_progress" && row.clientName && (
-          <p className="m-0 text-sm text-muted-foreground">
-            {ui("tasks.working", { name: row.clientName })}
-          </p>
-        )}
-        {row.status === "done" && (
-          <p className="m-0 text-sm text-muted-foreground">{ui("tasks.resultInDrafts")}</p>
-        )}
-        {row.prompt && (
-          <>
-            <details>
-              <DisclosureSummary>{ui("tasks.viewText")}</DisclosureSummary>
-              <pre className="m-0 whitespace-pre-wrap break-words text-sm">{row.prompt}</pre>
-            </details>
-            <ControlRow>
-              <Button
-                size="sm"
-                aria-label={ui("tasks.openLabel", { name })}
-                onClick={() => props.onCopy(row.prompt ?? "")}
-              >
-                {ui("tasks.open")}
-              </Button>
-              <Button
-                variant="plain"
-                size="sm"
-                disabled={props.busy}
-                aria-label={ui("tasks.cancelLabel", { name })}
-                onClick={props.onCancel}
-              >
-                {ui("tasks.cancel")}
-              </Button>
-            </ControlRow>
-          </>
-        )}
-      </Stack>
-    </div>
-  );
+/**
+ * The first task takes the place of the empty state and its button, on which the sheet of the new task left the focus: it
+ * then goes to the start of the view, and only when nothing else holds it (US-QS-08).
+ */
+function useFocusAfterFirstTask(count: number): void {
+  const none = useRef(count === 0);
+  useEffect(() => {
+    if (none.current && count > 0) returnFocus(null);
+    none.current = count === 0;
+  }, [count]);
 }
 
 /** No task yet (FX-81): a new task when a client is connected, else the step to connect one. */
@@ -107,6 +55,7 @@ function List(props: {
 }) {
   const again = useInvalidate(KEY);
   const write = useWriteAction(props.token, again);
+  useFocusAfterFirstTask(props.rows.length);
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (text: string) =>
     setCopied((await copyText(text)) ? ui("tasks.copied") : ui("tasks.copyFailed"));
@@ -123,7 +72,7 @@ function List(props: {
             label={ui("tasks.label")}
             getKey={(row) => row.id}
             renderItem={(row) => (
-              <Task
+              <TaskRow
                 row={row}
                 busy={write.running}
                 onCopy={(t) => void copy(t)}
@@ -168,7 +117,7 @@ export function TasksSection(props: { api: string; token: Token }) {
 }
 
 /** The form for a new task (US-KI-08) in its own layer: it needs to know whether a client is connected. */
-export function NewTaskPart(props: { api: string; token: Token }) {
+export function NewTaskPart(props: { api: string; token: Token; onSaved?: () => void }) {
   const load = useCallback((t: string) => loadTasks(props.api, t), [props.api]);
   const again = useInvalidate(KEY);
   return (
@@ -185,6 +134,7 @@ export function NewTaskPart(props: { api: string; token: Token }) {
           token={props.token}
           connected={data.clientConnected}
           onCreated={again}
+          onSaved={props.onSaved}
         />
       )}
     </LoadFrame>

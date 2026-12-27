@@ -1,3 +1,8 @@
+import { useLocation, useNavigate } from "react-router";
+import { accountTopicAddress } from "@/shared/patterns/navigation/navigation/account-address";
+import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { useCloseAfterSave } from "@/shared/patterns/responsive/layer-sheet/use-layer.close-after-save";
+import { RESULT_SAID } from "@/shared/platform/routing/route-focus/quiet-steps";
 import { AccountTopicRow } from "@/shared/patterns/navigation/account-topic-row/account-topic-row";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
 import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
@@ -15,8 +20,29 @@ const ui = texts(table);
 type Token = () => Promise<string | undefined>;
 type Props = { api: string; token: Token };
 
+/**
+ * Where a created task leads (US-KI-08, US-QS-32): it shows in "Aufträge". From the overview that page opens in place of the
+ * sheet, so Back returns to the overview, and its title is not said over the result; on a topic page the sheet closes.
+ */
+function useAfterCreate(onOverview: boolean): () => void {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const leaveSheet = useCloseAfterSave(NEW_TASK_LAYER);
+  const openTasks = () =>
+    void navigate(accountTopicAddress("aiClients", "tasks"), {
+      replace: true,
+      state: { ...pushedFrom(pathname), ...RESULT_SAID },
+    });
+  return () => leaveSheet(onOverview ? openTasks : undefined);
+}
+
 /** The sheet of a new task (US-KI-08): a task with its own save, so it stays a sheet. The empty pages open it too. */
-function NewTaskLayer({ opener, ...props }: Props & { opener?: React.ReactNode }) {
+function NewTaskLayer({
+  opener,
+  onOverview = false,
+  ...props
+}: Props & { opener?: React.ReactNode; onOverview?: boolean }) {
+  const done = useAfterCreate(onOverview);
   return (
     <LayerPart
       id={NEW_TASK_LAYER}
@@ -24,7 +50,7 @@ function NewTaskLayer({ opener, ...props }: Props & { opener?: React.ReactNode }
       value={ui("section.newTask.value")}
       {...(opener === undefined ? {} : { opener })}
     >
-      <NewTaskPart {...props} />
+      <NewTaskPart {...props} onSaved={done} />
     </LayerPart>
   );
 }
@@ -53,7 +79,7 @@ export function AiSection({ topic, ...props }: Props & { topic?: string | undefi
     <LayerPartGroup>
       <AccountTopicRow section="aiClients" topic="howto" value={ui("section.howto.value")} />
       <AccountTopicRow section="aiClients" topic="clients" value={ui("section.clients.value")} />
-      <NewTaskLayer {...props} />
+      <NewTaskLayer {...props} onOverview />
       <AccountTopicRow section="aiClients" topic="tasks" value={ui("section.tasks.value")} />
       <AccountTopicRow section="aiClients" topic="drafts" value={ui("section.drafts.value")} />
       <AccountTopicRow section="aiClients" topic="log" value={ui("section.log.value")} />

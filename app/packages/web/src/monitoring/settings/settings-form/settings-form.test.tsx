@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { createQueryClient } from "../../../shared/data";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RemindersSection } from "../../reminders-section/reminders-section";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import { hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
@@ -61,9 +62,11 @@ const show = (at: string) =>
   render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={[at]}>
-        <LayerHost>
-          <RemindersSection api="http://api" token={token} />
-        </LayerHost>
+        <AnnouncerProvider>
+          <LayerHost>
+            <RemindersSection api="http://api" token={token} />
+          </LayerHost>
+        </AnnouncerProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -71,6 +74,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+/** What the app's live region says (SG-FEED-04): a closed sheet has no notice of its own. */
+const said = () => document.querySelector("[aria-live='polite']")?.textContent ?? "";
 
 describe("US-MON-08 reminder settings in layers", () => {
   it("US-MON-08 shows the saved time, quiet hours and days in the layer Wann erinnern?", async () => {
@@ -97,7 +102,7 @@ describe("US-MON-08 reminder settings in layers", () => {
     await user.type(screen.getByLabelText("Von (optional)"), "22:00");
     await user.type(screen.getByLabelText("Bis (optional)"), "06:00");
     await user.click(screen.getByRole("button", { name: "Erinnerungen sichern" }));
-    expect((await screen.findByRole("status")).textContent).toBe("Erinnerungen gesichert.");
+    await waitFor(() => expect(said()).toBe("Erinnerungen gesichert."));
     expect(puts).toEqual([
       {
         sendTime: "07:15",
@@ -116,7 +121,7 @@ describe("US-MON-08 reminder settings in layers", () => {
     await screen.findByLabelText("Gießen pausiert bis");
     await user.click(screen.getByRole("button", { name: "Gießen: Pause beenden" }));
     await user.click(screen.getByRole("button", { name: "Pausen sichern" }));
-    await screen.findByText("Pausen gesichert.");
+    await waitFor(() => expect(said()).toBe("Pausen gesichert."));
     expect(puts[0]?.["paused"]).toEqual({ swap: "2026-11-02" });
   });
 
@@ -234,4 +239,59 @@ describe("US-QS-32 · SG-FORM-05 a complaint about the times stands at its field
     await send(user);
     expect(hasErrorMark(await screen.findByRole("alert"))).toBe(true);
   });
+});
+
+describe("US-MON-08 · US-QS-32 a saved reminder form closes its sheet (SG-SHEET-01, SG-FEED-01)", () => {
+  const FORMS = [
+    {
+      row: /^Wann erinnern\?/,
+      field: "Uhrzeit der täglichen Prüfung",
+      save: "Erinnerungen sichern",
+      message: "Erinnerungen gesichert.",
+    },
+    {
+      row: /^Erinnerungen aussetzen/,
+      field: "Gießen pausiert bis",
+      save: "Pausen sichern",
+      message: "Pausen gesichert.",
+    },
+  ];
+
+  it.each(FORMS)(
+    "US-MON-08 · US-QS-32 after '$save' the sheet is gone, the result is said once and the focus is on its row",
+    async ({ row, field, save, message }) => {
+      fakeServer();
+      const user = userEvent.setup();
+      show("/");
+      await user.click(await screen.findByRole("button", { name: row }));
+      await screen.findByLabelText(field);
+      await user.click(screen.getByRole("button", { name: save }));
+      await waitFor(() => expect(screen.queryByLabelText(field)).toBeNull());
+      await waitFor(() => expect(said()).toBe(message));
+      expect(screen.getAllByText(message)).toHaveLength(1);
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: row })),
+      );
+    },
+  );
+
+  it.each(FORMS)(
+    "US-MON-08 · US-QS-32 a refused '$save' keeps the sheet open with its alert and says nothing",
+    async ({ row, field, save, message }) => {
+      fakeServer();
+      vi.mocked(fetch).mockImplementation(async (_url, init) =>
+        init?.method === "PUT"
+          ? response(500, { error: { code: "internal", text: "x" } })
+          : response(200, SAVED),
+      );
+      const user = userEvent.setup();
+      show("/");
+      await user.click(await screen.findByRole("button", { name: row }));
+      await screen.findByLabelText(field);
+      await user.click(screen.getByRole("button", { name: save }));
+      await screen.findByRole("alert");
+      expect(screen.getByLabelText(field)).toBeTruthy();
+      expect(said()).not.toContain(message);
+    },
+  );
 });

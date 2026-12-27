@@ -1,5 +1,6 @@
 import type { NavigateFunction } from "react-router";
 import type { Below } from "../../../platform/routing/history-guard/history-guard";
+import { WALK_STEP } from "../../../platform/routing/route-focus/quiet-steps";
 
 /** The query parameter that names the open layer: `?sheet=<id>` (US-QS-15). */
 export const PARAM = "sheet";
@@ -34,13 +35,14 @@ export function setGuarded(id: string, ref: { current: boolean }, on: boolean): 
  * Closes from the guard entry above a layer or a form (issue 2158): the guard becomes a plain entry at `to`, as a forward
  * entry cannot be deleted; the step back reaches `to` over the layer's entry, in one handler. `steps` is the number of entries
  * the walk goes back: the guard and the layer's own entry (2), one more for a form that also leaves the layer below it (US-QS-32).
+ * The replace is marked (`WALK_STEP`), so the view change is the arrival of the step back (issue 1696).
  */
 export function walkOverGuard(
   navigate: NavigateFunction,
   to: Below & { hash: string },
   steps = 2,
 ): void {
-  void navigate(to, { replace: true });
+  void navigate(to, { replace: true, state: WALK_STEP });
   void navigate(-steps);
 }
 

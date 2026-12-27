@@ -28,7 +28,6 @@ type Props = {
   name: string;
   token: () => Promise<string | undefined>;
   invalidate: () => void;
-  onSaved?: (() => void) | undefined;
 };
 
 /**
@@ -39,7 +38,7 @@ type Props = {
  * own.
  */
 export function useQueuedMeasure(props: Props) {
-  const { api, specimenId, name, token, invalidate, onSaved } = props;
+  const { api, specimenId, name, token, invalidate } = props;
   const buffer = useAnnounce()?.buffer;
   const keys = useHeldKeys();
   useReportNetworkNeed("kept");
@@ -67,11 +66,9 @@ export function useQueuedMeasure(props: Props) {
           error: { code: "system.unexpected", text: errorText("system.unexpected") },
         }),
       );
-      if (!r.ok) return r.error;
-      onSaved?.();
-      return null;
+      return r.ok ? null : r.error;
     },
-    [api, specimenId, name, token, invalidate, onSaved],
+    [api, specimenId, name, token, invalidate],
   );
   const sendLater = useCallback(
     (input: MeasurementInput, photo: File | undefined, scope: KeyScope) => {

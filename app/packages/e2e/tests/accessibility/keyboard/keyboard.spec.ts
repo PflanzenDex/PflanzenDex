@@ -3,6 +3,7 @@ import {
   chooseOption,
   keyboardWalk,
   openByKeyboard,
+  openMeasureByKeyboard,
   press,
   signInByKeyboard,
   specimenByKeyboard,
@@ -106,15 +107,14 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     await signInByKeyboard(page, account);
     await specimenByKeyboard(page, "Echeveria elegans");
     await press(page, page.getByRole("grid", { name: "Pflanzen" }).getByRole("link").first());
-    await press(page, page.getByRole("button", { name: /^Messen: / }));
-    await expect(page.getByRole("dialog", { name: "Messen" })).toBeVisible();
+    await openMeasureByKeyboard(page);
     const form = page.getByRole("form", { name: "Messung erfassen" });
     await typeInto(page, form.getByLabel(/^Messwert/), "12,5");
     // "Messung sichern" sits in the bar of the form: at the top below 768 px, after the last field from 768 px (SG-SHEET-04, US-QS-32).
     await press(page, page.getByRole("button", { name: "Messung sichern" }));
     // Value and unit are joined by a non-breaking space (US-QS-24); `\s` matches it.
     await expectAnnounced(page, /Gesichert: 12,5\scm am \d\d\.\d\d\.\d{4}\./);
-    // The result shows in the fact line of the sheet; the history is the page "Verlauf" of the plant, one plain link away (F-0204).
+    await openMeasureByKeyboard(page, "after a save");
     await press(page, page.getByRole("link", { name: "Verlauf ansehen" }));
     await expect(
       page

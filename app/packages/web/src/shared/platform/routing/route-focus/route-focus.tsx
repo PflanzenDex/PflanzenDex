@@ -3,8 +3,17 @@ import { useLocation, useNavigationType } from "react-router";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { OLD_PARTS, LIST_PARTS } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
+import { layerTakenOver } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { RESUME_PLACE } from "../scroll-memory/tab-places";
-import { saidAlready, takeQuiet } from "./quiet-steps";
+import {
+  isRedirect,
+  isWalkStep,
+  keepsFocus,
+  saidAlready,
+  silentTitle,
+  takeQuiet,
+} from "./quiet-steps";
+import { useInputKind } from "./use-input-kind";
 import { claimedTitle, focusIt, mainHeading, mainRegion } from "./view-start";
 import type { createFocusMover } from "./focus-moves";
 
@@ -86,8 +95,10 @@ function moveWhenLoaded(move: {
   key: string;
   type: string;
   announce: () => void;
+  /** The change opened the sheet of a form over the view that is left. */
+  sheet: boolean;
 }): () => void {
-  const { mover, left, key, type, announce } = move;
+  const { mover, left, key, type, announce, sheet } = move;
   let stop = () => {};
   let cancelled = false;
   const takeOver = () => void (cancelled = true);
@@ -98,7 +109,12 @@ function moveWhenLoaded(move: {
   void mover.then((m) => {
     watch("removeEventListener");
     if (cancelled) return;
-    if (m) return void (stop = m.move(left, key, type, announce));
+    if (m) {
+      stop = m.move(left, key, type, announce);
+      // A form's sheet has the focus by now: what opened it had the focus before, as with a layer (issue 1696).
+      if (sheet) m.remember(left);
+      return;
+    }
     const target = mainHeading() ?? mainRegion();
     if (target) focusIt(target);
     announce();
@@ -122,6 +138,9 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
   const keepFocus = (state as { keepFocus?: boolean } | null)?.keepFocus === true;
   const type = useNavigationType();
   const said = saidAlready(state, type);
+  const walking = isWalkStep(state, type);
+  // The address names a form, which has taken the plant's page or layer over (`layerTakenOver`).
+  const inForm = layerTakenOver(search);
   // A tab chosen again returns to its scroll position: the focus stays on the tab, which is on screen, and the title is said.
   // Only that arrival counts, as in ScrollMemory: a later step on the page may carry the state of the tab switch along.
   const resumed =
@@ -135,6 +154,7 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
   // Whether the person has pushed or popped a view on this page yet, and the path of the last view (issue 1423).
   const navigated = useRef(false);
   const viewPath = useRef<string | null>(null);
+  const formBefore = useRef(false);
 
   useEffect(() => {
     void loadMover(mover);
@@ -144,48 +164,35 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
     };
   }, []);
 
-  // The kind of input used last, on the page root (US-QS-15): tokens.css draws no frame on a heading focused after a
-  // tap or click; a key press brings the browser's focus ring back.
-  useEffect(() => {
-    const root = document.documentElement;
-    const pointer = () => root.setAttribute("data-input", "pointer");
-    const keyboard = () => root.setAttribute("data-input", "keyboard");
-    document.addEventListener("pointerdown", pointer, true);
-    document.addEventListener("keydown", keyboard, true);
-    return () => {
-      document.removeEventListener("pointerdown", pointer, true);
-      document.removeEventListener("keydown", keyboard, true);
-    };
-  }, []);
+  useInputKind();
 
   useEffect(() => {
+    // The replace inside a walk back over a guard entry is no arrival: the step back after it is (issue 1696).
+    if (walking) return;
     // A route that shows a page of its own (the not-found view) has claimed its title: that one counts for the address now.
     const shownTitle = claimedTitle() ?? title;
     document.title = shownTitle;
     const left = previous.current;
     const sameView = view.current === here;
-    // A redirect of the app (`<Navigate replace>`: the root address or an old one) before the person has navigated on
-    // this page is the arrival at the first view, not a view change they made (issue 1423): the focus stays where it is.
     const moved = pathname !== viewPath.current;
-    const arrival = left !== null && type === "REPLACE" && !navigated.current && moved;
+    const arrival = isRedirect({ left, type, moved: moved && !said, navigated: navigated.current });
     if (left !== null && left !== key && type !== "REPLACE") navigated.current = true;
     previous.current = key;
     view.current = here;
     viewPath.current = pathname;
+    const kept = keepsFocus(keepFocus, type, formBefore.current);
+    const sheet = inForm && !formBefore.current;
+    formBefore.current = inForm;
     const opener = layerOpener({ left, key, type, keepFocus, sameView });
     if (opener !== null) void loadMover(mover).then((m) => m?.remember(opener));
-    if (left === null || staysPut({ left, key, keepFocus, sameView })) return;
-    if (arrival || (resumed && moved)) return void announcer?.announce(shownTitle);
-    return moveWhenLoaded({
-      mover: loadMover(mover),
-      left,
-      key,
-      type,
-      announce: () => {
-        if (!said) announcer?.announce(shownTitle);
-      },
-    });
-  }, [key, type, title, announcer, keepFocus, here, pathname, said, resumed]);
+    const silent = silentTitle(left, key, said);
+    const announce = () => {
+      if (!silent) announcer?.announce(shownTitle);
+    };
+    if (left === null || staysPut({ left, key, keepFocus: kept, sameView })) return;
+    if (arrival || (resumed && moved)) return announce();
+    return moveWhenLoaded({ mover: loadMover(mover), left, key, type, announce, sheet });
+  }, [key, type, title, announcer, keepFocus, here, pathname, said, resumed, walking, inForm]);
 
   return null;
 }

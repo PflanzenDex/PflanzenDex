@@ -14,6 +14,14 @@ export const LayerGuardContext = React.createContext<UnsavedGuard | null>(null);
 const runNow = (action: () => void) => action();
 
 /**
+ * The leave of the layer a link stands in (SG-FORM-06, issue 2838): it asks first when the form of the layer has unsaved
+ * input, and runs the action at once outside a layer. Unlike `useUnsavedInput` it reports no input of its own.
+ */
+export function useLayerLeave(): (action: () => void) => void {
+  return React.useContext(LayerGuardContext)?.leave ?? runNow;
+}
+
+/**
  * A form reports its unsaved input (US-QS-32, SG-FORM-06): the layer asks before a close or Back leaves it. `leave` runs
  * a cancel of the form after the question. Outside a layer it is a no-op. A form with steps passes `stepBack` while a step
  * other than the first shows: the system Back then goes to the step before and asks nothing, so only the Back from the first

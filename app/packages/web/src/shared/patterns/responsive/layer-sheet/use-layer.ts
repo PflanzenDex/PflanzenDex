@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { historyGuard } from "../../../platform/routing/history-guard/history-guard";
+import { returnFocus } from "../../../platform/routing/route-focus/view-start";
 import {
   PARAM,
   dropLayerParts,
@@ -107,10 +108,6 @@ export function useLayer(id: string): LayerControl {
   };
 }
 
-/**
- * Gives the focus back to the element that opened the layer, once the layer is closed (US-QS-15). When that element is
- * already gone because the layer holding it was replaced by the layer it opened, its id is kept for `keptOpener`.
- */
 /** A form took the layer over: its opener waits for the layer to return and close. */
 export function holdOpener(): void {
   if (!opener) return;
@@ -118,6 +115,12 @@ export function holdOpener(): void {
   opener = null;
 }
 
+/**
+ * Gives the focus back to the element that opened the layer, once the layer is closed (US-QS-15). When that element is
+ * already gone because the layer holding it was replaced by the layer it opened, its id is kept for `keptOpener`. An
+ * opener without an id that is gone (an empty state that the first saved entry replaced, issue 1696) gives the focus to
+ * the start of the view, so it does not stay on the page's body (US-QS-08).
+ */
 export function restoreFocus(): void {
   const target = opener ?? held;
   if (opener) opener = null;
@@ -125,6 +128,18 @@ export function restoreFocus(): void {
   if (!target) return;
   if (target.isConnected) target.focus();
   else if (target.id) returnTo = target.id;
+  else focusViewStart();
+}
+
+/**
+ * The opener is gone for good: the focus goes to the start of the view, unless something outside the closing layer holds
+ * it. A control of the layer that is sliding out still has it at this moment and would leave it on the body (US-QS-08).
+ */
+function focusViewStart(): void {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest("[role='dialog'][data-state='closed']"))
+    active.blur();
+  returnFocus(null);
 }
 
 /**

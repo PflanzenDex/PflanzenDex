@@ -90,7 +90,7 @@ export function useMeasureSend(props: {
   /** The plant's name, for what waits on the device (US-QS-30). */
   name: string;
   invalidate: () => void;
-  /** Called after the measurement was written (US-QS-15: the page then knows its input is saved). */
+  /** The measurement was written and the view stays open, its photo refused (US-QS-15: the input is saved). */
   onSaved?: () => void;
 }) {
   const { api, token, specimenId, invalidate, onSaved } = props;
