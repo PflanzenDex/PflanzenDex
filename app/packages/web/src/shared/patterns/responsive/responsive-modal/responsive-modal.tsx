@@ -7,6 +7,7 @@ import { OfflineNote } from "@/shared/patterns/states/offline-note/offline-note"
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { returnFocusOnClose } from "@/shared/platform/routing/route-focus/view-start";
 import { FormBarHostContext, useBarHost } from "@/shared/ui/form-bar.host";
+import { useLayerLeave } from "@/shared/patterns/responsive/layer-sheet/use-layer.unsaved";
 import { DialogPart } from "./dialog-part/dialog-part";
 import { useOpenState, usePreloadDialog } from "./responsive-modal.state";
 
@@ -114,6 +115,11 @@ function HostedChildren(
   );
 }
 
+/** The bar host of the modal. A form's own "Abbrechen" goes through the guard of the layer or form around it (SG-FORM-06). */
+function useGuardedBarHost(close: () => void) {
+  return useBarHost(close, useLayerLeave());
+}
+
 /**
  * Modal for content a phone user fills in (US-QS-07, DS-23): bottom sheet below `md`, centered dialog from `md`.
  * The children are rendered once into a stable host node that moves between the two containers,
@@ -139,7 +145,7 @@ export function ResponsiveModal({
   const { open, setOpen, opened } = useOpenState(openProp, onOpenChange);
   usePreloadDialog(isMd);
   const { host, body } = useHost(open, onExited);
-  const { host: barHost, bar } = useBarHost(() => setOpen(false));
+  const { host: barHost, bar } = useGuardedBarHost(() => setOpen(false));
   // A sheet returns the focus to the element given, as the dialog does (US-QS-08); Vaul would use what had the focus at open.
   const sheetCloseFocus = returnFocusOnClose(returnFocusTo);
   return (

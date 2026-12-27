@@ -17,7 +17,10 @@ function Bar(props: {
   /** The name of the form: unique in the page, so a story with two bars has two distinct landmarks. */
   label?: string;
 }) {
-  const { host, bar } = useBarHost(() => undefined);
+  const { host, bar } = useBarHost(
+    () => undefined,
+    (action) => action(),
+  );
   const formId = useId();
   return (
     <FormBarHostContext.Provider value={host}>

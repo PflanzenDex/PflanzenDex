@@ -28,6 +28,8 @@ export type FormBarHost = {
   slots: BarSlots | null;
   /** The close of the container; "Abbrechen" calls it, so the guard of a layer still asks for unsaved input. */
   close: () => void;
+  /** The guard of the layer: runs a form's own "Abbrechen" (`onCancel`) after the question, or at once with nothing typed. */
+  leave: (action: () => void) => void;
   /** Tells the container that its form has bar actions (its close control gives way to "Abbrechen"); returns the way to take that back. */
   register: () => () => void;
   /** A form has bar actions in the container now: its confirming action is the one of the bar, and the primary action of a layer gives way to it. */
@@ -78,20 +80,25 @@ export function useBarSlots() {
  * The host a container gives its forms (US-QS-32, SG-SHEET-04): the top bar of the sheet below `md` and of the dialog
  * from `md`. A sheet and a dialog are never mounted at once, and both hand their elements to the
  * same places, so the pair moves with the window and the form keeps its input. `close` is the container's own close, so
- * "Abbrechen" goes the way of the close control and the scrim, and a guarded layer asks for typed input first. `bar` is what
- * the container's `TopBar` is given.
+ * "Abbrechen" goes the way of the close control and the scrim, and a guarded layer asks for typed input first. A form with a
+ * way out of its own (`onCancel`) goes through `leave`, the same guard, so it cannot skip the question. `bar` is what the
+ * container's `TopBar` is given.
  */
-export function useBarHost(close: () => void) {
+export function useBarHost(close: () => void, leave: FormBarHost["leave"]) {
   const bar = useBarSlots();
-  const latest = React.useRef(close);
+  const latest = React.useRef({ close, leave });
   React.useLayoutEffect(() => {
-    latest.current = close;
+    latest.current = { close, leave };
   });
-  const stable = React.useCallback(() => latest.current(), []);
+  const stableClose = React.useCallback(() => latest.current.close(), []);
+  const stableLeave = React.useCallback<FormBarHost["leave"]>(
+    (action) => latest.current.leave(action),
+    [],
+  );
   const { slots, register, active } = bar;
   const host = React.useMemo<FormBarHost>(
-    () => ({ slots, close: stable, register, active }),
-    [slots, stable, register, active],
+    () => ({ slots, close: stableClose, leave: stableLeave, register, active }),
+    [slots, stableClose, stableLeave, register, active],
   );
   return { host, bar: { refs: bar.refs, active: bar.active } satisfies BarState };
 }
