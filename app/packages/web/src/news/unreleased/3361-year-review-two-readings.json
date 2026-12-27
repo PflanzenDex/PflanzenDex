@@ -1,6 +1,6 @@
 {
-  "title": "Rückblick und Jahrestage bei zwei Messungen am selben Tag",
-  "line": "Hat eine Pflanze zwei Messungen am selben Tag, zählen im Jahresrückblick und bei den Jahrestagen jetzt die zuerst und die zuletzt eingetragene in der Reihenfolge der Eingabe.",
+  "title": "Zwei Messungen am selben Tag",
+  "line": "Hat eine Pflanze zwei Messungen am selben Tag, gilt jetzt die zuletzt eingetragene als die neuere: beim Wachstum, im Jahresrückblick und bei den Jahrestagen.",
   "area": "Überall",
   "kind": "fix"
 }
