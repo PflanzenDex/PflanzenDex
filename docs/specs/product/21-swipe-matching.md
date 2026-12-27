@@ -24,7 +24,7 @@ Delimitation from the non-goals in `16`: no leaderboards, no ranking of friends 
 | Match card       | Open offer of a friend (US-SOZ-08) whose species is on the keeper's own wishlist with status `Wishlist`, shown as a card. Not to be confused with a Discover suggestion (epic ENT). |
 | Match deck       | The sequence of match cards the keeper has not decided on yet. Limited by the offers that exist, no endless feed.                                                                   |
 | Yes / No / Later | Request the offer (US-SOZ-09) / not interested / decide later.                                                                                                                      |
-| Fit reason       | The verifiable fact why a card appears: the wish and the species it names (US-TAU-04).                                                                                              |
+| Fit reason       | The verifiable fact why a card appears: the species of the offer is on the keeper's own wishlist (US-TAU-04).                                                                       |
 | Fits both ways   | The giver also wants something the keeper offers: the keeper has an open offer whose species the giver marked as wanted for friends (US-TAU-05) or has an open request on.          |
 | Later list       | The keeper's own list of cards answered with "Later" or "No", reachable at any time (US-TAU-06).                                                                                    |
 
@@ -88,14 +88,14 @@ Acceptance criteria:
 - Writing happens only through the validating operations (P-03). The request is the record of the Yes; no second copy of it is stored (NFR-04).
 - The giver is notified about the request as for any request (US-SOZ-12), with nothing that tells them the request came from a swipe.
 
-### US-TAU-04 · Understand why a card appears · 🟨 new
+### US-TAU-04 · Understand why a card appears · ✅ new
 
 As a **plant keeper** I want to see why an offer is shown to me, so that I trust the deck.
 
 Acceptance criteria:
 
-- Every card names its reason from my own data: "On your wishlist: <species>" (the wish by name, US-WUN-01). More than this is not claimed.
-- Given the wish has a note or reasoning, then the reasoning is shown as written by me, never rewritten.
+- Every card names its reason from my own data: "Auf deiner Wunschliste" (US-WUN-01). The text does not repeat the species, because the offer always has the species of the wish (owner decision 2026-12-27). More than this is not claimed.
+- Given the wish has a reasoning, then the reasoning is shown as written by me, never rewritten.
 - An offer whose species the catalog does not know gets no card: cards stay limited to species on the wishlist (FR-TAU-04). Such an offer stays in the swap list (US-SOZ-09). The earlier criterion for its card is removed (owner decision 2026-12-27, issue #841).
 - No comparison with species averages, no similarity guess by genus or family: the match is the species of the wish and nothing else (P-08).
 - Reasons arise from the domain logic, never from a model (P-01).

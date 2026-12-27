@@ -82,12 +82,12 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | QG Quality gates                 | 10      | 3      | 7       | 0      | 15 · 10 · 2               | 0                      | 10      |
 | DEV Development process          | 13      | 4      | 9       | 0      | 1 · 3 · 6                 | 0                      | 13      |
 | ACH Achievements                 | 8       | 7      | 1       | 0      | 0 · 0 · 0                 | 0                      | 8       |
-| TAU Swipe matching               | 7       | 2      | 5       | 0      | 2 · 5 · 3                 | 0                      | 7       |
+| TAU Swipe matching               | 7       | 3      | 4       | 0      | 2 · 5 · 3                 | 0                      | 7       |
 | ONB Introduction and unlocking   | 9       | 5      | 4       | 0      | 1 · 0 · 10                | 0                      | 9       |
 | VAR Variegated cultivars         | 8       | 0      | 2       | 6      | 0 · 1 · 8                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 0       | 10     | 0 · 0 · 9                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **235** | **54** | **147** | **34** |                           | **50**                 | **185** |
+| **Total**                        | **235** | **55** | **146** | **34** |                           | **50**                 | **185** |
 
 <!-- spec-status:end -->
 
