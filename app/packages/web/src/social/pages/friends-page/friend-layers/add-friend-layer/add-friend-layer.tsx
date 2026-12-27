@@ -10,6 +10,7 @@ import {
   SIGN_IN,
   useWriteAction,
   type ApiError,
+  type OnBuffered,
   type WriteOptions,
 } from "../../../../../shared/data";
 import { createFriendCode, sendFriendRequest } from "../../../../api/friends-api";
@@ -59,7 +60,7 @@ function useSendRequest(
     accepted.current = null;
     if (request) onSent(request);
   });
-  const send = async (code: string): Promise<SendOutcome> => {
+  const send = async (code: string, waits: OnBuffered): Promise<SendOutcome> => {
     // No judgement of the code unless the server answered about it (IL-8): a send that never went out is a failure.
     let outcome: SendOutcome = "failed";
     // A create (a request is sent): the operation only, the code is the body (US-QS-03).
@@ -76,6 +77,7 @@ function useSendRequest(
       },
       tx("outgoing.sentSay"),
       key,
+      waits,
     );
     return outcome;
   };

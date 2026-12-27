@@ -6,6 +6,7 @@ import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { groupNumber, parseNumber } from "@/shared/lib/text-rules/typed-number";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { Field } from "@/shared/ui/field";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
@@ -66,11 +67,15 @@ export function ReadingForm(props: {
   });
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const root = useStepFocus();
+  useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async (values) => {
     if (!form.formState.isDirty) return props.onSaved();
     const error = await props.onSend(toCorrection(values));
     setRefusal(error);
-    if (!error) props.onSaved();
+    if (error) return;
+    // Saved: nothing is unsaved any more while the sheet slides out.
+    form.reset(values);
+    props.onSaved();
   });
   return (
     <Form {...form}>

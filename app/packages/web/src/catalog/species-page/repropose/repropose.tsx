@@ -7,6 +7,7 @@ import {
   useLayer,
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
+import { useLeaveLayerFor } from "@/shared/patterns/responsive/layer-sheet/use-layer.leave-for";
 import { useOpenPage, type PageTab } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Button } from "@/shared/ui/button";
 import { proposalFieldsOf } from "../../proposal/form";
@@ -71,6 +72,7 @@ export function ReproposeLayer(props: {
 }) {
   const { closeLayer } = useLayer(REPROPOSE_LAYER);
   const openPage = useOpenPage();
+  const leaveLayer = useLeaveLayerFor(REPROPOSE_LAYER);
   const sent = useRef(false);
   const send = useRepropose(props.api, props.token, props.species.id, () => {
     sent.current = true;
@@ -85,7 +87,11 @@ export function ReproposeLayer(props: {
         initial={proposalFieldsOf(rejected)}
         reason={rejected.reviewReason ?? null}
         onSend={send}
-        onExisting={(id) => openPage(props.tab, "species", id)}
+        onExisting={(id) =>
+          leaveLayer((overPage) =>
+            openPage(props.tab, "species", id, overPage ? { replace: false } : {}),
+          )
+        }
       />
       <WhenLeft run={() => sent.current && props.onLeft()} />
     </LayerSheet>

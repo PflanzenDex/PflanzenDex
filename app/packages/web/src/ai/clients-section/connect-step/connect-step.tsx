@@ -1,7 +1,10 @@
-import { Link, useLocation } from "react-router";
+import type { MouseEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useLayer, useLayerLeave } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useLeaveLayerFor } from "@/shared/patterns/responsive/layer-sheet/use-layer.leave-for";
+import { isPlainClick } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { accountTopicAddress } from "@/shared/patterns/navigation/navigation/account-address";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -25,12 +28,25 @@ function useConnectStep() {
   };
 }
 
-/** "KI-Client verbinden" as the step under a text (issue 2022, FX-81). */
+/**
+ * "KI-Client verbinden" as the step under a text of the sheet of a new task (issue 2022, FX-81). Typed input asks first, and
+ * the page then opens on the page the sheet was on (US-QS-32).
+ */
 export function ConnectButton({ className }: { className?: string }) {
   const { to, state, replace } = useConnectStep();
+  const navigate = useNavigate();
+  const leave = useLayerLeave();
+  const leaveFor = useLeaveLayerFor(NEW_TASK_LAYER);
+  const onClick = (event: MouseEvent) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    leave(() =>
+      leaveFor((overPage) => void navigate(to, { state, replace: replace && !overPage })),
+    );
+  };
   return (
     <Button asChild variant="secondary" size="sm" className={className}>
-      <Link to={to} state={state} replace={replace}>
+      <Link to={to} state={state} replace={replace} onClick={onClick}>
         {ui("step.connect")}
       </Link>
     </Button>

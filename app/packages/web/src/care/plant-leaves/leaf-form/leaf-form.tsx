@@ -10,6 +10,7 @@ import { Input } from "@/shared/ui/input";
 import { DateField } from "@/shared/ui/input.date-field";
 import { Textarea } from "@/shared/ui/textarea";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { ApiError } from "../../../shared/data";
 import { RefusalAlert } from "../../shared/notices/notices";
 import table from "../plant-leaves.de.json";
@@ -53,10 +54,14 @@ export function LeafForm(props: {
     defaultValues: leafDefaults(),
   });
   const [refusal, setRefusal] = useState<ApiError | null>(null);
+  useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async (values) => {
     const r = await props.onSend(toLeafInput(values), () => setRefusal(null));
     setRefusal(r);
-    if (!r) props.onSaved();
+    if (r) return;
+    // Saved: nothing is unsaved any more while the sheet slides out.
+    form.reset(values);
+    props.onSaved();
   });
   return (
     <Form {...form}>

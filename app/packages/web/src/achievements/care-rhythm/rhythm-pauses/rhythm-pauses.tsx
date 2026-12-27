@@ -1,6 +1,6 @@
 import { forwardRef, useId, useRef, useState } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { localToday, MAX_PAUSE_DAYS } from "@pflanzendex/core";
+import { MAX_PAUSE_DAYS } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { DateField } from "@/shared/ui/input.date-field";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
@@ -12,14 +12,15 @@ import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   createKey,
-  currentTimeZone,
   entityKey,
   useInvalidate,
   useWriteAction,
+  type OnBuffered,
 } from "../../../shared/data";
 import type { RhythmPauseItem } from "../../achievements-api";
 import { addRhythmPause, removeRhythmPause } from "./pause-api";
 import { isPauseTooLong, lastPauseDay } from "./pause-limit";
+import { usePauseDays } from "./use-pause-days";
 import table from "./rhythm-pauses.de.json";
 
 type Token = () => Promise<string | undefined>;
@@ -106,12 +107,17 @@ UntilField.displayName = "UntilField";
 /** The writes of the pauses (US-ACH-04, US-QS-03): a new pause, and the removal of one. */
 function usePauseWrites(api: string, token: Token) {
   const write = useWriteAction(token, useInvalidate(["achievements"]));
-  const add = (from: string, until: string) =>
+  const add = (from: string, until: string, added: () => void, waits: OnBuffered) =>
     void write.run(
-      (t, o) => addRhythmPause(api, t, { from, until }, o),
+      async (t, o) => {
+        const r = await addRhythmPause(api, t, { from, until }, o);
+        if (r.ok) added();
+        return r;
+      },
       ui("added"),
       // A create (a pause is added): the operation only, the dates are the body (US-QS-03).
       createKey("pause", "add"),
+      waits,
     );
   const remove = (id: string) =>
     void write.run(
@@ -128,10 +134,7 @@ function usePauseWrites(api: string, token: Token) {
  */
 export function RhythmPauses(props: { api: string; token: Token; pauses: RhythmPauseItem[] }) {
   const { api, token, pauses } = props;
-  // A pause is set from today on, and the keeper changes both days (US-ACH-04, US-QS-32: prefilled with today).
-  const today = localToday(new Date(), currentTimeZone());
-  const [from, setFrom] = useState(today);
-  const [until, setUntil] = useState(today);
+  const { from, setFrom, until, setUntil, reset, onBuffered } = usePauseDays();
   const [untilLeft, setUntilLeft] = useState(false);
   const untilRef = useRef<HTMLInputElement>(null);
   const { write, add, remove } = usePauseWrites(api, token);
@@ -144,7 +147,7 @@ export function RhythmPauses(props: { api: string; token: Token; pauses: RhythmP
       untilRef.current?.focus();
       return;
     }
-    add(from, until);
+    add(from, until, reset, onBuffered);
   };
   return (
     <div className="min-w-0 text-sm">

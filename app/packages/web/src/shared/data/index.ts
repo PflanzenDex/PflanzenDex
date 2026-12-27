@@ -35,6 +35,8 @@ export {
   useWriteAction,
 } from "./write-action/use-write-action";
 export type { WriteSend } from "./write-action/use-write-action";
+export { useBufferedInput } from "./write-action/buffered-write";
+export type { OnBuffered } from "./write-action/buffered-write";
 export {
   accountKey,
   appendKey,

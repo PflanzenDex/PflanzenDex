@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router";
 import { accountTopicAddress } from "@/shared/patterns/navigation/navigation/account-address";
 import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { useCloseAfterSave } from "@/shared/patterns/responsive/layer-sheet/use-layer.close-after-save";
+import { useLeaveLayerFor } from "@/shared/patterns/responsive/layer-sheet/use-layer.leave-for";
 import { RESULT_SAID } from "@/shared/platform/routing/route-focus/quiet-steps";
 import { AccountTopicRow } from "@/shared/patterns/navigation/account-topic-row/account-topic-row";
 import { LayerPart } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part";
@@ -28,11 +29,15 @@ function useAfterCreate(onOverview: boolean): () => void {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const leaveSheet = useCloseAfterSave(NEW_TASK_LAYER);
+  const leaveFor = useLeaveLayerFor(NEW_TASK_LAYER);
   const openTasks = () =>
-    void navigate(accountTopicAddress("aiClients", "tasks"), {
-      replace: true,
-      state: { ...pushedFrom(pathname), ...RESULT_SAID },
-    });
+    leaveFor(
+      (overPage) =>
+        void navigate(accountTopicAddress("aiClients", "tasks"), {
+          replace: !overPage,
+          state: { ...pushedFrom(pathname), ...RESULT_SAID },
+        }),
+    );
   return () => leaveSheet(onOverview ? openTasks : undefined);
 }
 

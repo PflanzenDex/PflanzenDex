@@ -3,6 +3,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { UNKNOWN_SHEET_CAP_MS } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-host";
+import { discardInput } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import { filledIn, isPlain, isTinted } from "@/shared/ui/button.roles";
 import { openPlant, openTab } from "../../../specimens/tests/plants-test-helpers";
 import {
@@ -345,7 +346,7 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     expect(within(sheet).getByRole("button", { name: "Topf sichern" })).toBeTruthy();
   });
 
-  it("US-QS-32 · #1970 the pot form needs a name; 'Abbrechen' closes the sheet without a write, keeps what was typed (SG-FORM-06) and the focus returns to 'Topf erfassen'", async () => {
+  it("US-QS-32 · #1970 the pot form needs a name; 'Abbrechen' asks before the typed name is dropped (SG-FORM-06), writes nothing and the focus returns to 'Topf erfassen'", async () => {
     const sent = fakeRepotServer();
     renderCollection();
     await openPlan();
@@ -356,6 +357,7 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     expect(await within(sheet).findByText("Gib einen Namen ein.")).toBeTruthy();
     await userEvent.type(within(sheet).getByLabelText("Name"), "Terra");
     await userEvent.click(within(sheet).getByRole("button", { name: "Abbrechen" }));
+    await discardInput();
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Topf erfassen" })).toBeNull());
     expect(sent.filter((p) => p.path === "/equipment")).toEqual([]);
     await waitFor(() =>
@@ -365,10 +367,10 @@ describe("US-BES-19 the plant layer shows the repot plan as the part Umtopfen of
     const plant = screen.getByRole("heading", { level: 1, name: "Bogenhanf" }).closest("section");
     expect(plant?.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.isConnected).toBe(true);
-    // A new tap on "Topf erfassen" finds the typed name again.
+    // The dropped name is gone: a new tap on "Topf erfassen" starts empty.
     await userEvent.click(section.getByRole("button", { name: "Topf erfassen" }));
     const again = await screen.findByRole("dialog", { name: "Topf erfassen" });
-    expect((within(again).getByLabelText("Name") as HTMLInputElement).value).toBe("Terra");
+    expect((within(again).getByLabelText("Name") as HTMLInputElement).value).toBe("");
   });
 
   it("US-QS-32 · SG-NAV-05 system Back closes the sheet and returns to the plant's tab Pflege, nothing is written", async () => {

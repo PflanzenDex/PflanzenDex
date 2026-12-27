@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useLeaveLayerFor } from "@/shared/patterns/responsive/layer-sheet/use-layer.leave-for";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { useOpenPage, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -44,7 +45,8 @@ function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
 /**
  * The search of the catalog (US-BES-01, US-QS-21): a hit opens the species page of "Entdecken" as a page of its own, pushed on
  * the catalog, so Back and the chevron return to the same search (US-QS-32, SG-NAV-04). The proposal layer is left by
- * replacing its entry with the page, so Back never returns to the form.
+ * replacing its entry with the page, so Back never returns to the form; over the guard of typed input it closes first
+ * (`useLeaveLayerFor`).
  */
 function CatalogSearch(props: SpeciesPageProps) {
   const [searchText, setSearchText] = useSearchText(props.initialSearch);
@@ -53,9 +55,15 @@ function CatalogSearch(props: SpeciesPageProps) {
   const { filters } = useCatalogFilters(props.quickFilters === true);
   const search = useSearch(props.api, props.token, searchText, filters);
   const openPage = useOpenPage();
-  // A page opened from the proposal layer replaces the layer's entry (`useOpenPage`), so Back never returns to the form.
+  const leaveProposal = useLeaveLayerFor(PROPOSE_LAYER);
+  // A page opened from the proposal layer takes the place of the layer's entry, so Back never returns to the form.
   const open = (id: string, saved = false) =>
-    openPage("discover", "species", id, saved ? { state: { [PROPOSAL_SAVED]: true } } : {});
+    leaveProposal((overPage) =>
+      openPage("discover", "species", id, {
+        ...(saved ? { state: { [PROPOSAL_SAVED]: true } } : {}),
+        ...(overPage ? { replace: false } : {}),
+      }),
+    );
   const send = useSend(props.api, props.token, (id) => open(id, true));
   return (
     <Stack fill>

@@ -17,6 +17,15 @@ export const goOffline = () => state(false);
 /** The connection is back, without a reload. Call it before `vi.restoreAllMocks`, so no request stays paused. */
 export const goOnline = () => state(true);
 
+/**
+ * Offline with a keeper signed in, so a write waits in the buffer (US-QS-10). Empty the buffer after the test
+ * (`drainOutbox`).
+ */
+export function goOfflineSignedIn() {
+  window.localStorage.setItem("oidc.user:test", JSON.stringify({ profile: { sub: "A" } }));
+  goOffline();
+}
+
 /** The text of the elements an element names as its description. */
 export const describedText = (element: Element): string =>
   (element.getAttribute("aria-describedby") ?? "")

@@ -1,10 +1,13 @@
 import { useState, type RefObject } from "react";
+import { useLocation } from "react-router";
 import { localToday, type MeasurementRow } from "@pflanzendex/core";
 import { currentTimeZone, type ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { PLANT_SUBPAGE_PARAM } from "@/shared/patterns/navigation/navigation/navigation";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
+import { PageGuard } from "@/shared/patterns/responsive/unsaved-input-dialog/page-guard/page-guard";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { Button } from "@/shared/ui/button";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
@@ -85,7 +88,8 @@ function ReadingBody(props: {
  * the form in the same sheet (SG-SHEET-03). "Löschen" asks the page to delete and closes the sheet once the delete is done; a
  * refusal shows here, at the button, and the sheet stays (P-10). The focus returns to what opened it (`returnTo`, SG-SHEET-08);
  * after a delete the page points it at the undo (US-QS-08). The sheet opens on its title: the first control is no action, so a
- * stray Enter deletes nothing (SG-SHEET-07).
+ * stray Enter deletes nothing (SG-SHEET-07). A changed value asks "Eingabe verwerfen?" before the sheet closes or the page
+ * is left (SG-FORM-06).
  */
 export function ReadingSheet(props: {
   row: MeasurementRow;
@@ -100,6 +104,9 @@ export function ReadingSheet(props: {
   const { row } = props;
   const [step, setStep] = useState<"actions" | "form">("actions");
   const [refusal, setRefusal] = useState<ApiError | null>(null);
+  // The plant of the page "Verlauf": the page below a direct link.
+  const below = new URLSearchParams(useLocation().search);
+  below.delete(PLANT_SUBPAGE_PARAM);
   const remove = async () => {
     setRefusal(null);
     const error = await props.onDelete();
@@ -108,31 +115,36 @@ export function ReadingSheet(props: {
   };
   const name = t("name", { value: valueText(row.value), date: dateText(row.date) });
   return (
-    <ResponsiveModal
-      title={step === "form" ? t("sheet.title") : name}
-      closeLabel={t("close")}
-      open={props.open}
-      onOpenChange={(open) => {
-        if (!open) props.onClose();
-      }}
-      onOpenAutoFocus={(event) => focusModalTitle(event, true)}
-      onExited={() => {
-        setStep("actions");
-        setRefusal(null);
-        props.onExited();
-      }}
-      returnFocusTo={props.returnTo}
-      halfHeight
-    >
-      <ReadingBody
-        row={row}
-        step={step}
-        writes={props.writes}
-        refusal={refusal}
-        onEdit={() => setStep("form")}
-        onDelete={() => void remove()}
-        onSaved={props.onClose}
-      />
-    </ResponsiveModal>
+    <PageGuard onBack={props.onClose} parentSearch={`?${below.toString()}`}>
+      {(close, refusals) => (
+        <ResponsiveModal
+          title={step === "form" ? t("sheet.title") : name}
+          closeLabel={t("close")}
+          open={props.open}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
+          closeRefusals={refusals}
+          onOpenAutoFocus={(event) => focusModalTitle(event, true)}
+          onExited={() => {
+            setStep("actions");
+            setRefusal(null);
+            props.onExited();
+          }}
+          returnFocusTo={props.returnTo}
+          halfHeight
+        >
+          <ReadingBody
+            row={row}
+            step={step}
+            writes={props.writes}
+            refusal={refusal}
+            onEdit={() => setStep("form")}
+            onDelete={() => void remove()}
+            onSaved={props.onClose}
+          />
+        </ResponsiveModal>
+      )}
+    </PageGuard>
   );
 }

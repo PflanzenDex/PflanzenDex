@@ -25,3 +25,14 @@ export function useOpenState(
   if (open && !opened) setOpened(true);
   return { open, setOpen, opened };
 }
+
+/** How often a question has come up: each one is a close that the form refused (`ResponsiveModal` `closeRefusals`). */
+export function useRefusals(asking: boolean): number {
+  const [count, setCount] = React.useState(0);
+  const was = React.useRef(false);
+  React.useEffect(() => {
+    if (asking && !was.current) setCount((n) => n + 1);
+    was.current = asking;
+  }, [asking]);
+  return count;
+}

@@ -7,12 +7,12 @@ import {
   WRITE_SUCCEEDED,
   newRepeatKey,
   type ApiError,
-  type QueuedRequest,
   type Response,
   type WriteOptions,
 } from "../api";
 import { todayLocal } from "../time-zone";
 import { appendKey, entityKey, useHeldKeys, type KeyScope, type RepeatEntity } from "./repeat-key";
+import { bufferOf, type OnBuffered } from "./buffered-write";
 import { useRefusalDismiss } from "./conflict/refusal-dismiss";
 import { SIGN_IN } from "@/shared/request/response";
 import table from "./write-action.de.json";
@@ -106,26 +106,23 @@ export function useWriteAction(
   const announcer = useAnnounce();
   const { start, answered, dismissRefusal } = useRefusalDismiss(record);
   const perform = useCallback(
-    async (send: WriteSend, success: string, pick: () => string, scope: KeyScope | null) => {
+    async (send: WriteSend, success: string, scope: KeyScope | null, onBuffered?: OnBuffered) => {
       if (busy.current) return;
       busy.current = true;
       start();
-      const key = pick();
-      let buffered = false;
-      const buffer = announcer
-        ? (request: QueuedRequest) => {
-            buffered = true;
-            return announcer.buffer({ token, request, success, after });
-          }
-        : undefined;
+      const key = scope ? keys.take(scope) : newRepeatKey();
+      const outbox = bufferOf(announcer, { token, success, after }, onBuffered);
       const offline = !isOnline();
       if (!offline) setRunning(true);
-      const tok = buffer && offline ? "" : await token();
-      const r = tok === undefined ? NO_TOKEN : await send(tok, { key, buffer });
+      const tok = outbox.send && offline ? "" : await token();
+      const r = tok === undefined ? NO_TOKEN : await send(tok, { key, buffer: outbox.send });
       if (scope) keys.settle(key, r, scope);
       busy.current = false;
       setRunning(false);
-      if (buffered) return;
+      if (outbox.took) {
+        if (!r.ok) onBuffered?.(false);
+        return;
+      }
       answered(r.ok ? null : r.error, scope);
       if (say) sayResult(say, r, success);
       else setMessage(r.ok ? success : null);
@@ -135,13 +132,13 @@ export function useWriteAction(
   );
 
   const run = useCallback(
-    (send: WriteSend, success: string, scope: KeyScope) =>
-      perform(send, success, () => keys.take(scope), scope),
-    [perform, keys],
+    (send: WriteSend, success: string, scope: KeyScope, onBuffered?: OnBuffered) =>
+      perform(send, success, scope, onBuffered),
+    [perform],
   );
 
   const runSilent = useCallback(
-    (send: WriteSend, success: string) => perform(send, success, newRepeatKey, null),
+    (send: WriteSend, success: string) => perform(send, success, null),
     [perform],
   );
 
