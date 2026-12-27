@@ -30,4 +30,9 @@ export type SpeciesParts = {
   readonly care?: (species: Species, slot: CareSlot) => ReactNode;
   /** A link to an outside source (F-0045); without it the source stands as text. */
   readonly sourceLink?: (href: string, text: string) => ReactNode;
+  /**
+   * The credit of a Wikipedia story, with the license and the link to the article (FR-POK-07); without it the source stands
+   * as the other sources do.
+   */
+  readonly wikipediaCredit?: (href: string | null, label: string) => ReactNode;
 };

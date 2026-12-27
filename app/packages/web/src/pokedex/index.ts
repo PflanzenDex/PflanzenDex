@@ -38,13 +38,17 @@ export const SpeciesPicture = lazyPage(() =>
   })),
 );
 export { SpeciesPictureSkeleton } from "./pokedex-detail/species-picture/species-picture.skeleton";
-// What the species page shows of the account's own catch, and the link of its source lines (US-POK-09): the catalog does
-// not import the pokedex, the app hands them over (ADR 0003). Lazy, they belong to the species page.
+// What the species page shows of the account's own catch, the link of its source lines and the credit of a Wikipedia story
+// (US-POK-09, FR-POK-07): the catalog does not import the pokedex, the app hands them over (ADR 0003). Lazy, they belong to
+// the species page.
 export const SpeciesKeeper = lazyPage(() =>
   import("./pokedex-detail/pokedex-detail").then((m) => ({ default: m.SpeciesKeeper })),
 );
 export const SpeciesSourceLink = lazyPage(() =>
   import("./pokedex-detail/pokedex-detail").then((m) => ({ default: m.SpeciesSourceLink })),
+);
+export const SpeciesStoryCredit = lazyPage(() =>
+  import("./pokedex-detail/pokedex-detail").then((m) => ({ default: m.SpeciesStoryCredit })),
 );
 // The former address of a species, `?sheet=species-<latin>`: it leads to the page of that species (US-POK-09).
 export const OldSpeciesSheet = lazyPage(() =>

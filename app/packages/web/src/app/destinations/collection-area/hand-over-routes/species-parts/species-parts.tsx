@@ -1,7 +1,13 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import type { SpeciesParts } from "@/catalog";
 import { SpeciesCare } from "@/collection";
-import { loadOwnership, OWNERSHIP_KEY, SpeciesKeeper, SpeciesSourceLink } from "@/pokedex";
+import {
+  loadOwnership,
+  OWNERSHIP_KEY,
+  SpeciesKeeper,
+  SpeciesSourceLink,
+  SpeciesStoryCredit,
+} from "@/pokedex";
 import { SCREEN_STALE_TIME, useRequest } from "@/shared/data";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
@@ -44,8 +50,9 @@ function useKeeperSettled(api: string, token: Token): boolean {
 
 /**
  * What other modules show on the species page: the account's catch on top, its care values, the actions that depend on the
- * catch and on the wishlist, and the link of the source lines (US-POK-09, US-BES-09, issue 1984, issue 1873). The catalog
- * imports no `pokedex`, `collection` or `wishlist`; the app wires them in (ADR 0003).
+ * catch and on the wishlist, the link of the source lines and the credit of a Wikipedia story (US-POK-09, US-BES-09,
+ * FR-POK-07, issue 1984, issue 1873). The catalog imports no `pokedex`, `collection` or `wishlist`; the app wires them in
+ * (ADR 0003).
  */
 export const speciesParts = (api: string, token: Token): SpeciesParts => ({
   useKeeperSettled: () => useKeeperSettled(api, token),
@@ -80,6 +87,11 @@ export const speciesParts = (api: string, token: Token): SpeciesParts => ({
   sourceLink: (href, text) => (
     <Suspense fallback={text}>
       <SpeciesSourceLink href={href} text={text} />
+    </Suspense>
+  ),
+  wikipediaCredit: (href, label) => (
+    <Suspense fallback={PLACEHOLDER}>
+      <SpeciesStoryCredit href={href} label={label} />
     </Suspense>
   ),
 });

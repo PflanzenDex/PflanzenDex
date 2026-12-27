@@ -47,6 +47,12 @@ const GBIF = "https://www.gbif.org/species/2777724";
 /** The link the app gives for an outside source (F-0045). */
 const sourceLink = (href: string, text: string) => <a href={href}>{text}</a>;
 
+/** Stands for the licensed credit the app gives for a Wikipedia story (FR-POK-07); its own text is tested in the app. */
+const wikipediaCredit = (href: string | null, label: string) => (
+  <a href={href ?? undefined}>licensed credit: {label}</a>
+);
+const WIKI_PARTS = { sourceLink, wikipediaCredit };
+
 /** The value of the row with this label. */
 const valueOf = (label: string) =>
   screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
@@ -160,6 +166,49 @@ describe("US-POK-09 Herkunft of the species page: genus, family and the sources 
     await open("Herkunft");
     expect(valueOf("Botanische Story")).toBe("Eine alte Heilpflanze.Quelle: Wikipedia");
     expect(screen.getAllByRole("link", { name: "Wikipedia" })).toHaveLength(1);
+  });
+
+  it("FR-POK-07 · US-QS-06 a story from Wikipedia takes the licensed credit of the article, with no second line", async () => {
+    const story = { field: "botanical_story", source: "wikipedia" as const, link: WIKI_DE };
+    const name = { field: "german_name", source: "wikipedia" as const, link: WIKI_DE };
+    const shown = { ...species, botanicalStory: "Eine alte Heilpflanze.", source: WIKI_DE };
+    render(
+      <SpeciesProfile species={{ ...shown, fieldSources: [story, name] }} parts={WIKI_PARTS} />,
+    );
+    const panel = await open("Herkunft");
+    const credit = within(panel).getByRole("link", { name: "licensed credit: Quelle" });
+    expect(credit.getAttribute("href")).toBe(WIKI_DE);
+    expect(within(panel).getAllByRole("link")).toEqual([credit]);
+    expect(panel.textContent).not.toContain("Wikipedia");
+  });
+
+  it("FR-POK-07 · P-05 the licensed credit gets the article without user name and password", async () => {
+    const link = "https://name:secret@de.wikipedia.org/wiki/Echte_Aloe";
+    const story = { field: "botanical_story", source: "wikipedia" as const, link };
+    render(
+      <SpeciesProfile
+        species={{ ...species, botanicalStory: "Text.", fieldSources: [story] }}
+        parts={WIKI_PARTS}
+      />,
+    );
+    await open("Herkunft");
+    expect(screen.getByRole("link", { name: "licensed credit: Quelle" }).getAttribute("href")).toBe(
+      WIKI_DE,
+    );
+  });
+
+  it("FR-POK-07 · US-POK-09 a story of another source keeps its plain credit, without the licensed one", async () => {
+    const link = "https://de.wikidata.org/wiki/Q1";
+    const story = { field: "botanical_story", source: "wikidata" as const, link };
+    render(
+      <SpeciesProfile
+        species={{ ...species, botanicalStory: "Text.", fieldSources: [story] }}
+        parts={WIKI_PARTS}
+      />,
+    );
+    await open("Herkunft");
+    expect(valueOf("Botanische Story")).toBe("Text.Quelle: Wikidata");
+    expect(screen.queryByRole("link", { name: /licensed credit/ })).toBeNull();
   });
 
   it("US-POK-09 does not show a story of a source that is not German and keeps the link (Q-141)", async () => {
