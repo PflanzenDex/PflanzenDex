@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { SIGN_IN, type ApiError } from "../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useKeptFriendCode } from "@/shared/platform/browser/use-kept-friend-code";
@@ -119,6 +120,7 @@ function InvitationButtons(props: { pending: boolean; onSignOut: () => void }) {
           type="button"
           variant="plain"
           size="touch"
+          onMouseDown={keepFieldWhilePressed}
           onClick={props.onSignOut}
           className="sm:flex-1"
         >

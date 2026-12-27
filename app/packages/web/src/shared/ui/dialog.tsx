@@ -6,6 +6,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { FLAT_GROUPS } from "@/shared/lists/grouped-list/flat-groups/flat-groups";
 import { StatusBarDim } from "@/shared/platform/device/status-bar/status-bar";
 import type { BarState } from "./form-bar.host";
+import { keepFieldWhilePressed } from "./form.keep-focus";
 import { LayerScope } from "./layer-scope";
 import { focusOnOpen } from "./sheet.open-focus";
 import { EXIT_LOOK, TITLE_LOOK, TopBar } from "./top-bar";
@@ -58,6 +59,7 @@ function DialogTop(props: { title: string; closeLabel: string; bar: BarState | u
       exit={
         <DialogPrimitive.Close
           aria-label={props.closeLabel}
+          onMouseDown={keepFieldWhilePressed}
           data-close
           data-sheet-chrome=""
           className={EXIT_LOOK}
@@ -74,6 +76,7 @@ function DialogCorner(props: { closeLabel: string }) {
   return (
     <DialogPrimitive.Close
       aria-label={props.closeLabel}
+      onMouseDown={keepFieldWhilePressed}
       className="absolute right-2 top-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control forced-colors:border forced-colors:border-[color:ButtonText] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
     >
       <X aria-hidden="true" className="size-5" />

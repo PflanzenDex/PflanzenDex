@@ -3,6 +3,7 @@ import { Button } from "@/shared/ui/button";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { BUSY_LOOK, cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { keepFieldWhilePressed } from "./form.keep-focus";
 import table from "./form-bar.de.json";
 
 const t = texts(table);
@@ -68,6 +69,7 @@ export function CancelButton(props: { onPress: () => void }) {
       size="sm"
       data-close
       data-form-bar
+      onMouseDown={keepFieldWhilePressed}
       onClick={props.onPress}
     >
       {t("cancel")}
@@ -79,9 +81,14 @@ export function CancelButton(props: { onPress: () => void }) {
 export function ConfirmButton(props: FormBarProps) {
   const { children, pending = false } = props;
   const pendingText = props.pendingText ?? t("pending");
+  // The press keeps the field focus (below); the click then gives it to the button, as a submit gets it (`focusSend`).
+  const press = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (event.detail > 0) event.currentTarget.focus();
+    props.onConfirm?.();
+  };
   const confirm = {
     ...(props.formId !== undefined ? { type: "submit" as const, form: props.formId } : {}),
-    ...(props.formId === undefined ? { type: "button" as const, onClick: props.onConfirm } : {}),
+    ...(props.formId === undefined ? { type: "button" as const, onClick: press } : {}),
   };
   const inactive = props.inactive === true;
   return (
@@ -89,6 +96,7 @@ export function ConfirmButton(props: FormBarProps) {
       <Button
         {...confirm}
         data-form-bar=""
+        onMouseDown={keepFieldWhilePressed}
         variant={props.destructive ? "destructive" : "default"}
         disabled={props.disabled}
         blocked={pending}

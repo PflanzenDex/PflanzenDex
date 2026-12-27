@@ -1,0 +1,6 @@
+{
+  "title": "Abbrechen wirkt beim ersten Tippen",
+  "line": "„Abbrechen“ schließt ein Formular jetzt beim ersten Tippen, auch wenn der Cursor noch in einem leeren Pflichtfeld steht.",
+  "area": "Überall",
+  "kind": "fix"
+}

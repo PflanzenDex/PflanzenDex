@@ -6,6 +6,8 @@ import {
   test,
   uniqueLatin,
 } from "../support/fixtures";
+import type { TestAccount } from "../support/account";
+import type { Page } from "@playwright/test";
 import { cancelNewPlant, plantForm, saveNewPlant } from "../support/new-plant";
 
 // US-QS-32 (SG-SHEET-07, SG-FORM-06, WCAG 2.4.3; a11y audit of PR #2799, F1 to F3): where the focus is after the question
@@ -55,5 +57,70 @@ test.describe("US-QS-32 the focus stays in the app after a sheet is left or its 
     await proposeSpecies(page, uniqueLatin("Echeveria"));
     await expect(plantForm(page).getByLabel(/^Kennzeichen/)).toBeFocused();
     await cancelNewPlant(page);
+  });
+});
+
+// US-QS-15 (issue 3336): the pot sheet opens with the focus in its empty required field "Name". A press on "Abbrechen" blurred
+// that field first, the error line came in, the bottom sheet grew by its height and moved the button from under the pointer, so
+// the press was lost. Real browser: jsdom lays nothing out.
+test.describe("US-QS-15 the first press on a button of a sheet counts while an empty required field has the focus", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+
+  async function openPotSheet(page: Page, account: TestAccount) {
+    await signIn(page, account);
+    await proposeSpecies(page, uniqueLatin("Echeveria"));
+    await saveNewPlant(page);
+    await openFirstPlant(page);
+    await page.getByRole("tab", { name: "Pflege" }).click();
+    const opener = page.getByRole("button", { name: "Topf erfassen" });
+    const sheet = page.getByRole("dialog", { name: "Topf erfassen" });
+    const open = async () => {
+      await opener.click();
+      await expect(sheet.getByLabel("Name")).toBeFocused();
+    };
+    await open();
+    return { open, opener, sheet };
+  }
+
+  test("US-QS-15 · SG-SHEET-04 the first tap and the first click on Abbrechen close the pot sheet", async ({
+    page,
+    account,
+  }) => {
+    test.setTimeout(120_000);
+    const { open, opener, sheet } = await openPotSheet(page, account);
+    await sheet.getByRole("button", { name: "Abbrechen" }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(opener).toBeFocused();
+    // A reload drops what the sheet keeps of the form, so the click starts from the same state as the tap.
+    await page.reload();
+    await open();
+    await sheet.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(sheet).toBeHidden();
+  });
+
+  test("US-QS-15 · US-QS-10 the error comes when the keeper moves on to another field or tries to save", async ({
+    page,
+    account,
+  }) => {
+    test.setTimeout(120_000);
+    const { open, sheet } = await openPotSheet(page, account);
+    const error = sheet.getByText("Gib einen Namen ein.");
+    // A reload with the sheet closed drops what the sheet keeps of the form (the address would open it again).
+    const fresh = async () => {
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      await page.reload();
+      await open();
+    };
+    await expect(error).toBeHidden();
+    await sheet.getByLabel(/^Durchmesser/).tap();
+    await expect(error).toBeVisible();
+    await fresh();
+    await page.keyboard.press("Tab");
+    await expect(error).toBeVisible();
+    await fresh();
+    await sheet.getByRole("button", { name: "Topf sichern" }).tap();
+    await expect(error).toBeVisible();
+    await expect(sheet.getByLabel("Name")).toBeFocused();
   });
 });
