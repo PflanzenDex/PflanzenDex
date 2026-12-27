@@ -312,6 +312,22 @@ describe("US-ACC-01 a kept sign-in whose token ran out is renewed when the app o
     expect(mgr.removeUser).toHaveBeenCalledTimes(1);
   });
 
+  it("US-ACC-01 a renewal that resolves to nothing, with no kept sign-in left (another tab signed out), starts the welcome path (issue 3343)", async () => {
+    askedSilently();
+    // Another tab signed out meanwhile: the renewal answers nothing, and no user is kept any more.
+    let kept: unknown = renewable;
+    mgr.getUser.mockImplementation(async () => kept);
+    mgr.signinSilent.mockImplementation(async () => {
+      kept = null;
+      return null;
+    });
+    const { result } = start();
+    await waitFor(() =>
+      expect(mgr.signinRedirect).toHaveBeenCalledWith(expect.objectContaining({ prompt: "none" })),
+    );
+    expect(result.current.state.kind).not.toBe("error");
+  });
+
   it.each([
     ["no answer", networkDown],
     ["a timeout", timedOut()],

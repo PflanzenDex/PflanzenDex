@@ -9,6 +9,7 @@ import { oidcSettings } from "./account-api";
 import { DEMO_END, endsSession, shareSilentSignin } from "./renewal";
 import { newManager } from "./sign-in-client";
 import { accessToken } from "../session/session-watch";
+import { call } from "../../shared/data/api";
 
 const AUTHORITY = "https://auth.example.test/realms/pflanzendex";
 const CLIENT_ID = "pflanzendex-web";
@@ -260,6 +261,8 @@ describe("US-ACC-01 a silent renewal ends the session only on a refusal (issue 3
 
   it.each([
     ["invalid_grant", refusedBy("invalid_grant")],
+    ["invalid_client", refusedBy("invalid_client")],
+    ["unauthorized_client", refusedBy("unauthorized_client")],
     ["login_required", refusedBy("login_required")],
     ["the end of the demo", Object.assign(new Error("demo_session_ends"), { name: DEMO_END })],
   ])("US-ACC-01 a refusal (%s) ends the session (P-10, issue 3343)", (_, error) => {
@@ -270,6 +273,8 @@ describe("US-ACC-01 a silent renewal ends the session only on a refusal (issue 3
     ["temporarily_unavailable", refusedBy("temporarily_unavailable")],
     ["server_error", refusedBy("server_error")],
     ["unknown_error", refusedBy("unknown_error")],
+    ["an error code that the list does not know", refusedBy("made_up_code")],
+    ["invalid_request", refusedBy("invalid_request")],
     ["no answer", new TypeError("Failed to fetch")],
     ["a timeout", Object.assign(new Error("Timeout"), { name: "ErrorTimeout" })],
     ["a page that is no OAuth answer", new Error("Unexpected token '<'")],
@@ -446,5 +451,48 @@ describe("US-QS-30 a late renewal never stores over the sign-in that is kept now
     realm.beforeGrant = () => other.removeUser();
     await mgr.signinSilent();
     expect(await mgr.getUser()).toBeNull();
+  });
+});
+
+// Issue 3343: a renewal that got no answer hands out the expired token it kept. The API refuses that token with 401, and the
+// refusal is the network (the stored copy stays, the writes wait), not a sign-in to renew. A refused renewal still ends it.
+describe("US-ACC-01 a token that ran out during an unanswered renewal is no sign-in refusal (issue 3343)", () => {
+  const expired = { access_token: "expired-token", expired: true };
+  const unauthorized = (() => Promise.resolve(new Response("{}", { status: 401 }))) as typeof fetch;
+  const managerWith = (
+    user: { access_token: string; expired: boolean },
+    signinSilent: () => Promise<unknown>,
+  ) =>
+    Promise.resolve({ getUser: async () => user, signinSilent }) as unknown as Promise<UserManager>;
+
+  it("US-ACC-01 the 401 of the kept expired token is the network, and the session stays (issue 3343)", async () => {
+    const ended = vi.fn();
+    const token = await accessToken(
+      managerWith(expired, () => Promise.reject(new TypeError("Failed to fetch"))),
+      ended,
+    );
+    expect(token).toBe("expired-token");
+    expect(ended).not.toHaveBeenCalled();
+    const r = await call(unauthorized, "http://api/x", token ?? "");
+    expect(r).toMatchObject({ ok: false, error: { code: "network.not_reachable" } });
+  });
+
+  it("US-ACC-01 a live token the API refuses stays a sign-in refusal (issue 3343)", async () => {
+    const r = await call(unauthorized, "http://api/x", "live-token");
+    expect(r).toMatchObject({ ok: false, error: { code: "access.not_signed_in" } });
+  });
+
+  it("US-ACC-01 a refused renewal ends the session and hands out no token (issue 3343)", async () => {
+    const ended = vi.fn();
+    const refused = Object.assign(new Error("Invalid refresh token"), {
+      name: "ErrorResponse",
+      error: "invalid_grant",
+    });
+    const token = await accessToken(
+      managerWith(expired, () => Promise.reject(refused)),
+      ended,
+    );
+    expect(token).toBeUndefined();
+    expect(ended).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,6 +2,7 @@ import type { UserManagerSettings } from "oidc-client-ts";
 import {
   call,
   createWrite,
+  isLeftOverToken,
   type ApiError,
   type Response,
   type WriteOptions,
@@ -139,7 +140,8 @@ export async function getAccount(
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_SECONDS * 1000),
   });
-  if (res.status === 401) throw new Error("not_signed_in");
+  if (res.status === 401)
+    throw new Error(isLeftOverToken(token) ? "account_unreachable" : "not_signed_in");
   if (res.ok) return (await res.json()) as Account;
   const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
   if (res.status === 403 && body.error?.code === "invitation.required")

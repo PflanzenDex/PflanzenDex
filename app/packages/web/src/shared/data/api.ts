@@ -3,6 +3,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { ApiError, Response } from "@/shared/request/response";
 import refusalTable from "./write-action/write-action.de.json";
 import requestTable from "@/shared/request/request.de.json";
+import { isLeftOverToken } from "./left-over-token";
 
 export type { ApiError, Response } from "@/shared/request/response";
 
@@ -92,11 +93,12 @@ export async function call<T, D = unknown>(
       if (method !== "GET") announceWrite();
       return { ok: true, value: body as T };
     }
+    // The token a renewal left unrenewed (no answer of the sign-in service): the API's 401 for it is the network, so the stored
+    // copy stays and the write waits; no sign-in is asked for (US-ACC-01, issue 3343).
     if (res.status === 401)
-      return {
-        ok: false,
-        error: { code: "access.not_signed_in", text: requestText("signIn") },
-      };
+      return isLeftOverToken(token)
+        ? { ok: false, error: unanswered(method) }
+        : { ok: false, error: { code: "access.not_signed_in", text: requestText("signIn") } };
     return { ok: false, error: body.error ?? NETWORK_ERROR };
   } catch {
     return { ok: false, error: unanswered(method) };

@@ -33,7 +33,9 @@ export async function renewOnOpen(
   if (!isOnline()) return unanswered(retrying);
   try {
     const renewed = await mgr.signinSilent();
-    return renewed ? { user: renewed } : unanswered(retrying);
+    if (renewed) return { user: renewed };
+    // No renewed user and none kept any more: another tab signed out meanwhile, so the start is the welcome (issue 3343).
+    return (await mgr.getUser()) ? unanswered(retrying) : {};
   } catch (error) {
     if (!endsSession(error)) return unanswered(retrying);
     if ((await mgr.getUser())?.refresh_token === kept.refresh_token) await mgr.removeUser();

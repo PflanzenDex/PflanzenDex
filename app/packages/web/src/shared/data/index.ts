@@ -9,6 +9,7 @@ export {
   tabRefusal,
 } from "./api";
 export type { Response, ApiError, Write, WriteOptions, QueuedRequest } from "./api";
+export { isLeftOverToken, setLeftOverToken } from "./left-over-token";
 export {
   REFERENCE_STALE_TIME,
   SCREEN_STALE_TIME,

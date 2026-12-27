@@ -2,6 +2,7 @@ import { MEDIA_LIMITS } from "@pflanzendex/core";
 import {
   announceWrite,
   currentTimeZone,
+  isLeftOverToken,
   tabRefusal,
   type ApiError,
   type Response,
@@ -27,9 +28,15 @@ const NETWORK: ApiError = {
   text: requestText("unreachable"),
 };
 
-async function failure(res: globalThis.Response): Promise<{ ok: false; error: ApiError }> {
+// A 401 of the token a renewal left unrenewed is the network, like the photo's lost answer (US-ACC-01, issue 3343).
+async function failure(
+  res: globalThis.Response,
+  token: string,
+): Promise<{ ok: false; error: ApiError }> {
   if (res.status === 401)
-    return { ok: false, error: { code: "access.not_signed_in", text: requestText("signIn") } };
+    return isLeftOverToken(token)
+      ? { ok: false, error: NETWORK }
+      : { ok: false, error: { code: "access.not_signed_in", text: requestText("signIn") } };
   const body = (await res.json().catch(() => ({}))) as { error?: ApiError };
   return { ok: false, error: body.error ?? { code: "server.error", text: GENERIC_ERROR_TEXT } };
 }
@@ -63,7 +70,7 @@ export async function uploadPhoto(
       },
       body: photo.file,
     });
-    if (!res.ok) return await failure(res);
+    if (!res.ok) return await failure(res, access.token);
     // The replaced picture leaves the picture cache at once; the next view asks its new address (NFR-12).
     forgetPhotos(access.api, `/specimens/${encodeURIComponent(specimenId)}/`);
     announceWrite();
