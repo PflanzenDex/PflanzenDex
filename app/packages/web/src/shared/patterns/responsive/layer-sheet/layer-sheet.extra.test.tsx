@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BrowserRouter, MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { releaseSheetExits } from "@/shared/testing/sheet-exit";
+import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
 import { LayerHost, LayerOpener, LayerSheet } from "./layer-sheet";
+
+// The transition logic of the router loads lazily (DS-08); loaded before the tests, no load runs into the teardown (issue 3099).
+await import("@/shared/platform/routing/route-transition/view-transitions");
 import { LAYER_EXTRA, withExtraEntries } from "./use-layer.history";
 
 beforeAll(() => {
@@ -164,5 +168,32 @@ describe("US-QS-15 a layer closes over the entries a view pushed above it (issue
     expect((window.history.state as { idx: number }).idx).toBe(0);
     expect(window.location.pathname).toBe("/start");
     expect(window.location.search).toBe("");
+  });
+});
+
+describe("US-QS-15 the router shows the entry a layer pushed in its first commit (issue 2162)", () => {
+  it("US-QS-15 a layer address on a fresh page: the entries the layer pushes in its first commit are the ones the router shows", async () => {
+    window.history.replaceState(null, "", "/start?sheet=licht");
+    const seen: { key: string | null; state: unknown } = { key: null, state: null };
+    // The layer's layout effect pushes its entries in the first commit, before the router subscribes to the history (issue 2162).
+    function Probe() {
+      const location = useLocation();
+      seen.key = location.key;
+      seen.state = location.state;
+      return (
+        <LayerSheet id="licht" title="Licht">
+          <p>Inhalt</p>
+        </LayerSheet>
+      );
+    }
+    render(
+      <TransitionRouter>
+        <Probe />
+      </TransitionRouter>,
+    );
+    await act(async () => {});
+    const entry = window.history.state as { key: string; usr: unknown };
+    expect(seen.key).toBe(entry.key);
+    expect(seen.state).toEqual(entry.usr);
   });
 });

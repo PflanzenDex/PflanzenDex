@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -9,8 +9,12 @@ import {
   releaseHold,
   resetHold,
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet.test-helpers";
+import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
 import { GUARD, stateFlag } from "./form-address";
 import { useFormAddress } from "./use-form-address";
+
+// The transition logic of the router loads lazily (DS-08); loaded before the tests, no load runs into the teardown (issue 3099).
+await import("@/shared/platform/routing/route-transition/view-transitions");
 
 afterEach(() => {
   cleanup();
@@ -92,5 +96,40 @@ describe("US-QS-15 SG-FORM-06 the guard arms from the form's own changed state, 
     act(() => result.current.navigate(-1));
     expect(result.current.form.asking).toBe(true);
     expect(result.current.form.kind).toBe("measure");
+  });
+});
+
+describe("US-QS-15 the router shows the entry the history is on after the first commit (issue 2162)", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("US-QS-15 a form address on a fresh page: its entries are pushed in the first commit, and the router then shows the entry the history is on, with its state", async () => {
+    window.history.replaceState(null, "", "/collection?view=plants&form=measure&plant=e1");
+    const seen: { key: string | null; state: unknown; kind: string | null } = {
+      key: null,
+      state: null,
+      kind: null,
+    };
+    // The probe renders in the first commit with the real form hook, so its layout effect pushes the entries before the router
+    // subscribes to the history (issue 2162).
+    function Probe() {
+      const form = useFormAddress(true);
+      const location = useLocation();
+      seen.key = location.key;
+      seen.state = location.state;
+      seen.kind = form.kind;
+      return null;
+    }
+    render(
+      <TransitionRouter>
+        <Probe />
+      </TransitionRouter>,
+    );
+    await act(async () => {});
+    const entry = window.history.state as { key: string; usr: unknown };
+    expect(seen.kind).toBe("measure");
+    expect(seen.key).toBe(entry.key);
+    expect(seen.state).toEqual(entry.usr);
   });
 });

@@ -2,7 +2,7 @@
 
 Goal: the system gets in touch when something needs doing, instead of waiting for a visit. Later, sensors measure what is estimated so far.
 
-Prototype reference: epic MON was only a spec there (no code). Here **phase 1 (reminders and watering log) is part of the core product**, because an app can do notifications natively. The sensor phase stays for later and depends on hardware decisions.
+Prototype reference: epic MON was only a spec there (no code). Here **phase 1 (reminders and watering log) is part of the core product**, because an app can do notifications natively. The sensor phase stays for later (R6). Its readings arrive through one general interface, independent of the radio technology (E-09, owner decision 2026-12-27).
 
 ## Problem
 
@@ -96,6 +96,7 @@ State of implementation (issue 1878, US-QS-32): "Gießen eintragen" and "Gießen
 
 Acceptance criteria:
 
+- Given two sensors with different radio technologies, when their readings arrive through the sensor interface (FR-MON-06), then the same rules apply to both.
 - A rise by at least X percentage points within a short time counts as watering; the system writes an entry with `Source: sensor`.
 - If the value falls below the threshold of the **current** phase, the system reports; for specimens with a sensor this replaces the interval reminder.
 - The assignment sensor → specimen is a record (US-EQU-06), no code change.
@@ -106,7 +107,7 @@ Acceptance criteria:
 Acceptance criteria:
 
 - Per sensor: type, current value, 24 h minimum/maximum, last reception.
-- "Status outdated" if the overall state is older than 1 day; sensor "silent" if the last reception is older than 6 hours (battery, Wi-Fi, cable).
+- "Status outdated" if the overall state is older than 1 day; sensor "silent" if the last reception is older than 6 hours (for example battery or connection).
 - Climate: display and warning on outliers (e.g. plant in dormancy clearly warmer than its dormancy location), no control.
 - Light measurement per zone once with a phone app (PPFD), with date and method (US-EQU-03).
 
@@ -148,16 +149,16 @@ State of implementation (issue 1605). Built: the operation `monitoring.fertilize
 
 ### Functional
 
-| ID        | Requirement                                                                                                                                       | Status               |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| FR-MON-01 | The reminder logic is pure, tested logic (P-01), not bound to the delivery channel.                                                               | ⬜                   |
-| FR-MON-02 | Reminders only when action is needed, once per occasion and day.                                                                                  | ⬜                   |
-| FR-MON-03 | Phase calculation, "Today" list and reminder use the **same** logic (solves B-02).                                                                | ⬜                   |
-| FR-MON-04 | Soil moisture replaces the watering tip where a sensor stands; without a sensor the tip stays.                                                    | ⬜                   |
-| FR-MON-05 | No sensors for growth measurement and etiolation judgment; both stay manual.                                                                      | ⬜ (design decision) |
-| FR-MON-06 | Sensor path (example from the prototype spec): controller → Wi-Fi/MQTT → receiver → raw value store → aggregates. Technology open (E-09).         | ⬜                   |
-| FR-MON-07 | Raw values are kept separate from collection data; only aggregates go into the collection (from the prototype NFR-MON-01, here for data storage). | ⬜                   |
-| FR-MON-08 | Delivery failed: marked after three attempts, visible in "Hints".                                                                                 | ⬜                   |
+| ID        | Requirement                                                                                                                                                                                                                                                                                                               | Status               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| FR-MON-01 | The reminder logic is pure, tested logic (P-01), not bound to the delivery channel.                                                                                                                                                                                                                                       | ⬜                   |
+| FR-MON-02 | Reminders only when action is needed, once per occasion and day.                                                                                                                                                                                                                                                          | ⬜                   |
+| FR-MON-03 | Phase calculation, "Today" list and reminder use the **same** logic (solves B-02).                                                                                                                                                                                                                                        | ⬜                   |
+| FR-MON-04 | Soil moisture replaces the watering tip where a sensor stands; without a sensor the tip stays.                                                                                                                                                                                                                            | ⬜                   |
+| FR-MON-05 | No sensors for growth measurement and etiolation judgment; both stay manual.                                                                                                                                                                                                                                              | ⬜ (design decision) |
+| FR-MON-06 | **One general sensor interface:** every sensor reading enters through the same interface, whichever radio technology or program delivers it (E-09, owner decision 2026-12-27). Path: sensor → delivering program → interface → raw value store → aggregates. Protocol, sign-in and data fields of the interface are open. | ⬜                   |
+| FR-MON-07 | Raw values are kept separate from collection data; only aggregates go into the collection (from the prototype NFR-MON-01, here for data storage).                                                                                                                                                                         | ⬜                   |
+| FR-MON-08 | Delivery failed: marked after three attempts, visible in "Hints".                                                                                                                                                                                                                                                         | ⬜                   |
 
 ### Non-functional
 
@@ -169,7 +170,7 @@ State of implementation (issue 1605). Built: the operation `monitoring.fertilize
 
 ### Hardware pilot (guide values from the prototype, check before buying)
 
-ESP32 controller (~€8), capacitive soil moisture sensors V1.2 (4 + 2 spare, ~€12), ADS1115 (~€4), SHT31 (~€6), accessories (~€10). Later Zigbee sensors with a USB coordinator. Deliberately **not** BH1750 (measuring range ≤ 65,535 lux for lamps with 100,000+ lux).
+ESP32 controller (~€8), capacitive soil moisture sensors V1.2 (4 + 2 spare, ~€12), ADS1115 (~€4), SHT31 (~€6), accessories (~€10). These parts are one example; the sensor interface does not depend on them (E-09). Deliberately **not** BH1750 (measuring range ≤ 65,535 lux for lamps with 100,000+ lux).
 
 ### Out of scope
 
@@ -178,13 +179,13 @@ Automatic watering, fertilizer products, amounts, schedules and reminders (loggi
 ## Implementation phases
 
 1. **Reminders:** watering interval and log, reminder job, web push, "Today" list (release R3).
-2. **Sensor pilot:** on 3–4 delicate plants, wired and wireless, aggregates and status.
+2. **Sensor pilot:** on 3–4 delicate plants, chosen at the start of R6, with readings through the sensor interface (E-09), aggregates and status.
 3. **Scale** after the pilot result.
 
 ## Open questions
 
 1. Are intervals per phase enough without a sensor, or a finer watering description per plant?
 2. Decided (E-10): web push plus optional email; the operator provides the VAPID and SMTP keys and carries any costs.
-3. Wireless (Zigbee) or wired? Decision after the pilot.
-4. Which plants are the "delicate" ones for the pilot?
+3. Decided (E-09, owner decision 2026-12-27): one general sensor interface, independent of the radio technology. Open: how the interface works (protocol, sign-in, data fields).
+4. Which plants are the "delicate" ones for the pilot? The choice is made at the start of R6 (E-09).
 5. How often may messages be sent (daily bundled or on weekdays)?

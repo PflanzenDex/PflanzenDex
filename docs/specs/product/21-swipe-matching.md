@@ -24,7 +24,7 @@ Delimitation from the non-goals in `16`: no leaderboards, no ranking of friends 
 | Match card       | Open offer of a friend (US-SOZ-08) whose species is on the keeper's own wishlist with status `Wishlist`, shown as a card. Not to be confused with a Discover suggestion (epic ENT). |
 | Match deck       | The sequence of match cards the keeper has not decided on yet. Limited by the offers that exist, no endless feed.                                                                   |
 | Yes / No / Later | Request the offer (US-SOZ-09) / not interested / decide later.                                                                                                                      |
-| Fit reason       | The verifiable fact why a card appears: the wish and the species it names (US-TAU-04).                                                                                              |
+| Fit reason       | The verifiable fact why a card appears: the species of the offer is on the keeper's own wishlist (US-TAU-04).                                                                       |
 | Fits both ways   | The giver also wants something the keeper offers: the keeper has an open offer whose species the giver marked as wanted for friends (US-TAU-05) or has an open request on.          |
 | Later list       | The keeper's own list of cards answered with "Later" or "No", reachable at any time (US-TAU-06).                                                                                    |
 
@@ -45,7 +45,7 @@ Acceptance criteria:
 - Given a window lower than 780 px and narrower than 640 px, then the picture of the card is narrower and centred, still a 4:3 box and never narrower than 120 px, as on the suggestion card (US-ENT-01), so that the names (each on up to two lines), the giver (on one line), the reason and the facts stand above the decision row at 360 × 640 px without scrolling (owner decision 2026-12-22, issue 3072).
 - Given the match deck, then no help block stands under the card. The help of requests opens in a sheet (a dialog from 768 px) from an info button "Hilfe zu Anfragen" in the row of the counter "Karte n von m" (US-QS-15). The sheet "So funktionieren Anfragen" says that the giver learns only of a request ("<name> erfährt nur von einer Anfrage."; "Ein Freund" when the card has no name) and what "Anfragen", "Ablehnen" and "Später" do. The button is a 44 px target; the focus returns to the button when the sheet closes.
 
-### US-TAU-02 · Answer with Yes, No or Later · 🟨 new
+### US-TAU-02 · Answer with Yes, No or Later · ✅ new
 
 As a **plant keeper** I want to answer a card with buttons or a swipe, so that deciding is quick and works without a gesture.
 
@@ -88,19 +88,19 @@ Acceptance criteria:
 - Writing happens only through the validating operations (P-03). The request is the record of the Yes; no second copy of it is stored (NFR-04).
 - The giver is notified about the request as for any request (US-SOZ-12), with nothing that tells them the request came from a swipe.
 
-### US-TAU-04 · Understand why a card appears · 🟨 new
+### US-TAU-04 · Understand why a card appears · ✅ new
 
 As a **plant keeper** I want to see why an offer is shown to me, so that I trust the deck.
 
 Acceptance criteria:
 
-- Every card names its reason from my own data: "On your wishlist: <species>" (the wish by name, US-WUN-01). More than this is not claimed.
-- Given the wish has a note or reasoning, then the reasoning is shown as written by me, never rewritten.
-- Given the species of the offer is unknown to the catalog ("Art unbekannt", P-08), then the card shows the name as the giver entered it, labels it as unchecked and offers no further reason.
+- Every card names its reason from my own data: "Auf deiner Wunschliste" (US-WUN-01). The text does not repeat the species, because the offer always has the species of the wish (owner decision 2026-12-27). More than this is not claimed.
+- Given the wish has a reasoning, then the reasoning is shown as written by me, never rewritten.
+- An offer whose species the catalog does not know gets no card: cards stay limited to species on the wishlist (FR-TAU-04). Such an offer stays in the swap list (US-SOZ-09). The earlier criterion for its card is removed (owner decision 2026-12-27, issue #841).
 - No comparison with species averages, no similarity guess by genus or family: the match is the species of the wish and nothing else (P-08).
 - Reasons arise from the domain logic, never from a model (P-01).
 
-### US-TAU-05 · See that it fits both ways · 🟨 new
+### US-TAU-05 · See that it fits both ways · ✅ new
 
 As a **plant keeper** I want to see when the giver also wants something I offer, so that I can propose a fair swap.
 
@@ -157,7 +157,7 @@ Acceptance criteria:
 | FR-TAU-01 | Matching, order and reasons are pure domain logic without I/O with tests (P-02, P-06). Deck, list and AI client use the same logic.                                                                                                                                     | 🟨              |
 | FR-TAU-02 | **Private by default:** only confirmed friends, only offers they have shared (`Share = friends`), never strangers. The answers No and Later and the wishlist are invisible to friends (P-05, FR-WUN-07). Tenant isolation is tested (P-04, NFR-09).                     | 🟨              |
 | FR-TAU-03 | A swap request arises only from an explicit Yes through the operation of US-SOZ-09. A gesture alone never sends anything that the keeper cannot take back with the visible undo inside 8 s (US-TAU-02, US-TAU-03). No confirmation step (owner decision 2026-12-14/15). | ✅              |
-| FR-TAU-04 | No invented values: the fit is the species of a wish and nothing else; unknown stays "unknown" (P-08).                                                                                                                                                                  | 🟨              |
+| FR-TAU-04 | No invented values: the fit is the species of a wish and nothing else; an offer with an unknown species gets no card (P-08).                                                                                                                                            | 🟨              |
 | FR-TAU-05 | Same data, same date and same viewer yield the same deck in the same order.                                                                                                                                                                                             | ✅              |
 | FR-TAU-06 | No ranking, no score, no percentage, no sorting of friends or offers by popularity or match strength; "Fits both ways" is a chip, not an order (FR-SOZ-11, P-08).                                                                                                       | ⬜              |
 | FR-TAU-07 | Every view says what to do next, including every empty state (P-09). Nothing disappears silently: Later, No and ended offers stay findable until the keeper removes them (P-10).                                                                                        | 🟨              |
