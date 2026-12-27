@@ -14,6 +14,7 @@ import {
   clearAnswers,
   readAnswer,
   removeAnswer,
+  removeFamily,
   removeOtherAccounts,
   writeAnswer,
 } from "./store";
@@ -128,6 +129,16 @@ export function forgetStoredAnswers(): Promise<void> {
     () => undefined,
   );
   return Promise.all([clearAnswers(), photos]).then(() => undefined);
+}
+
+/**
+ * Drops what was read under `family`, from the cache and from the device, so that nothing paints it again: the next screen
+ * loads it anew. For a setting that changes what the server puts into an answer. A read still on its way is not stored.
+ */
+export function forgetFamily(client: QueryClient, family: string): void {
+  deletions += 1;
+  void removeFamily(family);
+  client.removeQueries({ queryKey: [family] });
 }
 
 /** The copies shown from now on belong to another page than the earlier ones. */
