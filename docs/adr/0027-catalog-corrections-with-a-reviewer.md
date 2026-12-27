@@ -10,7 +10,7 @@ All keepers share one species catalog, so a wrong value is wrong for everyone. K
 
 ## Decision
 
-1. Keepers propose corrections with a reason and a source.
+1. Keepers propose corrections. A reason is always required. A source is required only for a proposed value in the fields that US-BES-14 lists: light demand, dormancy, temperature, humidity and toxicity.
 2. Votes only sort the review list. They never change the catalog.
 3. A reviewer decides.
 4. The owner looks at this decision again before the opening (stage 2).
