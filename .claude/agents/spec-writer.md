@@ -23,7 +23,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `.claude/rules/specs.md` and `docs/writing-englis
 - IDs are never renumbered or reused: take the next free number of the epic (`US-<EPIC>-nn`, `FR-…`, `DM-…`, `NFR-nn`, `E-nn`); a dropped item keeps its ID with a note. Stories from the prototype keep their prototype ID.
 - Status starts at ⬜. Update the counters and index in `docs/specs/product/readme.md` in the same change, and the release cut in `16-releases-and-decisions.md` when the decision sets one.
 - Respect the principles (P-01…P-12), above all P-08 (no invented numbers, no comparison against species averages) and P-12 (switchable features). A decision that conflicts with a principle or an existing story: write it down as an open question with your recommendation, not as spec.
-- UI wording beyond the style guide is an owner question; quote a wording only as the owner gave it.
+- UI wording is no owner question (E-35): write the recommended text by the style guide and name it in the report. Quote a wording the owner gave exactly as given.
 - Run `make spec-check` and `make docs-check` and report their exit codes.
 
 ## Commit and report
