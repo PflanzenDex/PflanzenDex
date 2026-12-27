@@ -492,7 +492,7 @@ Run workflow (environment, ref, task) -> target job on the runner: guard (ref, p
   -> notice job: writes a job summary when the deploy did not run or was cancelled
 ```
 
-TE-23 (#3219) splits the first deploy into these jobs so the host checks and the image build run at the same time, and so the connection to the host is set up once per job (`ControlMaster auto`, `ControlPersist 10m`, the socket in a folder of the runner that only its user can read, named by a hash of the connection, so no host name appears in the path). When the shared connection cannot be set up, ssh opens a normal connection. If it breaks in the middle of a job, the step that uses it fails with the ssh error (exit 255) and the run is red, as for any failed step.
+TE-23 (#3219) splits the first deploy into these jobs so the host checks and the image build run at the same time, and so the connection to the host is set up once per job (`ControlMaster auto`, `ControlPersist 10m`, the socket in a folder of the runner that only its user can read, named by a hash of the connection, so no host name appears in the path). When the shared connection cannot be set up, ssh opens a normal connection. If it breaks in the middle of a job, the step that uses it fails with the ssh error (exit 255) and the run is red, as for any failed step. After their last step that uses the host, `check-host` and `deploy` close the shared connection (`ssh -O exit`, #3355), also after a failed step. Otherwise the host ends the leftover connection later and logs that as a rejected session, which looks like a refused login. The step never turns the run red. If the runner dies before it, that message can still appear and is harmless.
 
 ### Rules per environment
 
