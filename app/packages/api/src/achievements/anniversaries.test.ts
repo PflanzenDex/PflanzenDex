@@ -223,4 +223,28 @@ describe("NFR-12 US-ACH-06 the measurements of a day are read in one go", () => 
     expect(r.items).toEqual([]);
     expect(reads).toEqual([]);
   });
+
+  it("US-ACH-06 · US-ACH-05 the first and the latest photo of a day are the ones recorded first and last (the store lists newest first)", async () => {
+    // Store order: the latest day first (recorded last, then first), then the first day (recorded last, then first).
+    const r = await achievementsAnniversaries(
+      deps([spec("s1", "Aloe", "2025-04-11")], {
+        s1: [
+          meas("m-l2", "2026-03-01", "pl2.webp"),
+          meas("m-l1", "2026-03-01", "pl1.webp"),
+          meas("m-second", "2025-04-12", "pb.webp"),
+          meas("m-first", "2025-04-12", "pa.webp"),
+        ],
+      }),
+      "anna",
+      "Europe/Berlin",
+      NOW,
+    );
+    expect(r.items).toMatchObject([
+      {
+        specimenId: "s1",
+        first: { url: "/specimens/s1/measurements/m-first/photo?v=pa", date: "2025-04-12" },
+        latest: { url: "/specimens/s1/measurements/m-l2/photo?v=pl2", date: "2026-03-01" },
+      },
+    ]);
+  });
 });

@@ -142,4 +142,19 @@ describe("US-ACH-05 growth moments and personal records", () => {
       growth: 5,
     });
   });
+
+  it("US-ACH-05 the trend gets the readings up to each measurement in the store's order (newest first, the day's last recorded first)", () => {
+    const seen: string[] = [];
+    const spy = derive({
+      trendOf: (upTo) => {
+        seen.push(upTo.map((x) => x.id).join(","));
+        return null;
+      },
+    });
+    growthMoments(
+      [p("c", "2026-05-01", 15), p("b", "2026-05-01", 12), p("a", "2026-01-01", 10)],
+      spy,
+    );
+    expect(seen).toEqual(["b,a", "c,b,a"]);
+  });
 });

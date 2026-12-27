@@ -76,4 +76,22 @@ describe("US-ACH-05 growth moments through the API logic", () => {
     expect(await achievementsGrowth(deps([], false), "anna", ID)).toBeNull();
     expect(await achievementsGrowth(deps([]), "anna", "not-an-id")).toBeNull();
   });
+
+  it("US-ACH-05 · US-WAC-03 two readings of the first day: the moment starts at the one recorded first and the trend reads the day's last reading", async () => {
+    // Recorded in this order; the store lists them reversed, so the day's last recorded reading comes first.
+    const r = await achievementsGrowth(
+      deps([
+        row("a", "2025-01-01", 10), // first day, recorded first: the start
+        row("b", "2025-01-01", 11), // first day, recorded last
+        row("c", "2025-04-11", 12),
+        row("d", "2025-07-20", 13),
+      ]),
+      "anna",
+      ID,
+    );
+    expect(r).toMatchObject({
+      latest: { kind: "moment", since: "2025-01-01", growth: 3 },
+      records: [],
+    });
+  });
 });

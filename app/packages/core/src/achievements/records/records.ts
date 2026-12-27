@@ -1,4 +1,4 @@
-import { QUALITY_HEALTHY } from "../../kernel";
+import { oldestFirst, QUALITY_HEALTHY } from "../../kernel";
 // Personal records and growth moments (US-ACH-05): a specimen is compared with its own history only, never with other
 // specimens, species averages or other keepers (P-08, FR-ACH-04). Etiolated growth never counts as success (US-WAC-04,
 // FR-ACH-05). Pure; the rate and the trend of the care module are passed in because this module imports nothing but the
@@ -14,7 +14,11 @@ export interface RateReading {
 /** The growth in cm/year between a first and a last reading, or `null` while it is unknown: `growthRate` of the care module. */
 export type RateOf = (first: RateReading, last: RateReading) => number | null;
 
-/** What the care module derives for the moments: the rate between two readings and the trend of a course (US-QS-32). */
+/**
+ * What the care module derives for the moments: the rate between two readings and the trend of a course (US-QS-32).
+ * `trendOf` gets the readings up to a measurement in the store's order: newest first, and of one day the reading recorded
+ * last first (US-ACH-05), the same order as the input of `growthMoments`.
+ */
 export interface GrowthDerivation {
   readonly rateOf: RateOf;
   readonly trendOf: (upTo: readonly RecordPoint[]) => string | null;
@@ -55,18 +59,6 @@ export interface GrowthMoments {
   readonly records: readonly string[];
 }
 
-/**
- * Oldest first. The input is the order of `MeasurementStore.list`: newest first, and of one day the reading recorded last
- * comes first. Reversing it before the stable sort keeps the readings of one day in the order they were recorded, so the
- * first one of the first day is the start and the last one is the latest (US-ACH-05).
- */
-const sortByDate = (points: readonly RecordPoint[]): RecordPoint[] =>
-  [...points]
-    .reverse()
-    .map((point, i) => ({ point, i }))
-    .sort((a, b) => a.point.date.localeCompare(b.point.date) || a.i - b.i)
-    .map((x) => x.point);
-
 /** The moment of `list[k]` given the earlier best rate (`null` = none yet). */
 function momentAt(
   list: readonly RecordPoint[],
@@ -97,7 +89,7 @@ export function growthMoments(
   points: readonly RecordPoint[],
   derive: GrowthDerivation,
 ): GrowthMoments {
-  const list = sortByDate(points);
+  const list = oldestFirst(points);
   const records: string[] = [];
   let best: number | null = null;
   let latest: GrowthMoment = { kind: "unknown" };
@@ -107,7 +99,8 @@ export function growthMoments(
       latest = { kind: "unknown" };
       continue;
     }
-    latest = momentAt(list, k, { rate, best }, derive.trendOf(list.slice(0, k + 1)));
+    // `trendOf` takes the readings up to this one in the store's order (newest first, the day's last recorded first).
+    latest = momentAt(list, k, { rate, best }, derive.trendOf(list.slice(0, k + 1).reverse()));
     if (latest.kind === "moment" && latest.record) records.push((list[k] as RecordPoint).id);
     if ((list[k] as RecordPoint).quality === QUALITY_HEALTHY && (best === null || rate > best))
       best = rate;

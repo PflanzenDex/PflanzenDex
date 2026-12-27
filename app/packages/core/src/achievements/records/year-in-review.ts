@@ -3,7 +3,7 @@
 // P-08); two years are two plain sets of numbers. Etiolated growth never counts (US-WAC-04). Pure; dates are local
 // calendar dates (NFR-08).
 import type { RateOf } from "./records";
-import { QUALITY_HEALTHY } from "../../kernel";
+import { oldestFirst, QUALITY_HEALTHY } from "../../kernel";
 
 export interface YearSpecimen {
   readonly id: string;
@@ -28,6 +28,10 @@ export interface YearMeasurement {
 export interface YearInput {
   readonly year: number;
   readonly specimens: readonly YearSpecimen[];
+  /**
+   * The measurements in the order of `MeasurementStore.list`: newest first, and of one day the reading recorded last first
+   * (US-ACH-05). The first and the last reading of the year are taken from this order by `oldestFirst`.
+   */
   readonly measurements: readonly YearMeasurement[];
   /** Per course: the dates ticked off, `null` = open. */
   readonly treatmentCourses: readonly { readonly doneOn: readonly (string | null)[] }[];
@@ -79,8 +83,6 @@ export interface YearInReview {
 
 const inYear = (date: string | null, year: number): boolean =>
   date !== null && date.startsWith(`${year}-`);
-const byDate = <T extends { date: string }>(list: readonly T[]): T[] =>
-  [...list].sort((a, b) => a.date.localeCompare(b.date));
 
 /**
  * A treatment course (a single treatment is a course of one date, RR-Q2) is completed in the year when every date is
@@ -102,7 +104,7 @@ const MIN_PHOTOS_FOR_PAIR = 2;
 function bestGrowth(input: YearInput, rateOf: RateOf): YearGrowth | null {
   let best: YearGrowth | null = null;
   for (const s of input.specimens) {
-    const list = byDate(
+    const list = oldestFirst(
       input.measurements.filter(
         (m) => m.specimenId === s.id && m.quality === QUALITY_HEALTHY && inYear(m.date, input.year),
       ),
@@ -130,9 +132,12 @@ function bestGrowth(input: YearInput, rateOf: RateOf): YearGrowth | null {
 /** A measurement of the year that has its photo. */
 type PhotoOfYear = YearMeasurement & { readonly photo: string };
 
-/** The photos of the year of one specimen, by date; a measurement without a photo is not one of them. */
+/**
+ * The photos of the year of one specimen, oldest first (of one day in the order they were recorded); a measurement without
+ * a photo is not one of them.
+ */
 const photosOfYear = (input: YearInput, specimenId: string): PhotoOfYear[] =>
-  byDate(
+  oldestFirst(
     input.measurements.flatMap((m) =>
       m.specimenId === specimenId && m.photo !== null && inYear(m.date, input.year)
         ? [{ ...m, photo: m.photo }]

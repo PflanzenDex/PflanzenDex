@@ -1,9 +1,13 @@
 // Criteria of the group "growth" (US-ACH-01). Etiolated growth never counts as success (US-WAC-04, FR-ACH-05).
 import { ACHIEVEMENT_LIMITS } from "../types";
 import type { Criterion, Earned, AchievementMeasurementFact } from "../types";
-import { MONTH_DAY_START, QUALITY_HEALTHY, YEAR_DIGITS } from "../../kernel";
+import { MONTH_DAY_START, oldestFirst, QUALITY_HEALTHY, YEAR_DIGITS } from "../../kernel";
 
-/** Chronological order; equal dates keep the order of the input (the one recorded last comes last). */
+/**
+ * Chronological order; equal dates keep the order of the input. Used by `firstMeasurementPhoto` only: its result names the
+ * date and the specimen, and the tie between specimens keeps the input order (pinned by a test, US-ACH-01). A course of
+ * one specimen is read with `oldestFirst`, which puts the readings of one day in the order they were recorded.
+ */
 const byDate = (list: readonly AchievementMeasurementFact[]): AchievementMeasurementFact[] =>
   list
     .map((m, i) => ({ m, i }))
@@ -33,14 +37,16 @@ export const firstMeasurementPhoto: Criterion = (facts) => {
 /**
  * Healthy for a year: a specimen whose last 4 measurements are all `Healthy` and span at least 12 months (both numbers
  * are assumptions, US-ACH-01). Earned on the date of the measurement that completed the first such window; an
- * etiolated measurement inside the window breaks it, so thin growth never counts.
+ * etiolated measurement inside the window breaks it, so thin growth never counts. The measurements come in the order of
+ * the store (newest first, the day's last recorded first); `oldestFirst` puts them in order, so two readings of one day
+ * are judged in the order they were recorded (US-ACH-05).
  */
 export const healthyForAYear: Criterion = (facts) => {
   const need = ACHIEVEMENT_LIMITS.healthyMeasurements;
   const found: Earned[] = [];
   let enough = false;
   for (const s of facts.specimens) {
-    const list = byDate(facts.measurements.filter((m) => m.specimenId === s.id));
+    const list = oldestFirst(facts.measurements.filter((m) => m.specimenId === s.id));
     if (list.length >= need) enough = true;
     for (let i = need - 1; i < list.length; i++) {
       const window = list.slice(i - need + 1, i + 1);

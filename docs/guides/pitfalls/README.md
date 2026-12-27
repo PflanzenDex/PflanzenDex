@@ -442,6 +442,6 @@ IDs are never renumbered.
 
 - **Symptom:** With two readings of one day, one place shows the newer value and another computes with the older one.
 - **Cause:** The stores answer newest first (date, within a day the one recorded last first). A stable sort by date ascending keeps that order within a day, so the last element of the day is the one recorded first.
-- **Fix:** Reverse the store's rows before the stable sort, or keep their order and read from the front. A test of such a derivation hands the rows over in the store's order and has two entries on one day.
+- **Fix:** Put the store's rows oldest first with `oldestFirst` (core kernel, `kernel/store-order.ts`): it reverses before the stable sort by date. Or keep the store's order and read from the front. A test of such a derivation hands the rows over in the store's order and has two entries on one day.
 - **Can it become a gate?** No: which order a list has is not visible to a lint rule; the test above is the check.
 - **Source:** US-ACH-05, issues 3358 and 3361.

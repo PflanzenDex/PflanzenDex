@@ -126,4 +126,40 @@ describe("US-ACH-07 year in review", () => {
     const keys = Object.keys(yearInReview(base)).sort();
     expect(keys).toEqual(["counts", "growth", "hasData", "photos", "year"]);
   });
+
+  // The measurements are in the store's order: newest first, and of one day the reading recorded last comes first.
+  it("US-ACH-05 · US-ACH-07 the growth starts at the reading recorded first on the first day and ends at the latest (store order)", () => {
+    const r = yearInReview({
+      ...base,
+      measurements: [
+        m({ id: "z", date: "2025-07-01", value: 15 }),
+        m({ id: "y", date: "2025-01-01", value: 12 }), // first day, recorded last
+        m({ id: "x", date: "2025-01-01", value: 10 }), // first day, recorded first: the start
+      ],
+    });
+    expect(r.growth).toMatchObject({
+      specimenId: "a",
+      from: "2025-01-01",
+      until: "2025-07-01",
+      growth: 5,
+      ratePerYear: 50,
+    });
+  });
+
+  it("US-ACH-05 · US-ACH-07 the photo pair takes the photos of the first and the last day in the order they were recorded (store order)", () => {
+    const r = yearInReview({
+      ...base,
+      measurements: [
+        m({ id: "4", date: "2025-07-01", photo: "4.webp" }), // last day, recorded last: the last photo
+        m({ id: "3", date: "2025-07-01", photo: "3.webp" }), // last day, recorded first
+        m({ id: "2", date: "2025-01-01", photo: "2.webp" }), // first day, recorded last
+        m({ id: "1", date: "2025-01-01", photo: "1.webp" }), // first day, recorded first: the first photo
+      ],
+    });
+    expect(r.photos).toMatchObject({
+      specimenId: "a",
+      first: { measurementId: "1", date: "2025-01-01", photo: "1.webp" },
+      last: { measurementId: "4", date: "2025-07-01", photo: "4.webp" },
+    });
+  });
 });
