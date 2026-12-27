@@ -196,7 +196,7 @@ const FORMS: FormCase[] = [
     kind: "repot",
     tab: CARE,
     open: { menu: "Umtopfen eintragen" },
-    heading: "Pflanze umtopfen",
+    heading: "Umtopfen",
     save: "Sichern",
     cancel: true,
   },
@@ -224,7 +224,7 @@ async function openFormFromLayer(form: FormCase) {
   } else {
     await userEvent.click(within(layer).getByRole("button", { name: form.open.button }));
   }
-  await screen.findByRole("heading", { name: form.heading }, { timeout: 5_000 });
+  await screen.findByRole("dialog", { name: form.heading }, { timeout: 5_000 });
   expect(route.search).toContain(`form=${form.kind}`);
 }
 
@@ -356,7 +356,7 @@ describe("US-QS-32 a form of a plant leads back to the plant, on the tab it was 
   it("US-QS-32 a form opened by its address: the chevron returns to the plant layer too", async () => {
     stubPlantApi();
     renderAt("/collection?view=plants&form=repot&plant=e1");
-    await screen.findByRole("heading", { name: "Pflanze umtopfen" }, { timeout: 5_000 });
+    await screen.findByRole("dialog", { name: "Umtopfen" }, { timeout: 5_000 });
     // The plan of the plant is read first: the frame of the loaded form replaces the loading one, so wait for its field.
     await screen.findByLabelText("Umgetopft am");
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));

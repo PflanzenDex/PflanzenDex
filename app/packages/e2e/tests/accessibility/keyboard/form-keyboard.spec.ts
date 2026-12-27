@@ -119,7 +119,7 @@ const FORMS: Form[] = [
   },
   {
     name: "Pflanze umtopfen",
-    layer: "Pflanze umtopfen",
+    layer: "Umtopfen",
     open: async (page, plant) => {
       await page.goto(plant);
       await page.getByRole("tab", { name: "Pflege" }).click();

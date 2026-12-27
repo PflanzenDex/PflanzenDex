@@ -15,11 +15,9 @@ const SRC = fileURLToPath(new URL("../../", import.meta.url));
  */
 const MAX_CHARS = 14;
 
-/** Longer titles: measured to stand in the bar, or waiting for the owner's wording. */
+/** Longer titles that were measured to stand in the bar. */
 const LONGER: Record<string, string> = {
   "Art vorschlagen": "stands in the bar (123 px)",
-  "Pflanze umtopfen": "takes its own row: the object alone would not say what the sheet does",
-  "Steckling eintopfen": "takes its own row: the object alone would not say what the sheet does",
 };
 
 /**

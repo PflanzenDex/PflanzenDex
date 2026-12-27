@@ -162,7 +162,7 @@ export async function repotInto(page: Page, name: string): Promise<string | null
       .click({ timeout: SHORT_MS }),
   );
   if (!opened) return 'the button "Umtopfen eintragen" takes no tap';
-  const form: Locator = layerOf(page, "Pflanze umtopfen");
+  const form: Locator = layerOf(page, "Umtopfen");
   const select = form.getByLabel("In welchen Topf?", { exact: true });
   const option = select.locator("option", { hasText: name }).first();
   const listed = await tried(() => option.waitFor({ state: "attached", timeout: LONG_MS }));
