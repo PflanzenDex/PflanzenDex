@@ -100,3 +100,42 @@ export async function needleHits(admin: Pool, needles: string[]): Promise<string
     }
   return hits;
 }
+
+/** The decision columns of corrections, read by id: a decision must keep its status, reason and content. */
+export async function correctionDecisions(admin: Pool, ids: string[]) {
+  return (
+    await admin.query<{
+      id: string;
+      status: string;
+      proposed_value: string;
+      reason: string;
+      decision_reason: string | null;
+      decided_by: string | null;
+    }>(
+      "select id, status, proposed_value, reason, decision_reason, decided_by from catalog_correction where id = any($1) order by id",
+      [ids],
+    )
+  ).rows;
+}
+
+/**
+ * The review cases of species, read by object id: status, reason and the deciding reviewer (`reviewer_id`, which the
+ * application role cannot read, migration 0034; `reviewed_by` is cleared on every write).
+ */
+export async function reviewCasesOf(admin: Pool, species: string[]) {
+  return (
+    await admin.query<{
+      object_id: string;
+      status: string;
+      reason: string | null;
+      reviewer_id: string | null;
+    }>(
+      "select object_id, status, reason, reviewer_id from review_case where object_id = any($1) order by object_id",
+      [species],
+    )
+  ).rows;
+}
+
+/** 1 when the account row exists, else 0. */
+export const accountCount = (admin: Pool, account: string) =>
+  count(admin, "select count(*)::int as n from account where id = $1", [account]);
