@@ -81,7 +81,7 @@ export function NotesForm(props: {
     useCallback(() => setError(null), []),
   );
   // Typed text that is not saved asks before the layer leaves it, a cancel included (US-QS-32, SG-FORM-06).
-  const { leave } = useUnsavedInput(form.formState.isDirty);
+  useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async (values) => {
     const refused = await send(values.notes);
     setError(refused);
@@ -103,7 +103,7 @@ export function NotesForm(props: {
             confirmName={t("form.submitName")}
             pending={props.pending}
             needsNetwork
-            onCancel={() => leave(props.onCancel)}
+            onCancel={props.onCancel}
           >
             {t("form.submit")}
           </FormBar>
