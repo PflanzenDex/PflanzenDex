@@ -1,24 +1,30 @@
 import { act } from "@testing-library/react";
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { expect, vi } from "vitest";
 
 /** The reason a control that writes at once gives while the device is offline (US-QS-30), as the keeper reads it. */
 export const OFFLINE_REASON = "Du bist offline. Das geht erst wieder mit Verbindung.";
 
+/**
+ * Runs the passive effects React still owes (US-QS-30). A view that an async update showed subscribes to `online` and
+ * `offline` only in those effects, and a `findBy…` or a wait on the DOM can return before they ran. React runs the
+ * pending effects before it renders any root, so a render of a throwaway root, inside a sync `act`, runs them now. An
+ * empty `act`, `flushSync` and an async `act` without an update do not reach that point and run nothing.
+ */
+function flushReactEffects() {
+  const root = createRoot(document.createElement("div"));
+  act(() => root.render(createElement("span")));
+  act(() => root.unmount());
+}
+
 const state = (online: boolean) => {
+  flushReactEffects();
   vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(online);
   act(() => {
     window.dispatchEvent(new Event(online ? "online" : "offline"));
   });
 };
-
-/**
- * Lets React run the passive effects it still owes (US-QS-30). A view that an async update showed subscribes to `online`
- * and `offline` only in those effects, and a `findBy…` or a wait on the DOM can return before they ran: an `offline`
- * event sent then is missed. Await it after such a wait, before `goOffline` or `goOnline`. The sync `act` does not run
- * them; the async one yields to the event loop once, after React has queued them. One yield covers a commit of the size
- * of a settings question; a larger commit may need more (not covered here).
- */
-export const settleReact = (): Promise<void> => act(async () => {});
 
 /** The device goes offline while the view is open: `navigator.onLine` says so and the window hears it. */
 export const goOffline = () => state(false);

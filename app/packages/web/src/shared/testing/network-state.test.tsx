@@ -3,13 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useOnline } from "@/shared/platform/browser/network";
-import {
-  expectInactiveOffline,
-  goOffline,
-  goOnline,
-  OFFLINE_REASON,
-  settleReact,
-} from "./network-state";
+import { expectInactiveOffline, goOffline, goOnline, OFFLINE_REASON } from "./network-state";
 
 // A control that reads the network state, as the offline controls of the app do (useNetworkGate).
 function Probe() {
@@ -55,10 +49,9 @@ describe("US-QS-30 · the offline helpers", () => {
     cleanup();
   });
 
-  it("US-QS-30 · a control that appeared after an update hears the offline event once settleReact has run", async () => {
+  it("US-QS-30 · a control that appeared after an update hears the offline event sent right after it", async () => {
     render(<LateProbe />);
     await controlInDom();
-    await settleReact();
     goOffline();
     expectInactiveOffline(screen.getByRole("button"));
     goOnline();
