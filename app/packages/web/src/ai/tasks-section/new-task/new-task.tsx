@@ -4,6 +4,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TASK_WISH_CANDIDATES } from "@pflanzendex/core";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { copyText } from "@/shared/platform/browser/clipboard";
 import { useSay } from "@/shared/platform/announcer/use-say";
@@ -17,6 +18,17 @@ import { TaskFields } from "./task-fields/task-fields";
 const ui = texts(table);
 
 type Token = () => Promise<string | undefined>;
+
+/** The type a new task starts with. */
+const FIRST_TYPE: AiTaskType = "species_profile";
+
+/** What the new task is about: another type or a typed reference is input that a close would drop (US-QS-32). */
+function useTaskInput() {
+  const [type, setType] = useState<AiTaskType>(FIRST_TYPE);
+  const [reference, setReference] = useState("");
+  useUnsavedInput(type !== FIRST_TYPE || reference.trim() !== "");
+  return { type, setType, reference, setReference };
+}
 
 function TextBox(props: { text: string; onCopy: () => void }) {
   return (
@@ -97,8 +109,7 @@ export function NewTask(props: {
   onCreated: () => void;
   onSaved?: (() => void) | undefined;
 }) {
-  const [type, setType] = useState<AiTaskType>("species_profile");
-  const [reference, setReference] = useState("");
+  const { type, setType, reference, setReference } = useTaskInput();
   const [text, setText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

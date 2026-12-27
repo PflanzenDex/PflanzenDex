@@ -7,6 +7,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { endSheetExit, holdSheetExit, releaseSheetExits } from "@/shared/testing/sheet-exit";
 import { filledIn } from "@/shared/ui/button.roles";
+import {
+  closed,
+  keepEditing,
+} from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import type { SpeciesView } from "../../species-api";
 import { SpeciesPage } from "../species-page";
 
@@ -418,4 +422,27 @@ describe("US-BES-10 · Q-166 leaving without a send changes nothing, and the key
     const note = await screen.findByRole("status");
     await vi.waitFor(() => expect(document.activeElement).toBe(note));
   }, 20_000);
+});
+
+describe("US-QS-32 · SG-FORM-06 the layer of a rejected proposal asks before changed values are dropped", () => {
+  it("US-QS-32 · SG-FORM-06 a changed value and Escape ask; Weiter bearbeiten keeps it", async () => {
+    server();
+    show();
+    await userEvent.click(await opener());
+    const dialog = await layer();
+    const name = within(dialog).getByLabelText(/Lateinischer Name/) as HTMLInputElement;
+    await userEvent.type(name, "x");
+    await userEvent.keyboard("{Escape}");
+    await keepEditing(name, "Dracaena trifasciatax");
+    expect(screen.getByTestId("address").textContent).toContain("sheet=repropose");
+  });
+
+  it("US-QS-32 · SG-FORM-06 the rejected values as they came close without a question", async () => {
+    server();
+    show();
+    await userEvent.click(await opener());
+    await layer();
+    await userEvent.keyboard("{Escape}");
+    await closed("Art vorschlagen");
+  });
 });

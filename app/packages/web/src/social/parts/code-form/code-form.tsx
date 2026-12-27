@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
@@ -7,6 +7,7 @@ import { Banner } from "@/shared/patterns/states/banner/banner";
 import { BUSY_LOOK } from "@/shared/lib/utils";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { TextField } from "@/shared/ui/input";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -22,24 +23,31 @@ type Fields = z.infer<typeof schema>;
 /**
  * The field of the code and what it tells the form (US-SOZ-01 IL-6, IL-8): a link that arrives while the form is open fills
  * the field; the person who clears the field takes the kept code away with it. Only typing counts as clearing, not a reset.
+ * Returns whether the field holds input of the person (US-QS-32): a code the app filled in is none.
  */
-function useCodeField(form: UseFormReturn<Fields>, kept: string | null) {
+function useCodeField(form: UseFormReturn<Fields>, kept: string | null): boolean {
   const { setValue, getValues, watch } = form;
   const typed = watch("code");
+  const [filled, setFilled] = useState(kept ?? "");
   // The store learns whether the field holds text, so a later link never overwrites it (IL-6).
   useEffect(() => {
     setFriendCodeFieldUsed(typed.trim() !== "");
   }, [typed]);
   useEffect(() => () => setFriendCodeFieldUsed(false), []);
   useEffect(() => {
-    if (kept !== null && getValues("code").trim() === "") setValue("code", kept);
+    if (kept === null || getValues("code").trim() !== "") return;
+    setValue("code", kept);
+    setFilled(kept);
   }, [kept, getValues, setValue]);
   useEffect(() => {
     const subscription = watch((values, info) => {
-      if (info.type === "change" && (values.code ?? "").trim() === "") forgetFriendCode();
+      if (info.type !== "change" || (values.code ?? "").trim() !== "") return;
+      forgetFriendCode();
+      setFilled("");
     });
     return () => subscription.unsubscribe();
   }, [watch]);
+  return typed.trim() !== "" && typed.trim() !== filled.trim();
 }
 
 /**
@@ -100,7 +108,7 @@ export function CodeForm(props: {
   });
   const { setError } = form;
   const conflict = refusal !== null && isKeyConflict(refusal);
-  useCodeField(form, kept);
+  useUnsavedInput(useCodeField(form, kept));
   useEffect(() => {
     if (refusal && !conflict)
       setError("code", { type: "server", message: refusalText(refusal) }, { shouldFocus: true });

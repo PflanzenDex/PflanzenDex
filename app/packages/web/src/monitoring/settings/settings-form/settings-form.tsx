@@ -12,6 +12,7 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { loadReminderSettings, saveReminderSettings } from "../../api/reminders-api";
 import { PauseRows, withPause, type Paused } from "../pause-rows/pause-rows";
 import { TimeFields, type TimeProblem } from "./time-fields/time-fields";
+import { useUnsavedPauses, useUnsavedTimes } from "./use-unsaved-settings";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../monitoring.de.json";
 import { SettingsFormSkeleton } from "./settings-form.skeleton";
@@ -64,6 +65,7 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
   const [days, setDays] = useState(String(saved.measurementDays));
   const [problem, setProblem] = useState<TimeProblem | null>(null);
   const write = useSaving(props.token, "times");
+  useUnsavedTimes(saved, { sendTime, quiet, days });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -118,6 +120,7 @@ function PausesForm(props: { api: string; token: Token; saved: ReminderSettings 
   const { saved } = props;
   const [paused, setPaused] = useState<Paused>(saved.paused);
   const write = useSaving(props.token, "pauses");
+  useUnsavedPauses(saved.paused, paused);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     // A typed text that is no day: its field shows the message on leaving it (US-QS-32), nothing is saved.

@@ -15,6 +15,7 @@ import {
   useLayerFrame,
   useLeavingBody,
 } from "./layer-sheet.leave";
+import { useWaitingPage } from "./use-layer.leave-for";
 import { LayerBody } from "./layer-host/layer-pane/layer-pane";
 
 const ui = texts(sheetTable);
@@ -130,6 +131,7 @@ export function LayerSheet({
   const returning = useNavigationType() === "POP";
   const { showBody, onExited } = useLeavingBody(shown, replaced);
   useFocusOnLeave(shown, layerTakenOver(useLocation().search));
+  useWaitingPage(id, shown);
   const actions = { primaryAction, topAction };
 
   return (

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
+import { useRefusals } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.state";
 import { focusLayerStart } from "@/shared/patterns/responsive/layer-sheet/layer-sheet.leave";
 
 export type FormSheetProps = {
@@ -21,17 +22,6 @@ export type FormSheetProps = {
   hidden?: boolean | undefined;
   children: React.ReactNode;
 };
-
-/** How often a question has come up: each one is a close that the form refused (`ResponsiveModal` `closeRefusals`). */
-function useRefusals(asking: boolean): number {
-  const [count, setCount] = React.useState(0);
-  const was = React.useRef(false);
-  React.useEffect(() => {
-    if (asking && !was.current) setCount((n) => n + 1);
-    was.current = asking;
-  }, [asking]);
-  return count;
-}
 
 /**
  * The form of a task on an object as a modal sheet at full height (US-QS-32, SG-SHEET-02, SG-SHEET-09): "Messen" and the other

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type UseFormReturn, type UseFormSetError } from "react-hook-form";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../../shared/data";
@@ -98,6 +99,9 @@ export function ProposalForm(props: {
   });
   const { error, step, setStep, submit, next } = useProposalSteps(form, props);
   const { alertRef, namesField, existing } = useRefusal(error, form.setError);
+  // Typed input asks before the layer drops it; Back from step 2 goes to step 1 and asks nothing (US-QS-32, SG-NAV-05).
+  const toFirst = useCallback(() => setStep(1), [setStep]);
+  const { leave } = useUnsavedInput(form.formState.isDirty, step === 2 ? toFirst : null);
   return (
     <section className="min-w-0">
       <Stack>
@@ -119,7 +123,7 @@ export function ProposalForm(props: {
                 namesField={namesField}
                 alertRef={alertRef}
                 existing={existing}
-                onExisting={props.onExisting}
+                onExisting={(id) => leave(() => props.onExisting(id))}
               />
               <StepActions
                 step={step}

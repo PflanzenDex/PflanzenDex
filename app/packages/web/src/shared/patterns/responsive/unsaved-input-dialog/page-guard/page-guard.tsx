@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LayerGuardContext } from "@/shared/patterns/responsive/layer-sheet/use-layer.unsaved";
+import { useRefusals } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.state";
 import { UnsavedQuestion } from "../unsaved-question/unsaved-question";
 import { usePageGuard } from "./use-page-guard";
 
@@ -9,16 +10,20 @@ import { usePageGuard } from "./use-page-guard";
  * "Abbrechen" (`onBack`, handed to the children), system Back, a tap on a link, a tab included, and a keyboard shortcut.
  * With nothing changed each leaves at once. `parentSearch` is the query of the page below, for a direct link that has no
  * entry below it.
+ *
+ * A sheet that is no layer (`ResponsiveModal` over a page) takes it too: its close goes through `back`, and `refusals`
+ * (`closeRefusals`) lets a swiped sheet snap back to its place while the question is up.
  */
 export function PageGuard(props: {
   onBack: () => void;
   parentSearch: string;
-  children: (back: () => void) => ReactNode;
+  children: (back: () => void, refusals: number) => ReactNode;
 }) {
   const guard = usePageGuard(props.onBack, props.parentSearch);
+  const refusals = useRefusals(guard.asking);
   return (
     <LayerGuardContext.Provider value={guard.form}>
-      {props.children(guard.back)}
+      {props.children(guard.back, refusals)}
       {guard.asking ? <UnsavedQuestion onKeep={guard.keep} onDiscard={guard.discard} /> : null}
     </LayerGuardContext.Provider>
   );

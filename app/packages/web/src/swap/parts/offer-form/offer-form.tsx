@@ -5,6 +5,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { FormBar } from "@/shared/ui/form-bar";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { errorText } from "@/shared/lib/error-text";
 import type { OwnSpecimenRow } from "../../api/offers-api";
 import { OfferFriendsLine } from "./friends-line/friends-line";
@@ -50,6 +51,7 @@ export function OfferForm(props: {
   onCreated?: (message: string) => void;
 }) {
   const s = useOfferForm(props.api, props.token, props.onChanged, props.onCreated);
+  useUnsavedInput(s.dirty);
   if (!props.specimens.some((x) => x.status !== SPECIMEN_STATUS_ARCHIVED))
     // Nothing to offer yet: say so and name the one step, instead of a form with an empty choice (SG-STATE-01, F-0275).
     return (

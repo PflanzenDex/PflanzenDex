@@ -1,14 +1,15 @@
 import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { UseFormReturn } from "react-hook-form";
 import { entityKey, SIGN_IN, useInvalidate, useRepeatKey, type ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Field } from "@/shared/ui/field";
 import { FormBar } from "@/shared/ui/form-bar";
-import { Form, FormRoot } from "@/shared/ui/form";
+import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { ErrorNotice } from "../../../../../specimens/cards/parts/parts";
 import { recordPot, REPOT_PLAN_KEY } from "../../../repot-api";
@@ -24,13 +25,13 @@ const isSizeCm = (v: string): boolean => {
   return n >= 1 && n <= 300;
 };
 
-export const potSchema = z.object({
+const potSchema = z.object({
   name: z.string().trim().min(1, t("potStep.nameMissing")),
   diameterCm: z
     .string()
     .refine((v) => v.trim() === "" || isSizeCm(v.trim()), t("potStep.sizeInvalid")),
 });
-export type PotFields = z.input<typeof potSchema>;
+type PotFields = z.input<typeof potSchema>;
 
 /** The form of the pot: "Topf sichern" in the bar of the sheet submits it by this id (SG-SHEET-04). */
 const POT_FORM = "pot-form";
@@ -69,16 +70,19 @@ function usePotWrite(access: PhotoAccess, specimenId: string, onSaved: () => voi
 /**
  * The form of a new pot in its sheet (`?sheet=new-pot`, issue 1970, F-0199, US-QS-32): a name and the optional diameter. The
  * bar of the sheet holds "Abbrechen" and the confirming "Topf sichern" (SG-SHEET-04); the sheet decides where the focus
- * starts, the first field (SG-SHEET-07). The form lives in the caller, so what was typed stays after "Abbrechen" (SG-FORM-06).
+ * starts, the first field (SG-SHEET-07). Typed input asks before it is dropped (SG-FORM-06); a save empties the form.
  */
-export function PotForm(props: {
-  form: UseFormReturn<PotFields>;
-  access: PhotoAccess;
-  specimenId: string;
-  onSaved: () => void;
-}) {
-  const { form, access, specimenId } = props;
-  const { error, write } = usePotWrite(access, specimenId, props.onSaved);
+export function PotForm(props: { access: PhotoAccess; specimenId: string; onSaved: () => void }) {
+  const form = useFieldForm<PotFields>({
+    resolver: zodResolver(potSchema),
+    defaultValues: { name: "", diameterCm: "" },
+  });
+  useUnsavedInput(form.formState.isDirty);
+  const saved = () => {
+    form.reset();
+    props.onSaved();
+  };
+  const { error, write } = usePotWrite(props.access, props.specimenId, saved);
   return (
     <Form {...form}>
       <FormRoot

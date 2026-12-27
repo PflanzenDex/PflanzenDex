@@ -5,6 +5,7 @@ import { useWatch, type FieldErrors, type UseFormReturn } from "react-hook-form"
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { FormBar } from "@/shared/ui/form-bar";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { currentTimeZone } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -123,6 +124,7 @@ export function PlanForm(props: {
       ...(only ? { specimenIds: [only.id] } : {}),
     },
   });
+  useUnsavedInput(form.formState.isDirty);
   const { view, setView, onInvalid, firstPlant } = usePlanView(form);
   const chosen = useWatch({ control: form.control, name: "specimenIds" });
   const submit = form.handleSubmit((values) => props.onSend(toTreatmentInput(values)), onInvalid);

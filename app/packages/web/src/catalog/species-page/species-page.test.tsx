@@ -8,9 +8,11 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useNavigationType,
   useParams,
   type InitialEntry,
+  type NavigateFunction,
 } from "react-router";
 import { ERROR_TEXTS, type Species } from "@pflanzendex/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +22,7 @@ import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-pag
 import { SEARCH_KEY } from "../species-hooks";
 import { SpeciesPage } from "./species-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { discardInput } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -81,7 +84,9 @@ function ProfileRoute(props: { tab: "collection" | "discover"; extra: PageProps 
 }
 
 /** Shows where the router is, so a test reads the address a click leads to (and how it got there). */
+let go: NavigateFunction = () => undefined;
 function Address() {
+  go = useNavigate();
   const l = useLocation();
   return <p data-testid="address">{`${l.pathname}${l.search} ${useNavigationType()}`}</p>;
 }
@@ -288,6 +293,8 @@ describe("US-BES-01 Seite Arten", () => {
     });
     expect(existing.querySelector("i")?.textContent).toBe("Dracaena trifasciata");
     await userEvent.click(existing);
+    // Leaving drops the typed proposal, so it asks first (US-QS-32, SG-FORM-06).
+    await discardInput();
     expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
   });
 
@@ -621,9 +628,13 @@ describe("US-QS-21 the proposal opens as a layer", () => {
     await fillProposal("x", "y");
     await userEvent.click(screen.getByRole("button", { name: "Vorschlag sichern" }));
     expect(await screen.findByRole("heading", { name: "Bogenhanf" })).toBeTruthy();
+    // The layer closes over the guard of the typed input, then the profile is pushed: one step back is the catalog.
     await vi.waitFor(() =>
-      expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 REPLACE"),
+      expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 PUSH"),
     );
+    await act(async () => void go(-1));
+    expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog POP");
+    expect(screen.queryByRole("dialog")).toBeNull();
   }, 20_000);
 
   it("US-QS-21 a refusal by code shows its German text in the layer (FR-QG-11)", async () => {

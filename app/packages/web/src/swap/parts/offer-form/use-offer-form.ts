@@ -47,7 +47,10 @@ function useChoices() {
     }
     setFields(next);
   };
-  return { fields, setFields: choose, confirm, setConfirm, done, setDone };
+  // Chosen or typed and not yet sent (US-QS-32): compared with the start values, not "was touched".
+  const dirty =
+    !done && (Object.keys(EMPTY) as (keyof OfferFieldValues)[]).some((k) => fields[k] !== EMPTY[k]);
+  return { fields, setFields: choose, confirm, setConfirm, done, setDone, dirty };
 }
 
 /** What friends will learn about the chosen specimen (US-SOZ-08); nothing is read before one is chosen. */
@@ -68,7 +71,7 @@ export function useOfferForm(
   onChanged: () => void,
   onCreated?: (message: string) => void,
 ) {
-  const { fields, setFields, confirm, setConfirm, done, setDone } = useChoices();
+  const { fields, setFields, confirm, setConfirm, done, setDone, dirty } = useChoices();
   const refreshPreview = useInvalidate(["swap", "preview"]);
   const after = useCallback(() => {
     refreshPreview();
@@ -101,6 +104,7 @@ export function useOfferForm(
       entityKey("specimen", fields.specimenId, "share"),
     );
   return {
+    dirty,
     fields,
     setFields,
     confirm,
