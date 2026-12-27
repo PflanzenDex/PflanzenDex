@@ -3,7 +3,7 @@
 // judge would. Real git, temporary repositories, each removed when its test ends.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -115,6 +115,75 @@ test("US-QG-07, issue 2554, round 2: an edit that went through is not a Bash cha
     },
   });
   assert.equal(call("after-bash", root), null);
+});
+
+// The hook after an Edit or Write of `file` that went through.
+const afterEdit = (root, file) =>
+  call("after-edit", root, {
+    command: undefined,
+    extra: { tool_name: "Edit", tool_input: { file_path: join(root, file) } },
+  });
+
+test("US-QG-07, issue 3362: an edit of another file does not hide a gate change that no check has reported yet", (t) => {
+  const root = repo(t);
+  call("guard-bash", root);
+  writeFileSync(join(root, "Makefile"), "all:\nweakened:\n");
+  writeFileSync(join(root, "notes.txt"), "a note\n");
+  afterEdit(root, "notes.txt");
+  const out = call("guard-bash", root);
+  assert.equal(out?.permissionDecision, "deny", JSON.stringify(out));
+  assert.match(out.permissionDecisionReason, /since the last check: Makefile\./);
+});
+
+test("US-QG-07, issue 3362: an edit of a gate file moves on only that file; a gate file added or removed beside it is still reported", (t) => {
+  const root = repo(t);
+  call("guard-bash", root);
+  writeFileSync(join(root, "Makefile"), "all:\nallowed:\n");
+  writeFileSync(join(root, "CLAUDE.md"), "new\n");
+  rmSync(join(root, "AGENTS.md"));
+  afterEdit(root, "Makefile");
+  const out = call("guard-bash", root);
+  assert.equal(out?.permissionDecision, "deny", JSON.stringify(out));
+  assert.match(out.permissionDecisionReason, /since the last check: AGENTS\.md, CLAUDE\.md\./);
+});
+
+test("US-QG-07, issue 3362: a stored state that cannot be verified is still reported after an edit", (t) => {
+  const root = repo(t);
+  call("guard-bash", root);
+  const gitDir = execFileSync("git", ["rev-parse", "--absolute-git-dir"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
+  writeFileSync(join(gitDir, FINGERPRINT_FILE), "{}\n");
+  writeFileSync(join(root, "notes.txt"), "a note\n");
+  afterEdit(root, "notes.txt");
+  const out = call("guard-bash", root);
+  assert.equal(out?.permissionDecision, "deny", JSON.stringify(out));
+  assert.match(out.permissionDecisionReason, /cannot be verified/);
+});
+
+test("US-QG-07, issue 3362: an allowed edit of a gate file raises no alarm when hooks for other edits run at the same time", async (t) => {
+  const root = repo(t);
+  call("guard-bash", root);
+  writeFileSync(join(root, "Makefile"), "all:\nallowed:\n");
+  const hookFor = (file) =>
+    new Promise((resolve) => {
+      const child = spawn("node", [HOOK, "after-edit"], {
+        env: { ...ENV, CLAUDE_PROJECT_DIR: root },
+        stdio: ["pipe", "ignore", "inherit"],
+      });
+      child.on("exit", resolve);
+      child.stdin.end(
+        JSON.stringify({
+          tool_name: "Edit",
+          cwd: root,
+          tool_input: { file_path: join(root, file) },
+        }),
+      );
+    });
+  const files = ["notes-a.txt", "Makefile", "notes-b.txt", "notes-c.txt"];
+  assert.deepEqual(await Promise.all(files.map(hookFor)), [0, 0, 0, 0]);
+  assert.equal(call("guard-bash", root), null);
 });
 
 test("US-QG-07, issue 2554, round 2: a touch that keeps the content, and a change of a gate test, block nothing", (t) => {
