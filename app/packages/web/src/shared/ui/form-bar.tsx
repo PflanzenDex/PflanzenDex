@@ -5,7 +5,7 @@ import { useOnline } from "@/shared/platform/browser/network";
 import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { useReportNetworkNeed } from "@/shared/platform/browser/network-need/network-need";
 import { offlineReason } from "./button.network-gate";
-import { useFormBarHost, type BarSlots } from "./form-bar.host";
+import { useFormBarHost, type BarSlots, type FormBarHost } from "./form-bar.host";
 import { useFormBarRegion, usePageBar } from "./form-bar.page";
 import {
   CancelButton,
@@ -34,7 +34,9 @@ function useStatusText(props: FormBarProps): string | null | undefined {
  * under them. The container drops its own close control while a form has bar actions (one close control). Nothing is drawn
  * until the container has its places.
  */
-function HostBar(props: FormBarProps & { slots: BarSlots | null; close: () => void }) {
+function HostBar(
+  props: FormBarProps & Pick<FormBarHost, "close" | "leave"> & { slots: BarSlots | null },
+) {
   const host = useFormBarHost();
   const register = host?.register;
   const { slots } = props;
@@ -44,7 +46,9 @@ function HostBar(props: FormBarProps & { slots: BarSlots | null; close: () => vo
   // The status line under the title is the layer's one offline sentence then, so no note stands beside it (issue 3223).
   useReportNetworkNeed("bar", attached && props.needsNetwork === true);
   if (!slots) return null;
-  const cancel = props.onCancel ?? props.close;
+  const { onCancel, leave } = props;
+  // A form's own way out leaves the layer the way its close does: it asks first for typed input (SG-FORM-06).
+  const cancel = onCancel ? () => leave(onCancel) : props.close;
   return (
     <>
       {createPortal(<CancelButton onPress={cancel} />, slots.leading)}
@@ -113,7 +117,7 @@ export function FormBar(props: FormBarProps) {
   const host = useFormBarHost();
   const region = useFormBarRegion();
   const isMd = useIsMd();
-  if (host) return <HostBar {...props} slots={host.slots} close={host.close} />;
+  if (host) return <HostBar {...props} slots={host.slots} close={host.close} leave={host.leave} />;
   if (region && !isMd) return region.slot ? <PageBar {...props} slot={region.slot} /> : null;
   return <RowBar {...props} cancel={props.onCancel} />;
 }

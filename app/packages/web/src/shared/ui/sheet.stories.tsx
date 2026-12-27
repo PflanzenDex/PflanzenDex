@@ -15,7 +15,10 @@ type Story = StoryObj<typeof meta>;
  * (SG-SHEET-04, DS-62); nothing below the content. The bar is what a container gives its forms (`useBarHost`).
  */
 function FilterSheet(props: { trigger?: boolean }) {
-  const { host, bar } = useBarHost(() => undefined);
+  const { host, bar } = useBarHost(
+    () => undefined,
+    (action) => action(),
+  );
   return (
     <Sheet {...(props.trigger ? {} : { defaultOpen: true })}>
       {props.trigger ? (

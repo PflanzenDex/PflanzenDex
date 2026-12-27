@@ -722,16 +722,17 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
     expect(screen.queryByRole("dialog", QUESTION)).toBeNull();
   });
 
-  it("US-QS-32 Lichtzone ändern: Abbrechen after typed input closes the layer without a question", async () => {
+  it("US-QS-32 · SG-FORM-06 Lichtzone ändern: Abbrechen after typed input asks first; Eingabe verwerfen closes the layer and writes nothing", async () => {
     const { calls } = fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await userEvent.click(await screen.findByRole("button", { name: /^Zone 2\b/ }));
     await userEvent.type(screen.getByLabelText("Name", { selector: ZONE_NAME }), " neu");
     await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    const question = await screen.findByRole("dialog", QUESTION);
+    await userEvent.click(within(question).getByRole("button", { name: "Eingabe verwerfen" }));
     await waitFor(() =>
       expect(screen.queryByLabelText("Name", { selector: ZONE_NAME })).toBeNull(),
     );
-    expect(screen.queryByRole("dialog", QUESTION)).toBeNull();
     expect(calls.every((a) => a.method === "GET")).toBe(true);
   });
 

@@ -3,6 +3,7 @@ import {
   openFirstPlant,
   proposeSpecies,
   signIn,
+  signInAtLight,
   test,
   uniqueLatin,
 } from "../support/fixtures";
@@ -122,5 +123,31 @@ test.describe("US-QS-15 the first press on a button of a sheet counts while an e
     await sheet.getByRole("button", { name: "Topf sichern" }).tap();
     await expect(error).toBeVisible();
     await expect(sheet.getByLabel("Name")).toBeFocused();
+  });
+});
+
+// US-QS-32 (issue 3349): "Abbrechen" of the zone and location sheets closed them over typed input, without the question. Real
+// browser at phone width, the field still focused: the first tap on the bar asks (the field keeps the focus, issue 3336).
+test.describe("US-QS-32 · SG-FORM-06 Abbrechen asks before typed input is dropped", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+
+  test("US-QS-32 · SG-FORM-06 the first tap on Abbrechen in the new zone sheet asks; Weiter bearbeiten keeps the name, Eingabe verwerfen closes", async ({
+    page,
+    account,
+  }) => {
+    test.setTimeout(120_000);
+    await signInAtLight(page, account);
+    await page.getByRole("button", { name: "Neue Lichtzone" }).click();
+    const sheet = page.getByRole("dialog", { name: "Lichtzone" });
+    const name = sheet.getByLabel("Name");
+    await name.fill("Fensterbank");
+    await sheet.getByRole("button", { name: "Abbrechen" }).tap();
+    const question = page.getByRole("dialog", { name: "Eingabe verwerfen?" });
+    await question.getByRole("button", { name: "Weiter bearbeiten" }).tap();
+    await expect(name).toHaveValue("Fensterbank");
+    await expect(sheet.locator(":focus")).toHaveCount(1);
+    await sheet.getByRole("button", { name: "Abbrechen" }).tap();
+    await question.getByRole("button", { name: "Eingabe verwerfen" }).tap();
+    await expect(sheet).toBeHidden();
   });
 });
