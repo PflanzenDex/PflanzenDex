@@ -109,7 +109,9 @@ beforeAll(async () => {
   await migrate(owner, { directory: dir });
   await seed(fixture);
   before = await provenance();
-  applied = await migrate(owner);
+  // The directory ends at this migration: the migrations after it (0038, 0039) are applied by their own tests.
+  copyFileSync(join(MIGRATIONS_DIRECTORY, MIGRATION), join(dir, MIGRATION));
+  applied = await migrate(owner, { directory: dir });
 }, 120_000);
 
 afterAll(async () => {
