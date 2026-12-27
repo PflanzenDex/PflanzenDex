@@ -114,7 +114,9 @@ test("TE-21 the workflow maps exactly the allowlisted secrets, never toJSON(secr
     start > -1,
     "the Deploy workflow has no step env_file (the TE-21 workflow is not in place)",
   );
-  const step = workflow.slice(start, workflow.indexOf("- id: deploy", start));
+  const end = workflow.indexOf("\n      - ", start);
+  assert.ok(end > start, "the step env_file is not followed by another step");
+  const step = workflow.slice(start, end);
   assert.doesNotMatch(workflow, /toJSON\(\s*secrets\s*\)/);
   const mapped = [
     ...step.matchAll(/^\s+SECRET_([A-Z][A-Z0-9_]*): \$\{\{ secrets\.([A-Z][A-Z0-9_]*) \}\}$/gm),
@@ -124,6 +126,9 @@ test("TE-21 the workflow maps exactly the allowlisted secrets, never toJSON(secr
   assert.deepEqual(mapped.map(([, name]) => name).sort(), allowlisted.sort());
   // No other secret reaches this step.
   assert.equal([...step.matchAll(/secrets\./g)].length, allowlisted.length);
+  // After it, only the host name is read again, once: the step that closes the SSH connection (#3355).
+  const later = [...workflow.slice(end).matchAll(/secrets\.([A-Za-z0-9_]*)/g)].map(([, n]) => n);
+  assert.deepEqual(later, ["DEPLOY_HOST"]);
 });
 
 test("TE-21 COMPOSE_FILE is not sent from the GitHub environment: not allowlisted, no env key of the workflow sets it (#2832)", () => {
