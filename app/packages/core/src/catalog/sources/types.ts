@@ -6,11 +6,12 @@ export const FILL_SOURCES = ["gbif", "wikidata", "wikipedia"] as const;
 export type FillSource = Extract<SourceName, (typeof FILL_SOURCES)[number]>;
 
 /**
- * License per source as the source states it. Assumption until E-25 is closed: GBIF backbone CC0 1.0, Wikidata CC0 1.0,
- * Wikipedia text CC BY-SA 4.0 (attribution and share-alike apply when the text is shown).
+ * License per source as the source states it (E-25, decided 2026-12-27, ADR 0026): the GBIF Backbone is CC BY 4.0 (the only
+ * GBIF request here is the species match, which is the backbone), Wikidata CC0 1.0, Wikipedia text CC BY-SA 4.0 (attribution
+ * and share-alike apply when the text is shown).
  */
 export const SOURCE_LICENSE: Readonly<Record<FillSource, string>> = {
-  gbif: "CC0-1.0",
+  gbif: "CC-BY-4.0",
   wikidata: "CC0-1.0",
   wikipedia: "CC-BY-SA-4.0",
 };

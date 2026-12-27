@@ -143,7 +143,7 @@ describe("US-BES-12 the fill job on the database", () => {
     );
     expect(prov.rows).toEqual([
       { field: "botanical_story", source: "wikipedia", license: "CC-BY-SA-4.0", version: 2 },
-      { field: "family_latin", source: "gbif", license: "CC0-1.0", version: 2 },
+      { field: "family_latin", source: "gbif", license: "CC-BY-4.0", version: 2 },
       // The German article ranks before the Wikidata label for the German name (issue 1851).
       { field: "german_name", source: "wikipedia", license: "CC-BY-SA-4.0", version: 2 },
     ]);
