@@ -90,6 +90,11 @@ export type PlantSlots = {
   /** The growth trend from the own history (`care`). */
   growth?: SlotRender | undefined;
   /**
+   * "N cm seit <Datum>" under the last measurement of the overview (`care`, US-ACH-05); it takes no room while there is
+   * nothing to say.
+   */
+  growthSince?: SlotRender | undefined;
+  /**
    * The shape of the growth trend while its chunk loads (`care`, US-QS-32): the frame of the loaded line, so the overview
    * keeps its height. Without it the layer draws its one-line shape.
    */

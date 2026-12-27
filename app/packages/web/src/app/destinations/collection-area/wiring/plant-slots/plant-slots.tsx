@@ -4,6 +4,7 @@ import {
   PlantCourse,
   PlantGrowth,
   PlantGrowthPage,
+  PlantGrowthSince,
   PlantGrowthSkeleton,
   PlantHistory,
 } from "@/care";
@@ -33,6 +34,7 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
       </ContextHint>
     ),
     growth: (card) => <PlantGrowth api={api} token={token} specimenId={card.id} />,
+    growthSince: (card) => <PlantGrowthSince api={api} token={token} specimenId={card.id} />,
     // The growth line keeps its place while its chunk loads (US-QS-32, issue 2318).
     growthFallback: (label) => <PlantGrowthSkeleton label={label} />,
     history: (card, ctx) => (

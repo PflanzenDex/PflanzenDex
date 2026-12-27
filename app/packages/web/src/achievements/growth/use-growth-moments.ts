@@ -12,6 +12,11 @@ export interface GrowthMoments {
    * it reads the growth note (US-QS-08, issue 2323, the same rule as issue 1795).
    */
   readonly stale?: boolean;
+  /**
+   * The copy on screen is stale because a newer answer is on its way, not because a read failed: a line that shows a figure
+   * may keep its place for the answer (US-ACH-05, DS-54).
+   */
+  readonly refreshing?: boolean;
 }
 
 /** The key of the growth of a specimen: under its measurements, so saving a measurement reloads it. */
@@ -33,5 +38,5 @@ export function useGrowthMoments(
   const v = r.value;
   if (!v || v.calmMode || typeof v.latest !== "object") return null;
   const stale = r.refreshing || r.status !== "ready" || r.offline;
-  return { latest: v.latest, records: new Set(v.records), stale };
+  return { latest: v.latest, records: new Set(v.records), stale, refreshing: r.refreshing };
 }

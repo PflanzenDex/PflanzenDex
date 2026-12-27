@@ -100,8 +100,8 @@ function Facts({ card, recorded }: { card: SpecimenCard; recorded: readonly Fact
 
 /**
  * "Überblick" (US-QS-23): fits the page without scroll on a phone. The chips and the calm note of the first plant, then the
- * latest photo as a thumbnail beside the last measurement and the line "Zuletzt gegossen" under it (`lastHost`, issues 3110
- * and 3124), the growth trend of the own history (a slot of `care`, P-08), the
+ * latest photo as a thumbnail beside the last measurement, the growth since the first reading where there is one (`since`,
+ * US-ACH-05) and the line "Zuletzt gegossen" under them (`lastHost`, issues 3110 and 3124), the growth trend of the own history (a slot of `care`, P-08), the
  * group of facts (`Facts`), "Behandlung planen" and the row "Notizen". The quick actions "Messen", "Gießen" and "Foto" stand
  * under the title of the page, above the tabs, not here (`QuickActions`, owner decision 2026-11-22, issue 2424).
  */
@@ -112,6 +112,8 @@ export function PlantOverview(props: {
   note?: ReactNode;
   /** The growth trend; without it the overview says "unbekannt". */
   growth?: ReactNode;
+  /** "N cm seit <Datum>" directly under the last measurement (US-ACH-05); it is shown only with a measurement. */
+  since?: ReactNode;
   /**
    * Recorded facts of other areas, read only (the repot facts): the slot hands their rows to `show`, which draws the one group
    * of facts with them in it. They stay while the area's keeper switch is off, because facts stay and advice goes (P-12,
@@ -136,6 +138,7 @@ export function PlantOverview(props: {
         <div className="min-w-min flex-1 text-sm">
           <TextPair>
             <Measurement card={card} />
+            {card.lastMeasurement ? props.since : null}
             <div ref={props.lastHost} className="empty:hidden" />
           </TextPair>
         </div>
