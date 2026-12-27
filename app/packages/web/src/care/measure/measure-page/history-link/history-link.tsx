@@ -1,5 +1,7 @@
-import { Link, useLocation } from "react-router";
+import type { MouseEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/shared/ui/button";
+import { useLayerLeave } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
   PLANT_SUBPAGE_PARAM,
@@ -20,7 +22,8 @@ const HISTORY_PAGE = "verlauf";
  * readings), never in a second view inside this sheet (SG-SHEET-01, SG-NAV-04). The link replaces the sheet's entry and names the
  * page it leaves as the page below (`pushedFrom`), so the chevron and Back of the history page return to the plant page, not to a
  * form that is gone (SG-NAV-05); from any other page the chevron replaces the history page by the plant's. The tab of the plant
- * page stays in the address, as the openers of the plant page keep it.
+ * page stays in the address, as the openers of the plant page keep it. With typed input the link asks "Eingabe verwerfen?"
+ * before it drops it (SG-FORM-06, issue 2838).
  */
 export function HistoryLink({ specimenId }: { specimenId: string }) {
   const { pathname, search } = useLocation();
@@ -28,10 +31,21 @@ export function HistoryLink({ specimenId }: { specimenId: string }) {
   const tab = new URLSearchParams(search).get(PLANT_TAB_PARAM);
   if (tab !== null) params.set(PLANT_TAB_PARAM, tab);
   params.set(PLANT_SUBPAGE_PARAM, HISTORY_PAGE);
+  const to = plantAddress(specimenId, `?${params}`);
+  const state = pushedFrom(pathname);
+  const navigate = useNavigate();
+  const leave = useLayerLeave();
+  const follow = (event: MouseEvent) => {
+    // A press that opens another tab or window leaves this one as it is.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    leave(() => void navigate(to, { replace: true, state }));
+  };
   // The 44 px target reaches 12 px beyond the words on both sides (`-mx-3`), so the words line up with the fact line (SG-TOUCH-01).
   return (
     <Button asChild variant="link" size="sm" className="-mx-3">
-      <Link to={plantAddress(specimenId, `?${params}`)} replace state={pushedFrom(pathname)}>
+      <Link to={to} replace state={state} onClick={follow}>
         {t("history")}
       </Link>
     </Button>

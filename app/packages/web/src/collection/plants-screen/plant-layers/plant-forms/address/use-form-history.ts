@@ -25,8 +25,9 @@ export type Named = {
 };
 /**
  * What the history handling remembers between renders: input unsaved (the form's own changed state, `changed` of the address),
- * a guard above the form, a close, a settle (2165) and the entry of the form that a settle pushes again and that is not
- * committed yet (issue 3064).
+ * a guard above the form, a close, a settle (2165), the entry of the form that a settle pushes again and that is not
+ * committed yet (issue 3064), and a link of the form: the one the question is about, and the one that waits for the step off
+ * the guard (issue 2838).
  */
 export type Refs = {
   dirty: Ref<boolean>;
@@ -35,7 +36,20 @@ export type Refs = {
   named: Ref<Named | null>;
   settling: Ref<boolean>;
   pushing: Ref<boolean>;
+  asked: Ref<(() => void) | null>;
+  follow: Ref<(() => void) | null>;
 };
+
+/**
+ * Runs `action` with no guard entry above the form (issue 2838): with one, a step back reaches the form's own entry first,
+ * and `usePopGuard` runs the action there. So a link that replaces the form's entry leaves no form behind it (SG-NAV-05).
+ */
+export function stepOffGuard(c: Latest, refs: Refs, action: () => void): void {
+  if (!refs.guarded.current) return action();
+  refs.guarded.current = false;
+  refs.follow.current = action;
+  void c.navigate(-1);
+}
 
 /** Keeps the values of the latest render for the handlers and the effects. */
 export function useLatest(value: Latest): Ref<Latest> {

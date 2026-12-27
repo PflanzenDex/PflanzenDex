@@ -118,17 +118,18 @@ test.describe("US-QS-30 the app starts without network", () => {
     await expect.poll(() => networkOf(page)).toBe("offline");
     await form.getByLabel(/^Messwert/).fill("12,5");
     await page.getByRole("button", { name: "Messung sichern" }).click();
-    await expect(
-      page.getByText(/wird gesendet, sobald du wieder online bist/).first(),
-    ).toBeVisible();
+    // The queued entry closes "Messen" (US-QS-32) and the banner names it (P-10).
+    await expect(page.getByRole("dialog", { name: "Messen" })).toHaveCount(0);
+    const banner = page.getByText(
+      /^Du bist offline\. Wird gesendet, .+: Messung von „.+“ eingetragen/,
+    );
+    await expect(banner.first()).toBeVisible();
     const [url] = await waitingEntries(page);
     expect(url).toMatch(/\/measurements$/);
 
     // Closed and opened again without network: the app starts with what it kept, and the banner names the entry.
     await page.reload();
-    await expect(
-      page.getByText(/^Du bist offline\. Wird gesendet, .+: Messung von „.+“ eingetragen/).first(),
-    ).toBeVisible();
+    await expect(banner.first()).toBeVisible();
 
     // The network is back: the app sends what waited.
     await context.setOffline(false);

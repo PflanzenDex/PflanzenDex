@@ -47,8 +47,8 @@ export async function measure(page: Page): Promise<void> {
   await form.getByLabel(/^Messwert/).fill("12,5");
   await form.getByLabel("Qualität").selectOption("etiolated");
   await page.getByRole("button", { name: "Messung sichern" }).click();
-  await expect(form.getByLabel(/^Messwert/)).toHaveValue("");
-  await page.getByRole("button", { name: "Abbrechen" }).click();
+  // A saved measurement closes "Messen" and the plant's page lies below it (US-QS-32, SG-SHEET-01).
+  await expect(page.getByRole("dialog", { name: "Messen" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
 }
 

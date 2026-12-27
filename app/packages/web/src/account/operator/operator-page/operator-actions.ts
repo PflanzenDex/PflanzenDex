@@ -1,5 +1,6 @@
 import type { CreatedInvitation, OperatorCostFigure } from "@pflanzendex/core";
 import { useRef, useState } from "react";
+import { useAnnounce } from "@/shared/platform/announcer/context";
 import {
   createKey,
   SIGN_IN,
@@ -30,7 +31,7 @@ const markDone = (v: { outcome: "marked" | "already" }) =>
 export type Token = () => Promise<string | undefined>;
 export const OPERATOR_KEY = ["account", "operator"] as const;
 
-/** The layer a write belongs to: its outcome is shown in that layer, the one that stays open (P-10). */
+/** The layer a write belongs to: its refusal, and the outcome of a write that keeps it open, show in that layer (P-10). */
 export type Scope = "cost" | "mode" | "codes" | "deletion";
 export type Notice = { scope: Scope; message: string | null; error: ApiError | null };
 
@@ -69,8 +70,26 @@ const noticeOf = (scope: Scope, outcome: Outcome): Notice | null => {
   return outcome.said === null ? null : { scope, message: outcome.said, error: null };
 };
 
+/**
+ * What the answer of a write is. A key conflict of the codes holds its key: "Hinweis schließen" frees it and clears the
+ * notice (US-QS-03, P-10).
+ */
+const outcomeOf = <T>(
+  r: Response<T>,
+  done: (value: T) => string | null,
+  held: KeyScope,
+  clear: () => void,
+): Outcome =>
+  r.ok ? { said: done(r.value) } : { error: withConflictDismiss(r.error, held, clear) };
+
 const modeText = (v: { invitationOnly: boolean }) =>
   ui(v.invitationOnly ? "mode.invitationOnly" : "mode.open");
+
+/** The sheet of the cost closes on a save, so its words go to the live region, not to a notice inside it (US-QS-32). */
+const costSaid = (announcer: ReturnType<typeof useAnnounce>) => () => {
+  announcer?.announce(ui("cost.saved"));
+  return null;
+};
 
 /** One write at a time (a double tap sends one); a refusal stays visible (P-10), the page reloads afterwards. */
 export function useOperatorActions(api: string, token: Token) {
@@ -80,6 +99,7 @@ export function useOperatorActions(api: string, token: Token) {
   const [created, setCreated] = useState<CreatedInvitation | null>(null);
   const busy = useRef(false);
   const keys = useRepeatKey();
+  const announcer = useAnnounce();
 
   /**
    * Resolves true when the write was saved; false when it was refused or skipped because another write runs (US-QS-32).
@@ -102,13 +122,10 @@ export function useOperatorActions(api: string, token: Token) {
     const r = t ? await sendHeld(keys, held, t, send) : { ok: false as const, error: SIGN_IN };
     busy.current = false;
     setRunning(false);
-    // A key conflict of the codes holds its key: "Hinweis schließen" frees it and clears the notice (US-QS-03, P-10).
     setNotice(
       noticeOf(
         scope,
-        r.ok
-          ? { said: done(r.value) }
-          : { error: withConflictDismiss(r.error, held, () => setNotice(null)) },
+        outcomeOf(r, done, held, () => setNotice(null)),
       ),
     );
     if (r.ok) invalidate();
@@ -128,7 +145,7 @@ export function useOperatorActions(api: string, token: Token) {
         // A whole form: the operation only, the figure is the body (US-QS-03).
         "",
         (t, opts) => setOperatorCost(api, t, figure, opts),
-        () => ui("cost.saved"),
+        costSaid(announcer),
       ),
     /** Closes an identity removal done by hand (US-ACC-04); the card and its row reload afterwards. */
     markIdentity: (entryId: string) =>

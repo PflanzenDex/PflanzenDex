@@ -19,11 +19,9 @@ async function etiolatedMeasurement(page: Page): Promise<void> {
   await form.getByLabel(/^Messwert/).fill("12,5");
   await form.getByLabel("Qualität").selectOption("etiolated");
   await page.getByRole("button", { name: "Messung sichern" }).click();
-  // The form clears once the measurement is stored; the saved result is not waited for here (a growth note takes the
-  // one polite region after a save, see the measure spec).
-  await expect(form.getByLabel(/^Messwert/)).toHaveValue("");
-  // "Messen" stays open after the save (FX-38) and the plant's page lies below it: leave the sheet, then the page (FX-41.2).
-  await page.getByRole("button", { name: "Abbrechen" }).click();
+  // A saved measurement closes "Messen" (US-QS-32, SG-SHEET-01); the saved result is not waited for here (a growth note takes
+  // the one polite region after a save, see the measure spec). The plant's page lies below: leave it (FX-41.2).
+  await expect(page.getByRole("dialog", { name: "Messen" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Überblick", selected: true })).toBeVisible();
   await page.getByRole("button", { name: "Zurück zur Sammlung" }).click();
   await expect(page.getByRole("heading", { name: "Sammlung" })).toBeVisible();

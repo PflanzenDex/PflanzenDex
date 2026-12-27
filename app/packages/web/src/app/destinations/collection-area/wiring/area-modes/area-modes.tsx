@@ -130,6 +130,7 @@ export function ModeBody(p: ModeProps) {
             specimen={p.measure}
             onBack={p.leaveMeasure}
             asking={p.form.asking}
+            onDone={() => p.form.leave()}
             onSaved={p.measureSaved}
             startWithPhoto={p.measureStart.photo}
             onPhotoStarted={p.measureStart.started}

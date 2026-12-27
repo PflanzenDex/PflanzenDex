@@ -100,6 +100,7 @@ function showPage() {
             token={async () => "tok"}
             specimen={specimen}
             onBack={vi.fn()}
+            onDone={vi.fn()}
           />
         </LayerHost>
       </MemoryRouter>

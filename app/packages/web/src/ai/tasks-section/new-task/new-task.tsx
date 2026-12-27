@@ -6,6 +6,7 @@ import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { copyText } from "@/shared/platform/browser/clipboard";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, useWriteAction } from "../../../shared/data";
 import { createTask, previewTask, type AiTaskType } from "../../api/connections-api";
@@ -47,23 +48,22 @@ function NoClientStep() {
 }
 
 function Messages(props: {
-  write: Pick<ReturnType<typeof useWriteAction>, "error" | "message">;
+  error: ReturnType<typeof useWriteAction>["error"];
   problem: string | null;
   notice: string | null;
 }) {
-  const { write, problem, notice } = props;
-  const error = write.error?.text ?? problem;
-  const status = write.message ?? notice;
+  const { error: refused, problem, notice } = props;
+  const error = refused?.text ?? problem;
   return (
     <>
       {error && (
-        <Banner variant="error" onDismiss={write.error?.dismiss}>
+        <Banner variant="error" onDismiss={refused?.dismiss}>
           {error}
         </Banner>
       )}
-      {status && (
+      {notice && (
         <p role="status" className="m-0 rounded-lg border border-border p-3">
-          {status}
+          {notice}
         </p>
       )}
     </>
@@ -86,19 +86,27 @@ function Actions(props: { disabled: boolean; onCreate: () => void; onShow: () =>
   );
 }
 
-/** The form for a new task, with the text of the task shown and copyable without a connected client (US-KI-08). */
+/**
+ * The form for a new task, with the text of the task shown and copyable without a connected client (US-KI-08). A created task
+ * is said by the live region and `onSaved` leaves the sheet: the task shows in "Aufträge" (US-QS-32, SG-FEED-01).
+ */
 export function NewTask(props: {
   api: string;
   token: Token;
   connected: boolean;
   onCreated: () => void;
+  onSaved?: (() => void) | undefined;
 }) {
   const [type, setType] = useState<AiTaskType>("species_profile");
   const [reference, setReference] = useState("");
   const [text, setText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const write = useWriteAction(props.token, props.onCreated);
+  const say = useSay();
+  const write = useWriteAction(props.token, props.onCreated, (message, kind) => {
+    say(message, kind);
+    if (kind !== "error") props.onSaved?.();
+  });
 
   const preview = async () => {
     const t = await props.token();
@@ -139,7 +147,7 @@ export function NewTask(props: {
           onShow={() => void preview()}
         />
         {text && <TextBox text={text} onCopy={() => void copy(text)} />}
-        <Messages write={write} problem={problem} notice={notice} />
+        <Messages error={write.error} problem={problem} notice={notice} />
       </Stack>
     </div>
   );

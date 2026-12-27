@@ -39,6 +39,8 @@ export type FormProps = {
   focusRef?: React.MutableRefObject<HTMLInputElement | null>;
   /** The status while the photo is stored (US-WAC-06); `null` shows nothing. */
   photoStatus?: string | null;
+  /** The measurement is stored and its photo is on its way: nothing is unsaved while it runs (SG-FORM-06, issue 2838). */
+  uploading?: boolean;
   /** The measurement is saved but its photo was refused (US-WAC-06): the alert says so, with the text of the code (P-10). */
   photoFailure?: string | null;
   /** Frees the key of the save when the keeper dismisses a key conflict (US-QS-03). */
@@ -65,7 +67,7 @@ export function useMeasureForm(props: FormProps) {
   const { refusal, setRefusal, close } = useSaveRefusal(props.onDismissRefusal);
   const [photo, setPhoto] = useState<File | null>(null);
   // A field or a picked photo differs from the start: the form tells its address, which arms the guard against Back (SG-FORM-06).
-  useUnsavedInput(form.formState.isDirty || photo !== null);
+  useUnsavedInput((form.formState.isDirty || photo !== null) && props.uploading !== true);
   const [problem, setProblem] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
   // The input of the last send: "Änderung sichern" of a key conflict takes it to the saved measurement (US-QS-03).

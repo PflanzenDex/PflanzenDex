@@ -28,7 +28,7 @@ export function createFocusMover() {
   document.addEventListener("focusin", remember);
   return {
     dispose: () => document.removeEventListener("focusin", remember),
-    /** Remembers the control the person had the focus on, for the view `left`, without moving the focus (a layer opened on the same view). */
+    /** Remembers the control a sheet over the view `left` was opened from (a layer, a form's sheet), without moving the focus. */
     remember(left: string) {
       const opener = outside ?? last;
       if (opener) openers.set(left, opener);

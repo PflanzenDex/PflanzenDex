@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { findCardButton, plantPage } from "../../../collection/specimens/tests/plants-test-helpers";
 import userEvent from "@testing-library/user-event";
+import { plain } from "@/shared/testing/plain-text";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CollectionArea } from "./collection-area";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
@@ -83,8 +84,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The API of one plant (Bogenhanf) with its measurements, locations and archive; `saves` collects the measurements written. */
-function stubCollection(saves: string[] = []) {
+/**
+ * The API of one plant (Bogenhanf) with its measurements, locations and archive; `saves` collects the measurements written.
+ * `photo` is the answer to a photo upload (US-WAC-06).
+ */
+function stubCollection(
+  saves: string[] = [],
+  photo: () => Promise<Response> = () => response(201, {}),
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {
@@ -92,6 +99,7 @@ function stubCollection(saves: string[] = []) {
       if (path === "/locations") return response(200, { locations: [] });
       if (path === "/specimens/archived") return response(200, { archived: [] });
       if (path === "/specimens/distribution") return response(200, EMPTY_DISTRIBUTION);
+      if (path === "/specimens/e1/measurements/photo") return photo();
       if (path === "/specimens/e1/measurements" && init?.method === "POST") {
         saves.push(String(init.body));
         return response(201, savedRow);
@@ -556,20 +564,30 @@ describe("US-QS-15 the forms of a plant are full views with an address", () => {
   }, 15_000);
 }, 15_000);
 
+/** The answer of a refused photo: the measurement is stored, the measure view stays open with its alert (#2838). */
+const refusedPhoto = () => response(413, { error: { code: "media.too_large", text: "x" } });
+
+/** Picks a photo in "Mehr Angaben", so the save uploads it after the measurement (US-WAC-05). */
+async function pickPhoto() {
+  await userEvent.upload(
+    screen.getByLabelText("Foto wählen"),
+    new File(["x"], "p.jpg", { type: "image/jpeg" }),
+  );
+}
+
 /**
- * A save that keeps the measure view open (issue 2165): the form settles, and the history must not keep the guard entry the
- * typed input pushed. The measurement is saved with the form's own button, as a person does.
+ * A save that keeps the measure view open, the one with a refused photo (issue 2165): the form settles, and the history must
+ * not keep the guard entry the typed input pushed. The measurement is saved with the form's own button, as a person does.
  */
 describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (issue 2165)", () => {
-  /** Types a measurement, waits for the guard entry to commit (PF-031), saves and waits for the saved result, said to the live region. */
+  /** Types a measurement with a photo, waits for the guard entry to commit (PF-031), saves and waits for the photo's refusal. */
   async function typeAndSave(saves: string[]) {
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await pickPhoto();
     await waitFor(() => expect(route.guarded).toBe(true));
     await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
     await waitFor(() => expect(saves).toHaveLength(1), { timeout: 5_000 });
-    await waitFor(() => expect(document.body.textContent).toContain("Gesichert"), {
-      timeout: 5_000,
-    });
+    await screen.findByRole("alert", undefined, { timeout: 5_000 });
     // The settle commits the history in two steps (back to the list, then the form again); the test waits for the form.
     await waitFor(() => {
       expect(route.guarded).toBe(false);
@@ -579,7 +597,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
 
   it("US-QS-15 a saved measurement that keeps the form open leaves no guard entry ahead: Forward reaches the form, a second Forward does nothing (issue 2165)", async () => {
     const saves: string[] = [];
-    stubCollection(saves);
+    stubCollection(saves, refusedPhoto);
     renderAt("/collection?view=plants");
     await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
@@ -602,7 +620,7 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
 
   it("US-QS-15 after a save that keeps the form open, typing again arms the guard: Back asks before it leaves (issue 2165)", async () => {
     const saves: string[] = [];
-    stubCollection(saves);
+    stubCollection(saves, refusedPhoto);
     renderAt("/collection?view=plants");
     await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
@@ -620,10 +638,11 @@ describe("US-QS-15 a save that keeps the form open leaves no guard entry ahead (
 
   it("US-QS-15 SG-FORM-06 input typed while the saved form waits for its entry arms the guard once it commits: Back asks (issue 3064)", async () => {
     const saves: string[] = [];
-    stubCollection(saves);
+    stubCollection(saves, refusedPhoto);
     renderHeldAt("/collection?view=plants&form=measure&plant=e1");
     await screen.findByRole("heading", { name: "Messen" }, { timeout: 5_000 });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await pickPhoto();
     await waitFor(() => expect(route.guarded).toBe(true));
     // The push of the form after the settle stays pending: the form is on screen while the address names the list below it.
     hold.on = true;
@@ -710,6 +729,7 @@ describe("US-QS-15 a settle keeps the focus and announces no view (issue 2165)",
     await userEvent.click(await findCardButton("Messen: Bogenhanf"));
     await screen.findByRole("heading", { name: "Messen" });
     await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await pickPhoto();
     await waitFor(() => expect(route.guarded).toBe(true));
   }
 
@@ -723,28 +743,33 @@ describe("US-QS-15 a settle keeps the focus and announces no view (issue 2165)",
     });
   }
 
-  it("US-QS-15 after a save that keeps the form open, the focus stays on the save button and no view title is announced (issue 2165)", async () => {
+  it("US-QS-15 after a save that keeps the form open, the focus stays where it was and no view title is announced (issue 2165)", async () => {
     const saves: string[] = [];
-    stubCollection(saves);
+    stubCollection(saves, refusedPhoto);
     renderFocusedArea();
     await measureAndType();
-    const saveButton = screen.getByRole("button", { name: "Messung sichern" });
+    // Focus on the value field: the save button is drawn anew when the picked photo goes, so it cannot tell.
+    const value = screen.getByLabelText(/^Messwert/);
+    value.focus();
     const watch = watchFocusAndSpeech();
-    await save(saves);
+    fireEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await waitFor(() => expect(saves).toHaveLength(1), { timeout: 5_000 });
+    await screen.findByRole("alert", undefined, { timeout: 5_000 });
+    await waitFor(() => expect(route.guarded).toBe(false));
     // The settle has committed; the focus handling of the new entries runs after the commit, so it gets a short moment.
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
     watch.stop();
-    expect(document.activeElement).toBe(saveButton);
-    // The press of the save button is the only focus event: the settle moves the focus nowhere.
-    expect(watch.focused).toEqual([saveButton]);
+    expect(route.search).toContain("form=measure");
+    expect(document.activeElement).toBe(value);
+    expect(watch.focused).toEqual([]);
     expect(watch.said.filter((text) => text.includes("Sammlung"))).toEqual([]);
   }, 20_000);
 
   it("US-QS-15 a Forward onto the form that the settle pushed again moves the focus to its heading, as any form entry does (issue 2165)", async () => {
     const saves: string[] = [];
-    stubCollection(saves);
+    stubCollection(saves, refusedPhoto);
     renderFocusedArea();
     await measureAndType();
     await save(saves);
@@ -761,6 +786,169 @@ describe("US-QS-15 a settle keeps the focus and announces no view (issue 2165)",
     );
     watch.stop();
     expect(watch.said.some((text) => text.includes("Sammlung"))).toBe(true);
+  }, 20_000);
+});
+
+describe("US-WAC-01 · US-QS-32 a saved measurement closes the measure view (#2838, SG-FORM-06)", () => {
+  /** Opens the measure view from the button "Messen" of the plant page and types a value; the guard entry is committed. */
+  async function openAndType() {
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    const opener = await findCardButton("Messen: Bogenhanf");
+    await userEvent.click(opener);
+    await screen.findByRole("heading", { name: "Messen" });
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await waitFor(() => expect(route.guarded).toBe(true));
+    return opener;
+  }
+
+  async function closed() {
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull(), {
+      timeout: 5_000,
+    });
+    // The focus handling and the announcements run after the commit, so they get a short moment.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+  }
+
+  const SAVED = "Gesichert: 44 cm am 15.11.2026.";
+
+  it("US-WAC-01 US-QS-08 it lands on the plant page, the focus is back on Messen, the confirmation is said once and no view title", async () => {
+    const saves: string[] = [];
+    stubCollection(saves);
+    renderFocusedArea();
+    const opener = await openAndType();
+    const watch = watchFocusAndSpeech();
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await closed();
+    watch.stop();
+    expect(saves).toHaveLength(1);
+    expect(await plantPage("Bogenhanf")).toBeTruthy();
+    expect(route.search).not.toContain("form=measure");
+    expect(route.guarded).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(watch.said.map(plain).filter((text) => text.includes(SAVED))).toEqual([SAVED]);
+    expect(watch.said.filter((text) => text.includes("Sammlung"))).toEqual([]);
+  }, 20_000);
+
+  it("US-WAC-06 a measurement with a photo closes once the photo is stored, and says the confirmation", async () => {
+    const saves: string[] = [];
+    let store: (answer: Response) => void = () => {};
+    stubCollection(saves, () => new Promise<Response>((done) => (store = done)));
+    renderFocusedArea();
+    await openAndType();
+    await pickPhoto();
+    const watch = watchFocusAndSpeech();
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await waitFor(() => expect(saves).toHaveLength(1), { timeout: 5_000 });
+    // The sheet stays while the photo is stored.
+    expect(await screen.findByText("Foto wird gesichert …")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Messen" })).toBeTruthy();
+    await act(async () => store(new Response("{}", { status: 201 })));
+    await closed();
+    watch.stop();
+    expect(watch.said.map(plain).filter((text) => text.includes("Gesichert"))).toEqual([SAVED]);
+  }, 20_000);
+
+  it("US-WAC-06 P-10 a refused photo keeps the view open with its alert and leaves no guard entry", async () => {
+    stubCollection([], refusedPhoto);
+    renderFocusedArea();
+    await openAndType();
+    await pickPhoto();
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    const alert = await screen.findByRole("alert", undefined, { timeout: 5_000 });
+    expect(alert.textContent).toContain("Die Messung ist gesichert, das Foto nicht.");
+    expect(screen.getByRole("heading", { name: "Messen" })).toBeTruthy();
+    await waitFor(() => expect(route.guarded).toBe(false));
+  }, 20_000);
+
+  it("US-QS-15 after the close, one Back leaves the plant page and asks nothing", async () => {
+    stubCollection();
+    renderFocusedArea();
+    await openAndType();
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await closed();
+    back();
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  }, 20_000);
+
+  it("US-WAC-01 a measure view opened by its address closes to the plant page after the save", async () => {
+    const saves: string[] = [];
+    stubCollection(saves);
+    renderAt("/collection?view=plants&form=measure&plant=e1");
+    await userEvent.type(
+      await screen.findByLabelText(/^Messwert/, undefined, { timeout: 5_000 }),
+      "44",
+    );
+    await waitFor(() => expect(route.guarded).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await closed();
+    expect(saves).toHaveLength(1);
+    expect(route.search).not.toContain("form=measure");
+    expect(plain(document.body.textContent ?? "")).toContain(SAVED);
+  }, 20_000);
+});
+
+describe("US-QS-15 · SG-FORM-06 Verlauf ansehen never drops typed input without a question (#2838)", () => {
+  async function openAndType() {
+    await screen.findByRole("link", { name: /^Bogenhanf(\s|$)/ }, { timeout: 5_000 });
+    await userEvent.click(await findCardButton("Messen: Bogenhanf"));
+    await screen.findByRole("heading", { name: "Messen" });
+    await userEvent.type(await screen.findByLabelText(/^Messwert/), "44");
+    await waitFor(() => expect(route.guarded).toBe(true));
+  }
+
+  it("US-QS-15 with typed input it asks; Weiter bearbeiten keeps the view and the input", async () => {
+    stubCollection();
+    renderAt("/collection?view=plants");
+    await openAndType();
+    await userEvent.click(screen.getByRole("link", { name: "Verlauf ansehen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Weiter bearbeiten" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull(),
+    );
+    expect(route.search).toContain("form=measure");
+    expect((screen.getByLabelText(/^Messwert/) as HTMLInputElement).value).toBe("44");
+    // The question was about the link: a later "Abbrechen" asks about the input and leaves to the plant, not to the history.
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    const again = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(within(again).getByRole("button", { name: "Eingabe verwerfen" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull(), {
+      timeout: 5_000,
+    });
+    expect(route.search).not.toContain("page=verlauf");
+  }, 20_000);
+
+  it("US-QS-15 SG-NAV-05 Verwerfen goes to the page Verlauf, and Back from there returns to the plant, not to the form", async () => {
+    stubCollection();
+    renderAt("/collection?view=plants");
+    await openAndType();
+    await userEvent.click(screen.getByRole("link", { name: "Verlauf ansehen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Eingabe verwerfen" }));
+    await waitFor(() => expect(route.search).toContain("page=verlauf"), { timeout: 5_000 });
+    expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull();
+    back();
+    expect(await plantPage("Bogenhanf")).toBeTruthy();
+    expect(route.search).not.toContain("form=measure");
+    expect(screen.queryByRole("heading", { name: "Messen" })).toBeNull();
+  }, 20_000);
+
+  it("US-QS-15 SG-NAV-05 a value typed and set back asks nothing, and Back from Verlauf returns to the plant", async () => {
+    stubCollection();
+    renderAt("/collection?view=plants");
+    await openAndType();
+    await userEvent.clear(screen.getByLabelText(/^Messwert/));
+    await userEvent.click(screen.getByRole("link", { name: "Verlauf ansehen" }));
+    await waitFor(() => expect(route.search).toContain("page=verlauf"), { timeout: 5_000 });
+    expect(screen.queryByRole("dialog", { name: "Eingabe verwerfen?" })).toBeNull();
+    back();
+    expect(await plantPage("Bogenhanf")).toBeTruthy();
+    expect(route.search).not.toContain("form=measure");
   }, 20_000);
 });
 

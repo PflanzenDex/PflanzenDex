@@ -44,6 +44,7 @@ function show(props: { startWithPhoto?: boolean; onPhotoStarted?: () => void } =
         token={async () => "tok"}
         specimen={specimen}
         onBack={vi.fn()}
+        onDone={vi.fn()}
         {...extra}
       />
     </MemoryRouter>

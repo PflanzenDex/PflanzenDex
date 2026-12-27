@@ -11,6 +11,8 @@ import { pushGuard, type Latest, type Ref, type Refs } from "./use-form-history"
 function reopenForm(c: Latest, refs: Refs, setAsking: Dispatch<SetStateAction<boolean>>): void {
   const named = refs.named.current;
   if (!named || !refs.dirty.current) return;
+  // The question is about this Back now, not about a link asked before it.
+  refs.asked.current = null;
   setAsking(true);
   refs.guarded.current = true;
   formGuard.reopen(c.navigate, named);
@@ -33,6 +35,13 @@ export function usePopGuard(
     const c = latest.current;
     // Every location after the push of a settle ends the wait for it: the entry committed, or another step came first.
     refs.pushing.current = false;
+    // The guard is stepped off for a link of the form (`stepOffGuard`, issue 2838): it runs on the form's own entry.
+    const follow = refs.follow.current;
+    if (follow && c.type === "POP") {
+      refs.follow.current = null;
+      follow();
+      return;
+    }
     if (refs.leaving.current) {
       if (c.current) void c.navigate(-1);
       else refs.leaving.current = false;
@@ -67,6 +76,7 @@ export function usePopGuard(
       void c.navigate(-1);
       return;
     }
+    refs.asked.current = null;
     setAsking(true);
     pushGuard(c, refs);
   }, [key, latest, refs, setAsking]);

@@ -58,7 +58,13 @@ async function show(token: () => Promise<string | undefined> = async () => "tok"
   render(
     <MemoryRouter>
       <AnnouncerProvider>
-        <MeasurePage api="http://api" token={token} specimen={specimen} onBack={vi.fn()} />
+        <MeasurePage
+          api="http://api"
+          token={token}
+          specimen={specimen}
+          onBack={vi.fn()}
+          onDone={vi.fn()}
+        />
       </AnnouncerProvider>
     </MemoryRouter>,
   );

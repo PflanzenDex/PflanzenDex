@@ -118,7 +118,7 @@ export function CostForm(props: {
       currency: v.currency.trim().toUpperCase(),
       month: v.month,
     });
-    // The layer stays open after a save and shows the notice: the saved values are no unsaved input any more.
+    // The sheet closes on a save: the saved values are no unsaved input while it leaves.
     if (saved) form.reset(v);
   });
   return (

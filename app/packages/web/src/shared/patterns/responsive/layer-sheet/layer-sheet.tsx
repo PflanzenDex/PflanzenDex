@@ -20,7 +20,7 @@ import { LayerBody } from "./layer-host/layer-pane/layer-pane";
 const ui = texts(sheetTable);
 
 export { useExitValue, useLayer } from "./use-layer";
-export { useUnsavedInput } from "./use-layer.unsaved";
+export { useLayerLeave, useUnsavedInput } from "./use-layer.unsaved";
 export { LayerHost } from "./layer-host/layer-host";
 
 /** A button that opens the layer `id` (US-QS-15); tinted by default, because a layer owns the one filled action. */

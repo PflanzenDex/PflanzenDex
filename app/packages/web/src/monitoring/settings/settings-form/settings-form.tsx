@@ -5,6 +5,8 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FormBar } from "@/shared/ui/form-bar";
 import { FormRoot } from "@/shared/ui/form";
 import { isHandedDate } from "@/shared/ui/input.date-schema";
+import { useCloseAfterSave } from "@/shared/patterns/responsive/layer-sheet/use-layer.close-after-save";
+import { useSay } from "@/shared/platform/announcer/use-say";
 import { accountKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadReminderSettings, saveReminderSettings } from "../../api/reminders-api";
@@ -25,6 +27,19 @@ const { min, max } = REMINDER_LIMITS.measurementDays;
 const TIMES_FORM = "reminder-times-form";
 /** The id of the form of "Erinnerungen aussetzen". */
 const PAUSES_FORM = "reminder-pauses-form";
+
+/**
+ * The writes of the form in the layer `id`: a saved write is said by the live region and closes the sheet, the changed
+ * values show in the row below (US-QS-32, SG-SHEET-01, SG-FEED-01); a refusal keeps it open.
+ */
+function useSaving(token: Token, id: "times" | "pauses") {
+  const say = useSay();
+  const close = useCloseAfterSave(id);
+  return useWriteAction(token, useInvalidate(KEY), (message, kind) => {
+    say(message, kind);
+    if (kind !== "error") close();
+  });
+}
 
 /**
  * A complaint about the input that the server would refuse too: the field it stands at (SG-FORM-05) and words that name the
@@ -48,7 +63,7 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
   ]);
   const [days, setDays] = useState(String(saved.measurementDays));
   const [problem, setProblem] = useState<TimeProblem | null>(null);
-  const write = useWriteAction(props.token, useInvalidate(KEY));
+  const write = useSaving(props.token, "times");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -85,11 +100,6 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
             {write.error.text}
           </Banner>
         )}
-        {write.message && (
-          <p role="status" className="rounded-lg border border-border p-3">
-            {write.message}
-          </p>
-        )}
         <FormBar
           formId={TIMES_FORM}
           confirmName={ui("times.saveName")}
@@ -107,7 +117,7 @@ function TimesForm(props: { api: string; token: Token; saved: ReminderSettings }
 function PausesForm(props: { api: string; token: Token; saved: ReminderSettings }) {
   const { saved } = props;
   const [paused, setPaused] = useState<Paused>(saved.paused);
-  const write = useWriteAction(props.token, useInvalidate(KEY));
+  const write = useSaving(props.token, "pauses");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     // A typed text that is no day: its field shows the message on leaving it (US-QS-32), nothing is saved.
@@ -130,11 +140,6 @@ function PausesForm(props: { api: string; token: Token; saved: ReminderSettings 
           <Banner variant="error" onDismiss={write.error.dismiss}>
             {write.error.text}
           </Banner>
-        )}
-        {write.message && (
-          <p role="status" className="rounded-lg border border-border p-3">
-            {write.message}
-          </p>
         )}
         <FormBar
           formId={PAUSES_FORM}

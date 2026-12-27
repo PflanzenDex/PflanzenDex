@@ -148,6 +148,11 @@ export type FormAddress = {
   /** Leaves on purpose (a cancel or back control): asks first when typed input is unsaved, then closes to the plant's layer. */
   requestLeave: () => void;
   /**
+   * Leaves by a link of the form, such as "Verlauf ansehen" (issue 2838): asks first when typed input is unsaved, then runs
+   * `action` with no guard entry above the form, so a link that replaces the form's entry leaves no form behind it.
+   */
+  followLink: (action: () => void) => void;
+  /**
    * The form reports whether it differs from its start value (typed text, a picked file, a changed choice). A changed form arms
    * the guard against Back as soon as the address names it, whenever it was changed (issue 3064, SG-FORM-06).
    */
