@@ -166,6 +166,15 @@ describe("US-QS-32 · SG-FORM-06 the sheet 'Freund hinzufügen' asks before a ty
     await closed(TITLE);
   });
 
+  it("US-QS-32 · US-QS-10 the same code typed again after a delivered request asks", async () => {
+    const field = await sendOffline();
+    goOnline();
+    await waitFor(() => expect(field.value).toBe(""));
+    await userEvent.type(field, "1234-5678");
+    await userEvent.keyboard("{Escape}");
+    await keepEditing(field, "1234-5678");
+  });
+
   it("US-QS-32 · US-QS-10 a code whose delivery is refused asks again", async () => {
     const field = await sendOffline();
     vi.stubGlobal(

@@ -132,7 +132,11 @@ export function CodeForm(props: {
     const outcome = await props.onSend(code, onBuffered);
     // Sent or refused for good: the kept code goes; after a refusal the field keeps what was typed for another try (IL-8).
     if (outcome !== "failed") forgetFriendCode();
-    if (outcome === "sent") form.reset({ code: "" });
+    if (outcome === "sent") {
+      form.reset({ code: "" });
+      // A request that waited is delivered: the same code typed again is new input (US-QS-32).
+      onBuffered(false);
+    }
   });
   return (
     <section aria-label={tx("code.section")} className="min-w-0">

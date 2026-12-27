@@ -12,7 +12,7 @@ import {
   keepEditing,
 } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
-import { goOfflineSignedIn } from "@/shared/testing/network-state";
+import { goOfflineSignedIn, goOnline } from "@/shared/testing/network-state";
 import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { CareRhythmSection } from "../care-rhythm";
@@ -125,6 +125,22 @@ describe("US-QS-32 · SG-FORM-06 the vacation sheet asks before changed days are
     await screen.findAllByText(/Wird gesendet, sobald du wieder online bist/);
     await userEvent.keyboard("{Escape}");
     await closed(TITLE);
+  });
+
+  it("US-QS-32 · US-QS-10 the same days entered again after a delivered vacation ask", async () => {
+    const { dialog, from, until } = await open();
+    const today = from.value;
+    await type(until, "05.02.2030");
+    await type(from, "01.02.2030");
+    goOfflineSignedIn();
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await screen.findAllByText(/Wird gesendet, sobald du wieder online bist/);
+    goOnline();
+    await waitFor(() => expect(from.value).toBe(today));
+    await type(until, "05.02.2030");
+    await type(from, "01.02.2030");
+    await userEvent.keyboard("{Escape}");
+    await keepEditing(from, "01.02.2030");
   });
 
   it("US-QS-32 · US-ACH-04 entered after midnight, the days go back to the new day and nothing asks", async () => {

@@ -27,7 +27,8 @@ export function bufferOf(
 /**
  * A save tapped without a network waits in the buffer (US-QS-10): the form's values are entered then, so closing it asks
  * no question for them (US-QS-32). `values` are the input as one string: changed afterwards, or refused at delivery, it
- * is unsaved input again. `onBuffered` goes to `run` of the write.
+ * is unsaved input again. `onBuffered` goes to `run` of the write. A form that empties or resets its fields once the
+ * write is delivered calls `onBuffered(false)` there, so the same values typed again are unsaved input.
  */
 export function useBufferedInput(values: string) {
   const [taken, setTaken] = useState<string | null>(null);
