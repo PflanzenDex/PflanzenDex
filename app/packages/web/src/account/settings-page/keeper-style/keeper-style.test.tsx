@@ -9,6 +9,7 @@ import {
   goOffline,
   goOnline,
   OFFLINE_REASON,
+  settleReact,
 } from "@/shared/testing/network-state";
 import { KeeperStyleQuestion, KeeperStyleSection } from "./keeper-style";
 
@@ -260,6 +261,7 @@ describe("US-QS-30 the keeper style is saved at once, so offline it is inactive 
     const user = userEvent.setup();
     show();
     const select = await screen.findByRole<HTMLSelectElement>("combobox");
+    await settleReact();
     goOffline();
     expectInactiveOffline(select);
     await user.selectOptions(select, "many");
@@ -280,6 +282,7 @@ describe("US-QS-30 the keeper style is saved at once, so offline it is inactive 
     show();
     await user.selectOptions(await screen.findByRole("combobox"), "many");
     const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
+    await settleReact();
     goOffline();
     expectInactiveOffline(undo);
     await user.click(undo);
@@ -290,6 +293,8 @@ describe("US-QS-30 the keeper style is saved at once, so offline it is inactive 
     const puts = fakeServer({ style: "few", chosen: false });
     render(<KeeperStyleQuestion api="http://api" token={token} />);
     const later = await screen.findByRole("button", { name: "Später" });
+    // The question mounted after its load; its controls subscribe in effects that may still be pending (US-QS-30).
+    await settleReact();
     goOffline();
     const buttons = [...screen.getAllByRole("button")];
     expect(buttons).toHaveLength(3);

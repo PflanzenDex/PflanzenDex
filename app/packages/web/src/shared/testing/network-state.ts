@@ -11,6 +11,15 @@ const state = (online: boolean) => {
   });
 };
 
+/**
+ * Lets React run the passive effects it still owes (US-QS-30). A view that an async update showed subscribes to `online`
+ * and `offline` only in those effects, and a `findBy…` or a wait on the DOM can return before they ran: an `offline`
+ * event sent then is missed. Await it after such a wait, before `goOffline` or `goOnline`. The sync `act` does not run
+ * them; the async one yields to the event loop once, after React has queued them. One yield covers a commit of the size
+ * of a settings question; a larger commit may need more (not covered here).
+ */
+export const settleReact = (): Promise<void> => act(async () => {});
+
 /** The device goes offline while the view is open: `navigator.onLine` says so and the window hears it. */
 export const goOffline = () => state(false);
 
