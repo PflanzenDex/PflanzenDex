@@ -28,8 +28,7 @@ import { zoneStockFor } from "./zone-stock";
 import {
   REDEEM_LIMIT,
   WRITE_LIMIT,
-  createMemorySourceCache,
-  createSourceClient,
+  appSourceClient,
   identityConfigFromEnv,
   identityRemovalFor,
 } from "./kernel";
@@ -62,14 +61,7 @@ const media =
     ? { store: createS3ObjectStore(s3), processor: createSharpProcessor() }
     : undefined;
 // External sources (TE-09): shared by the background jobs and the wish images (US-WUN-04).
-const userAgent = `PflanzenDex/${process.env["APP_VERSION"] ?? "dev"} (https://github.com/PflanzenDex/PflanzenDex)`;
-const sources = createSourceClient({
-  fetch,
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  now: Date.now,
-  cache: createMemorySourceCache(),
-  userAgent,
-});
+const { userAgent, sources } = appSourceClient(process.env);
 const aiResource = process.env["AI_RESOURCE_URL"] ?? "http://localhost:3000/mcp";
 // Feature switches (US-DEV-06): `FEATURES=social,ai`; in production nothing set means all off, elsewhere all on.
 const features = featuresFromEnv(process.env);

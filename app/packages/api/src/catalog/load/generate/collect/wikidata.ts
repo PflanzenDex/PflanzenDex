@@ -2,6 +2,7 @@
 // houseplant (SPARQL), the cultivar items of a genus and the facts of items (taxon name, labels, sitelinks). Wikidata
 // data is CC0; every fact keeps the item URL and the retrieval time.
 import type { FeedClient } from "../source/client.ts";
+import { list, rec, str, type Rec } from "../source/json.ts";
 
 const API = "https://www.wikidata.org/w/api.php";
 const SPARQL = "https://query.wikidata.org/sparql";
@@ -33,12 +34,6 @@ export interface ItemRef {
   readonly url: string;
   readonly retrievedAt: string;
 }
-
-type Rec = Record<string, unknown>;
-const rec = (v: unknown): Rec =>
-  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Rec) : {};
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
 export const itemUrl = (id: string): string => `https://www.wikidata.org/wiki/${id}`;
 

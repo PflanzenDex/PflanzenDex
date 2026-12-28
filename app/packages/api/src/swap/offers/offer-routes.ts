@@ -1,23 +1,12 @@
-import {
-  offerCreate,
-  offerList,
-  offerPreview,
-  offerWithdraw,
-  type Result,
-} from "@pflanzendex/core";
+import { offerCreate, offerList, offerPreview, offerWithdraw } from "@pflanzendex/core";
 import { IdempotencyPostgres } from "@pflanzendex/db";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import type { Pool } from "pg";
-import { body, errorBody, statusFor, write, type AuthEnv } from "../../kernel";
+import { body, reply, write, type AuthEnv } from "../../kernel";
 import { offerDependencies } from "./wiring";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const OFFER_PATHS = ["/offers"] as const;
-
-/** Answers a read: the value, or the error with its stable code and HTTP status. */
-function reply<T>(c: Context<AuthEnv>, r: Result<T>) {
-  return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
-}
 
 /**
  * Offers to swap or give away (US-SOZ-08, DM-SOZ-02). Everything runs as the account of the caller (P-04, P-05).

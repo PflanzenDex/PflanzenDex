@@ -18,8 +18,13 @@ import {
   type Result,
 } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
-import { errorBody, statusFor } from "../../kernel";
-import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
+import { reply } from "../../kernel";
+import {
+  aiCall,
+  clientAuthentication,
+  type AiEnv,
+  type ClientGuardOptions,
+} from "../guard/client-auth";
 import { AREA_PATHS, notReleasedPath } from "./area-paths";
 
 type Read = (
@@ -54,15 +59,8 @@ export function clientReadRoutes(
   const deps = { source: stores.collection, areas: stores.areas, log: stores.log };
   const route = (path: string, read: Read) =>
     client.get(path, clientAuthentication(guard, "read"), async (c) => {
-      const { connection, rights } = c.get("ai");
-      const r = await read(deps, {
-        userId: c.get("account").id,
-        connectionId: connection.id,
-        rights,
-        now: clock(),
-        input: inputOf(c, c.req.param() as Record<string, string>),
-      });
-      return r.ok ? c.json(r.value as object) : c.json(errorBody(r.error), statusFor(r.error));
+      const input = inputOf(c, c.req.param() as Record<string, string>);
+      return reply(c, await read(deps, { ...aiCall(c, clock()), input }));
     });
   route("/mcp/species", aiSearchSpecies);
   route("/mcp/species/:species", aiGetSpecies);
