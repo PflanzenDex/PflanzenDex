@@ -6,7 +6,7 @@ import { signedInSub, accountRefusal } from "@/shared/data/write-action/tab-acco
 import { isOnline } from "@/shared/platform/browser/network";
 import { newRepeatKey, type QueuedRequest, type Response } from "@/shared/data/api";
 import type { Api } from "@/shared/platform/announcer/context";
-import { entryId, forgetAll, isKept, PREFIX, read, remove, save, changed } from "./store";
+import { entryId, forgetAll, isKept, list, PREFIX, read, remove, save, changed } from "./store";
 import { addWaiter, currentSub, settle, state, waitingIds } from "./state";
 import { resetNote, say, showResult, showWaiting, ui } from "./note";
 import { deliverBuffered, resetDelivery, settleHandled } from "./delivery";
@@ -58,18 +58,22 @@ function listen(): void {
 
 /**
  * The key a write keeps its entry under: its own key, unless an entry under it already holds another request (a second save
- * of an action whose answer was lost takes the same held key, US-QS-03). That write gets a key of its own, so neither entry
- * overwrites the other (US-QS-10). The same request keeps its key.
+ * of an action whose answer was lost takes the same held key, US-QS-03). A write also gets a key of its own unless the
+ * entry under the key is the last waiting one and holds the same request: an earlier entry is never overwritten, and a
+ * refused one keeps its notice (US-QS-10, P-10). Neither entry then overwrites the other, and the order of the queue holds.
  */
 function keyOf(sub: string, request: QueuedRequest, day: string | undefined): string {
-  const kept = read(entryId(sub, request.key));
-  const other =
-    kept !== undefined &&
-    (kept.request.method !== request.method ||
-      kept.request.url !== request.url ||
-      kept.date !== day ||
-      JSON.stringify(kept.request.body) !== JSON.stringify(request.body));
-  return other ? newRepeatKey() : request.key;
+  const id = entryId(sub, request.key);
+  const kept = read(id);
+  if (kept === undefined) return request.key;
+  const last = list(sub).findLast((entry) => !entry.refused);
+  const same =
+    last?.id === id &&
+    kept.request.method === request.method &&
+    kept.request.url === request.url &&
+    kept.date === day &&
+    JSON.stringify(kept.request.body) === JSON.stringify(request.body);
+  return same ? request.key : newRepeatKey();
 }
 
 /** Keeps the entry and says so. A silent write (no name) says nothing (US-QS-03, P-10). */

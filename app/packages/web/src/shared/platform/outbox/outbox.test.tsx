@@ -996,4 +996,32 @@ describe("US-QS-03 · US-QS-10 saves that wait after a lost online answer keep e
     expect(keys[1]).toBe(keys[0]);
     view.unmount();
   });
+
+  it("US-QS-03 · US-QS-10 after a lost online answer, saves A, B and A again offline are three entries, sent in order: the last save is not merged into A's entry", async () => {
+    const fetchFn = serverWith(lost(), ok(), ok(), ok());
+    const view = render(savePage(measure(9)));
+    const button = screen.getByRole("button", { name: "Sichern" });
+    await userEvent.click(button);
+    await waitFor(() => expect(screen.getByText("bereit")).toBeTruthy());
+    online(false);
+    view.rerender(savePage(measure(10)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    view.rerender(savePage(measure(11)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(2));
+    // The keeper reverts to the first input: it is the last save, so it goes after B and is not written over A's entry.
+    view.rerender(savePage(measure(10)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(3));
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(4));
+    expect(sentValues(fetchFn)).toEqual([9, 10, 11, 10]);
+    const keys = keysSent(fetchFn);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[2]);
+  });
 });

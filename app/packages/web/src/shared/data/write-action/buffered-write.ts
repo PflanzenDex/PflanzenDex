@@ -70,7 +70,8 @@ export function useBufferedInput(values: string) {
     };
   });
   const onBuffered: OnBuffered = Object.assign(
-    (waits: boolean) => setTaken(waits ? values : null),
+    // A refusal clears only the input it refers to: an edit that waits after it stays buffered (US-QS-10).
+    (waits: boolean) => setTaken((now) => (waits ? values : now === values ? null : now)),
     {
       source,
     },
