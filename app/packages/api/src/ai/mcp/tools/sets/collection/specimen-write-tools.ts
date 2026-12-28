@@ -12,6 +12,7 @@ import {
   specimenSetLocationSchema,
 } from "@pflanzendex/core";
 import type { McpTool } from "../../schema";
+import { QUALITY_MEANING } from "../../draft-content";
 import { REF, TZ, ZONE_REF as ZONE } from "./collection-tools";
 import { writeTool } from "./write-tool";
 
@@ -96,7 +97,7 @@ export const SPECIMEN_WRITE_TOOLS: readonly McpTool[] = [
     title: "Record a measurement",
     description:
       "Records a measurement of a specimen like the form of the app: the growth measure of its species in cm, a quality " +
-      "and a note, on the given day. The quality defaults to healthy; etiolated never counts as success.",
+      "and a note, on the given day. The quality defaults to healthy; etiolated and conspicuous never count as success.",
     check: measurementRecordSchema,
     fields: {
       specimen: SPECIMEN,
@@ -104,7 +105,7 @@ export const SPECIMEN_WRITE_TOOLS: readonly McpTool[] = [
       date: "Day of the measurement, YYYY-MM-DD, not after today; omitted means today.",
       value:
         "The measured length in cm (the growth measure of the species, e.g. the leaf length), 0 to 10000 in steps of 0.5.",
-      quality: "healthy (default) or etiolated (stretched or thin, from too little light).",
+      quality: `${QUALITY_MEANING} Omitted means healthy.`,
       note: "Free note on the plant, 1 to 1000 characters.",
     },
   }),

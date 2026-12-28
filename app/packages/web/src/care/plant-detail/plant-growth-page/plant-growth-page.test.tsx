@@ -109,6 +109,14 @@ describe("US-QS-32 · #1889 the page Verlauf of a plant: the growth line, the cu
     expect(plain(items[2]?.textContent)).toBe("25 cm · 05.10.2026 Gesund");
   });
 
+  it("US-WAC-05 the row of a conspicuous reading says Auffällig", async () => {
+    serve(view([row("m3", "2026-11-13", 27, { quality: "conspicuous" }), ...SHORT], NO_RATE));
+    show();
+    const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
+    const [first] = within(list).getAllByRole("row");
+    expect(plain(first?.textContent)).toBe("27 cm · 13.11.2026 Auffällig");
+  });
+
   it("US-QS-32 a reading with a note carries it in its meta line", async () => {
     serve(
       view(

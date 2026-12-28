@@ -275,6 +275,25 @@ describe("US-WAC-01 Seite Messen", () => {
     expect(posts[0]?.body).toMatchObject({ value: 8, quality: "etiolated" });
   });
 
+  it("US-WAC-02 the third quality reads Auffällig; it asks for no cause and the note stays optional", async () => {
+    const { posts } = fakeServer({ signs: null });
+    showSaid();
+    await userEvent.type(await screen.findByLabelText(/Messwert/), "8");
+    const quality = screen.getByLabelText("Qualität") as HTMLSelectElement;
+    expect([...quality.options].map((o) => o.text)).toEqual([
+      "Gesund",
+      "Vergeilt/dünn",
+      "Auffällig",
+    ]);
+    const fields = document.querySelectorAll("input, select, textarea").length;
+    await userEvent.selectOptions(quality, "Auffällig");
+    expect(document.querySelectorAll("input, select, textarea")).toHaveLength(fields);
+    await userEvent.click(screen.getByRole("button", { name: "Messung sichern" }));
+    await screen.findByText(/Gesichert:/);
+    expect(posts[0]?.body).toMatchObject({ value: 8, quality: "conspicuous" });
+    expect(posts[0]?.body).not.toHaveProperty("note", expect.any(String));
+  });
+
   it("US-WAC-02 without etiolation signs of the species there is no disclosure, nothing invented (P-08)", async () => {
     fakeServer({ signs: null });
     show();

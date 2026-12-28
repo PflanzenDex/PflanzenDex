@@ -104,6 +104,7 @@ export const LAYER_PARTS = [
   "lpage", // its old page number
   "rfrom", // the rules list of the reference layer, the recommendations list of the needs layer
   "rpage", // its old page number
+  "planfor", // the plant the plan of a treatment starts with (`PLAN_PLANT_PARAM` of "Heute")
   "wzone", // the target zone the form of a new wish starts with (`ZONE_PARAM` of the wishlist)
 ] as const;
 

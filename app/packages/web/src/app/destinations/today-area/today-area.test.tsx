@@ -502,6 +502,40 @@ describe("US-QS-18 Heute fits one screen", () => {
     expect(address()).toBe("/today/treatments?sheet=plan");
   });
 
+  it("US-QS-04 US-BEH-01 Behandlung planen of a conspicuous plant opens the plan with that plant chosen and listed first; closing drops it", async () => {
+    const hint = {
+      id: "conspicuous:p3",
+      kind: "measurement_conspicuous",
+      specimenId: "p3",
+      specimenName: "Cyclamen",
+      text: "„Cyclamen“: Die letzte Messung war auffällig.",
+      nextAction: "Plane einen Termin.",
+      target: "treatments",
+    };
+    fakeServer({ items: [hint], cards: FIVE });
+    show();
+    await userEvent.click(
+      await screen.findByRole("link", { name: "Behandlung planen für Cyclamen" }),
+    );
+    const sheet = await dialog("Behandlung");
+    const boxes = await within(sheet).findAllByRole<HTMLInputElement>("checkbox");
+    expect(boxes[0]?.checked).toBe(true);
+    expect(within(sheet).getByRole("checkbox", { name: /^Cyclamen/ })).toBe(boxes[0]);
+    expect(within(sheet).getByRole("button", { name: /Pflanzen.*1/ })).toBeTruthy();
+    expect(boxes.filter((b) => b.checked)).toHaveLength(1);
+    // The choice came from the hint, not from the keeper: closing asks nothing.
+    await userEvent.click(within(sheet).getByRole("button", { name: "Abbrechen" }));
+    await waitFor(() => expect(address()).toBe("/today/treatments"));
+  });
+
+  it("US-QS-04 the plan of a plant that is not in the account chooses none", async () => {
+    fakeServer({ cards: FIVE });
+    show("/today/treatments?sheet=plan&planfor=fremd");
+    const sheet = await dialog("Behandlung");
+    const boxes = await within(sheet).findAllByRole<HTMLInputElement>("checkbox");
+    expect(boxes.some((b) => b.checked)).toBe(false);
+  });
+
   it("US-QS-18 · F-0103 an address with nothing to show opens its page with the empty state, not Heute", async () => {
     fakeServer({ treatments: [], hints: [] });
     show("/today/hints");

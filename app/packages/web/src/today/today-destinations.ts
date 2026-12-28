@@ -3,6 +3,7 @@ import type { LinkTarget } from "@/shared/patterns/navigation/navigation/navigat
 // Only the paths: the navigation module as a whole would join the entry chunk through this file (bundle budget, DS-08).
 import { PATHS } from "@/shared/patterns/navigation/navigation/paths";
 import { deviceAddress } from "@/shared/patterns/navigation/navigation/device-address";
+import { plantAddress } from "@/shared/patterns/navigation/navigation/plant-address";
 import type { TodaySection } from "@/shared/patterns/navigation/navigation/navigation";
 
 /** Where an action leads: the app wires the destination to a view (the modules do not know each other). */
@@ -38,9 +39,14 @@ export const OPENS: Record<TodayDestination, TodayOpens> = {
 
 /**
  * Where one task leads. A check of a device leads to the page of that device (`/collection/device/<id>`, US-EQU-01), so the lamp
- * is in view when the keeper arrives (F-0021); every other task leads to the place of its destination.
+ * is in view when the keeper arrives (F-0021). A conspicuous plant leads to its own page, where its readings and notes are; the
+ * plan of a treatment stands beside the row (US-QS-04). Every other task leads to the place of its destination.
  */
-export function opensOf(item: Pick<TodayItem, "id" | "kind" | "target">): TodayOpens {
+export function opensOf(
+  item: Pick<TodayItem, "id" | "kind" | "target"> & Partial<Pick<TodayItem, "specimenId">>,
+): TodayOpens {
+  if (item.kind === "measurement_conspicuous" && item.specimenId)
+    return { address: plantAddress(item.specimenId) };
   if (item.kind === "equipment_check_due" && item.id.startsWith(EQUIPMENT_CHECK_PREFIX)) {
     const device = item.id.slice(EQUIPMENT_CHECK_PREFIX.length);
     return { address: deviceAddress(device) };

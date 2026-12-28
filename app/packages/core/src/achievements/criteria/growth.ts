@@ -37,7 +37,7 @@ export const firstMeasurementPhoto: Criterion = (facts) => {
 /**
  * Healthy for a year: a specimen whose last 4 measurements are all `Healthy` and span at least 12 months (both numbers
  * are assumptions, US-ACH-01). Earned on the date of the measurement that completed the first such window; an
- * etiolated measurement inside the window breaks it, so thin growth never counts. The measurements come in the order of
+ * etiolated or conspicuous measurement inside the window breaks it, so such growth never counts. The measurements come in the order of
  * the store (newest first, the day's last recorded first); `oldestFirst` puts them in order, so two readings of one day
  * are judged in the order they were recorded (US-ACH-05).
  */

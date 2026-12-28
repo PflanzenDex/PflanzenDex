@@ -214,6 +214,12 @@ describe("US-KI-09 inbox of AI drafts", () => {
       {},
       "Messung: Aloe vera – rot, 12,5 cm, vergeilt, 19.12.2026",
     ],
+    [
+      "record_measurement",
+      { value: 5.5, date: "2026-12-19", quality: "conspicuous" },
+      {},
+      "Messung: Aloe vera – rot, 5,5 cm, auffällig, 19.12.2026",
+    ],
     // The operation records a measurement without a quality as healthy (US-WAC-02).
     [
       "record_measurement",
@@ -302,6 +308,10 @@ describe("US-KI-09 inbox of AI drafts", () => {
     [
       { type: "photo_assessment", content: { quality: "etiolated", name: "gesund" } },
       "Fotobeurteilung: vergeilt",
+    ],
+    [
+      { type: "photo_assessment", content: { quality: "conspicuous" } },
+      "Fotobeurteilung: auffällig",
     ],
     [
       {

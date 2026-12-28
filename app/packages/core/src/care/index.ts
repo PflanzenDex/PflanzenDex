@@ -3,6 +3,7 @@ export { measurementView } from "./measurements/view";
 export type { ViewDependencies } from "./measurements/view";
 export {
   GROWTH_DEFAULTS,
+  GROWTH_SIGNAL_CONSPICUOUS,
   GROWTH_SIGNAL_ETIOLATED,
   MIN_GROWTH_SPAN_DAYS,
   growthRate,
@@ -36,7 +37,13 @@ export type { PhotoDependencies, PhotoResult, PhotoStorage } from "./measurement
 export { measurementPhotoFile } from "./measurements/capture/file";
 export { measurementPhotoPath, photoVersion } from "./measurements/capture/file";
 export type { PhotoFileDependencies, PhotoTarget } from "./measurements/capture/file";
-export { RATED_BY, MEASUREMENT_LIMITS, QUALITIES, QUALITY_ETIOLATED } from "./measurements/types";
+export {
+  RATED_BY,
+  MEASUREMENT_LIMITS,
+  QUALITIES,
+  QUALITY_CONSPICUOUS,
+  QUALITY_ETIOLATED,
+} from "./measurements/types";
 export * from "./leaves";
 export type {
   RatedBy,

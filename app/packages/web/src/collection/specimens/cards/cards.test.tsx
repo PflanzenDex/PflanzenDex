@@ -331,6 +331,14 @@ describe("US-BES-06 Karte: letzte Messung", () => {
     expect(h).not.toContain('data-quality="healthy"');
   });
 
+  it("US-WAC-04 a conspicuous last measurement is marked by its word and says that growth does not count", () => {
+    const last = { date: "2026-10-01", value: 12.5, quality: "conspicuous", note: null } as const;
+    const h = html([card({ lastMeasurement: last })]);
+    expect(h).toContain(">Auffällig</strong> am 01.10.2026");
+    expect(h).toContain("Auffällig: Wachstum zählt gerade nicht als Erfolg.");
+    expect(h).not.toContain("Vergeilt");
+  });
+
   it("the note is collapsible (closed at first) and missing when there is none", () => {
     const using = html([
       card({
@@ -391,7 +399,7 @@ describe("US-QS-23 · #2200 the measurement and the treatment join no facts with
     cleanup();
     vi.useRealTimers();
   });
-  const measured = (quality: "healthy" | "etiolated") =>
+  const measured = (quality: "healthy" | "etiolated" | "conspicuous") =>
     card({ lastMeasurement: { date: "2026-10-01", value: 12.5, quality, note: null } });
   const due = {
     reason: "Neem spritzen",
@@ -403,6 +411,7 @@ describe("US-QS-23 · #2200 the measurement and the treatment join no facts with
   it.each([
     ["healthy", "Gesund am 01.10.2026"],
     ["etiolated", "Vergeilt/dünn am 01.10.2026"],
+    ["conspicuous", "Auffällig am 01.10.2026"],
   ] as const)(
     "US-QS-23 · #2200 the last measurement is two lines: the value, then the quality (%s) and the date",
     (quality, second) => {

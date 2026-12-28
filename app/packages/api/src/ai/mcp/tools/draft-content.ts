@@ -23,6 +23,11 @@ interface DraftContent {
   readonly alsoRequired?: readonly string[];
 }
 
+/** The qualities with their meaning (US-WAC-02, US-KI-13); a test names each value of the check in it (FR-KI-17). */
+export const QUALITY_MEANING =
+  "healthy; etiolated (stretched or thin, from too little light); or conspicuous (a concern you can see, such as " +
+  "discolouration, suspected rot, lice or leaf necrosis; no diagnosis). Exactly one; only healthy counts as success.";
+
 const TEXT =
   "Free text shown to the keeper in German; null or omitted when unknown (never guess, P-08).";
 
@@ -62,7 +67,8 @@ const SPECIES: DraftContent = {
     substrate: `Suitable substrate. ${TEXT}`,
     pruning: `How and when to prune. ${TEXT}`,
     growthHacks: `Tips that help growth. ${TEXT}`,
-    successCriteria: "What healthy growth looks like (etiolated growth never counts), in German.",
+    successCriteria:
+      "What healthy growth looks like (etiolated and conspicuous growth never count), in German.",
     botanicalStory: `Short botanical background or origin. ${TEXT}`,
     source: "Where the profile comes from (URL or citation); required for a draft.",
   },
@@ -75,7 +81,7 @@ const PHOTO_ASSESSMENT: DraftContent = {
     "Quality and note for the photo of a measurement (US-KI-04, get_measurement_photo). Judge only what is visible.",
   fields: {
     measurementId: "Id of the measurement whose photo you assessed (UUID).",
-    quality: "healthy, or etiolated (stretched/thin from too little light).",
+    quality: QUALITY_MEANING,
     note: `Short note on what is visible. ${TEXT}`,
     aiSuggestion: "Set by the server.",
   },

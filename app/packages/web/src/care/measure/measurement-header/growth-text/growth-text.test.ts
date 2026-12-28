@@ -66,6 +66,23 @@ describe("US-WAC-04 etiolation overrides the trend in the wording of the views",
     expect(lines.trend).toMatch(/Wuchs vergeilt\/dünn/);
   });
 
+  it("US-WAC-04 a conspicuous last measurement: its text stands in place of the trend, the rate stays", () => {
+    const lines = growthLines({
+      count: 3,
+      ratePerYear: 20,
+      trend: "faster",
+      signal: "conspicuous",
+    });
+    expect(lines.trend).toBe("Auffällig: Wachstum zählt gerade nicht als Erfolg.");
+    expect(lines.rate).toBe("20\u00a0cm/Jahr");
+  });
+
+  it("US-WAC-04 the conspicuous text needs no rate", () => {
+    const lines = growthLines({ count: 1, ratePerYear: null, trend: null, signal: "conspicuous" });
+    expect(lines.rate).toBe("unbekannt");
+    expect(lines.trend).toBe("Auffällig: Wachstum zählt gerade nicht als Erfolg.");
+  });
+
   it("US-QS-32 · Q-34 faster and healthy: the success signal shows no text, the trend reads as without it", () => {
     const lines = growthLines({ count: 3, ratePerYear: 20, trend: "faster", signal: "success" });
     expect(lines.trend).toBe("schneller als dein bisheriger Schnitt");

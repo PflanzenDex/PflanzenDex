@@ -118,6 +118,48 @@ describe("US-MON-03 US-MON-04 the occasions of the reminders", () => {
     expect((today["items"] as { id: string }[]).map((i) => i.id)).toContain(t?.id);
   });
 
+  it("US-QS-04 US-MON-01 a conspicuous last measurement is a hint on Heute and no reminder of its own", async () => {
+    const measured = {
+      forSpecimens: async (_u: string, list: readonly string[]) =>
+        new Map(
+          list.map((id) => {
+            const last = {
+              date: "2026-10-02",
+              value: 9,
+              quality: "conspicuous",
+              note: null,
+            } as const;
+            return [id, { last, photo: null }] as const;
+          }),
+        ),
+    };
+    const extra = await call("POST", "/specimens", {
+      speciesId: speciesIdOf,
+      marker: "auffaellig",
+      timeZone: "Europe/Berlin",
+    });
+    const id = extra["id"] as string;
+    try {
+      const status = createApp({ reviewer, pool, clock: () => CREATED, measurements: measured });
+      const res = await status.request("/today?timeZone=Europe/Berlin", {
+        headers: { authorization: `Bearer valid:${sub}` },
+      });
+      const { items } = (await res.json()) as { items: { id: string }[] };
+      // The other plant has an open treatment, so only the plant without one shows the hint.
+      expect(items.map((i) => i.id).filter((i) => i.startsWith("conspicuous:"))).toEqual([
+        `conspicuous:${id}`,
+      ]);
+      const reminders = await reminderOccasionsFor(pool, {
+        measurements: measured,
+        zoneStock: { stock: async () => [] },
+        phaseLocation,
+      }).occasions(account, "Europe/Berlin", CREATED);
+      expect(reminders.filter((o) => o.id.includes(id))).toEqual([]);
+    } finally {
+      await admin.query("delete from specimen where id = $1", [id]);
+    }
+  });
+
   it("US-MON-04 a plant is reported as not measured only after the days of the setting, not earlier", async () => {
     expect(await ids(new Date("2026-11-01T12:00:00Z"))).not.toContain(`measurement:${specimenId}`);
     const late = await source().occasions(

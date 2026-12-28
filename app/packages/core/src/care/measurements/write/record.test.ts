@@ -254,6 +254,19 @@ describe("US-WAC-02 assess etiolation while measuring", () => {
     expect(measurements.rows.map((m) => m.quality)).toEqual(["healthy", "etiolated"]);
   });
 
+  it("US-WAC-02 the third choice is conspicuous; it asks for no note and names no cause", async () => {
+    expect(await record(input({ quality: "conspicuous" }))).toMatchObject({
+      ok: true,
+      value: { quality: "conspicuous", note: null },
+    });
+  });
+
+  it("US-WAC-02 a value outside the three writes nothing and names the field (P-03)", async () => {
+    const r = await record(input({ quality: "auffällig" }));
+    expect(!r.ok && r.error.details).toEqual([{ field: "quality", code: "input.invalid" }]);
+    expect(measurements.rows).toEqual([]);
+  });
+
   it("a measurement without quality (null, legacy data) counts as healthy", async () => {
     expect(await record(input({ quality: null }))).toMatchObject({
       ok: true,

@@ -14,7 +14,12 @@ import {
   type TreatmentListRow,
 } from "../care";
 import type { TodayItem, TodayList } from "./today-types";
-import { bufferItems, etiolatedItems, type DeviationDependencies } from "./deviations";
+import {
+  bufferItems,
+  lastMeasurements,
+  measurementItems,
+  type DeviationDependencies,
+} from "./deviations";
 import { equipmentCheckItems, type EquipmentCheckDependencies } from "./equipment-checks";
 
 export type TodayDependencies = TreatmentListDependencies &
@@ -54,7 +59,7 @@ const treatmentOrder = (rows: readonly TreatmentListRow[]) =>
 
 /**
  * What needs action today (TE-07, US-QS-04): treatments overdue or due today, specimens away from the target location
- * of their phase (US-PHA-02), etiolated last measurements, incomplete specimens (US-BES-08) and zones below the buffer
+ * of their phase (US-PHA-02), etiolated and (without an open treatment) conspicuous last measurements, incomplete specimens (US-BES-08) and zones below the buffer
  * of open candidates (US-WUN-02), in this order of urgency: what is bound to a date first, the account-wide last. A device whose check is due
  * (US-EQU-04) is bound to a date and follows the treatments.
  * A specimen without location is reported once, as incomplete data, not again as a phase deviation (P-10 without
@@ -71,17 +76,18 @@ export async function todayStatus(
     );
   const now = deps.clock();
   const same = { ...deps, clock: () => now };
-  const [treatments, phases, hints, etiolated, buffer, checks] = await Promise.all([
+  const [treatments, phases, hints, measured, buffer, checks] = await Promise.all([
     treatmentOpenList(same, userId, timeZone),
     carePhasesList(same, userId, timeZone),
     specimenHints(same, userId),
-    deps.specimens.list(userId).then((rows) => etiolatedItems(deps, userId, rows)),
+    deps.specimens.list(userId).then((rows) => lastMeasurements(deps, userId, rows)),
     bufferItems(deps, userId),
     equipmentCheckItems(deps, userId, localToday(now, timeZone)),
   ]);
   if (!treatments.ok) return treatments;
   if (!phases.ok) return phases;
   const due = treatmentOrder(treatments.value);
+  const treated = new Set(treatments.value.map((t) => t.specimenId));
   const deviations = phases.value.filter((p) => phaseStatus(p) === "deviation").map(deviationItem);
   const incomplete = hints.map((h): TodayItem => ({
     id: `hint:${h.specimenId}:${h.kind}`,
@@ -98,7 +104,7 @@ export async function todayStatus(
       ...due,
       ...checks,
       ...deviations.sort(byName),
-      ...etiolated.sort(byName),
+      ...measurementItems(measured, treated).sort(byName),
       ...incomplete.sort(byName),
       ...buffer,
     ],

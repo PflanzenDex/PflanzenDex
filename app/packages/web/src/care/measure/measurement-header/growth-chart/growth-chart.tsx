@@ -1,4 +1,4 @@
-import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
+import { QUALITY_CONSPICUOUS, QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
 import { dateText, rangeText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PlotFrame } from "@/shared/patterns/display/plot-frame/plot-frame";
@@ -10,7 +10,7 @@ import table from "./growth-chart.de.json";
 const t = texts(table);
 
 /**
- * History chart of a specimen: value over time from its own measurements, etiolated ones marked (US-WAC-05). It shows
+ * History chart of a specimen: value over time from its own measurements, etiolated and conspicuous ones marked (US-WAC-05). It shows
  * what SG-CHART-01 asks for: the first and the last date, the value range with its unit, the newest point with its
  * value and a value axis from zero to the highest reading. Every label comes from the readings (P-08): no scale
  * with invented steps, no value between two readings. The labels are text of the page, not of the drawing, so they
@@ -28,7 +28,10 @@ export function GrowthChart({
   if (!plot) return <p className="text-muted-foreground">{t("empty")}</p>;
   const { points, first, last, low, high } = plot;
   const previous = points[points.length - 2];
-  const etiolated = points.filter((p) => p.quality === QUALITY_ETIOLATED).length;
+  const countOf = (quality: MeasurementRow["quality"]) =>
+    points.filter((p) => p.quality === quality).length;
+  const etiolated = countOf(QUALITY_ETIOLATED);
+  const conspicuous = countOf(QUALITY_CONSPICUOUS);
   const summary = [
     t("summary", {
       count: points.length,
@@ -39,6 +42,7 @@ export function GrowthChart({
       last: valueText(last.value),
     }),
     ...(etiolated ? [t("summary.etiolated", { count: etiolated })] : []),
+    ...(conspicuous ? [t("summary.conspicuous", { count: conspicuous })] : []),
   ].join(", ");
   return (
     <div className="max-w-xl">

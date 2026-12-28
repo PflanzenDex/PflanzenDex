@@ -20,6 +20,7 @@ const SOURCES: Record<TodayKind, readonly QueryKey[]> = {
   treatment_due: [CARE, COLLECTION],
   phase_deviation: [CARE, COLLECTION, LIGHT],
   measurement_etiolated: [CARE, COLLECTION],
+  measurement_conspicuous: [CARE, COLLECTION],
   specimen_incomplete: [COLLECTION, LIGHT],
   buffer_low: [WISHLIST, LIGHT],
   equipment_check_due: [EQUIPMENT],

@@ -3,7 +3,7 @@
 // P-08); two years are two plain sets of numbers. Etiolated growth never counts (US-WAC-04). Pure; dates are local
 // calendar dates (NFR-08).
 import type { RateOf } from "./records";
-import { oldestFirst, QUALITY_HEALTHY } from "../../kernel";
+import { oldestFirst, QUALITY_HEALTHY, type Quality } from "../../kernel";
 
 export interface YearSpecimen {
   readonly id: string;
@@ -20,7 +20,7 @@ export interface YearMeasurement {
   readonly date: string;
   /** In the unit of the growth measure (cm). */
   readonly value: number;
-  readonly quality: "healthy" | "etiolated";
+  readonly quality: Quality;
   /** The object name of the stored photo (its version in the address); `null` = no photo (US-WAC-06). */
   readonly photo: string | null;
 }

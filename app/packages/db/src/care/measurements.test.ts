@@ -72,6 +72,22 @@ describe("US-WAC-01 measurements in the database", () => {
     expect(await measurements.list(anna, specimenAnna)).toContainEqual(z);
   });
 
+  it("US-WAC-02 the database takes the third quality conspicuous, for a new measurement and for an assessment", async () => {
+    const e = await specimen(anna, "Auffaellig");
+    const z = await measurements.create(
+      anna,
+      values({ specimenId: e, quality: "conspicuous", note: "Braune Stellen" }),
+    );
+    if (typeof z === "string") throw new Error(z);
+    expect(z).toMatchObject({ quality: "conspicuous", note: "Braune Stellen" });
+    expect((await measurements.lastFor(anna, [e])).get(e)?.quality).toBe("conspicuous");
+    const other = await measurements.create(anna, values({ specimenId: e }));
+    if (typeof other === "string") throw new Error(other);
+    const rating = { quality: "conspicuous", note: null, ratedBy: "ai_adopted" } as const;
+    expect(await measurements.assess(anna, other.id, rating)).toBe(true);
+    expect((await measurements.get(anna, other.id))?.quality).toBe("conspicuous");
+  });
+
   it("the date stays the stored calendar date, independent of the server's time zone (NFR-08)", async () => {
     const before = process.env["TZ"];
     process.env["TZ"] = "Pacific/Kiritimati";

@@ -5,7 +5,7 @@ const p = (
   id: string,
   date: string,
   value: number,
-  quality: "healthy" | "etiolated" = "healthy",
+  quality: RecordPoint["quality"] = "healthy",
 ): RecordPoint => ({
   id,
   date,
@@ -68,6 +68,17 @@ describe("US-ACH-05 growth moments and personal records", () => {
     );
     expect(r.latest).toEqual({ kind: "none" });
     expect(r.records).toEqual([]);
+  });
+
+  it("US-ACH-05 a conspicuous last measurement shows nothing either, and its rate is not the best to beat (US-WAC-04)", () => {
+    const last = [p("a", "2026-01-01", 10), p("b", "2026-06-01", 40, "conspicuous")];
+    expect(growthMoments(last, flat)).toMatchObject({ latest: { kind: "none" }, records: [] });
+    const later = [
+      p("a", "2025-01-01", 10),
+      p("b", "2025-07-01", 40, "conspicuous"),
+      p("c", "2026-01-01", 20),
+    ];
+    expect(growthMoments(later, flat).latest).toMatchObject({ kind: "moment", record: null });
   });
 
   it("US-ACH-05 a slower trend shows nothing", () => {

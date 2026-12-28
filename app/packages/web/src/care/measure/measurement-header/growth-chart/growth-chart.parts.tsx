@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { QUALITY_ETIOLATED, type MeasurementRow } from "@pflanzendex/core";
+import { QUALITY_HEALTHY, type MeasurementRow } from "@pflanzendex/core";
 import type { Plot } from "./chart-plot";
 import { PointButtons } from "./growth-chart.points";
 
@@ -9,20 +9,20 @@ export type PickReading = (row: MeasurementRow, opener: HTMLElement) => void;
 /** A share from 0 to 1 as a CSS percent: the place of a point in the plot box. */
 const percent = (share: number) => `${share * 100}%`;
 
-function Marker(props: { x: number; y: number; etiolated: boolean }) {
+function Marker(props: { x: number; y: number; quality: MeasurementRow["quality"] }) {
   // The place is data, so it goes in as custom properties that the classes read (DS-32).
   const place = { "--left": percent(props.x), "--top": percent(props.y) } as CSSProperties;
-  // Etiolated: a hollow diamond in amber (SG-COLOR-04: red is for errors; the shape is the cue, SG-COLOR-05); healthy: a filled
+  // Etiolated or conspicuous (US-WAC-05): a hollow diamond in amber (SG-COLOR-04: red is for errors; the shape is the cue, SG-COLOR-05); healthy: a filled
   // circle. Both are centred on their point.
-  return props.etiolated ? (
+  return props.quality !== QUALITY_HEALTHY ? (
     <span
-      data-point="etiolated"
+      data-point={props.quality}
       style={place}
       className="absolute top-(--top) left-(--left) size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-warning-border bg-background"
     />
   ) : (
     <span
-      data-point="healthy"
+      data-point={QUALITY_HEALTHY}
       style={place}
       className="absolute top-(--top) left-(--left) size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary"
     />
@@ -72,7 +72,7 @@ export function PlotDrawing({ plot, onPick }: { plot: Plot; onPick?: PickReading
         />
       </svg>
       {points.map((p) => (
-        <Marker key={p.id} x={x(p)} y={y(p)} etiolated={p.quality === QUALITY_ETIOLATED} />
+        <Marker key={p.id} x={x(p)} y={y(p)} quality={p.quality} />
       ))}
       {onPick && <PointButtons plot={plot} onPick={onPick} />}
     </>

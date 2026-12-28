@@ -2,6 +2,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../../../shared/data";
 import { PlanLayer } from "./plan-layer";
@@ -19,7 +20,9 @@ vi.mock("../../../shared/api/treatments-api", async (original) => ({
 const open = () =>
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <PlanLayer api="http://api" token={async () => "tok"} />
+      <MemoryRouter>
+        <PlanLayer api="http://api" token={async () => "tok"} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 

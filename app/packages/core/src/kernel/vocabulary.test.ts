@@ -8,12 +8,14 @@ import {
   MATCH_ANSWER_LATER,
   MATCH_ANSWER_NO,
   QUALITIES,
+  QUALITY_CONSPICUOUS,
   QUALITY_ETIOLATED,
   QUALITY_HEALTHY,
 } from "./index";
 import {
   DECK_NUMBER_MAX,
   FIRST_ADULT_ZONE,
+  GROWTH_SIGNAL_CONSPICUOUS,
   GROWTH_SIGNAL_ETIOLATED,
   SPECIMEN_STATUS_ARCHIVED,
   SPECIMEN_STATUS_CUTTING,
@@ -31,6 +33,7 @@ describe("FR-QG-12 shared vocabularies of the kernel", () => {
   it("keeps the literal value behind each named constant", () => {
     expect(QUALITY_HEALTHY).toBe("healthy");
     expect(QUALITY_ETIOLATED).toBe("etiolated");
+    expect(QUALITY_CONSPICUOUS).toBe("conspicuous");
     expect(ANSWER_ACCEPT).toBe("accept");
     expect(ANSWER_DECLINE).toBe("decline");
     expect(MATCH_ANSWER_LATER).toBe("later");
@@ -38,7 +41,7 @@ describe("FR-QG-12 shared vocabularies of the kernel", () => {
   });
 
   it("keeps the owning arrays with their values and order", () => {
-    expect(QUALITIES).toEqual(["healthy", "etiolated"]);
+    expect(QUALITIES).toEqual(["healthy", "etiolated", "conspicuous"]);
     expect(ANSWER_DECISIONS).toEqual(["accept", "decline"]);
     expect(MATCH_ANSWERS).toEqual(["no", "later"]);
   });
@@ -69,6 +72,7 @@ describe("FR-QG-12 per-value constants keep their literal values", () => {
 
   it("names the growth signal, the specimen statuses and the bought wish by their values", () => {
     expect(GROWTH_SIGNAL_ETIOLATED).toBe("etiolated");
+    expect(GROWTH_SIGNAL_CONSPICUOUS).toBe("conspicuous");
     expect(SPECIMEN_STATUS_PLANT).toBe("plant");
     expect(SPECIMEN_STATUS_CUTTING).toBe("cutting");
     expect(SPECIMEN_STATUS_ARCHIVED).toBe("archived");

@@ -1,4 +1,4 @@
-import { oldestFirst, QUALITY_HEALTHY } from "../../kernel";
+import { oldestFirst, QUALITY_HEALTHY, type Quality } from "../../kernel";
 // Personal records and growth moments (US-ACH-05): a specimen is compared with its own history only, never with other
 // specimens, species averages or other keepers (P-08, FR-ACH-04). Etiolated growth never counts as success (US-WAC-04,
 // FR-ACH-05). Pure; the rate and the trend of the care module are passed in because this module imports nothing but the
@@ -33,7 +33,7 @@ export interface RecordPoint {
   readonly date: string;
   /** In the unit of the growth measure of the species (cm). */
   readonly value: number;
-  readonly quality: "healthy" | "etiolated";
+  readonly quality: Quality;
 }
 
 export type GrowthMoment =

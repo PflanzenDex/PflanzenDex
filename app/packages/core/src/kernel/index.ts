@@ -63,10 +63,11 @@ export {
   MATCH_ANSWER_LATER,
   MATCH_ANSWER_NO,
   QUALITIES,
+  QUALITY_CONSPICUOUS,
   QUALITY_ETIOLATED,
   QUALITY_HEALTHY,
 } from "./vocabulary";
-export type { AnswerDecision } from "./vocabulary";
+export type { AnswerDecision, Quality } from "./vocabulary";
 export * from "./sources";
 export {
   ALL_FEATURES,

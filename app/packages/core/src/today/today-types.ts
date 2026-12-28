@@ -4,6 +4,7 @@ export type TodayKind =
   | "treatment_due"
   | "phase_deviation"
   | "measurement_etiolated"
+  | "measurement_conspicuous"
   | "specimen_incomplete"
   | "buffer_low"
   | "equipment_check_due";
@@ -15,7 +16,8 @@ export type TodayTarget =
 /** One entry of the today list: what is the matter, and what to do next (P-09). Derived, never stored (P-01). */
 export interface TodayItem {
   /**
-   * Stable per cause (`treatment:<id>`, `phase:<specimen>`, `etiolated:<specimen>`, `hint:<specimen>:<kind>`,
+   * Stable per cause (`treatment:<id>`, `phase:<specimen>`, `etiolated:<specimen>`,
+   * `conspicuous:<specimen>`, `hint:<specimen>:<kind>`,
    * `buffer:<zone>`, `equipment-check:<id>`), so lists can be compared.
    */
   readonly id: string;

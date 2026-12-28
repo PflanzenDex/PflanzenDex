@@ -106,23 +106,37 @@ export function PlanBar(props: { running?: boolean; disabled?: boolean }) {
 }
 
 /**
+ * The plants of the form and the ones chosen at the start. The plant the address names (US-QS-04) is chosen and stands first,
+ * so the keeper sees the choice without scrolling; an id that is not among the plants chooses none. With only one plant the
+ * choice is made (F-0101): the keeper plans for it and need not tick it first. Read once: the address loses the plant when
+ * the sheet closes, and the list must not move while it leaves.
+ */
+function useStart(specimens: readonly TreatableSpecimen[], plant: string | null | undefined) {
+  const [first] = useState(plant);
+  const named = specimens.find((s) => s.id === first);
+  const start = named ?? (specimens.length === 1 ? specimens[0] : undefined);
+  return {
+    listed: named ? [named, ...specimens.filter((s) => s !== named)] : specimens,
+    chosen: start ? [start.id] : [],
+  };
+}
+
+/**
  * The plan of US-BEH-01 inside the layer: two views, the plants (search, location, pages) and the term (reason, agent,
  * date, course). Both stay mounted, so switching views keeps what was typed.
  */
 export function PlanForm(props: {
   specimens: readonly TreatableSpecimen[];
+  /** The plant to plan for, chosen at the start (US-QS-04). */
+  plant?: string | null;
   running: boolean;
   onSend: (input: TreatmentInput) => Promise<boolean>;
 }) {
   const today = localToday(new Date(), currentTimeZone());
-  // With only one plant the choice is made (F-0101): the keeper plans for it and need not tick it first.
-  const only = props.specimens.length === 1 ? props.specimens[0] : undefined;
+  const start = useStart(props.specimens, props.plant);
   const form = useFieldForm<TreatmentFields>({
     resolver: zodResolver(treatmentSchema),
-    defaultValues: {
-      ...treatmentDefaults(today),
-      ...(only ? { specimenIds: [only.id] } : {}),
-    },
+    defaultValues: { ...treatmentDefaults(today), specimenIds: start.chosen },
   });
   useUnsavedInput(form.formState.isDirty);
   const { view, setView, onInvalid, firstPlant } = usePlanView(form);
@@ -144,11 +158,7 @@ export function PlanForm(props: {
           />
           {/* Both views stay mounted; the hidden one leaves the page and the accessibility tree. */}
           <div hidden={view !== "pick"} className={cn(view !== "pick" && "hidden")}>
-            <SpecimenPicker
-              control={form.control}
-              specimens={props.specimens}
-              focusRef={firstPlant}
-            />
+            <SpecimenPicker control={form.control} specimens={start.listed} focusRef={firstPlant} />
           </div>
           <div hidden={view !== "terms"} className={cn(view !== "terms" && "hidden")}>
             <Stack>

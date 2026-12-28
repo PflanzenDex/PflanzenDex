@@ -15,10 +15,13 @@
   "kind.treatmentDue": "Heute fällig",
   "kind.phaseDeviation": "Abweichung",
   "kind.measurementEtiolated": "Vergeilt",
+  "kind.measurementConspicuous": "Auffällig",
   "kind.specimenIncomplete": "Angaben fehlen",
   "kind.bufferLow": "Nachschub",
   "kind.equipmentCheckDue": "Prüfung fällig",
   "discover.action": "Entdecken",
   "discover.label": "Entdecken für Zone {zone}",
+  "plan.action": "Behandlung planen",
+  "plan.label": "Behandlung planen für {name}",
   "stand": "Stand: {date}"
 }
