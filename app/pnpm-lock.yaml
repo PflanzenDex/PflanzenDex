@@ -306,8 +306,8 @@ importers:
         specifier: 26.0.3
         version: 26.0.3(supports-color@11.0.0)
       squawk-cli:
-        specifier: 2.74.0
-        version: 2.74.0
+        specifier: 2.77.0
+        version: 2.77.0
       tsx:
         specifier: 'catalog:'
         version: 4.23.16
@@ -2345,42 +2345,42 @@ packages:
   '@sonarsource/analyzer-commons-configurations@2.31.0-5284':
     resolution: {integrity: sha512-ruk3blMs9BE9RNSp9LPpWZAIjxJmq4Cp00E3cELIHz7Kym3WxdWGRlKOMYLRQ5tJg/de7jN5AtEElY3bGIfTcw==}
 
-  '@squawk-cli/darwin-arm64@2.74.0':
-    resolution: {integrity: sha512-VP9BkRk/0XdTx6hbXvZJVg6zCOMrVFLfEi4FI4y433KlRiAneKbHsjnnrDnmmv34yWSVokQnv7OTPhvw3KJvrg==}
+  '@squawk-cli/darwin-arm64@2.77.0':
+    resolution: {integrity: sha512-xchPazYQOGeYL84G+agdXZduQj3he0qDLjl6P4FuYNJsTwxI+YLshXl1utOQyy1zWlAbUq0tLEFWXYylgpqYbA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@squawk-cli/darwin-x64@2.74.0':
-    resolution: {integrity: sha512-Dh9+fhDVesoVb9yJ10MnhH+e26SH1Pew+yKZOQ3xOvQFOXEAZ69l3zILe2q85DzorIsmNtrjDkhPCr9zrKszhQ==}
+  '@squawk-cli/darwin-x64@2.77.0':
+    resolution: {integrity: sha512-AGlBI0omxlDns/Vqj0Ls2+6CeZ5TNKbV46dt463dxGrN9J9bEtBhh98iPuWTtY64b1s6pRuVpHJqjxFYFNyXjw==}
     cpu: [x64]
     os: [darwin]
 
-  '@squawk-cli/linux-arm64-musl@2.74.0':
-    resolution: {integrity: sha512-piF19bsuEghYeb2UEooy0GuYR3Giuh9rkmsFEoVdEfYhr/rnDkyCUST74yAAJOcREqbtg0ZEwtqeAQEXflQAGg==}
+  '@squawk-cli/linux-arm64-musl@2.77.0':
+    resolution: {integrity: sha512-e2BKT6bV5x2If5fj5yJAmk7UWu0Ed6SMz+e/KigkVnaTLyppoLzsSgehrTwQBUea5/aEbZx9ITTRi30oJhn+ig==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@squawk-cli/linux-arm64@2.74.0':
-    resolution: {integrity: sha512-UX3PCTrSixB6DQKOFTzDCXBviZ8K3CynhMaQDzR56xpUKiundQ21sDBYiOmw5msB+eNBKOMyrv0qATlCOYk6aA==}
+  '@squawk-cli/linux-arm64@2.77.0':
+    resolution: {integrity: sha512-tMMnBch6LgD3NIaUNDsrCA3yg+3cSpw2eR08mEy3+1haLd4UpT8LeWe0b7TzFqzgUjPboRMAAynYZMj++InD0A==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@squawk-cli/linux-x64-musl@2.74.0':
-    resolution: {integrity: sha512-/MXeJL4H9frb4lGYSmwCpVV9yFD29c/5BTJQ+wwNMkeXCI+RvGVBHllgJZ88r20vc9re+n+9RZsyNnM9sGKVpQ==}
+  '@squawk-cli/linux-x64-musl@2.77.0':
+    resolution: {integrity: sha512-ipUqJzk796kDsrZF/C5udbl5Htv9q0pb/ohKqDBckSfvNv0X0Q2fWfQR14x2xKZY79jupU8C7uclVpk8hb4c7w==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@squawk-cli/linux-x64@2.74.0':
-    resolution: {integrity: sha512-NgK5gOkhn1pFbyXzQiH2uf35UQ8enRtkk7Qotg70ONGKyuJY/xzoVe5W5noJC7IVOBvV1pQhBaa9cZLdzj8zAA==}
+  '@squawk-cli/linux-x64@2.77.0':
+    resolution: {integrity: sha512-Yfgx1zQlQxbDPDXLeC5EmcygeaLt7iwQ3T92qvX9HVE/AHoeCKNdYVIKUtEmomSR+a5y2ivDErTCZ++QvIrogQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@squawk-cli/win32-x64@2.74.0':
-    resolution: {integrity: sha512-Tx9sf9G7dYoyjynRxyGCMS7YTz75eJLtgdFALzFzpHoQtYFQjbxK093LVkt4ij06H7+8UZF/Xh+kDylym3m+0w==}
+  '@squawk-cli/win32-x64@2.77.0':
+    resolution: {integrity: sha512-NkEU2k6arl4K4i2kr9vFtmucTX5ur/CLdjrV1T6z+wH4lIALLHxcLPkqth9O5Y08I+2idMK9x7lUmIAwQluwmQ==}
     cpu: [x64]
     os: [win32]
 
@@ -5034,8 +5034,8 @@ packages:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
     engines: {node: '>= 10.x'}
 
-  squawk-cli@2.74.0:
-    resolution: {integrity: sha512-jIQGg5h3q6+OEgsEOkdojWwJjntXEH+a8iC5TFJebC3j5eO7y6NNMC7IvbsrBDBSAsTI+seByT3tJlH9uJ+snQ==}
+  squawk-cli@2.77.0:
+    resolution: {integrity: sha512-zF1FK2rc1RHhJmXLOftQ4eYxcAXkZ9mpqOMIvU4+KD1zRZhenoAE5MT0bQVCJom9efTS6h7FfXdoyH+QTuh8bA==}
     hasBin: true
 
   std-env@4.3.0:
@@ -7175,25 +7175,25 @@ snapshots:
 
   '@sonarsource/analyzer-commons-configurations@2.31.0-5284': {}
 
-  '@squawk-cli/darwin-arm64@2.74.0':
+  '@squawk-cli/darwin-arm64@2.77.0':
     optional: true
 
-  '@squawk-cli/darwin-x64@2.74.0':
+  '@squawk-cli/darwin-x64@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-arm64-musl@2.74.0':
+  '@squawk-cli/linux-arm64-musl@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-arm64@2.74.0':
+  '@squawk-cli/linux-arm64@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-x64-musl@2.74.0':
+  '@squawk-cli/linux-x64-musl@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-x64@2.74.0':
+  '@squawk-cli/linux-x64@2.77.0':
     optional: true
 
-  '@squawk-cli/win32-x64@2.74.0':
+  '@squawk-cli/win32-x64@2.77.0':
     optional: true
 
   '@standard-schema/spec@1.1.0': {}
@@ -9894,15 +9894,15 @@ snapshots:
 
   split2@4.2.0: {}
 
-  squawk-cli@2.74.0:
+  squawk-cli@2.77.0:
     optionalDependencies:
-      '@squawk-cli/darwin-arm64': 2.74.0
-      '@squawk-cli/darwin-x64': 2.74.0
-      '@squawk-cli/linux-arm64': 2.74.0
-      '@squawk-cli/linux-arm64-musl': 2.74.0
-      '@squawk-cli/linux-x64': 2.74.0
-      '@squawk-cli/linux-x64-musl': 2.74.0
-      '@squawk-cli/win32-x64': 2.74.0
+      '@squawk-cli/darwin-arm64': 2.77.0
+      '@squawk-cli/darwin-x64': 2.77.0
+      '@squawk-cli/linux-arm64': 2.77.0
+      '@squawk-cli/linux-arm64-musl': 2.77.0
+      '@squawk-cli/linux-x64': 2.77.0
+      '@squawk-cli/linux-x64-musl': 2.77.0
+      '@squawk-cli/win32-x64': 2.77.0
 
   std-env@4.3.0: {}
 

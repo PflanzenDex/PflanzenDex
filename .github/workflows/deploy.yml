@@ -714,6 +714,17 @@ jobs:
           SHA: ${{ needs.target.outputs.sha }}
         run: scripts/remote-deploy.sh pull "$SHA"
 
+      # Only when docker-compose.yml pins a newer PostgreSQL major than the data on the host (US-DEV-07, issue 3388): backs up,
+      # copies the data into a folder of the new major and compares both. Otherwise it prints that there is nothing to do. A
+      # failure leaves the old data as it was, and the rollback starts the previous containers again.
+      - id: upgrade
+        name: "2b Move the data to a new PostgreSQL major"
+        if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}
+        working-directory: app/config/deploy
+        env:
+          SHA: ${{ needs.target.outputs.sha }}
+        run: scripts/remote-deploy.sh upgrade "$SHA"
+
       - id: up
         name: "3 Start the stack (migrations run inside)"
         if: ${{ inputs.task != 'keycloak-mcp' && steps.order.outputs.skip != 'yes' }}

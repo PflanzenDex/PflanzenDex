@@ -1,10 +1,14 @@
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Pool, PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
-import { migrate, splitStatements } from "./migrate.ts";
+import { ACCEPTED_CHANGES } from "./migrate.accepted-changes.ts";
+import { migrate, MIGRATIONS_DIRECTORY, splitStatements } from "./migrate.ts";
 import { openOwnerPool } from "./connection/connection.ts";
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const TABLE_NAME = "schema_migrations_test";
 const LOCK_TIMEOUT_MS = 300;
@@ -52,6 +56,29 @@ describe("US-DEV-07 migration tool", () => {
     await expect(migrate(pool, { directory: dir, tableName: TABLE_NAME })).rejects.toThrow(
       /0001_a\.sql.*changed/,
     );
+  });
+
+  it("US-DEV-07 #3388 accepts exactly the allowed change of an applied migration and keeps the recorded checksum for a rollback", async () => {
+    const tableName = unique("migr_accepted");
+    onTestFinished(async () => void (await pool.query(`drop table if exists ${tableName}`)));
+    const [before, after] = ["-- old comment\nselect 1;", "-- new comment\nselect 1;"];
+    const file = "0001_a.sql";
+    const dir = directory({ [file]: before });
+    const acceptedChanges = [{ name: file, from: sha256(before), to: sha256(after) }];
+    const run = () => migrate(pool, { directory: dir, tableName, acceptedChanges });
+    await run();
+    writeFileSync(join(dir, file), after);
+    expect(await run()).toEqual([]);
+    // The previous app version still has the old file.
+    writeFileSync(join(dir, file), before);
+    expect(await run()).toEqual([]);
+    writeFileSync(join(dir, file), `${after} select 2;`);
+    await expect(run()).rejects.toThrow(/0001_a\.sql.*changed/);
+  });
+
+  it("US-DEV-07 #3388 every allowed change leads to the text that the migration file has today", () => {
+    for (const { name, to } of ACCEPTED_CHANGES)
+      expect(sha256(readFileSync(join(MIGRATIONS_DIRECTORY, name), "utf8")), name).toBe(to);
   });
 
   it("US-DEV-07 rolls back a faulty migration completely and leaves nothing half-applied", async () => {

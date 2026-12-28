@@ -201,9 +201,9 @@ docs-check: ## Lint markdown and check relative links (QG-U2)
 # The settings are applied after every start, so a container that `docker start` reuses gets them too: ALTER SYSTEM writes
 # postgresql.auto.conf, and all three are reloadable (no restart). CI does not call this target; its jobs with a
 # database call `ci-db-up` right after checkout (issue 3383) and then `ci-db-tune`, which sets the same three (issue 1698).
-db-up: ## Start the test database (PostgreSQL 18 in Docker) unless it is running; fsync, synchronous_commit and full_page_writes off on every start (issue 1636)
+db-up: ## Start the test database (PostgreSQL 19 in Docker) unless it is running; fsync, synchronous_commit and full_page_writes off on every start (issue 1636)
 	@docker start $(DB_CONTAINER) >/dev/null 2>&1 || docker run -d --name $(DB_CONTAINER) --memory "$$RAW_DB_MEMORY" --label "pflanzendex.worktree=$(CURDIR)" \
-		-e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=pflanzendex_test -p 127.0.0.1:$(DB_PORT):5432 postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58 >/dev/null
+		-e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=pflanzendex_test -p 127.0.0.1:$(DB_PORT):5432 postgres:19.0-alpine3.25@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8 >/dev/null
 	@until docker exec $(DB_CONTAINER) pg_isready -q -h 127.0.0.1 -d pflanzendex_test; do sleep 1; done
 	@docker exec $(DB_CONTAINER) psql -U postgres -q -v ON_ERROR_STOP=1 -c "alter system set fsync = off" -c "alter system set synchronous_commit = off" -c "alter system set full_page_writes = off" -c "select pg_reload_conf()" >/dev/null
 
@@ -701,3 +701,6 @@ backup: ## Back up the database (app/config/deploy/backups)
 
 restore-test: ## Restore test in a throwaway container (needs Docker)
 	$(APP)/config/deploy/scripts/restore/restore-test.sh
+
+upgrade-test: ## Test of the move to a new PostgreSQL major in throwaway containers, with a failed and a repeated run (needs Docker; US-DEV-07)
+	$(APP)/config/deploy/scripts/restore/upgrade-test.sh

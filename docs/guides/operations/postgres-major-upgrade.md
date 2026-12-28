@@ -1,168 +1,80 @@
-# Runbook: PostgreSQL 16 to 18 (one-time upgrade of a host)
+# Runbook: a new PostgreSQL major
 
-> **Record (TE-21, #2832):** the steps below use the host scripts that TE-21 removed (`deploy.sh`, `apply-env.sh`) and a host `.env`. They stay as the record of the upgrade. A repeat of a major upgrade needs a new runbook that runs through the Deploy workflow (`staging-deploy-and-backup.md`).
+Story US-DEV-07 (#981, #3388). Basis: NFR-15 (a restorable backup before every change), E-01 (one host, Docker Compose). The deploy moves the data to a new major by itself, from PostgreSQL 18 on. Nobody has to run commands on the host. This page says how that works, how to prepare the next major, and what to do when something goes wrong.
 
-Ticket US-DEV-07 (#981). Basis: NFR-15 (a restorable backup before every change), E-01 (one host, Docker Compose). Dependabot does not propose PostgreSQL major versions (`ignore` in `.github/dependabot.yml`), so a major is a planned upgrade with this runbook. The test host goes first; staging or production follow the same steps.
+The one-time upgrade from 16 to 18 used other steps, because 18 introduced a new folder layout. Those steps are in the git history of this file.
 
-## What changes
+## How the deploy moves the data
 
-- The services `db`, `keycloak-db` and `db-roles` use `postgres:18.7-alpine3.25`, pinned by digest (`app/config/deploy/docker-compose.yml`, #761). Only `db` holds data.
-- The volume `pflanzendex_dbdata` is mounted at `/var/lib/postgresql` (it was `/var/lib/postgresql/data`), because the 18 image keeps its data in `/var/lib/postgresql/18/docker`.
-- The two layouts do not fit into each other:
+The volume `pflanzendex_dbdata` is mounted at `/var/lib/postgresql`. PostgreSQL keeps each major in a folder of its own there, for example `18/docker` and `19/docker`. The highest major in the volume holds the live data.
 
-| Image | Data directory in the container | Where `PG_VERSION` sits in the volume `pflanzendex_dbdata` |
-| ----- | ------------------------------- | ---------------------------------------------------------- |
-| 16    | `/var/lib/postgresql/data`      | at the root of the volume                                  |
-| 18    | `/var/lib/postgresql/18/docker` | in `18/docker/`                                            |
+Each deploy compares the volume with the PostgreSQL image in `app/config/deploy/docker-compose.yml`:
 
-- The data is not converted in place. The upgrade dumps both databases, keeps a copy of the 16 volume, starts 18 on a fresh volume and restores the dumps.
-- Behaviour change found by the test suite: a delete refused by `ON DELETE RESTRICT` raises SQLSTATE `23001` (restrict_violation) on 18 and `23503` (foreign_key_violation) on 16. The only `RESTRICT` keys are `specimen_species`, `care_profile_species`, `review_case_merged_into_fkey` and `species_object_kind_id_fkey` (checked on the test schema); the in-use mappings in `packages/db` check `23503` on keys with the default `NO ACTION`, which still raise `23503`. The test `specimens.test.ts` accepts both codes.
-- The deploy (`remote-deploy.sh`, from TE-21 on) runs the check `check_db_volume` in the `check-host` job (TE-23, before any change) and again at the start of the `pull` phase, before every `up`, also for a rollback. It compares the volume with the PostgreSQL image of the checked-out compose file:
+| The volume contains                          | What the deploy does                                         |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| nothing (new host)                           | starts                                                       |
+| data of the same major                       | starts                                                       |
+| data of an older major, 18 or newer          | moves the data (phase `upgrade`), then starts                |
+| data of a newer major                        | refuses before any change, see "Go back to the old major"    |
+| data at the root of the volume (17 or older) | refuses before any change; the old layout has no way forward |
 
-| Volume contains              | Image 16          | Image 18              |
-| ---------------------------- | ----------------- | --------------------- |
-| nothing (new host)           | starts            | starts                |
-| 16 data (root of the volume) | starts            | refused, this runbook |
-| 18 data (`18/docker`)        | refused, rollback | starts                |
+The phase `upgrade` (`app/config/deploy/scripts/db-upgrade/run.sh`) runs after the images are pulled and before the stack starts:
 
-A refusal starts nothing and prints the volume, the expected layout and this runbook (P-10). The official 18 image refuses 16 data at the volume root as well; the check also catches the other direction, where 16 would start an empty cluster in its `data` folder.
+1. It checks that the old server answers and that the disk has room for a second copy of the data plus 1 GB.
+2. It stops `api` and `keycloak`, so nothing writes any more. The app is down from here until the deploy has started the new version.
+3. It backs up both databases into the volume `pflanzendex_backups`.
+4. It starts the new version beside the old one, on the hidden folder `.upgrade`, and copies the roles and all databases.
+5. It compares both servers: databases, roles, row counts, sequences, constraints, triggers, row rules and extensions.
+6. It stops both servers and renames `.upgrade/data` to the folder of the new major. This one rename is the switch.
 
-## Before you start
+The old folder is only read, so it stays complete.
 
-- You are in the checkout of the host, with `app/config/deploy/.env` (`make deploy` works there).
-- Write down the commit of the running 16 version (`SHA16`) and the full commit of this change (`SHA18`). `SHA16` is the rollback target.
-- `make backup` works on the running stack. Free disk space for one more copy of the database volume: `docker run --rm -v pflanzendex_dbdata:/v:ro alpine:3 du -sh /v`.
-- `make restore-test` passed with the 18 image (development machine or test host).
-- Downtime lasts from the stop of `api` (step 2) until `deploy.sh` reports `Deploy ok` (step 7). It depends on the size of the dumps; measure it on the test host first.
+## When it fails
 
-The commands below run from the checkout and use this shorthand (bash):
+- **Before the rename:** the script removes its copy and starts the old containers again. The rollback of the deploy then checks that the previous version answers. The run is red, and no data has changed. Read the log, fix the cause and deploy again.
+- **After the rename:** the rollback starts the previous app version on the new PostgreSQL major. The data stays where it is.
+- **The run was killed:** the containers may be stopped, but the old folder is complete. Deploy again: the next run removes the leftovers and starts from the beginning.
+- **"no container of that version is left to read it":** someone removed the old `db` container. Deploy the commit before the new major first, so that the old server runs again. Then deploy the new commit.
+- **"cannot read the volume after the switch":** the connection broke at the rename, so the script started nothing. Deploy again: the deploy reads the volume and continues with the version it finds.
 
-```bash
-COMPOSE="docker compose --env-file app/config/deploy/.env -f app/config/deploy/docker-compose.yml"
-```
+## After the upgrade
 
-## 1. Starting point
+Sign in and open one of your own records. Look at the app for a few days before you remove the old folder. The old folder needs as much disk space as the live data.
 
-```bash
-git rev-parse HEAD                          # SHA16: keep it
-docker run --rm -v pflanzendex_dbdata:/v:ro alpine:3 sh -c 'cat /v/PG_VERSION; echo; du -sh /v'
-```
-
-Expected: `16` and the size of the volume.
-
-## 2. Stop the writers
+The owner decides when to remove it. This cannot be undone. Replace `18` by the old major, and never use the major that runs:
 
 ```bash
-$COMPOSE stop api web keycloak
+docker run --rm -v pflanzendex_dbdata:/v alpine:3 ls /v
+docker run --rm -v pflanzendex_dbdata:/v alpine:3 rm -rf /v/18
 ```
 
-The proxy stays up and answers 502 until the deploy has finished. `db` keeps running for the backup.
+## Go back to the old major
 
-Save the row counts of the 16 database while nothing writes to it:
+Everything that users wrote after the upgrade is lost for the old version. It stays in the folder that you set aside. The old folder must still exist.
 
-```bash
-mkdir -p ~/pflanzendex-backups
-cat > ~/pflanzendex-backups/counts.sql <<'SQL'
-select table_name || ' ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text
-  from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1;
-SQL
-$COMPOSE exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -f -' < ~/pflanzendex-backups/counts.sql > ~/pflanzendex-backups/counts-pg16.txt
-wc -l < ~/pflanzendex-backups/counts-pg16.txt
-```
+1. Stop the stack: `docker stop` for the containers `api`, `keycloak` and `db` of the project `pflanzendex`.
+2. Set the new folder aside. The deploy ignores names that start with a dot:
 
-## 3. Back up both databases and check the dumps
+   ```bash
+   docker run --rm -v pflanzendex_dbdata:/v alpine:3 mv /v/19 /v/.19-set-aside
+   ```
 
-```bash
-make backup
-APP_DUMP=$(ls ~/pflanzendex-backups/pflanzendex-*.dump | sort | tail -1)
-KC_DUMP=$(ls ~/pflanzendex-backups/keycloak-*.dump | sort | tail -1)
-docker run --rm -v ~/pflanzendex-backups:/b:ro postgres:18-alpine pg_restore -l "/b/$(basename "$APP_DUMP")" > /dev/null && echo "app dump readable by 18"
-docker run --rm -v ~/pflanzendex-backups:/b:ro postgres:18-alpine pg_restore -l "/b/$(basename "$KC_DUMP")" > /dev/null && echo "sign-in dump readable by 18"
-```
+3. Deploy the last commit with the old major through the Deploy workflow.
 
-`backup.sh` already checks each dump with the 16 client. The second check uses the 18 client, which must read the 16 dumps. Copy both dumps and `counts-pg16.txt` off the host as well (`BACKUP_REMOTE` or by hand): the local retention deletes them after `BACKUP_RETENTION_DAYS`.
+These steps have not been rehearsed on a host.
 
-## 4. Keep the 16 volume as a copy, then free its name
+## Prepare the next major
 
-```bash
-$COMPOSE down
-docker volume create pflanzendex_dbdata_pg16
-docker run --rm -v pflanzendex_dbdata:/from:ro -v pflanzendex_dbdata_pg16:/to alpine:3 cp -a /from/. /to/
-docker run --rm -v pflanzendex_dbdata:/a:ro -v pflanzendex_dbdata_pg16:/b:ro alpine:3 diff -r /a /b && echo "copy identical"
-docker volume rm pflanzendex_dbdata
-```
+Dependabot does not propose PostgreSQL majors (`ignore` in `.github/dependabot.yml`), so the owner plans each one. The scripts name no version. For a new major, change these places in one pull request:
 
-`down` keeps the volumes; never add `-v` here. The copy `pflanzendex_dbdata_pg16` is the rollback point (step "Rollback"). The name `pflanzendex_dbdata` must go, otherwise compose would reuse the 16 volume and the check refuses it.
+1. The image with its digest in `app/config/deploy/docker-compose.yml`, `app/config/deploy/scripts/restore/restore-test.sh` and the target `db-up` in the `Makefile`.
+2. The package `postgresql<major>-client` in `app/config/deploy/docker/db-init/Dockerfile`.
+3. `pg_version` in `app/config/lint/squawk.toml`.
+4. The expected major in `app/packages/web/src/shared/testing/test-setup/deploy-config.test.ts`. This test fails when one of the places above is missing.
+5. The old image in `app/config/deploy/scripts/restore/upgrade-test.sh`, so that the test starts from the major that runs today.
 
-## 5. Start the 18 database on the new volume with its one-shots
+Then run `make upgrade-test`, `make restore-test` and the database tests on the new major. Read the release notes of PostgreSQL for changed behaviour, and check that Keycloak supports the new major.
 
-```bash
-$COMPOSE up -d --wait db
-$COMPOSE up -d db-roles keycloak-db
-sleep 10
-$COMPOSE ps -a --format '{{.Service}} {{.State}} exit={{.ExitCode}}'
-```
+## What was tested
 
-Expected: `db running`, `db-roles exited exit=0`, `keycloak-db exited exit=0`. If a one-shot still shows `running`, wait and repeat the `ps` line; do not restore before both have exited. The one-shots create the roles `pflanzendex_owner` and `pflanzendex_app` and the sign-in role and database. `migrate` and `api` must not start yet: on an empty database they would create a schema before the restore.
-
-## 6. Restore both dumps
-
-```bash
-CONFIRM=yes app/config/deploy/scripts/restore/restore.sh "$APP_DUMP"
-CONFIRM=yes app/config/deploy/scripts/restore/restore.sh "$KC_DUMP"
-```
-
-`restore.sh` does the owner handling: the app dump is restored with `--no-owner --role=pflanzendex_owner`, so the objects belong to the schema owner and row-level security applies (P-04). The sign-in dump keeps its owner `keycloak`. Do not call `pg_restore` by hand: as the cluster user without `--role`, the objects would belong to the superuser again (see "DB roles in production" in `staging-deploy-and-backup.md`).
-
-## 7. Start the rest of the stack with the 18 commit
-
-```bash
-git fetch --tags origin
-app/config/deploy/scripts/deploy.sh "$SHA18"
-```
-
-`deploy.sh` backs up the restored database, passes the check (18 data, image 18), then runs `up -d --build`: `migrate` applies only migrations that the dump lacks (normally none), then `api`, `keycloak` and `proxy` start. The realm of the sign-in service is in the restored database and is not imported again. Health, master realm and smoke test follow. Check the one-shot:
-
-```bash
-$COMPOSE logs migrate | tail -2       # "Schema is up to date." or the applied files
-```
-
-## 8. Verify before users sign in again
-
-```bash
-$COMPOSE exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "show server_version"'      # 18.x
-$COMPOSE exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -f -' < ~/pflanzendex-backups/counts.sql > ~/pflanzendex-backups/counts-pg18.txt
-diff ~/pflanzendex-backups/counts-pg16.txt ~/pflanzendex-backups/counts-pg18.txt && echo "row counts identical"
-$COMPOSE exec -T api wget -qO- http://127.0.0.1:3000/health/details                                     # checks.database "ok"
-```
-
-Expected: `18.x`, no diff, `checks.database` is `ok`. The API may write rows of its own at start (for example in the job queue), so a difference in such a table is expected; the rows that accounts own must match. Then run the two queries of "DB roles in production", checklist item 4: `pflanzendex_owner|f|f` and `0`. Last, sign in through the web app with an existing account and open one of your own records.
-
-## 9. Afterwards
-
-- Keep `pflanzendex_dbdata_pg16` and the 16 dumps until the new stack has run through a normal backup cycle. The owner decides when to remove them: `docker volume rm pflanzendex_dbdata_pg16`.
-- `backup.sh` deletes dumps older than `BACKUP_RETENTION_DAYS` (14 by default); copy the 16 dumps elsewhere if you need them longer.
-
-## Rollback
-
-Use the rollback while no user has written data on 18 that you need to keep. Every write after step 7 is lost by the rollback; the 18 data stays in `pflanzendex_dbdata_pg18` for a manual check. A dump of 18 is not restored into 16 here: a dump written by 18 may contain statements that 16 cannot read, which has not been tested.
-
-`deploy.sh` does not roll back across the major by itself. When a deploy of `SHA18` fails after the database has started, its automatic rollback to `SHA16` is refused by the check and the log ends with `ROLLBACK FAILED`. Then do the following by hand:
-
-```bash
-$COMPOSE stop api web keycloak
-$COMPOSE down
-docker volume create pflanzendex_dbdata_pg18
-docker run --rm -v pflanzendex_dbdata:/from:ro -v pflanzendex_dbdata_pg18:/to alpine:3 cp -a /from/. /to/
-docker volume rm pflanzendex_dbdata
-docker volume create pflanzendex_dbdata
-docker run --rm -v pflanzendex_dbdata_pg16:/from:ro -v pflanzendex_dbdata:/to alpine:3 cp -a /from/. /to/
-app/config/deploy/scripts/deploy.sh "$SHA16"
-```
-
-If `pflanzendex_dbdata_pg18` exists already, choose a new name for the copy. If `pflanzendex_dbdata` does not exist, skip its copy and its removal. The check passes for `SHA16` because the image is 16 and the volume holds 16 data at its root. Since TE-21 the deploy runs the scripts of the commit it deploys, so an old helper script no longer breaks a rollback.
-
-## Notes
-
-- Sign-in service on PostgreSQL 18: Keycloak 26.8.0 (`quay.io/keycloak/keycloak:26.8.0`) started against a fresh database of `postgres:18.6-alpine` on 2026-10-30, imported the realms `master` and `pflanzendex` (101 tables created, no error in the log). This was checked with the compose stack on a development machine, not on the host. Still check the sign-in after step 7.
-- The rehearsal of these steps on 2026-10-30 (development machine, throwaway stack): a 16 volume with the migrated schema and seed rows was backed up with `backup.sh`, the guard refused it for the 18 image, and after the copy, the one-shots and `restore.sh` the 53 tables had the same row counts. Both dumps are readable with the 18 client.
+`make upgrade-test` moved real data from 18.7 to 19.0 in throwaway containers on 2026-12-28. It covers a failed copy (the old version runs again with all data), a run after an aborted one, a sign-in with an old role password on the new major, and an unchanged old folder. The order of the deploy phases and the rollback are tested with stand-ins (`app/tools/dev/tests/deploy/remote-deploy.test.mjs`). Only a real deploy shows the move over the SSH connection and with the sign-in service's real data.

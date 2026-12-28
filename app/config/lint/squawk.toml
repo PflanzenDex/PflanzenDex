@@ -3,4 +3,4 @@
 # the timeout rules (require-lock-timeout, require-statement-timeout) and require-concurrent-index-creation are on by default.
 excluded_rules = ["prefer-robust-stmts"]
 assume_in_transaction = true
-pg_version = "18"
+pg_version = "19"

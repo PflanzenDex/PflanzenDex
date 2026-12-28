@@ -23,6 +23,8 @@
 #   scripts/remote-deploy.sh pull <sha>                      the database volume check, then the images of the tags: each one the
 #                                                            host has is unchanged, the others are pulled; prints and appends
 #                                                            host-<name>=pulled|unchanged for each GHCR image
+#   scripts/remote-deploy.sh upgrade <sha>                   moves the data to a newer PostgreSQL major when the image has one (#3388,
+#                                                            scripts/db-upgrade/run.sh); otherwise nothing to do
 #   scripts/remote-deploy.sh up <sha>                        compose up -d --remove-orphans (the one-shot migrate runs inside)
 #   scripts/remote-deploy.sh wait <sha>                      api and keycloak healthy, the realm pflanzendex answers 200
 #   scripts/remote-deploy.sh jobs <sha>                      the three keycloak jobs (master realm #758, keycloak-mcp US-KI-07,
@@ -36,7 +38,8 @@
 #                                                            the previous set, retires the interim images of the first host; exit 1 when a removal fails although no container uses the image, or the kept set or the dangling prune fails (the deploy stays live: no rollback). The deploy ok line comes before it
 #   scripts/remote-deploy.sh rollback <failed-sha> [previous] starts the previous set with the phases pull to smoke and prunes down to
 #                                                            it: exit 0 when it is live again, exit 1 otherwise (the failed phase
-#                                                            already failed the run)
+#                                                            already failed the run). Before the data moved to a new PostgreSQL
+#                                                            major it starts the previous containers again instead of `up`
 # One process for a laptop or a recovery by hand (FR-QG-01):
 #   scripts/remote-deploy.sh all <sha>                       (alias deploy) every phase above in order; a failed phase after the
 #                                                            preflight rolls back and exits 1
@@ -45,7 +48,7 @@
 # Environment: the seven IMAGE_TAG_* tags, COMPOSE_FILE and DEPLOY_ENV (the Deploy workflow sets them), APP_URL, AUTH_URL, the other
 # settings of .env.example. Optional: DEPLOY_ENV_FILE, MIN_FREE_MB (default 1536: free space on the host's Docker root, checked by check-host before a
 # pull), DOCKER_ROOT_DIR (default /var/lib/docker on the host), KEYCLOAK_BEFORE (set by the workflow from preflight; unset: the
-# keycloak jobs run). Test hooks: REMOTE_SMOKE_CMD (default scripts/smoke.sh).
+# keycloak jobs run). Test hooks: REMOTE_SMOKE_CMD (default scripts/smoke.sh), DB_UPGRADE_CMD (default scripts/db-upgrade/run.sh).
 # The previous set: preflight reads it from the containers of the active compose files (stopped one-shots too): name=tag per image
 # that ran before, an empty tag when its container runs an image that is no GHCR version of this stack, no entry when the image
 # never ran. A rollback starts each name of the set with its tag and keeps the new tag of a name that did not run before; an
@@ -63,6 +66,14 @@ min_free_mb="${MIN_FREE_MB:-1536}"
 docker_root="${DOCKER_ROOT_DIR:-/var/lib/docker}"
 # The pinned alpine image of the host-side checks (free space, database volume); the same digest as before (TE-03).
 alpine_image="alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
+# Prints the state of the database volume at /v: `old <major>` (up to 16, data at the root), `new <highest major>` (from 18 on, data
+# in <major>/docker) or `empty`. An unfinished upgrade lies in the hidden folder .upgrade, which the pattern does not match.
+volume_state_sh='if [ -f /v/PG_VERSION ]; then echo "old $(cat /v/PG_VERSION)"
+  elif ls /v/*/docker/PG_VERSION > /dev/null 2>&1; then echo "new $(cat /v/*/docker/PG_VERSION | sort -n | tail -n 1)"
+  else echo empty; fi'
+db_state=""
+db_major=""
+db_action=""
 # The seven images of a deploy, in the order of scripts/image-tags.sh.
 mapfile -t image_names < <(./scripts/image-tags.sh names)
 [ "${#image_names[@]}" -eq 7 ] || { echo "ERROR: remote-deploy: scripts/image-tags.sh names must print seven images" >&2; exit 1; }
@@ -85,7 +96,7 @@ usage: remote-deploy.sh <task> [arguments]
   check-host                               engine version, free space, database volume in one container; needs DOCKER_HOST only
   preflight <sha>                          running set and keycloak container; prints previous=<set>
   reset                                    test only: stop the api, drop and create the app database
-  pull|up|wait|jobs|smoke <sha>            one phase each (the Deploy workflow runs them as steps)
+  pull|upgrade|up|wait|jobs|smoke <sha>    one phase each (the Deploy workflow runs them as steps)
   prune <sha> [previous]                   keep these tags, retire the interim images; exit 1 on a failed removal
   rollback <failed-sha> [previous]         start the previous set with pull to smoke, prune down to it
   keycloak-mcp                             the MCP realm job on the running stack
@@ -249,7 +260,7 @@ export_previous_tags() {
 # none. The postgres major comes from the image line of docker-compose.yml. A refusal needs no rollback. The pull phase keeps
 # check_db_volume, because a rollback pulls too.
 check_host_phase() {
-  local volume="${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata" engine major layout out avail_kb state
+  local volume="${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata" engine major out avail_kb state
   local mounts=()
   engine="$(docker version --format '{{.Server.Version}}' 2> /dev/null)" || engine=""
   case "${engine%%.*}" in
@@ -272,9 +283,7 @@ check_host_phase() {
   if docker volume inspect "$volume" > /dev/null 2>&1; then mounts=(-v "$volume:/v:ro"); fi
   out="$(docker run --rm "${mounts[@]}" -v "$docker_root:/docker-root:ro" "$alpine_image" sh -c '
     echo "free $(df -Pk /docker-root | sed -n 2p | awk "{ print \$4 }")"
-    if [ -f /v/PG_VERSION ]; then echo "state old $(cat /v/PG_VERSION)"
-    elif ls /v/*/docker/PG_VERSION > /dev/null 2>&1; then echo "state new $(cat /v/*/docker/PG_VERSION)"
-    else echo "state empty"; fi')" || out=""
+    printf "state "; '"$volume_state_sh")" || out=""
   avail_kb="$(sed -n 's/^free //p' <<< "$out")"
   state="$(sed -n 's/^state //p' <<< "$out")"
   case "$avail_kb" in
@@ -291,34 +300,49 @@ check_host_phase() {
     echo "ERROR: check-host: $((avail_kb / 1024)) MB free on the host ($docker_root), $min_free_mb MB needed before a pull; nothing was changed. Remove unused images or enlarge the disk." >&2
     return 1
   fi
-  layout=old
-  if [ "$major" -ge 18 ]; then layout=new; fi
-  if [ "$state" != empty ] && [ "$state" != "$layout $major" ]; then
-    echo "ERROR: check-host: the database volume $volume holds $state data, but this deploy starts postgres:$major ($layout layout). Nothing was started; upgrade or roll back as described in docs/guides/operations/postgres-major-upgrade.md." >&2
-    return 1
-  fi
+  case "$(compare_db_state "$state" "$major")" in
+    refuse)
+      echo "ERROR: check-host: the database volume $volume holds $state data, but this deploy starts postgres:$major (new layout). Nothing was started; upgrade or roll back as described in docs/guides/operations/postgres-major-upgrade.md." >&2
+      return 1
+      ;;
+    upgrade) echo "check-host: this deploy moves the data from PostgreSQL ${state#new } to $major" ;;
+  esac
   echo "check-host: Docker $engine, $((avail_kb / 1024)) MB free on the host, $min_free_mb MB needed, database volume: $state"
 }
 
-# Refuses to start a PostgreSQL image on a data volume of another major or layout (US-DEV-07, P-10). The official image only
-# refuses the old layout (PG_VERSION at the volume root); a 16 image on an 18 volume would start an empty cluster in its own
-# data folder and nothing would fail. Layout: up to 16 the data sits at the volume root, from 18 on in <major>/docker.
-# Runs before every pull (the pull phase, also for a rollback), and reads the postgres image of the compose files.
-check_db_volume() {
-  local volume="${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata" major layout state
-  # A new host has no volume yet: nothing to protect.
-  docker volume inspect "$volume" > /dev/null 2>&1 || return 0
+# Compares the state of the database volume with the major of the image (US-DEV-07, P-10): `same` (also an empty volume),
+# `upgrade` (an older major in the layout of today, from 18 on: the phase upgrade moves it) or `refuse` (a newer major, or the
+# layout up to 16 with the data at the volume root). The official image refuses the old layout only: with any other difference it
+# would start an empty cluster in its own folder and nothing would fail.
+compare_db_state() {
+  local state="$1" major="$2" number="${1#new }"
+  if [ "$state" = empty ] || [ "$state" = "new $major" ]; then echo same; return 0; fi
+  if [[ "$number" =~ ^[0-9]+$ ]] && [ "$number" -ge 18 ] && [ "$number" -lt "$major" ]; then echo upgrade; return 0; fi
+  echo refuse
+}
+
+# Reads the database volume and the postgres image of the compose files. Sets db_state (`empty`, `new <major>`, `old <major>`),
+# db_major (the major of the image) and db_action (compare_db_state). The active major is the highest one in the volume: an
+# upgrade leaves the folder of the older one behind.
+read_db_volume() {
+  local volume="${COMPOSE_PROJECT_NAME:-pflanzendex}_dbdata"
   # The image is pinned as postgres:<major>.<minor>-alpine<x>@sha256:… (#761); the major ends at the first `.` or `-`.
-  major="$(docker compose config --images | sed -n 's/^postgres:\([0-9]*\)[.-].*/\1/p' | head -n 1)"
-  if [ -z "$major" ]; then echo "ERROR: no postgres image in the compose file" >&2; return 1; fi
-  state="$(docker run --rm -v "$volume:/v:ro" "$alpine_image" sh -c '
-    if [ -f /v/PG_VERSION ]; then echo "old $(cat /v/PG_VERSION)"
-    elif ls /v/*/docker/PG_VERSION > /dev/null 2>&1; then echo "new $(cat /v/*/docker/PG_VERSION)"
-    else echo empty; fi')" || { echo "ERROR: cannot read the database volume $volume" >&2; return 1; }
-  layout=old
-  if [ "$major" -ge 18 ]; then layout=new; fi
-  if [ "$state" = empty ] || [ "$state" = "$layout $major" ]; then return 0; fi
-  echo "ERROR: the database volume $volume holds $state data, but this deploy starts postgres:$major ($layout layout). Nothing was started; upgrade or roll back as described in docs/guides/operations/postgres-major-upgrade.md." >&2
+  db_major="$(docker compose config --images | sed -n 's/^postgres:\([0-9]*\)[.-].*/\1/p' | head -n 1)"
+  if [ -z "$db_major" ]; then echo "ERROR: no postgres image in the compose file" >&2; return 1; fi
+  # A new host has no volume yet: nothing to protect.
+  db_state=empty
+  if docker volume inspect "$volume" > /dev/null 2>&1; then
+    db_state="$(docker run --rm -v "$volume:/v:ro" "$alpine_image" sh -c "$volume_state_sh")" && [ -n "$db_state" ] ||
+      { echo "ERROR: cannot read the database volume $volume" >&2; return 1; }
+  fi
+  db_action="$(compare_db_state "$db_state" "$db_major")"
+}
+
+# Refuses a database volume that this deploy can neither start nor upgrade. Runs before every pull, also for a rollback.
+check_db_volume() {
+  read_db_volume || return 1
+  if [ "$db_action" != refuse ]; then return 0; fi
+  echo "ERROR: the database volume holds $db_state data, but this deploy starts postgres:$db_major (new layout). Nothing was started; upgrade or roll back as described in docs/guides/operations/postgres-major-upgrade.md." >&2
   return 1
 }
 
@@ -499,8 +523,26 @@ pull_phase() {
   done
 }
 
-# Phase up: the stack starts. The one-shot migrate runs inside; a failing migration fails the phase.
+# Phase upgrade (US-DEV-07, #3388): moves the data to the PostgreSQL major of the image when the volume holds an older one, with a
+# verified backup before it. A failure leaves the old version running with its data. Otherwise the phase does nothing.
+upgrade_phase() {
+  check_db_volume || return 1
+  if [ "$db_action" = same ]; then
+    echo "upgrade: nothing to do, the database volume fits PostgreSQL $db_major ($db_state)"
+    return 0
+  fi
+  part "PostgreSQL ${db_state#new } -> $db_major" ${DB_UPGRADE_CMD:-./scripts/db-upgrade/run.sh} "${db_state#new }" "$db_major" ||
+    { echo "ERROR: upgrade: the data was not moved to PostgreSQL $db_major" >&2; return 1; }
+}
+
+# Phase up: the stack starts. The one-shot migrate runs inside; a failing migration fails the phase. It never starts PostgreSQL
+# beside the data of an older major: the image would create an empty cluster.
 up_phase() {
+  check_db_volume || return 1
+  if [ "$db_action" != same ]; then
+    echo "ERROR: up: the database volume holds $db_state data, the image is PostgreSQL $db_major: the phase upgrade must run first; nothing was started" >&2
+    return 1
+  fi
   docker compose up -d --remove-orphans || { echo "ERROR: up: compose up failed (build, migration or start); logs: docker compose logs migrate" >&2; return 1; }
 }
 
@@ -609,10 +651,28 @@ prune_phase() {
   return "$rc"
 }
 
+# Starts the existing containers of the database, the sign-in service and the api, and waits for them (rollback before the data
+# moved, #3388). Starting a running container changes nothing.
+restart_previous_phase() {
+  local service ids
+  for service in db keycloak api; do
+    ids="$(docker compose ps --all -q "$service")" || return 1
+    [ -n "$ids" ] || { echo "ERROR: rollback: no container of $service is left" >&2; return 1; }
+    docker start "${ids%%$'\n'*}" > /dev/null || { echo "ERROR: rollback: $service does not start" >&2; return 1; }
+  done
+  wait_phase
+}
+
+# The smoke test without the realm read back: its `compose run` could replace the old PostgreSQL that the realm depends on.
+smoke_only_phase() {
+  smoke
+}
+
 # The rollback: starts the set that ran before with the phases pull to smoke, then prunes down to it. Returns 0 when it is live
 # again. Nothing is removed unless it is.
 rollback_to() {
   local sha="$1" previous="$2" step keep
+  local steps=(pull up wait jobs smoke)
   if [ -z "$previous" ]; then
     echo "ERROR: no previous GHCR version; the interim local images are not restored, see runbook (docs/guides/operations/release-and-rollback.md). The stack is left as it is." >&2
     return 1
@@ -620,7 +680,11 @@ rollback_to() {
   parse_set "$previous" || { echo "ERROR: rollback: the previous set is not name=tag pairs of this stack; nothing was rolled back" >&2; return 1; }
   export_previous_tags || return 1
   echo "remote-deploy: rolling back to $previous" >&2
-  for step in pull up wait jobs smoke; do
+  # A deploy that failed before its data moved to a new PostgreSQL major never reached `up`: the previous containers still exist.
+  # They are started as they are; `up` would replace the old PostgreSQL. After the move, the previous tags run on the new one.
+  read_db_volume || return 1
+  if [ "$db_action" = upgrade ]; then steps=(restart_previous smoke_only); fi
+  for step in "${steps[@]}"; do
     if ! "${step}_phase"; then
       echo "ROLLBACK FAILED: back to $previous did not come up (phase $step); manual intervention required (docs/guides/operations/release-and-rollback.md)." >&2
       return 1
@@ -637,7 +701,7 @@ rollback_to() {
 # failing phase names itself, rolls back to the running set and exits 1 whatever the rollback result.
 deploy_all() {
   local sha="$1" with_reset="$2" step
-  local steps=(pull up wait jobs smoke)
+  local steps=(pull upgrade up wait jobs smoke)
   if ! part "check-host (engine, free space, database volume)" check_host_phase; then
     echo "ERROR: deploy of $sha failed (phase check-host); nothing was changed" >&2
     exit 1
@@ -683,7 +747,7 @@ keycloak_mcp_task() {
 main() {
   local cmd="${1:-}" count="$#"
   case "$cmd" in
-    preflight | pull | up | wait | jobs | smoke)
+    preflight | pull | upgrade | up | wait | jobs | smoke)
       [ "$count" -eq 2 ] || usage
       check_sha "$2"
       load_env
