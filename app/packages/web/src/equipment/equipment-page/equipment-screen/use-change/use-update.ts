@@ -1,6 +1,6 @@
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { entityKey, useWriteAction } from "../../../../shared/data";
+import { entityKey, useWriteAction, type OnBuffered } from "../../../../shared/data";
 import type { ChangeInput } from "../../../equipment-form/row-fields";
 import table from "../../../equipment.de.json";
 import { updateEquipment } from "./change-api";
@@ -21,7 +21,7 @@ export function useUpdate(
   const write = useWriteAction(token, onWritten, (message, kind) => {
     if (kind !== "error") say(message);
   });
-  const send = async (id: string, input: ChangeInput): Promise<boolean> => {
+  const send = async (id: string, input: ChangeInput, onBuffered?: OnBuffered) => {
     let saved = false;
     await write.run(
       async (tok, options) => {
@@ -31,6 +31,7 @@ export function useUpdate(
       },
       t("item.saved", { name: input.name }),
       entityKey("equipment", id, "update"),
+      onBuffered,
     );
     return saved;
   };

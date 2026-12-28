@@ -8,7 +8,7 @@ import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notice
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { writeStored } from "@/shared/platform/browser/storage";
 import { texts } from "@/shared/lib/text-rules/texts";
-import type { ApiError } from "../../shared/data";
+import { useBufferedInput, type ApiError, type SaveTap } from "../../shared/data";
 import { FieldGroups } from "./field-groups/field-groups";
 import { ZONE_KEY, startZoneOf } from "./start-zone/start-zone";
 import {
@@ -33,8 +33,8 @@ export function WishForm(props: {
   running: boolean;
   message: string | null;
   error: ApiError | null;
-  /** Resolves true when the wish was saved, so the form can be emptied. */
-  onSend: (input: WishInput) => Promise<boolean>;
+  /** Resolves true when the wish was saved, so the form can be emptied. `tap` goes to the write (US-QS-10). */
+  onSend: (input: WishInput, tap: SaveTap) => Promise<boolean>;
 }) {
   const formId = useId();
   const [startZone] = useState(() => startZoneOf(props.zones, props.startZoneId));
@@ -46,17 +46,20 @@ export function WishForm(props: {
     defaultValues: start,
   });
   const { alertText, alertRef } = useServerRefusal(props.error, form.setError, fieldsOfRefusal);
-  // Typed input that is not saved asks before the layer closes (US-QS-32).
-  useUnsavedInput(form.formState.isDirty);
+  // Typed input that is not saved asks before the layer closes (US-QS-32); a save that waits offline is entered.
+  const sent = useBufferedInput(JSON.stringify(form.watch()));
+  useUnsavedInput(form.formState.isDirty && !sent.buffered);
   const refused = Object.keys(form.formState.errors).length > 0;
   const pending = props.running || form.formState.isSubmitting;
   const submit = form.handleSubmit(async (values) => {
-    if (await props.onSend(toWishInput(values))) {
-      // The next form starts with the zone of this wish (F-0171).
-      writeStored(ZONE_KEY, values.targetZoneId);
-      form.reset({ ...EMPTY_FIELDS, targetZoneId: values.targetZoneId });
-      setSaved((n) => n + 1);
-    }
+    const tap = sent.tap();
+    if (!(await props.onSend(toWishInput(values), tap))) return;
+    // The next form starts with the zone of this wish (F-0171).
+    writeStored(ZONE_KEY, values.targetZoneId);
+    if (!tap.stays()) return;
+    form.reset({ ...EMPTY_FIELDS, targetZoneId: values.targetZoneId });
+    setSaved((n) => n + 1);
+    sent.onBuffered(false);
   });
   return (
     // The layer "Neuer Wunsch" already names the form, so the section has no heading of its own (US-QS-24, issue 1032).

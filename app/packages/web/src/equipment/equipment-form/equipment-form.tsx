@@ -8,7 +8,7 @@ import { useServerRefusal } from "@/shared/ui/form.server-refusal";
 import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import type { ApiError } from "../../shared/data";
+import { useBufferedInput, type ApiError, type SaveTap } from "../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { groupNumber } from "@/shared/lib/text-rules/typed-number";
 import { OPTIONAL_FIELDS, OptionalFields, RequiredFields, ZoneField } from "./fields/fields";
@@ -53,6 +53,25 @@ function usePrefill(
 const t = texts(table);
 
 /**
+ * Saving the form. Typed input that is not saved asks before the layer closes; a save that waits offline is entered, and its
+ * delivery empties only a form that still shows what was sent (US-QS-32, US-QS-10).
+ */
+function useSubmit(
+  form: UseFormReturn<EquipmentFields>,
+  onSend: (input: ChangeInput, tap: SaveTap) => Promise<boolean>,
+  edit: EquipmentRow | undefined,
+) {
+  const sent = useBufferedInput(JSON.stringify(form.watch()));
+  useUnsavedInput(form.formState.isDirty && !sent.buffered);
+  return form.handleSubmit(async (values) => {
+    const tap = sent.tap();
+    if (!(await onSend(toChangeInput(values), tap)) || !tap.stays()) return;
+    form.reset(edit ? values : EMPTY_FIELDS);
+    sent.onBuffered(false);
+  });
+}
+
+/**
  * The form to record equipment (US-EQU-01): only type and name are required, the rest stays unknown (P-08). With `edit` it is
  * the form of a change (US-QS-32): the stored record fills it, the kind is fixed, a device shows its state, and the saved
  * form keeps its values.
@@ -66,8 +85,8 @@ export function EquipmentForm(props: {
   running: boolean;
   message: string | null;
   error: ApiError | null;
-  /** Resolves true when the equipment was saved, so the form can be emptied. */
-  onSend: (input: ChangeInput) => Promise<boolean>;
+  /** Resolves true when the equipment was saved, so the form can be emptied. `tap` goes to the write (US-QS-10). */
+  onSend: (input: ChangeInput, tap: SaveTap) => Promise<boolean>;
 }) {
   const formId = useId();
   const { edit } = props;
@@ -77,13 +96,9 @@ export function EquipmentForm(props: {
   });
   const { alertText, alertRef } = useServerRefusal(props.error, form.setError, fieldsOfRefusal);
   usePrefill(form, props.prefill);
-  // Typed input that is not saved asks before the layer closes (US-QS-32).
-  useUnsavedInput(form.formState.isDirty);
   const refused = Object.keys(form.formState.errors).length > 0;
   const pending = props.running || form.formState.isSubmitting;
-  const submit = form.handleSubmit(async (values) => {
-    if (await props.onSend(toChangeInput(values))) form.reset(edit ? values : EMPTY_FIELDS);
-  });
+  const submit = useSubmit(form, props.onSend, edit);
   // No heading here: the layer "Neues Equipment" already names the form (US-QS-24, issue 1032).
   return (
     <section aria-label={t(edit ? "form.editLabel" : "form.label")}>

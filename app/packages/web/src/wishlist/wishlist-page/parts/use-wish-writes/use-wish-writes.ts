@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { namedSpecies, writtenName, type NamedSpecies } from "@/shared/species-name/species-name";
-import { createKey, useWriteAction } from "../../../../shared/data";
+import { createKey, useWriteAction, type SaveTap } from "../../../../shared/data";
 import { useCandidateWrite } from "../../../actions/actions";
 import { useRepair } from "../../../hints/duplicate-wishes/duplicate-wishes";
 import { createWish, type WishInput } from "../../../wishlist-api";
@@ -30,7 +30,7 @@ export function useWishWrites(
     last === "repair"
       ? { done: repair.done && { hint: repair.done, toPlant: null }, error: repair.error }
       : candidate;
-  const send = async (input: WishInput): Promise<boolean> => {
+  const send = async (input: WishInput, tap: SaveTap): Promise<boolean> => {
     let saved = false;
     const species = namedSpecies(input.name, input.german);
     setNamed(species);
@@ -43,6 +43,7 @@ export function useWishWrites(
       ui("wish.saved", { name: species ? writtenName(species) : input.name }),
       // A create: the operation only, the wish's fields are the body (US-QS-03).
       createKey("wish", "create"),
+      tap.onBuffered,
     );
     if (saved) setLast("write");
     return saved;

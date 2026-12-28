@@ -22,9 +22,9 @@ export function NewWishLayer(props: { actions: ReturnType<typeof useWishActions>
     <LayerSheet id={NEW_WISH_LAYER} title={t("layers.newWish")}>
       <WishForm
         busy={actions.busy}
-        onCreate={async (input) => {
-          const saved = await actions.onCreate(input);
-          if (saved) closeLayer();
+        onCreate={async (input, tap) => {
+          const saved = await actions.onCreate(input, tap.onBuffered);
+          if (saved && tap.stays()) closeLayer();
           return saved;
         }}
       />

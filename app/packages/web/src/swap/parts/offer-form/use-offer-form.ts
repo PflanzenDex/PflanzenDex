@@ -70,7 +70,7 @@ export function useOfferForm(
   api: string,
   token: Token,
   onChanged: () => void,
-  onCreated?: (message: string) => void,
+  onCreated?: (message: string, stays: boolean) => void,
 ) {
   const { fields, setFields, confirm, setConfirm, done, setDone, dirty } = useChoices();
   const refreshPreview = useInvalidate(["swap", "preview"]);
@@ -88,17 +88,18 @@ export function useOfferForm(
   const submit = async () => {
     let created = false;
     const body = offerBody(fields, confirm);
+    const tap = sent.tap();
     const send: Parameters<typeof write.run>[0] = async (t, opts) => {
       const r = await createOffer(api, t, body, opts);
       created = r.ok;
-      setDone(r.ok);
+      setDone(r.ok && tap.stays());
       return r;
     };
     // A create: the operation only, the offer's fields are the body (US-QS-03).
-    await write.run(send, t("offerForm.created"), createKey("offer", "create"), sent.onBuffered);
-    setConfirm(false);
+    await write.run(send, t("offerForm.created"), createKey("offer", "create"), tap.onBuffered);
+    if (tap.stays()) setConfirm(false);
     // A form in a layer ends on success: the host closes the layer and says the result (issue 1696, D10, US-QS-32).
-    if (created) onCreated?.(t("offerForm.created"));
+    if (created) onCreated?.(t("offerForm.created"), tap.stays());
   };
   const share = () =>
     void write.run(

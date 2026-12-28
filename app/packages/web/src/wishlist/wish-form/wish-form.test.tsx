@@ -163,6 +163,7 @@ describe("US-QS-32 · F-0171 the zone menu lists the zones and 'unbekannt'", () 
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
     expect(onSend).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Ficus lyrata", german: "Geigenfeige", targetZoneId: "z4" }),
+      expect.anything(),
     );
     await waitFor(() => expect(localStorage.getItem(ZONE_KEY)).toBe("z4"));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Art ändern" })).toBeNull());

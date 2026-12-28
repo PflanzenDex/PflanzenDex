@@ -39,14 +39,17 @@ describe("US-BES-19 the pot fields of the equipment form", () => {
     await userEvent.type(screen.getByLabelText("Name"), "Blauer Topf");
     await save();
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
-    expect(onSend).toHaveBeenCalledWith({
-      type: "Pot",
-      name: "Blauer Topf",
-      diameterCm: null,
-      heightCm: null,
-      material: null,
-      drainage: null,
-    });
+    expect(onSend).toHaveBeenCalledWith(
+      {
+        type: "Pot",
+        name: "Blauer Topf",
+        diameterCm: null,
+        heightCm: null,
+        material: null,
+        drainage: null,
+      },
+      expect.anything(),
+    );
   });
 
   it("US-BES-19 a pot sends its size with a decimal comma, its material and its drainage", async () => {
@@ -59,14 +62,17 @@ describe("US-BES-19 the pot fields of the equipment form", () => {
     await userEvent.selectOptions(screen.getByLabelText("Abfluss (optional)"), "yes");
     await save();
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
-    expect(onSend).toHaveBeenCalledWith({
-      type: "Pot",
-      name: "Blauer Topf",
-      diameterCm: 12.5,
-      heightCm: 20,
-      material: "Terrakotta",
-      drainage: true,
-    });
+    expect(onSend).toHaveBeenCalledWith(
+      {
+        type: "Pot",
+        name: "Blauer Topf",
+        diameterCm: 12.5,
+        heightCm: 20,
+        material: "Terrakotta",
+        drainage: true,
+      },
+      expect.anything(),
+    );
   });
 
   it("US-BES-19 another type sends no pot field, even one typed before the type changed", async () => {
@@ -77,7 +83,10 @@ describe("US-BES-19 the pot fields of the equipment form", () => {
     await userEvent.type(screen.getByLabelText("Name"), "Feuchtesensor");
     await save();
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
-    expect(onSend).toHaveBeenCalledWith({ type: "Sensor", name: "Feuchtesensor" });
+    expect(onSend).toHaveBeenCalledWith(
+      { type: "Sensor", name: "Feuchtesensor" },
+      expect.anything(),
+    );
   });
 
   it("US-BES-19 · P-03 a size outside 1 to 300 cm is refused in its field before anything is sent", async () => {
