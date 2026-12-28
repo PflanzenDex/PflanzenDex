@@ -141,6 +141,11 @@ afterAll(async () => {
     `delete from species where id in (select object_id from review_case where account_id in ${mine})`,
     [SUBS],
   );
+  await admin.query(
+    `delete from job where payload->>'accountId' in
+       (select id::text from account where subject = any($1))`,
+    [SUBS],
+  );
   await admin.query("delete from account where subject = any($1)", [SUBS]);
   await pool.end();
   await admin.end();
