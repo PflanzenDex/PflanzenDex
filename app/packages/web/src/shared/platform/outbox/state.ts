@@ -1,6 +1,7 @@
 // What the buffer of this tab holds in memory (US-QS-30): the hooks that still wait for an answer, and the channel of the
 // signed-in frame. Nothing here survives a restart; the entries themselves are in `store.ts`.
-import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
+import { accountRefusal } from "@/shared/data/write-action/tab-account/tab-account";
+import { keptSub } from "@/shared/platform/browser/kept-sign-in";
 import type { Response } from "@/shared/data/api";
 import type { Api } from "@/shared/platform/announcer/context";
 
@@ -42,4 +43,4 @@ export function settle(id: string, reply: Response<unknown>): void {
 }
 
 /** The account whose entries may be named and sent now: the signed-in one, if the tab loaded it (US-QS-07, P-04). */
-export const currentSub = (): string | undefined => (accountRefusal() ? undefined : signedInSub());
+export const currentSub = (): string | undefined => (accountRefusal() ? undefined : keptSub());

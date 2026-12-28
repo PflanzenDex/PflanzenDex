@@ -5,11 +5,9 @@ import { specimenName } from "@pflanzendex/core";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import type { ApiError } from "../../../../shared/data";
 import { MarkerInput } from "../marker-fields/marker-fields";
-import { PlantTask, ErrorNotice, Quiet } from "../../../specimens/cards/parts/parts";
-import { FormBar } from "@/shared/ui/form-bar";
+import { PlantTask, Quiet, TaskFormEnd } from "../../../specimens/cards/parts/parts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { refusalText } from "@/shared/lib/error-text";
 import { useEdited } from "../../../specimens/model/refusal";
 import { markerSchema, type MarkerFields } from "../../../specimens/model/schemas";
 import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
@@ -100,19 +98,13 @@ export function MarkerForm(props: {
               description={tx("hint")}
               placeholder={tx("placeholder")}
             />
-            {error && (
-              <ErrorNotice>
-                <p>{refusalText(error)}</p>
-              </ErrorNotice>
-            )}
-            <FormBar
+            <TaskFormEnd
+              error={error}
               formId={FORM_ID}
               confirmName={tx("submitName")}
+              label={tx("submit")}
               pending={form.formState.isSubmitting}
-              needsNetwork
-            >
-              {tx("submit")}
-            </FormBar>
+            />
           </Stack>
         </FormRoot>
       </Form>

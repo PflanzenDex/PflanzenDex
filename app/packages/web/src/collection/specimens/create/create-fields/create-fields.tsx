@@ -6,7 +6,7 @@ import {
   type LightZone,
   zoneLabel,
 } from "@pflanzendex/core";
-import { Checkbox } from "@/shared/ui/checkbox";
+import { CheckboxField } from "@/shared/ui/checkbox";
 import {
   FormControl,
   FormDescription,
@@ -66,25 +66,11 @@ function ZoneField(props: {
 /** "Das ist ein Steckling" with its hint: the long form and the group "Mehr Angaben" of step 2 use the same words (F-0194). */
 export function CuttingField(props: { control: Control<CreateFields> }) {
   return (
-    <FormField
+    <CheckboxField
       control={props.control}
       name="cutting"
-      render={({ field }) => (
-        <FormItem>
-          <FormControl>
-            <Checkbox
-              name={field.name}
-              ref={field.ref}
-              onBlur={field.onBlur}
-              checked={field.value}
-              onChange={(e) => field.onChange(e.target.checked)}
-            >
-              {ui("cutting")}
-            </Checkbox>
-          </FormControl>
-          <FormDescription>{ui("cuttingHint")}</FormDescription>
-        </FormItem>
-      )}
+      label={ui("cutting")}
+      description={ui("cuttingHint")}
     />
   );
 }

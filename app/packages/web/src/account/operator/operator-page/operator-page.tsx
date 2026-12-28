@@ -8,7 +8,8 @@ import { useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadOverview } from "../../api/access-api";
 import { DeadlineRow } from "../deletion-section/deletion-section";
-import { InvitationsArea, OperatorLinkRow, OperatorRow } from "../operator-parts/operator-parts";
+import { SettingsRow } from "../../settings-page/groups/settings-row/settings-row";
+import { InvitationsArea, OperatorLinkRow } from "../operator-parts/operator-parts";
 import { sectionPath } from "../operator-parts/operator-sections";
 import { RegistrationSwitch } from "../operator-parts/registration-switch/registration-switch";
 import { OPERATOR_LOADING, OperatorPageSkeleton } from "./operator-page.skeleton";
@@ -62,7 +63,7 @@ function Rows(props: { overview: OperatorOverview; api: string; token: Token; ac
         message={actions.notice?.scope === "mode" ? actions.notice.message : null}
         onChange={(on) => void actions.setMode(on)}
       />
-      <OperatorRow id="einladungscodes" title={ui("row.codes.title")} value={codesValue(o)} />
+      <SettingsRow id="einladungscodes" title={ui("row.codes.title")} value={codesValue(o)} />
     </GroupedList>
   );
 }

@@ -1,4 +1,6 @@
 import * as React from "react";
+import type { Control, FieldPath, FieldValues } from "react-hook-form";
+import { FormControl, FormDescription, FormField, FormItem } from "./form";
 import { cn } from "@/shared/lib/utils";
 import { NetworkReason, useNetworkGate } from "./button.network-gate";
 import type { FieldInvalidProps } from "./input";
@@ -84,3 +86,34 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
 Checkbox.displayName = "Checkbox";
 
 export { Checkbox };
+
+/** One checkbox of a form with its label and, if it has one, its hint (DS-47). */
+export function CheckboxField<T extends FieldValues>(props: {
+  control: Control<T>;
+  name: FieldPath<T>;
+  label: string;
+  description?: string;
+}) {
+  return (
+    <FormField
+      control={props.control}
+      name={props.name}
+      render={({ field }) => (
+        <FormItem>
+          <FormControl>
+            <Checkbox
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              checked={field.value}
+              onChange={(e) => field.onChange(e.target.checked)}
+            >
+              {props.label}
+            </Checkbox>
+          </FormControl>
+          {props.description && <FormDescription>{props.description}</FormDescription>}
+        </FormItem>
+      )}
+    />
+  );
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -14,6 +14,7 @@ import { ErrorMessage } from "../../shared/ui/message/message";
 import { useDeleteWithFocus } from "../../shared/ui/delete-with-focus/use-delete-with-focus";
 import { LocationForm, type LocationInput } from "../locations-view/locations-view";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { InView } from "../../shared/ui/in-view/in-view";
 import table from "../../light.de.json";
 
 const t = texts(table);
@@ -57,15 +58,6 @@ function Refusal({ error }: { error: ApiError }) {
       <p>{plural.counted("locationLayer.plants", plants)}</p>
     </Banner>
   );
-}
-
-/** The refusal comes into view: on a short phone the sheet ends at the button, so the text below it would stay unseen (P-10). */
-function InView({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.scrollIntoView?.({ block: "nearest" });
-  }, []);
-  return <div ref={ref}>{children}</div>;
 }
 
 /**

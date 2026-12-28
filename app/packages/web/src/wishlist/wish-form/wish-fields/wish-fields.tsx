@@ -1,5 +1,5 @@
 import type { Control } from "react-hook-form";
-import { WISH_LIMITS, type ZoneStock, zoneLabel } from "@pflanzendex/core";
+import { WISH_LIMITS, type ZoneStock } from "@pflanzendex/core";
 import {
   FormControl,
   FormDescription,
@@ -14,10 +14,9 @@ import { Textarea } from "@/shared/ui/textarea";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../wishlist.de.json";
 import type { WishFields } from "../../schemas";
+import { zoneOptions } from "../../wish-page/zone-row/zone-options/zone-options";
 
 const ui = texts(table);
-
-const plants = (n: number) => (n === 1 ? ui("form.plants.one") : ui("form.plants.other", { n }));
 
 type FieldProps = { control: Control<WishFields> };
 
@@ -77,11 +76,7 @@ export function ZoneField({ control, zones }: FieldProps & { zones: readonly Zon
           <FormControl>
             <Select {...field}>
               <option value="">{ui("form.unknown")}</option>
-              {zones.map((z) => (
-                <option key={z.zoneId} value={z.zoneId}>
-                  {zoneLabel(z.name)} — {plants(z.count)}
-                </option>
-              ))}
+              {zoneOptions(zones)}
             </Select>
           </FormControl>
           <FormMessage />
