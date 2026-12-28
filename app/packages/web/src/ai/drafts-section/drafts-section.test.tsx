@@ -58,6 +58,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The unit keeps to its number with a no-break space. */
+const plain = (text: string) => text.replaceAll("\u00a0", " ");
+/** The name of the button that adopts the draft with this title. */
+const labelled = (title: string) => (name: string) => plain(name) === `${title} übernehmen`;
+
 describe("US-KI-09 inbox of AI drafts", () => {
   it("US-KI-09 FX-81 says what will come here and offers 'Auftrag anlegen', which opens the new-task layer", async () => {
     fakeServer([]);
@@ -79,7 +84,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     fakeServer([row()]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Wunsch: Aloe vera");
+    expect(list.textContent).toContain("Wunsch: „Aloe vera“");
     expect(list.textContent).toContain("KI-Entwurf von Claude, noch nicht geprüft");
     expect(list.textContent).toContain("https://example.test/q");
   });
@@ -146,30 +151,241 @@ describe("US-KI-09 inbox of AI drafts", () => {
   );
 
   it.each([
-    ["set_specimen_location", "Standort setzen"],
-    ["set_specimen_light_zone", "Lichtzone setzen"],
-    ["repot_specimen", "Eintopfen oder umtopfen"],
-    ["restore_specimen", "Aus dem Archiv holen"],
-    ["correct_catch_date", "Fangdatum korrigieren"],
-    ["record_measurement", "Messung"],
-  ])("US-KI-14 issue 3233 a draft of %s names the plant it changes", async (type, label) => {
-    fakeServer([row({ type, plantName: "Aloe vera – rot", content: { specimenId: "s1" } })]);
+    [
+      "set_specimen_location",
+      { locationId: "l1" },
+      { locationName: "Regal 2" },
+      "Standort setzen: Aloe vera – rot, Regal 2",
+    ],
+    [
+      "set_specimen_location",
+      { locationId: "l9" },
+      { locationName: null },
+      "Standort setzen: Aloe vera – rot, unbekannter Standort",
+    ],
+    [
+      "set_specimen_light_zone",
+      { lightZoneId: "z2" },
+      { lightZoneName: "Lampe 2" },
+      "Lichtzone setzen: Aloe vera – rot, Zone 2",
+    ],
+    [
+      "set_specimen_light_zone",
+      { lightZoneId: "z9" },
+      { lightZoneName: null },
+      "Lichtzone setzen: Aloe vera – rot, unbekannte Lichtzone",
+    ],
+    [
+      "set_specimen_light_zone",
+      { lightZoneId: null },
+      {},
+      "Lichtzone setzen: Aloe vera – rot, keine eigene Lichtzone",
+    ],
+    [
+      "correct_catch_date",
+      { catchDate: "2026-01-01" },
+      {},
+      "Fangdatum korrigieren: Aloe vera – rot, 01.01.2026",
+    ],
+    [
+      "repot_specimen",
+      { date: "2026-12-20", potId: "p1" },
+      { potName: "Tontopf" },
+      "Eintopfen oder umtopfen: Aloe vera – rot, 20.12.2026, Tontopf",
+    ],
+    [
+      "repot_specimen",
+      { timeZone: "Europe/Berlin", potId: "p9" },
+      { potName: null },
+      "Eintopfen oder umtopfen: Aloe vera – rot, unbekannter Topf",
+    ],
+    [
+      "repot_specimen",
+      { timeZone: "Europe/Berlin" },
+      {},
+      "Eintopfen oder umtopfen: Aloe vera – rot, kein erfasster Topf",
+    ],
+    // Without a day the operation leaves the pot as it is, so no pot is named.
+    ["repot_specimen", {}, {}, "Eintopfen oder umtopfen: Aloe vera – rot"],
+    ["restore_specimen", {}, {}, "Aus dem Archiv holen: Aloe vera – rot"],
+    [
+      "record_measurement",
+      { value: 12.5, date: "2026-12-19", quality: "etiolated" },
+      {},
+      "Messung: Aloe vera – rot, 12,5 cm, vergeilt, 19.12.2026",
+    ],
+    // The operation records a measurement without a quality as healthy (US-WAC-02).
+    [
+      "record_measurement",
+      { value: 15, date: "2026-12-13" },
+      {},
+      "Messung: Aloe vera – rot, 15 cm, gesund, 13.12.2026",
+    ],
+  ])(
+    "US-KI-09 KI-R3 issue 3407 a draft of %s with %o %o names the plant and every value it sets",
+    async (type, content, named, title) => {
+      const over = { type, plantName: "Aloe vera – rot", ...named };
+      fakeServer([row({ ...over, content: { specimenId: "s1", ...content } })]);
+      show();
+      expect(await screen.findByRole("button", { name: labelled(title) })).toBeTruthy();
+    },
+  );
+
+  it.each([
+    [
+      "a note of a measurement",
+      {
+        type: "record_measurement",
+        plantName: "Aloe vera – rot",
+        content: { value: 15, date: "2026-12-13", note: "Zwei Blätter mit braunem Rand." },
+      },
+      ["Notiz: „Zwei Blätter mit braunem Rand.“"],
+    ],
+    [
+      "a note of a photo assessment",
+      { type: "photo_assessment", content: { quality: "healthy", note: "Neues Blatt." } },
+      ["Notiz (ersetzt eine vorhandene): „Neues Blatt.“"],
+    ],
+    [
+      "every watered plant",
+      {
+        type: "record_watering",
+        plantName: "Aloe vera – rot",
+        plantNames: ["Aloe vera – rot", "Efeutute", null],
+        content: { specimenIds: ["s1", "s2", "s3"], date: "2026-12-20" },
+      },
+      ["Pflanzen: Aloe vera – rot, Efeutute, unbekannte Pflanze"],
+    ],
+    [
+      "the markers existing plants get with a new one",
+      {
+        type: "create_specimen",
+        speciesName: "Bogenhanf",
+        plantNames: ["Bogenhanf", null],
+        content: {
+          marker: "rot",
+          markers: [
+            { specimenId: "s1", marker: "blau" },
+            { specimenId: "s2", marker: "gelb" },
+          ],
+        },
+      },
+      ["Neue Kennzeichen: „blau“ für Bogenhanf, „gelb“ für unbekannte Pflanze"],
+    ],
+    [
+      "the default light zones",
+      { type: "apply_default_light_zones", content: {} },
+      [
+        "Zone 1 · Stecklingslicht: Lux-Obergrenze 1.500 lx, PPFD 36 µmol/m²/s",
+        "Zone 2: Lux-Obergrenze 15.000 lx, PPFD 300 µmol/m²/s",
+        "Zone 3: Lux-Obergrenze 100.000 lx, PPFD 1.600 µmol/m²/s",
+        "Zone 4: Lux-Obergrenze 110.000 lx, PPFD 2.000 µmol/m²/s",
+      ],
+    ],
+    [
+      "the light zone of the default location",
+      { type: "apply_default_locations", content: {} },
+      ["Der Standort bekommt deine zweite Lichtzone, wenn es eine gibt."],
+    ],
+  ])(
+    "US-KI-09 KI-R3 issue 3407 shows %s under the title and reads it out with 'Übernehmen'",
+    async (_what, over, lines) => {
+      fakeServer([row(over)]);
+      show();
+      const adopt = await screen.findByRole("button", { name: /übernehmen$/ });
+      const box = document.getElementById(adopt.getAttribute("aria-describedby") ?? "");
+      expect([...(box?.children ?? [])].map((p) => plain(p.textContent ?? ""))).toEqual(lines);
+    },
+  );
+
+  it.each([
+    [
+      { type: "photo_assessment", content: { quality: "etiolated", name: "gesund" } },
+      "Fotobeurteilung: vergeilt",
+    ],
+    [
+      {
+        type: "discover_decision",
+        content: { species: "Monstera deliciosa", decision: "no", name: "Monstera deliciosa (Ja)" },
+      },
+      "Entscheidung bei Entdecken: „Monstera deliciosa“ (Nein)",
+    ],
+    [
+      { type: "wish", content: { name: "Aloe vera", latinName: "Ficus", note: "Zielzone 3" } },
+      "Wunsch: „Aloe vera“",
+    ],
+    [
+      { type: "species", content: { latinName: "Ficus lyrata", name: "Rose", note: "geprüft" } },
+      "Artprofil: „Ficus lyrata“",
+    ],
+  ])(
+    "US-KI-09 KI-R3 issue 3407 a field %o does not write never shows in the inbox",
+    async (over, title) => {
+      fakeServer([row(over)]);
+      show();
+      const adopt = await screen.findByRole("button", { name: labelled(title) });
+      expect(adopt.hasAttribute("aria-describedby")).toBe(false);
+    },
+  );
+
+  it.each([
+    [
+      {
+        type: "create_specimen",
+        speciesName: "Bogenhanf",
+        content: { marker: "rot“, Standort Balkon" },
+      },
+      "Neue Pflanze: Bogenhanf, Kennzeichen „rot', Standort Balkon“",
+    ],
+    [
+      { type: "create_location", content: { name: 'Bad", außen, "', kind: "indoor" } },
+      "Neuer Standort: „Bad', außen, '“, innen",
+    ],
+    [
+      {
+        type: "set_specimen_marker",
+        plantName: "Aloe vera",
+        content: { marker: "\u202erot\u2066\u0007" },
+      },
+      "Kennzeichen: „rot“ für Aloe vera",
+    ],
+  ])(
+    "US-KI-09 KI-R3 issue 3407 text of the client in %o neither ends its quotation nor hides or turns a value",
+    async (over, title) => {
+      fakeServer([row(over)]);
+      show();
+      expect(await screen.findByRole("button", { name: labelled(title) })).toBeTruthy();
+    },
+  );
+
+  it("US-KI-09 issue 3407 the source and the client's name show without characters that turn the text", async () => {
+    fakeServer([row({ clientName: "Cla\u202eude", source: "Bu\u2067ch" })]);
     show();
-    expect(
-      await screen.findByRole("button", { name: `${label}: Aloe vera – rot übernehmen` }),
-    ).toBeTruthy();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("KI-Entwurf von Claude, noch nicht geprüft. Quelle: Buch");
+  });
+
+  it("US-KI-09 issue 3407 a draft whose title says everything has no line under it", async () => {
+    const content = { specimenIds: ["s1"], date: "2026-12-20" };
+    const plantNames = ["Aloe vera – rot"];
+    fakeServer([
+      row({ type: "record_watering", plantName: "Aloe vera – rot", plantNames, content }),
+    ]);
+    show();
+    const adopt = await screen.findByRole("button", { name: /übernehmen$/ });
+    expect(adopt.hasAttribute("aria-describedby")).toBe(false);
   });
 
   it.each([
-    ["etiolated", "Aloe vera – rot", "Messung: Aloe vera – rot, vergeilt"],
-    ["healthy", null, "Messung: unbekannte Pflanze, gesund"],
+    ["etiolated", "Aloe vera – rot", "Messung: Aloe vera – rot, 12 cm, vergeilt"],
+    ["healthy", null, "Messung: unbekannte Pflanze, 12 cm, gesund"],
   ])(
     "US-KI-14 issue 3233 a measurement draft also names the judged quality %s, which the keeper adopts with it",
     async (quality, plantName, title) => {
       const content = { specimenId: "s1", value: 12, quality };
       fakeServer([row({ type: "record_measurement", plantName, content })]);
       show();
-      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: labelled(title) })).toBeTruthy();
     },
   );
 
@@ -194,18 +410,30 @@ describe("US-KI-09 inbox of AI drafts", () => {
   });
 
   it.each([
-    ["its species", { speciesName: "Bogenhanf" }, {}, "Neue Pflanze: Bogenhanf"],
+    ["its species", { speciesName: "Bogenhanf" }, {}, "Neue Pflanze: Bogenhanf, Kennzeichen „rot“"],
     [
       "its species, not by text in its content",
       { speciesName: "Bogenhanf" },
       { name: "Bert" },
-      "Neue Pflanze: Bogenhanf",
+      "Neue Pflanze: Bogenhanf, Kennzeichen „rot“",
     ],
     [
       "an unknown species, not by text in its content",
       { speciesName: null },
       { name: "Bert" },
-      "Neue Pflanze: unbekannte Art",
+      "Neue Pflanze: unbekannte Art, Kennzeichen „rot“",
+    ],
+    [
+      "its species and every value it sets (issue 3407)",
+      { speciesName: "Bogenhanf", locationName: "Regal 2", lightZoneName: "Lampe 2" },
+      { status: "cutting", catchDate: "2026-10-01", locationId: "l1", lightZoneId: "z2" },
+      "Neue Pflanze: Bogenhanf, Kennzeichen „rot“, Steckling, Fangdatum 01.10.2026, Standort Regal 2, Lichtzone 2",
+    ],
+    [
+      "its species, a location and a zone of another account as unknown (issue 3407, P-04)",
+      { speciesName: "Bogenhanf", locationName: null, lightZoneName: null },
+      { marker: null, status: "plant", locationId: "l9", lightZoneId: "z9" },
+      "Neue Pflanze: Bogenhanf, unbekannter Standort, unbekannte Lichtzone",
     ],
   ])(
     "US-KI-14 issue 3233 a drafted new plant is titled by %s",
@@ -218,21 +446,26 @@ describe("US-KI-09 inbox of AI drafts", () => {
   );
 
   it.each([
-    ["create_location", { name: "Regal 2", kind: "indoor" }, {}, "Neuer Standort: Regal 2, innen"],
+    [
+      "create_location",
+      { name: "Regal 2", kind: "indoor" },
+      {},
+      "Neuer Standort: „Regal 2“, innen",
+    ],
     [
       "create_location",
       { name: "Balkon", kind: "outdoor", lightZoneId: "z3" },
       { lightZoneName: "Lampe 3" },
-      "Neuer Standort: Balkon, außen, Lichtzone 3",
+      "Neuer Standort: „Balkon“, außen, Lichtzone 3",
     ],
     [
       "create_light_zone",
       { name: "Balkon", luxCeiling: 9000, ppfd: 300, daylight: true },
       {},
-      "Neue Lichtzone: Balkon, Lux-Obergrenze 9.000 lx, PPFD 300 µmol/m²/s, Tageslicht reicht",
+      "Neue Lichtzone: „Balkon“, Lux-Obergrenze 9.000 lx, PPFD 300 µmol/m²/s, Tageslicht reicht",
     ],
     ["apply_default_light_zones", {}, {}, "Standard-Lichtzonen"],
-    ["apply_default_locations", {}, {}, "Neuer Standort: Zuhause"],
+    ["apply_default_locations", {}, {}, "Neuer Standort: Zuhause, innen"],
     [
       "update_location",
       { id: "l1", lightZoneId: "z1" },
@@ -274,10 +507,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     async (type, content, named, title) => {
       fakeServer([row({ type, content, ...named })]);
       show();
-      // The unit keeps to its number with a no-break space.
-      const plain = (text: string) => text.replaceAll("\u00a0", " ");
-      const name = (n: string) => plain(n) === `${title} übernehmen`;
-      expect(await screen.findByRole("button", { name })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: labelled(title) })).toBeTruthy();
       const list = screen.getByRole("grid", { name: "KI-Entwürfe" });
       expect(plain(list.querySelector("strong")?.textContent ?? "")).toBe(title);
     },
@@ -313,10 +543,10 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Wunsch: Aloe vera übernehmen" }));
-    await user.click(screen.getByRole("button", { name: "Wunsch: Aloe vera verwerfen" }));
+    await user.click(await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }));
+    await user.click(screen.getByRole("button", { name: "Wunsch: „Aloe vera“ verwerfen" }));
     expect(calls).toEqual(["POST /ai/drafts/d1/adopt", "POST /ai/drafts/d1/discard"]);
-    expect(screen.queryByRole("button", { name: "Wunsch: Alt übernehmen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Wunsch: „Alt“ übernehmen" })).toBeNull();
   });
 
   it("US-QS-32 · SG-STATE-03 a refused take-over is the error card with its mark and frees a held key", async () => {
@@ -330,7 +560,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     );
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Wunsch: Aloe vera übernehmen" }));
+    await user.click(await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }));
     const alert = await screen.findByRole("alert");
     expect(hasErrorMark(alert)).toBe(true);
     await user.click(within(alert).getByRole("button", { name: "Hinweis schließen" }));
@@ -376,7 +606,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Entscheidung bei Entdecken: Ficus carica (Ja)");
+    expect(list.textContent).toContain("Entscheidung bei Entdecken: „Ficus carica“ (Ja)");
   });
 });
 
@@ -392,10 +622,10 @@ describe("US-QS-32 · SG-BTN-01 the drafts: no outline button (FX-39 sweep 4)", 
   it("US-QS-32 · SG-BTN-01 'Verwerfen' is a plain button without a border, beside the filled 'Übernehmen'", async () => {
     fakeServer([row()]);
     show();
-    const discard = await screen.findByRole("button", { name: "Wunsch: Aloe vera verwerfen" });
+    const discard = await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ verwerfen" });
     expect(isPlain(discard)).toBe(true);
     expect(hasOwnBorder(discard)).toBe(false);
-    expect(isFilled(screen.getByRole("button", { name: "Wunsch: Aloe vera übernehmen" }))).toBe(
+    expect(isFilled(screen.getByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }))).toBe(
       true,
     );
   });

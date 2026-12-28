@@ -621,6 +621,24 @@ describe("FR-KI-23 ids the tools pass on unresolved stay within the account", ()
   });
 });
 
+describe("US-KI-09 KI-R3 the inbox names what a drafted write sets (issue 3407)", () => {
+  it("US-KI-09 a repot carries the name of its pot; a pot of another account stays unnamed (P-04)", async () => {
+    const g = await collection(subD, "gerda");
+    const potOf = async (sub: string, name: string) =>
+      (await call(web(sub), "POST", "/equipment", { type: "Pot", name })).body["equipment"].id;
+    const own = await potOf(subD, `Tontopf ${tag}`);
+    const foreign = await potOf(subB, `Fremdtopf ${tag}`);
+    const drafted = async (potId: string) => {
+      const args = { specimen: g.blue["id"], timeZone: TZ, potId };
+      const r = await tool(subD, "repot_specimen", args, DRAFT);
+      const inbox = (await call(web(subD), "GET", "/ai/drafts")).body["drafts"] as Json[];
+      return inbox.find((d) => d["id"] === r.body["draft"]["id"])?.["potName"];
+    };
+    expect(await drafted(own)).toBe(`Tontopf ${tag}`);
+    expect(await drafted(foreign)).toBeNull();
+  });
+});
+
 describe("US-BES-03 removing a marker through the AI client (issue 2844)", () => {
   it("US-BES-03 with 'write' marker null renames to the species name, shown before and after", async () => {
     const e = await collection(subB, "emil");

@@ -37,8 +37,17 @@ export interface AiDraft {
   readonly speciesLatinName?: string | null;
   /** Only in the inbox, only for a draft that changes a location or light zone: its current name; `null` = unknown (P-08). */
   readonly placeName?: string | null;
-  /** Only in the inbox, only for a drafted location that gets a light zone: the name of that zone; `null` = unknown (P-08). */
+  /** Only in the inbox, only for a draft that gives a light zone: the name of that zone; `null` = unknown (P-08). */
   readonly lightZoneName?: string | null;
+  /** Only in the inbox, only for a draft that gives a plant a location: its name; `null` = unknown (P-08). */
+  readonly locationName?: string | null;
+  /** Only in the inbox, only for a repot that names a pot: the pot's name; `null` = unknown (P-08). */
+  readonly potName?: string | null;
+  /**
+   * Only in the inbox, only for a draft that lists plants: the name of every watered plant (each once), or of the existing
+   * plants that get a marker with a new one, in the order of the content; `null` = unknown (P-08).
+   */
+  readonly plantNames?: readonly (string | null)[];
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -92,7 +101,8 @@ export const DRAFT_EXPIRY_DAYS = 14;
 /**
  * The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). With the
  * account's collection as a source, a draft that changes a plant also carries the plant's name (issues 3208, 3233) and a
- * drafted new plant the name of its species (`withDraftNames`, P-04), a changed location or light zone its name (US-KI-15).
+ * drafted new plant the name of its species (`withDraftNames`, P-04), the locations,
+ * light zones and pots a draft changes or sets their names (US-KI-15, issue 3407).
  */
 export async function aiDrafts(
   deps: Pick<DraftDependencies, "drafts"> & { readonly plants?: DraftNameSource },

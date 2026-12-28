@@ -55,8 +55,14 @@ export interface AiDraftRow {
   readonly plantName?: string | null;
   /** Of a draft that changes a location or light zone: its current name; `null` = unknown (P-08). */
   readonly placeName?: string | null;
-  /** Of a drafted location that gets a light zone: the name of that zone; `null` = unknown (P-08). */
+  /** Of a draft that gives a light zone: the name of that zone; `null` = unknown (P-08). */
   readonly lightZoneName?: string | null;
+  /** Of a draft that gives a plant a location: its name; `null` = unknown (P-08). */
+  readonly locationName?: string | null;
+  /** Of a repot that names a pot: the pot's name; `null` = unknown (P-08). */
+  readonly potName?: string | null;
+  /** Every watered plant once, or the existing plants a new one gives a marker, in the order of the content. */
+  readonly plantNames?: readonly (string | null)[];
 }
 
 /** The drafts of the own account, newest first, also adopted, discarded and expired ones (US-KI-09). */

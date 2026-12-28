@@ -4,6 +4,7 @@
 // names the right to request (step-up, US-KI-07). Every call is logged with ids and codes, never content (FR-KI-19).
 import { appError, failed, ok, type Result, type Schema } from "../../kernel";
 import type { AiDraft, DraftStore } from "../drafts";
+import { checkClientText } from "../results/client-text";
 import type { CollectionReadSource } from "../reads/types";
 import { AI_SCOPES, mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
@@ -141,6 +142,11 @@ async function draftOf(
   record: (effect: string) => Promise<void>,
 ): Promise<Result<WriteOutcome>> {
   const { write, content, targetId } = draft;
+  const readable = checkClientText(content);
+  if (!readable.ok) {
+    await record(`refused: ${readable.error.code}`);
+    return readable;
+  }
   const stored = await deps.drafts.create(
     call.userId,
     {

@@ -39,7 +39,8 @@ export const measurementAssessSchema = shape({
  * Sets the quality and the note of an existing measurement that has a photo (US-WAC-02, US-KI-04). The keeper's own
  * assessment is `Assessed_By: keeper`; a suggestion of the AI client that the keeper adopts is `ai_adopted`
  * (`aiSuggestion: true`, US-KI-09). Only what is visible is assessed, nothing else changes (the value stays). A foreign or
- * unknown measurement looks the same (P-04); an archived specimen is read only; without a photo there is nothing to assess.
+ * unknown measurement looks the same (P-04); a suggestion without a note keeps the one the measurement has (P-10, issue
+ * 3407), while the keeper's own empty note removes it; an archived specimen is read only; without a photo there is nothing to assess.
  */
 export const measurementAssess = (deps: AssessDependencies) =>
   defineOperation({
@@ -53,14 +54,16 @@ export const measurementAssess = (deps: AssessDependencies) =>
       if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
         return failed(appError("specimen.archived"));
       if (!m.photo) return failed(appError("measurement.photo_not_found"));
-      const ratedBy = input.aiSuggestion === true ? ("ai_adopted" as const) : ("keeper" as const);
+      const suggested = input.aiSuggestion === true;
+      const ratedBy = suggested ? ("ai_adopted" as const) : ("keeper" as const);
+      const note = suggested ? (input.note ?? m.note) : input.note;
       const done = await deps.measurements.assess(userId, m.id, {
         quality: input.quality,
-        note: input.note,
+        note,
         ratedBy,
       });
       return done
-        ? ok({ id: m.id, quality: input.quality, note: input.note, ratedBy })
+        ? ok({ id: m.id, quality: input.quality, note, ratedBy })
         : failed(appError("measurement.not_found"));
     },
   });

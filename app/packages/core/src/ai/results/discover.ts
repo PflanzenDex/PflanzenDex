@@ -5,6 +5,7 @@ import { appError, failed, MATCH_ANSWER_LATER, ok, type Result } from "../../ker
 import type { AiDraft, DraftStore } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
+import { checkClientText } from "./client-text";
 
 /**
  * The stream request as the route has read and checked it (US-ENT-12): the page size and the Latin names of the cards
@@ -135,6 +136,8 @@ export async function aiDiscoverDecide(
     await record(`written: ${input.value.decision}`);
     return ok({ mode: "written", result: done.value });
   }
+  const readable = checkClientText({ species: input.value.species });
+  if (!readable.ok) return readable;
   const content = call.input as Record<string, unknown>;
   const stored = await deps.drafts.create(
     call.userId,

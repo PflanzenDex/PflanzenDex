@@ -66,6 +66,22 @@ describe("US-KI-04 assess the photo of a measurement", () => {
     expect(await measurements.get("anna", id)).toMatchObject({ ratedBy: "keeper", note: null });
   });
 
+  it.each([
+    ["a suggestion without a note keeps", true, undefined, "Eigene Notiz."],
+    ["a suggestion with a note replaces", true, "Streckt sich.", "Streckt sich."],
+    ["the keeper's empty note removes", false, null, null],
+  ])(
+    "US-KI-09 P-10 issue 3407 %s the note of the measurement",
+    async (_what, aiSuggestion, note, kept) => {
+      const { measurements, id, op } = await setup("p.webp");
+      Object.assign(measurements.rows[0] as object, { note: "Eigene Notiz." });
+      const input = { measurementId: id, quality: "etiolated", note, aiSuggestion };
+      const r = await execute(op, { idempotency }, call("anna", input));
+      expect(r.ok && r.value.note).toBe(kept);
+      expect((await measurements.get("anna", id))?.note).toBe(kept);
+    },
+  );
+
   it("US-KI-04 refuses an impossible quality, a photoless measurement and an archived specimen", async () => {
     const a = await setup("p.webp");
     expect(

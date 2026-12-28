@@ -108,6 +108,33 @@ describe("US-KI-09 drafts instead of writing", () => {
     },
   );
 
+  it("US-KI-09 KI-R3 issue 3407 stores only the fields the operation knows, and a repeat with others is the same draft", async () => {
+    const s = setup();
+    const r = await propose(s, { content: { name: "Aloe", note: "Zielzone 3" } });
+    expect(r.ok && r.value.draft.content).toEqual({ name: "Aloe" });
+    const again = await propose(s, { content: { name: "Aloe", latinName: "Ficus" } });
+    expect(again.ok && again.value.created).toBe(false);
+  });
+
+  it.each([
+    [{ content: { name: "Aloe\u202e" } }, "name"],
+    [{ content: { name: "Al\u0000oe" } }, "name"],
+    [{ source: "Buch \u2066" }, "source"],
+  ])(
+    "US-KI-09 P-03 issue 3407 refuses text with a hidden or turning character in %o",
+    async (over, field) => {
+      const s = setup();
+      const r = await propose(s, over);
+      expect(code(r)).toBe("input.invalid");
+      expect(!r.ok && r.error.details).toEqual([{ field, code: "input.invalid" }]);
+      expect(s.drafts.rows).toEqual([]);
+    },
+  );
+
+  it("US-KI-09 issue 3407 a line break in the text stays allowed", async () => {
+    expect(code(await propose(setup(), { content: { name: "Aloe\nvera" } }))).toBe("ok");
+  });
+
   it("US-KI-11 a refusal of the type's check (species.duplicate with the existing id) stores nothing", async () => {
     const s = setup();
     const existing = { id: "00000000-0000-4000-8000-000000000001", latinName: "Aloe vera" };
@@ -268,14 +295,28 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
   const asked: string[] = [];
   const SPECIES = "00000000-0000-4000-8000-000000000012";
   const speciesAsked: string[][] = [];
+  const LOCATION = "00000000-0000-4000-8000-000000000021";
+  const ZONE = "00000000-0000-4000-8000-000000000022";
+  const POT = "00000000-0000-4000-8000-000000000023";
+  const placesAsked: string[] = [];
   const plants = {
     specimens: async (userId: string) => {
       asked.push(userId);
       return (collections[userId] ?? []) as never;
     },
     // Only "anna" sees the species (her own proposal), like the species read of the app (P-04).
-    locations: async () => [],
-    zones: async () => [],
+    locations: async (userId: string) => {
+      placesAsked.push("locations");
+      return userId === "anna" ? [{ id: LOCATION, name: "Regal 2" } as never] : [];
+    },
+    zones: async (userId: string) => {
+      placesAsked.push("zones");
+      return userId === "anna" ? [{ id: ZONE, name: "Zone 2" } as never] : [];
+    },
+    pots: async (userId: string) => {
+      placesAsked.push("pots");
+      return userId === "anna" ? [{ id: POT, name: "Tontopf" }] : [];
+    },
     speciesNames: async (userId: string, ids: readonly string[]) => {
       speciesAsked.push([...ids].sort());
       const named = { name: "Bogenhanf", latinName: "Dracaena trifasciata" };
@@ -323,6 +364,79 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
     await draft(s, "anna", type, { specimenId: SECOND });
     const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
     expect(row?.plantName).toBe("Haworthia – blau");
+  });
+
+  it.each([
+    ["set_specimen_location", { locationId: LOCATION }, "locationName", "Regal 2", "locations"],
+    ["create_specimen", { locationId: LOCATION }, "locationName", "Regal 2", "locations"],
+    ["set_specimen_light_zone", { lightZoneId: ZONE }, "lightZoneName", "Zone 2", "zones"],
+    ["create_specimen", { lightZoneId: ZONE }, "lightZoneName", "Zone 2", "zones"],
+    ["repot_specimen", { potId: POT }, "potName", "Tontopf", "pots"],
+  ] as const)(
+    "US-KI-09 issue 3407 a draft of %s with %o carries its %s; another account's stays unnamed (P-04)",
+    async (type, content, field, name, list) => {
+      const s = setup();
+      await draft(s, "anna", type, { specimenId: SPECIMEN, ...content });
+      await draft(s, "ben", type, { specimenId: SPECIMEN, ...content });
+      placesAsked.length = 0;
+      const [own] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+      expect(own?.[field]).toBe(name);
+      expect(placesAsked).toEqual([list]);
+      const [foreign] = await aiDrafts({ drafts: s.drafts, plants }, "ben", now);
+      expect(foreign?.[field]).toBeNull();
+    },
+  );
+
+  it("US-KI-09 issue 3407 an id in capital letters names the entry that adopting writes", async () => {
+    const s = setup();
+    const capital = "00000000-0000-4000-8000-0000000000AB";
+    const id = capital.toLowerCase();
+    const own = {
+      ...plants,
+      specimens: async () => [{ id, name: "Efeutute" }] as never,
+      pots: async () => [{ id, name: "Tontopf" }],
+    };
+    await draft(s, "anna", "repot_specimen", { specimenId: SPECIMEN, potId: capital });
+    const markers = [{ specimenId: capital, marker: "blau" }];
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIES, markers });
+    const rows = await aiDrafts({ drafts: s.drafts, plants: own }, "anna", now);
+    expect(rows.map((r) => [r.potName, r.plantNames])).toEqual([
+      [undefined, ["Efeutute"]],
+      ["Tontopf", undefined],
+    ]);
+  });
+
+  it("US-KI-09 issue 3407 a draft that sets no place, no zone and no pot reads no list and has none of the names", async () => {
+    const s = setup();
+    await draft(s, "anna", "set_specimen_light_zone", { specimenId: SPECIMEN, lightZoneId: null });
+    await draft(s, "anna", "repot_specimen", { specimenId: SPECIMEN, potId: null });
+    await draft(s, "anna", "wish", { name: "Aloe", lightZoneId: ZONE, potId: POT });
+    placesAsked.length = 0;
+    for (const row of await aiDrafts({ drafts: s.drafts, plants }, "anna", now))
+      for (const field of ["locationName", "lightZoneName", "potName", "plantNames"])
+        expect(row).not.toHaveProperty(field);
+    expect(placesAsked).toEqual([]);
+  });
+
+  it("US-KI-09 issue 3407 P-04 a watering names every plant once, a foreign one stays unnamed", async () => {
+    const s = setup();
+    const foreign = "00000000-0000-4000-8000-000000000010";
+    await draft(s, "anna", WATERING_WRITE, { specimenIds: [SECOND, SPECIMEN, SECOND, foreign] });
+    const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    expect(row?.plantNames).toEqual(["Haworthia – blau", "Aloe vera – rot", null]);
+  });
+
+  it("US-KI-09 issue 3407 P-04 a new plant names the existing plants it gives a marker, in their order", async () => {
+    const s = setup();
+    const markers = [{ specimenId: SECOND, marker: "gelb" }, null, { specimenId: SPECIMEN }];
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIES, markers });
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIES, markers: [] });
+    const rows = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
+    expect(rows.map((r) => r.plantNames)).toEqual([
+      undefined,
+      ["Haworthia – blau", null, "Aloe vera – rot"],
+    ]);
+    for (const row of rows) expect(row).not.toHaveProperty("plantName");
   });
 
   it("US-KI-14 issue 3233 a watering of several plants is named by the first of them", async () => {
